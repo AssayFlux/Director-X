@@ -66,9 +66,9 @@ data class EntitlementSnapshot(
         EntitlementFeature.FULL_HD_EXPORT,
         EntitlementFeature.PREMIUM_EFFECTS,
         EntitlementFeature.ADVANCED_KEYFRAMES,
-        EntitlementFeature.SMART_AI,
-        EntitlementFeature.BACKGROUND_REMOVAL -> tier >= SubscriptionTier.PLUS
+        EntitlementFeature.SMART_AI -> tier >= SubscriptionTier.PLUS
 
+        EntitlementFeature.BACKGROUND_REMOVAL,
         EntitlementFeature.ADVANCED_EXPORT,
         EntitlementFeature.HDR_EXPORT,
         EntitlementFeature.BATCH_EXPORT,
@@ -96,10 +96,10 @@ data class BillingProductConfig(
 /** Subscription mapping for every AI tool dispatched by AiToolsDelegate.runAiTool. */
 object AiToolEntitlementPolicy {
     private val plusTools = setOf(
-        "auto_captions", "remove_bg", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
+        "auto_captions", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
     )
     private val proTools = setOf(
-        "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
+        "remove_bg", "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
     )
     private val freeTools = setOf(
         "scene_detect", "smart_crop", "auto_color", "stabilize", "denoise", "track_motion",
