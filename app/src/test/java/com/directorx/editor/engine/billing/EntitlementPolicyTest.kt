@@ -25,8 +25,8 @@ class EntitlementPolicyTest {
 
     @Test fun everyDispatchedAiToolHasAnExplicitTierPolicy() {
         val expected = setOf(
-            "auto_captions", "remove_bg", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
-            "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
+            "auto_captions", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
+            "remove_bg", "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
             "scene_detect", "smart_crop", "auto_color", "stabilize", "denoise", "track_motion",
         )
         assertEquals(expected, AiToolEntitlementPolicy.supportedToolIds)
@@ -72,11 +72,13 @@ class EntitlementPolicyTest {
         assertFalse(snapshot.allows(EntitlementFeature.HDR_EXPORT))
         assertFalse(snapshot.allows(EntitlementFeature.BATCH_EXPORT))
         assertFalse(snapshot.allows(EntitlementFeature.PRO_AI))
+        assertFalse(snapshot.allows(EntitlementFeature.BACKGROUND_REMOVAL))
     }
 
     @Test fun verifiedProUnlocksAllPaidFeatures() {
         val snapshot = active(SubscriptionTier.PRO)
         assertEquals(SubscriptionTier.PRO, snapshot.tierAt(now))
+        assertTrue(snapshot.allows(EntitlementFeature.BACKGROUND_REMOVAL))
         EntitlementFeature.entries.filter {
             it != EntitlementFeature.CORE_EDITING &&
                 it != EntitlementFeature.PROJECT_MANAGEMENT &&
