@@ -57,6 +57,18 @@ The normal build also disables the update-check and local-network-streaming flag
 - Observe network traffic with optional metrics consent both disabled and enabled; verify media, projects and diagnostics are not transmitted without the disclosed user action.
 - Reconcile the observations with `docs/privacy-policy.md` and `docs/play-data-safety.md` before Play submission.
 
+## Director X Plus / Pro AI voice and background-removal integration gate
+
+**Current implementation status (2026-12-03, Beta audit):**
+
+- Plus TTS is Android's built-in `TextToSpeech` through `TtsEngine`; it remains model-free.
+- Kokoro-82M Pro TTS is **not integrated**. The exact published Android wrapper artifact, model-graph compatibility, voice loading, and APK asset-exclusion path are not verified. Do not advertise it as available.
+- MediaPipe Selfie Segmentation is already integrated and downloads a checksum-verified model. The `remove_bg` tool can fall back to chroma-key analysis when MediaPipe is unavailable.
+- The entitlement policy currently has no connected Play Billing client or purchase verifier. `EntitlementStore` is an in-memory, fail-closed projection. Therefore real paid users cannot currently receive a verified Pro grant from the app.
+- Moving a tool into the Pro policy is not sufficient by itself: the render/export pipeline must also reject Pro-only effects in imported projects and direct effect/render requests when the verified entitlement is absent. Preview, export, and background job paths require explicit coverage and tests before the feature can be called protected.
+
+**Release blockers:** implement and test verified Play Billing entitlement publication; gate the complete background-removal action and all effect application/render/export paths; finish Kokoro adapter + download/voice lifecycle; add tests for entitlement expiry/revocation and offline behavior; update generated OSS notices from the exact release dependency graph; and run full hosted Android CI plus physical-device synthesis/export acceptance.
+
 ## CI and release evidence
 
 The repository's `.github/workflows/android-full-ci.yml` defines static/supply-chain, lint, JVM, emulator instrumentation, API 37 managed-device and QA packaging jobs. A workflow being defined is not a pass: check the run for the candidate commit and retain its test reports and APK artifacts. The audit's inability to reach Gradle was an environment limitation, not proof that those CI jobs fail.
