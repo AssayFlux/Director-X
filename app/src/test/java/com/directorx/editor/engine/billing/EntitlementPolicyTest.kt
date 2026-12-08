@@ -44,9 +44,15 @@ class EntitlementPolicyTest {
                     assertFalse("$id locked on Plus", active(SubscriptionTier.PLUS).allows(required))
                     assertTrue("$id unlocked on Pro", active(SubscriptionTier.PRO).allows(required))
                 }
+                EntitlementFeature.BACKGROUND_REMOVAL -> {
+                    assertFalse("$id locked on Free", active(SubscriptionTier.FREE).allows(required))
+                    assertFalse("$id locked on Plus", active(SubscriptionTier.PLUS).allows(required))
+                    assertTrue("$id unlocked on Pro", active(SubscriptionTier.PRO).allows(required))
+                }
                 else -> throw AssertionError("Unexpected AI entitlement $required for $id")
             }
         }
+        assertEquals(EntitlementFeature.BACKGROUND_REMOVAL, AiToolEntitlementPolicy.requiredEntitlement("remove_bg"))
         assertEquals(null, AiToolEntitlementPolicy.requiredEntitlement("unknown_tool"))
     }
 
