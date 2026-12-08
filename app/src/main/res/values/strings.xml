@@ -1388,6 +1388,7 @@
     <string name="editor_undo">Undo</string>
     <string name="editor_redo">Redo</string>
     <string name="editor_more">More</string>
+    <string name="timeline_more_actions">More timeline actions</string>
     <string name="editor_add_media">Add Media</string>
     <string name="editor_add_media_cd">Add media</string>
     <string name="editor_add_track">Add Track</string>
