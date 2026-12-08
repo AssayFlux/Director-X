@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -62,6 +64,24 @@ class EditorPreviewLayoutContractTest {
         }
 
         compose.onNodeWithTag("large-empty-preview").assertHeightIsEqualTo(380.dp)
+    }
+
+
+    @Test
+    fun scrollableEditorDoesNotCapTimelineContent() {
+        compose.setContent {
+            Column(Modifier.size(400.dp).verticalScroll(rememberScrollState())) {
+                Box(
+                    modifier = Modifier
+                        .editorTimelineModifier(100.dp, 160.dp, scrollable = true)
+                        .height(400.dp)
+                        .background(Color.DarkGray)
+                        .testTag("scrollable-timeline")
+                )
+            }
+        }
+
+        compose.onNodeWithTag("scrollable-timeline").assertHeightIsEqualTo(400.dp)
     }
 
     @Test
