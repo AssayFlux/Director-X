@@ -53,10 +53,36 @@ The lists below distinguish implementation status from release acceptance. **Imp
 | Kokoro-82M Pro TTS | Integrate the model, adapter, voice/model lifecycle and device acceptance; current Plus TTS uses Android system TextToSpeech |
 | Moonshine v2 ASR | Future Sherpa-ONNX native ASR path; not the current captions implementation |
 
+
+## Generated capability registry
+
+This machine-checked table is generated from `scripts/capability_registry.json` and is validated against the runtime capability registry.
+
+<!-- capability-registry:ai-tools:begin -->
+| Tool | Engine | On-Device? |
+|------|--------|------------|
+| **Auto Captions** | ONNX Runtime Whisper tiny.en (English; multilingual Sherpa/Whisper path gated) | Yes |
+| **Background Removal** | MediaPipe Selfie Segmentation (~1-7MB, ~30fps) | Yes |
+| **AI Green Screen** | Planned: RobustVideoMatting requires model integration | Planned |
+| **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
+| **Video Upscaling** | Planned: Real-ESRGAN requires model integration | Planned |
+| **Frame Interpolation** | Planned: RIFE v4.6 requires the NCNN dependency | Planned |
+| **Style Transfer** | Planned: AnimeGANv2 and Fast NST require model integration | Planned |
+| **Stabilization** | Built-in offline motion analysis with bounded translation search and shared preview/export transforms | Yes |
+| **Smart Reframe** | MediaPipe BlazeFace detection, EMA-smoothed crop trajectory, 3 strategies (stationary/pan/track) | Yes |
+| **Tap-to-Segment** | Planned: SAM 2.1 Hiera Tiny with a MobileSAM fallback | Planned |
+| **Scene Detection** | Content-aware frame difference analysis with auto-split | Yes |
+| **Auto Color** | Histogram-based brightness/contrast/saturation/temperature | Yes |
+| **HDR Encoder Feature Gate** | MediaCodecInfo.CodecCapabilities FEATURE_HdrEditing / FEATURE_HlgEditing | Yes |
+| **Motion Tracking** | Template matching with position keyframe generation | Yes |
+| **Audio Denoise** | DeepFilterNet 3 with spectral-gate fallback | Yes |
+<!-- capability-registry:ai-tools:end -->
+
 ## Runtime dependencies
 
+<!-- capability-registry:dependencies:begin -->
 | Dependency | Version | Purpose |
-|---|---|---|
+|-----------|---------|---------|
 | ONNX Runtime | 1.28.0 | Whisper ASR and LaMa inpainting |
 | MediaPipe | 1.0.0 | Selfie segmentation and smart reframe |
 | Lottie Compose | 6.7.1 | Animated title templates |
@@ -69,6 +95,7 @@ The lists below distinguish implementation status from release acceptance. **Imp
 | AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
 | Sherpa-ONNX | 1.13.2 target | Future native Moonshine v2 ASR path (target) |
 | SAM 2.1 ONNX | Targeted | Future tracked-mask path; MobileSAM fallback (target) |
+<!-- capability-registry:dependencies:end -->
 
 ## Tech Stack
 
@@ -128,9 +155,9 @@ Projects can be moved between devices using an explicit local archive export/imp
 
 ## Project status and release readiness
 
-The current privacy disclosure is [docs/privacy-policy.md](docs/privacy-policy.md). The [model registry](docs/models.md) records model pins and integration gates; the [Play Data Safety worksheet](docs/play-data-safety.md) is an engineering reference, not a submitted declaration. Current release blockers and verification evidence are tracked in [Engineering Status](docs/ENGINEERING_STATUS.md). Build and verification workflows are maintained in `.github/workflows/`.
+The current privacy disclosure is [docs/privacy-policy.md](docs/privacy-policy.md). The [model registry](docs/models.md) records model pins and integration gates; the [Play Data Safety worksheet](docs/play-data-safety.md) is an engineering reference, not a submitted declaration. [Deferred Play Console, billing, security and privacy work](docs/DEFERRED_RELEASE_WORK.md) is intentionally outside the current first-version engineering phase and remains a prerequisite to public Play release. Current release blockers and verification evidence are tracked in [Engineering Status](docs/ENGINEERING_STATUS.md). Build and verification workflows are maintained in `.github/workflows/`.
 
-**Latest reviewed Alpha CI evidence (7 December 2026):** code-quality/security analysis, JVM tests, static/supply-chain checks, lint, and QA APK packaging passed. The full Android verification run did not pass: API 35 instrumentation and API 37 managed-device acceptance failed, and the dependent macrobenchmark step was skipped. See the [recorded workflow run](https://github.com/AssayFlux/Director-X/actions/runs/47732759751) and Engineering Status for scope. This is evidence for the reviewed source commit, not a claim about a later candidate.
+**Latest reviewed Alpha CI evidence (8 December 2026, source commit `13e523c0ddcd9a3f85bbe88c1602006f2bae2343`):** code-quality/security analysis passed. The Android full-verification run failed: the README registry markers were missing, two JVM tests failed (one registry parity failure and one test-selector false positive), API 35 instrumentation and API 37 managed-device acceptance had failing tests, and the dependent macrobenchmark was skipped. QA APK assembly and packaged native alignment passed; the static/supply-chain checks did not proceed past the public-claim validation failure. See [Android verification run 47989568001](https://github.com/AssayFlux/Director-X/actions/runs/47989568001) and [code-quality run 47989567994](https://github.com/AssayFlux/Director-X/actions/runs/47989567994).
 
 Do not infer feature acceptance from the presence of a UI control or implementation class. Automated verification and physical-device acceptance are separate gates. App version name and version code are maintained in Gradle; this README intentionally does not duplicate them.
 
