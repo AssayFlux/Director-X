@@ -6,8 +6,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.Uri
+import com.directorx.editor.R
 import com.directorx.editor.engine.AppLog
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
@@ -70,21 +72,58 @@ internal object ExportWatermarkOverlay {
         return BitmapOverlay.createStaticBitmapOverlay(scaled, settings)
     }
 
-    fun createBrand(outputFrameWidth: Int, outputFrameHeight: Int): BitmapOverlay {
+    internal fun createBrandBitmap(context: Context): Bitmap {
+        val bitmap = Bitmap.createBitmap(640, 112, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            alpha = 104
+        }
+        canvas.drawRoundRect(RectF(0f, 0f, 640f, 112f), 24f, 24f, backgroundPaint)
+
+        val logo = runCatching {
+            BitmapFactory.decodeResource(
+                context.resources,
+                R.drawable.directorx_compose_logo,
+                BitmapFactory.Options().apply { inScaled = false },
+            )
+        }.getOrNull()
+        if (logo != null) {
+            val logoHeight = 88
+            val logoWidth = (logo.width.toFloat() / logo.height * logoHeight)
+                .toInt()
+                .coerceIn(1, 150)
+            val scaledLogo = Bitmap.createScaledBitmap(logo, logoWidth, logoHeight, true)
+            val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                alpha = 238
+                setShadowLayer(4f, 0f, 2f, Color.BLACK)
+            }
+            canvas.drawBitmap(scaledLogo, 12f, 12f, logoPaint)
+            if (scaledLogo !== logo) scaledLogo.recycle()
+            logo.recycle()
+        }
+
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            alpha = 235
+            textSize = 64f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            textAlign = Paint.Align.LEFT
+            setShadowLayer(5f, 1f, 2f, Color.BLACK)
+        }
+        canvas.drawText("DIRECTOR X", 180f, 78f, textPaint)
+        return bitmap
+    }
+
+    fun createBrand(
+        context: Context,
+        outputFrameWidth: Int,
+        outputFrameHeight: Int,
+    ): BitmapOverlay {
         require(outputFrameWidth > 0 && outputFrameHeight > 0) {
             "A Free-tier branded export requires valid output dimensions."
         }
-        val bitmap = Bitmap.createBitmap(640, 112, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            alpha = 205
-            textSize = 64f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            textAlign = Paint.Align.CENTER
-            setShadowLayer(5f, 1f, 2f, Color.BLACK)
-        }
-        canvas.drawText("DIRECTOR X", 320f, 78f, paint)
+        val bitmap = createBrandBitmap(context)
         val targetWidth = (outputFrameWidth * 0.18f)
             .toInt()
             .coerceAtLeast(1)
