@@ -82,7 +82,6 @@ class ModelDownloadManager @Inject constructor(
             withContext(Dispatchers.IO) {
                 require(files.isNotEmpty()) { "At least one model file is required" }
                 validateRequests(files)
-                ensureStorageAvailable(files)
 
                 // Hash each installed model at most once per request. Large ONNX
                 // assets can be hundreds of MiB; validating twice on the all-cached
@@ -95,7 +94,11 @@ class ModelDownloadManager @Inject constructor(
                         requireChecksum = request.checksumRequired,
                     )
                 }
-                val needsNetwork = validatedFiles.any { (_, isValid) -> !isValid }
+                val missingFiles = validatedFiles.filterNot { it.second }.map { it.first }
+                val needsNetwork = missingFiles.isNotEmpty()
+                // Cached model files require no additional storage. For partial
+                // installs, budget only the assets that still need downloading.
+                if (needsNetwork) ensureStorageAvailable(missingFiles)
                 if (needsNetwork && !isNetworkAvailable()) {
                     throw OfflineNetworkException(
                         "A validated internet connection is required to download models"
