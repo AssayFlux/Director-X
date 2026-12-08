@@ -48,6 +48,41 @@ class DirectorXAppearancePolicyTest {
     }
 
     @Test
+    fun semanticAccentRolesMeetWcagAcrossEveryAppearance() {
+        val modes = DirectorXThemeDefaults.availableThemes +
+            listOf(AppearanceMode.HIGH_CONTRAST, AppearanceMode.HIGH_CONTRAST_DARK)
+        modes.forEach { mode ->
+            val colors = DirectorXThemeDefaults.colorsFor(mode)
+            val surfaces = listOf(
+                colors.background,
+                colors.backgroundMid,
+                colors.panel,
+                colors.panelRaised,
+                colors.panelHighest,
+            )
+            val minimum = if (
+                mode == AppearanceMode.HIGH_CONTRAST ||
+                mode == AppearanceMode.HIGH_CONTRAST_DARK
+            ) 7.0 else 4.5
+            listOf(
+                colors.accent,
+                colors.accentSecondary,
+                colors.accentTertiary,
+                colors.success,
+                colors.warning,
+                colors.danger,
+            ).forEach { accent ->
+                surfaces.forEach { surface ->
+                    assertTrue(
+                        "$mode accent $accent does not meet $minimum:1 on $surface",
+                        DirectorXThemeDefaults.contrastRatio(accent, surface) >= minimum,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun highContrastSemanticStrokesMeetNonTextFloor() {
         val colors = DirectorXThemeDefaults.colorsFor(AppearanceMode.HIGH_CONTRAST_DARK)
 
