@@ -2,7 +2,7 @@
 
 Authoritative list of every ML model and native AAR that Director X may fetch or bundle. Pairs with the [ModelDownloadManager](../app/src/main/java/com/directorx/editor/engine/ModelDownloadManager.kt) and is the single reference for F-Droid `NonFreeNet` audits, license review, reproducible build verification, and 16 KB page-size compliance tracking.
 
-**Documentation review:** 2026-11-19. Historical model hashes and source pins are retained from the last documented inventory; verify remote bytes before changing any pin. Runtime activation requirements are recorded in the AI tool activation gate matrix below. The pinned source URLs and checksums are preserved; a documentation-date update is not a claim that every remote model artifact was downloaded and rehashed on this date.
+**Documentation review:** 2026-12-08 (Alpha source/documentation reconciliation). Historical model hashes and source pins are retained from the last documented inventory; verify remote bytes before changing any pin. Runtime activation requirements are recorded in the AI tool activation gate matrix below. The pinned source URLs and checksums are preserved; this review did not download and re-hash every remote model artifact. The 7 December 2026 Alpha CI QA packaging job passed its FFmpegKitNext AAR verification and packaged-native alignment checks; that result does not independently re-validate every remote model hash or replace per-release artifact checks.
 
 ---
 
