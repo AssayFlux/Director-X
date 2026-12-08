@@ -1,7 +1,9 @@
 package com.directorx.editor.engine
 
 import com.directorx.editor.engine.billing.SubscriptionTier
+import com.directorx.editor.engine.billing.EntitlementFeature
 import com.directorx.editor.engine.billing.ExportTierPolicy
+import com.directorx.editor.engine.billing.ProjectEntitlementPolicy
 
 import android.app.ActivityManager
 import android.content.Context
@@ -101,6 +103,18 @@ class ExportInterruptedException(
     override val message: String,
     val preservedPartial: File? = null,
 ) : Exception(message)
+
+/** Export was refused because the saved project contains a feature above [requiredTier]. */
+class ExportEntitlementException(
+    val feature: EntitlementFeature,
+    val requiredTier: SubscriptionTier,
+) : Exception(
+    when (feature) {
+        EntitlementFeature.BACKGROUND_REMOVAL ->
+            "This project uses Pro-only Background Removal. Remove that effect or unlock Pro to export."
+        else -> "This project contains a paid feature that requires $requiredTier to export."
+    }
+)
 
 /**
  * Runs [block] until it finishes or [exportState] leaves EXPORTING. When the
@@ -779,6 +793,11 @@ class VideoEngine @Inject constructor(
         tier: SubscriptionTier = SubscriptionTier.FREE,
     ) {
         val effectiveConfig = ExportTierPolicy.enforce(config, tier)
+        val unavailableProjectFeature = ProjectEntitlementPolicy.firstUnavailableFeature(tracks, tier)
+        if (unavailableProjectFeature != null) {
+            onError(ExportEntitlementException(unavailableProjectFeature, SubscriptionTier.PRO))
+            return
+        }
         if (!AudioCodec.isSupportedForExport(effectiveConfig.audioCodec)) {
             onError(UnsupportedAudioExportException(effectiveConfig.audioCodec))
             return
