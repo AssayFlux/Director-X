@@ -3,6 +3,7 @@ package com.directorx.editor.ui.editor
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
@@ -74,8 +75,8 @@ internal fun TimelineToolbarControls(
 ) {
     var moreMenuExpanded by remember { mutableStateOf(false) }
     Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TimelineToolbarButton(
@@ -99,27 +100,29 @@ internal fun TimelineToolbarControls(
             compact = compact,
             onClick = { onZoomChanged(TimelineToolbarPolicy.zoomIn(zoomLevel)) },
         )
-        TimelineToolbarButton(
-            icon = Icons.Default.SelectAll,
-            contentDescription = stringResource(
-                if (isRangeSelectionMode) {
-                    R.string.timeline_cancel_range_selection
-                } else {
-                    R.string.timeline_select_range
-                },
-            ),
-            compact = compact,
-            highlight = isRangeSelectionMode,
-            onClick = if (isRangeSelectionMode) onCancelRangeSelection else onBeginRangeSelection,
-        )
-        if (selectedTimelineRange != null) {
+        if (!compact) {
             TimelineToolbarButton(
-                icon = Icons.AutoMirrored.Filled.VolumeOff,
-                contentDescription = stringResource(R.string.timeline_mute_range),
+                icon = Icons.Default.SelectAll,
+                contentDescription = stringResource(
+                    if (isRangeSelectionMode) {
+                        R.string.timeline_cancel_range_selection
+                    } else {
+                        R.string.timeline_select_range
+                    },
+                ),
                 compact = compact,
-                highlight = true,
-                onClick = onMuteTimelineRange,
+                highlight = isRangeSelectionMode,
+                onClick = if (isRangeSelectionMode) onCancelRangeSelection else onBeginRangeSelection,
             )
+            if (selectedTimelineRange != null) {
+                TimelineToolbarButton(
+                    icon = Icons.AutoMirrored.Filled.VolumeOff,
+                    contentDescription = stringResource(R.string.timeline_mute_range),
+                    compact = compact,
+                    highlight = true,
+                    onClick = onMuteTimelineRange,
+                )
+            }
         }
         TimelineToolbarButton(
             icon = Icons.Default.ContentCut,
@@ -143,7 +146,7 @@ internal fun TimelineToolbarControls(
         }
         TimelineToolbarButton(
             icon = Icons.Default.MoreHoriz,
-            contentDescription = stringResource(R.string.editor_more),
+            contentDescription = stringResource(R.string.timeline_more_actions),
             compact = compact,
             onClick = { moreMenuExpanded = true },
         )
@@ -151,6 +154,38 @@ internal fun TimelineToolbarControls(
             expanded = moreMenuExpanded,
             onDismissRequest = { moreMenuExpanded = false },
         ) {
+            if (compact) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (isRangeSelectionMode) {
+                                    R.string.timeline_cancel_range_selection
+                                } else {
+                                    R.string.timeline_select_range
+                                },
+                            ),
+                        )
+                    },
+                    leadingIcon = { Icon(Icons.Default.SelectAll, contentDescription = null) },
+                    onClick = {
+                        moreMenuExpanded = false
+                        if (isRangeSelectionMode) onCancelRangeSelection() else onBeginRangeSelection()
+                    },
+                )
+                if (selectedTimelineRange != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.timeline_mute_range)) },
+                        leadingIcon = {
+                            Icon(Icons.AutoMirrored.Filled.VolumeOff, contentDescription = null)
+                        },
+                        onClick = {
+                            moreMenuExpanded = false
+                            onMuteTimelineRange()
+                        },
+                    )
+                }
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.cd_add_marker)) },
                 leadingIcon = { Icon(Icons.Default.BookmarkAdd, contentDescription = null) },
