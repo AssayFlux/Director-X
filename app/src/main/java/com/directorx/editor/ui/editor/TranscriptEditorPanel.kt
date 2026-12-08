@@ -3,8 +3,9 @@ package com.directorx.editor.ui.editor
 import com.directorx.editor.ui.theme.DirectorXAccents
 import com.directorx.editor.ui.theme.LocalDirectorXColors
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -178,19 +180,27 @@ private fun TranscriptWord(
         else -> semanticColors.text
     }
 
-    Text(
-        text = text,
-        color = textColor,
-        style = MaterialTheme.typography.bodyMedium,
+    Box(
         modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(4.dp))
             .background(bg)
-            .clickable(onClick = onTap)
+            .combinedClickable(
+                role = Role.Checkbox,
+                onClick = onTap,
+                onLongClick = onLongPress,
+            )
             .padding(horizontal = 3.dp, vertical = 2.dp)
             .semantics {
-                role = Role.Checkbox
                 selected = isSelected
                 contentDescription = if (isSelected) "$text (selected for removal)" else text
-            }
-    )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = textColor,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }
