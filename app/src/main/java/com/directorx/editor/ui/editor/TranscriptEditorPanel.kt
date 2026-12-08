@@ -163,7 +163,7 @@ fun TranscriptEditorPanel(
 }
 
 @Composable
-private fun TranscriptWord(
+internal fun TranscriptWord(
     text: String,
     isSelected: Boolean,
     onTap: () -> Unit,
