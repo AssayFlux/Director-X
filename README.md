@@ -46,10 +46,10 @@ The lists below distinguish implementation status from release acceptance. **Imp
 | Capability | Planned work |
 |---|---|
 | AI Green Screen | Integrate RobustVideoMatting and its model lifecycle |
-| Video Upscaling | Integrate Real-ESRGAN |
+| Video Upscaling | Planned — integrate Real-ESRGAN |
 | Frame Interpolation | Integrate RIFE v4.6 and the required NCNN dependency |
-| Style Transfer | Integrate AnimeGANv2 and Fast NST |
-| Tap-to-Segment | Integrate SAM 2.1 Hiera Tiny with a MobileSAM fallback |
+| Style Transfer | Planned — integrate AnimeGANv2 and Fast NST |
+| Tap-to-Segment | Planned — integrate SAM 2.1 Hiera Tiny with a MobileSAM fallback |
 | Kokoro-82M Pro TTS | Integrate the model, adapter, voice/model lifecycle and device acceptance; current Plus TTS uses Android system TextToSpeech |
 | Moonshine v2 ASR | Future Sherpa-ONNX native ASR path; not the current captions implementation |
 
