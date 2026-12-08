@@ -1339,6 +1339,7 @@
     <string name="editor_undo">Deshacer</string>
     <string name="editor_redo">Rehacer</string>
     <string name="editor_more">Más</string>
+    <string name="timeline_more_actions">Más acciones de la línea de tiempo</string>
     <string name="editor_add_media">Agregar medios</string>
     <string name="editor_add_media_cd">Agregar medios</string>
     <string name="editor_add_track">Agregar pista</string>
