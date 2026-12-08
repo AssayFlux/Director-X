@@ -84,14 +84,18 @@ class ModelDownloadManager @Inject constructor(
                 validateRequests(files)
                 ensureStorageAvailable(files)
 
-                val needsNetwork = files.any {
-                    !isValidModelFile(
-                        file = it.targetFile,
-                        minimumBytes = it.minimumBytes,
-                        expectedSha256 = it.sha256,
-                        requireChecksum = it.checksumRequired,
+                // Hash each installed model at most once per request. Large ONNX
+                // assets can be hundreds of MiB; validating twice on the all-cached
+                // path needlessly doubles disk I/O every time a feature is opened.
+                val validatedFiles = files.map { request ->
+                    request to isValidModelFile(
+                        file = request.targetFile,
+                        minimumBytes = request.minimumBytes,
+                        expectedSha256 = request.sha256,
+                        requireChecksum = request.checksumRequired,
                     )
                 }
+                val needsNetwork = validatedFiles.any { (_, isValid) -> !isValid }
                 if (needsNetwork && !isNetworkAvailable()) {
                     throw OfflineNetworkException(
                         "A validated internet connection is required to download models"
@@ -109,16 +113,10 @@ class ModelDownloadManager @Inject constructor(
                 var filesReady = 0
                 val safeTotal = totalEstimateBytes.coerceAtLeast(1L)
 
-                files.forEach { request ->
+                validatedFiles.forEach { (request, isValid) ->
                     coroutineContext.ensureActive()
                     val estimatedBytes = request.estimatedBytes.coerceAtLeast(request.minimumBytes)
-                    if (isValidModelFile(
-                            file = request.targetFile,
-                            minimumBytes = request.minimumBytes,
-                            expectedSha256 = request.sha256,
-                            requireChecksum = request.checksumRequired,
-                        )
-                    ) {
+                    if (isValid) {
                         completedEstimateBytes = saturatingAdd(completedEstimateBytes, estimatedBytes)
                         reusedBytes = saturatingAdd(reusedBytes, request.targetFile.length())
                         filesReady++
@@ -222,12 +220,19 @@ class ModelDownloadManager @Inject constructor(
         // the default auto-follow, a 3xx from the model host could transparently
         // reach any other host and (for an un-checksummed model) its bytes would
         // be accepted with only a length check.
-        val connection = openHttpsFollowingRedirects(
-            initialUrl = request.url,
-            connectTimeoutMs = connectTimeoutMs,
-            readTimeoutMs = readTimeoutMs,
-            displayName = request.displayName,
-        )
+        val connection = try {
+            openHttpsFollowingRedirects(
+                initialUrl = request.url,
+                connectTimeoutMs = connectTimeoutMs,
+                readTimeoutMs = readTimeoutMs,
+                displayName = request.displayName,
+            )
+        } catch (error: Exception) {
+            // The temp file already exists at this point. A failed TLS,
+            // redirect or HTTP handshake must not leave an orphaned .tmp file.
+            tempFile.delete()
+            throw error
+        }
 
         try {
             val serverLength = connection.contentLengthLong
