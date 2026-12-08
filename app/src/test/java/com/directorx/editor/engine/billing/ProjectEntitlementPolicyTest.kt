@@ -1,0 +1,88 @@
+package com.directorx.editor.engine.billing
+
+import android.net.Uri
+import com.directorx.editor.model.Clip
+import com.directorx.editor.model.Effect
+import com.directorx.editor.model.EffectType
+import com.directorx.editor.model.Track
+import com.directorx.editor.model.TrackType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ProjectEntitlementPolicyTest {
+
+    private fun clip(
+        effects: List<Effect> = emptyList(),
+        compoundClips: List<Clip> = emptyList(),
+    ) = Clip(
+        sourceUri = Uri.parse("file:///project-entitlement-test.mp4"),
+        sourceDurationMs = 1_000L,
+        timelineStartMs = 0L,
+        effects = effects,
+        compoundClips = compoundClips,
+        isCompound = compoundClips.isNotEmpty(),
+    )
+
+    private fun tracks(clip: Clip) = listOf(
+        Track(type = TrackType.VIDEO, index = 0, clips = listOf(clip)),
+    )
+
+    @Test
+    fun backgroundRemovalIsBlockedForFreeAndPlusButAllowedForPro() {
+        val project = tracks(clip(effects = listOf(Effect(type = EffectType.BG_REMOVAL))))
+
+        assertEquals(
+            EntitlementFeature.BACKGROUND_REMOVAL,
+            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE),
+        )
+        assertEquals(
+            EntitlementFeature.BACKGROUND_REMOVAL,
+            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS),
+        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PRO))
+    }
+
+    @Test
+    fun disabledAndUnrelatedEffectsDoNotBlockExport() {
+        val project = tracks(
+            clip(
+                effects = listOf(
+                    Effect(type = EffectType.BG_REMOVAL, enabled = false),
+                    Effect(type = EffectType.GAUSSIAN_BLUR),
+                ),
+            ),
+        )
+
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE))
+    }
+
+    @Test
+    fun nestedCompoundClipsAreAlsoChecked() {
+        val nestedProject = tracks(
+            clip(
+                compoundClips = listOf(
+                    clip(
+                        compoundClips = listOf(
+                            clip(effects = listOf(Effect(type = EffectType.BG_REMOVAL))),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(
+            EntitlementFeature.BACKGROUND_REMOVAL,
+            ProjectEntitlementPolicy.firstUnavailableFeature(nestedProject, SubscriptionTier.PLUS),
+        )
+    }
+
+    @Test
+    fun backgroundRemovalUsesItsSpecificEntitlement() {
+        assertEquals(
+            EntitlementFeature.BACKGROUND_REMOVAL,
+            ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.BG_REMOVAL),
+        )
+        assertNull(ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.GAUSSIAN_BLUR))
+    }
+}
