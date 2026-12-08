@@ -1246,6 +1246,7 @@ fun EditorScreen(
                         modifier = Modifier.editorTimelineModifier(
                             timelineMinHeight = timelineMinHeight,
                             timelineMaxHeight = timelineMaxHeight,
+                            scrollable = scrollEditorContent,
                         )
                     )
                 }
