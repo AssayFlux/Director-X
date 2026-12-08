@@ -8,6 +8,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.directorx.editor.engine.AppLog
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -180,6 +181,10 @@ class TtsEngine @Inject constructor(
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            partialFile.delete()
+            outputFile.delete()
+            throw e
         } catch (e: Exception) {
             AppLog.e("TtsEngine", "Synthesis failed", e)
             partialFile.delete()
