@@ -247,6 +247,7 @@ class PublicFeatureClaimsTest {
     @Test
     fun techStackVersionsMatchTheVersionCatalog() {
         val readme = locate("README.md").readText()
+        val techStack = readme.substringAfter("## Tech Stack").substringBefore("\n## ")
         val catalog = versionCatalog(locate("gradle/libs.versions.toml"))
         val rowToCatalogKey = mapOf(
             "Language" to "kotlin",
@@ -260,7 +261,7 @@ class PublicFeatureClaimsTest {
         )
 
         rowToCatalogKey.forEach { (label, key) ->
-            val row = readme.lineSequence().firstOrNull { it.startsWith("| $label ") || it.startsWith("| $label|") }
+            val row = techStack.lineSequence().firstOrNull { it.startsWith("| $label ") || it.startsWith("| $label|") }
                 ?: error("Tech Stack table has no '$label' row")
             val expected = catalog[key] ?: error("version catalog has no '$key'")
             assertTrue(
