@@ -35,7 +35,15 @@ internal fun ColumnScope.editorPreviewModifier(
 internal fun Modifier.editorTimelineModifier(
     timelineMinHeight: Dp,
     timelineMaxHeight: Dp,
-): Modifier = fillMaxWidth().heightIn(
-    min = timelineMinHeight,
-    max = timelineMaxHeight,
-)
+    scrollable: Boolean = false,
+): Modifier = if (scrollable) {
+    // In large-text/short-window mode the outer editor column owns scrolling.
+    // Do not cap the timeline here: clipping its toolbar/track controls creates
+    // partially visible touch targets and makes them fail accessibility checks.
+    fillMaxWidth().heightIn(min = timelineMinHeight)
+} else {
+    fillMaxWidth().heightIn(
+        min = timelineMinHeight,
+        max = timelineMaxHeight,
+    )
+}
