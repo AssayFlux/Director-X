@@ -3,9 +3,9 @@
 **Product:** Director X  
 **Developer:** AssayFlux  
 **Application ID:** com.directorx.editor  
-**Last reviewed:** 24 November 2026
+**Last reviewed:** 8 December 2026
 
-This notice describes the privacy behaviour represented by the current Director X source. It must be reviewed against the exact distributed build whenever data flows, SDKs, permissions, AI providers or network features change.
+This notice describes the privacy behaviour represented by the current Director X Alpha source. This review reconciles the notice with the source-level privacy inventory and current build flags; it is not a device network-traffic audit or final release-manifest verification. Review it against the exact distributed build whenever data flows, SDKs, permissions, AI providers or network features change. The normal Gradle configuration currently disables the update-check and local-network-streaming feature flags; optional build variants and future configuration changes must be assessed separately.
 
 ## Project media and local data
 
@@ -29,7 +29,7 @@ Cloud generative features, where configured and enabled in a build, require a di
 
 The optional update check is off by default. When enabled, Director X makes a TLS request to the public GitHub Releases API to compare the latest tag with the installed version. It does not download or install an APK. The remote service receives ordinary network request metadata.
 
-No Sentry or Glean usage-telemetry provider is integrated in the current build. This notice must be updated if that changes.
+No Sentry or Glean usage-telemetry provider is integrated in the current Alpha source reviewed for this notice. This notice must be updated if that changes. The source-level description of consent-gated MediaPipe metrics is not a substitute for observing the exact release build with consent both enabled and disabled.
 
 ## Permissions
 
@@ -41,6 +41,6 @@ The app does not silently upload user-selected source media. Users control wheth
 
 If a user explicitly invokes a configured external AI provider, the provider may process the content described in the consent step. Requests to delete provider-held data must be directed to that provider under its published terms. Provider retention must be reviewed before enabling the integration.
 
-## Contact and review
+## Review limitations and release check\n\nThe 8 December 2026 review did not run a physical-device network capture, inspect a final production-signed APK/AAB, or reconcile a Play Console Data Safety submission. Before distribution, inspect the merged manifest and resolved SDK graph for the release variant and verify the described network behaviour on-device. The companion [Play Data Safety engineering worksheet](play-data-safety.md) records the required reconciliation steps.\n\n## Contact and review
 
 For privacy questions, data-deletion requests or support, contact the developer at **assayflux@gmail.com**. This inbox must be monitored and requests handled in accordance with applicable law and the retention practices described above. This notice is a product disclosure and not legal advice.
