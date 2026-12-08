@@ -98,7 +98,7 @@ object DirectorXAccents {
     val Flamingo: Color
         @Composable get() = blendAccent(LocalDirectorXColors.current.accentTertiary, LocalDirectorXColors.current.accent, 0.36f)
     val Rosewater: Color
-        @Composable get() = blendAccent(LocalDirectorXColors.current.panelRaised, LocalDirectorXColors.current.accent, 0.12f)
+        @Composable get() = LocalDirectorXColors.current.accentTertiary
 }
 
 enum class DirectorXAccentRole {
@@ -316,8 +316,40 @@ object DirectorXThemeDefaults {
         accent = accent,
     )
 
+    private fun accessibleAccent(
+        preferred: Color,
+        palette: DirectorXPalette,
+        highContrast: Boolean,
+    ): Color {
+        val surfaces = listOf(palette.canvas, palette.panel, palette.raised, palette.highest)
+        val target = if (palette.dark) Color.White else Color.Black
+        val minimumContrast = if (highContrast) 7.0 else 4.5
+        fun passes(candidate: Color): Boolean =
+            surfaces.all { contrastRatio(candidate, it) >= minimumContrast }
+
+        if (passes(preferred)) return preferred
+        var low = 0f
+        var high = 1f
+        repeat(24) {
+            val midpoint = (low + high) / 2f
+            if (passes(blendAccent(preferred, target, midpoint))) high = midpoint else low = midpoint
+        }
+        return blendAccent(preferred, target, high)
+    }
+
+    private fun accessiblePalette(mode: AppearanceMode): DirectorXPalette {
+        val base = palette(resolveMode(mode))
+        val highContrast = mode == AppearanceMode.HIGH_CONTRAST ||
+            mode == AppearanceMode.HIGH_CONTRAST_DARK
+        return base.copy(
+            accent = accessibleAccent(base.accent, base, highContrast),
+            secondary = accessibleAccent(base.secondary, base, highContrast),
+            tertiary = accessibleAccent(base.tertiary, base, highContrast),
+        )
+    }
+
     fun colorSchemeFor(resolvedMode: AppearanceMode): androidx.compose.material3.ColorScheme {
-        val p = palette(resolveMode(resolvedMode))
+        val p = accessiblePalette(resolvedMode)
         val onPrimary = readableOnColor(p.accent, p.text)
         val onSecondary = readableOnColor(p.secondary, p.text)
         val onTertiary = readableOnColor(p.tertiary, p.text)
@@ -345,7 +377,7 @@ object DirectorXThemeDefaults {
     }
 
     fun colorsFor(resolvedMode: AppearanceMode): DirectorXSemanticColors {
-        val mode=resolveMode(resolvedMode); val p=palette(mode)
+        val mode=resolveMode(resolvedMode); val p=accessiblePalette(resolvedMode)
         val hc=resolvedMode==AppearanceMode.HIGH_CONTRAST || resolvedMode==AppearanceMode.HIGH_CONTRAST_DARK
         val text=if(hc) Color(0xFF17130F) else p.text
         val sub=if(hc) Color(0xFF302922) else p.subtext
@@ -355,9 +387,9 @@ object DirectorXThemeDefaults {
             panelRaised=p.raised,panelHighest=p.highest,cardStroke=stroke,cardStrokeStrong=if(hc) text else p.subtext,
             text=text,subtext=sub,subtextStrong=p.subtext,disabledText=if(hc) Color(0xFF4B4238) else p.subtext,
             accent=p.accent,accentSecondary=p.secondary,accentTertiary=p.tertiary,
-            success=blendAccent(Color(0xFF47734B), p.secondary, 0.24f),
-            warning=blendAccent(Color(0xFF946B12), p.accent, 0.22f),
-            danger=blendAccent(Color(0xFFB3261E), p.tertiary, 0.22f),
+            success=accessibleAccent(blendAccent(Color(0xFF47734B), p.secondary, 0.24f), p, hc),
+            warning=accessibleAccent(blendAccent(Color(0xFF946B12), p.accent, 0.22f), p, hc),
+            danger=accessibleAccent(blendAccent(Color(0xFFB3261E), p.tertiary, 0.22f), p, hc),
             focusRing=if(hc) text else p.accent,canvas=p.canvas,
             selectedSurface=p.raised,disabledSurface=p.panel,surfaceBase=p.canvas,surfaceLow=p.panel,
             surface=p.panel,surfaceHigh=p.raised,overlay=stroke,overlayStrong=text,onAccent=readableOnColor(p.accent,text)
