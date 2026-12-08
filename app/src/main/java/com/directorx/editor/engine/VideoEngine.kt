@@ -2214,6 +2214,7 @@ class VideoEngine @Inject constructor(
                 if (includeBrandWatermark) {
                     add(
                         ExportWatermarkOverlay.createBrand(
+                            context = context,
                             outputFrameWidth = safeDimensions.width,
                             outputFrameHeight = safeDimensions.height,
                         )
