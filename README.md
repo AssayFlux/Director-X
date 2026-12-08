@@ -19,7 +19,7 @@ Director X provides a multi-track editing workflow with preview, project persist
 | Tool | Engine | On-Device? |
 |------|--------|------------|
 | **Auto Captions** | ONNX Runtime Whisper tiny.en (English; multilingual Sherpa/Whisper path gated) | Yes |
-| **Background Removal** | MediaPipe Selfie Segmentation (~1-7MB, ~30fps) | Yes |
+| **Background Removal** | MediaPipe Selfie Segmentation (on-device; complete Pro entitlement enforcement remains pending) | Yes (engine; release gate pending) |
 | **AI Green Screen** | Planned: RobustVideoMatting requires model integration | Planned |
 | **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
 | **Video Upscaling** | Planned: Real-ESRGAN requires model integration | Planned |
@@ -113,9 +113,11 @@ Projects can be moved between devices using an explicit local archive export/imp
 
 ## Project status
 
-The current privacy disclosure is [docs/privacy-policy.md](docs/privacy-policy.md). Build and verification workflows are maintained in `.github/workflows/`.
+The current privacy disclosure is [docs/privacy-policy.md](docs/privacy-policy.md). The [model registry](docs/models.md) records model pins and integration gates; the [Play Data Safety worksheet](docs/play-data-safety.md) is an engineering reference, not a submitted declaration. Current release blockers and verification evidence are tracked in [Engineering Status](docs/ENGINEERING_STATUS.md). Build and verification workflows are maintained in `.github/workflows/`.
 
-Do not infer feature acceptance from the presence of a UI control or implementation class. Automated verification and physical-device acceptance are separate gates.
+**Latest reviewed Alpha CI evidence (7 December 2026):** code-quality/security analysis, JVM tests, static/supply-chain checks, lint, and QA APK packaging passed. The full Android verification run did not pass: API 35 instrumentation and API 37 managed-device acceptance failed, and the dependent macrobenchmark step was skipped. See the [recorded workflow run](https://github.com/AssayFlux/Director-X/actions/runs/47732759751) and Engineering Status for scope. This is evidence for that commit, not a claim about a later candidate.
+
+Do not infer feature acceptance from the presence of a UI control or implementation class. Automated verification and physical-device acceptance are separate gates. App version name and version code are maintained in Gradle; this README intentionally does not duplicate them.
 
 ## Android 17 audio hardening smoke check
 
