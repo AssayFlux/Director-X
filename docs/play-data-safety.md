@@ -1,6 +1,8 @@
 # Director X — Google Play Data Safety engineering worksheet
 
-**Status: engineering reference only — not a completed Play Console declaration.** Reconcile this worksheet with the exact release variant, merged manifest, runtime SDK inventory, network traces and the current Google Play Data Safety form before submission. Do not infer a Play Console answer from this document alone.
+**Status: engineering reference only — not a completed Play Console declaration.**  
+**Last source review:** 8 December 2026 (Alpha).  
+**Verification limitation:** this review reconciled the worksheet with source documentation and build configuration; it did not capture device network traffic, inspect a final production-signed artifact, or submit/verify a Play Console declaration. Reconcile this worksheet with the exact release variant, merged manifest, runtime SDK inventory, network traces and the current Google Play Data Safety form before submission. Do not infer a Play Console answer from this document alone.
 
 ## Data categories represented by the in-app Privacy dashboard
 
@@ -47,7 +49,7 @@ Core editing, media metadata extraction, model inference and project storage are
 
 Local records remain on the device until removed by the user, the relevant project/model is deleted, app storage is cleared or the app is uninstalled, subject to Android backup behaviour. External provider retention is outside the app's direct control and must be described per provider before enabling that integration.
 
-## Release reconciliation checklist
+## Current Alpha build notes\n\nThe normal Gradle configuration currently sets `UPDATE_CHECK_AVAILABLE` and `LOCAL_NETWORK_STREAMING_ENABLED` to false. The optional streaming source set has additional permissions and must not be treated as enabled in the normal build. Re-check the merged manifest and resolved SDK graph for the exact release variant; source flags alone do not establish the final packaged permission or network surface. The MediaPipe metrics category remains consent-gated in the documented implementation and requires runtime verification with consent both disabled and enabled.\n\n## Release reconciliation checklist
 
 - Compare the merged manifest for the exact release variant with the permission list above.
 - Inventory every bundled and transitive runtime SDK, including Google Play Services DataTransport.
