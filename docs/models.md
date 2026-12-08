@@ -18,12 +18,44 @@ Authoritative list of every ML model and native AAR that Director X may fetch or
 
 ## Kokoro Pro voice generation — integration gate
 
-**Status: NOT INTEGRATED.** Director X Plus continues to use Android system Text-to-Speech and does not download a Kokoro model. Kokoro-82M is a proposed Pro-only on-device voice engine, but no Kokoro runtime dependency, model downloader registration, voice selection UI, synthesis adapter, or Pro execution gate is currently shipped.
+**Status: NOT INTEGRATED.** Director X currently uses Android system TextToSpeech. No Kokoro inference adapter, Kotlin G2P frontend, Kokoro model/voice download registration, Pro execution gate, or Android synthesis acceptance test is shipped.
 
-The ONNX Community Kokoro-82M quantized model is published under Apache-2.0 and has a separately downloadable model file. That fact alone does not establish compatibility with the JokobeeTTS Android wrapper. The published wrapper AAR inspected for this plan bundles model and voice assets; its external-model-path API and the third-party ONNX model graph have not yet been verified together on Android. Do not add the wrapper or download endpoints to a release until the exact artifact/version, model graph, voice format, G2P/tokenizer resources, dependency licenses, checksums, APK asset exclusions, and runtime synthesis have been tested.
+### Preferred investigation path (not yet approved for production)
 
-**Required completion evidence:** resolve a published artifact from the configured repositories; verify its public API from that exact artifact; demonstrate a real synthesis round-trip using the downloaded quantized ONNX model and one independently downloaded voice; verify SHA-256 before loading; prove the Plus APK contains no Kokoro model/voice payload; add cancellation, storage, offline, low-memory, and corrupted-download tests; and generate release OSS notices from the resolved graph. Until then, describe Kokoro as planned, not available.
+The most promising low-duplication route is to use the ONNX Runtime already bundled by Director X (`onnxruntime-android:1.28.0`) rather than add a second TTS runtime:
 
+| Component | Candidate pin | Published size | License / conditions | Status |
+|---|---|---:|---|---|
+| Kokoro ONNX model | `onnx-community/Kokoro-82M-v1.0-ONNX`, repository commit `4685882`, file `onnx/model_q8f16.onnx` | 86 MB | Apache-2.0 model card | Candidate; exact file SHA-256 and Android graph compatibility still to verify |
+| English voice assets | Same repository commit, individual `voices/*.bin` files | ~522 KB per voice | Review the upstream model/voice notices and attribution before shipping | Candidate; start with a small English voice set and download voices on demand |
+| English G2P frontend | Leokani G2P 1.3.0, source commit `df8bc119c0b45bc8bf885b1f5f8a6c19f3dee82c`, micro variant | ~10.2 MB across five files | Code: MIT. ONNX weights, lexicon and goldens: CC BY 4.0; attribution required: “Leokani G2P by Milliwatt Labs (milliwattlabs.com)” | Candidate; Kotlin port and exact golden parity are not yet tested |
+
+The ONNX Community model page documents the `model_q8f16.onnx` variant, 24 kHz output, a 512-token context with up to 510 phoneme tokens, and separate voice embeddings. The English ONNX conversion currently exposes 28 English voices. The original Kokoro v1.0 model describes a broader eight-language, 54-voice set, but that must not be confused with the currently inspected English ONNX conversion. Initial integration should therefore be explicitly English-only; Android system TTS remains the fallback for other languages until their G2P, voice assets and quality are independently validated.
+
+Leokani is a possible way to avoid bundling eSpeak-NG for English. Its upstream-published evaluation reports strong held-out sentence agreement, but also weaker results for rare words, names and numbers. Those figures are upstream claims, not Director X acceptance evidence. Port its normalizer, dictionary, number handling and ONNX inference to Kotlin; reproduce its published golden tests before using it in production.
+
+### Wrapper not selected
+
+The inspected community `kokoro-android` wrapper is not the default integration choice:
+- Its published README documents an arm64-only Android binary, which does not cover the repository's full emulator/device ABI matrix.
+- Its phonemizer includes eSpeak-NG, whose separate GPL-3.0 licensing needs careful compatibility review against this repository's custom licensing terms.
+- Its README describes the Pro binary as a separate distribution, so the public AAR must not be mistaken for a redistributable Pro package.
+- Its ONNX Runtime dependency is older than Director X's pinned runtime and requires an explicit compatibility test.
+
+Do not add this wrapper, its Pro binary, or an eSpeak-NG native library to Director X without a documented license decision and ABI/runtime verification.
+
+### Required implementation and acceptance evidence
+
+1. Pin the exact model and voice files, download them on demand, and verify full SHA-256 digests before activation. Do not bundle the 86 MB model in Free or Plus APKs.
+2. Port the selected English G2P frontend to Kotlin and reproduce the upstream golden corpus. Add explicit tests for numbers, dates, emails, punctuation, long text, uncommon names and the 510-token boundary.
+3. Implement a dedicated `KokoroTtsEngine` on the existing ONNX Runtime. Validate input tensor names/shapes, voice style-vector indexing, output sample rate, WAV encoding and deterministic cleanup against the exact pinned graph.
+4. Keep inference off the UI thread. Add cancellation, progress, serialization of concurrent synthesis, low-memory handling, corrupted/missing-file recovery, offline operation and model/voice deletion tests.
+5. Add voice selection and preview to the existing TTS panel. Keep Android system TTS as the fallback for unsupported languages and devices.
+6. Add a dedicated Pro entitlement for Kokoro and enforce it at both the UI entry point and engine invocation. While Billing is deferred, production installs remain fail-closed as Free; QA entitlement grants must be test-only.
+7. Verify real synthesis on representative arm64 devices, memory/thermal behaviour, output duration and audio quality. Test the actual audio clip insertion and subsequent project save/reopen/export path.
+8. Add all model, voice, G2P, dictionary and third-party notices to the model registry and generated OSS notices.
+
+Until every gate above passes, describe Kokoro Pro TTS as planned/not integrated, not as an available feature.
 ## 2. Native AARs (bundled or planned): 16 KB compliance gates
 
 Every native AAR shipped with Director X must pass the repository's 16 KB page-size checks. Verify ELF segment alignment with `python scripts/check_16kb_alignment.py app/build/outputs/apk/qa/app-arm64-v8a-qa.apk` and APK packaging with SDK Build Tools `zipalign -c -P 16 -v 4 <apk>` before each release. The local release artifact gate repeats these checks for every packaged ABI.
