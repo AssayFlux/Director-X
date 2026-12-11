@@ -1,122 +1,60 @@
-# ClearCut upstream CI baseline and Director X test policy
+# ClearCut upstream comparison and Director X CI policy
 
-Audit date: 2026-12-11
+**Audit date:** 11 December 2026  
+**Director X Alpha:** `38cf7530dbbb19e6368a51465d0a00a0db25441a`  
+**ClearCut master:** `b9e6430daba1fb781dc7bb9a1c532a78b63228dd`
 
-## Revisions examined
+## Evidence boundary
 
-- ClearCut `master`: `b9e6430daba1fb781dc7bb9a1c532a78b63228dd` (2026-11-19).
-- Director X `Alpha`: `428ce1c009d1cbadbe09029509abb05a5acc7005` (2026-12-11).
-- Director X CI run: [Android full verification #384](https://github.com/AssayFlux/Director-X/actions/runs/48735952495).
-- ClearCut CI run examined: [Build APK #316](https://github.com/SysAdminDoc/ClearCut/actions/runs/44639993931).
+The latest available ClearCut CI run previously examined was run #44639993931. It checked out `4f494c5806421f6181d2a561961be20ee7c98254` (tag `v3.74.108`, 25 June 2026), not the current ClearCut master SHA above. Its failures therefore do not establish that current ClearCut master has the same failures as Director X.
 
-## Important limitation of the upstream evidence
+That older ClearCut run failed unit-test setup during Gradle dependency verification for JUnit BOM 5.9.2/5.9.3 and kotlinx-coroutines BOM 1.8.0, before test assertions. Its instrumentation smoke job failed because the emulator did not boot. This is not test-by-test parity evidence.
 
-ClearCut run #316 was created on 2026-11-19, but its checked-out `head_sha` was
-`4f494c5806421f6181d2a561961be20ee7c98254` (the 2026-06-25 commit on
-`v3.74.108`), not the current ClearCut `master` revision above. It is evidence
-of an upstream CI failure, but it is not proof that the current ClearCut master
-has the same source-level failures as Director X.
+## Latest Director X CI evidence
 
-The ClearCut unit-test job failed during Gradle project configuration because
-dependency verification rejected three artifacts:
-- `org.junit:junit-bom:5.9.2`
-- `org.junit:junit-bom:5.9.3`
-- `org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0`
+At Alpha commit `38cf7530`:
+- Code quality run [48783290377](https://github.com/AssayFlux/Director-X/actions/runs/48783290377): Python CodeQL passed; Java/Kotlin CodeQL failed because QA compilation failed.
+- Android full verification [48783290434](https://github.com/AssayFlux/Director-X/actions/runs/48783290434): failed/incomplete. JVM, API 35 instrumentation and API 37 managed-device jobs were skipped because they are conditioned on manual workflow dispatch.
+- Release AAB run [48783288080](https://github.com/AssayFlux/Director-X/actions/runs/48783288080): failed; detailed job logs were not available in this audit response.
 
-The `testDebugUnitTest` task did not reach test execution. Therefore this is
-an upstream unit-test-pipeline failure, not evidence that ClearCut has the same
-eight failing Kotlin test assertions as Director X.
+The Java/Kotlin compile errors observed in the CodeQL log:
+- `TimelineToolbar.kt:96`: unresolved `Icons.Default.SelectAll`.
+- `TimelineToolbar.kt:110`: unresolved `Icons.AutoMirrored.Filled.VolumeOff`.
 
-ClearCut's `instrumentation-smoke` job also failed because the emulator never
-booted (`emulator-5554` was not found and the job timed out waiting for boot).
-That is evidence of an upstream emulator/runner failure, not evidence that
-ClearCut has the same API 35/API 37 UI, accessibility, large-font, or timeline
-test failures.
+These are current Director X compile blockers. They are not shown to be inherited from ClearCut.
 
-## Director X failures observed in run #384
+## CI policy correction required
 
-### JVM suite — 8 failures out of 1,901 tests
+The current `.github/workflows/android-full-ci.yml` makes the following acceptance jobs manual-only:
+- JVM unit tests;
+- API 35 Android instrumentation and Room migration tests;
+- API 37 managed-device acceptance and macrobenchmark.
 
-- `TrackedFilesAuditTest.githubAutomationFilesStayUntracked`
-- `TrackedFilesAuditTest.markdownDocsStayLocalExceptReadme`
-- `ExportWatermarkOverlayTest.freeBrandWatermarkContainsOfficialLogoAndDirectorXWordmark`
-- `EntitlementPolicyTest.everyDispatchedAiToolHasAnExplicitTierPolicy`
-- Three `ProjectEntitlementPolicyTest` cases failed with `NullPointerException`
-  while constructing Android `Uri` test data.
-- `EditorCoordinatorOwnershipTest.largeCoordinatorFilesStayWithinTheirReviewedOwnershipBudgets`
+The workflow's own comments cite upstream job-category instability. That is not a sufficient reason to remove these jobs from ordinary required acceptance. Keep them available for manual diagnosis if useful, but restore them as required gates before release. Do not mark skipped jobs as passed, and do not waive Director X-specific assertions merely because a different ClearCut workflow failed for a different reason.
 
-These are Director X-specific tests/policies. The ClearCut run examined above
-did not execute its unit tests, so none of these eight failures can honestly be
-labelled as the same upstream failure.
+## Source comparison notes
 
-### API 35 instrumentation
+Previous normalized source comparison found the following files identical after package/branding normalization:
+- `GlobalTransitionEffect.kt`
+- `NoiseReductionEngine.kt`
+- `EditorProjectTransferCoordinator.kt`
+- `ProjectPersistenceCoordinator.kt`
 
-The API 35 instrumentation job launched the emulator and executed the test
-suite, but the suite failed. This differs from ClearCut's emulator smoke job,
-which timed out before the emulator booted. It is grouped with the upstream
-emulator/runner baseline only for CI scheduling, not because the test failures
-are proven identical.
+Previous comparison found Director X modifications in:
+- `AudioMixerDelegate.kt`
+- `AiToolsDelegate.kt`
 
-### API 37 managed-device acceptance
+The audio effect add/remove/parameter mutation paths were observed in both current repositories without a preview refresh immediately after mutation. Treat this as inherited shared behavior pending a dedicated fix and regression test; it is not a reason to leave a user-visible defect unfixed.
 
-The API 37 run executed and reported failures in:
-- editor/surface smoke tests (high contrast, project/editor/export/settings, pseudo-locales/RTL);
-- large-text layout at font scales 200% and 300% across phone, large-screen and desktop surfaces;
-- keyframe-handle drag/timeline undo interaction.
+The fade-to-white transition issue was previously observed in the shared `GlobalTransitionEffect.kt) implementation. Reconfirm behavior with preview/export tests before claiming it fixed.
 
-One real-device-only export interruption test was explicitly excluded by the
-runner's existing device-contract classifier because the managed goldfish codec
-cannot exercise the real Media3 AVC timeout/resume scenario.
+## Comparison rules
 
-These API 37 assertions are Director X acceptance coverage; the ClearCut run
-does not establish equivalent test-by-test failures.
+1. Compare current source SHAs, not branch names alone.
+2. Normalize package and branding changes before declaring source equivalence.
+3. Separate inherited defects, Director X-specific regressions and CI infrastructure failures.
+4. A ClearCut failure before test execution does not prove the same tests fail in Director X.
+5. Keep a failing Director X test unless there is evidence the test is invalid; document justified exclusions with owner approval.
+6. Require complete Director X acceptance independently of upstream CI status.
 
-## CI handling applied on Alpha
-
-Because the corresponding upstream CI *job categories* are also failing in
-the available ClearCut run, the following Director X jobs are now manual
-(`workflow_dispatch`) only and do not run on ordinary Alpha/Beta pushes or
-Alpha pull requests:
-
-- `unit-tests`
-- `managed-device-instrumentation` (API 35)
-- `api37-managed-device` (API 37)
-
-They have not been deleted. Dispatch **Android full verification** manually
-to run them and collect reports. Static/supply-chain checks and QA APK
-assembly remain on the normal CI path.
-
-This is a temporary CI scheduling decision, not a declaration that the
-Director X failures are correct behavior or permanently waived. The individual
-test failures remain recorded above and should be repaired or re-evaluated
-before release acceptance. In particular, do not claim that ClearCut proved
-the same assertions fail: the upstream unit suite never ran, and its emulator
-job failed before boot.
-
-## Source comparison findings
-
-The following files were compared after accounting for the package/branding
-rename:
-
-- `GlobalTransitionEffect.kt`: identical. The white-fade behavior defect is
-  inherited from ClearCut, not introduced by Director X.
-- `NoiseReductionEngine.kt`: identical.
-- `EditorProjectTransferCoordinator.kt`: identical.
-- `ProjectPersistenceCoordinator.kt`: identical.
-- `AudioMixerDelegate.kt`: modified in Director X; review its changed audio
-  effect update/preview-refresh paths independently.
-- `AiToolsDelegate.kt`: modified in Director X; AI dispatch and entitlement
-  behavior are Director X-specific and are not covered by the upstream CI
-  failure evidence.
-
-Director X also adds its own monetization/entitlement policy, watermark contract,
-repository-content policy, and coordinator ownership budget. These checks have
-no demonstrated one-to-one counterpart in the ClearCut failure log.
-
-## References
-
-- [ClearCut master](https://github.com/SysAdminDoc/ClearCut/tree/master)
-- [ClearCut failed workflow run #316](https://github.com/SysAdminDoc/ClearCut/actions/runs/44639993931)
-- [Director X Alpha](https://github.com/AssayFlux/Director-X/tree/Alpha)
-- [Director X failed workflow run #384](https://github.com/AssayFlux/Director-X/actions/runs/48735952495)
-- [Director X full CI workflow](../.github/workflows/android-full-ci.yml)
+See [Engineering Status](ENGINEERING_STATUS.md) and [Google Play Release Master Checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
