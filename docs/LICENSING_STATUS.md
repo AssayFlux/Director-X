@@ -1,8 +1,9 @@
 # Licensing and Attribution Status
 
 **Audit date:** 11 December 2026  
+**Source review baseline:** `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`  
 **Branch:** Alpha  
-**Status:** INCOMPLETE — owner/legal approval required before commercial Google Play distribution.
+**Status:** INCOMPLETE — owner/legal approval required before commercial Google Play distribution. No legal placeholders were guessed or replaced during this audit.
 
 This is a technical inventory, not legal advice or a legal opinion. The root LICENSE is a custom AssayFlux terms document, not a standard permissive open-source license.
 
