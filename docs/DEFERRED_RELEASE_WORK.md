@@ -10,14 +10,14 @@ This document records scope and outstanding acceptance. Deferral is not completi
 ## Current engineering facts
 
 - Current Alpha: `38cf7530dbbb19e6368a51465d0a00a0db25441a`.
-- Current QA compilation has two unresolved icon references in `TimelineToolbar.kt`.
-- Latest full Android CI run failed and skipped JVM, API 35 and API 37 suites because they are manual-only.
-- Latest AAB workflow run failed; a signed bundle from this candidate is not verified.
+- The missing timeline toolbar icon imports were corrected in commit `a6aaa31f`; a subsequent commit corrected the custom-canvas validation helper message. Latest QA compile confirmation is pending.
+- Latest Android full verification run `48788433323` was pending at the audit snapshot. JVM, API 35 instrumentation/Room migration and API 37 managed-device suites are explicitly deferred by the product owner for this phase; they remain skipped, not passed.
+- Push-created AAB workflow runs have zero jobs because the AAB workflow is manual-dispatch-only; no signed bundle from this candidate is verified. A manual dispatch against the exact reviewed SHA is required.
 - Billing is not production-complete; entitlement state is an in-memory fail-closed projection.
 - Privacy worksheet is not a submitted Play Data Safety declaration.
 - Root LICENSE still contains legal placeholders.
 
-## 1. Google Play Console and distribution
+## Owner-directed test deferrals\n\nThe product owner explicitly deferred JVM unit tests, API 35 instrumentation/Room migration tests, and API 37 managed-device acceptance for this work phase. Do not change or represent these jobs as passing. This deferral does not waive eventual release acceptance.\n\n## 1. Google Play Console and distribution
 
 Deferred owner tasks:
 - Confirm developer account ownership, verification, account type and authorized access.
