@@ -1,124 +1,90 @@
-# Deferred Release Work: Google Play, Billing, Security and Privacy
+# Deferred Release Work — Google Play, Billing, Security and Privacy
 
-**Status:** Deferred by product-owner direction on 8 December 2026  
+**Status:** Workstreams were previously deferred by product-owner direction; this record does not waive publication requirements.  
+**Audit update:** 11 December 2026  
 **Branch:** Alpha  
-**Scope:** First-version engineering work may proceed without implementing the items in this document. This is a deferral record, not a claim that these release obligations are complete.
+**Current release decision:** NO-GO until the applicable gates below are completed.
 
-## Decision
+This document records scope and outstanding acceptance. Deferral is not completion, approval to publish, or permission to weaken existing safeguards/tests. See [Google Play Release Master Checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
 
-The current development phase will focus on completing and validating Director X's editing, AI, audio, project, export, UI and first-version product functionality.
+## Current engineering facts
 
-The following workstreams are intentionally out of scope for this phase:
-
-1. Google Play Console account setup and release-track administration.
-2. Google Play Billing, purchase verification and paid entitlement lifecycle.
-3. Security hardening and security acceptance work beyond preserving existing safeguards and CI checks.
-4. Privacy engineering, final policy review, network-behaviour verification and Play Data Safety submission.
-
-No production release, paid-access claim, or Play Console submission should be treated as approved by this deferral.
+- Current Alpha: `38cf7530dbbb19e6368a51465d0a00a0db25441a`.
+- Current QA compilation has two unresolved icon references in `TimelineToolbar.kt`.
+- Latest full Android CI run failed and skipped JVM, API 35 and API 37 suites because they are manual-only.
+- Latest AAB workflow run failed; a signed bundle from this candidate is not verified.
+- Billing is not production-complete; entitlement state is an in-memory fail-closed projection.
+- Privacy worksheet is not a submitted Play Data Safety declaration.
+- Root LICENSE still contains legal placeholders.
 
 ## 1. Google Play Console and distribution
 
-Deferred tasks:
-- Confirm application ownership, developer-account verification and account type.
-- Confirm package identity and existing application/release history.
-- Confirm Play App Signing status, app-signing certificate and upload certificate.
-- Confirm the highest version code already used on any Play track.
-- Complete store listing, screenshots, content rating, target audience, app access and required declarations.
-- Complete internal/closed testing requirements and production rollout planning.
-- Build and verify the final signed AAB against the Play release configuration.
+Deferred owner tasks:
+- Confirm developer account ownership, verification, account type and authorized access.
+- Confirm application identity `com.directorx.editor` and any existing listing/track history.
+- Confirm Play App Signing, app-signing certificate and upload certificate.
+- Confirm highest version code uploaded to any track.
+- Complete listing, screenshots, content rating, target audience, ads declaration, app access and all policy/permission forms.
+- Satisfy any account-specific internal/closed testing requirements shown in Play Console.
+- Review pre-launch report, device catalogue, policy warnings, crashes and ANRs.
+- Plan staged rollout, monitoring and rollback.
 
-Acceptance evidence required later:
-- Play Console application and track state reviewed by the owner.
-- Version code is strictly monotonic for the existing package.
-- Signing certificate and upload identity match the approved Play configuration.
-- Play's pre-launch and policy checks are resolved.
-- Candidate AAB checksum, build commit and release notes are recorded.
+Acceptance evidence: owner-reviewed Console state; monotonic version code; correct upload certificate; completed declarations; internal-track install/update tests; candidate AAB SHA-256 and commit recorded.
 
 ## 2. Billing and paid entitlements
 
 Current source state:
-- Tier policy types and feature mappings exist in the application.
-- Export tier limits and AI-tool entitlement policy exist.
-- The entitlement store is an in-memory, fail-closed projection.
-- A verified purchase source, Play Billing client lifecycle and production purchase verifier are not integrated.
-- A process restart returns the entitlement projection to Free until a verified snapshot is published.
+- Tier policy types, feature mapping and an in-memory fail-closed entitlement projection exist.
+- Production Play Billing integration and trusted purchase-token verification are not established.
+- A process restart can return the projection to Free until a verified snapshot is republished.
 
-Deferred tasks:
-- Define Plus and Pro product IDs, subscriptions/base plans and any lifetime-purchase requirements.
-- Integrate the supported Play Billing library and purchase acknowledgement flow.
-- Verify purchase tokens and product-to-tier mappings using an approved trusted verification design.
-- Handle pending, active, grace-period, canceled, expired, revoked, refunded and chargeback states.
-- Implement restore/re-query, account/device change behaviour and offline entitlement policy.
-- Test duplicate events, replay, stale cache, process death and network failure.
-- Ensure every premium execution path checks the same authoritative entitlement decision.
+If Plus/Pro will be sold or unlock features:
+- Define product IDs, subscriptions/base plans/offers and tier mapping.
+- Integrate supported Play Billing client, acknowledgement and restore/re-query.
+- Verify purchase tokens using a trusted verification design.
+- Handle pending, active, grace, canceled, expired, revoked, refunded, chargeback, offline, reinstall, process-death and account/device-change states.
+- Enforce at UI, direct engine, imported project, preview, export and background-work boundaries.
+- Test with Play license testers and backend event replay/idempotency.
 
-Until this work is completed:
-- Do not describe Plus or Pro as purchasable or as activated by a real payment.
-- Do not add fake purchase buttons or hard-coded production unlocks.
-- Keep default behaviour fail-closed as Free.
-- Tier policies may be used for development and QA validation only; QA grants are not proof of production purchase enforcement.
+Until complete, do not represent Plus/Pro as purchasable or production-activated. If first release is free-only, remove/disable misleading purchase and unlock paths in the release variant and document the free feature set accurately.
 
-Acceptance evidence required later:
-- End-to-end Play test purchases and restore tests.
-- Verified entitlement lifecycle tests, including revocation and process restart.
-- Cross-path enforcement tests for UI actions, direct engine calls, imported projects, preview, export and background work.
-- No production bypass or client-trusted purchase grant path.
+## 3. Security
 
-## 3. Security work
+Outstanding:
+- Release threat model and attack-surface review.
+- Verify signing key provenance, custody, backup and recovery.
+- Adversarial ZIP/archive, XML, JSON, media parser, URI, deep-link, exported-component and backup/restore tests.
+- Reconcile permissions and exported components in release merged manifest.
+- Review network endpoints, TLS/redirects, logs and diagnostic bundles.
+- Review dependency/native binary advisories, SBOM, provenance and exact release artifact.
+- Enforce branch protection and release workflow permissions.
 
-Deferred tasks:
-- Complete the release threat model and attack-surface review.
-- Verify production signing-key provenance, custody, backup and recovery.
-- Review exported/imported project and media formats with adversarial fixtures.
-- Reconcile permissions, exported components, deep links, file-provider paths and release merged manifest.
-- Review network endpoints, TLS/redirect handling, logging and diagnostic bundles.
-- Complete dependency, native-binary, SBOM, provenance and advisory review for the exact release artifact.
-- Review branch/repository access controls and release workflow permissions.
+Existing checks must remain. Do not suppress or downgrade CI tests merely to make the workflow green.
 
-Important boundary:
-- Existing security controls, source checks, dependency pins, checksum verification and CI gates must remain in place during feature development.
-- Deferring additional security work is not permission to weaken, bypass or delete security tests.
-- This document is not a security certification.
+## 4. Privacy and Data Safety
 
-Acceptance evidence required later:
-- Reviewed threat model and remediation record.
-- Release artifact and dependency/native provenance reports.
-- Signing identity and custody evidence retained privately.
-- Adversarial import, storage and intent-boundary tests passing on supported Android versions.
+Outstanding:
+- Reconcile source data inventory with exact release merged manifest and resolved SDK graph.
+- Capture device traffic for clean install, editing, model download, diagnostics, metrics consent off/on, update check and configured providers.
+- Verify retention, deletion, opt-in/out and any provider sharing.
+- Publish a reachable, accurate privacy-policy URL.
+- Complete Play Data Safety and relevant SDK/provider declarations from observed behavior.
+- Confirm account deletion answers accurately; do not invent an account system.
 
-## 4. Privacy and Data Safety work
+The current `docs/play-data-safety.md` is an engineering worksheet only.
 
-Deferred tasks:
-- Reconcile source-visible data handling with the exact release merged manifest and resolved SDK inventory.
-- Perform device network capture for clean install, normal editing, model download, diagnostics and optional network features.
-- Verify retention, deletion, opt-in and opt-out behaviour for each data category.
-- Complete final privacy-policy and in-app disclosure review.
-- Complete the Google Play Data Safety declaration and any SDK/provider disclosures.
-- Review analytics, crash reporting, MediaPipe metrics, diagnostics and model/provider network traffic.
+## 5. Licensing and intellectual property
 
-Important boundary:
-- Do not claim that privacy verification or Play Data Safety submission is complete.
-- Preserve current privacy controls and disclosures while this work is deferred.
-- The existing engineering worksheet is not a submitted Play declaration.
+Outstanding:
+- Replace legal placeholders in root LICENSE only after owner/legal approval.
+- Confirm ownership/permissions for original and inherited code, branding, assets, fonts, audio, model and voice files.
+- Preserve ClearCut MIT notices for inherited portions.
+- Reconcile generated runtime notices and exact release dependency inventory.
+- Review FFmpegKitNext/FFmpeg LGPL source and source-offer obligations, DeepFilterNet and each model license.
+- Obtain qualified legal review of commercial distribution rights.
 
-Acceptance evidence required later:
-- Release merged-manifest and SDK inventory.
-- Dated network-capture report with destinations and data categories.
-- Verified consent, opt-out, deletion and retention tests.
-- Owner-approved policy text and completed Play Console declarations.
+## 6. Re-entry and completion record
 
-## 5. Re-entry checklist
+For every workstream, record owner, source commit, candidate artifact, test method, evidence URL, completion date and reviewer. Keep credentials, keystores, private legal records and account data in secure private storage, never this public repository.
 
-Before preparing a public Play release, reopen all four workstreams and update this document with:
-- Owner and target date.
-- Current source commit and release candidate.
-- Required decisions and dependencies.
-- Test procedure and acceptance evidence.
-- Completion date and reviewer.
-
-## Development boundary for this phase
-
-The active first-version work remains on **Alpha**. The separate `beta` branch is not part of this work and must not be changed.
-
-The active engineering work may improve editing, rendering, AI/model lifecycle, TTS, project compatibility, accessibility, reliability, documentation and automated tests. It must not imply that deferred Play, billing, security or privacy acceptance has been satisfied.
+**Deferral boundary:** Engineering work may continue on Alpha, but no Play release, paid-access claim or privacy/security/legal completion may be inferred from this deferral record.
