@@ -31,7 +31,7 @@ data class Project(
     init {
         if (aspectRatio == AspectRatio.CUSTOM) {
             require(CanvasDimensions.isValid(customWidth, customHeight)) {
-                "Custom canvas dimensions must be even values between 2 and 8192 with an aspect ratio between 1:4 and 4:1"
+                "Custom canvas dimensions must be even values between 2 and 8192 with an aspect ratio between 1:10 and 10:1"
             }
         }
     }
@@ -98,7 +98,7 @@ data class CanvasDimensions(val width: Int, val height: Int) {
             if (width !in MIN_DIMENSION..MAX_DIMENSION || height !in MIN_DIMENSION..MAX_DIMENSION) return false
             if (width % 2 != 0 || height % 2 != 0) return false
             val ratio = width.toDouble() / height.toDouble()
-            return ratio in 0.25..4.0
+            return ratio in 0.1..10.0
         }
 
         fun requireValid(width: Int, height: Int): CanvasDimensions {
