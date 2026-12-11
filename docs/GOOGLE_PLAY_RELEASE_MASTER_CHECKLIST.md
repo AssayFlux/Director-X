@@ -4,7 +4,7 @@
 **Repository:** `AssayFlux/Director-X`  
 **Branch audited:** `Alpha`  
 **Historical compile-failure commit:** `00e4a5b5a66b31e860f5bc3696a81dc859605aec`  
-**Latest audited source:** `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`  
+**Latest audited source:** `711fd9dcdf72da1f9df30d6f218df2608b23b345`  
 **Current decision:** **NOT READY FOR GOOGLE PLAY SUBMISSION**
 
 This is the public engineering release checklist. It contains no signing secrets, private account information or credentials. It is not legal advice, a Play Console declaration, or proof that any test passed. Check every item against the exact candidate commit and artifact.
@@ -15,9 +15,9 @@ The current Alpha revision is not release-cleared.
 
 | Gate | Current evidence | Decision |
 |---|---|---|
-| Kotlin/QA compilation | Missing `SelectAll` and mirrored `VolumeOff` imports were added after the historical failure. Latest QA compile confirmation is pending in run 48788433323. | **AWAITING CI** |
+| Kotlin/QA compilation | Missing `SelectAll` and mirrored `VolumeOff` imports were added after the historical failure. Latest full CI run 48788771972 was cancelled before jobs started; no compile result is available. | **AWAITING CI** |
 | In-scope Android verification | Run 48788433323 was pending at the audit snapshot; lint, static/supply-chain and QA APK/native alignment remain in scope. | **PENDING** |\n| JVM / API 35 / API 37 suites | Explicitly deferred by product owner for this work phase; skipped and not passed. | **DEFERRED — NOT VERIFIED** |
-| CodeQL | Latest run 48788433304 was pending at the audit snapshot; prior Java/Kotlin failure was before the icon-import correction. | **PENDING** |
+| CodeQL | Run 48788772215: Python CodeQL passed; Java/Kotlin QA build and analysis remained in progress at the update. | **PENDING** |
 | Release AAB | Workflow is manual-dispatch-only; push runs 48788431245 and earlier had zero jobs and did not execute a build. | **NOT BUILT** |
 | Signed release artifact | No successful signed AAB, signature report and checksum from the current candidate have been verified | **NOT VERIFIED** |
 | Play App Signing / upload identity | Repository records a certificate/alias that needs owner-side comparison with Play Console | **OWNER ACTION REQUIRED** |
@@ -112,7 +112,7 @@ If billing is intentionally deferred for the first free release, remove/disable 
 
 - [ ] Replace every legal placeholder in root `LICENSE` only after the rights holder supplies/approves the legal entity, jurisdiction, contact and ownership schedule.
 - [ ] Confirm chain of title for original code, design, logos, fonts, music, screenshots, models, voices and contributor submissions.
-- [ ] Preserve ClearCut MIT copyright/permission notice for inherited portions and accurately identify the exact upstream revision.
+- [ ] Preserve ClearCut MIT copyright/permission notice for inherited portions and accurately identify the exact upstream revision. The root LICENSE copyright line now matches upstream; `ACKNOWLEDGMENTS.md` was added as an attribution index.
 - [ ] Reconcile root LICENSE, NOTICE, UPSTREAM-LICENSE-MIT.txt, generated runtime notices, dependency graph and model registry.
 - [ ] Review all model/voice licenses and attribution; Qualcomm LaMa model metadata currently requires a separate terms review.
 - [ ] Meet FFmpegKitNext/FFmpeg LGPL obligations for the exact shipped build, including corresponding source and source-offer/access obligations where applicable.

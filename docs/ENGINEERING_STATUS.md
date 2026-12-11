@@ -3,7 +3,7 @@
 **Audit update:** 11 December 2026  
 **Repository:** `AssayFlux/Director-X`  
 **Branch:** `Alpha`  
-**Audited source:** `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`  
+**Audited source:** `711fd9dcdf72da1f9df30d6f218df2608b23b345`  
 **Release decision:** **NO-GO — not a verified release candidate**
 
 This snapshot separates source-level review, CI evidence, owner-controlled Play Console facts and the three test suites explicitly deferred by the product owner. Deferred suites are not counted as passed and are not part of the current completion scope.
@@ -24,8 +24,8 @@ Their jobs remain skipped by the current workflow conditions. This is a recorded
 | Alpha head | Reviewed | `0cbe4b1448162e781354c694e4c55e2feb7dbaf3` |
 | Timeline toolbar icon imports | Source fix committed | Added explicit `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; compile result must be confirmed by the latest CI run. |
 | Custom canvas validation message | Source fix committed | Corrected the helper's stale ratio text to match actual accepted bounds: even dimensions 2–8192, ratio 1:10 through 10:1. |
-| Android full verification | Pending at audit snapshot | Run [48788433323](https://github.com/AssayFlux/Director-X/actions/runs/48788433323). Do not infer completion from queued/pending status. |
-| Code quality / security | Pending at audit snapshot | Run [48788433304](https://github.com/AssayFlux/Director-X/actions/runs/48788433304). |
+| Android full verification | Pending at audit snapshot | Run [48788771972](https://github.com/AssayFlux/Director-X/actions/runs/48788771972) was cancelled before jobs started after subsequent pushes; no result was produced. |
+| Code quality / security | Pending at audit snapshot | Run [48788772215](https://github.com/AssayFlux/Director-X/actions/runs/48788772215): Python CodeQL passed; Java/Kotlin QA build and analysis were still in progress at this update. |
 | JVM / API 35 / API 37 | Owner-deferred; skipped | Explicitly outside current work scope. Not passed. |
 | Release AAB | Not built by push run | The AAB workflow is manual-dispatch-only. Push-triggered runs [48788431245](https://github.com/AssayFlux/Director-X/actions/runs/48788431245) and earlier have no jobs; their failure conclusion is not a failed AAB build. A manual run against a reviewed SHA is still required. |
 | Signed AAB / checksum | Not verified | No signed release bundle from the current audited SHA is evidenced. |
@@ -35,7 +35,7 @@ Their jobs remain skipped by the current workflow conditions. This is a recorded
 | Custom canvas | Source validation supports requested extreme ratios | Model validator accepts 1:10–10:1 with even dimensions 2–8192. UI and export behavior still require runtime acceptance. |
 | Billing | Not production-complete | No production Play Billing lifecycle or trusted purchase verification. Do not sell/unlock Plus/Pro in release. |
 | Privacy / Data Safety | Source review only | No exact-release network capture, final merged-manifest reconciliation or submitted Play declaration. |
-| Licensing | Blocked on owner/legal review | Root LICENSE has unresolved legal placeholders; upstream and third-party obligations require exact release reconciliation. |
+| Licensing | Blocked on owner/legal review | Root LICENSE retains owner/legal placeholders; exact upstream copyright line corrected and ACKNOWLEDGMENTS.md added, but upstream and third-party obligations still require exact release reconciliation. |
 | Play Console | Not verified | Listing, declarations, testing track, pre-launch report and rollout remain owner-controlled. |
 | Branch protection | Not enabled | Alpha protection reports disabled; configure required checks and access controls before production release. |
 
@@ -43,6 +43,8 @@ Their jobs remain skipped by the current workflow conditions. This is a recorded
 
 1. `TimelineToolbar.kt`: added the correct explicit icon imports. The source references already existed elsewhere in the project; this removes missing-import compile errors, subject to CI confirmation.
 2. `Project.kt`: corrected the `CanvasDimensions.requireValid` error message from 1:4–4:1 to the actual 1:10–10:1 policy. No validation limits were changed.
+3. `LICENSE`: replaced the ClearCut copyright placeholder with the exact upstream copyright line, verified against the upstream LICENSE.
+4. `ACKNOWLEDGMENTS.md`: added a third-party attribution index and release-specific verification warning.
 
 ## Functionality inventory and boundaries
 
@@ -66,6 +68,6 @@ Free-tier source policy currently defaults to Free, caps export policy and injec
 
 ## Release decision
 
-**NO-GO for Play publication.** The two source corrections above are committed, but the latest full CI and CodeQL runs were pending at the time of this snapshot; the AAB has not been built; signing, privacy, licensing and Play Console evidence remain unresolved. A green subset of CI does not substitute for the three owner-deferred suites or physical-device acceptance.
+**NO-GO for Play publication.** The source/documentation corrections above are committed. The latest full CI run was cancelled before jobs started; Python CodeQL passed while Java/Kotlin CodeQL remained in progress at the time of this snapshot; the AAB has not been built; signing, privacy, licensing and Play Console evidence remain unresolved. A green subset of CI does not substitute for the three owner-deferred suites or physical-device acceptance.
 
 Related: [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) · [AAB workflow guide](PLAY_STORE_AAB_RELEASE.md) · [Deferred release work](DEFERRED_RELEASE_WORK.md) · [Licensing status](LICENSING_STATUS.md)

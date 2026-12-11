@@ -1,9 +1,9 @@
 # Licensing and Attribution Status
 
 **Audit date:** 11 December 2026  
-**Source review baseline:** `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`  
+**Source review baseline:** `711fd9dcdf72da1f9df30d6f218df2608b23b345`  
 **Branch:** Alpha  
-**Status:** INCOMPLETE — owner/legal approval required before commercial Google Play distribution. No legal placeholders were guessed or replaced during this audit.
+**Status:** INCOMPLETE — owner/legal approval required before commercial Google Play distribution. Only the exact upstream ClearCut copyright line was populated from the upstream LICENSE; all owner/legal placeholders remain unchanged.
 
 This is a technical inventory, not legal advice or a legal opinion. The root LICENSE is a custom AssayFlux terms document, not a standard permissive open-source license.
 
@@ -15,11 +15,12 @@ The current root `LICENSE` still contains unresolved placeholders, including:
 - `[CITY, STATE / COUNTRY]`
 - `[YOUR EMAIL]`
 - `[LIST THE FOLDERS AND FILES YOU WROTE...]`
-- `[PASTE THE EXACT COPYRIGHT LINE FROM CLEARCUT'S LICENSE FILE]`
 
 Do not guess the licensor's legal name, ownership schedule, governing law, venue or contact. The owner and qualified legal reviewer must approve every field before the custom license is presented as final or relied upon for commercial distribution.
 
 ## 2. Upstream ClearCut attribution
+
+- The root LICENSE now carries the exact upstream line `Copyright (c) 2026 SysAdminDoc`, verified against `SysAdminDoc/ClearCut`'s LICENSE.
 
 - `UPSTREAM-LICENSE-MIT.txt` contains the MIT notice with `Copyright (c) 2026 SysAdminDoc`.
 - Director X contains inherited upstream source; retain the upstream copyright and permission notice for all covered portions.
@@ -30,7 +31,7 @@ Do not guess the licensor's legal name, ownership schedule, governing law, venue
 
 - `NOTICE` documents FFmpegKitNext/FFmpeg, DeepFilterNet and upstream attribution.
 - Runtime generated open-source notices must be produced and reviewed for the exact release variant.
-- The root LICENSE refers to `ACKNOWLEDGMENTS.md`, but that exact file is absent from the current repository tree. Correct the reference or add the intended file after owner approval; do not leave a broken legal-document reference.
+- `ACKNOWLEDGMENTS.md` now exists and provides an attribution index. It explicitly does not claim complete bill-of-materials or redistribution clearance.
 - Reconcile root LICENSE, NOTICE, UPSTREAM-LICENSE-MIT.txt, dependency graph, native lock, model registry and packaged runtime notices.
 
 ## 4. Native and model licensing gates
