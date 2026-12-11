@@ -1,0 +1,155 @@
+# Director X — Google Play release master checklist
+
+**Audit date:** 11 December 2026  
+**Repository:** `AssayFlux/Director-X`  
+**Branch audited:** `Alpha`  
+**Audited commit:** `38cf7530dbbb19e6368a51465d0a00a0db25441a`  
+**Current decision:** **NOT READY FOR GOOGLE PLAY SUBMISSION**
+
+This is the public engineering release checklist. It contains no signing secrets, private account information or credentials. It is not legal advice, a Play Console declaration, or proof that any test passed. Check every item against the exact candidate commit and artifact.
+
+## 1. Current release decision
+
+The current Alpha revision is not release-cleared.
+
+| Gate | Current evidence | Decision |
+|---|---|---|
+| Kotlin/QA compilation | CodeQL Java/Kotlin build failed at `:app:compileQaKotlin`: unresolved `Icons.Default.SelectAll` and `Icons.AutoMirrored.Filled.VolumeOff` in `TimelineToolbar.kt` | **BLOCKED** |
+| Full Android acceptance | Latest run failed; JVM, API 35 instrumentation and API 37 managed-device jobs were skipped because they are manual-only | **BLOCKED / NOT RUN** |
+| CodeQL | Python job passed; Java/Kotlin job failed at QA compilation | **BLOCKED** |
+| Release AAB | Latest release workflow run failed; current job detail response did not expose a diagnosable job/log | **NOT VERIFIED** |
+| Signed release artifact | No successful signed AAB, signature report and checksum from the current candidate have been verified | **NOT VERIFIED** |
+| Play App Signing / upload identity | Repository records a certificate/alias that needs owner-side comparison with Play Console | **OWNER ACTION REQUIRED** |
+| Version code | Gradle currently declares code 1 / name v0.1.0; Play Console history is unavailable to this audit | **OWNER ACTION REQUIRED** |
+| Billing and paid entitlements | No production Play Billing purchase verification/lifecycle | **BLOCKED if Plus/Pro are sold or unlocked** |
+| Privacy / Data Safety | Source-level worksheet exists; no exact-release network capture or final Play declaration evidence | **BLOCKED** |
+| Licensing | Root LICENSE still contains legal placeholders; native/model obligations need release-variant reconciliation | **BLOCKED** |
+| Store listing / declarations | Fastlane English metadata exists; no evidence of completed Play Console listing, rating, audience, app access or policy forms | **OWNER ACTION REQUIRED** |
+| Device acceptance | API 35/API 37 acceptance not currently passing on this revision | **BLOCKED** |
+
+Latest evidence:
+- [Alpha commit 38cf7530](https://github.com/AssayFlux/Director-X/commit/38cf7530dbbb19e6368a51465d0a00a0db25441a)
+- [Android full verification run 48783290434](https://github.com/AssayFlux/Director-X/actions/runs/48783290434)
+- [Code quality run 48783290377](https://github.com/AssayFlux/Director-X/actions/runs/48783290377)
+- [AAB workflow run 48783288080](https://github.com/AssayFlux/Director-X/actions/runs/48783288080)
+
+## 2. Engineering and functional acceptance
+
+- [ ] Fix the two unresolved Compose icon references in `TimelineToolbar.kt`; build the QA variant locally and in CI.
+- [ ] Restore JVM, API 35 instrumentation/Room migration, and API 37 managed-device jobs as required automated acceptance gates. Manual-only jobs do not count as a pass.
+- [ ] Run all mandatory tests on the same candidate SHA; retain XML, logcat, benchmark and test reports.
+- [ ] Resolve all test failures or document an explicitly approved, evidence-backed platform limitation. Do not delete, skip, weaken or reclassify tests solely to obtain green CI.
+- [ ] Verify import, edit, save, close/reopen, recovery, archive export/import and project migration using representative projects.
+- [ ] Verify timeline operations, undo/redo, trim/split, transitions, titles, overlays, audio mixing, effects, captions, proxy media and export.
+- [ ] Verify preview/export parity for transitions, backgrounds, audio effects, colour, transforms, HDR and captions.
+- [ ] Test interrupted, resumed, canceled, low-storage, low-memory, thermal and process-death export cases on supported physical devices.
+- [ ] Test large fonts, accessibility services, contrast, RTL, pseudo-locales, touch target sizes, rotation, multi-window and supported screen sizes.
+- [ ] Verify every user-visible AI feature end-to-end on real devices, including model download, checksum, offline use, cancellation, deletion, failure and fallback. Keep planned/unavailable features out of store claims.
+- [ ] Validate supported media formats, codecs, frame rates, resolutions, HDR paths and device/ABI matrix.
+- [ ] Run performance, startup, memory, battery, thermal and export-duration benchmarks on representative physical devices.
+
+Known capability boundary: the current project documentation marks AI green screen/RVM, Real-ESRGAN upscaling, RIFE interpolation, style transfer, SAM/MobileSAM tap-to-segment, future Moonshine/Sherpa ASR and Kokoro Pro TTS as planned/not integrated. Do not advertise them as available.
+
+## 3. Build, package and Android policy
+
+- [ ] Resolve compilation errors and require QA and release variants to compile from the exact release commit.
+- [ ] Confirm `applicationId = com.directorx.editor`; do not change package identity for an update to an existing listing.
+- [ ] Confirm target API and all current Google Play target-API requirements at submission time.
+- [ ] Confirm minSdk, supported ABIs, device exclusions and feature declarations match the intended audience.
+- [ ] Inspect the **release merged manifest**, not only the source manifest; reconcile permissions, exported components, intent filters, backup rules, foreground-service types and SDK-added permissions.
+- [ ] Run Android lint and resolve release-relevant warnings.
+- [ ] Verify 16 KB page-size alignment for every packaged native library and every shipped ABI in the actual release AAB/APKs.
+- [ ] Verify native libraries, duplicate classes, ABI splits, bundle size, dynamic delivery and Play device compatibility.
+- [ ] Generate dependency and native SBOMs, provenance, checksums, license notices and vulnerability/advisory reports for the exact artifact.
+- [ ] Confirm no debug flags, QA harnesses, test endpoints, local-network streaming or unintended update checks are enabled in the release variant.
+- [ ] Confirm backup/restore and data-extraction behavior is intentional and disclosed.
+
+## 4. Signing and version identity — owner-controlled
+
+Current Gradle values: package `com.directorx.editor`, `versionCode = 1`, `versionName = v0.1.0`. These values are not proof of what Play Console has already accepted.
+
+- [ ] In Play Console, confirm whether Play App Signing is enabled.
+- [ ] Record the Play app-signing certificate and upload certificate fingerprints separately.
+- [ ] Compare the expected upload key with `app/release-signing-identity.json` and the actual keystore using trusted local tooling.
+- [ ] Confirm key custody, access control, encrypted backups and recovery procedure. Keep the keystore and passwords out of Git, issues, public documents and build artifacts.
+- [ ] Confirm the maximum version code already uploaded to every Play track; choose a strictly greater integer.
+- [ ] Keep the application ID unchanged for an existing listing.
+- [ ] Build from a reviewed, immutable Alpha commit and record commit SHA, workflow run, artifact SHA-256, signing certificate and version values in a private release record.
+- [ ] Verify AAB signature and bundle contents with Android tooling; a workflow name or a QA APK is not release evidence.
+
+Do not replace or regenerate a signing key based only on an alias name. Resolve the actual Play Console certificate relationship first.
+
+## 5. Billing and product tiers
+
+The source contains tier policy and an in-memory, fail-closed entitlement projection. That is not a production purchase system.
+
+If Plus/Pro are to be sold or paid features unlocked in the Play build:
+- [ ] Define Play product IDs, subscription base plans/offers, regional availability, prices and entitlement mapping.
+- [ ] Integrate the current supported Play Billing library.
+- [ ] Implement trusted purchase-token verification, acknowledgement, restore/re-query and idempotent event handling.
+- [ ] Handle pending, active, grace, canceled, expired, revoked, refunded, chargeback, account-change, offline and process-restart states.
+- [ ] Enforce entitlement at UI, direct engine entry points, imported projects, preview, export and background jobs.
+- [ ] Test purchase, cancellation, refund, expiry, reinstall, device migration and network failure using Play license testers.
+- [ ] Ensure no client-only, hard-coded or QA entitlement can unlock production features.
+
+If billing is intentionally deferred for the first free release, remove/disable any misleading purchase or paid-unlock path in the production build and clearly document the available feature set. Do not imply Plus/Pro are purchasable until the full lifecycle works.
+
+## 6. Privacy, Data Safety and security
+
+- [ ] Host a publicly accessible privacy policy URL that matches the exact release build and identifies the responsible developer/contact.
+- [ ] Reconcile every runtime SDK, permission, data category, purpose, collection, sharing recipient, retention and deletion path.
+- [ ] Capture network traffic on a clean release build for normal editing, model downloads, diagnostics, metrics consent off/on, update checks and any configured provider.
+- [ ] Confirm source media, project files, thumbnails and diagnostics are not transmitted without a clear user action and disclosure.
+- [ ] Complete the Play Console Data Safety form from observed behavior and SDK/provider documentation; do not copy answers from the engineering worksheet without verification.
+- [ ] Complete account deletion requirements if the app creates accounts; if no account system exists, state that accurately in Play Console.
+- [ ] Review child-directed/target-audience status, ads declaration, content rating, app access and sensitive-permission declarations.
+- [ ] Run a threat model and adversarial tests for ZIP/archive, XML, JSON, media parsers, content URIs, exported activities, deep links, backup/restore and file sharing.
+- [ ] Verify TLS, cleartext restrictions, logging/redaction, diagnostics, storage protections and dependency/native binary security.
+- [ ] Resolve all relevant Play pre-launch report, policy, security and crash issues.
+
+## 7. Licensing, attribution and intellectual property
+
+- [ ] Replace every legal placeholder in root `LICENSE` only after the rights holder supplies/approves the legal entity, jurisdiction, contact and ownership schedule.
+- [ ] Confirm chain of title for original code, design, logos, fonts, music, screenshots, models, voices and contributor submissions.
+- [ ] Preserve ClearCut MIT copyright/permission notice for inherited portions and accurately identify the exact upstream revision.
+- [ ] Reconcile root LICENSE, NOTICE, UPSTREAM-LICENSE-MIT.txt, generated runtime notices, dependency graph and model registry.
+- [ ] Review all model/voice licenses and attribution; Qualcomm LaMa model metadata currently requires a separate terms review.
+- [ ] Meet FFmpegKitNext/FFmpeg LGPL obligations for the exact shipped build, including corresponding source and source-offer/access obligations where applicable.
+- [ ] Verify DeepFilterNet and all native AAR notices.
+- [ ] Ensure store assets and app branding do not infringe third-party marks or imply upstream endorsement.
+- [ ] Obtain qualified legal review of the custom commercial license and Play distribution rights.
+
+## 8. Google Play Console listing and submission
+
+- [ ] Verify developer account ownership, identity verification, payments profile (if applicable), and authorized user access.
+- [ ] Complete app name, short/full descriptions, icon, feature graphic, phone/tablet screenshots and any required video assets.
+- [ ] Ensure every screenshot and marketing claim depicts the actual submitted build and working features.
+- [ ] Complete app category, contact email, website, privacy-policy URL, content rating questionnaire, target audience and ads declaration.
+- [ ] Complete app access instructions for reviewers; provide test credentials only if the app actually requires login.
+- [ ] Complete Data Safety, permissions declarations and any foreground-service or sensitive API declarations required by the current Play Console.
+- [ ] Upload the AAB to internal testing first; review Play's device catalogue, pre-launch report, crashes, ANRs and policy warnings.
+- [ ] Test fresh install and update from the previous production version, if one exists.
+- [ ] Promote through the appropriate closed/open testing and production stages, respecting any account-specific testing requirements shown by Play Console.
+- [ ] Use staged rollout and a documented rollback/halt decision.
+
+## 9. Release evidence pack
+
+For every candidate, preserve privately:
+- source commit SHA and branch/tag;
+- successful mandatory CI run links and test artifacts;
+- release AAB and SHA-256;
+- AAB signature and certificate fingerprints;
+- version code/name and Play Console track;
+- merged manifest, SDK inventory, SBOM, native alignment and vulnerability reports;
+- license/notice/source-offer verification;
+- privacy network-capture results and approved Data Safety answers;
+- device test matrix and pre-launch report;
+- store listing version, reviewer access and rollout approval.
+
+Never store passwords, keystores, purchase tokens, personal account data or private legal records in this public repository.
+
+## 10. Release authorization
+
+A release is authorized only when every mandatory gate above is either completed with evidence or explicitly marked not applicable with an owner-approved reason. A successful build alone is not publication approval.
+
+**Current decision: NO-GO.** The compile failure, skipped acceptance suites, failed AAB workflow, unresolved signing/version history, incomplete billing (if paid tiers are offered), privacy verification and licensing placeholders prevent a responsible Play submission.
