@@ -8,7 +8,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.net.Uri
+import androidx.core.content.ContextCompat
 import com.directorx.editor.R
 import com.directorx.editor.engine.AppLog
 import androidx.media3.common.util.UnstableApi
@@ -81,26 +83,26 @@ internal object ExportWatermarkOverlay {
         }
         canvas.drawRoundRect(RectF(0f, 0f, 640f, 112f), 24f, 24f, backgroundPaint)
 
-        val logo = runCatching {
-            BitmapFactory.decodeResource(
-                context.resources,
-                R.drawable.directorx_compose_logo,
-                BitmapFactory.Options().apply { inScaled = false },
-            )
+        val logoDrawable = runCatching {
+            ContextCompat.getDrawable(context, R.drawable.directorx_compose_logo)
         }.getOrNull()
-        if (logo != null) {
+        if (logoDrawable != null) {
             val logoHeight = 88
-            val logoWidth = (logo.width.toFloat() / logo.height * logoHeight)
+            val intrinsicWidth = logoDrawable.intrinsicWidth.coerceAtLeast(1)
+            val intrinsicHeight = logoDrawable.intrinsicHeight.coerceAtLeast(1)
+            val logoWidth = (intrinsicWidth.toFloat() / intrinsicHeight * logoHeight)
                 .toInt()
                 .coerceIn(1, 150)
-            val scaledLogo = Bitmap.createScaledBitmap(logo, logoWidth, logoHeight, true)
+            val logoBitmap = Bitmap.createBitmap(logoWidth, logoHeight, Bitmap.Config.ARGB_8888)
+            val logoCanvas = Canvas(logoBitmap)
+            logoDrawable.setBounds(0, 0, logoWidth, logoHeight)
+            logoDrawable.draw(logoCanvas)
             val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 alpha = 238
                 setShadowLayer(4f, 0f, 2f, Color.BLACK)
             }
-            canvas.drawBitmap(scaledLogo, 12f, 12f, logoPaint)
-            if (scaledLogo !== logo) scaledLogo.recycle()
-            logo.recycle()
+            canvas.drawBitmap(logoBitmap, 12f, 12f, logoPaint)
+            logoBitmap.recycle()
         }
 
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
