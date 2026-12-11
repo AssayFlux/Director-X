@@ -22,7 +22,7 @@ class ExportWatermarkOverlayTest {
         try {
             assertEquals(640, bitmap.width)
             assertEquals(112, bitmap.height)
-            assertTrue("brand pill should be visible", Color.alpha(bitmap.getPixel(320, 56)) > 0)
+            assertEquals("watermark canvas must remain transparent", 0, Color.alpha(bitmap.getPixel(320, 56)))
 
             val logoPixels = (12 until 162).sumOf { x ->
                 (12 until 100).count { y ->
