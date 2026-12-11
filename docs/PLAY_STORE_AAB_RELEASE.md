@@ -1,47 +1,50 @@
 # Google Play AAB release workflow
 
-The manual GitHub Actions workflow at `.github/workflows/android-release-aab.yml` creates a **signed Android App Bundle (.aab)** for Google Play. It does not upload to Play Console or publish a release.
+The manual workflow at `.github/workflows/android-release-aab.yml` is intended to create a signed Android App Bundle. It does not upload to Play Console, complete declarations or publish a release.
 
-## One-time signing setup
+## Current status — 11 December 2026
 
-Director X deliberately refuses to sign a release with a different certificate from the one recorded in `app/release-signing-identity.json`. Do not generate a replacement key for an existing Play listing. Losing the matching key can prevent updates to existing installations.
+**Do not use the current Alpha head as a Play release candidate.**
 
-Add these repository Actions secrets under **Settings → Secrets and variables → Actions**:
+- Alpha: `38cf7530dbbb19e6368a51465d0a00a0db25441a`.
+- QA compilation currently fails in `TimelineToolbar.kt` because `Icons.Default.SelectAll` and `Icons.AutoMirrored.Filled.VolumeOff` are unresolved.
+- Latest AAB workflow run [48783288080](https://github.com/AssayFlux/Director-X/actions/runs/48783288080) concluded failure. Its job-level failure detail was not available in the audit response; a new run with accessible logs is required to diagnose it.
+- No successful signed AAB and SHA-256 from this candidate have been verified.
+- Full Android acceptance is not complete; JVM/API 35/API 37 jobs are currently manual-only.
 
-| Secret | Value |
+## Signing setup
+
+The workflow expects these GitHub Actions secrets:
+
+| Secret | Purpose |
 |---|---|
-| `DIRECTORX_KEYSTORE_BASE64` | Base64-encoded PKCS#12 keystore containing the existing release/upload key |
+| `DIRECTORX_KEYSTORE_BASE64` | Base64-encoded PKCS#12 upload keystore |
 | `DIRECTORX_STORE_PASSWORD` | Keystore password |
-| `DIRECTORX_KEY_ALIAS` | Alias of the signing key |
-| `DIRECTORX_KEY_PASSWORD` | Key password |
+| `DIRECTORX_KEY_ALIAS` | Upload-key alias |
+| `DIRECTORX_KEY_PASSWORD` | Private-key password |
 
-Create the base64 value locally without committing the keystore:
+Never commit keystore files, passwords, tokens or private signing material. Keep an encrypted backup and recovery procedure outside GitHub. Compare the actual certificate fingerprint with the upload certificate in Play Console and the repository's pinned release identity. Do not generate a replacement key without understanding Play App Signing and update continuity.
 
-```bash
-base64 -w 0 directorx-upload.p12
-```
+## Build procedure after blockers are cleared
 
-On macOS, use `base64 directorx-upload.p12 | tr -d '\\n'`. Paste the output into the secret value. Keep the original keystore and a secure backup offline. Never put passwords or keystore files in Git, issues, logs, or artifacts.
+1. Select an immutable, reviewed Alpha commit.
+2. Confirm the application ID remains `com.directorx.editor`.
+3. Confirm the version code is greater than every version code already uploaded to every Play track.
+4. Confirm the expected Play upload certificate and signing secrets are available.
+5. Run the complete Android verification workflow and require all mandatory JVM, API 35, API 37, lint, static, supply-chain and package checks to pass on that same SHA.
+6. Run **Android Play Store AAB** manually against that exact commit.
+7. Verify exactly one AAB was produced, inspect its signature/certificate and bundle contents, run the repository artifact checks, and retain its SHA-256.
+8. Preserve workflow run URL, source SHA, version code/name, signature fingerprints, SBOM, native alignment and license notices in the private release record.
 
-The workflow writes the decoded keystore to the runner's temporary directory, restricts its file permissions, and removes it at the end of the job. The Gradle release task also runs `:app:verifyReleaseSigningIdentity` through `preReleaseBuild`, comparing the certificate SHA-256 against the repository's release identity record.
+## Before uploading to Play Console
 
-## Build an AAB
+- Inspect the release merged manifest and resolved runtime SDK inventory.
+- Complete privacy policy and Data Safety reconciliation against observed release-build network behavior.
+- Complete content rating, target audience, ads, app access and permissions declarations.
+- Confirm store listing assets and claims accurately represent the submitted build.
+- Confirm licenses, attribution, native source-offer obligations and model rights.
+- If paid tiers are offered, complete and test the full Play Billing lifecycle and premium enforcement. Otherwise ensure the release is genuinely free-only without misleading paid unlocks.
+- Upload to internal testing first; test clean install, upgrade, media import, project save/reopen, export, crash/ANR, supported devices and any billing flow.
+- Resolve Play pre-launch report and policy issues before staged rollout.
 
-1. Open **Actions → Android Play Store AAB** in the GitHub repository.
-2. Select **Run workflow**.
-3. Choose the source branch/tag/commit (normally the reviewed release commit on `Alpha`).
-4. Keep **Retain the signed AAB as a workflow artifact** enabled.
-5. Start the run and wait for the signing check and Gradle build to finish.
-6. Download the `directorx-play-store-aab-...` artifact from the successful run. It contains the `.aab` and its SHA-256 checksum.
-
-The expected output is under `app/build/outputs/bundle/release/`.
-
-## Before uploading to Google Play
-
-- Confirm the release candidate has passed the complete Android verification workflow, including JVM, API 35 instrumentation, API 37 managed-device, lint, and native checks. The AAB workflow is a packaging/signing workflow; a successful bundle alone is not proof that the app is release-ready.
-- Confirm the package ID is `com.directorx.editor`, and that versionCode is greater than the last version already uploaded to Play Console.
-- Confirm the signing certificate is the expected existing certificate. If Play App Signing is enabled, use the matching upload key for the Play listing.
-- Review the merged manifest, permissions, Data safety answers, privacy policy, content rating, target API requirements, store listing, and app access declarations in Play Console.
-- Upload the AAB to an internal testing track first. Test install/update, media import, editing, export, billing/entitlement behavior, and supported device/ABI coverage before promoting it.
-
-Google Play Console submission, Billing integration, and security/privacy declarations are intentionally not automated by this workflow.
+A successful AAB build is only a packaging milestone, not proof of release readiness. See [Google Play Release Master Checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
