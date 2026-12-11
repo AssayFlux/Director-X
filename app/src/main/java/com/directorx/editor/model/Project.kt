@@ -103,7 +103,7 @@ data class CanvasDimensions(val width: Int, val height: Int) {
 
         fun requireValid(width: Int, height: Int): CanvasDimensions {
             require(isValid(width, height)) {
-                "Canvas dimensions must be even values between 2 and 8192 with an aspect ratio between 1:4 and 4:1"
+                "Canvas dimensions must be even values between 2 and 8192 with an aspect ratio between 1:10 and 10:1"
             }
             return CanvasDimensions(width, height)
         }
