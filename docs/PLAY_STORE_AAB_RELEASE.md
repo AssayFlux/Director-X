@@ -1,16 +1,17 @@
 # Google Play AAB release workflow
 
-The manual workflow at `.github/workflows/android-release-aab.yml` is intended to create a signed Android App Bundle. It does not upload to Play Console, complete declarations or publish a release.
+The workflow at `.github/workflows/android-release-aab.yml` is manual-dispatch-only. It builds and signs an Android App Bundle; it does not upload to Play Console, complete declarations or publish a release.
 
 ## Current status — 11 December 2026
 
-**Do not use the current Alpha head as a Play release candidate.**
+**Do not use Alpha as a Play release candidate yet.**
 
-- Alpha: `38cf7530dbbb19e6368a51465d0a00a0db25441a`.
-- QA compilation currently fails in `TimelineToolbar.kt` because `Icons.Default.SelectAll` and `Icons.AutoMirrored.Filled.VolumeOff` are unresolved.
-- Latest AAB workflow run [48783288080](https://github.com/AssayFlux/Director-X/actions/runs/48783288080) concluded failure. Its job-level failure detail was not available in the audit response; a new run with accessible logs is required to diagnose it.
-- No successful signed AAB and SHA-256 from this candidate have been verified.
-- Full Android acceptance is not complete; JVM/API 35/API 37 jobs are currently manual-only.
+- Audited Alpha source: `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`.
+- The latest source changes add missing `SelectAll` / mirrored `VolumeOff` imports and correct the custom-canvas validation helper's range message. QA compilation is awaiting confirmation from [Android full verification #48788433323](https://github.com/AssayFlux/Director-X/actions/runs/48788433323).
+- [Code quality #48788433304](https://github.com/AssayFlux/Director-X/actions/runs/48788433304) was pending at the audit snapshot.
+- Push-created AAB workflow runs, including [#48788431245](https://github.com/AssayFlux/Director-X/actions/runs/48788431245), have no jobs because this workflow only declares `workflow_dispatch`. Their failure conclusion is not evidence that Gradle or signing failed; no AAB build was executed.
+- No signed release AAB and SHA-256 from the audited source have been verified.
+- JVM, API 35 instrumentation/Room migration and API 37 managed-device suites are explicitly deferred by the product owner for this work phase. They are skipped, not passed, and remain separate release acceptance considerations.
 
 ## Signing setup
 
@@ -25,16 +26,17 @@ The workflow expects these GitHub Actions secrets:
 
 Never commit keystore files, passwords, tokens or private signing material. Keep an encrypted backup and recovery procedure outside GitHub. Compare the actual certificate fingerprint with the upload certificate in Play Console and the repository's pinned release identity. Do not generate a replacement key without understanding Play App Signing and update continuity.
 
-## Build procedure after blockers are cleared
+## Build procedure
 
 1. Select an immutable, reviewed Alpha commit.
 2. Confirm the application ID remains `com.directorx.editor`.
 3. Confirm the version code is greater than every version code already uploaded to every Play track.
-4. Confirm the expected Play upload certificate and signing secrets are available.
-5. Run the complete Android verification workflow and require all mandatory JVM, API 35, API 37, lint, static, supply-chain and package checks to pass on that same SHA.
-6. Run **Android Play Store AAB** manually against that exact commit.
-7. Verify exactly one AAB was produced, inspect its signature/certificate and bundle contents, run the repository artifact checks, and retain its SHA-256.
-8. Preserve workflow run URL, source SHA, version code/name, signature fingerprints, SBOM, native alignment and license notices in the private release record.
+4. Confirm the expected Play upload certificate and all four signing secrets are available.
+5. Run the in-scope CI checks on that same SHA; the three owner-deferred test suites are explicitly excluded from this phase and must not be reported as passed.
+6. Use **Actions → Android Play Store AAB → Run workflow** and supply the exact reviewed SHA in `release_ref`.
+7. Confirm the job actually starts and completes; do not interpret a push-created zero-job run as an AAB build.
+8. Verify exactly one AAB was produced, inspect its signature/certificate and bundle contents, and retain its SHA-256.
+9. Preserve workflow run URL, source SHA, artifact SHA-256, signing certificate, version values, SBOM, native alignment and license notices in the private release record.
 
 ## Before uploading to Play Console
 
