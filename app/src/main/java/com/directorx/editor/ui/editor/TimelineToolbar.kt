@@ -19,7 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.directorx.editor.R
 import com.directorx.editor.model.TimelineRange
 import com.directorx.editor.ui.DirectorXTestTags
 
