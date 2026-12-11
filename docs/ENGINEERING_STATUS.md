@@ -1,61 +1,71 @@
 # Director X Engineering Status
 
-**Status snapshot:** 11 December 2026  
+**Audit update:** 11 December 2026  
 **Repository:** `AssayFlux/Director-X`  
 **Branch:** `Alpha`  
-**Audited commit:** `38cf7530dbbb19e6368a51465d0a00a0db25441a`
+**Audited source:** `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`  
+**Release decision:** **NO-GO — not a verified release candidate**
 
-This document records public source and GitHub Actions evidence. It is not a security certification, physical-device acceptance report, Play Console review or legal opinion. A source implementation does not prove runtime acceptance.
+This snapshot separates source-level review, CI evidence, owner-controlled Play Console facts and the three test suites explicitly deferred by the product owner. Deferred suites are not counted as passed and are not part of the current completion scope.
 
-## Current verification status
+## Owner-directed test deferrals
 
-| Area | Status | Evidence / action |
+The following are intentionally left untouched and excluded from this work phase:
+- JVM unit tests.
+- API 35 instrumentation and Room migration tests.
+- API 37 managed-device acceptance.
+
+Their jobs remain skipped by the current workflow conditions. This is a recorded scope decision, not a test pass, waiver for a future release, or evidence of runtime acceptance. All other checks and release gates remain in scope.
+
+## Current repository and CI evidence
+
+| Area | Current status | Evidence / interpretation |
 |---|---|---|
-| Repository identity | Reviewed | Public repo; Alpha head is 38cf7530. |
-| Kotlin QA compilation | **Failed — blocker** | CodeQL run 48783290377 failed at `:app:compileQaKotlin` in `TimelineToolbar.kt`: unresolved `Icons.Default.SelectAll` and `Icons.AutoMirrored.Filled.VolumeOff`. |
-| CodeQL Python | **Pass** | Python CodeQL job succeeded in run 48783290377. |
-| CodeQL Java/Kotlin | **Failed** | QA compilation failed before compiled-language analysis could complete. |
-| Android full verification | **Failed / incomplete** | Run 48783290434 failed. Static/supply-chain and QA package jobs were still in progress at audit time; JVM, API 35 instrumentation and API 37 managed-device jobs were skipped because workflow conditions make them manual-only. |
-| JVM unit tests | **Not run on latest push** | Job is guarded by `github.event_name == 'workflow_dispatch'`. |
-| API 35 instrumentation / Room migration | **Not run on latest push** | Job is manual-only. Earlier reports must not be represented as current pass evidence. |
-| API 37 managed-device / macrobenchmark | **Not run on latest push** | Job is manual-only. |
-| QA APK assembly | In latest run | QA packaging job was running at audit time; no successful final result established in this snapshot. |
-| Signed release AAB | **Failed / unverified** | Run 48783288080 concluded failure; job detail/logs were not available in the audit response. No verified AAB/checksum from this candidate. |
-| Privacy and network behavior | Source review only | No release-variant device capture or final merged-manifest reconciliation. |
-| Billing | **Not production-complete** | In-memory fail-closed entitlement projection; no verified Play Billing lifecycle. |
-| Licensing | **Incomplete** | Root LICENSE contains legal placeholders; model/native release obligations require owner review. |
-| Play Console listing/declarations | Not verified | No evidence of completed Console submission, testing track or declarations. |
+| Alpha head | Reviewed | `0cbe4b1448162e781354c694e4c55e2feb7dbaf3` |
+| Timeline toolbar icon imports | Source fix committed | Added explicit `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; compile result must be confirmed by the latest CI run. |
+| Custom canvas validation message | Source fix committed | Corrected the helper's stale ratio text to match actual accepted bounds: even dimensions 2–8192, ratio 1:10 through 10:1. |
+| Android full verification | Pending at audit snapshot | Run [48788433323](https://github.com/AssayFlux/Director-X/actions/runs/48788433323). Do not infer completion from queued/pending status. |
+| Code quality / security | Pending at audit snapshot | Run [48788433304](https://github.com/AssayFlux/Director-X/actions/runs/48788433304). |
+| JVM / API 35 / API 37 | Owner-deferred; skipped | Explicitly outside current work scope. Not passed. |
+| Release AAB | Not built by push run | The AAB workflow is manual-dispatch-only. Push-triggered runs [48788431245](https://github.com/AssayFlux/Director-X/actions/runs/48788431245) and earlier have no jobs; their failure conclusion is not a failed AAB build. A manual run against a reviewed SHA is still required. |
+| Signed AAB / checksum | Not verified | No signed release bundle from the current audited SHA is evidenced. |
+| Signing identity | Owner verification required | Compare repository pin and actual keystore certificate with Play Console upload certificate; never infer validity from alias text alone. |
+| Version identity | Owner verification required | Gradle currently declares `com.directorx.editor`, versionCode `1`, versionName `v0.1.0`; check Play Console history before changing. |
+| Free tier / export watermark | Source paths present | Free tier is the default fail-closed tier; video export injects transparent SVG-derived app mark + “DIRECTOR X”. Runtime output still requires device acceptance. |
+| Custom canvas | Source validation supports requested extreme ratios | Model validator accepts 1:10–10:1 with even dimensions 2–8192. UI and export behavior still require runtime acceptance. |
+| Billing | Not production-complete | No production Play Billing lifecycle or trusted purchase verification. Do not sell/unlock Plus/Pro in release. |
+| Privacy / Data Safety | Source review only | No exact-release network capture, final merged-manifest reconciliation or submitted Play declaration. |
+| Licensing | Blocked on owner/legal review | Root LICENSE has unresolved legal placeholders; upstream and third-party obligations require exact release reconciliation. |
+| Play Console | Not verified | Listing, declarations, testing track, pre-launch report and rollout remain owner-controlled. |
+| Branch protection | Not enabled | Alpha protection reports disabled; configure required checks and access controls before production release. |
 
-### Current run links
+## Changes committed during this audit
 
-- [Alpha commit](https://github.com/AssayFlux/Director-X/commit/38cf7530dbbb19e6368a51465d0a00a0db25441a)
-- [Android full verification #48783290434](https://github.com/AssayFlux/Director-X/actions/runs/48783290434)
-- [Code quality #48783290377](https://github.com/AssayFlux/Director-X/actions/runs/48783290377)
-- [Release AAB #48783288080](https://github.com/AssayFlux/Director-X/actions/runs/48783288080)
+1. `TimelineToolbar.kt`: added the correct explicit icon imports. The source references already existed elsewhere in the project; this removes missing-import compile errors, subject to CI confirmation.
+2. `Project.kt`: corrected the `CanvasDimensions.requireValid` error message from 1:4–4:1 to the actual 1:10–10:1 policy. No validation limits were changed.
 
-## Immediate engineering blockers
+## Functionality inventory and boundaries
 
-1. Fix the two unresolved icon references in `app/src/main/java/com/directorx/editor/ui/editor/TimelineToolbar.kt`. Confirm valid symbols against the exact Compose Material Icons dependencies; do not guess a replacement icon without compiling.
-2. Restore JVM, API 35 and API 37 jobs as required CI acceptance gates. The current manual-only conditions are a verification gap, not a pass.
-3. Run all mandatory suites against one exact Alpha SHA and retain reports.
-4. Diagnose the failed AAB workflow from a new run with accessible job logs; verify signing, Gradle release compilation, bundle signature and checksum.
-5. Continue physical-device and functional acceptance, especially preview/export parity, audio effect refresh, transitions, import/recovery, accessibility and large fonts.
+The README and `docs/models.md` remain the capability inventory. Current source includes multi-track editing, project persistence/archive transfer, timeline editing, preview/export, audio tools, user overlays/watermarks, custom canvas dimensions, model-gated English captions, background removal, LaMa object removal, stabilization, smart reframe, scene detection, auto color, motion tracking and denoise. These are source-implementation statements, not a claim that every device/media path has passed acceptance.
 
-## Product capability status
+Not integrated / planned capabilities must remain advertised as planned: AI Green Screen/RVM, Real-ESRGAN upscaling, RIFE interpolation, style transfer, SAM/MobileSAM tap-to-segment, future Moonshine/Sherpa ASR and Kokoro Pro TTS.
 
-The README and `docs/models.md` are the capability source of truth. Current documented working paths include multi-track editing, project persistence, export, English Whisper tiny.en captions, MediaPipe selfie segmentation, LaMa inpainting (after model download), stabilization, smart reframe, scene detection, histogram-based auto color, template motion tracking and DeepFilterNet denoise. Each still requires release-device acceptance.
+Free-tier source policy currently defaults to Free, caps export policy and injects the branded watermark for video exports. Paid entitlements are not commercially usable until Billing and verification exist. For a genuinely free-only first release, all Plus/Pro purchase and unlock claims must be absent or disabled in the production build.
 
-Planned/not integrated: RobustVideoMatting AI green screen, Real-ESRGAN upscaling, RIFE interpolation, AnimeGAN/Fast NST style transfer, SAM/MobileSAM tap-to-segment, future Moonshine/Sherpa ASR and Kokoro Pro TTS. Do not advertise these as shipped features.
+## Remaining non-deferred release blockers
 
-The Plus/Pro tier policy is not a production billing system. Do not advertise paid purchasing/unlocking as available until Play Billing, server-side verification, restore, acknowledgement, expiry, refund/revocation and all-path enforcement are implemented and tested.
-
-## Owner-controlled facts
-
-- Gradle currently declares package `com.directorx.editor`, versionCode `1`, versionName `v0.1.0`. The owner must verify package history and the highest version code in Play Console.
-- `app/release-signing-identity.json` records a pinned signing identity. Its alias/subject must be compared to the actual upload key and Play Console upload certificate. An alias string alone does not prove whether a key is a debug key.
-- Play App Signing status, upload-key custody and recovery cannot be inferred from public repository files.
-- Store listing, content rating, target audience, app access, Data Safety and other Console declarations require owner-side completion.
+1. Obtain a successful QA compile, lint, static/supply-chain and QA APK/native alignment result on one exact SHA.
+2. Diagnose and successfully execute the manual signed-AAB workflow against that reviewed SHA; verify signer, bundle contents and SHA-256.
+3. Confirm release package/version history and upload-key identity with the owner’s Play Console records.
+4. Complete release merged-manifest, dependency/native SBOM, 16 KB alignment, vulnerability and provenance checks.
+5. Finish source/third-party/model licensing reconciliation; resolve legal placeholders only with owner-approved legal facts.
+6. Reconcile privacy policy and Data Safety against the exact release SDK graph and observed device network traffic.
+7. Decide free-only scope; remove misleading Plus/Pro purchase/unlock paths if Billing remains deferred.
+8. Complete functional/device acceptance for core editing, save/reopen/archive transfer, media import, preview/export parity, watermark, custom canvas extremes, accessibility and large fonts. The three explicitly deferred test suites remain excluded from this phase.
+9. Complete Play Console listing, declarations, internal testing, pre-launch report and staged rollout decisions.
 
 ## Release decision
 
-**NO-GO for Google Play submission on commit 38cf7530.** The current QA compile failure, skipped acceptance jobs, failed/unverified AAB, incomplete paid billing path (if paid tiers are offered), privacy verification and licensing placeholders remain release blockers. See [Google Play Release Master Checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) for the complete evidence-based gate.
+**NO-GO for Play publication.** The two source corrections above are committed, but the latest full CI and CodeQL runs were pending at the time of this snapshot; the AAB has not been built; signing, privacy, licensing and Play Console evidence remain unresolved. A green subset of CI does not substitute for the three owner-deferred suites or physical-device acceptance.
+
+Related: [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) · [AAB workflow guide](PLAY_STORE_AAB_RELEASE.md) · [Deferred release work](DEFERRED_RELEASE_WORK.md) · [Licensing status](LICENSING_STATUS.md)
