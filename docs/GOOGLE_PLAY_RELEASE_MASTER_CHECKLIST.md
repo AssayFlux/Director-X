@@ -3,7 +3,8 @@
 **Audit date:** 11 December 2026  
 **Repository:** `AssayFlux/Director-X`  
 **Branch audited:** `Alpha`  
-**Audited commit:** `38cf7530dbbb19e6368a51465d0a00a0db25441a`  
+**Historical compile-failure commit:** `00e4a5b5a66b31e860f5bc3696a81dc859605aec`  
+**Latest audited source:** `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`  
 **Current decision:** **NOT READY FOR GOOGLE PLAY SUBMISSION**
 
 This is the public engineering release checklist. It contains no signing secrets, private account information or credentials. It is not legal advice, a Play Console declaration, or proof that any test passed. Check every item against the exact candidate commit and artifact.
@@ -14,10 +15,10 @@ The current Alpha revision is not release-cleared.
 
 | Gate | Current evidence | Decision |
 |---|---|---|
-| Kotlin/QA compilation | CodeQL Java/Kotlin build failed at `:app:compileQaKotlin`: unresolved `Icons.Default.SelectAll` and `Icons.AutoMirrored.Filled.VolumeOff` in `TimelineToolbar.kt` | **BLOCKED** |
-| Full Android acceptance | Latest run failed; JVM, API 35 instrumentation and API 37 managed-device jobs were skipped because they are manual-only | **BLOCKED / NOT RUN** |
-| CodeQL | Python job passed; Java/Kotlin job failed at QA compilation | **BLOCKED** |
-| Release AAB | Latest release workflow run failed; current job detail response did not expose a diagnosable job/log | **NOT VERIFIED** |
+| Kotlin/QA compilation | Missing `SelectAll` and mirrored `VolumeOff` imports were added after the historical failure. Latest QA compile confirmation is pending in run 48788433323. | **AWAITING CI** |
+| In-scope Android verification | Run 48788433323 was pending at the audit snapshot; lint, static/supply-chain and QA APK/native alignment remain in scope. | **PENDING** |\n| JVM / API 35 / API 37 suites | Explicitly deferred by product owner for this work phase; skipped and not passed. | **DEFERRED — NOT VERIFIED** |
+| CodeQL | Latest run 48788433304 was pending at the audit snapshot; prior Java/Kotlin failure was before the icon-import correction. | **PENDING** |
+| Release AAB | Workflow is manual-dispatch-only; push runs 48788431245 and earlier had zero jobs and did not execute a build. | **NOT BUILT** |
 | Signed release artifact | No successful signed AAB, signature report and checksum from the current candidate have been verified | **NOT VERIFIED** |
 | Play App Signing / upload identity | Repository records a certificate/alias that needs owner-side comparison with Play Console | **OWNER ACTION REQUIRED** |
 | Version code | Gradle currently declares code 1 / name v0.1.0; Play Console history is unavailable to this audit | **OWNER ACTION REQUIRED** |
@@ -25,18 +26,18 @@ The current Alpha revision is not release-cleared.
 | Privacy / Data Safety | Source-level worksheet exists; no exact-release network capture or final Play declaration evidence | **BLOCKED** |
 | Licensing | Root LICENSE still contains legal placeholders; native/model obligations need release-variant reconciliation | **BLOCKED** |
 | Store listing / declarations | Fastlane English metadata exists; no evidence of completed Play Console listing, rating, audience, app access or policy forms | **OWNER ACTION REQUIRED** |
-| Device acceptance | API 35/API 37 acceptance not currently passing on this revision | **BLOCKED** |
+| Device acceptance | Core physical-device functional acceptance remains outstanding; the three named test suites are explicitly deferred for this phase. | **NOT VERIFIED** |
 
 Latest evidence:
-- [Alpha commit 38cf7530](https://github.com/AssayFlux/Director-X/commit/38cf7530dbbb19e6368a51465d0a00a0db25441a)
-- [Android full verification run 48783290434](https://github.com/AssayFlux/Director-X/actions/runs/48783290434)
-- [Code quality run 48783290377](https://github.com/AssayFlux/Director-X/actions/runs/48783290377)
-- [AAB workflow run 48783288080](https://github.com/AssayFlux/Director-X/actions/runs/48783288080)
+- [Latest audited source 0cbe4b14](https://github.com/AssayFlux/Director-X/commit/0cbe4b1448162e781354c694e4c55e2feb7dbaf3)
+- [Android full verification run 48788433323](https://github.com/AssayFlux/Director-X/actions/runs/48788433323)
+- [Code quality run 48788433304](https://github.com/AssayFlux/Director-X/actions/runs/48788433304)
+- [Push-triggered AAB workflow run 48788431245 — zero jobs, no bundle](https://github.com/AssayFlux/Director-X/actions/runs/48788431245)
 
 ## 2. Engineering and functional acceptance
 
-- [ ] Fix the two unresolved Compose icon references in `TimelineToolbar.kt`; build the QA variant locally and in CI.
-- [ ] Restore JVM, API 35 instrumentation/Room migration, and API 37 managed-device jobs as required automated acceptance gates. Manual-only jobs do not count as a pass.
+- [x] Add the missing `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; CI confirmation is pending.
+- [ ] JVM, API 35 instrumentation/Room migration, and API 37 managed-device suites are deferred by product-owner direction for this phase. They remain unverified, not passed; revisit before final release authorization.
 - [ ] Run all mandatory tests on the same candidate SHA; retain XML, logcat, benchmark and test reports.
 - [ ] Resolve all test failures or document an explicitly approved, evidence-backed platform limitation. Do not delete, skip, weaken or reclassify tests solely to obtain green CI.
 - [ ] Verify import, edit, save, close/reopen, recovery, archive export/import and project migration using representative projects.
@@ -152,4 +153,4 @@ Never store passwords, keystores, purchase tokens, personal account data or priv
 
 A release is authorized only when every mandatory gate above is either completed with evidence or explicitly marked not applicable with an owner-approved reason. A successful build alone is not publication approval.
 
-**Current decision: NO-GO.** The compile failure, skipped acceptance suites, failed AAB workflow, unresolved signing/version history, incomplete billing (if paid tiers are offered), privacy verification and licensing placeholders prevent a responsible Play submission.
+**Current decision: NO-GO.** Latest QA compile and CodeQL results are pending after the source corrections. The AAB has not been built because the workflow requires manual dispatch. Signing/version history, billing if paid tiers are offered, privacy verification, licensing placeholders and owner-controlled Play Console evidence remain unresolved. The three owner-deferred suites are not counted as passed.
