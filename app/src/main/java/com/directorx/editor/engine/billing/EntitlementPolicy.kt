@@ -99,16 +99,20 @@ object AiToolEntitlementPolicy {
         "auto_captions", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
     )
     private val proTools = setOf(
-        "remove_bg", "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
+        "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
     )
     private val freeTools = setOf(
         "scene_detect", "smart_crop", "auto_color", "stabilize", "denoise", "track_motion",
     )
 
-    val supportedToolIds: Set<String> = plusTools + proTools + freeTools
+    val supportedToolIds: Set<String> = plusTools + proTools + freeTools + "remove_bg"
+
+    /** Unknown IDs are not Free: callers must reject them before dispatch. */
+    fun isSupportedTool(toolId: String): Boolean = toolId in supportedToolIds
 
     fun requiredEntitlement(toolId: String): EntitlementFeature? = when (toolId) {
         in plusTools -> EntitlementFeature.SMART_AI
+        "remove_bg" -> EntitlementFeature.BACKGROUND_REMOVAL
         in proTools -> EntitlementFeature.PRO_AI
         in freeTools -> null
         else -> null

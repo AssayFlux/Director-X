@@ -53,6 +53,9 @@ class EntitlementPolicyTest {
             }
         }
         assertEquals(EntitlementFeature.BACKGROUND_REMOVAL, AiToolEntitlementPolicy.requiredEntitlement("remove_bg"))
+        assertTrue(AiToolEntitlementPolicy.isSupportedTool("scene_detect"))
+        assertTrue(AiToolEntitlementPolicy.isSupportedTool("remove_bg"))
+        assertFalse(AiToolEntitlementPolicy.isSupportedTool("unknown_tool"))
         assertEquals(null, AiToolEntitlementPolicy.requiredEntitlement("unknown_tool"))
     }
 

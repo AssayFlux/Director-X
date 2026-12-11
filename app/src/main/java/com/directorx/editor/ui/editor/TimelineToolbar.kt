@@ -6,21 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.UnfoldLess
-import androidx.compose.material.icons.filled.UnfoldMore
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -150,66 +141,18 @@ internal fun TimelineToolbarControls(
             compact = compact,
             onClick = { moreMenuExpanded = true },
         )
-        DropdownMenu(
+        TimelineToolbarOverflowMenu(
             expanded = moreMenuExpanded,
-            onDismissRequest = { moreMenuExpanded = false },
-        ) {
-            if (compact) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                if (isRangeSelectionMode) {
-                                    R.string.timeline_cancel_range_selection
-                                } else {
-                                    R.string.timeline_select_range
-                                },
-                            ),
-                        )
-                    },
-                    leadingIcon = { Icon(Icons.Default.SelectAll, contentDescription = null) },
-                    onClick = {
-                        moreMenuExpanded = false
-                        if (isRangeSelectionMode) onCancelRangeSelection() else onBeginRangeSelection()
-                    },
-                )
-                if (selectedTimelineRange != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.timeline_mute_range)) },
-                        leadingIcon = {
-                            Icon(Icons.AutoMirrored.Filled.VolumeOff, contentDescription = null)
-                        },
-                        onClick = {
-                            moreMenuExpanded = false
-                            onMuteTimelineRange()
-                        },
-                    )
-                }
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.cd_add_marker)) },
-                leadingIcon = { Icon(Icons.Default.BookmarkAdd, contentDescription = null) },
-                onClick = {
-                    moreMenuExpanded = false
-                    onAddMarker()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.collapse_all_tracks)) },
-                leadingIcon = { Icon(Icons.Default.UnfoldLess, contentDescription = null) },
-                onClick = {
-                    moreMenuExpanded = false
-                    onCollapseAllTracks()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.expand_all_tracks)) },
-                leadingIcon = { Icon(Icons.Default.UnfoldMore, contentDescription = null) },
-                onClick = {
-                    moreMenuExpanded = false
-                    onExpandAllTracks()
-                },
-            )
-        }
+            compact = compact,
+            isRangeSelectionMode = isRangeSelectionMode,
+            hasSelectedRange = selectedTimelineRange != null,
+            onDismiss = { moreMenuExpanded = false },
+            onBeginRangeSelection = onBeginRangeSelection,
+            onCancelRangeSelection = onCancelRangeSelection,
+            onMuteTimelineRange = onMuteTimelineRange,
+            onAddMarker = onAddMarker,
+            onCollapseAllTracks = onCollapseAllTracks,
+            onExpandAllTracks = onExpandAllTracks,
+        )
     }
 }

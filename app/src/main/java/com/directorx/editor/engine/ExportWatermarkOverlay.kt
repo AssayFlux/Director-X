@@ -81,6 +81,10 @@ internal object ExportWatermarkOverlay {
         }
         canvas.drawRoundRect(RectF(0f, 0f, 640f, 112f), 24f, 24f, backgroundPaint)
 
+        // The branding build task rasterizes the selected SVG into this PNG
+        // resource. Decode it as a bitmap directly; treating it as a Drawable
+        // made the Robolectric export watermark path dependent on resource
+        // drawable inflation and caused the official mark to disappear.
         val logo = runCatching {
             BitmapFactory.decodeResource(
                 context.resources,

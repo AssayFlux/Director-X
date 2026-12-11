@@ -93,6 +93,9 @@ class TrackedFilesAuditTest {
             "docs/PERFORMANCE_VALIDATION.md",
             "docs/RELEASE_READINESS.md",
             "docs/RELEASE_DEVICE_ACCEPTANCE_TEMPLATE.md",
+            "docs/DEFERRED_RELEASE_WORK.md",
+            "docs/LICENSING_STATUS.md",
+            "docs/PLAY_STORE_AAB_RELEASE.md",
             "docs/UPGRADE_ROADMAP.md",
             "docs/DIRECTOR_X_PRODUCT_UPGRADE_PLAN.md",
             "docs/UPGRADE_2_3_IMPLEMENTATION_PROGRESS.md",
@@ -207,6 +210,7 @@ class TrackedFilesAuditTest {
         private val APPROVED_AUTOMATION_FILES = setOf(
             ".github/workflows/android-full-ci.yml",
             ".github/workflows/code-quality.yml",
+            ".github/workflows/android-release-aab.yml",
         )
 
         private val REQUIRED_TRACKED = listOf(
