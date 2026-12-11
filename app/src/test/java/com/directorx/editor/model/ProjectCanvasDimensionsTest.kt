@@ -15,6 +15,10 @@ class ProjectCanvasDimensionsTest {
         assertTrue(CanvasDimensions.isValid(2048, 2048))
         assertTrue(CanvasDimensions.isValid(8192, 2048))
         assertTrue(CanvasDimensions.isValid(2048, 8192))
+        assertTrue(CanvasDimensions.isValid(192, 1080))
+        assertTrue(CanvasDimensions.isValid(1080, 192))
+        assertTrue(CanvasDimensions.isValid(2, 20))
+        assertTrue(CanvasDimensions.isValid(20, 2))
     }
 
     @Test
@@ -24,6 +28,8 @@ class ProjectCanvasDimensionsTest {
         assertFalse(CanvasDimensions.isValid(8194, 2048))
         assertFalse(CanvasDimensions.isValid(8192, 2))
         assertFalse(CanvasDimensions.isValid(2, 8192))
+        assertFalse(CanvasDimensions.isValid(198, 2000))
+        assertFalse(CanvasDimensions.isValid(2000, 198))
     }
 
     @Test
