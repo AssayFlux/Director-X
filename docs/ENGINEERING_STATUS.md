@@ -1,84 +1,61 @@
 # Director X Engineering Status
 
-**Status snapshot:** 8 December 2026  
+**Status snapshot:** 11 December 2026  
 **Repository:** `AssayFlux/Director-X`  
-**Branch in scope:** `Alpha`  
-**Reviewed source commit:** `8de077661478b0319fb241d703eb52b7dd336508`
+**Branch:** `Alpha`  
+**Audited commit:** `38cf7530dbbb19e6368a51465d0a00a0db25441a`
 
-This document records source and hosted-CI evidence reviewed for Alpha. It is not a security certification or physical-device acceptance report. A source file, UI control, static validator, or workflow definition does not prove that the corresponding runtime path passed.
+This document records public source and GitHub Actions evidence. It is not a security certification, physical-device acceptance report, Play Console review or legal opinion. A source implementation does not prove runtime acceptance.
 
 ## Current verification status
 
-| Area | Status | Evidence / next action |
+| Area | Status | Evidence / action |
 |---|---|---|
-| Repository inventory | Reviewed | The Alpha tree contains 900 tracked files at the reviewed commit, including 735 Kotlin and 38 Python files. |
-| Static analysis and supply-chain checks | **Pass for reviewed commit** | The 7 December 2026 code-quality/security workflow passed. The Android full-verification static/supply-chain job also passed, including repository/Python regression checks, release metadata validators, native SBOM/provenance checks, dependency advisory floors, and Android lint. |
-| JVM unit tests | **Pass for reviewed commit** | The QA JVM test job completed successfully on 7 December 2026. |
-| QA APK assembly and native alignment | **Pass for reviewed commit** | QA APK assembly, FFmpegKitNext AAR verification, packaged native-library alignment checks, and checksum generation completed successfully. This does not certify a production-signed release artifact. |
-| Android API 35 instrumentation and Room migration tests | **Failed — investigate** | The hosted instrumentation job failed at the API 35 emulator test step. Reports were uploaded. Inspect test XML and logcat before classifying the cause or changing tests. |
-| Android API 37 managed-device acceptance | **Failed — investigate** | The API 37 baseline step failed. The Stage 4 startup/editor macrobenchmark was skipped as a consequence. Reports were uploaded. Inspect the managed-device report and runner output before assigning a root cause. |
-| OpenTimelineIO | Partial verification | CI installs the pinned requirements and runs the OTIO self-test. Real Director X export/import interoperability on representative project files remains to be accepted. |
-| Privacy / network behaviour | Source review only | The privacy and Data Safety documents describe source-visible behaviour. Device network capture and exact release merged-manifest/SDK reconciliation remain outstanding. |
-| Release version-code monotonicity | **Release blocker — owner confirmation required** | Gradle currently declares `versionCode = 1` and `versionName = "v0.1.0"`. Confirm the highest version code in the target Play Console application before changing either value. Reconcile historical release metadata with the current application identity. |
-| Release signing identity and custody | **Release blocker — owner confirmation required** | `app/release-signing-identity.json` records SHA-256 `76cf4c647590f1dc17b37175b9dd65cac6d0a1e7ffff6a86f8ea8a29f67f75f6`, alias `androiddebugkey`, and subject `CN=Android Debug`. The file describes a self-signed key and says Play App Signing is not used. Verify those assertions against Play Console and the actual historical keystore; do not infer key safety from the alias alone. |
-| Pro purchase and entitlement lifecycle | **Not implemented — release blocker** | No connected Play Billing purchase verifier is present in the documented implementation. `EntitlementStore` is an in-memory, fail-closed projection; verified purchase grants, expiry, revocation and offline policy remain incomplete. |
-| Pro background-removal enforcement | **Incomplete — release blocker** | MediaPipe Selfie Segmentation is integrated, but enforcement must cover user actions, imported projects, direct effect application, preview, export and background jobs. |
-| Kokoro Pro TTS | **Not integrated — release blocker if advertised** | Plus TTS uses Android system TextToSpeech. Kokoro-82M adapter, model/voice lifecycle, packaging exclusions and device acceptance are not complete. |
+| Repository identity | Reviewed | Public repo; Alpha head is 38cf7530. |
+| Kotlin QA compilation | **Failed — blocker** | CodeQL run 48783290377 failed at `:app:compileQaKotlin` in `TimelineToolbar.kt`: unresolved `Icons.Default.SelectAll` and `Icons.AutoMirrored.Filled.VolumeOff`. |
+| CodeQL Python | **Pass** | Python CodeQL job succeeded in run 48783290377. |
+| CodeQL Java/Kotlin | **Failed** | QA compilation failed before compiled-language analysis could complete. |
+| Android full verification | **Failed / incomplete** | Run 48783290434 failed. Static/supply-chain and QA package jobs were still in progress at audit time; JVM, API 35 instrumentation and API 37 managed-device jobs were skipped because workflow conditions make them manual-only. |
+| JVM unit tests | **Not run on latest push** | Job is guarded by `github.event_name == 'workflow_dispatch'`. |
+| API 35 instrumentation / Room migration | **Not run on latest push** | Job is manual-only. Earlier reports must not be represented as current pass evidence. |
+| API 37 managed-device / macrobenchmark | **Not run on latest push** | Job is manual-only. |
+| QA APK assembly | In latest run | QA packaging job was running at audit time; no successful final result established in this snapshot. |
+| Signed release AAB | **Failed / unverified** | Run 48783288080 concluded failure; job detail/logs were not available in the audit response. No verified AAB/checksum from this candidate. |
+| Privacy and network behavior | Source review only | No release-variant device capture or final merged-manifest reconciliation. |
+| Billing | **Not production-complete** | In-memory fail-closed entitlement projection; no verified Play Billing lifecycle. |
+| Licensing | **Incomplete** | Root LICENSE contains legal placeholders; model/native release obligations require owner review. |
+| Play Console listing/declarations | Not verified | No evidence of completed Console submission, testing track or declarations. |
 
-## Hosted CI evidence reviewed
+### Current run links
 
-- **Android full verification:** [run 47732759751](https://github.com/AssayFlux/Director-X/actions/runs/47732759751), Alpha commit `8de077661478b0319fb241d703eb52b7dd336508`, 7 December 2026. Static/supply-chain, JVM and QA packaging jobs passed; API 35 instrumentation and API 37 managed-device jobs failed.
-- **Code quality and security analysis:** [run 47857965767](https://github.com/AssayFlux/Director-X/actions/runs/47857965767), same Alpha commit, 7 December 2026. Workflow conclusion: success.
-- A workflow's existence is not evidence of a passing run. Re-check the run associated with each candidate commit and retain its reports/artifacts.
+- [Alpha commit](https://github.com/AssayFlux/Director-X/commit/38cf7530dbbb19e6368a51465d0a00a0db25441a)
+- [Android full verification #48783290434](https://github.com/AssayFlux/Director-X/actions/runs/48783290434)
+- [Code quality #48783290377](https://github.com/AssayFlux/Director-X/actions/runs/48783290377)
+- [Release AAB #48783288080](https://github.com/AssayFlux/Director-X/actions/runs/48783288080)
 
-The failed Android jobs are recorded as failures, but their root causes are not asserted here because the detailed test reports have not yet been reviewed. Do not label them flaky or infrastructure-only without evidence.
+## Immediate engineering blockers
 
-## Capability status and public claims
+1. Fix the two unresolved icon references in `app/src/main/java/com/directorx/editor/ui/editor/TimelineToolbar.kt`. Confirm valid symbols against the exact Compose Material Icons dependencies; do not guess a replacement icon without compiling.
+2. Restore JVM, API 35 and API 37 jobs as required CI acceptance gates. The current manual-only conditions are a verification gap, not a pass.
+3. Run all mandatory suites against one exact Alpha SHA and retain reports.
+4. Diagnose the failed AAB workflow from a new run with accessible job logs; verify signing, Gradle release compilation, bundle signature and checksum.
+5. Continue physical-device and functional acceptance, especially preview/export parity, audio effect refresh, transitions, import/recovery, accessibility and large fonts.
 
-Keep the README and generated capability registry aligned with implementation:
+## Product capability status
 
-- **Available on-device paths:** Whisper tiny.en captions (English model path), MediaPipe selfie-segmentation engine, LaMa inpainting subject to explicit model download, offline stabilization, smart reframe, scene detection, auto color, motion tracking, and DeepFilterNet audio denoise with its documented fallback.
-- **Planned / not available:** RobustVideoMatting AI green screen, Real-ESRGAN upscaling, RIFE frame interpolation, AnimeGAN/Fast NST style transfer, SAM 2.1/MobileSAM tap-to-segment, and the future Sherpa-ONNX Moonshine v2 ASR path.
-- **Not integrated:** Kokoro-82M Pro TTS.
-- **Commercial gate incomplete:** the background-removal engine exists, but full Pro entitlement enforcement and verified paid entitlement publication are not complete. Do not present paid access as operational.
+The README and `docs/models.md` are the capability source of truth. Current documented working paths include multi-track editing, project persistence, export, English Whisper tiny.en captions, MediaPipe selfie segmentation, LaMa inpainting (after model download), stabilization, smart reframe, scene detection, histogram-based auto color, template motion tracking and DeepFilterNet denoise. Each still requires release-device acceptance.
 
-The normal app configuration currently sets update-check and local-network-streaming availability to false; the QA timeline harness is enabled only in the QA build type. Re-check these values against the exact release variant before making distribution claims.
+Planned/not integrated: RobustVideoMatting AI green screen, Real-ESRGAN upscaling, RIFE interpolation, AnimeGAN/Fast NST style transfer, SAM/MobileSAM tap-to-segment, future Moonshine/Sherpa ASR and Kokoro Pro TTS. Do not advertise these as shipped features.
 
-## Release signing: verification and recovery procedure
+The Plus/Pro tier policy is not a production billing system. Do not advertise paid purchasing/unlocking as available until Play Billing, server-side verification, restore, acknowledgement, expiry, refund/revocation and all-path enforcement are implemented and tested.
 
-1. In Play Console, identify whether Play App Signing is enabled. Record the app-signing certificate and upload certificate fingerprints separately where applicable.
-2. Obtain the historical keystore through the owner's trusted secret-storage process. Never commit the keystore, passwords, or their path.
-3. Inspect the keystore certificate with `keytool -list -v` and compare its SHA-256 digest with the pinned fingerprint above and the relevant Play Console certificate.
-4. Confirm who can access the private key, where encrypted backups are held, and how access is recovered. Record custodians and the last successful recovery test in the private release runbook, not in this public repository.
-5. Keep `app/release-signing-identity.json` and the Gradle fingerprint gate unchanged unless a deliberate, Play-supported signing-key migration has been approved and its user-update implications are understood.
+## Owner-controlled facts
 
-The certificate fingerprint is public identity metadata. The private keystore and credentials are secrets and must remain outside Git. A debug-named alias is a warning to investigate, not proof by itself that the key is the standard Android debug key.
-
-## Version-code procedure
-
-The current source value is `versionCode = 1` and `versionName = "v0.1.0"`. The repository alone cannot establish the highest version code previously uploaded to Google Play. Before producing a Play upload:
-
-1. Read the maximum version code across all tracks and uploaded artifacts for `com.directorx.editor` in Play Console.
-2. Set `versionCode` to a literal integer strictly greater than that maximum.
-3. Run `scripts/validate_version_consistency.py` and the full Android release pipeline.
-4. Record the chosen value and Play Console evidence in the private release record.
-
-Do not infer the Play version code from the marketing version, a Git tag, or an old changelog.
-
-## Security, privacy and release acceptance still required
-
-- Inspect the uploaded API 35 and API 37 reports and fix the underlying failures; do not weaken or delete meaningful tests to obtain a green run.
-- Exercise ZIP, XML, JSON and media import paths with malformed, oversized and adversarial fixtures on Android instrumentation.
-- Run 16 KB ELF alignment and APK/AAB size checks against the exact candidate artifacts for every shipped ABI.
-- Inspect the merged manifest and resolved runtime SDK inventory for the exact release variant.
-- Observe network traffic with optional MediaPipe metrics consent disabled and enabled; verify that media, projects and diagnostics are not transmitted without the disclosed user action.
-- Reconcile those observations with `docs/privacy-policy.md` and `docs/play-data-safety.md` before Play submission.
-- Verify release signing identity and custody against trusted Play Console records and a separately secured keystore copy.
-- Confirm Play Console version-code history before producing a release.
-- Complete verified billing, entitlement expiry/revocation/offline behaviour, and premium-feature enforcement across preview, export and background execution.
-- Complete Kokoro integration and device acceptance before claiming availability; otherwise keep it explicitly not integrated.
-- Validate actual OpenTimelineIO exports/imports using representative Director X projects.
+- Gradle currently declares package `com.directorx.editor`, versionCode `1`, versionName `v0.1.0`. The owner must verify package history and the highest version code in Play Console.
+- `app/release-signing-identity.json` records a pinned signing identity. Its alias/subject must be compared to the actual upload key and Play Console upload certificate. An alias string alone does not prove whether a key is a debug key.
+- Play App Signing status, upload-key custody and recovery cannot be inferred from public repository files.
+- Store listing, content rating, target audience, app access, Data Safety and other Console declarations require owner-side completion.
 
 ## Release decision
 
-**Not release-cleared.** The hosted Android acceptance jobs failed, commercial entitlement enforcement is incomplete, and signing/version-code facts still require owner-side verification. A successful static workflow, JVM suite or QA APK build does not override these blockers.
+**NO-GO for Google Play submission on commit 38cf7530.** The current QA compile failure, skipped acceptance jobs, failed/unverified AAB, incomplete paid billing path (if paid tiers are offered), privacy verification and licensing placeholders remain release blockers. See [Google Play Release Master Checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) for the complete evidence-based gate.
