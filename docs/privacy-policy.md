@@ -1,46 +1,59 @@
 # Director X Privacy Notice
 
 **Product:** Director X  
-**Developer:** AssayFlux  
-**Application ID:** com.directorx.editor  
-**Last reviewed:** 8 December 2026
+**Developer name shown in app:** AssayFlux  
+**Application ID:** `com.directorx.editor`  
+**Last source review:** 11 December 2026  
+**Status:** Draft engineering-aligned notice; verify and approve before publication.
 
-This notice describes the privacy behaviour represented by the current Director X Alpha source. This review reconciles the notice with the source-level privacy inventory and current build flags; it is not a device network-traffic audit or final release-manifest verification. Review it against the exact distributed build whenever data flows, SDKs, permissions, AI providers or network features change. The normal Gradle configuration currently disables the update-check and local-network-streaming feature flags; optional build variants and future configuration changes must be assessed separately.
+This notice describes the data handling represented by the reviewed Director X Alpha source and project documentation. It is not a device network-traffic audit or a guarantee about optional build variants. Before publishing, the developer must verify the exact release build, all SDKs and providers, and the Play Console Data Safety answers. Publish this notice at a stable, publicly accessible URL and keep it consistent with the submitted app.
 
 ## Project media and local data
 
-Video, audio, image, project, timeline, caption, thumbnail and export data selected or created by the user are processed for editing features. Core editing and project processing are designed to run on the device. Project databases and autosave documents may be included in Android backup, while imported source media and some generated dependencies are excluded to limit backup size. Use the explicit project archive export/import flow when moving a project with its app-managed media and dependencies.
+Video, audio, image, project, timeline, caption, thumbnail and export data selected or created by the user are processed for editing features. Core editing and project processing are designed to run on the device. Project databases and autosave documents may be included in Android backup, while imported source media and some generated dependencies may be excluded. Use the in-app project archive export/import flow to move a project with its app-managed media and dependencies.
 
 ## Media metadata and downloaded models
 
-Media durations, codecs, dimensions and related clip metadata are extracted locally for editing. Optional machine-learning models are downloaded to app-private storage when the user chooses to install them. Users can remove downloaded models from Settings → AI Models. Model downloads require a network connection and consume device storage.
+Media durations, codecs, dimensions and related clip metadata are extracted locally for editing. Optional machine-learning models are downloaded to app-private storage when the user chooses to install them. Model downloads require a network connection and use device storage. Users can remove downloaded models through Settings → AI Models.
 
-## Diagnostics and app preferences
+## Diagnostics and preferences
 
-App preferences, project recovery reports, crash breadcrumbs, process-exit history and diagnostic records are stored locally. Diagnostic bundles are user-initiated and may contain device/app state. Review a bundle before sharing it. Raw encoder text and heap-dump inclusion have separate settings controls. The app does not silently upload diagnostic bundles.
+App preferences, project recovery reports, crash breadcrumbs, process-exit history and diagnostic records are documented as local. Diagnostic bundles are user-initiated and may contain app/device state. Review a bundle before sharing it. Raw encoder text and heap-dump inclusion have separate settings controls. The app should not silently upload diagnostic bundles; verify this on the exact release build.
 
 ## AI and network features
 
-AI processing that uses an installed on-device model processes the input media locally. Auto-caption model availability and language coverage depend on the installed model and build. Some model downloads require network access.
+AI processing that uses an installed on-device model processes input media locally. Model availability and language coverage depend on the installed model and build. Some models require optional network downloads.
 
-The Privacy dashboard includes a consent-gated MediaPipe metrics category. It is off by default. If enabled, the MediaPipe Tasks SDK may send anonymous task/performance metrics through Google Play Services DataTransport, including app ID/version, task/mode, invocation/drop counts, latency and initialization errors. Input media frames and pixels remain on the device. Consent can be revoked in Settings → Privacy.
+The Privacy dashboard documents a MediaPipe metrics category that is off by default and consent-gated. If enabled, the MediaPipe Tasks SDK may send anonymous task/performance metrics through Google Play Services DataTransport, such as app ID/version, task/mode, invocation/drop counts, latency and initialization errors. Input media frames and pixels are documented as remaining on device. Consent can be revoked in Settings → Privacy. This behavior must be confirmed by network capture.
 
-Cloud generative features, where configured and enabled in a build, require a disclosure and consent step before each call. The provider and content sent must be shown before activation. Provider retention and deletion are governed by the selected provider's terms. Do not assume that a cloud feature is available in every build.
+Cloud generative features are conditional: if a provider is configured and enabled in a build, the app must identify the provider and content sent before the user consents to each call. Provider retention and deletion are governed by that provider's terms. Do not assume such a feature is enabled in every build.
 
-The optional update check is off by default. When enabled, Director X makes a TLS request to the public GitHub Releases API to compare the latest tag with the installed version. It does not download or install an APK. The remote service receives ordinary network request metadata.
+The optional update check is disabled by the normal build flag reviewed for this notice. If enabled in a build, Director X requests the public GitHub Releases API to compare version tags. It does not need project media to perform that check; the remote service receives ordinary request metadata.
 
-No Sentry or Glean usage-telemetry provider is integrated in the current Alpha source reviewed for this notice. This notice must be updated if that changes. The source-level description of consent-gated MediaPipe metrics is not a substitute for observing the exact release build with consent both enabled and disabled.
+Current project documentation says Sentry and Glean telemetry providers are not integrated. Recheck the exact release SDK inventory before publication.
 
 ## Permissions
 
-The app requests Android permissions for the feature that needs them. These include microphone access for user-invoked audio recording, foreground-service permissions for media processing, notifications where required, haptic feedback, and network access for optional downloads and explicitly enabled network features. The optional streaming build has additional nearby-device and local-network permissions.
+The source manifest declares microphone access for user-invoked recording, foreground-service permissions for media processing, notification permission where required, vibration for haptics, and network permissions for optional downloads and explicitly enabled network features. Optional local-network streaming build variants may add nearby-device/local-network permissions. The exact release merged manifest must be checked before submission.
 
-## Sharing, retention and data deletion
+## Sharing, retention and deletion
 
-The app does not silently upload user-selected source media. Users control whether to export or share projects and diagnostic bundles. Local project data, preferences, models and diagnostic records can be removed through the relevant in-app controls; clearing app storage or uninstalling the app removes app-private data, subject to Android backup copies and files the user exported elsewhere. Removing a project does not delete copies already exported or shared.
+Source documentation describes user-selected source media as not silently uploaded. Users control export and sharing of projects and diagnostic bundles. Local project data, preferences, models and diagnostics may be removed through relevant in-app controls; clearing app storage or uninstalling removes app-private data subject to Android backup copies and files exported/shared elsewhere. Deleting a project does not delete copies already exported or shared.
 
-If a user explicitly invokes a configured external AI provider, the provider may process the content described in the consent step. Requests to delete provider-held data must be directed to that provider under its published terms. Provider retention must be reviewed before enabling the integration.
+If the user explicitly invokes a configured external AI provider, that provider may process the content identified in the consent step. Requests to delete provider-held data must be directed to the provider under its published terms. Provider retention must be reviewed before enabling an integration.
 
-## Review limitations and release check\n\nThe 8 December 2026 review did not run a physical-device network capture, inspect a final production-signed APK/AAB, or reconcile a Play Console Data Safety submission. Before distribution, inspect the merged manifest and resolved SDK graph for the release variant and verify the described network behaviour on-device. The companion [Play Data Safety engineering worksheet](play-data-safety.md) records the required reconciliation steps.\n\n## Contact and review
+## Contact
 
-For privacy questions, data-deletion requests or support, contact the developer at **assayflux@gmail.com**. This inbox must be monitored and requests handled in accordance with applicable law and the retention practices described above. This notice is a product disclosure and not legal advice.
+Privacy questions and data-deletion requests: **assayflux@gmail.com**. The developer must monitor this address and handle requests under applicable law and the actual retention practices.
+
+## Publication conditions
+
+This notice is not ready to be treated as final until:
+1. The exact production release merged manifest and SDK inventory are reviewed.
+2. Network traffic is captured for ordinary use, downloads, diagnostics, metrics consent off/on and each enabled provider.
+3. Actual collection, sharing, retention and deletion behavior is reconciled with this text.
+4. The responsible legal entity/contact is confirmed by the developer.
+5. This notice is published at a stable public URL and the same URL is entered in Play Console.
+6. Play Data Safety answers are completed from observed behavior, not inferred from this draft.
+
+Related: [Play Data Safety worksheet](play-data-safety.md) · [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
