@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Keep the system splash neutral; the complete uncropped wordmark is rendered by Compose. -->
+    <!-- Use the SVG-derived Director X mark so Android's launch/return splash never falls back to a grey placeholder. -->
     <style name="Theme.DirectorX" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorBackground">@color/base</item>
         <item name="android:statusBarColor">@color/base</item>
@@ -8,6 +8,6 @@
         <item name="android:windowBackground">@color/base</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowSplashScreenBackground">@color/base</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/directorx_splash_logo</item>
     </style>
 </resources>
