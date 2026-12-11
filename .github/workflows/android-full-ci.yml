@@ -2,7 +2,7 @@ name: Android full verification
 
 on:
   push:
-    branches: [Alpha, Beta]
+    branches: [Alpha, Beta, fix/phase-3-android-reliability]
   pull_request:
     branches: [Alpha]
   workflow_dispatch:
