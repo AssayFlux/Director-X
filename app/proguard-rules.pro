@@ -42,7 +42,7 @@
 -dontwarn autovalue.shaded.**
 
 # Strip verbose/debug logging from release builds. Warning/error logs are kept
-# deliberately — they carry the failure diagnostics referenced in CLAUDE.md.
+# deliberately — they carry the failure diagnostics used during release troubleshooting.
 -assumenosideeffects class android.util.Log {
     public static int v(...);
     public static int d(...);

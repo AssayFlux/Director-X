@@ -28,7 +28,6 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      DIRECTORX_STORE_FILE: ${{ runner.temp }}/directorx-upload.p12
       DIRECTORX_STORE_PASSWORD: ${{ secrets.DIRECTORX_STORE_PASSWORD }}
       DIRECTORX_KEY_ALIAS: ${{ secrets.DIRECTORX_KEY_ALIAS }}
       DIRECTORX_KEY_PASSWORD: ${{ secrets.DIRECTORX_KEY_PASSWORD }}
@@ -45,6 +44,8 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
+          DIRECTORX_STORE_FILE="$RUNNER_TEMP/directorx-upload.p12"
+          echo "DIRECTORX_STORE_FILE=$DIRECTORX_STORE_FILE" >> "$GITHUB_ENV"
           for name in DIRECTORX_STORE_PASSWORD DIRECTORX_KEY_ALIAS DIRECTORX_KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing GitHub Actions secret: $name"
@@ -78,9 +79,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --disable-pip-version-check CairoSVG Pillow
-          python3 -m pip install --disable-pip-version-check -r scripts/requirements.txt
-          python3 -c "import cairosvg; from PIL import Image; import opentimelineio"
+          python3 -m venv "$RUNNER_TEMP/directorx-renderers"
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -m pip install --disable-pip-version-check -r scripts/requirements.txt
+          echo "$RUNNER_TEMP/directorx-renderers/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -c "import cairosvg; from PIL import Image; import opentimelineio"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c

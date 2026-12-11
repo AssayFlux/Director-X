@@ -107,6 +107,11 @@ research/
 !docs/privacy-policy.md
 !docs/play-data-safety.md
 !docs/ENGINEERING_STATUS.md
+!docs/DEFERRED_RELEASE_WORK.md
+!docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md
+!docs/LICENSING_STATUS.md
+!docs/PLAY_STORE_AAB_RELEASE.md
+!docs/UPSTREAM_CLEARCUT_CI_BASELINE.md
 CODEX_CHANGELOG.md
 AGENTS.md
 .codex/

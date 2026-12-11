@@ -761,7 +761,7 @@ val verifyReleaseSigningIdentity = tasks.register("verifyReleaseSigningIdentity"
         if (actual != expected) {
             throw GradleException(
                 "Release signing certificate mismatch.\n" +
-                    "  expected: $expected (every published release since v3.74.108)\n" +
+                    "  expected: $expected (pinned Director X release signing identity)\n" +
                     "  resolved: $actual (alias '$alias' in ${storeFile.name})\n" +
                     "Signing with this key would strand every installed user, because Android " +
                     "refuses an in-place update across a certificate change and Director X's " +

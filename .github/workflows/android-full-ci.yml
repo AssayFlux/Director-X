@@ -267,7 +267,7 @@ jobs:
 
   qa-package:
     # Run on Alpha pull requests and Alpha/Beta pushes as part of full acceptance.
-    name: QA apk assembly & native allignment
+    name: QA apk assembly & native alignment
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
