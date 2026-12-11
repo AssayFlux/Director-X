@@ -298,6 +298,11 @@ class AiToolsDelegate(
         AiToolEntitlementPolicy.requiredEntitlement(toolId)
 
     private fun runAiTool(toolId: String, requirePreflight: Boolean) {
+        if (!AiToolEntitlementPolicy.isSupportedTool(toolId)) {
+            AppLog.w("AiToolsDelegate", "Rejected unknown AI tool id: $toolId")
+            showToast(text(R.string.ai_requirement_unknown_tool_body))
+            return
+        }
         val requiredEntitlement = requiredEntitlementForAiTool(toolId)
         if (requiredEntitlement != null && !entitlementSnapshotProvider().allows(requiredEntitlement)) {
             val tierName = if (requiredEntitlement == EntitlementFeature.PRO_AI) "Pro" else "Plus or Pro"
