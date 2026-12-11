@@ -1,8 +1,8 @@
 # Director X — Google Play Data Safety engineering worksheet
 
-**Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration.  
+**Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration. Source review baseline updated 11 December 2026; no release network capture or merged-manifest verification has been added.  
 **Audit date:** 11 December 2026  
-**Audited commit:** `38cf7530dbbb19e6368a51465d0a00a0db25441a`
+**Source review baseline:** `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`
 
 This worksheet is a source-level inventory, not a legal declaration or verified network audit. Reconcile it against the exact release merged manifest, resolved runtime SDKs, device network captures, provider contracts and the current Play Console form. Do not copy answers into Play Console without that verification.
 
