@@ -3,7 +3,7 @@
 **Audit update:** 11 December 2026  
 **Repository:** `AssayFlux/Director-X`  
 **Branch:** `Alpha`  
-**Audited source:** `711fd9dcdf72da1f9df30d6f218df2608b23b345`  
+**Audited source:** `1a9d3ac78e67bcacc840f7acf0ae2b82689e037d`  
 **Release decision:** **NO-GO — not a verified release candidate**
 
 This snapshot separates source-level review, CI evidence, owner-controlled Play Console facts and the three test suites explicitly deferred by the product owner. Deferred suites are not counted as passed and are not part of the current completion scope.
@@ -21,13 +21,13 @@ Their jobs remain skipped by the current workflow conditions. This is a recorded
 
 | Area | Current status | Evidence / interpretation |
 |---|---|---|
-| Alpha head | Reviewed | `0cbe4b1448162e781354c694e4c55e2feb7dbaf3` |
+| Alpha head | Reviewed | `1a9d3ac78e67bcacc840f7acf0ae2b82689e037d` |
 | Timeline toolbar icon imports | Source fix committed | Added explicit `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; compile result must be confirmed by the latest CI run. |
 | Custom canvas validation message | Source fix committed | Corrected the helper's stale ratio text to match actual accepted bounds: even dimensions 2–8192, ratio 1:10 through 10:1. |
-| Android full verification | Pending at audit snapshot | Run [48788771972](https://github.com/AssayFlux/Director-X/actions/runs/48788771972) was cancelled before jobs started after subsequent pushes; no result was produced. |
-| Code quality / security | Pending at audit snapshot | Run [48788772215](https://github.com/AssayFlux/Director-X/actions/runs/48788772215): Python CodeQL passed; Java/Kotlin QA build and analysis were still in progress at this update. |
+| Android full verification | Running | [Run 48794239332](https://github.com/AssayFlux/Director-X/actions/runs/48794239332): static/supply-chain and QA APK/native alignment jobs started; the three deferred suites are skipped. |
+| Code quality / security | Running | [Run 48794239375](https://github.com/AssayFlux/Director-X/actions/runs/48794239375): Python CodeQL running; Java/Kotlin CodeQL queued. |
 | JVM / API 35 / API 37 | Owner-deferred; skipped | Explicitly outside current work scope. Not passed. |
-| Release AAB | Not built by push run | The AAB workflow is manual-dispatch-only. Push-triggered runs [48788431245](https://github.com/AssayFlux/Director-X/actions/runs/48788431245) and earlier have no jobs; their failure conclusion is not a failed AAB build. A manual run against a reviewed SHA is still required. |
+| Release AAB | Workflow configuration corrected; build not run | Removed invalid job-level `runner.temp` reference and moved temporary keystore path creation into the signing step. Python asset renderers now install in a venv. Workflow remains manual-dispatch-only; dispatch against a reviewed SHA is still required. |
 | Signed AAB / checksum | Not verified | No signed release bundle from the current audited SHA is evidenced. |
 | Signing identity | Owner verification required | Compare repository pin and actual keystore certificate with Play Console upload certificate; never infer validity from alias text alone. |
 | Version identity | Owner verification required | Gradle currently declares `com.directorx.editor`, versionCode `1`, versionName `v0.1.0`; check Play Console history before changing. |
@@ -45,6 +45,8 @@ Their jobs remain skipped by the current workflow conditions. This is a recorded
 2. `Project.kt`: corrected the `CanvasDimensions.requireValid` error message from 1:4–4:1 to the actual 1:10–10:1 policy. No validation limits were changed.
 3. `LICENSE`: replaced the ClearCut copyright placeholder with the exact upstream copyright line, verified against the upstream LICENSE.
 4. `ACKNOWLEDGMENTS.md`: added a third-party attribution index and release-specific verification warning.
+5. `.github/workflows/android-release-aab.yml`: removed the unsupported job-level runner context and switched Python renderer installation to an isolated virtual environment.
+6. `.gitignore`: explicitly unignored the five linked release documents; corrected the QA job's `alignment` typo and removed stale references to gitignored `CLAUDE.md` / `ROADMAP.md`.
 
 ## Functionality inventory and boundaries
 
@@ -68,6 +70,6 @@ Free-tier source policy currently defaults to Free, caps export policy and injec
 
 ## Release decision
 
-**NO-GO for Play publication.** The source/documentation corrections above are committed. The latest full CI run was cancelled before jobs started; Python CodeQL passed while Java/Kotlin CodeQL remained in progress at the time of this snapshot; the AAB has not been built; signing, privacy, licensing and Play Console evidence remain unresolved. A green subset of CI does not substitute for the three owner-deferred suites or physical-device acceptance.
+**NO-GO for Play publication.** The source/documentation/workflow corrections above are committed. Full CI and CodeQL are now running on the current SHA; no green result is yet available. The signed AAB has not been built; signing, privacy, licensing and Play Console evidence remain unresolved. A green subset of CI does not substitute for the three owner-deferred suites or physical-device acceptance.
 
 Related: [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) · [AAB workflow guide](PLAY_STORE_AAB_RELEASE.md) · [Deferred release work](DEFERRED_RELEASE_WORK.md) · [Licensing status](LICENSING_STATUS.md)

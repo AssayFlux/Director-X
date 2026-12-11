@@ -4,7 +4,7 @@
 **Repository:** `AssayFlux/Director-X`  
 **Branch audited:** `Alpha`  
 **Historical compile-failure commit:** `00e4a5b5a66b31e860f5bc3696a81dc859605aec`  
-**Latest audited source:** `711fd9dcdf72da1f9df30d6f218df2608b23b345`  
+**Latest audited source:** `1a9d3ac78e67bcacc840f7acf0ae2b82689e037d`  
 **Current decision:** **NOT READY FOR GOOGLE PLAY SUBMISSION**
 
 This is the public engineering release checklist. It contains no signing secrets, private account information or credentials. It is not legal advice, a Play Console declaration, or proof that any test passed. Check every item against the exact candidate commit and artifact.
@@ -15,16 +15,16 @@ The current Alpha revision is not release-cleared.
 
 | Gate | Current evidence | Decision |
 |---|---|---|
-| Kotlin/QA compilation | Missing `SelectAll` and mirrored `VolumeOff` imports were added after the historical failure. Latest full CI run 48788771972 was cancelled before jobs started; no compile result is available. | **AWAITING CI** |
+| Kotlin/QA compilation | Missing `SelectAll` and mirrored `VolumeOff` imports were added after the historical failure. Latest full CI run [48794239332](https://github.com/AssayFlux/Director-X/actions/runs/48794239332) has started its static/supply-chain and QA APK/native alignment jobs; results are pending. | **AWAITING CI** |
 | In-scope Android verification | Run 48788433323 was pending at the audit snapshot; lint, static/supply-chain and QA APK/native alignment remain in scope. | **PENDING** |\n| JVM / API 35 / API 37 suites | Explicitly deferred by product owner for this work phase; skipped and not passed. | **DEFERRED — NOT VERIFIED** |
-| CodeQL | Run 48788772215: Python CodeQL passed; Java/Kotlin QA build and analysis remained in progress at the update. | **PENDING** |
+| CodeQL | Latest CodeQL run [48794239375](https://github.com/AssayFlux/Director-X/actions/runs/48794239375) is running; Python job started and Java/Kotlin is queued. | **PENDING** |
 | Release AAB | Workflow is manual-dispatch-only; push runs 48788431245 and earlier had zero jobs and did not execute a build. | **NOT BUILT** |
 | Signed release artifact | No successful signed AAB, signature report and checksum from the current candidate have been verified | **NOT VERIFIED** |
 | Play App Signing / upload identity | Repository records a certificate/alias that needs owner-side comparison with Play Console | **OWNER ACTION REQUIRED** |
 | Version code | Gradle currently declares code 1 / name v0.1.0; Play Console history is unavailable to this audit | **OWNER ACTION REQUIRED** |
 | Billing and paid entitlements | No production Play Billing purchase verification/lifecycle | **BLOCKED if Plus/Pro are sold or unlocked** |
 | Privacy / Data Safety | Source-level worksheet exists; no exact-release network capture or final Play declaration evidence | **BLOCKED** |
-| Licensing | Root LICENSE still contains legal placeholders; native/model obligations need release-variant reconciliation | **BLOCKED** |
+| Licensing | Root LICENSE still contains owner/legal placeholders; native/model obligations need release-variant reconciliation | **BLOCKED** |
 | Store listing / declarations | Fastlane English metadata exists; no evidence of completed Play Console listing, rating, audience, app access or policy forms | **OWNER ACTION REQUIRED** |
 | Device acceptance | Core physical-device functional acceptance remains outstanding; the three named test suites are explicitly deferred for this phase. | **NOT VERIFIED** |
 

@@ -6,10 +6,10 @@ The workflow at `.github/workflows/android-release-aab.yml` is manual-dispatch-o
 
 **Do not use Alpha as a Play release candidate yet.**
 
-- Audited Alpha source: `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`.
-- The latest source changes add missing `SelectAll` / mirrored `VolumeOff` imports and correct the custom-canvas validation helper's range message. QA compilation is awaiting confirmation from [Android full verification #48788433323](https://github.com/AssayFlux/Director-X/actions/runs/48788433323).
-- [Code quality #48788433304](https://github.com/AssayFlux/Director-X/actions/runs/48788433304) was pending at the audit snapshot.
-- Push-created AAB workflow runs, including [#48788431245](https://github.com/AssayFlux/Director-X/actions/runs/48788431245), have no jobs because this workflow only declares `workflow_dispatch`. Their failure conclusion is not evidence that Gradle or signing failed; no AAB build was executed.
+- Audited Alpha source: `1a9d3ac78e67bcacc840f7acf0ae2b82689e037d`.
+- The source fixes add missing `SelectAll` / mirrored `VolumeOff` imports and correct the custom-canvas validation helper's range message. The AAB workflow was also corrected: `runner.temp` is no longer referenced at job-level env, and Python renderers install in a venv.
+- [Android full verification #48794239332](https://github.com/AssayFlux/Director-X/actions/runs/48794239332) and [Code quality #48794239375](https://github.com/AssayFlux/Director-X/actions/runs/48794239375) are running on the current source SHA; neither is yet a pass.
+- The AAB workflow is manual-dispatch-only. An earlier zero-job run [#48789697563](https://github.com/AssayFlux/Director-X/actions/runs/48789697563) did not execute a build. The invalid job-level runner context and system-Python installation have now been corrected; a manual run against the reviewed SHA is still required.
 - No signed release AAB and SHA-256 from the audited source have been verified.
 - JVM, API 35 instrumentation/Room migration and API 37 managed-device suites are explicitly deferred by the product owner for this work phase. They are skipped, not passed, and remain separate release acceptance considerations.
 

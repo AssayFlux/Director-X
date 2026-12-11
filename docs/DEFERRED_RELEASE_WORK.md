@@ -9,10 +9,10 @@ This document records scope and outstanding acceptance. Deferral is not completi
 
 ## Current engineering facts
 
-- Current Alpha: `38cf7530dbbb19e6368a51465d0a00a0db25441a`.
-- The missing timeline toolbar icon imports were corrected in commit `a6aaa31f`; a subsequent commit corrected the custom-canvas validation helper message. Latest QA compile confirmation is pending.
-- Latest Android full verification run `48788433323` was pending at the audit snapshot. JVM, API 35 instrumentation/Room migration and API 37 managed-device suites are explicitly deferred by the product owner for this phase; they remain skipped, not passed.
-- Push-created AAB workflow runs have zero jobs because the AAB workflow is manual-dispatch-only; no signed bundle from this candidate is verified. A manual dispatch against the exact reviewed SHA is required.
+- Current Alpha: `1a9d3ac78e67bcacc840f7acf0ae2b82689e037d`.
+- The missing timeline toolbar icon imports and custom-canvas validation helper message were corrected. The AAB workflow's job-level runner context and system-Python installation were corrected; latest full CI is running.
+- Latest Android full verification run `48794239332` is running; results are pending. JVM, API 35 instrumentation/Room migration and API 37 managed-device suites are explicitly deferred by the product owner for this phase; they remain skipped, not passed.
+- The AAB workflow is manual-dispatch-only; its invalid job-level runner reference and Python system-install issue were corrected. No signed bundle from this candidate is verified. A manual dispatch against the exact reviewed SHA is required.
 - Billing is not production-complete; entitlement state is an in-memory fail-closed projection.
 - Privacy worksheet is not a submitted Play Data Safety declaration.
 - Root LICENSE still contains legal placeholders.
