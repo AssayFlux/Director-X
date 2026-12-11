@@ -1,61 +1,60 @@
 # Director X — Google Play Data Safety engineering worksheet
 
-**Status: engineering reference only — not a completed Play Console declaration.**  
-**Last source review:** 8 December 2026 (Alpha).  
-**Verification limitation:** this review reconciled the worksheet with source documentation and build configuration; it did not capture device network traffic, inspect a final production-signed artifact, or submit/verify a Play Console declaration. Reconcile this worksheet with the exact release variant, merged manifest, runtime SDK inventory, network traces and the current Google Play Data Safety form before submission. Do not infer a Play Console answer from this document alone.
+**Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration.  
+**Audit date:** 11 December 2026  
+**Audited commit:** `38cf7530dbbb19e6368a51465d0a00a0db25441a`
 
-## Data categories represented by the in-app Privacy dashboard
+This worksheet is a source-level inventory, not a legal declaration or verified network audit. Reconcile it against the exact release merged manifest, resolved runtime SDKs, device network captures, provider contracts and the current Play Console form. Do not copy answers into Play Console without that verification.
 
-The Settings → Privacy dashboard is the implementation inventory. The following categories are present in its model; storage and collection behaviour differs by category.
+## 1. Source-visible data categories
 
-- **Project content (clips, overlays, timelines, captions):** user-selected and user-created project data, stored in app-private project storage. Android backup includes project database/autosave data but excludes some imported source media and dependencies; archive export is the supported way to move a complete project.
-- **Media metadata (durations, codecs, dimensions):** extracted locally for editing and removed from the project when its source clip is removed.
-- **Downloaded ML models (Whisper, MediaPipe):** optional model files stored locally; users can remove them from Settings → AI Models.
-- **App preferences (theme, export defaults):** stored locally in Android DataStore.
-- **Saved templates / effect packs:** stored locally.
-- **Settings reset reports (preferences recovery):** local diagnostics, included only in user-triggered diagnostic exports.
-- **Diagnostic logs and export-incident summaries (redacted):** local records. Diagnostic bundles are user-initiated; raw encoder text and heap-dump inclusion have separate settings controls.
-- **Crash records (fatal exception breadcrumbs):** retained locally and included only in user-triggered diagnostic exports.
-- **Process-death history (ANR, low-memory, native crash):** retained locally and included only in user-triggered diagnostic exports.
-- **Cloud generative video calls (consent-gated):** the dashboard reserves a category for provider-mediated calls. If a provider is configured and the feature is enabled, the consent sheet must identify the provider and the content sent. Provider retention and deletion are governed by that provider's terms. Do not declare this as active collection unless it is enabled in the submitted build.
-- **MediaPipe on-device task metrics (Google, consent-gated):** off by default. If the user grants the versioned consent, the MediaPipe Tasks SDK may send anonymous task/performance metrics through Google Play Services DataTransport (app ID/version, task/mode, invocation/drop counts, latency and initialization errors). Input media frames/pixels remain on device. Consent can be revoked in Settings → Privacy.
-- **AI usage ledger (per-project disclosure history):** local project/autosave data; may be included in user-exported disclosure sidecars. It does not send media or hashes to a provider by itself.
-- **Opt-in usage telemetry (Sentry / Glean):** future integration only; no Sentry or Glean telemetry provider is integrated in the current build. Do not declare collection by those providers unless implementation changes.
-- **App update check (sideload / GitHub-release version lookup):** disabled by default. When enabled, the app requests the public GitHub Releases API to compare a version tag; no media or project content is sent. The remote service receives ordinary network request metadata.
+The in-app Privacy dashboard and current source documentation describe the following. Collection/sharing behavior differs by category and must be confirmed in the release build.
 
-## Manifest permissions to reconcile
+- **Project content:** user-selected/user-created clips, overlays, timelines and captions; primarily app-private local storage. Backup behavior differs for project DB/autosave versus imported source media. Archive export is the supported project-transfer path.
+- **Media metadata:** durations, codecs, dimensions and clip metadata extracted locally.
+- **Downloaded models:** optional ML model files stored locally and removable through AI Models settings.
+- **Preferences/templates/effect packs:** local app or project storage.
+- **Diagnostics/crash/process history:** retained locally; diagnostic bundles are user-initiated and may contain app/device state. Users should inspect before sharing.
+- **AI usage ledger:** local project/disclosure history; does not itself send media to a provider.
+- **MediaPipe task metrics:** documented as off by default and consent-gated. If enabled, SDK may send anonymous task/performance metrics through Google Play Services DataTransport (app ID/version, task/mode, invocation/drop counts, latency and initialization errors). Input media frames/pixels are documented as remaining on device. Verify on-device.
+- **Cloud generative calls:** dashboard category is conditional on a provider being configured and the feature enabled. Disclose provider, exact content and purpose before a call. Do not declare as active unless present in submitted build.
+- **Update check:** normal Gradle flag is currently false. When enabled in a build, request to public GitHub Releases API compares version tags and transmits ordinary request metadata; no media/project content is intended to be sent.
+- **Sentry/Glean:** current source documentation says these are not integrated. Recheck resolved SDK graph before submission.
 
-The normal app manifest currently declares:
+## 2. Source manifest permissions to reconcile
 
-- `android.permission.RECORD_AUDIO` — microphone access for user-invoked audio recording/voiceover workflows.
-- `android.permission.FOREGROUND_SERVICE` — foreground work notification/service support.
-- `android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING` — long-running media processing on supported Android versions.
-- `android.permission.FOREGROUND_SERVICE_DATA_SYNC` — compatibility declaration capped at API 34 for the documented service fallback.
-- `android.permission.POST_NOTIFICATIONS` — user-visible foreground-work notifications on Android versions that require it.
-- `android.permission.VIBRATE` — haptic feedback.
-- `android.permission.INTERNET` — optional model downloads, update checks and explicitly configured network features.
-- `android.permission.ACCESS_NETWORK_STATE` — network availability checks.
+The normal app manifest declares:
+- RECORD_AUDIO — user-invoked audio recording/voiceover.
+- FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PROCESSING — foreground media processing.
+- FOREGROUND_SERVICE_DATA_SYNC capped at API 34 — documented compatibility fallback.
+- POST_NOTIFICATIONS — foreground-work notifications where Android requires it.
+- VIBRATE — haptics.
+- INTERNET and ACCESS_NETWORK_STATE — optional downloads and enabled network features.
+- Optional camera feature declaration; GLES 3 required.
 
-The optional streaming source-set manifest additionally declares:
+The optional local-network streaming source set has additional nearby-device/local-network permissions. Normal Gradle configuration currently sets `LOCAL_NETWORK_STREAMING_ENABLED=false`; inspect the actual release merged manifest to confirm the optional source set is absent.
 
-- `android.permission.NEARBY_WIFI_DEVICES` — nearby-device discovery for the optional local-network streaming build.
-- `android.permission.ACCESS_LOCAL_NETWORK` — local-network access for that optional streaming build.
+Permission presence does not by itself prove collection or sharing. Inspect merged manifest and runtime behavior.
 
-Confirm the merged manifest for the exact artifact being submitted. A permission's presence does not by itself establish that personal data is collected or shared; document the actual feature and SDK behaviour.
+## 3. Processing, sharing, retention and deletion
 
-## Processing, sharing and retention
+Source documentation describes core editing, model inference, metadata extraction and project storage as local. User-selected media must not be silently uploaded. Model downloads and update checks use network access. Consent-enabled MediaPipe metrics are the documented exception. Any configured cloud provider must be disclosed before content is sent.
 
-Core editing, media metadata extraction, model inference and project storage are local. User-selected media must not be silently uploaded. Model downloads and update checks require network access. Consent-enabled MediaPipe metrics are sent through Google Play Services DataTransport as described above. Any cloud AI integration must disclose the provider, transmitted data, purpose and provider retention terms before use.
+Local records may persist until users delete the project/model, clear app storage or uninstall, subject to Android backup and exported copies. External provider retention is governed by provider terms and must be described before activation.
 
-Local records remain on the device until removed by the user, the relevant project/model is deleted, app storage is cleared or the app is uninstalled, subject to Android backup behaviour. External provider retention is outside the app's direct control and must be described per provider before enabling that integration.
+## 4. Required release verification
 
-## Current Alpha build notes\n\nThe normal Gradle configuration currently sets `UPDATE_CHECK_AVAILABLE` and `LOCAL_NETWORK_STREAMING_ENABLED` to false. The optional streaming source set has additional permissions and must not be treated as enabled in the normal build. Re-check the merged manifest and resolved SDK graph for the exact release variant; source flags alone do not establish the final packaged permission or network surface. The MediaPipe metrics category remains consent-gated in the documented implementation and requires runtime verification with consent both disabled and enabled.\n\n## Release reconciliation checklist
+- [ ] Install exact release candidate on a clean device.
+- [ ] Capture network traffic for install/first launch, ordinary editing, import/export, model download, diagnostics, metrics consent off/on, update check and each enabled provider.
+- [ ] Identify endpoints, SDKs, data categories, purpose, sharing recipients, retention and deletion behavior.
+- [ ] Verify no media, project, thumbnail or diagnostic content is transmitted without user action and disclosure.
+- [ ] Inspect release merged manifest, packaged permissions and resolved runtime SDK inventory.
+- [ ] Verify encryption in transit for every network endpoint.
+- [ ] Reconcile collection/sharing answers with Google's current Data Safety definitions and each SDK/provider's documentation.
+- [ ] Complete and submit the Play Console Data Safety form; retain the approved answer set privately.
+- [ ] Re-run this review whenever permissions, SDKs, providers, model delivery or diagnostics change.
 
-- Compare the merged manifest for the exact release variant with the permission list above.
-- Inventory every bundled and transitive runtime SDK, including Google Play Services DataTransport.
-- Inspect network behaviour with metrics consent both disabled and enabled.
-- Verify that no source media, thumbnails, project documents or diagnostic bundles are transmitted without a user action and disclosure.
-- Confirm the final Data Safety answers for collection, sharing, purpose, optionality, encryption in transit and deletion against observed runtime behaviour.
-- Revisit this worksheet whenever permissions, SDKs, AI providers, model delivery or diagnostics change.
+**Current status: NOT VERIFIED FOR PLAY SUBMISSION.** No exact-release device traffic capture, final merged-manifest review or submitted Play declaration was evidenced in this audit.
 
-Official guidance: https://support.google.com/googleplay/android-developer/answer/10787469
+Official guidance: https://support.google.com/googleplay/android-developer/answer/10787469  
+Related: [Privacy notice](privacy-policy.md) · [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
