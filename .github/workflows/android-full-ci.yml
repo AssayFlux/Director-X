@@ -113,9 +113,7 @@ jobs:
           exit 1
 
   unit-tests:
-    # Upstream ClearCut's corresponding unit-test job is also failing; keep this
-    # suite available for explicit manual verification until the inherited baseline is stabilized.
-    if: github.event_name == 'workflow_dispatch'
+    # Enabled for normal CI after explicit owner authorization; failures must be repaired, not skipped.
     name: JVM unit tests
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -153,9 +151,7 @@ jobs:
           if-no-files-found: ignore
 
   managed-device-instrumentation:
-    # ClearCut's emulator smoke job also fails before the emulator boots. Manual-only for now.
-    if: github.event_name == 'workflow_dispatch'
-    # Manual-only until the upstream emulator baseline is stable; see docs/UPSTREAM_CLEARCUT_CI_BASELINE.md.
+    # Enabled for normal CI after explicit owner authorization; emulator and Room migration failures are release blockers.
     name: Android instrumentation & room migration tests
     runs-on: ubuntu-24.04
     timeout-minutes: 85
@@ -209,9 +205,7 @@ jobs:
           retention-days: 7
 
   api37-managed-device:
-    # Keep the API 37 acceptance suite manual-only while the upstream emulator baseline is unstable.
-    if: github.event_name == 'workflow_dispatch'
-    # Manual-only pending repair/re-evaluation of API 37 acceptance failures; see docs/UPSTREAM_CLEARCUT_CI_BASELINE.md.
+    # Enabled for normal CI after explicit owner authorization; API 37 acceptance is a required gate.
     name: Android API 37 managed device acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 120
