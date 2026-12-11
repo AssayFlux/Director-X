@@ -16,7 +16,7 @@ The current Alpha revision is not release-cleared.
 | Gate | Current evidence | Decision |
 |---|---|---|
 | Kotlin/QA compilation | Missing `SelectAll` and mirrored `VolumeOff` imports were added after the historical failure. Latest full CI run [48794239332](https://github.com/AssayFlux/Director-X/actions/runs/48794239332) has started its static/supply-chain and QA APK/native alignment jobs; results are pending. | **AWAITING CI** |
-| In-scope Android verification | Run 48788433323 was pending at the audit snapshot; lint, static/supply-chain and QA APK/native alignment remain in scope. | **PENDING** |\n| JVM / API 35 / API 37 suites | Explicitly deferred by product owner for this work phase; skipped and not passed. | **DEFERRED — NOT VERIFIED** |
+| Android full verification | Three previously deferred suites were re-enabled by owner authorization in commit `a460dc26`; the next run must execute all acceptance jobs. | **AWAITING CI** |
 | CodeQL | Latest CodeQL run [48794239375](https://github.com/AssayFlux/Director-X/actions/runs/48794239375) is running; Python job started and Java/Kotlin is queued. | **PENDING** |
 | Release AAB | Workflow is manual-dispatch-only; push runs 48788431245 and earlier had zero jobs and did not execute a build. | **NOT BUILT** |
 | Signed release artifact | No successful signed AAB, signature report and checksum from the current candidate have been verified | **NOT VERIFIED** |
@@ -37,7 +37,7 @@ Latest evidence:
 ## 2. Engineering and functional acceptance
 
 - [x] Add the missing `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; CI confirmation is pending.
-- [ ] JVM, API 35 instrumentation/Room migration, and API 37 managed-device suites are deferred by product-owner direction for this phase. They remain unverified, not passed; revisit before final release authorization.
+- [ ] JVM, API 35 instrumentation/Room migration, and API 37 managed-device suites must complete successfully on the current Alpha candidate; these are now enabled in normal CI.
 - [ ] Run all mandatory tests on the same candidate SHA; retain XML, logcat, benchmark and test reports.
 - [ ] Resolve all test failures or document an explicitly approved, evidence-backed platform limitation. Do not delete, skip, weaken or reclassify tests solely to obtain green CI.
 - [ ] Verify import, edit, save, close/reopen, recovery, archive export/import and project migration using representative projects.

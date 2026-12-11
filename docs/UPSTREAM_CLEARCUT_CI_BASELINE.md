@@ -25,12 +25,12 @@ These are current Director X compile blockers. They are not shown to be inherite
 
 ## CI policy correction required
 
-The current `.github/workflows/android-full-ci.yml` makes the following acceptance jobs manual-only:
+Historical workflow state: the following acceptance jobs were manual-only:
 - JVM unit tests;
 - API 35 Android instrumentation and Room migration tests;
 - API 37 managed-device acceptance and macrobenchmark.
 
-The workflow's own comments cite upstream job-category instability. That is not a sufficient reason to remove these jobs from ordinary required acceptance. Keep them available for manual diagnosis if useful, but restore them as required gates before release. Do not mark skipped jobs as passed, and do not waive Director X-specific assertions merely because a different ClearCut workflow failed for a different reason.
+On 11 Dec 2026 the product owner explicitly authorized restoring all three suites. Commit `a460dc26` removed their manual-dispatch-only conditions. They now execute on normal Alpha pushes and Alpha pull requests. This historical baseline is not a current status report; use the latest Actions run for results. Do not mark skipped jobs as passed or waive Director X-specific assertions merely because a different ClearCut workflow failed for a different reason.
 
 ## Source comparison notes
 

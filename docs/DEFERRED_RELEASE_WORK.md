@@ -1,6 +1,6 @@
 # Deferred Release Work — Google Play, Billing, Security and Privacy
 
-**Status:** Workstreams were previously deferred by product-owner direction; this record does not waive publication requirements.  
+**Status:** Test suites previously deferred by product-owner direction were re-enabled on 11 Dec 2026 after explicit authorization; this record does not waive publication requirements.  
 **Audit update:** 11 December 2026  
 **Branch:** Alpha  
 **Current release decision:** NO-GO until the applicable gates below are completed.
@@ -11,7 +11,7 @@ This document records scope and outstanding acceptance. Deferral is not completi
 
 - Current Alpha: `1a9d3ac78e67bcacc840f7acf0ae2b82689e037d`.
 - The missing timeline toolbar icon imports and custom-canvas validation helper message were corrected. The AAB workflow's job-level runner context and system-Python installation were corrected; latest full CI is running.
-- Latest Android full verification run `48794239332` is running; results are pending. JVM, API 35 instrumentation/Room migration and API 37 managed-device suites are explicitly deferred by the product owner for this phase; they remain skipped, not passed.
+- The previous Android full verification run `48794239332` did not include the three suites. On 11 Dec 2026 the product owner authorized them; their manual-only conditions have been removed in `.github/workflows/android-full-ci.yml`. Await the new run on the updated Alpha SHA for actual results.
 - The AAB workflow is manual-dispatch-only; its invalid job-level runner reference and Python system-install issue were corrected. No signed bundle from this candidate is verified. A manual dispatch against the exact reviewed SHA is required.
 - Billing is not production-complete; entitlement state is an in-memory fail-closed projection.
 - Privacy worksheet is not a submitted Play Data Safety declaration.
