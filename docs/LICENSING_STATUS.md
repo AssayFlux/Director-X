@@ -1,48 +1,53 @@
 # Licensing and Attribution Status
 
-**Snapshot:** 8 December 2026  
+**Audit date:** 11 December 2026  
 **Branch:** Alpha  
-**Status:** Incomplete; owner-specific legal fields require confirmation.
+**Status:** INCOMPLETE — owner/legal approval required before commercial Google Play distribution.
 
-This is a technical inventory, not legal advice or a legal opinion. Do not treat the current repository license template as a completed commercial-release license.
+This is a technical inventory, not legal advice or a legal opinion. The root LICENSE is a custom AssayFlux terms document, not a standard permissive open-source license.
 
-## 1. Root Director X license template
+## 1. Root Director X license
 
-`LICENSE` is a custom AssayFlux licensing document, not a standard permissive open-source license. It currently contains unresolved template fields:
+The current root `LICENSE` still contains unresolved placeholders, including:
+- `[LEGAL NAME OR "AssayFlux"]`
+- `[STATE / COUNTRY]`
+- `[CITY, STATE / COUNTRY]`
+- `[YOUR EMAIL]`
+- `[LIST THE FOLDERS AND FILES YOU WROTE...]`
+- `[PASTE THE EXACT COPYRIGHT LINE FROM CLEARCUT'S LICENSE FILE]`
 
-- `[LEGAL NAME OR "AssayFlux"]` — legal licensor name.
-- `[STATE / COUNTRY]` — governing law.
-- `[CITY, STATE / COUNTRY]` — dispute forum.
-- `[YOUR EMAIL]` — commercial licensing contact.
-- `[LIST THE FOLDERS AND FILES YOU WROTE...]` — Schedule A description of Original Work.
-- `[PASTE THE EXACT COPYRIGHT LINE FROM CLEARCUT'S LICENSE FILE]` — upstream copyright line.
+Do not guess the licensor's legal name, ownership schedule, governing law, venue or contact. The owner and qualified legal reviewer must approve every field before the custom license is presented as final or relied upon for commercial distribution.
 
-The upstream ClearCut repository currently identifies its MIT notice as `Copyright (c) 2026 SysAdminDoc`; the checked-in `UPSTREAM-LICENSE-MIT.txt` already contains that line. Confirm that the upstream version used by this repository is the same before replacing the placeholder.
+## 2. Upstream ClearCut attribution
 
-Do not guess the licensor's legal name, contact address, governing law, dispute venue or ownership of inherited code. The owner must provide or approve those details.
+- `UPSTREAM-LICENSE-MIT.txt` contains the MIT notice with `Copyright (c) 2026 SysAdminDoc`.
+- Director X contains inherited upstream source; retain the upstream copyright and permission notice for all covered portions.
+- Record the exact upstream revision and a source-level attribution inventory. Do not imply AssayFlux owns upstream contributions.
+- Verify whether any upstream files carry additional notices beyond the root MIT license.
 
-## 2. Third-party notice consistency
+## 3. Third-party and generated notices
 
-- `NOTICE` exists and documents FFmpegKitNext/FFmpeg, DeepFilterNet and upstream attribution.
-- `UPSTREAM-LICENSE-MIT.txt` exists and contains the ClearCut MIT notice.
-- `LICENSE` refers readers to `ACKNOWLEDGMENTS.md`, but no file with that exact name exists in the Alpha tree. Either add the intended acknowledgements file or update the reference to the actual `NOTICE`/license files.
-- The root `LICENSE` contains a placeholder for the ClearCut copyright line even though the checked-in upstream MIT file contains a candidate exact line.
+- `NOTICE` documents FFmpegKitNext/FFmpeg, DeepFilterNet and upstream attribution.
 - Runtime generated open-source notices must be produced and reviewed for the exact release variant.
+- The root LICENSE refers to `ACKNOWLEDGMENTS.md`, but that exact file is absent from the current repository tree. Correct the reference or add the intended file after owner approval; do not leave a broken legal-document reference.
+- Reconcile root LICENSE, NOTICE, UPSTREAM-LICENSE-MIT.txt, dependency graph, native lock, model registry and packaged runtime notices.
 
-## 3. Native and model licensing gates
+## 4. Native and model licensing gates
 
-- FFmpegKitNext/FFmpeg are recorded as LGPL-3.0-or-later in `NOTICE` and `third_party/ffmpeg-kit-next/native-lock.json`. Preserve the required notices, corresponding source and source-offer materials for every distributed build.
-- The DeepFilterNet wrapper and model retain their own Apache-2.0/MIT notices; verify the exact resolved artifacts before release.
-- LaMa-Dilated's Qualcomm model metadata is recorded as `other` in `docs/models.md`; review the exact upstream terms and NOTICE before advertising or distributing it.
-- Kokoro must not be integrated through an eSpeak-NG/GPL-3.0 Android wrapper unless the owner approves a compatible licensing strategy. The current investigation documents an English ONNX + Leokani G2P candidate and its Apache-2.0, MIT and CC BY 4.0 attribution requirements in `docs/models.md`.
+- FFmpegKitNext/FFmpeg are recorded as LGPL-3.0-or-later in NOTICE/native lock. Verify the exact shipped binary, all component licenses, corresponding source and applicable written-offer/access obligations for the distribution.
+- DeepFilterNet wrapper and upstream code/model have their own Apache-2.0/MIT terms; verify exact resolved artifacts and notices.
+- LaMa-Dilated's Qualcomm model metadata is recorded as `other` in docs/models.md. Review exact model-card and upstream terms before redistribution or commercial availability.
+- MediaPipe, ONNX Runtime, Whisper, BlazeFace, fonts, icons and all transitive dependencies need exact release-variant notice reconciliation.
+- Kokoro is not integrated; if considered later, review model, voice and G2P code/data terms separately. Do not introduce GPL components without an approved compatibility strategy.
 
-## 4. Owner acceptance required before commercial distribution
+## 5. Owner acceptance required
 
-1. Confirm the person/entity that owns and licenses the Director X Original Work and that all contributors assigned or licensed their contributions appropriately.
-2. Replace every legal placeholder in `LICENSE`; do not infer private legal details from repository metadata.
-3. Confirm the exact upstream ClearCut revision and preserve its original MIT copyright/permission notice.
-4. Reconcile `LICENSE`, `NOTICE`, `UPSTREAM-LICENSE-MIT.txt`, runtime OSS notices, model registry and the actual release dependency graph.
-5. Verify LGPL source-offer compliance and every model/voice asset's license and attribution.
-6. Record the owner-approved licensing decision and exact release commit in the private release record.
+1. Confirm legal owner/licensor and rights to commercialize the app and its assets.
+2. Replace every placeholder in LICENSE only with approved details.
+3. Confirm contributor agreements/permissions and upstream attribution.
+4. Generate and inspect runtime OSS notices for the exact release AAB.
+5. Verify LGPL corresponding-source/source-offer compliance.
+6. Verify model/voice datasets, weights, fonts, images and store assets.
+7. Obtain qualified legal review and record approval privately against the exact release commit.
 
-Billing, Google Play Console, security and privacy work are tracked separately in `docs/DEFERRED_RELEASE_WORK.md`.
+**Release gate: BLOCKED.** Do not treat the current LICENSE template or this inventory as final legal clearance. See [Google Play Release Master Checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
