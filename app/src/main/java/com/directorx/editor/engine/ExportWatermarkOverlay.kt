@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.Uri
 import com.directorx.editor.R
@@ -24,6 +23,9 @@ import com.directorx.editor.model.WatermarkPosition
  * `BitmapOverlay`. Position maps to normalised anchor coordinates
  * (see [overlayAnchorFor]) so the same watermark lands consistently across
  * every resolution / aspect ratio.
+ *
+ * The built-in Free-tier mark uses the official SVG-derived app icon and wordmark
+ * on a fully transparent canvas (no badge, panel, or background).
  *
  * Failure modes are intentionally silent + non-fatal: a missing or corrupt
  * image resolves to a 1×1 transparent bitmap so the overlay effect still
@@ -75,12 +77,6 @@ internal object ExportWatermarkOverlay {
     internal fun createBrandBitmap(context: Context): Bitmap {
         val bitmap = Bitmap.createBitmap(640, 112, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            alpha = 104
-        }
-        canvas.drawRoundRect(RectF(0f, 0f, 640f, 112f), 24f, 24f, backgroundPaint)
-
         // The branding build task rasterizes the selected SVG into this PNG
         // resource. Decode it as a bitmap directly; treating it as a Drawable
         // made the Robolectric export watermark path dependent on resource
@@ -100,7 +96,7 @@ internal object ExportWatermarkOverlay {
             val scaledLogo = Bitmap.createScaledBitmap(logo, logoWidth, logoHeight, true)
             val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 alpha = 238
-                setShadowLayer(4f, 0f, 2f, Color.BLACK)
+                setShadowLayer(3f, 0f, 1f, Color.BLACK)
             }
             canvas.drawBitmap(scaledLogo, 12f, 12f, logoPaint)
             if (scaledLogo !== logo) scaledLogo.recycle()
@@ -113,9 +109,10 @@ internal object ExportWatermarkOverlay {
             textSize = 64f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             textAlign = Paint.Align.LEFT
-            setShadowLayer(5f, 1f, 2f, Color.BLACK)
+            setShadowLayer(3f, 1f, 1f, Color.BLACK)
         }
         canvas.drawText("DIRECTOR X", 180f, 78f, textPaint)
+        // Transparent canvas: the official SVG-derived icon and wordmark sit directly over footage.
         return bitmap
     }
 
