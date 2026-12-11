@@ -155,7 +155,7 @@ jobs:
   managed-device-instrumentation:
     # ClearCut's emulator smoke job also fails before the emulator boots. Manual-only for now.
     if: github.event_name == 'workflow_dispatch'
-    # Run on Alpha pull requests and Alpha/Beta pushes as part of full acceptance.
+    # Manual-only until the upstream emulator baseline is stable; see docs/UPSTREAM_CLEARCUT_CI_BASELINE.md.
     name: Android instrumentation & room migration tests
     runs-on: ubuntu-24.04
     timeout-minutes: 85
@@ -211,7 +211,7 @@ jobs:
   api37-managed-device:
     # Keep the API 37 acceptance suite manual-only while the upstream emulator baseline is unstable.
     if: github.event_name == 'workflow_dispatch'
-    # Run on Alpha pull requests and Alpha/Beta pushes as part of full acceptance.
+    # Manual-only pending repair/re-evaluation of API 37 acceptance failures; see docs/UPSTREAM_CLEARCUT_CI_BASELINE.md.
     name: Android API 37 managed device acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 120
