@@ -107,6 +107,9 @@ object AiToolEntitlementPolicy {
 
     val supportedToolIds: Set<String> = plusTools + proTools + freeTools
 
+    /** Unknown IDs are not Free: callers must reject them before dispatch. */
+    fun isSupportedTool(toolId: String): Boolean = toolId in supportedToolIds
+
     fun requiredEntitlement(toolId: String): EntitlementFeature? = when (toolId) {
         in plusTools -> EntitlementFeature.SMART_AI
         in proTools -> EntitlementFeature.PRO_AI
