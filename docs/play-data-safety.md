@@ -1,12 +1,14 @@
 # Director X — Google Play Data Safety engineering worksheet
 
-**Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration. Source review baseline updated 11 December 2026; no release network capture or merged-manifest verification has been added.  
-**Audit date:** 11 December 2026  
-**Source review baseline:** `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`
+**Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration. Source review baseline updated 12 December 2026; no release network capture or merged-manifest verification has been added.  
+**Audit date:** 12 December 2026  
+**Source review baseline:** `ac334ea02c2fea30d426940ae15043c61dba3143`
 
 This worksheet is a source-level inventory, not a legal declaration or verified network audit. Reconcile it against the exact release merged manifest, resolved runtime SDKs, device network captures, provider contracts and the current Play Console form. Do not copy answers into Play Console without that verification.
 
 ## 1. Source-visible data categories
+
+The current source manifest is `app/src/main/AndroidManifest.xml` on Alpha `ac334ea02c2fea30d426940ae15043c61dba3143`. It declares RECORD_AUDIO, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PROCESSING, FOREGROUND_SERVICE_DATA_SYNC (maxSdk 34), POST_NOTIFICATIONS, VIBRATE, INTERNET and ACCESS_NETWORK_STATE. It does not declare CAMERA, READ_MEDIA_IMAGES/VIDEO/AUDIO or MANAGE_EXTERNAL_STORAGE. The camera hardware feature is optional; feature declaration is not a camera permission. This remains source-manifest evidence only; inspect the merged release manifest.
 
 The in-app Privacy dashboard and current source documentation describe the following. Collection/sharing behavior differs by category and must be confirmed in the release build.
 
@@ -54,7 +56,7 @@ Local records may persist until users delete the project/model, clear app storag
 - [ ] Complete and submit the Play Console Data Safety form; retain the approved answer set privately.
 - [ ] Re-run this review whenever permissions, SDKs, providers, model delivery or diagnostics change.
 
-**Current status: NOT VERIFIED FOR PLAY SUBMISSION.** No exact-release device traffic capture, final merged-manifest review or submitted Play declaration was evidenced in this audit.
+**Current status: NOT VERIFIED FOR PLAY SUBMISSION.** No exact-release device traffic capture, final merged-manifest review or submitted Play declaration was evidenced in this audit. API 35/37 instrumentation failures are recorded in [the 12 December audit](RELEASE_READINESS_AUDIT_2026-12-12.md).
 
 Official guidance: https://support.google.com/googleplay/android-developer/answer/10787469  
 Related: [Privacy notice](privacy-policy.md) · [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
