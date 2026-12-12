@@ -100,6 +100,8 @@ class TrackedFilesAuditTest {
             "docs/DIRECTOR_X_PRODUCT_UPGRADE_PLAN.md",
             "docs/UPGRADE_2_3_IMPLEMENTATION_PROGRESS.md",
             "docs/UPGRADE_2_3_LANGUAGE_CAPABILITY_MATRIX.md",
+            "docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md",
+            "docs/UPSTREAM_CLEARCUT_CI_BASELINE.md",
             "docs/UPGRADE_2_3_PR_SCOPE_AND_BLOCKERS.md",
             "docs/monetization-tiers.md",
             "docs/security/FFmpeg-8.1.3-candidate-assessment-2026-11.md",

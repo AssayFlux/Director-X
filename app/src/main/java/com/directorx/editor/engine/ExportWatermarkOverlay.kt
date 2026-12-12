@@ -3,10 +3,6 @@ package com.directorx.editor.engine
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Typeface
 import android.net.Uri
 import com.directorx.editor.R
 import com.directorx.editor.engine.AppLog
@@ -75,45 +71,13 @@ internal object ExportWatermarkOverlay {
     }
 
     internal fun createBrandBitmap(context: Context): Bitmap {
-        val bitmap = Bitmap.createBitmap(640, 112, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        // The branding build task rasterizes the selected SVG into this PNG
-        // resource. Decode it as a bitmap directly; treating it as a Drawable
-        // made the Robolectric export watermark path dependent on resource
-        // drawable inflation and caused the official mark to disappear.
-        val logo = runCatching {
+        return requireNotNull(
             BitmapFactory.decodeResource(
                 context.resources,
-                R.drawable.directorx_compose_logo,
+                R.drawable.directorx_watermark,
                 BitmapFactory.Options().apply { inScaled = false },
             )
-        }.getOrNull()
-        if (logo != null) {
-            val logoHeight = 88
-            val logoWidth = (logo.width.toFloat() / logo.height * logoHeight)
-                .toInt()
-                .coerceIn(1, 150)
-            val scaledLogo = Bitmap.createScaledBitmap(logo, logoWidth, logoHeight, true)
-            val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                alpha = 238
-                setShadowLayer(3f, 0f, 1f, Color.BLACK)
-            }
-            canvas.drawBitmap(scaledLogo, 12f, 12f, logoPaint)
-            if (scaledLogo !== logo) scaledLogo.recycle()
-            logo.recycle()
-        }
-
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            alpha = 235
-            textSize = 64f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            textAlign = Paint.Align.LEFT
-            setShadowLayer(3f, 1f, 1f, Color.BLACK)
-        }
-        canvas.drawText("DIRECTOR X", 180f, 78f, textPaint)
-        // Transparent canvas: the official SVG-derived icon and wordmark sit directly over footage.
-        return bitmap
+        ) { "Generated Director X watermark resource is missing or invalid." }
     }
 
     fun createBrand(

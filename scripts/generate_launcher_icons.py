@@ -46,6 +46,28 @@ def render_png(source: Path, width: int, height: int | None = None,
     canvas.save(buffer, format="PNG")
     return buffer.getvalue()
 
+
+def render_watermark_png(source: Path) -> bytes:
+    """Render the official SVG mark and Director X wordmark on transparency."""
+    from PIL import Image
+
+    canvas = Image.new("RGBA", (640, 112), (0, 0, 0, 0))
+    logo = Image.open(BytesIO(render_png(source, 150, 88, fit_fraction=0.98))).convert("RGBA")
+    canvas.alpha_composite(logo, (12, 12))
+
+    # Build-time SVG text avoids platform-dependent Android Canvas.drawText rasterization.
+    wordmark_svg = b'''<svg xmlns="http://www.w3.org/2000/svg" width="450" height="112" viewBox="0 0 450 112">
+      <text x="0" y="78" fill="#ffffff" fill-opacity="0.92"
+            font-family="DejaVu Sans, sans-serif" font-size="64" font-weight="700">DIRECTOR X</text>
+    </svg>'''
+    wordmark_png = cairosvg.svg2png(bytestring=wordmark_svg, output_width=450, output_height=112)
+    wordmark = Image.open(BytesIO(wordmark_png)).convert("RGBA")
+    canvas.alpha_composite(wordmark, (180, 0))
+
+    buffer = BytesIO()
+    canvas.save(buffer, format="PNG", optimize=True)
+    return buffer.getvalue()
+
 def render_cover_png(source: Path, width: int, height: int) -> bytes:
     """Render artwork as a center-cropped cover image without runtime browser code."""
     if source.suffix.lower() == ".svg":
@@ -102,6 +124,7 @@ def main() -> None:
     compose_height = round(720 / 1.624)
     (splash_folder / "directorx_compose_logo.png").write_bytes(
         render_png(launcher, 720, compose_height, fit_fraction=0.98))
+    (splash_folder / "directorx_watermark.png").write_bytes(render_watermark_png(launcher))
 
     values = output / "values"
     values.mkdir(parents=True, exist_ok=True)
