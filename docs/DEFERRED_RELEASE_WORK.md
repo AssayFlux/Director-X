@@ -1,6 +1,6 @@
 # Deferred Release Work — Google Play, Billing, Security and Privacy
 
-**Status:** Test suites previously deferred by product-owner direction were re-enabled on 11 Dec 2026 after explicit authorization; this record does not waive publication requirements.  
+**Status:** The earlier product-owner test deferral was superseded on 11 Dec 2026. The suites now run in normal CI and have current failures; this record does not waive publication requirements.  
 **Audit update:** 12 December 2026  
 **Branch:** Alpha  
 **Current release decision:** NO-GO until the applicable gates below are completed.
