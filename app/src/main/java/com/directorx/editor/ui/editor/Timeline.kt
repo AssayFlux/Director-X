@@ -1347,6 +1347,19 @@ fun Timeline(
                                             pass = PointerEventPass.Initial,
                                         )
                                         val pointerId = down.id
+                                        // A clip owns its own slide/trim/slip detector.
+                                        // Do not let the track's Initial-pass pan detector
+                                        // consume a horizontal gesture that starts on a clip.
+                                        val downPpm = (currentZoomLevel * BASE_SCALE).coerceAtLeast(0.0001f)
+                                        val downTimeMs = currentScrollOffsetMs + (down.position.x / downPpm).toLong()
+                                        val startsOnClip = track.clips.any { clip ->
+                                            clip.containsTimelinePosition(
+                                                downTimeMs,
+                                                track.effectiveTimelineOffsetMs(clip),
+                                            )
+                                        }
+                                        if (startsOnClip) return@awaitEachGesture
+
                                         var lastPosition = down.position
                                         var accumulatedX = 0f
                                         var accumulatedY = 0f
