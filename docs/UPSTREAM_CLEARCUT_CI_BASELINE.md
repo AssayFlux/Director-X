@@ -11,7 +11,9 @@ The latest available ClearCut CI run previously examined was run #44639993931. I
 
 That older ClearCut run failed unit-test setup during Gradle dependency verification for JUnit BOM 5.9.2/5.9.3 and kotlinx-coroutines BOM 1.8.0, before test assertions. Its instrumentation smoke job failed because the emulator did not boot. This is not test-by-test parity evidence.
 
-## Latest Director X CI evidence\n\nThe comparison below is a historical snapshot for the SHA named in this document, not the current Alpha head. Current Alpha is `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`; the timeline toolbar imports were corrected after the historical compile failure. Current verification is tracked in [Engineering Status](ENGINEERING_STATUS.md).
+## Latest Director X CI evidence
+
+The comparison below is a historical snapshot for the SHA named in this document, not the current Alpha head. Current Alpha is `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`; the timeline toolbar imports were corrected after the historical compile failure. Current verification is tracked in [Engineering Status](ENGINEERING_STATUS.md).
 
 At Alpha commit `38cf7530`:
 - Code quality run [48783290377](https://github.com/AssayFlux/Director-X/actions/runs/48783290377): Python CodeQL passed; Java/Kotlin CodeQL failed because QA compilation failed.
