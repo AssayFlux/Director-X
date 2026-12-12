@@ -54,7 +54,10 @@ class DirectorXSmokeTest {
         dismissTutorialIfPresent()
         compose.assertAccessibilityChecksPass()
 
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.onNodeWithTag(DirectorXTestTags.MEDIA_PICKER_SHEET).assertIsDisplayed()
         compose.assertAccessibilityChecksPass()
         compose.onNodeWithTag(DirectorXTestTags.MEDIA_PICKER_CLOSE).performClick()
@@ -155,7 +158,9 @@ class DirectorXSmokeTest {
             compose.assertAccessibilityChecksPass()
             assertTrue(compose.onRoot().captureToImage().width > 0)
 
-            compose.onNodeWithTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA).performClick()
+            compose.onNodeWithTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA)
+                .performScrollTo()
+                .performClick()
             compose.onNodeWithTag(DirectorXTestTags.MEDIA_PICKER_SHEET).assertIsDisplayed()
             compose.assertAccessibilityChecksPass()
             assertTrue(compose.onRoot().captureToImage().width > 0)
