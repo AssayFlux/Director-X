@@ -260,6 +260,7 @@ class LargeTextLayoutTest {
                     abs(configuration.screenWidthDp - viewport.widthDp) <= 24
             }.getOrDefault(false)
         }
+        compose.waitForIdle()
         compose.waitForComposeHierarchy()
     }
 
@@ -268,7 +269,13 @@ class LargeTextLayoutTest {
         shell("wm density reset")
         shell("settings put system font_scale 1.0")
         shell("am broadcast -a android.intent.action.CONFIGURATION_CHANGED")
+        compose.waitUntil(timeoutMillis = 30_000L) {
+            runCatching {
+                abs(compose.activity.resources.configuration.fontScale - 1.0f) < 0.05f
+            }.getOrDefault(false)
+        }
         compose.waitForIdle()
+        compose.waitForComposeHierarchy()
     }
 
     private fun shell(command: String): String {
