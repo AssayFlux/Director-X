@@ -3,7 +3,6 @@ package com.directorx.editor.ui.theme
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -15,13 +14,15 @@ fun AssayFluxLogo(
     modifier: Modifier = Modifier,
     contentDescription: String? = "Director X logo",
 ) {
-    val semanticColors = LocalDirectorXColors.current
+    // This is the full-colour brand artwork. Do not tint it with the current
+    // semantic text colour: that turns every gradient in the SVG into a
+    // single black/white silhouette when the Compose splash replaces Android's
+    // native launch screen.
     Image(
         painter = painterResource(id = R.drawable.directorx_compose_logo),
         contentDescription = contentDescription,
         contentScale = ContentScale.Fit,
         modifier = modifier,
-        colorFilter = ColorFilter.tint(semanticColors.text),
     )
 }
 
