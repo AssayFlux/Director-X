@@ -60,7 +60,7 @@ Known capability boundary: the current project documentation marks AI green scre
 - [ ] Inspect the **release merged manifest**, not only the source manifest; reconcile permissions, exported components, intent filters, backup rules, foreground-service types and SDK-added permissions.
 - [ ] Run Android lint and resolve release-relevant warnings.
 - [ ] Verify 16 KB page-size alignment for every packaged native library and every shipped ABI in the actual release AAB/APKs.
-- [ ] Verify native libraries, duplicate classes, ABI splits, bundle size, dynamic delivery and Play device compatibility.
+- [ ] Verify native libraries, duplicate classes, ABI splits, bundletool per-device download size, dynamic delivery and Play device compatibility.
 - [ ] Generate dependency and native SBOMs, provenance, checksums, license notices and vulnerability/advisory reports for the exact artifact.
 - [ ] Confirm no debug flags, QA harnesses, test endpoints, local-network streaming or unintended update checks are enabled in the release variant.
 - [ ] Confirm backup/restore and data-extraction behavior is intentional and disclosed.
@@ -160,6 +160,7 @@ Never store passwords, keystores, purchase tokens, personal account data or priv
 - [ ] [#18 — Validate the actual release AAB and all 16 KB splits](https://github.com/AssayFlux/Director-X/issues/18).
 - [ ] [#19 — Authenticate FFmpeg upstream build provenance](https://github.com/AssayFlux/Director-X/issues/19).
 - [ ] [#20 — Persist incoming shares safely across Activity recreation](https://github.com/AssayFlux/Director-X/issues/20).
+- [ ] [#22 — Verify AAB per-device download size and correct outdated Play size-limit comment](https://github.com/AssayFlux/Director-X/issues/22).
 
 ## 11. Release authorization
 
