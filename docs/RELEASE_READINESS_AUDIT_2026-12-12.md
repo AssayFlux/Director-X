@@ -247,7 +247,7 @@ Official guidance:
 
 Positive control: `app/build.gradle.kts` registers `verifyReleaseSigningIdentity`, reads `app/release-signing-identity.json`, verifies the keystore certificate SHA-256 and fails release builds if the resolved signer differs. There is no debug-key fallback.
 
-However, run 48985898987 skipped the signed AAB job. It produced no signed AAB or AAB SHA-256 evidence. The workflow's SHA-256 step is separate from the native FFmpeg AAR SHA-256.
+However, run 48985898987 skipped the signed AAB job. It produced no signed AAB or AAB SHA-256 evidence. The workflow's existing AAB checksum command remains unchanged: `sha256sum "${bundles[0]}" | tee app/build/outputs/bundle/release/SHA256SUMS`. It is separate from the native FFmpeg AAR SHA-256 and runs only when the optional AAB job executes.
 
 The owner previously supplied an AAB SHA-256/build procedure in the conversation; the repository's current `sha256sum` step was preserved unchanged in this audit. The exact supplied value/procedure was not present in the repository files or the skipped AAB job artifacts available to this audit. **Do not replace, regenerate or invent that owner-supplied value.** Record the exact AAB SHA-256 alongside the exact AAB filename, source SHA, versionCode/versionName, workflow run, signing certificate fingerprint and build time when the owner-provided artifact is available. A checksum verifies byte identity, not that the bundle is safe, signed by the expected key, or Play-ready.
 
