@@ -80,6 +80,9 @@ class TrackedFilesAuditTest {
         // release contract: the Play listing's privacy URL points at the tracked
         // GitHub blob, so they must not be swept up by the local-only *.md rule.
         val releaseContractMarkdown = setOf(
+            // Repository-level agent guidance is an approved engineering contract,
+            // not a private planning or research note.
+            "agents.md",
             "README.md",
             "ACKNOWLEDGMENTS.md",
             "docs/BUILD.md",
@@ -211,6 +214,7 @@ class TrackedFilesAuditTest {
 
         private val APPROVED_AUTOMATION_FILES = setOf(
             ".github/workflows/android-full-ci.yml",
+            ".github/workflows/android-api37.yml",
             ".github/workflows/code-quality.yml",
             ".github/workflows/android-release-aab.yml",
         )
