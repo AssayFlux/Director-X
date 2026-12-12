@@ -17,8 +17,8 @@ The earlier owner-directed deferral was superseded when the suites were re-enabl
 | Area | Current status | Evidence / interpretation |
 |---|---|---|
 | Alpha head | Reviewed | `ac334ea02c2fea30d426940ae15043c61dba3143` |
-| Timeline toolbar icon imports | Source fix committed | Added explicit `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; compile result must be confirmed by the latest CI run. |
-| Custom canvas validation message | Source fix committed | Corrected the helper's stale ratio text to match actual accepted bounds: even dimensions 2–8192, ratio 1:10 through 10:1. |
+| Timeline toolbar icon imports | Source fix committed | Added explicit `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; QA compilation passed in run 48985898987. |
+| Custom canvas validation message | Source fix committed | Corrected the helper's stale ratio text to match actual accepted bounds: even dimensions 2–8192, ratio 1:10 through 10:1; QA compilation passed. |
 | Android API 35 / API 37 | Failed | [Run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987): API 35 57 tests / 6 failures; API 37 52 passed / 10 failed / 1 known-assumption. |
 | CodeQL | Passed | Java/Kotlin and Python CodeQL passed in run 48985898987. |
 | JVM | Passed | JVM unit tests passed in run 48985898987. |
@@ -54,9 +54,9 @@ Free-tier source policy currently defaults to Free, caps export policy and injec
 ## Remaining non-deferred release blockers
 
 1. Preserve the passing JVM, CodeQL, repository policy and QA APK/native alignment evidence on one exact SHA; fix and rerun API 35/37 failures (#13, #16, #17).
-2. Diagnose and successfully execute the manual signed-AAB workflow against that reviewed SHA; verify signer, bundle contents and SHA-256.
+2. Resolve signing workflow issue #12, then execute the protected signed-AAB workflow against that reviewed immutable SHA; verify signer, bundle contents, 16 KB alignment and SHA-256.
 3. Confirm release package/version history and upload-key identity with the owner’s Play Console records.
-4. Complete release merged-manifest, dependency/native SBOM, 16 KB alignment, vulnerability and provenance checks.
+4. Complete release merged-manifest, dependency/native SBOM, actual AAB 16 KB alignment, vulnerability and independently verifiable provenance checks (#18, #19).
 5. Finish source/third-party/model licensing reconciliation; resolve legal placeholders only with owner-approved legal facts.
 6. Reconcile privacy policy and Data Safety against the exact release SDK graph and observed device network traffic.
 7. Decide free-only scope; remove misleading Plus/Pro purchase/unlock paths if Billing remains deferred.
