@@ -17,6 +17,9 @@ This is the durable source-linked queue for audit findings. Issue status is auth
 | P2 | [#16](https://github.com/AssayFlux/Director-X/issues/16) | Keyframe panel open/close timeouts | `QaTimelineGestureTest.kt:179-255`; `KeyframeCurveEditor.kt` close action | API 35/37 repeated open, drag, close and one-undo-entry tests pass |
 | P2 | [#17](https://github.com/AssayFlux/Director-X/issues/17) | API 35 trim undo-history and import/relaunch timeouts | `QaTimelineGestureTest.kt:113`; `QaEditorHarness.kt:158-205`; `QaTimelineInstrumentationTest.kt:104,259-265` | Repeated API 35/37 tests verify trim, undo, import, relaunch and persistence |
 | P2 | [#20](https://github.com/AssayFlux/Director-X/issues/20) | Pending incoming shares lost across Activity recreation | `MainActivity.kt:39-44,95-111,326-327,503-507` | Process-death tests across receive/queue/copy/commit create exactly one project and never silently drop a valid share |
+| P2 | [#22](https://github.com/AssayFlux/Director-X/issues/22) | AAB per-device download size not measured; APK size-limit comment is stale | `scripts/check_apk_size.py:24-48`; `scripts/verify_release_artifacts.py:147-167`; workflow `:70-75,337-355` | Exact AAB has bundletool per-device size report; 500 MB base module / 4 GB install-time limits and 200 MB warning are distinguished from internal budget |
+
+Ten engineering findings are tracked in GitHub issues #12–#20 and #22.
 
 ## CI failure ledger
 
