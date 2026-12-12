@@ -1159,6 +1159,7 @@ fun EditorScreen(
                         scrollOffsetMs = state.scrollOffsetMs,
                         selectedClipId = state.selectedClipId,
                         isTrimMode = state.currentTool == EditorTool.TRIM,
+                        trackStackScrollable = !scrollEditorContent,
                         selectedTimelineRange = state.selectedTimelineRange,
                         isRangeSelectionMode = state.currentTool == EditorTool.MUTE_RANGE,
                         onBeginRangeSelection = viewModel::beginTimelineRangeSelection,
