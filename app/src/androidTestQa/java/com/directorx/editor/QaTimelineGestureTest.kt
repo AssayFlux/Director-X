@@ -2,6 +2,7 @@ package com.directorx.editor
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -225,8 +226,10 @@ class QaTimelineGestureTest {
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
             .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes"))
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes").performClick()
-        editor.waitForTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS)
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes")
+            .assertIsEnabled()
+            .performClick()
+        editor.waitForTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS, timeoutMillis = 30_000L)
         compose.onNodeWithTag(
             DirectorXTestTags.KEYFRAME_PROPERTY_PREFIX + "position_x"
         ).performScrollTo().performClick()

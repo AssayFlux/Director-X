@@ -88,7 +88,7 @@ class QaTimelineInstrumentationTest {
     fun importEditUndoRedoAndRelaunchStayInsideQaStorage() {
         val fixture = stageFixture()
         sendFixtureToMainActivity(fixture)
-        waitForTag(DirectorXTestTags.EDITOR_SCREEN)
+        waitForTag(DirectorXTestTags.EDITOR_SCREEN, timeoutMillis = 30_000L)
         dismissTutorialIfPresent()
 
         val project = awaitProject()

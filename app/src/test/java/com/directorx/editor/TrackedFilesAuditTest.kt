@@ -114,6 +114,8 @@ class TrackedFilesAuditTest {
             "docs/P1_MEDIA_EXPORT_RELIABILITY_AUDIT_2026-11-24.md",
             "docs/P2_PRODUCT_QUALITY_AUDIT_2026-11-24.md",
             "docs/ANDROID_TEST_FAILURE_AUDIT_2026-11-24.md",
+            "docs/AUDIT_ISSUE_REGISTER.md",
+            "docs/RELEASE_READINESS_AUDIT_2026-12-12.md",
         )
         val trackedPrivateMarkdown = tracked.filter { path ->
             path.endsWith(".md") && path !in releaseContractMarkdown
