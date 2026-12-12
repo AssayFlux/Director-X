@@ -60,7 +60,7 @@ Known capability boundary: the current project documentation marks AI green scre
 - [ ] Inspect the **release merged manifest**, not only the source manifest; reconcile permissions, exported components, intent filters, backup rules, foreground-service types and SDK-added permissions.
 - [ ] Run Android lint and resolve release-relevant warnings.
 - [ ] Verify 16 KB page-size alignment for every packaged native library and every shipped ABI in the actual release AAB/APKs.
-- [ ] Verify native libraries, duplicate classes, ABI splits, bundletool per-device download size, dynamic delivery and Play device compatibility.
+- [ ] Verify native libraries, duplicate classes, ABI splits and bundletool per-device download size; keep the base module below 500 MB and cumulative compressed install-time payload below 4 GB, and record the >200 MB mobile-data warning if applicable.
 - [ ] Generate dependency and native SBOMs, provenance, checksums, license notices and vulnerability/advisory reports for the exact artifact.
 - [ ] Confirm no debug flags, QA harnesses, test endpoints, local-network streaming or unintended update checks are enabled in the release variant.
 - [ ] Confirm backup/restore and data-extraction behavior is intentional and disclosed.
