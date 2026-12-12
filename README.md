@@ -1,4 +1,6 @@
 # Director X
+
+> **Release status — 12 December 2026:** NO-GO for Google Play publication. The latest Alpha acceptance run (`ac334ea02c2fea30d426940ae15043c61dba3143`) passed JVM, CodeQL, repository policy and QA APK alignment checks, but API 35 and API 37 instrumentation still have confirmed failures. The signed AAB job was skipped. See the [release readiness audit](docs/RELEASE_READINESS_AUDIT_2026-12-12.md) and [audit issue register](docs/AUDIT_ISSUE_REGISTER.md).
 <p align="center">
   <img src="Assets/Director-X Logo.svg" alt="Director X — AssayFlux" width="400">
 </p>
