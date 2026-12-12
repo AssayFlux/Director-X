@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-full-ci-${{ github.ref }}
+  group: android-full-ci-v2-${{ github.ref }}
   # Do not terminate active managed-device/emulator acceptance runs when a
   # follow-up commit is pushed to this PR branch. Superseding a run mid-boot
   # produces misleading runner-shutdown failures instead of a test result.
