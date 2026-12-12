@@ -35,7 +35,7 @@ Never commit keystore files, passwords, tokens or private signing material. Keep
 5. Run the complete CI acceptance checks on that same SHA. JVM, API 35 and API 37 must pass; current Alpha has failures tracked in issues #13, #16 and #17.
 6. The active workflow is **Actions → Director X Acceptance** in `.github/workflows/director-x-acceptance.yml`; set `build_release_aab=true`. The workflow currently has no required immutable `release_ref` input or protected Environment approval. Do not use it for production signing until issue #12 is resolved.
 7. Confirm the signed-AAB job actually starts and completes; a skipped/zero-job run is not an AAB build.
-8. Verify the expected AAB count, signature/certificate, bundle contents, 16 KB alignment and all bundle-derived APK splits; retain its SHA-256. See issue #18.
+8. Verify the expected AAB count, signature/certificate, bundle contents, 16 KB alignment, bundletool per-device download size and all bundle-derived APK splits; retain its SHA-256. See issues #18 and #22.
 9. Preserve workflow run URL, source SHA, artifact SHA-256, signing certificate, version values, SBOM, upstream provenance, native alignment and license notices in the private release record. Preserve the owner-supplied AAB checksum/procedure; do not substitute the FFmpeg AAR hash.
 
 ### Existing AAB SHA-256 step — preserved
