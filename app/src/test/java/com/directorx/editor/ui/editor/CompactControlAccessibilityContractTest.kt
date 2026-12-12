@@ -17,6 +17,14 @@ class CompactControlAccessibilityContractTest {
     }
 
     @Test
+    fun export_sheet_close_action_uses_the_shared_48dp_touch_target() {
+        val source = locate("app/src/main/java/com/directorx/editor/ui/export/ExportSheet.kt").readText()
+
+        assertTrue(source.contains("size = TouchTarget.minimum"))
+        assertTrue(!source.contains("size = 40.dp"))
+    }
+
+    @Test
     fun radial_actions_keep_their_40dp_visual_inside_a_48dp_target() {
         val source = locate("app/src/main/java/com/directorx/editor/ui/editor/RadialActionMenu.kt").readText()
 

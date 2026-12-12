@@ -590,7 +590,7 @@ fun ExportSheet(
                     containerColor = Color.Transparent,
                     borderColor = Color.Transparent,
                     modifier = Modifier.testTag(DirectorXTestTags.EXPORT_CLOSE),
-                    size = 40.dp
+                    size = TouchTarget.minimum
                 )
             }
         }
