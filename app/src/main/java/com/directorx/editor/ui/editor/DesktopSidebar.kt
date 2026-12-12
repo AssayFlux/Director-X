@@ -180,11 +180,13 @@ private fun SidebarAction(
                     Modifier.fillMaxWidth().heightIn(min = TouchTarget.minimum)
                 }
             )
-            .padding(horizontal = if (compact) 0.dp else Spacing.sm, vertical = if (compact) 0.dp else Spacing.sm)
             .clip(RoundedCornerShape(Radius.md))
             .background(tint.copy(alpha = 0.06f))
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
+            .semantics { contentDescription = label }
+            // Keep the padding inside the clickable surface so it contributes
+            // to the real accessibility target rather than shrinking it.
+            .padding(horizontal = if (compact) 0.dp else Spacing.sm, vertical = if (compact) 0.dp else Spacing.sm),
         horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
