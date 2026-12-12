@@ -1678,7 +1678,7 @@ private fun EditorTopBar(
                                 Modifier
                             } else {
                                 Modifier
-                                    .defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
+                                    .requiredSizeIn(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
                                     .clickable(onClick = onToggleEditorMode)
                                     .semantics { contentDescription = modeChipDescription }
                             }
