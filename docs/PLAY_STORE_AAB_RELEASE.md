@@ -38,6 +38,16 @@ Never commit keystore files, passwords, tokens or private signing material. Keep
 8. Verify the expected AAB count, signature/certificate, bundle contents, 16 KB alignment and all bundle-derived APK splits; retain its SHA-256. See issue #18.
 9. Preserve workflow run URL, source SHA, artifact SHA-256, signing certificate, version values, SBOM, upstream provenance, native alignment and license notices in the private release record. Preserve the owner-supplied AAB checksum/procedure; do not substitute the FFmpeg AAR hash.
 
+### Existing AAB SHA-256 step — preserved
+
+The current workflow's existing AAB checksum code is unchanged:
+
+```bash
+sha256sum "${bundles[0]}" | tee app/build/outputs/bundle/release/SHA256SUMS
+```
+
+It runs after `:app:bundleRelease` and signature verification, then the AAB and `SHA256SUMS` are uploaded together. This job was skipped in run 48985898987, so that run produced neither file.
+
 ## Before uploading to Play Console
 
 - Inspect the release merged manifest and resolved runtime SDK inventory.
