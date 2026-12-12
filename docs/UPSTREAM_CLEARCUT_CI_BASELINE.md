@@ -1,6 +1,7 @@
 # ClearCut upstream comparison and Director X CI policy
 
-**Audit date:** 11 December 2026  
+**Historical comparison date:** 11 December 2026
+**Current status check:** 12 December 2026  
 **Director X Alpha at previous comparison:** `38cf7530dbbb19e6368a51465d0a00a0db25441a`  
 **ClearCut master:** `b9e6430daba1fb781dc7bb9a1c532a78b63228dd`
 
