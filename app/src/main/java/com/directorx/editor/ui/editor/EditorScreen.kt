@@ -848,7 +848,17 @@ fun EditorScreen(
                         0.dp
                     }
                 )
-                .then(if (isTutorialOpen) Modifier.clearAndSetSemantics { } else Modifier)
+                .then(
+                    if (isTutorialOpen || state.panels.openPanels.isNotEmpty()) {
+                        // Bottom sheets are modal: keep their controls accessible, but
+                        // remove the obscured editor chrome from the accessibility tree.
+                        // Otherwise API 35 reports the partly covered timeline toolbar
+                        // buttons as undersized 22dp touch targets while Export is open.
+                        Modifier.clearAndSetSemantics { }
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             val editConfidenceStatus = remember(
                 state.undoStack.size,
