@@ -19,9 +19,10 @@ The current release candidate is nevertheless blocked by:
 3. Autosave writer/reader size-limit mismatch and unbounded aggregate cloud-backup size.
 4. No release-AAB-specific 16 KB alignment and install/installability evidence.
 5. Native FFmpeg build provenance not independently authenticated against the upstream workflow run.
-6. Outstanding privacy/Data Safety, legal/licensing, Play Console, version-code, and (if paid features are offered) Billing acceptance.
+6. No exact AAB per-device download-size report; the local 200 MB APK budget comment is stale relative to current Play AAB limits.
+7. Outstanding privacy/Data Safety, legal/licensing, Play Console, version-code, and (if paid features are offered) Billing acceptance.
 
-Nine actionable findings have been filed as GitHub issues #12–#20. See [Audit issue register](AUDIT_ISSUE_REGISTER.md).
+Ten actionable findings have been filed as GitHub issues #12–#20 and #22. See [Audit issue register](AUDIT_ISSUE_REGISTER.md).
 
 ## 2. Source and repository baseline
 
@@ -222,6 +223,12 @@ The manifest and service use `mediaProcessing` on API 35+ and the API 34 `dataSy
 - Release build enables R8 minification and resource shrinking. QA variant inherits debug; QA green status does not prove the minified release variant works.
 - ABI splits for APK builds include armeabi-v7a, arm64-v8a, x86 and x86_64; AAB bundle behavior and delivered splits need exact artifact inspection.
 - Actual release merged manifest, release variant instrumentation, Play pre-launch report, install/upgrade, crash/ANR, thermal/memory and supported device matrix remain outstanding.
+
+### 6.1 App bundle download-size verification — P2
+
+`scripts/check_apk_size.py:24-48` enforces a 200 MB per-device APK ceiling and describes it as a Google Play hard refusal threshold. Current Play App Bundle guidance instead sets a 500 MB base-module limit and a 4 GB cumulative compressed install-time download limit; above 200 MB can trigger a non-blocking mobile-data warning. The 200 MB ceiling can remain as a stricter Director X budget, but its comment is inaccurate. The local `verify_release_artifacts.py` checks APKs; normal CI runs only its self-test, and the AAB job has no `bundletool get-size total` report.
+
+Tracked: [#22](https://github.com/AssayFlux/Director-X/issues/22). Official guidance: [AAB FAQ](https://developer.android.com/guide/app-bundle/faq) · [Play app size limits](https://support.google.com/googleplay/android-developer/answer/9859372).
 
 ## 7. Privacy, Data Safety and permissions declarations
 
