@@ -13,7 +13,7 @@ That older ClearCut run failed unit-test setup during Gradle dependency verifica
 
 ## Latest Director X CI evidence
 
-The comparison below is a historical snapshot for the SHA named in this document, not the current Alpha head. Current Alpha is `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`; the timeline toolbar imports were corrected after the historical compile failure. Current verification is tracked in [Engineering Status](ENGINEERING_STATUS.md).
+The comparison below is a historical snapshot for the SHA named in this document, not the current Alpha head. Current Alpha is `ac334ea02c2fea30d426940ae15043c61dba3143`; the timeline toolbar imports were corrected after the historical compile failure. Current verification is [acceptance run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987) and is tracked in [Engineering Status](ENGINEERING_STATUS.md).
 
 At Alpha commit `38cf7530`:
 - Code quality run [48783290377](https://github.com/AssayFlux/Director-X/actions/runs/48783290377): Python CodeQL passed; Java/Kotlin CodeQL failed because QA compilation failed.
@@ -24,7 +24,7 @@ The Java/Kotlin compile errors observed in the CodeQL log:
 - `TimelineToolbar.kt:96`: unresolved `Icons.Default.SelectAll`.
 - `TimelineToolbar.kt:110`: unresolved `Icons.AutoMirrored.Filled.VolumeOff`.
 
-These are current Director X compile blockers. They are not shown to be inherited from ClearCut.
+These were Director X compile blockers at the historical `38cf7530` snapshot. They were corrected before the current Alpha head; QA compilation passed in run 48985898987. They are not shown to be inherited from ClearCut.
 
 ## CI policy correction required
 
