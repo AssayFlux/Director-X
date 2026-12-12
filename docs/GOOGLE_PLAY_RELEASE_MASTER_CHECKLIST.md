@@ -36,7 +36,7 @@ Latest evidence:
 
 ## 2. Engineering and functional acceptance
 
-- [x] Add the missing `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; CI confirmation is pending.
+- [x] Add the missing `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; QA compilation passed in run 48985898987.
 - [ ] JVM, API 35 instrumentation/Room migration, and API 37 managed-device suites must complete successfully on the current Alpha candidate; these are now enabled in normal CI.
 - [ ] Run all mandatory tests on the same candidate SHA; retain XML, logcat, benchmark and test reports.
 - [ ] Resolve all test failures or document an explicitly approved, evidence-backed platform limitation. Do not delete, skip, weaken or reclassify tests solely to obtain green CI.
@@ -149,7 +149,7 @@ For every candidate, preserve privately:
 
 Never store passwords, keystores, purchase tokens, personal account data or private legal records in this public repository.
 
-## 11. Audit findings opened 12 December 2026
+## 10. Audit findings opened 12 December 2026
 
 - [ ] [#12 — Protect signed AAB refs and signing secrets](https://github.com/AssayFlux/Director-X/issues/12).
 - [ ] [#13 — Restore 48dp touch targets in constrained layouts](https://github.com/AssayFlux/Director-X/issues/13).
@@ -161,7 +161,7 @@ Never store passwords, keystores, purchase tokens, personal account data or priv
 - [ ] [#19 — Authenticate FFmpeg upstream build provenance](https://github.com/AssayFlux/Director-X/issues/19).
 - [ ] [#20 — Persist incoming shares safely across Activity recreation](https://github.com/AssayFlux/Director-X/issues/20).
 
-## 12. Release authorization
+## 11. Release authorization
 
 A release is authorized only when every mandatory gate above is either completed with evidence or explicitly marked not applicable with an owner-approved reason. A successful build alone is not publication approval. The current decision remains NO-GO; use the [12 December audit](RELEASE_READINESS_AUDIT_2026-12-12.md) for the current gate status.
 
