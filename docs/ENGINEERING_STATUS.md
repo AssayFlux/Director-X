@@ -6,7 +6,7 @@
 **Audited source:** `ac334ea02c2fea30d426940ae15043c61dba3143`  
 **Release decision:** **NO-GO — not a verified release candidate**
 
-This snapshot separates source-level review, CI evidence, owner-controlled Play Console facts and the three Android acceptance suites re-enabled by explicit product-owner authorization.
+This snapshot separates source-level review, CI evidence, owner-controlled Play Console facts and the Android acceptance suites now enabled in normal CI.
 
 ## Test suite status — 12 December 2026
 
@@ -53,7 +53,7 @@ Free-tier source policy currently defaults to Free, caps export policy and injec
 
 ## Remaining non-deferred release blockers
 
-1. Obtain a successful QA compile, lint, static/supply-chain and QA APK/native alignment result on one exact SHA.
+1. Preserve the passing JVM, CodeQL, repository policy and QA APK/native alignment evidence on one exact SHA; fix and rerun API 35/37 failures (#13, #16, #17).
 2. Diagnose and successfully execute the manual signed-AAB workflow against that reviewed SHA; verify signer, bundle contents and SHA-256.
 3. Confirm release package/version history and upload-key identity with the owner’s Play Console records.
 4. Complete release merged-manifest, dependency/native SBOM, 16 KB alignment, vulnerability and provenance checks.
