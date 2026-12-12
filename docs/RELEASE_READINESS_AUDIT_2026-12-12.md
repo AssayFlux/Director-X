@@ -205,7 +205,11 @@ Positive controls found:
 
 Continue adversarial fuzzing for archive metadata inconsistencies, nested media parser formats, URI providers, oversized content streams, malformed project JSON and cancellation during extraction.
 
-### 5.5 Foreground service requirements
+### 5.5 Privacy and diagnostic controls
+
+Positive controls: `MediaPipeUsageGate.kt` keeps segmentation/face-detector construction fail-closed until versioned explicit consent is persisted; revocation closes registered live Tasks instances and blocks recreation. The disclosure names Google Play Services DataTransport metrics while stating that input frames/pixels remain on device. `DiagnosticExportEngine.kt` is user-initiated, writes a local ZIP and explicitly does not phone home or upload; it redacts PII/URI patterns and excludes project JSON, captions, transcripts and media paths by default. Raw encoder error text requires explicit Settings consent. Verify these behaviors with exact-release network capture and consent/revocation tests.
+
+### 5.6 Foreground service requirements
 
 The manifest and service use `mediaProcessing` on API 35+ and the API 34 `dataSync` fallback. `ExportService` implements both timeout callbacks and fails/terminates active export on timeout. Android limits `mediaProcessing` services to six hours in a 24-hour period for apps targeting API 35+. Test timeout, restart, partial preservation, repeated exports and cancellation on physical devices.
 
