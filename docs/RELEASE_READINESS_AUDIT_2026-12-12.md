@@ -117,6 +117,7 @@ Tracked: [#17](https://github.com/AssayFlux/Director-X/issues/17).
 - `ProjectAutoSave.kt:400-423` writes the full contents to a temporary file and promotes it without checking that maximum.
 - `ProjectAutoSave.kt:452-459` rejects files larger than that maximum on read.
 - `app/src/main/res/xml/backup_rules.xml:5-17` and `data_extraction_rules.xml:4-15` include the Room database, autosave documents and stabilization profiles in cloud backup.
+- `app/src/main/java/com/directorx/editor/engine/PrivacyDashboard.kt:108` claims this selection keeps Auto Backup within 25 MB, but the autosave writer has no hard byte guard and the database/profile payload shares the same aggregate quota.
 
 The writer can commit a document that the reader later refuses. Android Auto Backup's 25 MB per-app quota also applies to the aggregate cloud payload, not to each autosave independently. Enforce the write limit before rotating the last valid copy and measure the aggregate backup budget.
 
