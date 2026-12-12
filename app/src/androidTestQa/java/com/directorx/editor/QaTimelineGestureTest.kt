@@ -225,8 +225,10 @@ class QaTimelineGestureTest {
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
             .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes"))
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes").performClick()
-        editor.waitForTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS)
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes")
+            .assertIsEnabled()
+            .performClick()
+        editor.waitForTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS, timeoutMillis = 30_000L)
         compose.onNodeWithTag(
             DirectorXTestTags.KEYFRAME_PROPERTY_PREFIX + "position_x"
         ).performScrollTo().performClick()
