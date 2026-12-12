@@ -534,7 +534,7 @@ fun Timeline(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .requiredHeight(56.dp)
+                        .requiredHeight(66.dp)
                         .padding(start = chromePadding, top = chromePadding, end = chromePadding),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
