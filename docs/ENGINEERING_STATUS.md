@@ -56,7 +56,7 @@ Free-tier source policy currently defaults to Free, caps export policy and injec
 1. Preserve the passing JVM, CodeQL, repository policy and QA APK/native alignment evidence on one exact SHA; fix and rerun API 35/37 failures (#13, #16, #17).
 2. Resolve signing workflow issue #12, then execute the protected signed-AAB workflow against that reviewed immutable SHA; verify signer, bundle contents, 16 KB alignment and SHA-256.
 3. Confirm release package/version history and upload-key identity with the owner’s Play Console records.
-4. Complete release merged-manifest, dependency/native SBOM, actual AAB 16 KB alignment, vulnerability and independently verifiable provenance checks (#18, #19).
+4. Complete release merged-manifest, dependency/native SBOM, actual AAB 16 KB alignment, bundletool size report, vulnerability and independently verifiable provenance checks (#18, #19, #22).
 5. Finish source/third-party/model licensing reconciliation; resolve legal placeholders only with owner-approved legal facts.
 6. Reconcile privacy policy and Data Safety against the exact release SDK graph and observed device network traffic.
 7. Decide free-only scope; remove misleading Plus/Pro purchase/unlock paths if Billing remains deferred.
