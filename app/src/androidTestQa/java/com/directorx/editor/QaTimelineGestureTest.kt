@@ -206,10 +206,13 @@ class QaTimelineGestureTest {
             up()
         }
         compose.waitForIdle()
+        // Wait for the ViewModel's gesture-scoped update before closing the
+        // animated panel. Compose becoming idle does not guarantee the StateFlow
+        // collector has published the final drag frame on managed API 37 devices.
+        val moved = editor.awaitClip(clip.id) {
+            it.keyframes.singleOrNull()?.timeOffsetMs != added.timeOffsetMs
+        }.keyframes.single()
         closeKeyframePanel()
-
-        val moved = editor.awaitClip(clip.id) { it.keyframes.singleOrNull()?.timeOffsetMs != added.timeOffsetMs }
-            .keyframes.single()
         assertEquals(added.property, moved.property)
         assertNear("dragged time", clip.durationMs * 0.6f, moved.timeOffsetMs.toFloat(), clip.durationMs * 0.04f)
         assertTrue("dragging up raises the value (${added.value} -> ${moved.value})", moved.value > added.value)
