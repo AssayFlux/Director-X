@@ -62,7 +62,7 @@ def render_watermark_png(source: Path) -> bytes:
     </svg>'''
     wordmark_png = cairosvg.svg2png(bytestring=wordmark_svg, output_width=450, output_height=112)
     wordmark = Image.open(BytesIO(wordmark_png)).convert("RGBA")
-    canvas.alpha_composite(wordmark, (180, 0))
+    canvas.alpha_composite(wordmark, (200, 0))
 
     buffer = BytesIO()
     canvas.save(buffer, format="PNG", optimize=True)
