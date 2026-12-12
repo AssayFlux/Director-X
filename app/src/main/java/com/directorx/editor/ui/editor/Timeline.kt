@@ -78,6 +78,7 @@ fun Timeline(
     scrollOffsetMs: Long,
     selectedClipId: String?,
     modifier: Modifier = Modifier,
+    trackStackScrollable: Boolean = true,
     playheadMsProvider: (() -> Long)? = null,
     isTrimMode: Boolean = false,
     waveforms: Map<String, List<Float>> = emptyMap(),
@@ -674,7 +675,7 @@ fun Timeline(
                     // When the track stack outgrows the card's external height
                     // cap, the tracks scroll vertically instead of clipping
                     // behind the tool rail.
-                    .verticalScroll(rememberScrollState())
+                    .then(if (trackStackScrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(start = contentPadding, end = contentPadding, top = contentPadding, bottom = contentPadding)
             ) {
                 Column(
