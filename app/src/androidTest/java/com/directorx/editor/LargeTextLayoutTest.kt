@@ -35,7 +35,6 @@ class LargeTextLayoutTest {
     @Before
     fun resetDisplayBeforeTest() {
         resetDisplay()
-        recreateActivity()
         compose.waitForComposeHierarchy()
     }
 
@@ -254,7 +253,6 @@ class LargeTextLayoutTest {
         shell("wm size ${viewport.widthDp}x${viewport.heightDp}")
         shell("settings put system font_scale $fontScale")
         shell("am broadcast -a android.intent.action.CONFIGURATION_CHANGED")
-        recreateActivity()
         compose.waitUntil(timeoutMillis = 30_000L) {
             runCatching {
                 val configuration = compose.activity.resources.configuration
@@ -270,11 +268,7 @@ class LargeTextLayoutTest {
         shell("wm density reset")
         shell("settings put system font_scale 1.0")
         shell("am broadcast -a android.intent.action.CONFIGURATION_CHANGED")
-    }
-
-    private fun recreateActivity() {
-        val activity = compose.activity
-        activity.runOnUiThread { activity.recreate() }
+        compose.waitForIdle()
     }
 
     private fun shell(command: String): String {
