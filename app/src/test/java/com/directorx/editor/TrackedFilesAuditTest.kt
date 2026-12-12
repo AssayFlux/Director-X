@@ -214,6 +214,7 @@ class TrackedFilesAuditTest {
 
         private val APPROVED_AUTOMATION_FILES = setOf(
             ".github/workflows/android-full-ci.yml",
+            ".github/workflows/director-x-acceptance.yml",
             ".github/workflows/android-api37.yml",
             ".github/workflows/code-quality.yml",
             ".github/workflows/android-release-aab.yml",
