@@ -228,12 +228,11 @@ fun BottomToolArea(
         64.dp,
         with(density) { 24.sp.toDp() + 30.dp },
     )
-    var activeTabId by remember { mutableStateOf<String?>(null) }
-
-    // Reset active tab when switching between project/clip mode
-    LaunchedEffect(isClipMode, compactLocked) {
-        activeTabId = null
-    }
+    // Key the state to the mode instead of resetting it from LaunchedEffect.
+    // A click on the first frame after selecting a clip could otherwise be
+    // overwritten by the delayed effect, leaving the action row closed on slower
+    // API 35 emulators.
+    var activeTabId by remember(isClipMode, compactLocked) { mutableStateOf<String?>(null) }
 
     // Resolve sub-menu for the currently active tab
     val subMenuItems: List<SubMenuItem>? = when {

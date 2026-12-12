@@ -24,6 +24,7 @@ import com.directorx.editor.model.Clip
 import com.directorx.editor.model.Project
 import com.directorx.editor.model.TrackType
 import com.directorx.editor.ui.DirectorXTestTags
+import com.directorx.editor.ui.editor.PanelId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -180,14 +181,16 @@ internal class QaEditorHarness(
         compose.onNodeWithTag(DirectorXTestTags.UNDO_HISTORY_CLOSE).performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
-        // Wait for the exit transition to remove the close action from the
-        // semantics tree. Checking the editor's state tag here can race the
-        // AnimatedVisibility transition and leave this QA helper waiting on stale
-        // semantics even after the user-visible panel has closed.
+        // Wait for the editor's source-of-truth panel state, not the close
+        // button's semantics node. AnimatedVisibility can retain that node after
+        // the panel has already been closed, which made this helper time out on API 35.
         compose.waitUntil(timeoutMillis = 5_000L) {
-            compose.onAllNodesWithTag(DirectorXTestTags.UNDO_HISTORY_CLOSE)
-                .fetchSemanticsNodes()
-                .isEmpty()
+            val openPanels = compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
+                .orEmpty()
+            PanelId.UNDO_HISTORY.name !in openPanels
         }
         compose.waitForIdle()
         return descriptions

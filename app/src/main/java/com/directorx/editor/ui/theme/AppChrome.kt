@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSizeIn
+import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -125,10 +126,11 @@ fun DirectorXPrimaryButton(
             // while pressed (48dp becomes <48dp), which fails accessibility checks.
             .semantics { contentDescription = text }
             .defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
-            // Material buttons can be measured below the accessibility minimum when
-            // their parent has a tight height constraint. Require the actual clickable
-            // surface to stay at least 48dp tall, not just its preferred minimum.
-            .requiredSizeIn(minHeight = TouchTarget.minimum + 4.dp)
+            // Keep the clickable surface itself comfortably above the 48dp
+            // accessibility minimum. A parent-constrained 52dp target was reported
+            // below 48dp by API 35's accessibility validator.
+            .requiredSizeIn(minHeight = TouchTarget.minimum + 16.dp)
+            .requiredHeightIn(min = TouchTarget.minimum + 16.dp)
     ) {
         if (icon != null) {
             Icon(

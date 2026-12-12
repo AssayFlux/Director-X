@@ -3,6 +3,7 @@ package com.directorx.editor.ui.editor
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -68,7 +69,9 @@ internal fun TimelineToolbarControls(
 ) {
     var moreMenuExpanded by remember { mutableStateOf(false) }
     Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
+        // Keep the action hit regions fully visible even when the timeline is
+        // measured inside a short compact-editor constraint.
+        modifier = modifier.requiredHeight(48.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
