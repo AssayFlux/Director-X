@@ -1,34 +1,29 @@
 # Director X Engineering Status
 
-**Audit update:** 11 December 2026  
+**Audit update:** 12 December 2026  
 **Repository:** `AssayFlux/Director-X`  
 **Branch:** `Alpha`  
-**Audited source:** `1a9d3ac78e67bcacc840f7acf0ae2b82689e037d`  
+**Audited source:** `ac334ea02c2fea30d426940ae15043c61dba3143`  
 **Release decision:** **NO-GO — not a verified release candidate**
 
 This snapshot separates source-level review, CI evidence, owner-controlled Play Console facts and the three Android acceptance suites re-enabled by explicit product-owner authorization.
 
-## Owner-directed test deferrals
+## Test suite status — 12 December 2026
 
-The following are intentionally left untouched and excluded from this work phase:
-- JVM unit tests.
-- API 35 instrumentation and Room migration tests.
-- API 37 managed-device acceptance.
-
-Their jobs remain skipped by the current workflow conditions. This is a recorded scope decision, not a test pass, waiver for a future release, or evidence of runtime acceptance. All other checks and release gates remain in scope.
+The earlier owner-directed deferral was superseded when the suites were re-enabled. In run [48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987), JVM passed; API 35 ran 57 tests with 6 failures; API 37 recorded 63 results (52 passed, 10 failed, 1 known-assumption). The Android suites are not skipped and are not passing. See [the full report](RELEASE_READINESS_AUDIT_2026-12-12.md).
 
 ## Current repository and CI evidence
 
 | Area | Current status | Evidence / interpretation |
 |---|---|---|
-| Alpha head | Reviewed | `1a9d3ac78e67bcacc840f7acf0ae2b82689e037d` |
+| Alpha head | Reviewed | `ac334ea02c2fea30d426940ae15043c61dba3143` |
 | Timeline toolbar icon imports | Source fix committed | Added explicit `SelectAll` and mirrored `VolumeOff` imports in `TimelineToolbar.kt`; compile result must be confirmed by the latest CI run. |
 | Custom canvas validation message | Source fix committed | Corrected the helper's stale ratio text to match actual accepted bounds: even dimensions 2–8192, ratio 1:10 through 10:1. |
-| Android full verification | Running | [Run 48794239332](https://github.com/AssayFlux/Director-X/actions/runs/48794239332): static/supply-chain and QA APK/native alignment jobs started; the three deferred suites are skipped. |
-| Code quality / security | Running | [Run 48794239375](https://github.com/AssayFlux/Director-X/actions/runs/48794239375): Python CodeQL running; Java/Kotlin CodeQL queued. |
-| JVM / API 35 / API 37 | Re-enabled; awaiting run | Owner authorized these suites on 11 Dec 2026; current Alpha CI must execute them. Not yet passed. |
-| Release AAB | Workflow configuration corrected; build not run | Removed invalid job-level `runner.temp` reference and moved temporary keystore path creation into the signing step. Python asset renderers now install in a venv. Workflow remains manual-dispatch-only; dispatch against a reviewed SHA is still required. |
-| Signed AAB / checksum | Not verified | No signed release bundle from the current audited SHA is evidenced. |
+| Android API 35 / API 37 | Failed | [Run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987): API 35 57 tests / 6 failures; API 37 52 passed / 10 failed / 1 known-assumption. |
+| CodeQL | Passed | Java/Kotlin and Python CodeQL passed in run 48985898987. |
+| JVM | Passed | JVM unit tests passed in run 48985898987. |
+| Release AAB | Skipped | The optional signed-AAB job did not run in 48985898987; no AAB from this run was produced or verified. |
+| Signed AAB / checksum | Not verified in CI run | Preserve the owner-supplied AAB SHA-256; the skipped job produced no checksum evidence. |
 | Signing identity | Owner verification required | Compare repository pin and actual keystore certificate with Play Console upload certificate; never infer validity from alias text alone. |
 | Version identity | Owner verification required | Gradle currently declares `com.directorx.editor`, versionCode `1`, versionName `v0.1.0`; check Play Console history before changing. |
 | Free tier / export watermark | Source paths present | Free tier is the default fail-closed tier; video export injects transparent SVG-derived app mark + “DIRECTOR X”. Runtime output still requires device acceptance. |
@@ -37,7 +32,7 @@ Their jobs remain skipped by the current workflow conditions. This is a recorded
 | Privacy / Data Safety | Source review only | No exact-release network capture, final merged-manifest reconciliation or submitted Play declaration. |
 | Licensing | Blocked on owner/legal review | Root LICENSE retains owner/legal placeholders; exact upstream copyright line corrected and ACKNOWLEDGMENTS.md added, but upstream and third-party obligations still require exact release reconciliation. |
 | Play Console | Not verified | Listing, declarations, testing track, pre-launch report and rollout remain owner-controlled. |
-| Branch protection | Not enabled | Alpha protection reports disabled; configure required checks and access controls before production release. |
+| Branch protection | Not enabled | Alpha reports unprotected and repository rulesets are empty; issue #12 tracks protection and signing-secret isolation. |
 
 ## Changes committed during this audit
 
@@ -45,7 +40,7 @@ Their jobs remain skipped by the current workflow conditions. This is a recorded
 2. `Project.kt`: corrected the `CanvasDimensions.requireValid` error message from 1:4–4:1 to the actual 1:10–10:1 policy. No validation limits were changed.
 3. `LICENSE`: replaced the ClearCut copyright placeholder with the exact upstream copyright line, verified against the upstream LICENSE.
 4. `ACKNOWLEDGMENTS.md`: added a third-party attribution index and release-specific verification warning.
-5. `.github/workflows/android-release-aab.yml`: removed the unsupported job-level runner context and switched Python renderer installation to an isolated virtual environment.
+5. `.github/workflows/director-x-acceptance.yml`: removed the unsupported job-level runner context and switched Python renderer installation to an isolated virtual environment.
 6. `.gitignore`: explicitly unignored the five linked release documents; corrected the QA job's `alignment` typo and removed stale references to gitignored `CLAUDE.md` / `ROADMAP.md`.
 
 ## Functionality inventory and boundaries
@@ -70,6 +65,6 @@ Free-tier source policy currently defaults to Free, caps export policy and injec
 
 ## Release decision
 
-**NO-GO for Play publication.** The source/documentation/workflow corrections above are committed. Full CI and CodeQL are now running on the current SHA; no green result is yet available. The signed AAB has not been built; signing, privacy, licensing and Play Console evidence remain unresolved. A green subset of CI does not substitute for the JVM, API 35, API 37 suites or physical-device acceptance.
+**NO-GO for Play publication.** Run 48985898987 completed: JVM, CodeQL, repository policy, native advisory and QA APK alignment checks passed, but API 35 and API 37 suites failed. The signed-AAB job was skipped. Accessibility, keyframe, trim/import acceptance, signing workflow security, release AAB alignment, privacy, licensing and Play Console evidence remain unresolved. See [Release Readiness Audit](RELEASE_READINESS_AUDIT_2026-12-12.md) and [Audit Issue Register](AUDIT_ISSUE_REGISTER.md).
 
 Related: [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) · [AAB workflow guide](PLAY_STORE_AAB_RELEASE.md) · [Deferred release work](DEFERRED_RELEASE_WORK.md) · [Licensing status](LICENSING_STATUS.md)
