@@ -1,11 +1,11 @@
 # Licensing and Attribution Status
 
-**Audit date:** 11 December 2026  
-**Source review baseline:** `711fd9dcdf72da1f9df30d6f218df2608b23b345`  
+**Audit date:** 12 December 2026  
+**Current source snapshot:** `ac334ea02c2fea30d426940ae15043c61dba3143`  
 **Branch:** Alpha  
 **Status:** INCOMPLETE — owner/legal approval required before commercial Google Play distribution. Only the exact upstream ClearCut copyright line was populated from the upstream LICENSE; all owner/legal placeholders remain unchanged.
 
-This is a technical inventory, not legal advice or a legal opinion. The root LICENSE is a custom AssayFlux terms document, not a standard permissive open-source license.
+This is a technical inventory, not legal advice or a legal opinion. The 12 December source review confirms that the root LICENSE placeholders remain unresolved, the FFmpegKitNext/FFmpeg LGPL obligations need exact artifact/source-offer reconciliation, and model/asset rights remain owner/legal gates. See [current release audit](RELEASE_READINESS_AUDIT_2026-12-12.md). The root LICENSE is a custom AssayFlux terms document, not a standard permissive open-source license.
 
 ## 1. Root Director X license
 

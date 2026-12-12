@@ -3,8 +3,8 @@
 **Product:** Director X  
 **Developer name shown in app:** AssayFlux  
 **Application ID:** `com.directorx.editor`  
-**Last source review:** 11 December 2026  
-**Status:** Draft engineering-aligned notice; verify and approve before publication.
+**Last source review:** 12 December 2026  
+**Status:** DRAFT — not approved or verified for publication. The exact release merged manifest, SDK graph and network behavior have not been audited on a signed release artifact.
 
 This notice describes the data handling represented by the reviewed Director X Alpha source and project documentation. It is not a device network-traffic audit or a guarantee about optional build variants. Before publishing, the developer must verify the exact release build, all SDKs and providers, and the Play Console Data Safety answers. Publish this notice at a stable, publicly accessible URL and keep it consistent with the submitted app.
 
@@ -34,7 +34,7 @@ Current project documentation says Sentry and Glean telemetry providers are not 
 
 ## Permissions
 
-The source manifest declares microphone access for user-invoked recording, foreground-service permissions for media processing, notification permission where required, vibration for haptics, and network permissions for optional downloads and explicitly enabled network features. Optional local-network streaming build variants may add nearby-device/local-network permissions. The exact release merged manifest must be checked before submission.
+The current source manifest declares RECORD_AUDIO for user-invoked recording; FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PROCESSING for media processing; FOREGROUND_SERVICE_DATA_SYNC capped at API 34 for compatibility; POST_NOTIFICATIONS where required; VIBRATE; INTERNET; and ACCESS_NETWORK_STATE. The camera hardware feature is optional but the source manifest does not request CAMERA. It does not request READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, READ_MEDIA_AUDIO or MANAGE_EXTERNAL_STORAGE. Optional local-network streaming build variants may add nearby-device/local-network permissions and are disabled in the normal release configuration. The exact release merged manifest and runtime permission prompts must be checked before submission.
 
 ## Sharing, retention and deletion
 
@@ -47,6 +47,8 @@ If the user explicitly invokes a configured external AI provider, that provider 
 Privacy questions and data-deletion requests: **assayflux@gmail.com**. The developer must monitor this address and handle requests under applicable law and the actual retention practices.
 
 ## Publication conditions
+
+This draft was source-reviewed against Alpha `ac334ea02c2fea30d426940ae15043c61dba3143` on 12 December 2026. It remains unverified; see [the current audit](RELEASE_READINESS_AUDIT_2026-12-12.md).
 
 This notice is not ready to be treated as final until:
 1. The exact production release merged manifest and SDK inventory are reviewed.
