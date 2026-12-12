@@ -174,11 +174,14 @@ private fun SidebarAction(
     Row(
         modifier = Modifier
             .then(
-                if (compact) Modifier else Modifier.fillMaxWidth()
+                if (compact) {
+                    Modifier.requiredSize(TouchTarget.minimum)
+                } else {
+                    Modifier.fillMaxWidth().heightIn(min = TouchTarget.minimum)
+                }
             )
             .padding(horizontal = if (compact) 0.dp else Spacing.sm, vertical = if (compact) 0.dp else Spacing.sm)
             .clip(RoundedCornerShape(Radius.md))
-            .requiredSizeIn(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
             .background(tint.copy(alpha = 0.06f))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },

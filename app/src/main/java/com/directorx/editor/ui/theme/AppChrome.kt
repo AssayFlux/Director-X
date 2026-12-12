@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSizeIn
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -395,10 +396,10 @@ fun DirectorXChromeIconButton(
             .then(buttonModifier)
             // Constrain the clickable node itself. Putting the size modifier after
             // clickable only enlarges its parent layout, leaving a smaller hit target.
-            .requiredSizeIn(
-                minWidth = TouchTarget.minimum,
-                minHeight = TouchTarget.minimum,
-            )
+            // Use a required outer hit target so a short or narrow parent row
+            // cannot shrink the accessible action bounds below 48dp (notably at
+            // large font scales on API 37 managed devices).
+            .requiredSize(size)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,

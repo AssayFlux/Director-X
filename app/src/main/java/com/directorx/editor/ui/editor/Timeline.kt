@@ -27,7 +27,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -291,6 +293,7 @@ fun Timeline(
     val currentOnTextOverlaySelected by rememberUpdatedState(onTextOverlaySelected)
     val currentOnAddTextOverlay by rememberUpdatedState(onAddTextOverlay)
     val currentOnPlayheadMoved by rememberUpdatedState(onPlayheadMoved)
+    val currentOnScrollChanged by rememberUpdatedState(onScrollChanged)
     val currentSelectedTimelineRange by rememberUpdatedState(selectedTimelineRange)
     val currentIsRangeSelectionMode by rememberUpdatedState(isRangeSelectionMode)
     val currentOnRangeSelectionStarted by rememberUpdatedState(onRangeSelectionStarted)
@@ -1332,6 +1335,57 @@ fun Timeline(
                                     color = semanticColors.surfaceLow.copy(alpha = 0.5f),
                                     shape = RoundedCornerShape(0.dp)
                                 )
+                                // Track rows own clip taps, so their tap detector consumes
+                                // the initial down before the timeline-level transform detector
+                                // can see a one-finger pan. Observe the Initial pass here and
+                                // promote a horizontal drag after touch slop; two-finger gestures
+                                // remain owned by the viewport's pinch detector.
+                                .pointerInput(track.id) {
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(
+                                            requireUnconsumed = false,
+                                            pass = PointerEventPass.Initial,
+                                        )
+                                        val pointerId = down.id
+                                        var lastPosition = down.position
+                                        var accumulatedX = 0f
+                                        var accumulatedY = 0f
+                                        var dragScrollOffset = currentScrollOffsetMs
+                                        var horizontalDragStarted = false
+
+                                        while (true) {
+                                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                                            if (event.changes.count { it.pressed } != 1) break
+                                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                            if (!change.pressed) break
+
+                                            val delta = change.position - lastPosition
+                                            lastPosition = change.position
+                                            accumulatedX += delta.x
+                                            accumulatedY += delta.y
+
+                                            if (!horizontalDragStarted) {
+                                                val touchSlop = viewConfiguration.touchSlop
+                                                if (kotlin.math.abs(accumulatedX) > touchSlop &&
+                                                    kotlin.math.abs(accumulatedX) > kotlin.math.abs(accumulatedY)
+                                                ) {
+                                                    horizontalDragStarted = true
+                                                } else if (kotlin.math.abs(accumulatedY) > touchSlop) {
+                                                    break
+                                                }
+                                            }
+
+                                            if (horizontalDragStarted && delta.x != 0f) {
+                                                change.consume()
+                                                val pixelsPerMs = (currentZoomLevel * BASE_SCALE).coerceAtLeast(0.0001f)
+                                                dragScrollOffset = (
+                                                    dragScrollOffset - (delta.x / pixelsPerMs).toLong()
+                                                ).coerceAtLeast(0L)
+                                                currentOnScrollChanged(dragScrollOffset)
+                                            }
+                                        }
+                                    }
+                                }
                                 .pointerInput(track.id, track.type) {
                                     detectTapGestures(
                                         onTap = { offset ->

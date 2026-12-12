@@ -1,8 +1,8 @@
 name: Android full verification
 
 on:
-  push:
-    branches: [Alpha, Beta, fix/phase-3-android-reliability]
+  # Direct Alpha pushes use the focused API 37 acceptance workflow. Keep the
+  # complete multi-platform verification suite available for PRs and manual runs.
   pull_request:
     branches: [Alpha]
   workflow_dispatch:
