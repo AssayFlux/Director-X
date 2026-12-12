@@ -35,6 +35,14 @@ class CompactControlAccessibilityContractTest {
     }
 
     @Test
+    fun editor_mode_toggle_keeps_a_required_48dp_hit_target() {
+        val source = locate("app/src/main/java/com/directorx/editor/ui/editor/EditorScreen.kt").readText()
+
+        assertTrue(source.contains(".requiredSizeIn(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)"))
+        assertTrue(source.contains(".clickable(onClick = onToggleEditorMode)"))
+    }
+
+    @Test
     fun text_and_glow_swatches_are_localized_radio_choices() {
         val source = locate("app/src/main/java/com/directorx/editor/ui/editor/TextEditorSheet.kt").readText()
 
