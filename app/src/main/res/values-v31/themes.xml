@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Use the SVG-derived Director X mark so Android's launch/return splash never falls back to a grey placeholder. -->
+    <!-- Android 12+ requires a system launch splash. Keep its surface neutral and
+         use a transparent icon so the OS does not display a second brand mark.
+         MainActivity owns the single visible Director X brand splash. -->
     <style name="Theme.DirectorX" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorBackground">@color/base</item>
         <item name="android:statusBarColor">@color/base</item>
@@ -8,6 +10,7 @@
         <item name="android:windowBackground">@color/base</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowSplashScreenBackground">@color/base</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/directorx_splash_logo</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/directorx_transparent_splash</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
     </style>
 </resources>
