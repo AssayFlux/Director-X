@@ -15,7 +15,11 @@ This document records scope and outstanding acceptance. Deferral is not completi
 - Billing remains not production-complete; privacy/Data Safety remains a worksheet/draft; root LICENSE has owner/legal placeholders.
 - Nine findings are tracked in [AUDIT_ISSUE_REGISTER.md](AUDIT_ISSUE_REGISTER.md); the complete audit is [RELEASE_READINESS_AUDIT_2026-12-12.md](RELEASE_READINESS_AUDIT_2026-12-12.md).
 
-## Previous owner-directed test deferral — superseded\n\nThe earlier deferral was superseded when the JVM, API 35 and API 37 suites were re-enabled. They now run in normal acceptance CI and failed as recorded above. Do not describe them as skipped or passed; resolve the tracked findings and rerun them on the exact release candidate.\n\n## 1. Google Play Console and distribution
+## Previous owner-directed test deferral — superseded
+
+The earlier deferral was superseded when the JVM, API 35 and API 37 suites were re-enabled. They now run in normal acceptance CI and failed as recorded above. Do not describe them as skipped or passed; resolve the tracked findings and rerun them on the exact release candidate.
+
+## 1. Google Play Console and distribution
 
 Deferred owner tasks:
 - Confirm developer account ownership, verification, account type and authorized access.
