@@ -96,7 +96,14 @@ enum class EffectType(val displayName: String, val category: EffectCategory) {
             GLITCH -> mapOf("intensity" to 0.5f)
             PIXELATE -> mapOf("size" to 10f)
             CHROMATIC_ABERRATION -> mapOf("intensity" to 0.5f)
-            CHROMA_KEY -> mapOf("similarity" to 0.4f, "smoothness" to 0.1f, "spill" to 0.1f)
+            CHROMA_KEY -> mapOf(
+                "similarity" to 0.4f,
+                "smoothness" to 0.1f,
+                "spill" to 0.1f,
+                "keyR" to 0f,
+                "keyG" to 1f,
+                "keyB" to 0f,
+            )
             BG_REMOVAL -> mapOf("threshold" to 0.5f)
             TILT_SHIFT -> mapOf("blur" to 0.01f, "focusY" to 0.5f, "width" to 0.1f)
             CYBERPUNK, NOIR, VINTAGE -> mapOf("intensity" to 0.7f)

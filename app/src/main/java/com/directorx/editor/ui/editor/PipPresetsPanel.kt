@@ -30,6 +30,10 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -179,6 +183,8 @@ fun ChromaKeyPanel(
     onSmoothnessChanged: (Float) -> Unit,
     onSpillChanged: (Float) -> Unit,
     onKeyColorChanged: (Float, Float, Float) -> Unit,
+    onDragStarted: () -> Unit,
+    onDragEnded: () -> Unit,
     onShowAlphaMatte: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
@@ -269,19 +275,19 @@ fun ChromaKeyPanel(
                     label = stringResource(R.string.chroma_green),
                     color = DirectorXContentColors.ChromaGreen,
                     selected = keyColorG > 0.8f && keyColorR < 0.3f && keyColorB < 0.3f,
-                    onClick = { onKeyColorChanged(0f, 1f, 0f) }
+                    onClick = { onDragStarted(); onKeyColorChanged(0f, 1f, 0f); onDragEnded() }
                 )
                 KeyColorSwatch(
                     label = stringResource(R.string.chroma_blue),
                     color = DirectorXContentColors.ChromaBlue,
                     selected = keyColorB > 0.8f && keyColorR < 0.3f && keyColorG < 0.3f,
-                    onClick = { onKeyColorChanged(0f, 0f, 1f) }
+                    onClick = { onDragStarted(); onKeyColorChanged(0f, 0f, 1f); onDragEnded() }
                 )
                 KeyColorSwatch(
                     label = stringResource(R.string.chroma_red),
                     color = DirectorXContentColors.ChromaRed,
                     selected = keyColorR > 0.8f && keyColorG < 0.3f && keyColorB < 0.3f,
-                    onClick = { onKeyColorChanged(1f, 0f, 0f) }
+                    onClick = { onDragStarted(); onKeyColorChanged(1f, 0f, 0f); onDragEnded() }
                 )
             }
 
@@ -289,19 +295,25 @@ fun ChromaKeyPanel(
                 label = stringResource(R.string.chroma_red),
                 value = keyColorR,
                 color = DirectorXAccents.Red,
-                onChanged = { onKeyColorChanged(it, keyColorG, keyColorB) }
+                onChanged = { onKeyColorChanged(it, keyColorG, keyColorB) },
+                onDragStarted = onDragStarted,
+                onDragEnded = onDragEnded,
             )
             ChromaSlider(
                 label = stringResource(R.string.chroma_green),
                 value = keyColorG,
                 color = DirectorXAccents.Green,
-                onChanged = { onKeyColorChanged(keyColorR, it, keyColorB) }
+                onChanged = { onKeyColorChanged(keyColorR, it, keyColorB) },
+                onDragStarted = onDragStarted,
+                onDragEnded = onDragEnded,
             )
             ChromaSlider(
                 label = stringResource(R.string.chroma_blue),
                 value = keyColorB,
                 color = DirectorXAccents.Blue,
-                onChanged = { onKeyColorChanged(keyColorR, keyColorG, it) }
+                onChanged = { onKeyColorChanged(keyColorR, keyColorG, it) },
+                onDragStarted = onDragStarted,
+                onDragEnded = onDragEnded,
             )
         }
 
@@ -323,19 +335,25 @@ fun ChromaKeyPanel(
                 label = stringResource(R.string.chroma_similarity),
                 value = similarity,
                 color = DirectorXAccents.Green,
-                onChanged = onSimilarityChanged
+                onChanged = onSimilarityChanged,
+                onDragStarted = onDragStarted,
+                onDragEnded = onDragEnded,
             )
             ChromaSlider(
                 label = stringResource(R.string.chroma_smoothness),
                 value = smoothness,
                 color = DirectorXAccents.Sapphire,
-                onChanged = onSmoothnessChanged
+                onChanged = onSmoothnessChanged,
+                onDragStarted = onDragStarted,
+                onDragEnded = onDragEnded,
             )
             ChromaSlider(
                 label = stringResource(R.string.chroma_spill_suppress),
                 value = spillSuppression,
                 color = DirectorXAccents.Yellow,
-                onChanged = onSpillChanged
+                onChanged = onSpillChanged,
+                onDragStarted = onDragStarted,
+                onDragEnded = onDragEnded,
             )
         }
     }
@@ -455,8 +473,11 @@ private fun ChromaSlider(
     label: String,
     value: Float,
     color: Color,
-    onChanged: (Float) -> Unit
+    onChanged: (Float) -> Unit,
+    onDragStarted: () -> Unit,
+    onDragEnded: () -> Unit,
 ) {
+    var dragStarted by remember { mutableStateOf(false) }
     val semanticColors = LocalDirectorXColors.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -478,7 +499,19 @@ private fun ChromaSlider(
         }
         Slider(
             value = value,
-            onValueChange = onChanged,
+            onValueChange = { newValue ->
+                if (!dragStarted) {
+                    onDragStarted()
+                    dragStarted = true
+                }
+                onChanged(newValue)
+            },
+            onValueChangeFinished = {
+                if (dragStarted) {
+                    onDragEnded()
+                    dragStarted = false
+                }
+            },
             valueRange = 0f..1f,
             colors = SliderDefaults.colors(
                 thumbColor = color,

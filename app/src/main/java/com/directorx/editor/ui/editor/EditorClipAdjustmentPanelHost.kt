@@ -319,6 +319,8 @@ fun BoxScope.EditorClipAdjustmentPanelHost(
                     }
                 }
             },
+            onDragStarted = viewModel::beginEffectAdjust,
+            onDragEnded = viewModel::endEffectAdjust,
             onShowAlphaMatte = { viewModel.showToast(context.getString(R.string.editor_alpha_matte_preview)) },
             onClose = viewModel::hideChromaKey
         )

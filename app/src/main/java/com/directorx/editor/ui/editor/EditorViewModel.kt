@@ -5538,7 +5538,22 @@ class EditorViewModel @Inject constructor(
     fun showPipPresets() = showPanel(PanelId.PIP_PRESETS)
     fun hidePipPresets() = hidePanel(PanelId.PIP_PRESETS)
 
-    fun showChromaKey() = showPanel(PanelId.CHROMA_KEY)
+    fun showChromaKey() {
+        val clipId = _state.value.selectedClipId ?: return
+        val clip = _state.value.tracks.asSequence()
+            .flatMap { it.clips.asSequence() }
+            .firstOrNull { it.id == clipId } ?: return
+        if (clip.effects.none { it.type == EffectType.CHROMA_KEY }) {
+            addEffect(
+                clipId,
+                Effect(
+                    type = EffectType.CHROMA_KEY,
+                    params = EffectType.defaultParams(EffectType.CHROMA_KEY),
+                ),
+            )
+        }
+        showPanel(PanelId.CHROMA_KEY)
+    }
     fun hideChromaKey() = hidePanel(PanelId.CHROMA_KEY)
 
     // --- v3.69 features hub ---
