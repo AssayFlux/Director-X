@@ -108,3 +108,8 @@ PR #31 fixes the clickable semantics modifier order in `BottomTabBarItem`: the 4
 The API 35 Trim and Keyframes navigation timeouts were traced to `PreviewFirstEditorLayoutPolicy`: a selected clip with the Trim tool set was sufficient to lock the bottom tool rail even when no gesture or preview-critical panel was active. The rail now remains available until an actual gesture or panel/effect requires it to lock. A policy regression test covers this state.
 
 PR #31 also fixes API 37 JUnit discovery to search both Gradle managed-device output and report trees, clears stale XML before each run, and tests both output locations. API 37 run #13 was separately canceled by a hosted-runner shutdown before test execution; that cancellation is not counted as a test result. All source changes remain pending fresh device acceptance.
+
+
+### Trim-end player rebuild deferral — 13 December 2026
+
+Candidate PR #33 defers the Media3 timeline replacement from `ClipEditingDelegate.endTrim()` until after the UI coroutine yields. The committed model/undo entry is therefore eligible to render before decoder/player teardown can block the main thread. The final preview seek is preserved and project saving remains immediate. Status: candidate change committed; API 35 instrumentation and full JVM/API 37 regression verification pending.
