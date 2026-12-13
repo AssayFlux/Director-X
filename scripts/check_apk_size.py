@@ -34,11 +34,10 @@ def output_path(relative: str, apk_root: Path = APK_ROOT) -> Path:
     return apk_root / relative
 
 
-# Google Play refuses an install artifact above 200 MB. A universal APK carrying
-# four ABIs' worth of FFmpeg, ONNX Runtime, MediaPipe, and DeepFilterNet blows
-# straight through it; what a device actually downloads is one per-ABI APK, and
-# that is the number this ceiling applies to.
-PER_DEVICE_CEILING_BYTES = 200 * 1024 * 1024
+# Director X keeps a stricter 200 MiB per-device APK budget. This is an internal
+# size guard, not Google's hard install ceiling: Play may show a mobile-data
+# warning above 200 MB, while its bundle/base-module limits are separate.
+DIRECTORX_PER_DEVICE_BUDGET_BYTES = 200 * 1024 * 1024
 PER_DEVICE_EXEMPT_SUFFIXES = ("universal-debug.apk", "universal-release.apk", "androidTest.apk")
 
 
@@ -64,10 +63,10 @@ def check_sizes(baseline_path: Path = BASELINE, apk_root: Path = APK_ROOT) -> li
                 f"{relative} is {actual} bytes, above budget {max_allowed} "
                 f"(baseline {baseline_bytes}, allowed growth {max_growth})"
             )
-        if not relative.endswith(PER_DEVICE_EXEMPT_SUFFIXES) and actual > PER_DEVICE_CEILING_BYTES:
+        if not relative.endswith(PER_DEVICE_EXEMPT_SUFFIXES) and actual > DIRECTORX_PER_DEVICE_BUDGET_BYTES:
             raise SizeBudgetError(
                 f"{relative} is {actual} bytes, above the {PER_DEVICE_CEILING_BYTES}-byte "
-                "per-device install ceiling"
+                "Director X per-device download budget"
             )
     return report
 

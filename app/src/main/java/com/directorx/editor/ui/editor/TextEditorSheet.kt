@@ -452,7 +452,7 @@ fun TextEditorSheet(
                                 Text(
                                     text = stringResource(R.string.text_editor_off),
                                     color = semanticColors.subtext,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     modifier = Modifier.align(Alignment.Center)
                                 )
                             }

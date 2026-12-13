@@ -1311,7 +1311,7 @@ fun Timeline(
                                 Text(
                                     text = tappedMarker.label,
                                     color = semanticColors.onAccent,
-                                    fontSize = 9.sp,
+                                    fontSize = 10.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )

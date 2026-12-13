@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Report per-device download sizes from the release app bundle.
 
-A universal APK's size says nothing about what a user downloads. Google Play
-serves configuration splits and refuses anything above a 200 MB download, so the
-number that matters is the compressed per-ABI set bundletool computes from the
-`.aab` — not the ~350 MB universal artifact.
+A universal APK's size is not the same as a device's download. Google Play serves
+configuration splits; this report estimates compressed per-ABI sets from the
+`.aab`. The 200 MiB threshold below is a stricter Director X budget, not a
+Google Play hard refusal limit.
 
 Requires bundletool. Point at it with --bundletool or $BUNDLETOOL_JAR; without
 it the check reports that it was skipped rather than passing silently.
@@ -28,8 +28,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "app" / "build" / "outputs" / "bundle" / "release" / "app-release.aab"
 
-# Google Play refuses an install whose download exceeds this.
-PLAY_DOWNLOAD_CEILING_BYTES = 200 * 1024 * 1024
+# Internal Director X per-device budget (not a Google Play hard refusal limit).
+DIRECTORX_PER_DEVICE_DOWNLOAD_BUDGET_BYTES = 200 * 1024 * 1024
 
 
 class BundleSizeError(RuntimeError):
@@ -121,19 +121,19 @@ def main() -> int:
         print(f"bundle size check failed: {error}", file=sys.stderr)
         return 1
 
-    over = [row for row in rows if row[2] > PLAY_DOWNLOAD_CEILING_BYTES]
+    over = [row for row in rows if row[2] > DIRECTORX_PER_DEVICE_DOWNLOAD_BUDGET_BYTES]
     print("Per-device download sizes from the release bundle:")
     for abi, minimum, maximum in sorted(rows):
         print(f"  - {abi}: {minimum / 1024 / 1024:.1f}-{maximum / 1024 / 1024:.1f} MB")
     if over:
         names = ", ".join(f"{abi} ({maximum} bytes)" for abi, _, maximum in over)
         print(
-            f"bundle size check failed: above the {PLAY_DOWNLOAD_CEILING_BYTES}-byte "
-            f"Play download ceiling: {names}",
+            f"bundle size check failed: above Director X's {DIRECTORX_PER_DEVICE_DOWNLOAD_BUDGET_BYTES}-byte "
+            f"Director X per-device budget: {names}",
             file=sys.stderr,
         )
         return 1
-    print(f"All per-device sets are within the {PLAY_DOWNLOAD_CEILING_BYTES // 1024 // 1024} MB Play ceiling.")
+    print(f"All per-ABI estimates are within Director X's {DIRECTORX_PER_DEVICE_DOWNLOAD_BUDGET_BYTES // 1024 // 1024} MiB budget.")
     return 0
 
 

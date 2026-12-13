@@ -629,11 +629,11 @@ private fun SubMenuGrid(
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = itemLabel,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         color = semanticColors.subtext,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
-                        lineHeight = 11.sp,
+                        lineHeight = 13.sp,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
