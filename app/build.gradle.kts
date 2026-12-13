@@ -404,6 +404,7 @@ val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("com.google.dagger"), apacheLicense.forProject("https://dagger.dev/")),
     RuntimeLicensePolicy(listOf("com.google.mediapipe"), apacheLicense.forProject("https://mediapipe.dev/")),
     RuntimeLicensePolicy(listOf("com.google.firebase"), apacheLicense.forProject("https://firebase.google.com/")),
+    RuntimeLicensePolicy(listOf("com.google.android.gms", "com.google.android.play"), androidSdkLicense),
     RuntimeLicensePolicy(listOf("com.google.android.datatransport"), apacheLicense.forProject("https://github.com/firebase/firebase-android-sdk")),
     RuntimeLicensePolicy(listOf("com.google.flogger"), apacheLicense.forProject("https://google.github.io/flogger/")),
     RuntimeLicensePolicy(listOf("com.google.guava"), apacheLicense.forProject("https://github.com/google/guava")),
