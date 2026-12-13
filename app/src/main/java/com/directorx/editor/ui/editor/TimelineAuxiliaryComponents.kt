@@ -71,7 +71,9 @@ internal fun timelineTrackHeight(
     val expandedContentHeight = (29f * scale + 56f).dp
     val collapsedContentHeight = (16f * scale + 8f).dp
     return when {
-        track.isCollapsed -> maxOf(if (compact) 56.dp else 64.dp, collapsedContentHeight)
+        // Leave enough room for the 48dp collapse action plus its vertical
+        // insets even at 200–300% text scale.
+        track.isCollapsed -> maxOf(if (compact) 72.dp else 76.dp, collapsedContentHeight)
         compact -> maxOf(track.trackHeight.coerceAtLeast(108).dp, expandedContentHeight)
         else -> maxOf(track.trackHeight.coerceAtLeast(120).dp, expandedContentHeight)
     }
