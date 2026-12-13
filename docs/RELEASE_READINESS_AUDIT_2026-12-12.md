@@ -286,7 +286,7 @@ Production Play Billing integration, trusted purchase-token verification, lifecy
 
 ## 11. Follow-up audit — 13 December 2026
 
-This addendum preserves the 12 December Alpha audit as a historical baseline and records the first fix-branch verification. The candidate is PR #23, branch `fix/api35-compose-accessibility-2026-12-12`; it remains a draft and is not merged.
+This addendum preserves the 12 December Alpha audit as a historical baseline and records the first fix-branch verification. The candidate is PR #26, branch `fix/api35-compose-accessibility-2026-12-13`; it remains a draft and is not merged.
 
 ### 11.1 CI evidence: run 48998276140
 
@@ -306,14 +306,14 @@ The trim-edge log also records Media3 `ExoTimeoutException: Player release timed
 
 ### 11.2 Accessibility interpretation and new mitigation
 
-The toolbar's Compose clickable nodes are declared at 48dp, but the API 35 validator measured 22dp bounds for Fit, Zoom In, Split and More during the pseudo-locale/export-sheet scenario. The evidence indicates the controls were partially obscured by the modal Export sheet while their background semantics remained exposed. PR #23 now clears the underlying editor content's semantics while a modal editor panel is open, leaving the modal panel's controls available. This is the correct modal accessibility model; the 48dp threshold remains unchanged. The change has not yet been verified by a subsequent API 35 run.
+The toolbar's Compose clickable nodes are declared at 48dp, but the API 35 validator measured 22dp bounds for Fit, Zoom In, Split and More during the pseudo-locale/export-sheet scenario. The evidence indicates the controls were partially obscured by the modal Export sheet while their background semantics remained exposed. PR #26 now clears the underlying editor content's semantics while a modal editor panel is open, leaving the modal panel's controls available. This is the correct modal accessibility model; the 48dp threshold remains unchanged. The change has not yet been verified by a subsequent API 35 run.
 
 The Add Media target measured 62dp in the captured API 35 failure output after the intrinsic padding adjustment. This is encouraging but does not close issue #13; all screens, locales and font scales must pass.
 
 ### 11.3 API 37 clean-runner dependency failure
 
-The API 37 job stopped during Gradle plugin resolution for `org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.4.10`. The API 35 and QA build jobs had a warm cache, so their success does not prove clean resolution. PR #23 adds a plugin-management resolution mapping directly to `org.jetbrains.kotlin:compose-compiler-gradle-plugin:<requested version>`, which is published in Maven Central. Issue #24 remains open until the managed-device suite actually executes on a clean cache and emits test results. Prior API 37 runtime failures from run 48985898987 remain unverified by this run.
+The API 37 job stopped during Gradle plugin resolution for `org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.4.10`. The API 35 and QA build jobs had a warm cache, so their success does not prove clean resolution. PR #26 adds a plugin-management resolution mapping directly to `org.jetbrains.kotlin:compose-compiler-gradle-plugin:<requested version>`, which is published in Maven Central. Issue #24 remains open until the managed-device suite actually executes on a clean cache and emits test results. Prior API 37 runtime failures from run 48985898987 remain unverified by this run.
 
 ### 11.4 Acceptance decision
 
-**NO-GO.** JVM and static/build checks are green, but API 35 runtime/accessibility acceptance remains red, API 37 runtime acceptance has not yet executed on the updated candidate, and the signed AAB job was skipped. Keep PR #23 in draft and do not merge or publish. Closure requires a fresh CI run on the final PR head, API 35/37 test results with all required touch targets at least 48dp, successful keyframe/undo/import flows, and separate release-owner sign-off for signing, privacy, legal, Play Console and AAB verification.
+**NO-GO.** JVM and static/build checks are green, but API 35 runtime/accessibility acceptance remains red, API 37 runtime acceptance has not yet executed on the updated candidate, and the signed AAB job was skipped. Keep PR #26 in draft and do not merge or publish. Closure requires a fresh CI run on the final PR head, API 35/37 test results with all required touch targets at least 48dp, successful keyframe/undo/import flows, and separate release-owner sign-off for signing, privacy, legal, Play Console and AAB verification.
