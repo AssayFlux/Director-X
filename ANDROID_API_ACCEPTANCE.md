@@ -72,3 +72,5 @@ Release Acceptance run [49068879751](https://github.com/AssayFlux/Director-X/act
 - **Signed AAB:** skipped.
 
 PR #37 is the consolidated candidate for these failures. It serializes export-history writes, makes compact editor content scroll rather than compressing controls, removes off-screen OnClick semantics until actions are fully visible, and scrolls QA gesture targets into view. It has not yet passed device acceptance. Do not close the API 35/API 37 findings until the consolidated candidate has fresh passing evidence.
+
+PR #37 verification note: the first PR-open workflows ran against the earlier head 1478a0620625c67a7c45657928ad0228887fef24 and stopped at QA test compilation because three new performScrollTo calls lacked imports. Those imports are now present on the current candidate head 94e5a00a07ad464291be580d28c91d076b90b219. The old run is not runtime-test evidence for the final candidate; a fresh run against the current head is required. The export batch wait also now joins the serialized history-write lane before advancing to the next item.
