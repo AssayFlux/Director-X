@@ -109,6 +109,7 @@ class QaTimelineInstrumentationTest {
             runCatching { importedClipNode.assertIsSelected(); true }.getOrDefault(false)
         }
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "edit")
+            .performScrollTo()
             .performClick()
         waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST, timeoutMillis = 30_000L)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
