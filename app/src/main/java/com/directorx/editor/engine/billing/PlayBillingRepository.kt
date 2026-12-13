@@ -119,7 +119,7 @@ class PlayBillingRepository @Inject constructor(
     }
 
     suspend fun deleteAccount(): Boolean {
-        return try {
+        try {
             state.value = state.value.copy(busy = true, isError = false, message = null)
             backend.deleteMyAccountData()
             entitlementStore.clear()
@@ -127,10 +127,10 @@ class PlayBillingRepository @Inject constructor(
                 backendConfigured = backend.isConfigured,
                 message = "Account and associated server data deleted. Local projects remain on this device. Cancel any active Google Play subscription separately.",
             )
-            true
+            return true
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Account deletion failed.")
-            false
+            return false
         }
     }
 
@@ -250,7 +250,7 @@ class PlayBillingRepository @Inject constructor(
     }
 
     suspend fun redeemCode(code: String): Boolean {
-        return try {
+        try {
             if (code.isBlank()) error("Enter a secret code.")
             state.value = state.value.copy(busy = true, message = null, isError = false)
             val publicKey = deviceKey.publicKeyPem()
@@ -260,10 +260,10 @@ class PlayBillingRepository @Inject constructor(
             backend.redeemSecretCode(code.trim(), publicKey, challengeId, deviceKey.signChallenge(nonce))
             refreshServerEntitlements()
             state.value = state.value.copy(busy = false, message = "Secret code redeemed successfully.", isError = false)
-            true
+            return true
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Code redemption failed.")
-            false
+            return false
         }
     }
 
@@ -278,14 +278,14 @@ class PlayBillingRepository @Inject constructor(
     }
 
     suspend fun revokeCode(code: String): Boolean {
-        return try {
+        try {
             backend.revokeSecretCode(code)
             state.value = state.value.copy(message = "Secret code revoked.", isError = false)
             refreshServerEntitlements()
-            true
+            return true
         } catch (error: Exception) {
             state.value = state.value.copy(isError = true, message = error.message ?: "Code revocation failed.")
-            false
+            return false
         }
     }
 
