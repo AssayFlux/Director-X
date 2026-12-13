@@ -289,34 +289,24 @@ fun BoxScope.EditorClipAdjustmentPanelHost(
             keyColorB = chromaEffect?.params?.get("keyB") ?: 0f,
             onSimilarityChanged = { value ->
                 state.selectedClipId?.let { clipId ->
-                    chromaEffect?.let {
-                        viewModel.updateEffect(clipId, it.id, it.params + ("similarity" to value))
-                    }
+                    viewModel.updateChromaKeyParams(mapOf("similarity" to value))
                 }
             },
             onSmoothnessChanged = { value ->
                 state.selectedClipId?.let { clipId ->
-                    chromaEffect?.let {
-                        viewModel.updateEffect(clipId, it.id, it.params + ("smoothness" to value))
-                    }
+                    viewModel.updateChromaKeyParams(mapOf("smoothness" to value))
                 }
             },
             onSpillChanged = { value ->
                 state.selectedClipId?.let { clipId ->
-                    chromaEffect?.let {
-                        viewModel.updateEffect(clipId, it.id, it.params + ("spill" to value))
-                    }
+                    viewModel.updateChromaKeyParams(mapOf("spill" to value))
                 }
             },
             onKeyColorChanged = { red, green, blue ->
                 state.selectedClipId?.let { clipId ->
-                    chromaEffect?.let {
-                        viewModel.updateEffect(
-                            clipId,
-                            it.id,
-                            it.params + ("keyR" to red) + ("keyG" to green) + ("keyB" to blue)
-                        )
-                    }
+                    viewModel.updateChromaKeyParams(
+                        mapOf("keyR" to red, "keyG" to green, "keyB" to blue)
+                    )
                 }
             },
             onDragStarted = viewModel::beginEffectAdjust,

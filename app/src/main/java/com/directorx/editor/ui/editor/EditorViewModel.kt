@@ -5554,6 +5554,39 @@ class EditorViewModel @Inject constructor(
         }
         showPanel(PanelId.CHROMA_KEY)
     }
+
+    /**
+     * Resolve the effect from the current editor state for every parameter event.
+     * Do not retain a panel-composition snapshot: the selected clip/effect can
+     * change while a slider gesture is active or while the sheet is animating.
+     */
+    fun updateChromaKeyParams(params: Map<String, Float>) {
+        val current = _state.value
+        val clipId = current.selectedClipId ?: return
+        var effect = current.tracks.asSequence()
+            .flatMap { it.clips.asSequence() }
+            .firstOrNull { it.id == clipId }
+            ?.effects
+            ?.firstOrNull { it.type == EffectType.CHROMA_KEY }
+
+        if (effect == null) {
+            addEffect(
+                clipId,
+                Effect(
+                    type = EffectType.CHROMA_KEY,
+                    params = EffectType.defaultParams(EffectType.CHROMA_KEY),
+                ),
+            )
+            effect = _state.value.tracks.asSequence()
+                .flatMap { it.clips.asSequence() }
+                .firstOrNull { it.id == clipId }
+                ?.effects
+                ?.firstOrNull { it.type == EffectType.CHROMA_KEY }
+        }
+
+        effect?.let { updateEffect(clipId, it.id, params) }
+    }
+
     fun hideChromaKey() = hidePanel(PanelId.CHROMA_KEY)
 
     // --- v3.69 features hub ---

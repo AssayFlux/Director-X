@@ -62,8 +62,10 @@ class ExportService : Service() {
         if (intent?.action == ACTION_CANCEL) {
             AppLog.d(TAG, "Cancel requested")
             thermalCancellationPending = false
-            videoEngine.cancelExport()
-            stopThermalMonitoring()
+            serviceScope.launch(Dispatchers.IO) {
+                videoEngine.cancelExport()
+                withContext(Dispatchers.Main.immediate) { stopThermalMonitoring() }
+            }
             return START_NOT_STICKY
         }
 
@@ -109,11 +111,17 @@ class ExportService : Service() {
 
         if (shouldFailExportForForegroundServiceTimeout(foregroundServiceType)) {
             val message = getString(R.string.export_media_processing_timeout_error)
-            val failedActiveExport = videoEngine.failExportDueToForegroundServiceTimeout(message)
-            if (failedActiveExport) {
-                notifyError(message)
-                return
+            serviceScope.launch(Dispatchers.IO) {
+                val failedActiveExport = videoEngine.failExportDueToForegroundServiceTimeout(message)
+                withContext(Dispatchers.Main.immediate) {
+                    if (failedActiveExport) notifyError(message)
+                    else {
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf(startId)
+                    }
+                }
             }
+            return
         }
 
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -372,16 +380,20 @@ class ExportService : Service() {
         )
 
         if (decision.action == ThermalHeadroomPolicy.ExportAction.CANCEL) {
-            videoEngine.cancelExport()
-            val transition = if (videoEngine.exportState.value == ExportState.CANCELLED) {
-                ThermalHeadroomPolicy.EngineTransition.CANCELLED
-            } else {
-                ThermalHeadroomPolicy.EngineTransition.NOT_APPLIED
-            }
-            val message = ThermalHeadroomPolicy.userMessageAfterTransition(decision, transition)
-            if (message == ThermalHeadroomPolicy.UserMessageKey.CANCELLED_FOR_SHUTDOWN) {
-                lastThermalAction = ThermalHeadroomPolicy.ExportAction.CANCEL
-                thermalCancellationPending = true
+            serviceScope.launch(Dispatchers.IO) {
+                videoEngine.cancelExport()
+                val transition = if (videoEngine.exportState.value == ExportState.CANCELLED) {
+                    ThermalHeadroomPolicy.EngineTransition.CANCELLED
+                } else {
+                    ThermalHeadroomPolicy.EngineTransition.NOT_APPLIED
+                }
+                val message = ThermalHeadroomPolicy.userMessageAfterTransition(decision, transition)
+                withContext(Dispatchers.Main.immediate) {
+                    if (message == ThermalHeadroomPolicy.UserMessageKey.CANCELLED_FOR_SHUTDOWN) {
+                        lastThermalAction = ThermalHeadroomPolicy.ExportAction.CANCEL
+                        thermalCancellationPending = true
+                    }
+                }
             }
             return
         }

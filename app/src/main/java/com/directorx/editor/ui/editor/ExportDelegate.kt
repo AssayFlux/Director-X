@@ -157,6 +157,7 @@ class ExportDelegate(
     @Volatile private var videoRenderJob: kotlinx.coroutines.Job? = null
     @Volatile private var videoFinishJob: kotlinx.coroutines.Job? = null
     private val saveToGalleryGate = ExportSaveGate()
+    private val cancellationInProgress = AtomicBoolean(false)
     @Volatile private var activeResumeSession: ActiveResumeSession? = null
     private val preservedResumeOutputPaths = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     // Set for the lifetime of an export the user allowed through preflight
@@ -702,55 +703,57 @@ class ExportDelegate(
     }
 
     fun cancelExport() {
+        if (!cancellationInProgress.compareAndSet(false, true)) return
         val currentState = stateFlow.value
         val startedAtMs = currentState.exportStartTime.takeIf { it > 0L } ?: System.currentTimeMillis()
         val cancellingNonVideoExport = nonVideoExportJob != null
         val resumeSession = activeResumeSession
-        // Cancel GIF export coroutine if one is running
+
+        // Fence UI state immediately, but do not wait for Media3 codec/muxer
+        // teardown on the caller (normally the main thread).
+        updateExport { it.copy(state = ExportState.CANCELLED, progress = 0f) }
         nonVideoExportJob?.cancel()
         nonVideoExportJob = null
-        activeVideoExportJob?.cancel()
-        activeVideoExportJob = null
-        val preservedOutput = if (!cancellingNonVideoExport && resumeSession != null) {
-            val preserve = resumeSession.eligible
-            if (preserve) preservedResumeOutputPaths += resumeSession.outputFile.absolutePath
-            videoEngine.cancelExport(preservePartial = preserve)
-        } else {
-            videoEngine.cancelExport()
-        }
-        val resumePartial = settleResumePartial(resumeSession, preservedOutput, ::deleteOwnedResumeFile)
-        // After the engine kept or dropped its partial: a stream copy only stops this way.
+        val videoJobToCancel = activeVideoExportJob
         videoRenderJob?.cancel()
-        lastCancelledBatchResumePath = if (activeBatchItemId != null) {
-            resumePartial?.absolutePath
-        } else {
-            null
-        }
-        activeResumeSession = null
-        // Always push CANCELLED to the UI. The if-guard was only needed when we worried about
-        // overwriting a COMPLETE state, but cancelExport() is only called by explicit user
-        // action, so CANCELLED is always the right terminal state to show here.
-        updateExport {
-            it.copy(
-                state = ExportState.CANCELLED,
-                progress = 0f
-            )
-        }
-        if (!cancellingNonVideoExport) {
-            recordExportHistory(
-                sourceState = currentState,
-                status = ExportHistoryStatus.CANCELLED,
-                startedAtMs = startedAtMs,
-                outputFile = resumePartial,
-                config = resumeSession?.config ?: currentState.exportConfig,
-                timelineDurationMs = currentState.totalDurationMs,
-                diagnosticSummary = "Export was cancelled by the user.",
-                healthReport = currentState.media.healthReport,
-                resumePartialFile = resumePartial,
-                resumeProjectFingerprint = resumeSession?.projectFingerprint,
-                resumeConfigFingerprint = resumeSession?.configFingerprint,
-                supersededHistoryId = resumeSession?.supersededHistoryId,
-            )
+
+        scope.launch(Dispatchers.IO) {
+            try {
+                val preservedOutput = if (!cancellingNonVideoExport && resumeSession != null) {
+                    val preserve = resumeSession.eligible
+                    if (preserve) preservedResumeOutputPaths += resumeSession.outputFile.absolutePath
+                    videoEngine.cancelExport(preservePartial = preserve)
+                } else {
+                    videoEngine.cancelExport()
+                }
+                // The Media3 termination fence must complete before cancelling
+                // the coroutine that owns the export or touching its partial.
+                videoJobToCancel?.cancel()
+                activeVideoExportJob = null
+                val resumePartial = settleResumePartial(resumeSession, preservedOutput, ::deleteOwnedResumeFile)
+                lastCancelledBatchResumePath = if (activeBatchItemId != null) resumePartial?.absolutePath else null
+                activeResumeSession = null
+                if (!cancellingNonVideoExport) {
+                    recordExportHistory(
+                        sourceState = currentState,
+                        status = ExportHistoryStatus.CANCELLED,
+                        startedAtMs = startedAtMs,
+                        outputFile = resumePartial,
+                        config = resumeSession?.config ?: currentState.exportConfig,
+                        timelineDurationMs = currentState.totalDurationMs,
+                        diagnosticSummary = "Export was cancelled by the user.",
+                        healthReport = currentState.media.healthReport,
+                        resumePartialFile = resumePartial,
+                        resumeProjectFingerprint = resumeSession?.projectFingerprint,
+                        resumeConfigFingerprint = resumeSession?.configFingerprint,
+                        supersededHistoryId = resumeSession?.supersededHistoryId,
+                    )
+                }
+            } catch (error: Exception) {
+                AppLog.e("ExportDelegate", "Asynchronous export cancellation failed", error)
+            } finally {
+                cancellationInProgress.set(false)
+            }
         }
     }
 

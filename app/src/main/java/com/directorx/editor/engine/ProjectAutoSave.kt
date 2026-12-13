@@ -397,6 +397,10 @@ class ProjectAutoSave @Inject constructor(
     }
 
     private fun writeAutoSaveFileLocked(projectId: String, contents: String) {
+        // Validate the exact UTF-8 payload before touching the current recovery
+        // file or its backup. A rejected serialization must never displace the
+        // last known-good autosave.
+        validateAutoSavePayloadSize(contents)
         val file = getAutoSaveFile(projectId)
         val tempFile = getTempFile(projectId)
         val backupFile = getBackupFile(projectId)
@@ -456,6 +460,13 @@ class ProjectAutoSave @Inject constructor(
         return file.inputStream().use { input ->
             readUtf8WithByteLimit(input, MAX_AUTOSAVE_FILE_BYTES)
         }
+    }
+}
+
+internal fun validateAutoSavePayloadSize(contents: String, maxBytes: Long = MAX_AUTOSAVE_FILE_BYTES) {
+    val byteCount = contents.toByteArray(Charsets.UTF_8).size.toLong()
+    if (byteCount > maxBytes) {
+        throw java.io.IOException("Auto-save payload is $byteCount bytes; maximum is $maxBytes bytes")
     }
 }
 
