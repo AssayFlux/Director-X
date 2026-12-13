@@ -1,62 +1,89 @@
 # Google Play AAB release workflow
 
-The AAB build is an optional job in `.github/workflows/director-x-acceptance.yml`, not a separate `android-release-aab.yml` workflow. It builds/signs an Android App Bundle; it does not upload to Play Console, complete declarations or publish a release.
+The dedicated manual workflow is `.github/workflows/production-aab.yml`. It builds and signs one production Android App Bundle from the `Alpha` branch, verifies the upload-certificate fingerprint against `app/release-signing-identity.json`, and uploads the AAB plus SHA-256/build metadata as a GitHub Actions artifact.
 
-## Current status — 12 December 2026
+**It does not upload to Google Play or publish a release.** A successful AAB build is a packaging milestone, not proof that the app is ready for public release.
 
-**NO-GO: do not use the current Alpha head as a Play release candidate.**
+## Security gate — required before the first run
 
-- Reviewed Alpha source: `ac334ea02c2fea30d426940ae15043c61dba3143`.
-- Latest acceptance run [48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987): JVM, CodeQL, repository policy, native advisory and QA APK alignment passed; API 35 ran 57 tests with 6 failures; API 37 recorded 52 passed, 10 failed and 1 known-assumption.
-- The signed-AAB job was skipped in that run. It produced no AAB or AAB SHA-256 evidence.
-- The workflow dispatch input is `build_release_aab`; it does not currently require a reviewed immutable ref or protected Environment approval. Signing secrets are job-scoped. Issue [#12](https://github.com/AssayFlux/Director-X/issues/12) blocks production signing until this trust boundary is fixed.
-- QA APK 16 KB alignment passed, but the exact release AAB and bundle-derived APK splits still need 16 KB alignment and installability verification. See issue [#18](https://github.com/AssayFlux/Director-X/issues/18).
-- Preserve the owner's previously supplied AAB SHA-256/build procedure. The FFmpeg native AAR checksum is a separate artifact checksum and must not be substituted.
+The workflow uses the GitHub Environment named `directorx-production-signing`. Before running it:
 
-## Signing setup
+1. Open the repository's **Settings → Environments**.
+2. Create an environment named exactly `directorx-production-signing`.
+3. Enable **Required reviewers** and add the repository owner/release approver. Prevent self-review if GitHub offers that setting for the account.
+4. Restrict deployment branches to `Alpha` if the environment settings offer that control.
+5. Add the secrets listed below to this environment, not to source files and preferably not as broad repository-level secrets.
 
-The workflow expects these GitHub Actions secrets:
+The environment approval is the human gate before the signing job can access the secrets. The workflow itself also refuses dispatches from a ref other than `Alpha` and requires the manual confirmation input to be checked. Do not remove the environment gate or broaden the allowed ref.
 
-| Secret | Purpose |
+## Required GitHub Environment secrets
+
+Add these seven secrets under **Settings → Environments → directorx-production-signing → Environment secrets**:
+
+| Secret | Value |
 |---|---|
-| `DIRECTORX_KEYSTORE_BASE64` | Base64-encoded PKCS#12 upload keystore |
+| `DIRECTORX_KEYSTORE_BASE64` | Base64 text encoding of the private upload keystore in PKCS#12 format (`.p12`) |
 | `DIRECTORX_STORE_PASSWORD` | Keystore password |
-| `DIRECTORX_KEY_ALIAS` | Upload-key alias |
+| `DIRECTORX_KEY_ALIAS` | Exact private-key alias |
 | `DIRECTORX_KEY_PASSWORD` | Private-key password |
+| `DIRECTORX_FIREBASE_APP_ID` | Firebase Android app ID for the production app |
+| `DIRECTORX_FIREBASE_API_KEY` | Firebase API key used by the app |
+| `DIRECTORX_FIREBASE_PROJECT_ID` | Firebase project ID |
 
-Never commit keystore files, passwords, tokens or private signing material. Keep an encrypted backup and recovery procedure outside GitHub. Compare the actual certificate fingerprint with the upload certificate in Play Console and the repository's pinned release identity. Do not generate a replacement key without understanding Play App Signing and update continuity.
+The build expects a PKCS#12 keystore because the Gradle signing-identity verifier loads it as `PKCS12`. If the only private keystore you have is JKS, convert it locally to PKCS#12 first and verify that its alias and certificate are preserved. Do not convert or replace keys casually.
 
-## Build procedure
+Never add a private keystore, base64 keystore text, passwords, Firebase credentials, or local paths to GitHub source files, issues, or chat. Keep an encrypted offline backup of the private keystore and its recovery information. The public `certificate.pem` is not a private key and cannot sign an AAB.
 
-1. Select an immutable, reviewed Alpha commit.
-2. Confirm the application ID remains `com.directorx.editor`.
-3. Confirm the version code is greater than every version code already uploaded to every Play track.
-4. Confirm the expected Play upload certificate and all four signing secrets are available.
-5. Run the complete CI acceptance checks on that same SHA. JVM, API 35 and API 37 must pass; current Alpha has failures tracked in issues #13, #16 and #17.
-6. The active workflow is **Actions → Director X Acceptance** in `.github/workflows/director-x-acceptance.yml`; set `build_release_aab=true`. The workflow currently has no required immutable `release_ref` input or protected Environment approval. Do not use it for production signing until issue #12 is resolved.
-7. Confirm the signed-AAB job actually starts and completes; a skipped/zero-job run is not an AAB build.
-8. Verify the expected AAB count, signature/certificate, bundle contents, 16 KB alignment, bundletool per-device download size and all bundle-derived APK splits; retain its SHA-256. See issues #18 and #22.
-9. Preserve workflow run URL, source SHA, artifact SHA-256, signing certificate, version values, SBOM, upstream provenance, native alignment and license notices in the private release record. Preserve the owner-supplied AAB checksum/procedure; do not substitute the FFmpeg AAR hash.
+The Firebase values are required by `app/build.gradle.kts` for production release builds. A Play signing key alone is not enough to produce a configured production build.
 
-### Existing AAB SHA-256 step — preserved
+## Run it from the GitHub Actions screen
 
-The current workflow's existing AAB checksum code is unchanged:
+1. Open [Director X Actions](https://github.com/AssayFlux/Director-X/actions).
+2. Select **Director X production AAB**.
+3. Click **Run workflow**.
+4. Select branch **Alpha**.
+5. Check `confirm_release_build` only after reviewing the exact Alpha commit and confirming the signing environment/secrets are configured.
+6. Click **Run workflow**.
+7. If GitHub asks for environment approval, review the run and approve it only if the source commit is trusted.
+8. Wait for **Build and verify signed production AAB** to finish successfully.
+9. Open the completed run, find **Artifacts**, and download `directorx-production-aab-<commit-sha>`.
+10. Extract the ZIP. It contains the `.aab`, `SHA256SUMS`, and `BUILD-METADATA.txt`. Keep these together in the private release record.
 
-```bash
-sha256sum "${bundles[0]}" | tee app/build/outputs/bundle/release/SHA256SUMS
-```
+A skipped job, failed job, missing artifact, or failed certificate check is not a successful AAB build. The workflow does not use a debug key as a fallback.
 
-It runs after `:app:bundleRelease` and signature verification, then the AAB and `SHA256SUMS` are uploaded together. This job was skipped in run 48985898987, so that run produced neither file.
+## What the workflow verifies
+
+- Runs only from the `Alpha` ref and requires an explicit dispatch confirmation.
+- Requires approval through the `directorx-production-signing` GitHub Environment before signing secrets are made available.
+- Exposes signing and Firebase secrets only to the single Gradle build/verification step, not as job-wide environment variables.
+- Decodes the private keystore into the ephemeral GitHub runner and removes it after a successful build.
+- Runs `:app:verifyFfmpegKitAar`, `:app:verifyReleaseSigningIdentity`, and `:app:bundleRelease`.
+- Requires exactly one release AAB.
+- Verifies the AAB JAR signature and compares its embedded signer SHA-256 with the pinned identity in `app/release-signing-identity.json`.
+- Writes an AAB SHA-256 checksum and build metadata, then uploads only the AAB and those sidecars for 14 days.
+
+The private keystore is not included in the artifact. GitHub-hosted runner storage is ephemeral; keep a separate encrypted backup.
+
+## Important limitations and remaining release checks
+
+- The workflow has been added to the repository, but no production AAB has been built by it yet. It cannot run successfully until the owner configures the protected GitHub Environment and supplies all seven secrets.
+- The repo's public `certificate.pem` cannot reconstruct a missing private key. If the upload keystore is lost, first determine whether Play App Signing is enabled and follow Google's upload-key reset process; do not replace the Google-managed app-signing key.
+- The workflow's signature/fingerprint checks prove which upload key signed the bundle. They do not prove the Play Console app record accepts it, that the version code is unused, or that the app passes Play review.
+- Release-AAB-specific 16 KB alignment, bundle-derived APK split/installability, device-specific download-size reporting, physical-device testing, privacy/Data Safety, licensing, and Play Console declarations remain separate release checks. Track the AAB/16 KB work in [issue #18](https://github.com/AssayFlux/Director-X/issues/18) and bundle-size reporting in [issue #22](https://github.com/AssayFlux/Director-X/issues/22).
+- The current app configuration has `versionCode = 1`; check Play Console's existing track history and increment it before any subsequent upload if that code has already been used.
+- Plus/Pro subscriptions are not made live merely by building this AAB. Firebase deployment, Play Console products/base plans/RTDN, and real license-tester lifecycle acceptance remain independent requirements.
 
 ## Before uploading to Play Console
 
-- Inspect the release merged manifest and resolved runtime SDK inventory.
-- Complete privacy policy and Data Safety reconciliation against observed release-build network behavior.
-- Complete content rating, target audience, ads, app access and permissions declarations.
-- Confirm store listing assets and claims accurately represent the submitted build.
-- Confirm licenses, attribution, native source-offer obligations and model rights.
-- If paid tiers are offered, complete and test the full Play Billing lifecycle and premium enforcement. Otherwise ensure the release is genuinely free-only without misleading paid unlocks.
-- Upload to internal testing first; test clean install, upgrade, media import, project save/reopen, export, crash/ANR, supported devices and any billing flow.
-- Resolve Play pre-launch report and policy issues before staged rollout.
+1. Confirm package name `com.directorx.editor` and the exact AAB version code.
+2. Confirm the AAB upload certificate is the registered Play Console upload certificate.
+3. Inspect the release merged manifest and resolved runtime SDK inventory.
+4. Complete privacy policy and Data Safety reconciliation against observed release-build network behavior.
+5. Complete content rating, target audience, ads, app access and permissions declarations.
+6. Confirm store listing assets and claims accurately represent the submitted build.
+7. Confirm licenses, attribution, native source-offer obligations and model rights.
+8. If paid tiers are offered, complete and test the full Play Billing lifecycle and premium enforcement. Otherwise ensure the release does not advertise unavailable paid unlocks.
+9. Upload to internal testing first; test clean install, upgrade, media import, project save/reopen, export, crash/ANR and supported devices.
+10. Resolve Play pre-launch report and policy issues before staged rollout.
 
-A successful AAB build is only a packaging milestone, not proof of release readiness. See [Google Play Release Master Checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
+See the [Google Play Release Master Checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
