@@ -36,11 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.directorx.editor.R
 import com.directorx.editor.engine.billing.SubscriptionTier
 
 @Composable
@@ -59,29 +61,29 @@ fun MembershipSettingsPanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Director X Membership", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.membership_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Text(
-            if (state.backendConfigured) "Membership is checked against the Director X secure service."
-            else "Payment services are not configured for this build yet.",
+            if (state.backendConfigured) stringResource(R.string.membership_checked_service)
+            else stringResource(R.string.membership_not_configured),
             style = MaterialTheme.typography.bodyMedium,
         )
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Current plan", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.membership_current_plan), style = MaterialTheme.typography.titleMedium)
                 Text(
                     when (state.tier) {
-                        SubscriptionTier.PRO -> "Director X Pro"
-                        SubscriptionTier.PLUS -> "Director X Plus"
-                        SubscriptionTier.FREE -> "Free"
+                        SubscriptionTier.PRO -> stringResource(R.string.membership_tier_pro)
+                        SubscriptionTier.PLUS -> stringResource(R.string.membership_tier_plus)
+                        SubscriptionTier.FREE -> stringResource(R.string.membership_tier_free)
                     },
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                state.expiresAt?.let { Text("Access through: $it", style = MaterialTheme.typography.bodySmall) }
+                state.expiresAt?.let { Text(stringResource(R.string.membership_access_through_format, it), style = MaterialTheme.typography.bodySmall) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = { viewModel.restore() }, enabled = state.backendConfigured && !state.busy) {
                         Icon(Icons.Default.Refresh, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Restore purchases")
+                        Text(stringResource(R.string.membership_restore_purchases))
                     }
                     if (state.tier != SubscriptionTier.FREE) {
                         Spacer(Modifier.width(8.dp))
@@ -92,7 +94,7 @@ fun MembershipSettingsPanel(
                                     Uri.parse("https://play.google.com/store/account/subscriptions?package=com.directorx.editor")
                                 )
                             )
-                        }) { Text("Manage subscription") }
+                        }) { Text(stringResource(R.string.membership_manage_subscription)) }
                     }
                     if (state.busy) {
                         Spacer(Modifier.width(12.dp))
@@ -102,15 +104,15 @@ fun MembershipSettingsPanel(
             }
         }
 
-        Text("Choose a subscription", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.membership_choose_subscription), style = MaterialTheme.typography.titleLarge)
         val orderedOffers = state.offers.sortedWith(compareBy({ it.productId }, { it.basePlanId }))
         if (orderedOffers.isEmpty()) {
-            Text("Subscription plans appear here when Play Console products are configured and available to this tester.")
+            Text(stringResource(R.string.membership_plans_unavailable))
         }
         orderedOffers.forEach { offer ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             ) {
                 Row(
@@ -119,8 +121,8 @@ fun MembershipSettingsPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (offer.productId == "directorx_pro") "Director X Pro" else "Director X Plus", fontWeight = FontWeight.SemiBold)
-                        Text(if (offer.basePlanId == "yearly") "Yearly" else "Monthly", style = MaterialTheme.typography.bodySmall)
+                        Text(if (offer.productId == "directorx_pro") stringResource(R.string.membership_tier_pro) else stringResource(R.string.membership_tier_plus), fontWeight = FontWeight.SemiBold)
+                        Text(if (offer.basePlanId == "yearly") stringResource(R.string.membership_plan_yearly) else stringResource(R.string.membership_plan_monthly), style = MaterialTheme.typography.bodySmall)
                         Text(offer.formattedPrice, style = MaterialTheme.typography.titleMedium)
                     }
                     Button(
@@ -128,24 +130,24 @@ fun MembershipSettingsPanel(
                         onClick = {
                             (context as? Activity)?.let { viewModel.purchase(it, offer.productId, offer.basePlanId) }
                         },
-                    ) { Text("Subscribe") }
+                    ) { Text(stringResource(R.string.membership_subscribe)) }
                 }
             }
         }
 
-        Text("Redeem a secret code", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.membership_redeem_title), style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(
             value = secretCode,
             onValueChange = { secretCode = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Secret code") },
+            label = { Text(stringResource(R.string.membership_secret_code)) },
             singleLine = true,
             enabled = state.backendConfigured && !state.busy,
         )
         Button(
             onClick = { viewModel.redeem(secretCode) },
             enabled = state.backendConfigured && secretCode.isNotBlank() && !state.busy,
-        ) { Text("Redeem code") }
+        ) { Text(stringResource(R.string.membership_redeem_code)) }
 
         state.message?.let {
             Text(it, color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
@@ -154,12 +156,12 @@ fun MembershipSettingsPanel(
         if (state.issuedCodes.isNotEmpty()) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("New codes — copy and store securely", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.membership_new_codes_title), style = MaterialTheme.typography.titleMedium)
                     state.issuedCodes.forEach { code ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(code, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             IconButton(onClick = { clipboard.setText(AnnotatedString(code)) }) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy code")
+                                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.membership_copy_code))
                             }
                         }
                     }
@@ -169,32 +171,32 @@ fun MembershipSettingsPanel(
 
         if (state.isAdmin) {
             Spacer(Modifier.height(8.dp))
-            Text("Administrator tools", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.membership_admin_tools), style = MaterialTheme.typography.titleLarge)
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Generate secret codes", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.membership_generate_codes), style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { adminTier = "PLUS" }) { Text(if (adminTier == "PLUS") "✓ Plus" else "Plus") }
-                        TextButton(onClick = { adminTier = "PRO" }) { Text(if (adminTier == "PRO") "✓ Pro" else "Pro") }
+                        TextButton(onClick = { adminTier = "PLUS" }) { Text(if (adminTier == "PLUS") stringResource(R.string.membership_tier_plus_selected) else stringResource(R.string.membership_tier_plus)) }
+                        TextButton(onClick = { adminTier = "PRO" }) { Text(if (adminTier == "PRO") stringResource(R.string.membership_tier_pro_selected) else stringResource(R.string.membership_tier_pro)) }
                     }
                     OutlinedTextField(
                         value = durationDays, onValueChange = { durationDays = it.filter(Char::isDigit).take(4) },
-                        label = { Text("Validity in days") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        label = { Text(stringResource(R.string.membership_validity_days)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
                         enabled = !state.busy && (durationDays.toIntOrNull() ?: 0) in 1..3650,
                         onClick = { viewModel.generate(adminTier, durationDays.toInt(), 1) },
-                    ) { Text("Generate codes") }
-                    Text("One code is issued per request. Codes are shown only once; the redemption window is 30 days.", style = MaterialTheme.typography.bodySmall)
+                    ) { Text(stringResource(R.string.membership_generate_code_button)) }
+                    Text(stringResource(R.string.membership_single_code_note), style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
                         value = revokeCode, onValueChange = { revokeCode = it },
-                        label = { Text("Code to revoke") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.membership_code_to_revoke)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
                         enabled = !state.busy && revokeCode.isNotBlank(),
                         onClick = { viewModel.revoke(revokeCode) },
-                    ) { Text("Revoke code") }
+                    ) { Text(stringResource(R.string.membership_revoke_code)) }
                 }
             }
         }

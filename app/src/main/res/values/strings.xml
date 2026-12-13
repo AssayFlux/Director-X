@@ -3738,4 +3738,38 @@
     <string name="vm_timeline_export_save_failed">Director X could not save the timeline file to that location.</string>
     <string name="vm_timeline_relink_invalid_source">Choose a local media document from the system file picker.</string>
     <string name="vm_timeline_relink_permission_failed">Director X could not keep access to that media file. Choose it again from the system file picker.</string>
+
+    <!-- Membership and Google Play billing -->
+    <string name="settings_membership_title">Membership &amp; Billing</string>
+    <string name="settings_membership_subtitle">Manage Plus and Pro subscriptions, restore purchases, and redeem access codes.</string>
+    <string name="membership_title">Director X Membership</string>
+    <string name="membership_checked_service">Membership is checked against the Director X secure service.</string>
+    <string name="membership_not_configured">Payment services are not configured for this build yet.</string>
+    <string name="membership_current_plan">Current plan</string>
+    <string name="membership_tier_pro">Director X Pro</string>
+    <string name="membership_tier_plus">Director X Plus</string>
+    <string name="membership_tier_free">Free</string>
+    <string name="membership_tier_plus_selected">✓ Plus</string>
+    <string name="membership_tier_pro_selected">✓ Pro</string>
+    <string name="membership_access_through_format">Access through: %1$s</string>
+    <string name="membership_restore_purchases">Restore purchases</string>
+    <string name="membership_manage_subscription">Manage subscription</string>
+    <string name="membership_choose_subscription">Choose a subscription</string>
+    <string name="membership_plans_unavailable">Subscription plans appear here when Play Console products are configured and available to this tester.</string>
+    <string name="membership_plan_yearly">Yearly</string>
+    <string name="membership_plan_monthly">Monthly</string>
+    <string name="membership_subscribe">Subscribe</string>
+    <string name="membership_redeem_title">Redeem a secret code</string>
+    <string name="membership_secret_code">Secret code</string>
+    <string name="membership_redeem_code">Redeem code</string>
+    <string name="membership_new_codes_title">New codes — copy and store securely</string>
+    <string name="membership_copy_code">Copy code</string>
+    <string name="membership_admin_tools">Administrator tools</string>
+    <string name="membership_generate_codes">Generate secret codes</string>
+    <string name="membership_validity_days">Validity in days</string>
+    <string name="membership_generate_code_button">Generate code</string>
+    <string name="membership_single_code_note">One code is issued per request. Codes are shown only once; the redemption window is 30 days.</string>
+    <string name="membership_code_to_revoke">Code to revoke</string>
+    <string name="membership_revoke_code">Revoke code</string>
+
 </resources>

@@ -1034,8 +1034,8 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
             ),
             Triple(
                 SettingsCategory.MEMBERSHIP,
-                "Membership & Billing",
-                "Manage Plus and Pro subscriptions, restore purchases, and redeem access codes."
+                stringResource(R.string.settings_membership_title),
+                stringResource(R.string.settings_membership_subtitle)
             )
         ).forEach { (category, title, description) ->
             val (icon, accent) = when (category) {
