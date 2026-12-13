@@ -3465,4 +3465,38 @@
     <string name="vm_timeline_export_save_failed">Director X no pudo guardar el archivo de línea de tiempo en esa ubicación.</string>
     <string name="vm_timeline_relink_invalid_source">Elige un documento multimedia local desde el selector de archivos del sistema.</string>
     <string name="vm_timeline_relink_permission_failed">Director X no pudo conservar el acceso a ese archivo multimedia. Vuelve a elegirlo desde el selector de archivos del sistema.</string>
+
+    <!-- Membresía y facturación de Google Play -->
+    <string name="settings_membership_title">Membresía y facturación</string>
+    <string name="settings_membership_subtitle">Administra las suscripciones Plus y Pro, restaura compras y canjea códigos de acceso.</string>
+    <string name="membership_title">Membresía de Director X</string>
+    <string name="membership_checked_service">La membresía se verifica con el servicio seguro de Director X.</string>
+    <string name="membership_not_configured">Los servicios de pago aún no están configurados para esta compilación.</string>
+    <string name="membership_current_plan">Plan actual</string>
+    <string name="membership_tier_pro">Director X Pro</string>
+    <string name="membership_tier_plus">Director X Plus</string>
+    <string name="membership_tier_free">Gratis</string>
+    <string name="membership_tier_plus_selected">✓ Plus</string>
+    <string name="membership_tier_pro_selected">✓ Pro</string>
+    <string name="membership_access_through_format">Acceso hasta: %1$s</string>
+    <string name="membership_restore_purchases">Restaurar compras</string>
+    <string name="membership_manage_subscription">Administrar suscripción</string>
+    <string name="membership_choose_subscription">Elige una suscripción</string>
+    <string name="membership_plans_unavailable">Los planes aparecerán aquí cuando los productos de Play Console estén configurados y disponibles para esta cuenta de prueba.</string>
+    <string name="membership_plan_yearly">Anual</string>
+    <string name="membership_plan_monthly">Mensual</string>
+    <string name="membership_subscribe">Suscribirse</string>
+    <string name="membership_redeem_title">Canjear un código secreto</string>
+    <string name="membership_secret_code">Código secreto</string>
+    <string name="membership_redeem_code">Canjear código</string>
+    <string name="membership_new_codes_title">Códigos nuevos: copia y guárdalos de forma segura</string>
+    <string name="membership_copy_code">Copiar código</string>
+    <string name="membership_admin_tools">Herramientas de administración</string>
+    <string name="membership_generate_codes">Generar códigos secretos</string>
+    <string name="membership_validity_days">Duración en días</string>
+    <string name="membership_generate_code_button">Generar código</string>
+    <string name="membership_single_code_note">Se emite un código por solicitud. Los códigos se muestran una sola vez; el plazo de canje es de 30 días.</string>
+    <string name="membership_code_to_revoke">Código que se va a revocar</string>
+    <string name="membership_revoke_code">Revocar código</string>
+
 </resources>
