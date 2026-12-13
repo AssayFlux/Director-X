@@ -379,7 +379,7 @@ export const deleteMyAccountData = onCall({ enforceAppCheck: true, maxInstances:
     db.collection("redemptionRateLimits").doc(uid),
     db.collection("customers").doc(uid),
   ];
-  const accountIds = new Set<string>([hash(`directorx:${uid}`)]);
+  const accountIds = new Set<string>();
   for (const purchase of purchases.docs) {
     const accountId = purchase.data().obfuscatedAccountId;
     if (typeof accountId === "string") accountIds.add(accountId);
