@@ -24,7 +24,7 @@ class FirebasePaymentBackend @Inject constructor(
     @ApplicationContext context: Context,
 ) {
     private val app: FirebaseApp? = FirebaseApp.getApps(context).firstOrNull()
-    private val auth: FirebaseAuth? = app?.let(FirebaseAuth::getInstance)
+    private val auth: FirebaseAuth? = app?.let { FirebaseAuth.getInstance(it) }
     private val functions: FirebaseFunctions? = app?.let {
         FirebaseFunctions.getInstance(it, BuildConfig.FIREBASE_FUNCTIONS_REGION)
     }

@@ -137,8 +137,13 @@ export const getMyEntitlements = onCall({ enforceAppCheck: true }, async (reques
   const now = Timestamp.now();
   const grants = snapshot.docs.map((d) => d.data()).filter((g) =>
     g.status === "active" && g.expiresAt instanceof Timestamp && g.expiresAt.toMillis() > now.toMillis());
+  const tier = maxTier(grants.map((g) => g.tier === "PLUS" || g.tier === "PRO" ? g.tier : null));
+  const tierGrants = grants.filter((g) => g.tier === tier);
+  const latestExpiry = tierGrants.reduce((latest, grant) =>
+    grant.expiresAt.toMillis() > latest ? grant.expiresAt.toMillis() : latest, 0);
   return {
-    tier: maxTier(grants.map((g) => g.tier === "PLUS" || g.tier === "PRO" ? g.tier : null)),
+    tier,
+    expiresAt: latestExpiry > 0 ? new Date(latestExpiry).toISOString() : null,
     grants: grants.map(grantView), serverTime: now.toDate().toISOString(),
   };
 });

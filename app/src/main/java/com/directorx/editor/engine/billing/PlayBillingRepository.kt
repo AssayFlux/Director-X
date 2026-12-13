@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import android.os.SystemClock
+import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -302,6 +304,15 @@ class PlayBillingRepository @Inject constructor(
             return
         }
         val expiry = Instant.parse(server.expiresAt)
+        val serverTime = server.serverTime?.let(Instant::parse)
+            ?: error("Membership service did not return trusted server time.")
+        val remainingMillis = Duration.between(serverTime, expiry).toMillis()
+        if (remainingMillis <= 0L) {
+            entitlementStore.clear()
+            state.value = state.value.copy(tier = SubscriptionTier.FREE, expiresAt = null)
+            return
+        }
+        val monotonicDeadline = SystemClock.elapsedRealtime() + remainingMillis
         entitlementStore.publishVerifiedSnapshot(
             EntitlementSnapshot(
                 subscription = SubscriptionSnapshot(
@@ -311,6 +322,7 @@ class PlayBillingRepository @Inject constructor(
                     verified = true,
                     autoRenewing = false,
                     tier = server.tier,
+                    validUntilElapsedRealtimeMillis = monotonicDeadline,
                 )
             )
         )

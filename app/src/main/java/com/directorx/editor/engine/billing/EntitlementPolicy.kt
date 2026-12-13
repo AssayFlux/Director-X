@@ -1,5 +1,6 @@
 package com.directorx.editor.engine.billing
 
+import android.os.SystemClock
 import java.time.Instant
 
 enum class SubscriptionTier { FREE, PLUS, PRO }
@@ -34,6 +35,8 @@ data class SubscriptionSnapshot(
     val autoRenewing: Boolean = false,
     /** Tier is assigned only after the purchase verifier maps a configured product ID. */
     val tier: SubscriptionTier = SubscriptionTier.FREE,
+    /** Monotonic server-derived deadline; prevents wall-clock rollback extending access in a live process. */
+    val validUntilElapsedRealtimeMillis: Long? = null,
 )
 
 data class EntitlementSnapshot(
@@ -42,6 +45,7 @@ data class EntitlementSnapshot(
     fun tierAt(now: Instant = Instant.now()): SubscriptionTier {
         val sub = subscription
         if (!sub.verified || sub.expiresAt?.isAfter(now) != true) return SubscriptionTier.FREE
+        if (sub.validUntilElapsedRealtimeMillis?.let { SystemClock.elapsedRealtime() >= it } == true) return SubscriptionTier.FREE
         if (sub.state !in setOf(
                 SubscriptionState.ACTIVE,
                 SubscriptionState.IN_GRACE_PERIOD,

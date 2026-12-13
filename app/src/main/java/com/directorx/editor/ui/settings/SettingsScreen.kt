@@ -81,7 +81,7 @@ import java.io.File
 
 
 private enum class SettingsCategory {
-    EXPORT, EDITING, AI_STORAGE, APP
+    EXPORT, EDITING, AI_STORAGE, APP, MEMBERSHIP
 }
 
 private enum class SettingsAiModelRemovalTarget {
@@ -257,6 +257,10 @@ fun SettingsScreen(
 
         if (selectedCategory == null) {
             SettingsCategoryOverview(onSelect = { selectedCategory = it })
+        }
+
+        if (selectedCategory == SettingsCategory.MEMBERSHIP) {
+            MembershipSettingsPanel()
         }
 
         if (selectedCategory == SettingsCategory.EXPORT) {
@@ -1027,6 +1031,11 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                 SettingsCategory.APP,
                 "App & Preferences",
                 stringResource(R.string.settings_subtitle)
+            ),
+            Triple(
+                SettingsCategory.MEMBERSHIP,
+                "Membership & Billing",
+                "Manage Plus and Pro subscriptions, restore purchases, and redeem access codes."
             )
         ).forEach { (category, title, description) ->
             val (icon, accent) = when (category) {
@@ -1034,6 +1043,7 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                 SettingsCategory.EDITING -> Icons.Default.Timeline to LocalDirectorXColors.current.accent
                 SettingsCategory.AI_STORAGE -> Icons.Default.Psychology to LocalDirectorXColors.current.success
                 SettingsCategory.APP -> Icons.Default.Tune to LocalDirectorXColors.current.accentTertiary
+                SettingsCategory.MEMBERSHIP -> Icons.Default.WorkspacePremium to LocalDirectorXColors.current.success
             }
             Surface(
                 modifier = Modifier
@@ -1045,6 +1055,7 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                             SettingsCategory.EDITING -> DirectorXTestTags.SETTINGS_CATEGORY_EDITING
                             SettingsCategory.AI_STORAGE -> DirectorXTestTags.SETTINGS_CATEGORY_AI_STORAGE
                             SettingsCategory.APP -> DirectorXTestTags.SETTINGS_CATEGORY_APP
+                            SettingsCategory.MEMBERSHIP -> "settings_category_membership"
                         }
                     )
                     .clickable(role = Role.Button) { onSelect(category) },
