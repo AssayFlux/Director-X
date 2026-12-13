@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.directorx.editor.model.Clip
 import com.directorx.editor.engine.billing.EntitlementStore
+import com.directorx.editor.engine.billing.EntitlementFeature
 import com.directorx.editor.engine.billing.EntitlementStoreEntryPoint
 import com.directorx.editor.engine.billing.EntitlementSnapshot
 import com.directorx.editor.engine.billing.SubscriptionSnapshot
@@ -65,6 +66,10 @@ class QaTimelineGestureTest {
                     tier = SubscriptionTier.PLUS,
                 ),
             ),
+        )
+        assertTrue(
+            "The verified PLUS test snapshot must unlock advanced keyframes",
+            entitlementStore.snapshot.value.allows(EntitlementFeature.ADVANCED_KEYFRAMES),
         )
         editor.setUp()
     }
