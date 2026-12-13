@@ -1,0 +1,264 @@
+import { createHash, randomBytes, createPublicKey, verify as verifySignature } from "node:crypto";
+import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { onMessagePublished } from "firebase-functions/v2/pubsub";
+import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { defineString } from "firebase-functions/params";
+import { google } from "googleapis";
+import { configuredTier, maxTier, PACKAGE_NAME, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
+
+initializeApp();
+const db = getFirestore();
+const packageName = defineString("PLAY_PACKAGE_NAME", { default: PACKAGE_NAME });
+const rtdnTopic = defineString("PLAY_RTDN_TOPIC", { default: "directorx-play-rtdn" });
+const PLAY_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
+const hash = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
+function userUid(req: { auth?: { uid: string; token: Record<string, unknown> } | null }): string {
+  if (!req.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to continue.");
+  return req.auth.uid;
+}
+function adminUid(req: { auth?: { uid: string; token: Record<string, unknown> } | null }): string {
+  const uid = userUid(req);
+  if (req.auth?.token.admin !== true) throw new HttpsError("permission-denied", "Administrator access is required.");
+  return uid;
+}
+function requiredString(value: unknown, max: number): string {
+  if (typeof value !== "string" || value.trim().length < 1 || value.length > max) {
+    throw new HttpsError("invalid-argument", "A required value is invalid.");
+  }
+  return value.trim();
+}
+async function playApi() {
+  const auth = new google.auth.GoogleAuth({ scopes: [PLAY_SCOPE] });
+  return google.androidpublisher({ version: "v3", auth });
+}
+function codeValue() { return randomBytes(18).toString("base64url").toUpperCase(); }
+function grantView(g: FirebaseFirestore.DocumentData) {
+  return { tier: g.tier, source: g.source, status: g.status, expiresAt: g.expiresAt?.toDate?.().toISOString?.() ?? null };
+}
+
+async function verifyAndStorePurchase(token: string, uid: string) {
+  if (token.length < 20 || token.length > 4096) throw new HttpsError("invalid-argument", "Purchase token is malformed.");
+  const tokenHash = hash(token);
+  const api = await playApi();
+  const response = await api.purchases.subscriptionsv2.get({ packageName: packageName.value(), token });
+  const purchase = response.data;
+  const expectedAccountId = hash(`directorx:${uid}`).slice(0, 64);
+  const returnedAccountId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+  if (returnedAccountId !== expectedAccountId) {
+    throw new HttpsError("permission-denied", "The Play purchase is not bound to this customer identity.");
+  }
+  const eligible = (purchase.lineItems ?? []).flatMap((line) => {
+    const tier = configuredTier(line.productId, line.offerDetails?.basePlanId);
+    const expiry = line.expiryTime;
+    return tier && expiry && Number.isFinite(Date.parse(expiry)) && Date.parse(expiry) > Date.now()
+      ? [{ tier, productId: line.productId!, basePlanId: line.offerDetails!.basePlanId!, expiry }]
+      : [];
+  });
+  const tier: PaidTier | null = stateHasAccess(purchase.subscriptionState) && eligible.length
+    ? (eligible.some((x) => x.tier === "PRO") ? "PRO" : "PLUS") : null;
+  const expiryMs = eligible.length ? Math.max(...eligible.map((x) => Date.parse(x.expiry))) : 0;
+  const expiresAt = expiryMs > 0 ? Timestamp.fromMillis(expiryMs) : null;
+  const purchaseRef = db.collection("purchases").doc(tokenHash);
+  await db.runTransaction(async (tx) => {
+    const prior = await tx.get(purchaseRef);
+    if (prior.exists && prior.data()?.uid !== uid) {
+      throw new HttpsError("already-exists", "This purchase is already associated with another customer.");
+    }
+    tx.set(purchaseRef, {
+      uid, token, packageName: packageName.value(),
+      productIds: eligible.map((x) => x.productId), basePlanIds: eligible.map((x) => x.basePlanId),
+      subscriptionState: purchase.subscriptionState ?? "UNKNOWN",
+      acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
+      tier: tier ?? "FREE", expiresAt,
+      linkedPurchaseTokenHash: purchase.linkedPurchaseToken ? hash(purchase.linkedPurchaseToken) : null,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.set(db.collection("entitlements").doc(`play_${tokenHash}`), {
+      uid, tier: tier ?? "FREE", source: "google_play", sourceId: tokenHash,
+      status: tier ? "active" : "inactive", expiresAt, updatedAt: FieldValue.serverTimestamp(),
+    });
+    tx.create(db.collection("subscriptionEvents").doc(), {
+      uid, tokenHash, state: purchase.subscriptionState ?? "UNKNOWN",
+      tier: tier ?? "FREE", createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+  if (tier && purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
+    const item = eligible.find((x) => x.tier === tier);
+    if (item) await api.purchases.subscriptions.acknowledge({
+      packageName: packageName.value(), subscriptionId: item.productId, token,
+      requestBody: { developerPayload: "directorx-server-verified" },
+    });
+  }
+  return { tier: tier ?? "FREE", state: purchase.subscriptionState ?? "UNKNOWN", expiresAt: expiresAt?.toDate().toISOString() ?? null };
+}
+
+export const verifyPlayPurchase = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+  const uid = userUid(request);
+  return verifyAndStorePurchase(requiredString(request.data?.purchaseToken, 4096), uid);
+});
+
+export const restorePlayPurchases = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+  const uid = userUid(request);
+  const input = request.data?.purchaseTokens;
+  if (!Array.isArray(input) || input.length > 20) throw new HttpsError("invalid-argument", "Invalid restore request.");
+  const tokens = [...new Set(input.map((v) => requiredString(v, 4096)))];
+  const purchases = [];
+  for (const token of tokens) purchases.push(await verifyAndStorePurchase(token, uid));
+  return { purchases, tier: maxTier(purchases.map((p) => p.tier === "PLUS" || p.tier === "PRO" ? p.tier : null)) };
+});
+
+export const getMyEntitlements = onCall({ enforceAppCheck: true }, async (request) => {
+  const uid = userUid(request);
+  const snapshot = await db.collection("entitlements").where("uid", "==", uid).get();
+  const now = Timestamp.now();
+  const grants = snapshot.docs.map((d) => d.data()).filter((g) =>
+    g.status === "active" && g.expiresAt instanceof Timestamp && g.expiresAt.toMillis() > now.toMillis());
+  return {
+    tier: maxTier(grants.map((g) => g.tier === "PLUS" || g.tier === "PRO" ? g.tier : null)),
+    grants: grants.map(grantView), serverTime: now.toDate().toISOString(),
+  };
+});
+
+export const createDeviceChallenge = onCall({ enforceAppCheck: true }, async (request) => {
+  const uid = userUid(request);
+  const challengeId = randomBytes(24).toString("base64url");
+  const nonce = randomBytes(32).toString("base64url");
+  await db.collection("deviceChallenges").doc(hash(challengeId)).create({
+    uid, nonce, consumed: false, createdAt: FieldValue.serverTimestamp(),
+    expiresAt: Timestamp.fromMillis(Date.now() + 5 * 60_000),
+  });
+  return { challengeId, nonce };
+});
+
+export const redeemSecretCode = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+  const uid = userUid(request);
+  const code = requiredString(request.data?.code, 128).replace(/\\s+/g, "").toUpperCase();
+  const pem = requiredString(request.data?.devicePublicKeyPem, 4096);
+  const challengeId = requiredString(request.data?.challengeId, 128);
+  const signature = requiredString(request.data?.signature, 2048);
+  let key: ReturnType<typeof createPublicKey>;
+  try { key = createPublicKey(pem); } catch { throw new HttpsError("invalid-argument", "Device public key is invalid."); }
+  if (key.asymmetricKeyType !== "ec" || key.asymmetricKeyDetails?.namedCurve !== "prime256v1") {
+    throw new HttpsError("invalid-argument", "Device key must use P-256 ECDSA.");
+  }
+  const challengeRef = db.collection("deviceChallenges").doc(hash(challengeId));
+  const challengeSnap = await challengeRef.get();
+  if (!challengeSnap.exists || challengeSnap.data()?.uid !== uid) throw new HttpsError("permission-denied", "Device challenge is invalid.");
+  const challenge = challengeSnap.data()!;
+  if (challenge.consumed || !(challenge.expiresAt instanceof Timestamp) || challenge.expiresAt.toMillis() <= Date.now()) {
+    throw new HttpsError("deadline-exceeded", "Device challenge expired. Try again.");
+  }
+  if (!verifySignature("sha256", Buffer.from(challenge.nonce, "utf8"), key, Buffer.from(signature, "base64"))) {
+    throw new HttpsError("permission-denied", "Device proof could not be verified.");
+  }
+  const codeHash = hash(code);
+  const codeRef = db.collection("secretCodes").doc(codeHash);
+  const deviceKeyHash = hash(key.export({ type: "spki", format: "der" }).toString("base64"));
+  let result: { tier: PaidTier; expiresAt: string } | null = null;
+  await db.runTransaction(async (tx) => {
+    const [codeSnap, freshChallenge] = await Promise.all([tx.get(codeRef), tx.get(challengeRef)]);
+    if (!codeSnap.exists || !freshChallenge.exists) throw new HttpsError("not-found", "Secret code is invalid.");
+    const record = codeSnap.data()!;
+    const challengeData = freshChallenge.data()!;
+    if (challengeData.consumed || challengeData.uid !== uid ||
+        !(challengeData.expiresAt instanceof Timestamp) || challengeData.expiresAt.toMillis() <= Date.now()) {
+      throw new HttpsError("deadline-exceeded", "Device challenge expired. Try again.");
+    }
+    if (record.status === "redeemed") {
+      if (record.uid === uid && record.deviceKeyHash === deviceKeyHash && record.entitlementId) {
+        const existing = await tx.get(db.collection("entitlements").doc(record.entitlementId));
+        if (existing.exists && existing.data()?.status === "active") {
+          const grant = existing.data()!;
+          result = { tier: grant.tier, expiresAt: grant.expiresAt.toDate().toISOString() };
+          tx.update(challengeRef, { consumed: true });
+          return;
+        }
+      }
+      throw new HttpsError("already-exists", "This code has already been redeemed.");
+    }
+    if (record.status !== "active" || !(record.codeExpiresAt instanceof Timestamp) || record.codeExpiresAt.toMillis() <= Date.now()) {
+      throw new HttpsError("failed-precondition", "Secret code is expired or revoked.");
+    }
+    const expiry = Timestamp.fromMillis(Date.now() + record.durationDays * 86_400_000);
+    const entitlementId = `code_${codeHash}`;
+    tx.create(db.collection("entitlements").doc(entitlementId), {
+      uid, tier: record.tier, source: "secret_code", sourceId: codeHash,
+      status: "active", expiresAt: expiry, deviceKeyHash, createdAt: FieldValue.serverTimestamp(),
+    });
+    tx.update(codeRef, { status: "redeemed", uid, deviceKeyHash, entitlementId, redeemedAt: FieldValue.serverTimestamp() });
+    tx.update(challengeRef, { consumed: true });
+    tx.create(db.collection("adminAuditLogs").doc(), {
+      action: "secret_code_redeemed", codeHash, uid, deviceKeyHash, createdAt: FieldValue.serverTimestamp(),
+    });
+    result = { tier: record.tier, expiresAt: expiry.toDate().toISOString() };
+  });
+  if (!result) throw new HttpsError("internal", "Redemption did not complete.");
+  return result;
+});
+
+export const adminGenerateSecretCodes = onCall({ enforceAppCheck: true, maxInstances: 2 }, async (request) => {
+  const issuer = adminUid(request);
+  const tier = request.data?.tier;
+  const durationDays = request.data?.durationDays;
+  const count = request.data?.count ?? 1;
+  const redeemWithinDays = request.data?.redeemWithinDays ?? 30;
+  if (tier !== "PLUS" && tier !== "PRO") throw new HttpsError("invalid-argument", "Tier must be PLUS or PRO.");
+  if (!validDurationDays(durationDays) || !validCodeCount(count) || !validDurationDays(redeemWithinDays) || redeemWithinDays > 365) {
+    throw new HttpsError("invalid-argument", "Duration, count or redemption window is outside allowed limits.");
+  }
+  const codes: string[] = [];
+  const batch = db.batch();
+  const codeExpiresAt = Timestamp.fromMillis(Date.now() + redeemWithinDays * 86_400_000);
+  for (let i = 0; i < count; i++) {
+    const code = codeValue(); codes.push(code);
+    batch.create(db.collection("secretCodes").doc(hash(code)), {
+      tier, durationDays, status: "active", codeExpiresAt,
+      createdBy: issuer, createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+  batch.create(db.collection("adminAuditLogs").doc(), {
+    action: "secret_codes_issued", issuer, tier, durationDays, count, createdAt: FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+  return { codes, tier, durationDays, redeemWithinDays };
+});
+
+export const adminRevokeSecretCode = onCall({ enforceAppCheck: true, maxInstances: 2 }, async (request) => {
+  const issuer = adminUid(request);
+  const code = requiredString(request.data?.code, 128).replace(/\\s+/g, "").toUpperCase();
+  const ref = db.collection("secretCodes").doc(hash(code));
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "Secret code was not found.");
+    const record = snap.data()!;
+    tx.update(ref, { status: "revoked", revokedBy: issuer, revokedAt: FieldValue.serverTimestamp() });
+    if (record.entitlementId) tx.set(db.collection("entitlements").doc(record.entitlementId), {
+      status: "revoked", revokedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.create(db.collection("adminAuditLogs").doc(), {
+      action: "secret_code_revoked", issuer, codeHash: hash(code), createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+  return { revoked: true };
+});
+
+export const playRtdn = onMessagePublished({ topic: rtdnTopic, retry: true, maxInstances: 20 }, async (event) => {
+  const encoded = event.data.message.data;
+  if (!encoded) return;
+  let payload: { subscriptionNotification?: { purchaseToken?: string } };
+  try { payload = JSON.parse(Buffer.from(encoded, "base64").toString("utf8")); }
+  catch { throw new Error("Invalid Play RTDN payload."); }
+  const token = payload.subscriptionNotification?.purchaseToken;
+  if (!token) return;
+  const tokenHash = hash(token);
+  const purchase = await db.collection("purchases").doc(tokenHash).get();
+  if (!purchase.exists || typeof purchase.data()?.uid !== "string") {
+    throw new Error("RTDN token is not associated yet; retrying.");
+  }
+  await verifyAndStorePurchase(token, purchase.data()!.uid as string);
+});
+
+// Initial administrator provisioning is intentionally out-of-band via the
+// owner-controlled script; no public endpoint can elevate arbitrary users.
