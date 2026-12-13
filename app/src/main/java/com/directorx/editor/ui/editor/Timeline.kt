@@ -749,7 +749,7 @@ fun Timeline(
                                     trackItemCount
                                 )
                             }
-                            var trackFullyVisible by remember(track.id) { mutableStateOf(true) }
+                            var trackFullyVisible by remember(track.id) { mutableStateOf(false) }
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
