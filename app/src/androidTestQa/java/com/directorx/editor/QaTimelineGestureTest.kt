@@ -228,7 +228,7 @@ class QaTimelineGestureTest {
 
     private fun openKeyframePanel(clip: Clip) {
         val clipNode = compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id)
-        clipNode.performClick()
+        clipNode.performScrollTo().performClick()
         // Selection is the state precondition for the keyframe panel host. Wait for
         // the real selected semantics state rather than assuming a click + idle
         // published the ViewModel update on API 35.
