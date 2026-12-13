@@ -6,9 +6,9 @@ import org.junit.Test
 class EditorPanelBoundaryPolicyTest {
     @Test
     fun bottomSheetsNeverConsumeMoreThanFortyEightPercentOfAvailableHeight() {
-        assertEquals(172, EditorPanelBoundaryPolicy.maxHeightDp(360))
-        assertEquals(288, EditorPanelBoundaryPolicy.maxHeightDp(600))
-        assertEquals(432, EditorPanelBoundaryPolicy.maxHeightDp(900))
+        assertEquals(144, EditorPanelBoundaryPolicy.maxHeightDp(360))
+        assertEquals(240, EditorPanelBoundaryPolicy.maxHeightDp(600))
+        assertEquals(360, EditorPanelBoundaryPolicy.maxHeightDp(900))
     }
 
     @Test

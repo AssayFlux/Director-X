@@ -6,7 +6,7 @@ package com.directorx.editor.ui.editor
  * the preview. The limit is based on the safe available window height.
  */
 internal object EditorPanelBoundaryPolicy {
-    private const val MAX_HEIGHT_FRACTION = 0.48f
+    private const val MAX_HEIGHT_FRACTION = 0.40f
 
     fun maxHeightDp(availableHeightDp: Int): Int =
         (availableHeightDp.coerceAtLeast(0) * MAX_HEIGHT_FRACTION).toInt().coerceAtLeast(1)

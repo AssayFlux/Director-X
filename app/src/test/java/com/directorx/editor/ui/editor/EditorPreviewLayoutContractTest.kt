@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -78,11 +79,14 @@ class EditorPreviewLayoutContractTest {
                         scrollable = true,
                         scrollableHeight = 380.dp,
                     ).testTag("large-font-preview")
-                )
+                ) {
+                    Box(Modifier.fillMaxWidth().height(48.dp).testTag("preview-control-row"))
+                }
             }
         }
 
         compose.onNodeWithTag("large-font-preview").assertHeightIsEqualTo(420.dp)
+        compose.onNodeWithTag("preview-control-row").assertHeightIsEqualTo(48.dp)
     }
 
     @Test
