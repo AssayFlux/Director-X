@@ -3,6 +3,7 @@ package com.directorx.editor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -221,7 +222,14 @@ class QaTimelineGestureTest {
     }
 
     private fun openKeyframePanel(clip: Clip) {
-        compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id).performClick()
+        val clipNode = compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id)
+        clipNode.performClick()
+        // Selection is the state precondition for the keyframe panel host. Wait for
+        // the real selected semantics state rather than assuming a click + idle
+        // published the ViewModel update on API 35.
+        compose.waitUntil(timeoutMillis = 5_000L) {
+            runCatching { clipNode.assertIsSelected(); true }.getOrDefault(false)
+        }
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more").performClick()
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
@@ -229,6 +237,13 @@ class QaTimelineGestureTest {
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes")
             .assertIsEnabled()
             .performClick()
+        // First distinguish a failed action route from a panel that opened but
+        // did not compose its selected-clip content.
+        compose.waitUntil(timeoutMillis = 5_000L) {
+            val panels = compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNode().config.getOrNull(DirectorXTestTags.OPEN_PANEL_IDS).orEmpty()
+            PanelId.KEYFRAME_EDITOR.name in panels
+        }
         editor.waitForTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS, timeoutMillis = 30_000L)
         compose.onNodeWithTag(
             DirectorXTestTags.KEYFRAME_PROPERTY_PREFIX + "position_x"
