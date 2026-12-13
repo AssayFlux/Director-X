@@ -2092,17 +2092,13 @@ class EditorViewModel @Inject constructor(
         }
     }
     fun hidePanel(panel: PanelId) {
+        // Close callbacks are the source of truth for modal visibility. Clear the
+        // panel set unconditionally rather than gating on a potentially stale
+        // collected state snapshot; otherwise a close action can leave the sheet
+        // mounted and make API 35/37 waiters time out after the button was tapped.
         _state.update { current ->
-            if (!current.panels.isOpen(panel)) {
-                current
-            } else {
-                // Panels are mutually exclusive (open() replaces the set), so
-                // closing the active surface should clear the visibility set in
-                // one state update. This also prevents stale sibling panel IDs
-                // from keeping an exit surface mounted after its close action.
-                current.copyPanel { panelState ->
-                    panelState.copy(panels = panelState.panels.closeAll())
-                }
+            current.copyPanel { panelState ->
+                panelState.copy(panels = panelState.panels.closeAll())
             }
         }
     }

@@ -26,9 +26,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -522,6 +524,7 @@ private fun BottomTabBarItem(
         targetValue = if (isActive && !isBack) colors.accent else semanticColors.subtext,
         label = "toolTabLabelColor"
     )
+    var tabFullyVisible by remember(tab.id) { mutableStateOf(true) }
 
     Column(
         modifier = modifier
@@ -534,6 +537,9 @@ private fun BottomTabBarItem(
             .background(itemContainerColor)
             .border(BorderStroke(1.dp, itemBorderColor), itemShape)
             .clip(itemShape)
+            .onVisibilityChanged(minFractionVisible = 1f) {
+                tabFullyVisible = it
+            }
             .selectable(
                 selected = isActive,
                 onClick = onClick,
@@ -541,6 +547,10 @@ private fun BottomTabBarItem(
             )
             .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + tab.id)
             .semantics { contentDescription = itemDescription }
+            // Do not publish clickable tab nodes while a parent scroll viewport
+            // clips them to zero or partial bounds. They re-enter accessibility
+            // as soon as the complete target is visible.
+            .then(if (tabFullyVisible) Modifier else Modifier.clearAndSetSemantics { })
             .padding(vertical = 2.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

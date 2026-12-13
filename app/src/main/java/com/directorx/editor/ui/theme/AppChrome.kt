@@ -38,12 +38,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -286,11 +289,20 @@ fun DirectorXFilterChip(
     val colors = LocalDirectorXColors.current
     val resolvedAccent = if (accent == Color.Unspecified) colors.accent else accent
     val controlColors = DirectorXThemeDefaults.accentControlColors(colors, resolvedAccent)
+    var fullyVisible by remember { mutableStateOf(true) }
+    Box(
+        modifier = modifier
+            .onVisibilityChanged(minFractionVisible = 1f) { fullyVisible = it }
+            // Lazy/scroll containers can clip the final chip to a few pixels.
+            // Keep partially clipped controls out of the accessibility tree until
+            // the user scrolls the complete 48dp target into view.
+            .then(if (fullyVisible) Modifier else Modifier.clearAndSetSemantics { })
+    ) {
     FilterChip(
         selected = selected,
         enabled = enabled,
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum),
+        modifier = Modifier.defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum),
         label = {
             // Keep the minimum inside FilterChip's clickable surface. Applying
             // it only to the outer modifier can enlarge layout without enlarging
@@ -336,6 +348,7 @@ fun DirectorXFilterChip(
             selectedBorderColor = if (colors.highContrast) colors.cardStrokeStrong else resolvedAccent.copy(alpha = 0.34f)
         )
     )
+    }
 }
 
 @Composable

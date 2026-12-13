@@ -48,6 +48,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -531,19 +532,21 @@ fun Timeline(
                     )
                 }
             } else {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .requiredHeight(66.dp)
-                        .padding(start = chromePadding, top = chromePadding, end = chromePadding),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = chromePadding, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     TimelineHeaderSummary(
                         playheadMs = playheadMs,
                         totalDurationMs = totalDurationMs,
                         compact = false,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     )
+                    // Keep the toolbar on a dedicated full-width row. Splitting the
+                    // width with the summary clipped the final More/Delete actions
+                    // to a few visible pixels on large-text and narrow desktop layouts.
                     TimelineToolbarControls(
                         compact = false,
                         zoomLevel = zoomLevel,
@@ -562,7 +565,7 @@ fun Timeline(
                         onAddMarker = onAddMarker,
                         onCollapseAllTracks = onCollapseAllTracks,
                         onExpandAllTracks = onExpandAllTracks,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -746,11 +749,23 @@ fun Timeline(
                                     trackItemCount
                                 )
                             }
+                            var trackFullyVisible by remember(track.id) { mutableStateOf(true) }
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(currentTrackHeight)
-                                    .padding(bottom = 4.dp),
+                                    .padding(bottom = 4.dp)
+                                    // A vertically clipped track still composed its
+                                    // child click semantics with zero/partial bounds.
+                                    // Expose its controls only once the whole row is
+                                    // in the scroll viewport; scrolling restores them.
+                                    .onVisibilityChanged(minFractionVisible = 1f) {
+                                        trackFullyVisible = it
+                                    }
+                                    .then(
+                                        if (trackFullyVisible) Modifier
+                                        else Modifier.clearAndSetSemantics { }
+                                    ),
                                 color = semanticColors.onAccent.copy(alpha = 0.98f),
                                 shape = RoundedCornerShape(Radius.sm),
                                 border = BorderStroke(
