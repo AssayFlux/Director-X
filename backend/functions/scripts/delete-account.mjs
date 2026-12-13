@@ -1,7 +1,7 @@
 import { applicationDefault, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { deleteAccountDataForUid } from "../functions/lib/accountDeletion.js";
+import { deleteAccountDataForUid } from "../lib/accountDeletion.js";
 
 const uid = process.argv[2]?.trim();
 if (!uid || uid.length > 128) {
