@@ -325,15 +325,26 @@ def result_candidates(root: Path) -> list[Path]:
     output directory is the only canonical location.
     """
     build_directory = root / "app" / "build"
-    candidates = {
+    candidates = [
         candidate
         for candidate in build_directory.rglob("TEST-*.xml")
         if "managedDevice" in candidate.parts
         and "qa" in candidate.parts
         and DEVICE_NAME in candidate.parts
         and candidate.is_file()
-    }
-    return sorted(candidates, key=lambda candidate: candidate.stat().st_mtime_ns)
+    ]
+    output_candidates = [
+        candidate
+        for candidate in candidates
+        if "androidTest-results" in candidate.parts
+    ]
+    # AGP can mirror XML into both locations. Prefer the canonical test-results
+    # tree when it exists; otherwise consume the report tree, avoiding duplicate
+    # test IDs from the same device run.
+    selected = output_candidates or [
+        candidate for candidate in candidates if "androidTests" in candidate.parts
+    ]
+    return sorted(selected, key=lambda candidate: candidate.stat().st_mtime_ns)
 
 
 def find_result(root: Path) -> Path:
@@ -346,6 +357,15 @@ def find_result(root: Path) -> Path:
             f"{managed_reports} and {managed_outputs} for QA/{DEVICE_NAME}/TEST-*.xml"
         )
     return candidates[-1]
+
+
+def parse_result_files(paths: list[Path]) -> list[TestResult]:
+    """Combine all XML suites emitted for this managed-device invocation."""
+    return [
+        result
+        for path in paths
+        for result in parse_results(path)
+    ]
 
 
 def java_major(home: Path) -> int | None:
@@ -458,8 +478,12 @@ def main() -> int:
         gradle_exit_code = run_gradle(root, timeout_seconds=args.timeout_seconds)
 
     try:
-        result_path = args.results.resolve() if args.results else find_result(root)
-        report = evaluate(parse_results(result_path))
+        result_paths = [args.results.resolve()] if args.results else result_candidates(root)
+        if not result_paths:
+            # Reuse the detailed location error from the public finder.
+            find_result(root)
+        result_path = result_paths[-1]
+        report = evaluate(parse_result_files(result_paths))
     except (FileNotFoundError, ElementTree.ParseError, OSError, RuntimeError) as error:
         print(f"error: {error}", file=sys.stderr)
         report = evaluate([])
