@@ -34,3 +34,27 @@ The emulator's H.264 codec warnings are recorded separately from app/UI regressi
 ## Acceptance rule
 
 A green result requires the complete expected test manifest to execute, no unclassified failures, and successful API 35 and API 37 workflows. Emulator-only codec assumptions remain explicitly reported and do not convert app regressions into passes. Device-only tests marked `@RequiresDevice` still require physical-device coverage.
+
+## Follow-up corrections
+
+The next acceptance patch addresses three concrete causes from the failed reports:
+
+- The bottom tool-tab `selectable` modifier previously preceded its minimum width/height modifiers. Compose could therefore expose the intrinsic icon/label bounds (about 22dp) as the clickable node even when the visible tab was larger. The tab now establishes its 48dp-minimum dimensions before adding selectable semantics.
+- A selected clip with the default Trim tool was treated as a reason to lock the entire bottom tool rail. This hid the Edit/More action list on compact single-pane phones, blocking Trim and Keyframes. The rail now locks only during an active timeline gesture or while a preview-critical panel/effect is open; normal selected-tool navigation remains available.
+- The API 37 classifier previously searched only the managed-device output tree. The runner now searches both Gradle's managed-device output and report trees, removes stale results from both locations before execution, and still fails closed when the current run has no JUnit XML.
+
+The primary Add Media button also applies its minimum size before its accessibility semantics node, addressing the 47dp API 35 report. All accessibility checks remain enabled with the 48dp threshold.
+
+### Follow-up run 83 observation
+
+The API 37 managed-device run triggered from the JVM-audit correction did not produce a test result: the hosted runner received a shutdown signal immediately after starting the managed-device Gradle task. That run is classified as an infrastructure cancellation, not as a passing test run or an application regression. A separate earlier run did reach the result classifier and exposed the JUnit-location mismatch; the new dual-location search specifically addresses that independent failure mode.
+
+### Candidate verification
+
+PR #31 contains the touch-target modifier-order fix, the compact tool-rail availability fix, the API 37 JUnit path fix and focused regression tests. Run #87 is the fresh combined acceptance run for that candidate. Its final JVM/API 35/API 37 results are still required before closing the issues.
+
+### CI follow-up from run 87
+
+Run 87's first JVM attempt found one additional tracked-doc audit failure: `ANDROID_API_ACCEPTANCE.md` was not yet in the approved public Markdown list. The document has now been added to that list; the audit itself remains intact. The Android API 35 dedicated workflow also lacked the KVM initialization used by the main workflow, and the earlier dedicated attempt timed out before emulator boot. PR #31 now enables KVM, verifies `/dev/kvm`, wipes stale AVD state, and allows a 900-second boot window.
+
+The run 87 lint job failed before analysis because Maven Central returned HTTP 429 while resolving `org.apache.groovy:groovy:4.0.29`; this is a dependency-host rate-limit failure, not a lint finding. A retry is required. Run 87's device jobs are still executing; their final results are not yet known.
