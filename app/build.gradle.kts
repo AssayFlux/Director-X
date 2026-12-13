@@ -861,6 +861,7 @@ dependencies {
     implementation(libs.firebase.appcheck)
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
+    add("streamingImplementation", libs.firebase.appcheck.debug)
     add("qaImplementation", libs.firebase.appcheck.debug)
 
     // Core
