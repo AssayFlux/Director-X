@@ -13,6 +13,7 @@ service cloud.firestore {
     match /purchases/{document=**} { allow read, write: if false; }
     match /secretCodes/{document=**} { allow read, write: if false; }
     match /deviceChallenges/{document=**} { allow read, write: if false; }
+    match /redemptionRateLimits/{document=**} { allow read, write: if false; }
     match /adminAuditLogs/{document=**} { allow read, write: if false; }
     match /subscriptionEvents/{document=**} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }

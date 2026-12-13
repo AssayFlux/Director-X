@@ -131,7 +131,7 @@ export const restorePlayPurchases = onCall({ enforceAppCheck: true, maxInstances
   if (!Array.isArray(input) || input.length > 20) throw new HttpsError("invalid-argument", "Invalid restore request.");
   const tokens = [...new Set(input.map((v) => requiredString(v, 4096)))];
   const purchases = [];
-  for (const token of tokens) purchases.push(await verifyAndStorePurchase(token, uid));
+  for (const token of tokens) purchases.push(await verifyAndStorePurchase(token, uid, true));
   return { purchases, tier: maxTier(purchases.map((p) => p.tier === "PLUS" || p.tier === "PRO" ? p.tier : null)) };
 });
 
@@ -184,6 +184,23 @@ export const redeemSecretCode = onCall({ enforceAppCheck: true, maxInstances: 20
   if (!verifySignature("sha256", Buffer.from(challenge.nonce, "utf8"), key, Buffer.from(signature, "base64"))) {
     throw new HttpsError("permission-denied", "Device proof could not be verified.");
   }
+  // Count signed redemption attempts separately so failed guesses cannot roll
+  // back the rate-limit counter by aborting the later redemption transaction.
+  const rateRef = db.collection("redemptionRateLimits").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const rate = await tx.get(rateRef);
+    const nowMs = Date.now();
+    const prior = rate.data();
+    const windowStart = prior?.windowStart instanceof Timestamp ? prior.windowStart.toMillis() : 0;
+    const withinWindow = windowStart > 0 && nowMs - windowStart < 60 * 60_000;
+    const attempts = withinWindow ? Number(prior?.attempts ?? 0) : 0;
+    if (attempts >= 10) throw new HttpsError("resource-exhausted", "Too many code attempts. Try again later.");
+    tx.set(rateRef, {
+      windowStart: withinWindow ? prior!.windowStart : Timestamp.fromMillis(nowMs),
+      attempts: attempts + 1,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
   const codeHash = hash(code);
   const codeRef = db.collection("secretCodes").doc(codeHash);
   const deviceKeyHash = hash(key.export({ type: "spki", format: "der" }).toString("base64"));

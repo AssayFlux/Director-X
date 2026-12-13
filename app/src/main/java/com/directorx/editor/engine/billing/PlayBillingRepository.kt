@@ -136,7 +136,7 @@ class PlayBillingRepository @Inject constructor(
             val offers = result.flatMap { details ->
                 details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
                     val basePlan = offer.basePlanId
-                    if (basePlan != "monthly" && basePlan != "yearly") return@mapNotNull null
+                    if ((basePlan != "monthly" && basePlan != "yearly") || offer.offerId != null) return@mapNotNull null
                     BillingOffer(
                         productId = details.productId,
                         basePlanId = basePlan,

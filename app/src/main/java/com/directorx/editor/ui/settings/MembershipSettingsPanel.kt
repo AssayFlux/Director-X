@@ -134,7 +134,7 @@ fun MembershipSettingsPanel(
             enabled = state.backendConfigured && !state.busy,
         )
         Button(
-            onClick = { viewModel.redeem(secretCode); secretCode = "" },
+            onClick = { viewModel.redeem(secretCode) },
             enabled = state.backendConfigured && secretCode.isNotBlank() && !state.busy,
         ) { Text("Redeem code") }
 
@@ -190,7 +190,7 @@ fun MembershipSettingsPanel(
                     )
                     Button(
                         enabled = !state.busy && revokeCode.isNotBlank(),
-                        onClick = { viewModel.revoke(revokeCode); revokeCode = "" },
+                        onClick = { viewModel.revoke(revokeCode) },
                     ) { Text("Revoke code") }
                 }
             }

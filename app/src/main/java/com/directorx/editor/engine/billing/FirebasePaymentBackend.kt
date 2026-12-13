@@ -41,7 +41,7 @@ class FirebasePaymentBackend @Inject constructor(
     suspend fun obfuscatedAccountId(uid: String): String = withContext(Dispatchers.Default) {
         MessageDigest.getInstance("SHA-256")
             .digest("directorx:$uid".toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
     suspend fun verifyPurchase(purchaseToken: String): Map<*, *> = call(
