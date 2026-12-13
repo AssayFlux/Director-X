@@ -293,26 +293,35 @@ fun DirectorXFilterChip(
     var fullyVisible by remember { mutableStateOf(true) }
     Box(
         modifier = modifier
+            .defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
+            // Apply the minimum before clickable so the clickable semantics node
+            // itself owns the full 48dp hit region.
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .onVisibilityChanged(minFractionVisible = 1f) { fullyVisible = it }
+            .semantics(mergeDescendants = true) {
+                contentDescription = text
+                if (!fullyVisible) invisibleToUser()
+            },
+        contentAlignment = Alignment.Center
     ) {
-    FilterChip(
-        selected = selected,
-        enabled = enabled,
-        onClick = onClick,
-        modifier = Modifier
-            .requiredSizeIn(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
-            .semantics { if (!fullyVisible) invisibleToUser() },
-        label = {
-            // Keep the minimum inside FilterChip's clickable surface. Applying
-            // it only to the outer modifier can enlarge layout without enlarging
-            // the accessibility hit target.
-            Box(
-                modifier = Modifier.requiredSizeIn(
-                    minWidth = TouchTarget.minimum,
-                    minHeight = TouchTarget.minimum,
-                ),
-                contentAlignment = Alignment.Center,
+        Surface(
+            color = if (selected) controlColors.container else colors.panelHighest,
+            contentColor = if (selected) controlColors.content else colors.subtext,
+            shape = RoundedCornerShape(Radius.sm),
+            border = BorderStroke(
+                1.dp,
+                if (selected && colors.highContrast) colors.cardStrokeStrong
+                else if (selected) resolvedAccent.copy(alpha = 0.34f) else colors.cardStroke
+            )
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                if (icon != null) {
+                    Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
                 Text(
                     text = text,
                     style = MaterialTheme.typography.labelMedium,
@@ -320,33 +329,7 @@ fun DirectorXFilterChip(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        },
-        leadingIcon = if (icon != null) {
-            {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        } else {
-            null
-        },
-        shape = RoundedCornerShape(Radius.sm),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = colors.panelHighest,
-            labelColor = colors.subtext,
-            selectedContainerColor = controlColors.container,
-            selectedLabelColor = controlColors.content,
-            selectedLeadingIconColor = controlColors.content
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = enabled,
-            selected = selected,
-            borderColor = colors.cardStroke,
-            selectedBorderColor = if (colors.highContrast) colors.cardStrokeStrong else resolvedAccent.copy(alpha = 0.34f)
-        )
-    )
+        }
     }
 }
 
@@ -395,6 +378,7 @@ fun DirectorXChromeIconButton(
         animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
         label = "chromeIconButtonTint"
     )
+    var fullyVisible by remember { mutableStateOf(false) }
     val buttonScale by animateFloatAsState(
         targetValue = if (enabled && pressed) 0.965f else 1f,
         animationSpec = Motion.fast(),
@@ -409,12 +393,19 @@ fun DirectorXChromeIconButton(
             // cannot shrink the accessible action bounds below 48dp (notably at
             // large font scales on API 37 managed devices).
             .requiredSize(size)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
+            .onVisibilityChanged(minFractionVisible = 1f) { fullyVisible = it }
+            .then(
+                if (fullyVisible) {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                }
             )
             .semantics(mergeDescendants = true) {
                 this.contentDescription = contentDescription
