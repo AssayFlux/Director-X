@@ -84,6 +84,7 @@ class TrackedFilesAuditTest {
             // not a private planning or research note.
             "agents.md",
             "README.md",
+            "ANDROID_API_ACCEPTANCE.md",
             "ACKNOWLEDGMENTS.md",
             "docs/BUILD.md",
             "docs/models.md",
