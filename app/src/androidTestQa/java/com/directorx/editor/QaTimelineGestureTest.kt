@@ -235,7 +235,9 @@ class QaTimelineGestureTest {
         compose.waitUntil(timeoutMillis = 5_000L) {
             runCatching { clipNode.assertIsSelected(); true }.getOrDefault(false)
         }
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more").performClick()
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more")
+            .performScrollTo()
+            .performClick()
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
             .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes"))
