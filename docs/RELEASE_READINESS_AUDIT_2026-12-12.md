@@ -347,3 +347,8 @@ The API 35 pseudo-locale report measured the timeline action targets at 18dp and
 The API 35 Trim/Keyframes action timeouts also had a deterministic UI cause: selecting the Trim tool alone marked the preview critical and locked the bottom tool rail, so the Edit/More action list was unavailable. PR #31 changes the lock to apply only during an active timeline gesture or while a preview-critical panel/effect is open, and adds a policy regression test.
 
 These changes retain the 48dp threshold and accessibility checks. They require fresh API 35/API 37 device verification; they are not closed based on source inspection alone.
+
+
+### Trim completion follow-up — 13 December 2026
+
+PR #33 moves the trim-end preview timeline rebuild out of the synchronous pointer-up callback. `finishGestureUndo()` still commits the document/undo state immediately; the coroutine yields before calling `rebuildPlayerTimeline()` and seeking to the final trim position, while saving the project remains immediate. This addresses the observed Compose timeout path where Media3 player replacement could block the UI before undo history became observable. Device verification is pending, so the trim issue remains open until API 35 confirms undo and preview behavior.
