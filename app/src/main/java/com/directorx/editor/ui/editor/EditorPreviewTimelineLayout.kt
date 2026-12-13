@@ -24,8 +24,7 @@ internal fun ColumnScope.editorPreviewModifier(
     immersivePreview -> Modifier.fillMaxSize()
     scrollable -> Modifier
         .fillMaxWidth()
-        .height(scrollableHeight)
-        .heightIn(min = previewMinHeight)
+        .height(maxOf(scrollableHeight, previewMinHeight))
     else -> Modifier
         .fillMaxWidth()
         .weight(1f)
