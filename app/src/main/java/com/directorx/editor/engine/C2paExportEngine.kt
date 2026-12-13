@@ -129,6 +129,10 @@ class C2paExportEngine @Inject constructor() {
                 "when" to c2paTimestamp(entry.recordedAtEpochMs),
                 "digitalSourceType" to digitalSourceTypeForKind(entry.effectKind),
                 "parameters" to mapOf(
+                    "org.assayflux.directorx.clipId" to entry.clipId,
+                    "org.assayflux.directorx.rangeStartMs" to entry.rangeStartMs,
+                    "org.assayflux.directorx.rangeEndMs" to entry.rangeEndMs,
+                    // Legacy aliases remain during the interchange transition.
                     "com.clearcut.clipId" to entry.clipId,
                     "com.clearcut.rangeStartMs" to entry.rangeStartMs,
                     "com.clearcut.rangeEndMs" to entry.rangeEndMs
@@ -305,7 +309,7 @@ class C2paExportEngine @Inject constructor() {
             message = UNSIGNED_DRAFT_MESSAGE
         )
         return JSONObject().apply {
-            put("schema", "com.clearcut.c2pa-draft-manifest.v2")
+            put("schema", "org.assayflux.directorx.c2pa-draft-manifest.v2")
             put("c2paSpecification", C2PA_SPEC_VERSION)
             put("format", "video/mp4")
             put("embeddedManifestStore", false)

@@ -258,7 +258,7 @@ class TimelineExchangeEngineTest {
         )
 
         val root = JSONObject(json)
-        assertEquals("com.clearcut.edit-decision", root.getString("schema"))
+        assertEquals("org.assayflux.directorx.edit-decision", root.getString("schema"))
         assertEquals(1, root.getInt("schemaVersion"))
         assertEquals(30_000, root.getJSONObject("project").getInt("frameRateNumerator"))
         assertEquals("decision-clip", root.getJSONArray("tracks")

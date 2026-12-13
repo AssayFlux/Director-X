@@ -31,6 +31,8 @@
   },
   "archiveAssociations": {
     "extensions": [
+      ".directorx",
+      ".directorx-template",
       ".clearcut",
       ".clearcut-template"
     ],

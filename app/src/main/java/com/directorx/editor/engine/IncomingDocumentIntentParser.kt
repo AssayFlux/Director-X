@@ -192,12 +192,13 @@ internal object IncomingDocumentIntentParser {
 
         val lower = normalizedName.lowercase(Locale.US)
         return when {
-            lower.endsWith(".clearcut") -> IncomingDocumentKind.PROJECT_ARCHIVE
+            lower.endsWith(".directorx") || lower.endsWith(".clearcut") -> IncomingDocumentKind.PROJECT_ARCHIVE
             lower.endsWith(".zip") && mimeType.isZipMimeType() -> IncomingDocumentKind.PROJECT_ARCHIVE
             lower.endsWith(".otio") -> IncomingDocumentKind.TIMELINE_OTIO
             lower.endsWith(".fcpxml") -> IncomingDocumentKind.TIMELINE_FCPXML
             lower.endsWith(".edl") -> IncomingDocumentKind.TIMELINE_EDL
-            lower.endsWith(".${EditDecisionJsonEngine.FILE_EXTENSION}") -> IncomingDocumentKind.EDIT_DECISION_JSON
+            lower.endsWith(".${EditDecisionJsonEngine.FILE_EXTENSION}") ||
+                lower.endsWith(".${EditDecisionJsonEngine.LEGACY_FILE_EXTENSION}") -> IncomingDocumentKind.EDIT_DECISION_JSON
             lower.endsWith(".srt") -> IncomingDocumentKind.CAPTION_SRT
             lower.endsWith(".vtt") -> IncomingDocumentKind.CAPTION_WEBVTT
             else -> null

@@ -7,12 +7,12 @@ import java.util.Locale
 /**
  * R5.7a — Plugin registry.
  *
- * Director X's first plugin format was `.clearcut-template`, defined by
+ * Director X's first plugin format was `.clearcut-template`; new exports use `.directorx-template`.
  * [TemplateManager] + [TemplateCompatibility]. This registry promotes the
  * concept to a small family of share-able assets so they all flow through
  * one share-intent path and one compatibility-check entry point:
  *
- *   - `.clearcut-template`  — project templates (existing).
+ *   - `.directorx-template` — project templates; `.clearcut-template` remains import-compatible.
  *   - `.ncfx`              — effect packs (chains of Director X effects,
  *                            including bounded embedded LUT bytes when
  *                            available, never absolute-path-based references).
@@ -38,8 +38,9 @@ object PluginRegistry {
         val fileExtension: String,
         val mimeType: String,
         val declarativeCapability: String? = null,
+        val legacyFileExtensions: List<String> = emptyList(),
     ) {
-        TEMPLATE("Project template", ".clearcut-template", "application/octet-stream"),
+        TEMPLATE("Project template", ".directorx-template", "application/octet-stream", legacyFileExtensions = listOf(".clearcut-template")),
         EFFECT_PACK(
             "Effect pack",
             ".ncfx",
@@ -78,7 +79,7 @@ object PluginRegistry {
         // any shorter false-positive substring match.
         return Kind.entries
             .sortedByDescending { it.fileExtension.length }
-            .firstOrNull { lower.endsWith(it.fileExtension) }
+            .firstOrNull { kind -> (listOf(kind.fileExtension) + kind.legacyFileExtensions).any(lower::endsWith) }
     }
 
     /** Convenience for Uri-bearing entry points. */
@@ -103,5 +104,5 @@ object PluginRegistry {
      * settings copy and import-picker labels.
      */
     fun allSupportedExtensions(): List<String> =
-        Kind.entries.map { it.fileExtension }
+        Kind.entries.flatMap { listOf(it.fileExtension) + it.legacyFileExtensions }
 }

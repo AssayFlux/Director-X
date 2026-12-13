@@ -218,7 +218,7 @@ class ExportIncidentStore internal constructor(private val incidentDir: File) {
             projectPseudonym: String,
             includeRawErrorText: Boolean = false,
         ): JSONObject = JSONObject().apply {
-            put("schema", "com.clearcut.export-incident.shared.v1")
+            put("schema", "org.assayflux.directorx.export-incident.shared.v1")
             put("id", bundle.id)
             put("appVersion", bundle.appVersion)
             put("deviceModel", bundle.deviceModel)

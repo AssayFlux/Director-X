@@ -1429,7 +1429,7 @@ class VideoEngine @Inject constructor(
         val parentDir = outputFile.parentFile ?: context.cacheDir
         val tempDir = File(
             parentDir,
-            ".clearcut-mixed-${MixedRenderComposer.sanitiseStem(outputFile.nameWithoutExtension)}-" +
+            ".directorx-mixed-${MixedRenderComposer.sanitiseStem(outputFile.nameWithoutExtension)}-" +
                 System.currentTimeMillis()
         )
         val runWeightSum = plan.runs.sumOf { it.run.durationMs.coerceAtLeast(1L) }
@@ -2259,7 +2259,7 @@ class VideoEngine @Inject constructor(
                             )
                         )
                     )
-                    LottieOverlayBackend.CLEARCUT_SHADER -> {
+                    LottieOverlayBackend.DIRECTOR_X_SHADER -> {
                         AppLog.d(TAG, "Export: keeping custom Lottie shader path (${plan.decision.reason})")
                         add(LottieOverlayEffect(
                             lottieEngine = lo.engine,

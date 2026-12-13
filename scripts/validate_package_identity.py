@@ -109,8 +109,8 @@ def validate_registry_shape(data: dict[str, Any]) -> None:
     associations = data.get("archiveAssociations")
     if not isinstance(associations, dict):
         raise PackageIdentityError("archiveAssociations must be an object")
-    if associations.get("extensions") != [".clearcut", ".clearcut-template"]:
-        raise PackageIdentityError("ClearCut archive extensions must remain stable")
+    if associations.get("extensions") != [".directorx", ".directorx-template", ".clearcut", ".clearcut-template"]:
+        raise PackageIdentityError("Director X exports must use Director X extensions while retaining legacy ClearCut imports")
     if associations.get("mimeTypes") != [
         "application/octet-stream",
         "application/json",

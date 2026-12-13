@@ -36,7 +36,7 @@ object AudioDecodeBudget {
 }
 
 /**
- * The last known state of ClearCut's biggest memory budgets, kept on disk while the
+ * The last known state of Director X's biggest memory budgets, kept on disk while the
  * app runs so the next launch can say what it was holding when Android killed it
  * for memory: how much decoded audio was buffered and which models were loaded.
  *
@@ -128,7 +128,8 @@ object MemoryBudgetLedger {
     /** What the previous process left in [source], or null when it left nothing readable. */
     fun read(source: File): JSONObject? =
         runCatching { JSONObject(source.readText(Charsets.UTF_8)) }.getOrNull()
-            ?.takeIf { it.optString("schema") == SCHEMA }
+            ?.takeIf { it.optString("schema") == SCHEMA || it.optString("schema") == LEGACY_SCHEMA }
 
-    const val SCHEMA = "com.clearcut.memory-budget.v1"
+    const val SCHEMA = "org.assayflux.directorx.memory-budget.v1"
+    const val LEGACY_SCHEMA = "com.clearcut.memory-budget.v1"
 }

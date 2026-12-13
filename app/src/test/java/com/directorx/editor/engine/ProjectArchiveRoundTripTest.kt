@@ -62,7 +62,7 @@ class ProjectArchiveRoundTripTest {
                 )
             )
         )
-        val archive = File(temp.root, "preview.clearcut")
+        val archive = File(temp.root, "preview.directorx")
         assertTrue(ProjectArchive.exportArchive(context, state, archive))
         val stagingDir = File(context.cacheDir, "project-archive-staging")
         val filesBefore = stagingDir.listFiles().orEmpty().map { it.name }.sorted()

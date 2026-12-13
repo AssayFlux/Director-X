@@ -337,7 +337,7 @@ class TemplateManager @Inject constructor(
         fallbackId: String,
         defaultCreatedAt: Long
     ): TemplateParseResult {
-        val schemaVersion = json.optInt("clearcut_template_version", 1).coerceAtLeast(1)
+        val schemaVersion = json.optInt("directorx_template_version", json.optInt("clearcut_template_version", 1)).coerceAtLeast(1)
         if (schemaVersion > templateSchemaVersion) {
             val report = TemplateCompatibilityEngine.validate(
                 metadata = TemplateCompatibilityMetadata(schemaVersion = schemaVersion),
@@ -432,7 +432,7 @@ class TemplateManager @Inject constructor(
 
     private fun templateToJson(template: UserTemplate): JSONObject {
         return JSONObject().apply {
-            put("clearcut_template_version", templateSchemaVersion)
+            put("directorx_template_version", templateSchemaVersion)
             put("id", template.id)
             put("name", template.name)
             put("description", template.description)

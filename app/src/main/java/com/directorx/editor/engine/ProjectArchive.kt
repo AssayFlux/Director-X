@@ -21,7 +21,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Bundles a ClearCut project (state + media files) into a zip archive for backup/transfer.
+ * Bundles a Director X project (state + media files) into a zip archive for backup/transfer.
  */
 object ProjectArchive {
 
@@ -136,7 +136,7 @@ object ProjectArchive {
     )
 
     /**
-     * Export a project as a .clearcut zip archive.
+     * Export a project as a .directorx zip archive; legacy .clearcut archives remain import-compatible.
      * Includes the project JSON + all source media files.
      */
     suspend fun exportArchive(
@@ -408,7 +408,7 @@ object ProjectArchive {
     ).state
 
     /**
-     * Import a .clearcut zip archive and produce a structured [ImportResult]
+     * Import a .directorx zip archive or legacy .clearcut archive and produce a structured [ImportResult]
      * with diagnostics for the UI.
      *
      * @param existingProjectIds caller-supplied set used to detect ID
@@ -681,7 +681,7 @@ object ProjectArchive {
             purpose = "archive staging"
         )
 
-        val staged = File.createTempFile("project-import-", ".clearcut", stagingDir)
+        val staged = File.createTempFile("directorx-project-import-", ".tmp", stagingDir)
         try {
             val input = context.contentResolver.openInputStream(archiveUri)
                 ?: throw IOException("Could not open archive")

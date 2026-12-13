@@ -223,8 +223,10 @@ class CrashRecordStore private constructor(
     companion object {
         const val CRASH_SUBDIR = "crashes"
         const val CRASH_BUNDLE_ENTRY = "crash-records.json"
-        const val RECORD_SCHEMA = "com.clearcut.crash-record.v1"
-        const val BUNDLE_SCHEMA = "com.clearcut.crash-records.v1"
+        const val RECORD_SCHEMA = "org.assayflux.directorx.crash-record.v1"
+        const val BUNDLE_SCHEMA = "org.assayflux.directorx.crash-records.v1"
+        const val LEGACY_RECORD_SCHEMA = "com.clearcut.crash-record.v1"
+        const val LEGACY_BUNDLE_SCHEMA = "com.clearcut.crash-records.v1"
         const val DEFAULT_RETAIN_COUNT = 8
         private const val NOTICE_ACK_FILE = "notice-acknowledged.txt"
         private const val MAX_CAUSE_DEPTH = 4

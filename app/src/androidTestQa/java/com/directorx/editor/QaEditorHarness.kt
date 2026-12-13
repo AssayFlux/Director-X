@@ -252,7 +252,7 @@ internal class QaEditorHarness(
 
     private companion object {
         const val QA_APPLICATION_SUFFIX = ".qa"
-        const val PROJECT_DATABASE_NAME = "clearcut.db"
+        const val PROJECT_DATABASE_NAME = "directorx.db"
         const val QA_FIXTURE_ASSET = "qa-timeline-fixture.mp4"
     }
 }

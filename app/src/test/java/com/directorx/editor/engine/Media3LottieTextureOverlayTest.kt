@@ -23,7 +23,7 @@ class Media3LottieTextureOverlayTest {
             compositionDurationUs = 3_000_000L
         )
 
-        assertEquals(LottieOverlayBackend.CLEARCUT_SHADER, decision.backend)
+        assertEquals(LottieOverlayBackend.DIRECTOR_X_SHADER, decision.backend)
     }
 
     @Test
@@ -34,7 +34,7 @@ class Media3LottieTextureOverlayTest {
             compositionDurationUs = 3_000_000L
         )
 
-        assertEquals(LottieOverlayBackend.CLEARCUT_SHADER, decision.backend)
+        assertEquals(LottieOverlayBackend.DIRECTOR_X_SHADER, decision.backend)
     }
 
     @Test

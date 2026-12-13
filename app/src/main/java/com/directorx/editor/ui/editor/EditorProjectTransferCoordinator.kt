@@ -80,7 +80,7 @@ class EditorProjectTransferCoordinator internal constructor(
     suspend fun exportBackup(document: ProjectDocument, fileName: String): String? =
         withContext(Dispatchers.IO) {
             backupTempDirectory.mkdirs()
-            val temporaryFile = File.createTempFile("backup-", ".clearcut", backupTempDirectory)
+            val temporaryFile = File.createTempFile("directorx-backup-", ".tmp", backupTempDirectory)
             try {
                 if (!exportArchive(document, temporaryFile)) {
                     null

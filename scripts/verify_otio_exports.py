@@ -154,7 +154,7 @@ def _time_range(start: float, duration: float, rate: float) -> dict:
     }
 
 
-def clearcut_export_fixture(rate: float = 24.0) -> dict:
+def directorx_export_fixture(rate: float = 24.0) -> dict:
     """A timeline shaped like a real Director X export.
 
     The gate used to self-test against a Timeline whose stack had no children, which
@@ -242,7 +242,7 @@ def clearcut_export_fixture(rate: float = 24.0) -> dict:
 def self_test(otio) -> None:
     with tempfile.TemporaryDirectory(prefix="clearcut-otio-") as directory:
         path = Path(directory) / "fixture.otio"
-        path.write_text(json.dumps(clearcut_export_fixture(), indent=2), encoding="utf-8")
+        path.write_text(json.dumps(directorx_export_fixture(), indent=2), encoding="utf-8")
         validate_file(otio, path)
 
         # Prove the round-trip comparison can actually fail. A gate that only ever

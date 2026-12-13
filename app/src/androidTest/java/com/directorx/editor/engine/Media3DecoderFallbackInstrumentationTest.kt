@@ -120,7 +120,7 @@ class Media3DecoderFallbackInstrumentationTest {
     }
 
     private companion object {
-        const val DEAD_DECODER = "c2.clearcut.unavailable.decoder"
+        const val DEAD_DECODER = "c2.directorx.unavailable.decoder"
 
         /** Lists a decoder with real capabilities but no such codec ahead of each real video decoder. */
         val deadFirst = MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->

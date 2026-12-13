@@ -39,9 +39,11 @@ import java.util.UUID
  * constructed.
  */
 internal object EditDecisionJsonEngine {
-    const val SCHEMA_ID = "com.clearcut.edit-decision"
+    const val SCHEMA_ID = "org.assayflux.directorx.edit-decision"
+    const val LEGACY_SCHEMA_ID = "com.clearcut.edit-decision"
     const val SCHEMA_VERSION = 1
-    const val FILE_EXTENSION = "clearcut-edl.json"
+    const val FILE_EXTENSION = "directorx-edl.json"
+    const val LEGACY_FILE_EXTENSION = "clearcut-edl.json"
 
     private const val MAX_TRACKS = 256
     private const val MAX_CLIPS_PER_TRACK = 10_000
@@ -92,7 +94,7 @@ internal object EditDecisionJsonEngine {
         return try {
             val root = JSONObject(raw)
             val schema = root.optString("schema", root.optString("schemaId", ""))
-            if (schema != SCHEMA_ID) {
+            if (schema != SCHEMA_ID && schema != LEGACY_SCHEMA_ID) {
                 return rejected(
                     warnings,
                     "Unsupported edit-decision schema '$schema'; expected $SCHEMA_ID.",

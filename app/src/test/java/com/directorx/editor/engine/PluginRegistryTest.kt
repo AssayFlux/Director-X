@@ -12,7 +12,7 @@ class PluginRegistryTest {
     fun template_extensionDetectedCaseInsensitive() {
         assertEquals(
             PluginRegistry.Kind.TEMPLATE,
-            PluginRegistry.kindForFileName("VlogIntro.clearcut-template")
+            PluginRegistry.kindForFileName("VlogIntro.directorx-template")
         )
         assertEquals(
             PluginRegistry.Kind.TEMPLATE,
@@ -108,7 +108,7 @@ class PluginRegistryTest {
     @Test
     fun allSupportedExtensions_matchesKindCount() {
         val exts = PluginRegistry.allSupportedExtensions()
-        assertEquals(PluginRegistry.Kind.entries.size, exts.size)
+        assertEquals(PluginRegistry.Kind.entries.sumOf { 1 + it.legacyFileExtensions.size }, exts.size)
         // Every extension starts with a dot.
         assertTrue(exts.all { it.startsWith(".") })
         // All extensions are unique.

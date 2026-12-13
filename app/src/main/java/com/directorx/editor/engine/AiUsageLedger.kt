@@ -302,7 +302,7 @@ object AiUsageLedger {
         val merged = mergeOverlaps(entries)
         val hasArticle50Content = AiDisclosurePolicy.requiresMachineReadableLabel(merged)
         return JSONObject().apply {
-            put("schema", "com.clearcut.ai-use.v2")
+            put("schema", "org.assayflux.directorx.ai-use.v2")
             put("projectName", projectName.trim().take(MAX_PROJECT_NAME_CHARS))
             put("exportedFileName", exportedFileName.trim().take(MAX_FILE_NAME_CHARS))
             put("generatedAtEpochMs", generatedAtEpochMs)

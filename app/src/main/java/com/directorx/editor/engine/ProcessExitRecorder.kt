@@ -363,7 +363,8 @@ class ProcessExitRecorder private constructor(
         internal const val TRIGGER_TYPE_ANOMALY = 8
         private val HEAP_DUMP_TRIGGERS = listOf(TRIGGER_TYPE_OOM, TRIGGER_TYPE_ANOMALY)
         private const val PROFILING_ERROR_NONE = 0
-        const val SCHEMA = "com.clearcut.process-exit-history.v1"
+        const val SCHEMA = "org.assayflux.directorx.process-exit-history.v1"
+        const val LEGACY_SCHEMA = "com.clearcut.process-exit-history.v1"
         const val DEFAULT_SOURCE_RECORDS = 16
         const val DEFAULT_RETAIN_COUNT = 16
         private const val MAX_SHORT_TEXT_CHARS = 180

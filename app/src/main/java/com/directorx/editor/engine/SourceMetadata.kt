@@ -53,7 +53,8 @@ internal data class SourceLocation(
  * and correct re-import orientation.
  */
 internal object SourceMetadataPolicy {
-    const val STREAM_TAG_PREFIX = "com.clearcut.source."
+    const val STREAM_TAG_PREFIX = "org.assayflux.directorx.source."
+    const val LEGACY_STREAM_TAG_PREFIX = "com.clearcut.source."
 
     fun entriesFor(
         metadata: SourceMediaMetadata,
@@ -91,13 +92,9 @@ internal object SourceMetadataPolicy {
                         if (safeKey == null || safeValue == null) null else safeKey to safeValue
                     }
                     .forEach { (key, value) ->
-                        add(
-                            MdtaMetadataEntry(
-                                STREAM_TAG_PREFIX + key,
-                                value.toByteArray(StandardCharsets.UTF_8),
-                                MdtaMetadataEntry.TYPE_INDICATOR_STRING,
-                            )
-                        )
+                        val bytes = value.toByteArray(StandardCharsets.UTF_8)
+                        add(MdtaMetadataEntry(STREAM_TAG_PREFIX + key, bytes, MdtaMetadataEntry.TYPE_INDICATOR_STRING))
+                        add(MdtaMetadataEntry(LEGACY_STREAM_TAG_PREFIX + key, bytes, MdtaMetadataEntry.TYPE_INDICATOR_STRING))
                     }
             }
         }

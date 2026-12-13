@@ -94,7 +94,7 @@ class TimelineExportCoordinatorTest {
             assertFalse(result.blocked)
             assertTrue(result.succeeded)
             val file = result.outputFile ?: error("successful export did not return a file")
-            assertEquals("Portable decisions.clearcut-edl.json", file.name)
+            assertEquals("Portable decisions.directorx-edl.json", file.name)
             assertTrue(file.readText().contains("\"schema\": \"com.clearcut.edit-decision\""))
             assertTrue(file.readText().contains("\"timeMs\": 250"))
         } finally {

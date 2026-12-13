@@ -65,8 +65,8 @@ class DirectorXApp : Application(), Configuration.Provider {
             .build()
 
     companion object {
-        // Stable Android notification-channel identifier; retained so existing user channel settings survive.
-        const val CHANNEL_EXPORT = "clearcut_export"
+        const val CHANNEL_EXPORT = "directorx_export"
+        private const val LEGACY_CHANNEL_EXPORT = "clearcut_export"
         // Source from BuildConfig so the constant can never drift from the gradle versionName.
         // Consumed by model-download User-Agent headers, crash reports, and the about dialog —
         // a stale value here would misreport the user's actual build.
@@ -113,6 +113,23 @@ class DirectorXApp : Application(), Configuration.Provider {
             setShowBadge(false)
         }
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(exportChannel)
+        if (nm.getNotificationChannel(CHANNEL_EXPORT) == null) {
+            val legacy = nm.getNotificationChannel(LEGACY_CHANNEL_EXPORT)
+            val migrated = legacy?.let { old ->
+                NotificationChannel(CHANNEL_EXPORT, "Director X Export Progress", old.importance).apply {
+                    description = "Shows Director X video export progress"
+                    setShowBadge(old.canShowBadge())
+                    enableVibration(old.shouldVibrate())
+                    vibrationPattern = old.vibrationPattern
+                    enableLights(old.shouldShowLights())
+                    lightColor = old.lightColor
+                    lockscreenVisibility = old.lockscreenVisibility
+                    setSound(old.sound, old.audioAttributes)
+                    old.group?.let(::setGroup)
+                    setBypassDnd(old.canBypassDnd())
+                }
+            } ?: exportChannel
+            nm.createNotificationChannel(migrated)
+        }
     }
 }

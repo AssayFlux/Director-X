@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val SETTINGS_DATASTORE_NAME = "clearcut_settings"
+private const val SETTINGS_DATASTORE_NAME = "directorx_settings"
+private const val LEGACY_SETTINGS_DATASTORE_NAME = "clearcut_settings"
 private const val APPEARANCE_BOOTSTRAP_PREFS = "directorx_appearance_bootstrap"
 private const val APPEARANCE_BOOTSTRAP_KEY = "appearance_mode"
 
@@ -184,10 +185,34 @@ internal fun createDirectorXSettingsDataStore(
     resetReportStore: SettingsResetReportStore,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ): DataStore<Preferences> = createDirectorXSettingsDataStore(
-    produceFile = { context.preferencesDataStoreFile(SETTINGS_DATASTORE_NAME) },
+    produceFile = {
+        val current = context.preferencesDataStoreFile(SETTINGS_DATASTORE_NAME)
+        migrateLegacySettingsFile(context.preferencesDataStoreFile(LEGACY_SETTINGS_DATASTORE_NAME), current)
+        current
+    },
     resetReportStore = resetReportStore,
     scope = scope,
 )
+
+internal fun migrateLegacySettingsFile(legacyFile: java.io.File, currentFile: java.io.File) {
+    if (currentFile.exists() || !legacyFile.isFile) return
+    val parent = currentFile.parentFile ?: throw IOException("Director X settings directory is unavailable")
+    if (!parent.exists() && !parent.mkdirs() && !parent.isDirectory) {
+        throw IOException("Could not create Director X settings directory")
+    }
+    val temporary = java.io.File(parent, currentFile.name + ".migrating")
+    try {
+        legacyFile.inputStream().use { input ->
+            java.io.FileOutputStream(temporary).use { output -> input.copyTo(output); output.fd.sync() }
+        }
+        if (!temporary.renameTo(currentFile) && !currentFile.exists()) {
+            throw IOException("Could not publish migrated Director X settings")
+        }
+    } catch (error: Exception) {
+        temporary.delete()
+        throw IOException("Could not migrate existing ClearCut settings; original data was retained", error)
+    }
+}
 
 internal fun createDirectorXSettingsDataStore(
     produceFile: () -> java.io.File,

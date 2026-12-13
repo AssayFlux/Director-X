@@ -33,7 +33,7 @@ import kotlin.coroutines.resume
  *
  * ## Activation path (Tier A.2)
  *
- * ClearCut pins `io.github.kaleyravideo:android-deepfilternet:0.0.8`, whose
+ * Director X pins `io.github.kaleyravideo:android-deepfilternet:0.0.8`, whose
  * bundled-model AAR ships an ~8 MB `deep_filter_mobile_model`, `libdf.so`
  * for Android ABIs, and the `NativeDeepFilterNet` JNI surface. `processAudio`
  * decodes source audio once to 48 kHz mono signed 16-bit PCM via [FFmpegEngine],
@@ -142,7 +142,7 @@ class NoiseReductionEngine @Inject constructor(
             return@withContext null
         }
         val workDir = File(context.cacheDir, NOISE_REDUCED_DIR_NAME).also { it.mkdirs() }
-        val pcm = File.createTempFile("clearcut-nr-analyze-", ".pcm", workDir)
+        val pcm = File.createTempFile("directorx-nr-analyze-", ".pcm", workDir)
         try {
             val extracted = ffmpegEngine.extractAudioToPcm16le(
                 inputUri = uri,
@@ -254,8 +254,8 @@ class NoiseReductionEngine @Inject constructor(
     ): NoiseReductionResult {
         val workDir = partialFile.parentFile ?: context.cacheDir
         workDir.mkdirs()
-        val sourcePcm = File.createTempFile("clearcut-nr-source-", ".pcm", workDir)
-        val cleanedPcm = File.createTempFile("clearcut-nr-clean-", ".pcm", workDir)
+        val sourcePcm = File.createTempFile("directorx-nr-source-", ".pcm", workDir)
+        val cleanedPcm = File.createTempFile("directorx-nr-clean-", ".pcm", workDir)
         var deepFilterNet: DeepFilterNet? = null
         try {
             val extracted = ffmpegEngine.extractAudioToPcm16le(

@@ -34,6 +34,21 @@ class IncomingDocumentIntentParserTest {
     }
 
     @Test
+    fun directorXProjectArchiveExtensionIsAccepted() {
+        val archive = contentUri("project.directorx")
+        val parsed = IncomingDocumentIntentParser.parse(
+            action = Intent.ACTION_VIEW,
+            dataUri = archive,
+            streamUris = emptyList(),
+            clipDataUris = emptyList(),
+            intentMimeType = "application/octet-stream",
+            hasReadGrant = true,
+            resolveMetadata = { metadata("project.directorx", "application/octet-stream", 512L) },
+        )
+        assertParsed(parsed, archive.toString() to IncomingDocumentKind.PROJECT_ARCHIVE)
+    }
+
+    @Test
     fun actionViewOnlyAcceptsClipDataWithReadGrant() {
         val dataArchive = contentUri("data.clearcut")
         val clipTimeline = contentUri("clip.otio")

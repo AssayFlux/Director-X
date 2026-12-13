@@ -15,7 +15,7 @@ import kotlin.math.roundToLong
 
 internal enum class LottieOverlayBackend {
     MEDIA3_LOTTIE,
-    CLEARCUT_SHADER
+    DIRECTOR_X_SHADER
 }
 
 internal data class LottieOverlayBackendDecision(
@@ -30,19 +30,19 @@ internal fun chooseLottieOverlayBackend(
 ): LottieOverlayBackendDecision {
     if (preserveHdr) {
         return LottieOverlayBackendDecision(
-            LottieOverlayBackend.CLEARCUT_SHADER,
+            LottieOverlayBackend.DIRECTOR_X_SHADER,
             "Media3 OverlayEffect treats Lottie bitmaps as Ultra HDR overlays on HDR input; Director X shader preserves the existing SDR-over-HDR fallback."
         )
     }
     if (compositionDurationUs <= 0L) {
         return LottieOverlayBackendDecision(
-            LottieOverlayBackend.CLEARCUT_SHADER,
+            LottieOverlayBackend.DIRECTOR_X_SHADER,
             "composition duration is unavailable"
         )
     }
     if (overlayDurationUs > compositionDurationUs) {
         return LottieOverlayBackendDecision(
-            LottieOverlayBackend.CLEARCUT_SHADER,
+            LottieOverlayBackend.DIRECTOR_X_SHADER,
             "Media3 LottieOverlay loops animations; Director X shader holds the final frame for over-long title windows."
         )
     }
@@ -83,10 +83,10 @@ internal fun lottieScaleToFrame(
 }
 
 /**
- * Adapts Media3's first-party Lottie renderer to ClearCut's timeline semantics.
+ * Adapts Media3's first-party Lottie renderer to Director X's timeline semantics.
  *
  * Media3 owns the Lottie canvas drawing and texture upload path. This wrapper keeps
- * the existing ClearCut behaviors that the export timeline depends on:
+ * the existing Director X behaviors that the export timeline depends on:
  * - animation time is relative to the overlay start, not the clip start;
  * - alpha is zero outside the overlay window;
  * - the Lottie canvas is sized to the current video frame so old full-frame

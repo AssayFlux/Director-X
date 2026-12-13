@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Locks ClearCut's committed Room schema chain.
+ * Locks Director X's committed Room schema chain.
  *
  * Versions 1-3 are reconstructed from the original entity and migration DDL.
  * Every hop is validated separately so a legacy row is checked immediately
@@ -247,6 +247,6 @@ class ProjectDatabaseMigrationTest {
         private const val FIRST_SCHEMA_VERSION = 1
         private const val CURRENT_SCHEMA_VERSION = 11
         private const val DELETED_AT = 12_345L
-        private const val TEST_DB = "clearcut-migration-test"
+        private const val TEST_DB = "directorx-migration-test"
     }
 }

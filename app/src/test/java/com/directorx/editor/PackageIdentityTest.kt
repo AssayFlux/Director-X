@@ -53,7 +53,7 @@ class PackageIdentityTest {
         val extensions = associations.getJSONArray("extensions")
         (0 until extensions.length()).forEach { index ->
             val extension = extensions.getString(index)
-            val source = if (extension == ".clearcut-template") plugins else parser
+            val source = if (extension.endsWith("-template")) plugins else parser
             assertTrue("Archive extension $extension must remain recognized", source.contains(extension))
         }
         val mimeTypes = associations.getJSONArray("mimeTypes")

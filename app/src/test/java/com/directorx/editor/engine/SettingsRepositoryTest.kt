@@ -11,7 +11,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -48,6 +50,18 @@ class SettingsRepositoryTest {
         } finally {
             scope.cancel()
         }
+    }
+
+    @Test
+    fun legacySettingsMigrationCopiesWithoutDeletingOriginalOrOverwritingNewerFile() {
+        val legacy = temp.newFile("clearcut_settings.preferences_pb").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        val current = temp.root.resolve("directorx_settings.preferences_pb")
+        migrateLegacySettingsFile(legacy, current)
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4), current.readBytes())
+        assertTrue("Legacy settings must remain as a recovery copy", legacy.isFile)
+        current.writeBytes(byteArrayOf(9))
+        migrateLegacySettingsFile(legacy, current)
+        assertArrayEquals(byteArrayOf(9), current.readBytes())
     }
 
     @Test

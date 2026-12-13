@@ -17,7 +17,7 @@ class EditorProjectTransferCoordinatorTest {
 
     @Test
     fun backupExportUsesAStagedFileAndAlwaysCleansItUp() = runBlocking {
-        val root = File(System.getProperty("java.io.tmpdir"), "clearcut-transfer-${UUID.randomUUID()}")
+        val root = File(System.getProperty("java.io.tmpdir"), "directorx-transfer-${UUID.randomUUID()}")
         val stagedFiles = mutableListOf<File>()
         try {
             val coordinator = EditorProjectTransferCoordinator(
@@ -40,7 +40,7 @@ class EditorProjectTransferCoordinatorTest {
                 importArchive = { _, _, _ -> error("not used") },
             )
 
-            val result = coordinator.exportBackup(document(), "portable.clearcut")
+            val result = coordinator.exportBackup(document(), "portable.directorx")
 
             assertEquals("portable.clearcut", result)
             assertNotNull(stagedFiles.singleOrNull())

@@ -728,7 +728,7 @@ class FFmpegEngine @Inject constructor(
             val v = NativeProcessingPolicy.validateVideoFile(f, "concat")
             if (v != null) return@withContext NativeProcessingPolicy.logAndReject(v)
         }
-        val listFile = File.createTempFile("clearcut-ffmpeg-concat-", ".txt", context.cacheDir)
+        val listFile = File.createTempFile("directorx-ffmpeg-concat-", ".txt", context.cacheDir)
         try {
             listFile.writeText(
                 inputFiles.joinToString(separator = "\n") { file ->

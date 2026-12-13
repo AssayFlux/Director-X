@@ -156,6 +156,7 @@ class C2paExportEngineTest {
         )
         @Suppress("UNCHECKED_CAST")
         val params = action["parameters"] as Map<String, Any?>
+        assertEquals("c1", params["org.assayflux.directorx.clipId"])
         assertEquals("c1", params["com.clearcut.clipId"])
         assertEquals("2023-11-14T22:13:20Z", action["when"])
     }
@@ -301,7 +302,7 @@ class C2paExportEngineTest {
             exportedFileName = "project.mp4"
         )
 
-        assertEquals("com.clearcut.c2pa-draft-manifest.v2", json.getString("schema"))
+        assertEquals("org.assayflux.directorx.c2pa-draft-manifest.v2", json.getString("schema"))
         assertEquals("2.4.0", json.getString("c2paSpecification"))
         assertEquals("video/mp4", json.getString("format"))
         assertFalse(json.getBoolean("embeddedManifestStore"))

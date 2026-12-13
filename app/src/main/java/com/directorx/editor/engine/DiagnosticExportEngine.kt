@@ -20,7 +20,7 @@ import javax.inject.Singleton
  * R5.5d — Local-only diagnostic export.
  *
  * Bundles a small, **on-device-only** ZIP a user can attach to a GitHub issue
- * for support without ClearCut shipping any telemetry pipe of its own. The ZIP
+ * for support without Director X shipping any telemetry pipe of its own. The ZIP
  * contains:
  *
  *  - `app-info.txt`       — app version, build type, applicationId, target SDK
@@ -133,7 +133,7 @@ class DiagnosticExportEngine @Inject constructor(
             // rolling is safer than reaching for a JSON library.
             val sb = StringBuilder()
             sb.append("{\n")
-            sb.append("  \"schema\": \"com.clearcut.timeline-shape.v1\",\n")
+            sb.append("  \"schema\": \"org.assayflux.directorx.timeline-shape.v1\",\n")
             sb.append("  \"trackCount\": ").append(trackCount).append(",\n")
             sb.append("  \"totalDurationMs\": ").append(totalDurationMs).append(",\n")
             sb.append("  \"perTrackClipCount\": [")
@@ -430,7 +430,7 @@ class DiagnosticExportEngine @Inject constructor(
             }
         }
 
-        /** Collect only permissions relevant to ClearCut's runtime feature gates. */
+        /** Collect only permissions relevant to Director X's runtime feature gates. */
         @Suppress("DEPRECATION")
         fun collectRuntimePermissionSnapshots(context: Context): List<PermissionSnapshot> {
             val declared = runCatching {

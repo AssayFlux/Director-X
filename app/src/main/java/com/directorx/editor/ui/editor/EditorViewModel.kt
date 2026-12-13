@@ -2873,7 +2873,7 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val s = _state.value
-                val fileName = "${sanitizedProjectFileStem(s.project.name)}.clearcut"
+                val fileName = "${sanitizedProjectFileStem(s.project.name)}.directorx"
                 val savedName = projectTransferCoordinator.exportBackup(
                     document = buildProjectDocument(s),
                     fileName = fileName,
@@ -4758,7 +4758,7 @@ class EditorViewModel @Inject constructor(
 
     fun removeUnusedMedia() {
         val usedUris = _state.value.tracks.flatMap { it.clips }.map { it.sourceUri.toString() }.toSet()
-        // In ClearCut, all media is referenced by clips — there's no separate media pool.
+        // In Director X, all media is referenced by clips — there's no separate media pool.
         // "Unused" means tracks with zero clips. Remove empty non-default tracks.
         val defaultTrackCount = 2 // VIDEO + AUDIO
         val currentTracks = _state.value.tracks
@@ -6385,7 +6385,7 @@ class EditorViewModel @Inject constructor(
                     val template = templateManager.getTemplate(templateId) ?: return@withContext null
                     val dir = File(appContext.getExternalFilesDir(null) ?: appContext.filesDir, "templates").apply { mkdirs() }
                     val sanitized = sanitizeFileName(template.name, fallback = "template")
-                    val outputFile = File(dir, "$sanitized.clearcut-template")
+                    val outputFile = File(dir, "$sanitized.directorx-template")
                     val success = templateManager.exportTemplateToFile(template.id, outputFile)
                     if (!success) return@withContext null
                     template to outputFile

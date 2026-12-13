@@ -1089,7 +1089,7 @@ class AiToolsDelegate(
         withContext(Dispatchers.IO) {
             val outputDir = managedMediaDir(appContext).also { it.mkdirs() }
             if (videoEngine.isMotionVideo(clip.sourceUri)) {
-                val outputFile = File.createTempFile("clearcut-object-removal-", ".mp4", outputDir)
+                val outputFile = File.createTempFile("directorx-object-removal-", ".mp4", outputDir)
                 val outputUri = Uri.fromFile(outputFile)
                 val result = inpaintingEngine.inpaintVideo(
                     uri = clip.sourceUri,
