@@ -78,7 +78,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     const accountBinding = await tx.get(accountBindingRef);
     const boundUid = accountBinding.data()?.uid;
     if (returnedAccountId !== expectedAccountId) {
-      if (!allowRestore || !accountBinding.exists || typeof boundUid !== "string") {
+      if (!allowRestore || !accountBinding.exists || !(typeof boundUid === "string" || boundUid === null)) {
         throw new HttpsError("permission-denied", "This Play account binding cannot be restored to this anonymous identity.");
       }
     } else if (accountBinding.exists && boundUid !== uid) {
@@ -359,6 +359,93 @@ export const adminRevokeSecretCode = onCall({ enforceAppCheck: true, maxInstance
   return { revoked: true };
 });
 
+export const deleteMyAccountData = onCall({ enforceAppCheck: true, maxInstances: 5 }, async (request) => {
+  const uid = userUid(request);
+  const [entitlements, purchases, events, challenges, redeemedCodes, createdCodes, adminLogs] = await Promise.all([
+    db.collection("entitlements").where("uid", "==", uid).get(),
+    db.collection("purchases").where("uid", "==", uid).get(),
+    db.collection("subscriptionEvents").where("uid", "==", uid).get(),
+    db.collection("deviceChallenges").where("uid", "==", uid).get(),
+    db.collection("secretCodes").where("uid", "==", uid).get(),
+    db.collection("secretCodes").where("createdBy", "==", uid).get(),
+    db.collection("adminAuditLogs").where("issuer", "==", uid).get(),
+  ]);
+
+  const deleteRefs: FirebaseFirestore.DocumentReference[] = [
+    ...entitlements.docs.map((doc) => doc.ref),
+    ...events.docs.map((doc) => doc.ref),
+    ...challenges.docs.map((doc) => doc.ref),
+    ...adminLogs.docs.map((doc) => doc.ref),
+    db.collection("redemptionRateLimits").doc(uid),
+    db.collection("customers").doc(uid),
+  ];
+  const accountIds = new Set<string>([hash(`directorx:${uid}`)]);
+  for (const purchase of purchases.docs) {
+    const accountId = purchase.data().obfuscatedAccountId;
+    if (typeof accountId === "string") accountIds.add(accountId);
+  }
+
+  // Keep only pseudonymous Play token/account hashes for fraud prevention and
+  // subscription restoration. Remove the raw purchase token and Firebase UID.
+  for (let offset = 0; offset < purchases.docs.length; offset += 400) {
+    const batch = db.batch();
+    purchases.docs.slice(offset, offset + 400).forEach((doc) => batch.set(doc.ref, {
+      uid: null,
+      token: FieldValue.delete(),
+      status: "account_deleted",
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true }));
+    await batch.commit();
+  }
+  for (const accountId of accountIds) {
+    const bindingRef = db.collection("playAccountBindings").doc(accountId);
+    deleteRefs.push(bindingRef);
+  }
+  // A deleted customer may restore a still-active Play subscription under a
+  // fresh anonymous UID; the retained binding contains no Firebase UID.
+  for (let offset = 0; offset < accountIds.size; offset += 400) {
+    const batch = db.batch();
+    [...accountIds].slice(offset, offset + 400).forEach((accountId) => {
+      batch.set(db.collection("playAccountBindings").doc(accountId), {
+        uid: null, obfuscatedAccountId: accountId, updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    });
+    await batch.commit();
+  }
+
+  const codeUpdates = new Map<string, { ref: FirebaseFirestore.DocumentReference; redeemedByDeletedUser: boolean }>();
+  for (const doc of createdCodes.docs) codeUpdates.set(doc.id, { ref: doc.ref, redeemedByDeletedUser: false });
+  for (const doc of redeemedCodes.docs) codeUpdates.set(doc.id, { ref: doc.ref, redeemedByDeletedUser: true });
+  const codeEntries = [...codeUpdates.values()];
+  for (let offset = 0; offset < codeEntries.length; offset += 400) {
+    const batch = db.batch();
+    codeEntries.slice(offset, offset + 400).forEach(({ ref, redeemedByDeletedUser }) => {
+      const patch: Record<string, unknown> = {
+        createdBy: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp(),
+      };
+      if (redeemedByDeletedUser) {
+        patch.status = "revoked";
+        patch.uid = FieldValue.delete();
+        patch.deviceKeyHash = FieldValue.delete();
+        patch.entitlementId = FieldValue.delete();
+        patch.redeemedAt = FieldValue.delete();
+        patch.revokedAt = FieldValue.serverTimestamp();
+      }
+      batch.set(ref, patch, { merge: true });
+    });
+    await batch.commit();
+  }
+
+  for (let offset = 0; offset < deleteRefs.length; offset += 400) {
+    const batch = db.batch();
+    deleteRefs.slice(offset, offset + 400).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+  await getAuth().deleteUser(uid);
+  return { deleted: true, retainedPlayFraudPreventionHashes: accountIds.size + purchases.size };
+});
+
 export const playRtdn = onMessagePublished({ topic: rtdnTopic, retry: true, maxInstances: 20 }, async (event) => {
   const encoded = event.data.message.data;
   if (!encoded) return;
@@ -369,10 +456,10 @@ export const playRtdn = onMessagePublished({ topic: rtdnTopic, retry: true, maxI
   if (!token) return;
   const tokenHash = hash(token);
   const purchase = await db.collection("purchases").doc(tokenHash).get();
-  if (!purchase.exists || typeof purchase.data()?.uid !== "string") {
-    throw new Error("RTDN token is not associated yet; retrying.");
-  }
-  await verifyAndStorePurchase(token, purchase.data()!.uid as string, true);
+  if (!purchase.exists) return;
+  const purchaseRecord = purchase.data();
+  if (purchaseRecord?.status === "account_deleted" || typeof purchaseRecord?.uid !== "string") return;
+  await verifyAndStorePurchase(token, purchaseRecord.uid, true);
 });
 
 // Initial administrator provisioning is intentionally out-of-band via the
