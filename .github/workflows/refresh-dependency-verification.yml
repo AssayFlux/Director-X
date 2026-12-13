@@ -1,0 +1,51 @@
+name: Refresh dependency verification metadata
+
+on:
+  push:
+    branches: [Alpha]
+    paths:
+      - ".github/workflows/refresh-dependency-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-and-record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android compile SDK
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+      - name: Resolve QA runtime artifacts and calculate SHA-256 verification metadata
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/resolve-qa.init.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+            def app = gradle.rootProject.findProject(':app')
+            app.tasks.register('resolveQaRuntimeArtifacts') {
+              doLast {
+                app.configurations.getByName('qaRuntimeClasspath').files.each { artifact ->
+                  println("Resolved QA runtime artifact: ${artifact.name}")
+                }
+              }
+            }
+          }
+          GRADLE
+          bash ./gradlew --no-daemon --write-verification-metadata sha256 \
+            -I "$RUNNER_TEMP/resolve-qa.init.gradle" :app:resolveQaRuntimeArtifacts
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: dependency-verification-metadata
+          path: gradle/verification-metadata.xml
+          if-no-files-found: error
+          retention-days: 1
