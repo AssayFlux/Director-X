@@ -1,7 +1,7 @@
 # Director X — Google Play Data Safety engineering worksheet
 
-**Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration. Source review baseline updated 12 December 2026; no release network capture or merged-manifest verification has been added.  
-**Audit date:** 12 December 2026  
+**Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration. Updated 13 December 2026 for Firebase anonymous identity, Play subscriptions, secret codes and account deletion; no release network capture or deployed-backend verification has been added.  
+**Audit date:** 13 December 2026  
 **Source review baseline:** `ac334ea02c2fea30d426940ae15043c61dba3143`
 
 This worksheet is a source-level inventory, not a legal declaration or verified network audit. Reconcile it against the exact release merged manifest, resolved runtime SDKs, device network captures, provider contracts and the current Play Console form. Do not copy answers into Play Console without that verification.
@@ -22,6 +22,26 @@ The in-app Privacy dashboard and current source documentation describe the follo
 - **Cloud generative calls:** dashboard category is conditional on a provider being configured and the feature enabled. Disclose provider, exact content and purpose before a call. Do not declare as active unless present in submitted build.
 - **Update check:** normal Gradle flag is currently false. When enabled in a build, request to public GitHub Releases API compares version tags and transmits ordinary request metadata; no media/project content is intended to be sent.
 - **Sentry/Glean:** current source documentation says these are not integrated. Recheck resolved SDK graph before submission.
+
+## 1A. Membership and account data — new source integration
+
+The following data flows are now represented in Alpha source. They must be verified against the deployed Firebase project and a real Play license-tester purchase before entering Play Console answers.
+
+| Candidate Play category | Data handled | Purpose | Current source behavior |
+|---|---|---|---|
+| Personal info — User IDs | Firebase anonymous UID | Associate subscription and entitlement with an anonymous customer | Collected by Firebase Auth; no visible login |
+| Financial info — Purchase history | Play purchase token, product/base plan, verified subscription state and expiry | Verify, restore and manage paid entitlement | Raw token sent to backend and stored server-side until account deletion |
+| Device or other IDs | Obfuscated Firebase UID hash, purchase-token hash, Android Keystore public-key hash | Replay prevention, restore and single-device secret-code binding | Pseudonymous hashes stored server-side |
+| App activity — Other app interactions | Subscription verification, restore, code redemption/revocation events | Deliver and secure membership | Server-side event records; UID-linked history deleted on account deletion |
+| App integrity/security | Firebase App Check / Play Integrity attestation | Protect callable backend operations | Processed by Google services; no advertising use |
+
+Director X does not receive card number, bank-account details or full payment credentials; Google Play handles payment credentials. Firebase/Google services process anonymous authentication, App Check and backend storage. No advertising SDK or ads use is part of this membership integration.
+
+### Account deletion and retained hashes
+
+An in-app Settings → Membership & Billing action deletes the Firebase Auth user, UID-linked entitlements, challenges, rate-limit records, subscription event history and UID-linked code associations. It revokes codes redeemed by the deleted UID and removes the raw Play purchase token. Pseudonymous purchase-token and obfuscated account hashes may be retained to prevent replay and support a later Play restore; revoked secret-code hashes may remain to prevent reuse. The user can request removal of retained purchase hashes, which permanently disables restoration of those purchases in Director X.
+
+Account deletion does not cancel a Google Play subscription. The app must clearly direct the user to cancel through Google Play. Local project files remain on device. A public account-deletion page and its stable URL must be published and entered in Play Console.
 
 ## 2. Source manifest permissions to reconcile
 
@@ -56,7 +76,7 @@ Local records may persist until users delete the project/model, clear app storag
 - [ ] Complete and submit the Play Console Data Safety form; retain the approved answer set privately.
 - [ ] Re-run this review whenever permissions, SDKs, providers, model delivery or diagnostics change.
 
-**Current status: NOT VERIFIED FOR PLAY SUBMISSION.** No exact-release device traffic capture, final merged-manifest review or submitted Play declaration was evidenced in this audit. API 35/37 instrumentation failures are recorded in [the 12 December audit](RELEASE_READINESS_AUDIT_2026-12-12.md).
+**Current status: NOT VERIFIED FOR PLAY SUBMISSION.** No deployed Firebase project, real Play license-tester lifecycle, account-deletion exercise, exact-release device traffic capture, final merged-manifest review or submitted Play declaration was evidenced in this audit. API 35/37 instrumentation failures are recorded in [the 12 December audit](RELEASE_READINESS_AUDIT_2026-12-12.md).
 
 Official guidance: https://support.google.com/googleplay/android-developer/answer/10787469  
 Related: [Privacy notice](privacy-policy.md) · [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)

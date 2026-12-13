@@ -175,3 +175,16 @@ A release is authorized only when every mandatory gate above is either completed
 The Android membership UI, BillingClient purchase/restore/plan replacement source, anonymous Firebase Auth and App Check initialization, Cloud Functions purchase verification/acknowledgement/RTDN, server-authoritative entitlement refresh, and owner-only one-at-a-time secret-code tools have since been added to Alpha. Backend policy tests pass in the latest Firebase Backend Checks run.
 
 This does **not** clear the release gate. Firebase credentials/configuration and deployment, Play Console subscription group/products/base plans/prices, Android Publisher permissions, RTDN Pub/Sub, App Check registration, physical-device code-key acceptance and real Play license-tester lifecycle tests are still owner/deployment actions. The complete Android QA/JVM/API35/API37 pipeline must pass on the final candidate SHA. Keep the decision **NO-GO** until evidence is attached.
+
+
+## 13. Anonymous account deletion — mandatory Play policy gate
+
+- [ ] Test Settings → Membership & Billing → Delete account and server data against a deployed Firebase project.
+- [ ] Verify Firebase Auth user deletion, entitlement cleanup, secret-code revocation/association cleanup, challenge/rate-limit cleanup, purchase-token redaction and pseudonymous restore-hash retention.
+- [ ] Verify an active Play subscription remains managed by Google Play and can be restored to a fresh anonymous UID after account deletion.
+- [ ] Publish `public/account-deletion.html` at a stable public URL (GitHub Pages or the developer's website).
+- [ ] Enter that URL in Play Console's account-deletion field and include it in the store/privacy declarations.
+- [ ] Monitor `assayflux@gmail.com` for external deletion requests and use the documented administrator deletion script when the user cannot access the app.
+- [ ] Complete Data Safety answers for anonymous user IDs, purchase history, pseudonymous device/account identifiers, App Check and deletion/retention from actual network and backend evidence.
+
+Account deletion does not cancel Google Play billing. The in-app confirmation warns users to cancel through Play separately. Local project files remain on device.

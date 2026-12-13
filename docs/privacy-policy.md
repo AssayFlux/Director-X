@@ -3,10 +3,10 @@
 **Product:** Director X  
 **Developer name shown in app:** AssayFlux  
 **Application ID:** `com.directorx.editor`  
-**Last source review:** 12 December 2026  
+**Last source review:** 13 December 2026  
 **Status:** DRAFT — not approved or verified for publication. The exact release merged manifest, SDK graph and network behavior have not been audited on a signed release artifact.
 
-This notice describes the data handling represented by the reviewed Director X Alpha source and project documentation. It is not a device network-traffic audit or a guarantee about optional build variants. Before publishing, the developer must verify the exact release build, all SDKs and providers, and the Play Console Data Safety answers. Publish this notice at a stable, publicly accessible URL and keep it consistent with the submitted app.
+This notice describes the data handling represented by the reviewed Director X Alpha source and project documentation, including anonymous Firebase identity, Google Play subscriptions and secret-code access. It is not a device network-traffic audit or a guarantee about optional build variants. Before publishing, the developer must verify the exact release build, all SDKs and providers, and the Play Console Data Safety answers. Publish this notice at a stable, publicly accessible URL and keep it consistent with the submitted app.
 
 ## Project media and local data
 
@@ -32,6 +32,36 @@ The optional update check is disabled by the normal build flag reviewed for this
 
 Current project documentation says Sentry and Glean telemetry providers are not integrated. Recheck the exact release SDK inventory before publication.
 
+## Anonymous identity, subscriptions and secret codes
+
+Director X creates a Firebase Authentication anonymous user identity when the connected membership service is used. There is no visible email/password sign-in. The anonymous Firebase UID is used to associate a customer's Play subscription and server-side entitlement records.
+
+When a customer buys or restores a subscription, the app sends the Google Play purchase token, product/base-plan information and an obfuscated customer identifier to the Director X Firebase backend. The backend verifies the token with the Google Play Developer API and stores the verified subscription state, product, expiry and a token hash to prevent replay. Google Play processes the payment and holds the customer's payment method; Director X does not receive or store card numbers, bank-account details or full billing credentials.
+
+The backend uses Firebase Authentication, Firebase App Check, Cloud Functions and Firestore. App Check uses Play Integrity for release builds. Google services process the authentication, app-integrity and subscription-verification requests required to provide membership and prevent fraud.
+
+For secret-code redemption, the app sends the one-time code, a device public key and a signature over a short-lived server challenge. The private key remains in Android Keystore. The backend stores a hash of the device public key and a hash of the secret code, not the plaintext code or private key. The public key and signed challenge are used to bind the code entitlement to the same device key.
+
+The categories of data processed for these functions include:
+- Anonymous user ID (Firebase UID).
+- Google Play purchase token during verification, product and base-plan identifiers, subscription state and expiry.
+- Obfuscated customer/account identifier and purchase-token hash for replay prevention and restoration.
+- Device public-key hash and short-lived signed challenge for secret-code device binding.
+- Secret-code hash, tier, expiry and redemption/revocation state.
+- App Check / Play Integrity attestation data required to protect backend calls.
+
+These records are used for subscription delivery, restore, fraud prevention, entitlement enforcement and security. They are not used for advertising. Google Play handles payment credentials separately.
+
+### Account and server-data deletion
+
+Users can open Settings → Membership & Billing → Delete account and server data. This deletes the Firebase anonymous user, entitlement records, device challenges, rate-limit records, subscription event history and UID-linked secret-code associations. Redeemed secret codes are revoked. Raw Google Play purchase tokens are deleted from Director X's backend.
+
+To prevent token replay and permit restoration of a still-active Play subscription after reinstall, the backend may retain pseudonymous purchase-token hashes and obfuscated Play-account hashes with no Firebase UID. Secret-code hashes may also remain in revoked/issued records to prevent reuse. These retained hashes do not contain the raw purchase token, Firebase UID, device private key or plaintext code. A user may contact the developer to request removal of retained pseudonymous purchase hashes; doing so permanently prevents restoration of the associated purchase through Director X.
+
+Deleting the Director X account does **not** cancel a Google Play subscription. Customers must cancel any active subscription in Google Play. Local projects and media remain on the device and are not deleted by server-account deletion.
+
+If the app cannot be opened, users can request deletion using the public account-deletion page or by emailing assayflux@gmail.com with the anonymous account ID displayed in Membership & Billing. Do not email a purchase token, secret code or private key. The developer must publish the account-deletion page at a stable public URL and monitor deletion requests.
+
 ## Permissions
 
 The current source manifest declares RECORD_AUDIO for user-invoked recording; FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PROCESSING for media processing; FOREGROUND_SERVICE_DATA_SYNC capped at API 34 for compatibility; POST_NOTIFICATIONS where required; VIBRATE; INTERNET; and ACCESS_NETWORK_STATE. The camera hardware feature is optional but the source manifest does not request CAMERA. It does not request READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, READ_MEDIA_AUDIO or MANAGE_EXTERNAL_STORAGE. Optional local-network streaming build variants may add nearby-device/local-network permissions and are disabled in the normal release configuration. The exact release merged manifest and runtime permission prompts must be checked before submission.
@@ -48,7 +78,7 @@ Privacy questions and data-deletion requests: **assayflux@gmail.com**. The devel
 
 ## Publication conditions
 
-This draft was source-reviewed against Alpha `ac334ea02c2fea30d426940ae15043c61dba3143` on 12 December 2026. It remains unverified; see [the current audit](RELEASE_READINESS_AUDIT_2026-12-12.md).
+This draft was updated for the 13 December 2026 membership, billing and account-deletion source changes. It remains unverified until the exact release build, deployed Firebase project, published deletion URL and real network behavior are audited.
 
 This notice is not ready to be treated as final until:
 1. The exact production release merged manifest and SDK inventory are reviewed.
@@ -57,5 +87,7 @@ This notice is not ready to be treated as final until:
 4. The responsible legal entity/contact is confirmed by the developer.
 5. This notice is published at a stable public URL and the same URL is entered in Play Console.
 6. Play Data Safety answers are completed from observed behavior, not inferred from this draft.
+7. The account-deletion page is published and its stable URL is entered in Play Console.
+8. Account deletion, subscription restore after deletion, and the separate Play cancellation path are tested end to end.
 
 Related: [Play Data Safety worksheet](play-data-safety.md) · [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)

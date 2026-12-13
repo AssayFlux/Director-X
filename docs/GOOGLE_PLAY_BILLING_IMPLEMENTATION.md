@@ -51,6 +51,7 @@ Play subscription grants and secret-code grants are separate records. Highest ac
 ## Remaining acceptance work
 
 - Firebase project creation, Gradle client configuration, App Check registration and backend deployment.
+- Publish the account-deletion page and enter its stable URL in Play Console; test the in-app deletion function and restore behavior after deletion.
 - Full audit of every paid-feature entry point: UI, direct engine APIs, imported projects, preview, export and background jobs.
 - Verify no QA-only entitlement path can unlock production features.
 - Physical-device and Play license-tester lifecycle tests; no live purchase has been run from this repository session.
