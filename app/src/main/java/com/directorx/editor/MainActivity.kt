@@ -452,18 +452,24 @@ class MainActivity : ComponentActivity() {
             pendingIncomingShareId = UUID.randomUUID().toString()
             pendingIncomingIntent = Intent(intent)
             val readableMediaItems = withContext(Dispatchers.IO) {
-                readableIncomingMediaItems(intent)
+                readableIncomingMediaItems(intent).also { items ->
+                    if (items.isNotEmpty()) {
+                        persistIncomingUriGrants(intent, items.map { it.uri })
+                    }
+                }
             }
             if (readableMediaItems.isNotEmpty()) {
-                persistIncomingUriGrants(intent, readableMediaItems.map { it.uri })
                 pendingIncomingMedia = readableMediaItems
                 pendingIncomingIntent = null
             } else {
                 val readableDocumentItems = withContext(Dispatchers.IO) {
-                    readableIncomingDocumentItems(intent)
+                    readableIncomingDocumentItems(intent).also { items ->
+                        if (items.isNotEmpty()) {
+                            persistIncomingUriGrants(intent, items.map { it.uri })
+                        }
+                    }
                 }
                 if (readableDocumentItems.isNotEmpty()) {
-                    persistIncomingUriGrants(intent, readableDocumentItems.map { it.uri })
                     pendingIncomingDocuments = readableDocumentItems
                     pendingIncomingShareId = null
                     pendingIncomingIntent = null
@@ -479,10 +485,13 @@ class MainActivity : ComponentActivity() {
         launchIncomingIntentWork {
             pendingIncomingIntent = Intent(intent)
             val readableItems = withContext(Dispatchers.IO) {
-                readableIncomingDocumentItems(intent)
+                readableIncomingDocumentItems(intent).also { items ->
+                    if (items.isNotEmpty()) {
+                        persistIncomingUriGrants(intent, items.map { it.uri })
+                    }
+                }
             }
             if (readableItems.isNotEmpty()) {
-                persistIncomingUriGrants(intent, readableItems.map { it.uri })
                 pendingIncomingDocuments = readableItems
             }
             pendingIncomingIntent = null
@@ -491,8 +500,15 @@ class MainActivity : ComponentActivity() {
 
     private fun persistIncomingUriGrants(intent: Intent, uris: List<Uri>) {
         if (intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION == 0) return
-        val grantFlags = intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        if (grantFlags == 0) return
+        val hasReadGrant = intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
+        val hasWriteGrant = intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0
+        val grantFlags = when {
+            hasReadGrant && hasWriteGrant ->
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            hasReadGrant -> Intent.FLAG_GRANT_READ_URI_PERMISSION
+            hasWriteGrant -> Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            else -> return
+        }
         uris.forEach { uri ->
             runCatching { contentResolver.takePersistableUriPermission(uri, grantFlags) }
                 .onFailure { AppLog.w("MainActivity", "Incoming URI grant is temporary; retaining Activity handoff", it) }

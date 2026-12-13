@@ -9,8 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertHeightIsAtMost
-import androidx.compose.ui.test.assertExists
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
@@ -37,7 +36,14 @@ class BottomSheetSlotBoundaryTest {
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("editor-bottom-sheet-boundary").assertHeightIsAtMost(320.dp)
-        composeRule.onNodeWithTag("bounded-lazy-list").assertExists()
+        val boundary = composeRule.onNodeWithTag("editor-bottom-sheet-boundary")
+            .fetchSemanticsNode()
+        val list = composeRule.onNodeWithTag("bounded-lazy-list").fetchSemanticsNode()
+        val maximumHeightPx = with(composeRule.density) { 320.dp.toPx() }
+        assertTrue(
+            "Bottom sheet must stay within its preview-safe height boundary",
+            boundary.size.height <= maximumHeightPx
+        )
+        assertTrue("Lazy panel content must remain present", list.size.height > 0)
     }
 }
