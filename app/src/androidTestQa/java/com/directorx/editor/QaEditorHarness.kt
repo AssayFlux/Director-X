@@ -178,7 +178,9 @@ internal class QaEditorHarness(
             }
         // Invoke the accessible close action rather than a raw coordinate tap;
         // compact layouts and animated panel offsets can otherwise miss the target.
-        compose.onNodeWithTag(DirectorXTestTags.UNDO_HISTORY_CLOSE).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.UNDO_HISTORY_CLOSE)
+            .performScrollTo()
+            .performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
         // Wait for the editor's source-of-truth panel state, not the close
