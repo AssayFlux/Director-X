@@ -400,7 +400,9 @@ private fun BottomTabBar(
 
             if (fitAllTabs) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     tabs.forEach { tab ->
@@ -432,7 +434,9 @@ private fun BottomTabBar(
                 Box(modifier = Modifier.fillMaxWidth()) {
                     LazyRow(
                         state = listState,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         contentPadding = PaddingValues(start = 4.dp, end = 18.dp)
                     ) {
