@@ -339,3 +339,11 @@ The API 37 clean-runner Compose plugin resolution succeeded and its managed-devi
 ### 11.7 Export quick-preset chip targets
 
 The API 37 `projectEditorExportAndSettingsSurfacesOpen` accessibility log identified two 30dp targets in the Export quick-preset row. They were Material3 `FilterChip` clickable semantics nodes; the outer `heightIn(min = 48.dp)` did not enlarge the reported click bounds. PR #28 replaces those chips with explicit 48dp-minimum clickable `Surface` controls, preserving selected state and actions. This fix was committed after run 49044445298 began and is not covered by that run; fresh API 37 accessibility verification is required.
+
+### 11.8 API 35/API 37 touch-target and compact tool-rail correction — 13 December 2026
+
+The API 35 pseudo-locale report measured the timeline action targets at 18dp and Add Media at 47dp. The API 37 large-text matrix also found undersized clickable bounds. A source audit found the bottom tab's `selectable` modifier was applied before its minimum dimensions, allowing Compose to expose the intrinsic icon/label bounds rather than the visual tab bounds. The correction in PR #31 applies minimum width/height before `selectable`. The Add Media primary button similarly applies its minimum size before the content-description semantics node.
+
+The API 35 Trim/Keyframes action timeouts also had a deterministic UI cause: selecting the Trim tool alone marked the preview critical and locked the bottom tool rail, so the Edit/More action list was unavailable. PR #31 changes the lock to apply only during an active timeline gesture or while a preview-critical panel/effect is open, and adds a policy regression test.
+
+These changes retain the 48dp threshold and accessibility checks. They require fresh API 35/API 37 device verification; they are not closed based on source inspection alone.
