@@ -122,16 +122,13 @@ fun DirectorXPrimaryButton(
         ),
         contentPadding = contentPadding,
         modifier = modifier
-            // Keep the clickable semantics bounds at their full measured size.
-            // Scaling the Material Button itself shrinks its reported touch target
-            // while pressed (48dp becomes <48dp), which fails accessibility checks.
-            .semantics { contentDescription = text }
+            // Size the Material clickable surface before adding the semantics node.
+            // The reverse order left the accessibility bounds at the intrinsic
+            // content height (47dp on API 35) even though the outer layout was taller.
             .defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
-            // Keep the clickable surface itself comfortably above the 48dp
-            // accessibility minimum. A parent-constrained 52dp target was reported
-            // below 48dp by API 35's accessibility validator.
             .requiredSizeIn(minHeight = TouchTarget.minimum + 16.dp)
             .requiredHeightIn(min = TouchTarget.minimum + 16.dp)
+            .semantics { contentDescription = text }
     ) {
         if (icon != null) {
             Icon(
