@@ -26,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import javax.inject.Provider
 
 @HiltAndroidApp
 class DirectorXApp : Application(), Configuration.Provider {
@@ -45,12 +46,18 @@ class DirectorXApp : Application(), Configuration.Provider {
     @Inject
     lateinit var mediaStorePendingRowSweeper: MediaStorePendingRowSweeper
 
+    @Inject
+    lateinit var playBillingRepositoryProvider: Provider<com.directorx.editor.engine.billing.PlayBillingRepository>
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val activityLifecycleCallbacks = object : ActivityLifecycleCallbacks {
         override fun onActivityResumed(activity: Activity) {
             applicationScope.launch {
                 productHealthLedger.record(HealthEvent.WARM_START)
+                // Refresh server entitlements and Play purchases whenever the app
+                // returns to foreground; never trust a cached local purchase flag.
+                playBillingRepositoryProvider.get().refresh()
             }
         }
 

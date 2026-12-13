@@ -47,7 +47,7 @@ Play subscription grants and secret-code grants are separate records. Highest ac
 - Set `BillingFlowParams.setObfuscatedAccountId` to SHA-256(`directorx:<Firebase UID>`) before checkout; backend requires this value.
 - Implement product query, base-plan offer token selection, purchase launch, pending state, purchase-token submission, restore/re-query, and subscription status refresh.
 - Merge server grants with existing feature policy and enforce them at every editor/engine/export/background boundary.
-- Integrate cancellation, grace, hold, expiry, refund/revocation, upgrade/downgrade and process restart behavior.
+- Backend state mapping, linked-token replacement, grace/hold/expiry/refund revocation, and process-restart refresh are implemented in source; validate each with real Play license-tester lifecycle scenarios.
 - Remove all QA-only grant pathways from production builds.
 - Run Play license-tester end-to-end tests and the repository's separate API35/API37 acceptance gates.
 

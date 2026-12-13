@@ -38,16 +38,16 @@ function grantView(g: FirebaseFirestore.DocumentData) {
   return { tier: g.tier, source: g.source, status: g.status, expiresAt: g.expiresAt?.toDate?.().toISOString?.() ?? null };
 }
 
-async function verifyAndStorePurchase(token: string, uid: string) {
+async function verifyAndStorePurchase(token: string, uid: string, allowRestore = false) {
   if (token.length < 20 || token.length > 4096) throw new HttpsError("invalid-argument", "Purchase token is malformed.");
   const tokenHash = hash(token);
   const api = await playApi();
   const response = await api.purchases.subscriptionsv2.get({ packageName: packageName.value(), token });
   const purchase = response.data;
   const expectedAccountId = hash(`directorx:${uid}`).slice(0, 64);
-  const returnedAccountId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId;
-  if (returnedAccountId !== expectedAccountId) {
-    throw new HttpsError("permission-denied", "The Play purchase is not bound to this customer identity.");
+  const returnedAccountId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId ?? null;
+  if ((!returnedAccountId || returnedAccountId !== expectedAccountId) && !allowRestore) {
+    throw new HttpsError("permission-denied", "The Play purchase is not bound to this customer identity. Use purchase restoration if this is a previous installation.");
   }
   const eligible = (purchase.lineItems ?? []).flatMap((line) => {
     const tier = configuredTier(line.productId, line.offerDetails?.basePlanId);
@@ -69,7 +69,10 @@ async function verifyAndStorePurchase(token: string, uid: string) {
     const prior = await tx.get(purchaseRef);
     const linkedPrior = linkedRef ? await tx.get(linkedRef) : null;
     if (prior.exists && prior.data()?.uid !== uid) {
-      throw new HttpsError("already-exists", "This purchase is already associated with another customer.");
+      const priorAccountId = prior.data()?.obfuscatedAccountId;
+      if (!allowRestore || !returnedAccountId || priorAccountId !== returnedAccountId) {
+        throw new HttpsError("already-exists", "This purchase is already associated with another customer identity.");
+      }
     }
     // A replaced token must never regain access if a delayed/duplicate RTDN arrives.
     if (prior.data()?.supersededByTokenHash) {
@@ -87,7 +90,8 @@ async function verifyAndStorePurchase(token: string, uid: string) {
     }
     tx.set(purchaseRef, {
       uid, token, packageName: packageName.value(),
-      productIds: eligible.map((x) => x.productId), basePlanIds: eligible.map((x) => x.basePlanId),
+      obfuscatedAccountId: returnedAccountId,
+      productIds: eligible.map((x) => x.productId),basePlanIds: eligible.map((x) => x.basePlanId),
       subscriptionState: purchase.subscriptionState ?? "UNKNOWN",
       acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
       tier: effectiveTier ?? "FREE", expiresAt: effectiveExpiry,
@@ -284,7 +288,7 @@ export const playRtdn = onMessagePublished({ topic: rtdnTopic, retry: true, maxI
   if (!purchase.exists || typeof purchase.data()?.uid !== "string") {
     throw new Error("RTDN token is not associated yet; retrying.");
   }
-  await verifyAndStorePurchase(token, purchase.data()!.uid as string);
+  await verifyAndStorePurchase(token, purchase.data()!.uid as string, true);
 });
 
 // Initial administrator provisioning is intentionally out-of-band via the

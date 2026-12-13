@@ -254,7 +254,10 @@ class PlayBillingRepository @Inject constructor(
     }
 
     private suspend fun refreshPlayPurchases() {
-        val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
+        val params = QueryPurchasesParams.newBuilder()
+            .setProductType(BillingClient.ProductType.SUBS)
+            .includeSuspendedSubscriptions(true)
+            .build()
         val purchases = suspendCancellableCoroutine { continuation ->
             billingClient.queryPurchasesAsync(params) { result, items ->
                 if (continuation.isActive) {
