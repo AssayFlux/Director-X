@@ -5,50 +5,57 @@
 ## Locked product configuration
 
 - Package: `com.directorx.editor`
-- Subscription products: `directorx_plus`, `directorx_pro`
-- Base plans on each: `monthly`, `yearly`
-- Price and regional availability are configured in Play Console, never hardcoded in the app.
+- Subscription group: create one group for Director X Membership, containing both paid tiers.
+- Subscription products: `directorx_plus` (lower tier), `directorx_pro` (higher tier).
+- Base plans on each product: `monthly`, `yearly`; use auto-renewing plans.
+- No promotional offer IDs are currently used by the client; it selects the base-plan offer with no offer ID.
+- Prices, tax handling and regional availability are configured in Play Console, never hardcoded in the app.
 - Google Play processes customer payments; the merchant payments profile controls payout destination and payout timing.
 
 ## Purchase trust flow
 
 1. Android queries Play product details and launches official Play checkout.
-2. Android sends the purchase token to callable function `verifyPlayPurchase`.
-3. Backend authenticates the Firebase UID, enforces App Check and calls `purchases.subscriptionsv2.get`.
-4. New purchases must match the Play obfuscated account ID to SHA-256(`directorx:<Firebase UID>`). Restore can rebind a verified token to a fresh anonymous UID after reinstall; an already-recorded token can move only when the stored Play account identifier matches.
-5. It grants only ACTIVE, IN_GRACE_PERIOD, or unexpired CANCELED states; pending, paused, on-hold, expired and unknown states grant Free.
-6. Token ownership and entitlement writes are transactional; a token claimed by another UID is rejected.
-7. A valid unacknowledged purchase is acknowledged only after the server grant is persisted.
-8. RTDN is treated only as a signal; the backend re-fetches the authoritative subscription record.
-9. App refreshes `getMyEntitlements`; the client callback itself never unlocks paid features.
+2. The client sets `BillingFlowParams.setObfuscatedAccountId` to SHA-256(`directorx:<Firebase UID>`).
+3. Android sends the purchase token to callable function `verifyPlayPurchase`.
+4. Backend authenticates the Firebase UID, enforces App Check and calls `purchases.subscriptionsv2.get`.
+5. New purchases must match the Play obfuscated account ID to the current Firebase UID. Restore can rebind a verified Play token to a fresh anonymous UID after reinstall; an already-recorded token can move only when its stored Play account identifier matches.
+6. It matches exact product/base-plan allowlists and grants only ACTIVE, IN_GRACE_PERIOD, or unexpired CANCELED states. Pending, paused, on-hold, expired and unknown states grant Free.
+7. Token ownership and entitlement writes are transactional; token replay across unrelated customer identities is rejected.
+8. A valid unacknowledged purchase is acknowledged only after the server grant is persisted.
+9. RTDN is only a signal; the backend re-fetches the authoritative subscription record. Duplicate events are idempotent.
+10. The app refreshes `getMyEntitlements` on app foreground; a client purchase callback alone never unlocks paid features.
 
-## Entitlements
+## Upgrades, downgrades and restore
 
-Play subscription grants and secret-code grants are separate records. Highest active, unexpired tier wins (Pro > Plus > Free). Expiry comes from Play or server time. Secret-code grants are returned only when a fresh server challenge is signed by the device's Android Keystore key on every entitlement refresh. Firestore rules deny client writes to all entitlement, purchase-token, secret-code and audit collections.
+- Plus-to-Pro replacement uses Play's time-proration mode.
+- Pro-to-Plus replacement is deferred until the paid Pro period ends.
+- Deferred replacements retain the existing Pro grant until the transition becomes effective.
+- Same-product monthly/yearly changes and cancellation are managed in Google Play.
+- Reinstall restoration queries Play-owned subscription tokens and re-verifies them server-side. A changed anonymous UID is rebound only through the restore path and Play token checks.
 
-## Firebase deployment
+## Entitlements and promotional codes
 
-1. Create Firebase project; register package `com.directorx.editor`.
-2. Enable Authentication > Anonymous.
-3. Create Firestore database and deploy `firestore.rules`.
-4. Configure App Check with Play Integrity for production.
-5. Enable Blaze billing for Cloud Functions and Pub/Sub.
-6. Grant the deployed Functions runtime service account the minimum Android Publisher permissions needed to read and acknowledge subscriptions. Invite it in Play Console with app-scoped access.
-7. Create a Pub/Sub topic and configure Play Console RTDN to publish to it. Set `PLAY_RTDN_TOPIC` to its exact name.
-8. Deploy with Firebase CLI from a trusted workstation. The repository intentionally has no project ID, `.firebaserc`, Firebase client config or private service-account credential.
-9. Create the four subscription/base-plan combinations exactly as configured above; configure local prices and availability.
-10. Add license testers and verify the full lifecycle on an internal testing track.
+Play subscription grants and secret-code grants are separate records. Highest active, unexpired tier wins (Pro > Plus > Free). Expiry is derived from Play or server time. Secret-code grants are returned only when a fresh server challenge is signed by the device's Android Keystore key on every entitlement refresh. Firestore rules deny client writes to all entitlement, purchase-token, secret-code and audit collections.
 
-## Outstanding Android work
+## Firebase and Play Console deployment
 
-- Integrate Billing Library 9.2.1 and Firebase Android BoM 35.3.0.
-- Configure Firebase app with owner-generated `google-services.json` and anonymous sign-in.
-- Configure Play Integrity App Check in production; use debug App Check provider only in controlled development.
-- Set `BillingFlowParams.setObfuscatedAccountId` to SHA-256(`directorx:<Firebase UID>`) before checkout; backend requires this value.
-- Implement product query, base-plan offer token selection, purchase launch, pending state, purchase-token submission, restore/re-query, and subscription status refresh.
-- Merge server grants with existing feature policy and enforce them at every editor/engine/export/background boundary.
-- Backend state mapping, linked-token replacement, grace/hold/expiry/refund revocation, and process-restart refresh are implemented in source; validate each with real Play license-tester lifecycle scenarios.
-- Remove all QA-only grant pathways from production builds.
-- Run Play license-tester end-to-end tests and the repository's separate API35/API37 acceptance gates.
+1. Follow [Firebase Backend Setup](FIREBASE_BACKEND_SETUP.md).
+2. Create the subscription group and the two products with the exact IDs above.
+3. Add `monthly` and `yearly` auto-renewing base plans to each product; configure countries, prices and tax settings.
+4. Set Plus as the lower tier and Pro as the higher tier in the group.
+5. Grant the deployed Functions runtime service account the minimum Android Publisher permissions needed to read and acknowledge subscriptions; invite it in Play Console with app-scoped access.
+6. Create the Pub/Sub RTDN topic, grant publisher IAM and set `PLAY_RTDN_TOPIC`.
+7. Deploy Firestore rules, TTL policy and Functions.
+8. Add license testers and verify purchase, pending, renewal, grace, hold, cancellation, refund/revocation, upgrade, deferred downgrade, restore and reinstall on an internal testing track.
+
+## Remaining acceptance work
+
+- Firebase project creation, Gradle client configuration, App Check registration and backend deployment.
+- Full audit of every paid-feature entry point: UI, direct engine APIs, imported projects, preview, export and background jobs.
+- Verify no QA-only entitlement path can unlock production features.
+- Physical-device and Play license-tester lifecycle tests; no live purchase has been run from this repository session.
+- Verify subscription management and payout settings in the owner's Play Console payments profile.
+- Hardware key attestation for secret-code device binding.
+- Complete JVM, API35/API37, release signing, AAB and Play policy gates.
 
 Do not advertise Plus/Pro as purchasable until these client and deployment gates pass.

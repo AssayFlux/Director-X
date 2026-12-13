@@ -1,10 +1,10 @@
 # Director X — Google Play release master checklist
 
-**Audit date:** 12 December 2026  
+**Audit snapshot:** 12 December 2026; monetization follow-up 13 December 2026  
 **Repository:** `AssayFlux/Director-X`  
 **Branch audited:** `Alpha`  
 **Historical compile-failure commit:** `00e4a5b5a66b31e860f5bc3696a81dc859605aec`  
-**Latest audited source:** `ac334ea02c2fea30d426940ae15043c61dba3143`  
+**Historical audited source:** `ac334ea02c2fea30d426940ae15043c61dba3143`; see the latest `Alpha` commit for subsequent monetization work.  
 **Current decision:** **NOT READY FOR GOOGLE PLAY SUBMISSION**
 
 This is the public engineering release checklist. It contains no signing secrets, private account information or credentials. It is not legal advice, a Play Console declaration, or proof that any test passed. Check every item against the exact candidate commit and artifact.
@@ -168,3 +168,10 @@ Never store passwords, keystores, purchase tokens, personal account data or priv
 A release is authorized only when every mandatory gate above is either completed with evidence or explicitly marked not applicable with an owner-approved reason. A successful build alone is not publication approval. The current decision remains NO-GO; use the [12 December audit](RELEASE_READINESS_AUDIT_2026-12-12.md) for the current gate status.
 
 **Current decision: NO-GO.** In run 48985898987, JVM, CodeQL, repository policy, native advisory and QA APK alignment passed, but API 35 recorded 6 failures and API 37 recorded 10 failures plus 1 known-assumption. The optional signed-AAB job was skipped. Signing workflow security, release AAB validation, version history, billing if paid tiers are offered, privacy verification, licensing placeholders and owner-controlled Play Console evidence remain unresolved.
+
+
+## 12. Monetization follow-up — 13 December 2026
+
+The Android membership UI, BillingClient purchase/restore/plan replacement source, anonymous Firebase Auth and App Check initialization, Cloud Functions purchase verification/acknowledgement/RTDN, server-authoritative entitlement refresh, and owner-only one-at-a-time secret-code tools have since been added to Alpha. Backend policy tests pass in the latest Firebase Backend Checks run.
+
+This does **not** clear the release gate. Firebase credentials/configuration and deployment, Play Console subscription group/products/base plans/prices, Android Publisher permissions, RTDN Pub/Sub, App Check registration, physical-device code-key acceptance and real Play license-tester lifecycle tests are still owner/deployment actions. The complete Android QA/JVM/API35/API37 pipeline must pass on the final candidate SHA. Keep the decision **NO-GO** until evidence is attached.

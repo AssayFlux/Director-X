@@ -1,17 +1,64 @@
-# Firebase Backend Setup
+# Firebase Backend Setup — Director X
+
+**Status:** configuration guide for the source integration. No Firebase project is connected or deployed by this repository.
+
+## 1. Firebase project
 
 1. Create a Firebase project and register Android package `com.directorx.editor`.
-2. Enable Authentication > Anonymous.
-3. Create Firestore in production mode.
-4. Configure App Check using Play Integrity for production.
-5. Enable Blaze billing for deployed Cloud Functions and Pub/Sub.
-6. Create a Google Play Android Publisher service identity, grant minimum app-scoped Play Console permissions for subscription lookup/acknowledgement, and configure the Functions runtime identity.
-7. Create an RTDN Pub/Sub topic; configure Play Console monetization notifications to publish to it.
-8. Install Firebase CLI and authenticate on a trusted workstation.
-9. Select the Firebase project locally using `firebase use --add`; do not commit project-specific identifiers or credentials.
-10. Run `cd backend/functions && npm install && npm test`.
-11. Deploy from repository root with `firebase deploy --only firestore:rules,functions`.
-12. Configure function parameters `PLAY_PACKAGE_NAME=com.directorx.editor` and `PLAY_RTDN_TOPIC=<actual-topic-name>`.
-13. Verify IAM, App Check and Play Console access before enabling production checkout.
+2. Enable Authentication > Sign-in method > Anonymous.
+3. Create a Firestore database in production mode.
+4. Deploy the checked-in Firestore rules and TTL configuration.
+5. Upgrade the project to Blaze billing for Cloud Functions and Pub/Sub.
+6. Enable the Google Play Android Developer API in the linked Google Cloud project.
 
-No Firebase project ID, `.firebaserc`, `google-services.json`, service-account key, Play credential or secret is included in this repository.
+## 2. App Check and Android configuration
+
+1. Register the release app in Firebase App Check and configure Play Integrity.
+2. The release source uses `PlayIntegrityAppCheckProviderFactory`; debug, QA and streaming builds use the debug provider.
+3. Run a debug build once, copy the App Check debug token from Logcat, and register it under Firebase Console > App Check > Apps > Debug tokens. Never use a debug token in production.
+4. Supply the Firebase Android app ID, API key and project ID through local Gradle properties or environment variables. The app uses manual `FirebaseOptions` initialization; it does not require `google-services.json`.
+
+Example in the owner workstation's `~/.gradle/gradle.properties` (never commit this file):
+
+```properties
+directorxFirebaseAppId=1:YOUR_PROJECT_NUMBER:android:YOUR_APP_ID
+directorxFirebaseApiKey=YOUR_FIREBASE_ANDROID_API_KEY
+directorxFirebaseProjectId=YOUR_FIREBASE_PROJECT_ID
+directorxFirebaseFunctionsRegion=us-central1
+```
+
+Equivalent environment variables are `DIRECTORX_FIREBASE_APP_ID`, `DIRECTORX_FIREBASE_API_KEY`, `DIRECTORX_FIREBASE_PROJECT_ID`, and `DIRECTORX_FIREBASE_FUNCTIONS_REGION`. These are public Firebase client configuration values, not service-account credentials. Restrict the API key to the Android package and signing certificates. Production release/build/bundle tasks fail when the required values are missing.
+
+## 3. Google Play API and RTDN
+
+1. Create a dedicated service identity for the deployed Cloud Functions runtime.
+2. Grant the minimum Android Publisher permissions needed to read subscription status and acknowledge purchases.
+3. Invite that service account in Play Console with app-scoped access. Do not put its private key in GitHub or the APK.
+4. Create a Pub/Sub topic for Play Real-time Developer Notifications.
+5. Configure Play Console Monetization > Monetization setup > Real-time developer notifications to publish to that topic.
+6. Grant the Google Play developer notifications publisher identity permission to publish to the topic.
+7. Configure `PLAY_PACKAGE_NAME=com.directorx.editor` and `PLAY_RTDN_TOPIC=<actual-topic-name>` for Functions.
+
+## 4. Deploy
+
+1. Install Firebase CLI and authenticate on a trusted workstation.
+2. Select the project locally using `firebase use --add`; keep `.firebaserc` local unless the owner intentionally approves a public project ID.
+3. Run `cd backend/functions && npm install && npm test`.
+4. From the repository root, run `firebase deploy --only firestore:rules,functions`.
+5. Confirm Functions are deployed in the configured region, App Check enforcement is active, Pub/Sub IAM is correct, and Firestore TTL is enabled for `deviceChallenges.expiresAt`.
+
+## 5. Owner-only secret-code administrator
+
+1. Install Director X on the owner's device and open Membership & Billing once to create its anonymous Firebase identity.
+2. In Firebase Console > Authentication > Users, locate that device's anonymous user and copy its UID.
+3. On a trusted workstation with Firebase Admin Application Default Credentials, run:
+
+```sh
+GOOGLE_APPLICATION_CREDENTIALS=/secure/path/admin-service-account.json \
+  node backend/scripts/set-admin-claim.mjs FIREBASE_UID
+```
+
+4. Sign out/in or restart the app to refresh the custom claim. The Membership screen then displays the owner-only code issuance and revocation controls.
+5. The owner can issue exactly one code per request. Plaintext is shown once; save it securely before leaving the screen.
+
+Do not commit Firebase project credentials, service-account JSON, private keys, purchase tokens, or generated secret codes.

@@ -1,24 +1,41 @@
 # Director X Secret-Code Administration
 
-**Status: server-side issuance/redemption/revocation foundation only. Client key integration and deployment are not complete.**
+**Status:** Android Keystore proof, membership UI and server issuance/redemption/revocation source are implemented. Firebase deployment and physical-device security acceptance remain outstanding.
 
-## Issuance
+## Owner-only issuance
 
-Only a Firebase UID with server-controlled custom claim `admin=true` can call `adminGenerateSecretCodes`.
+Only a Firebase UID with server-controlled custom claim `admin=true` can call `adminGenerateSecretCodes`. The Membership & Billing screen exposes administrator tools only when that claim is present.
 
 - Tier: `PLUS` or `PRO`
 - Duration: 1–3650 days from redemption
-- Count: exactly one
+- Exactly one code per request
 - Redemption window: 1–365 days (default 30)
 
-Codes contain high-entropy random data. Plaintext is returned once and only its SHA-256 digest is stored. Keep returned codes in a secure password manager and distribute privately.
+Codes contain high-entropy random data. Plaintext is returned once and only its SHA-256 digest is stored. Save each code in a secure password manager and distribute privately.
 
 ## Device-bound redemption
 
-The app must generate an ECDSA P-256 key pair in Android Keystore, export only the public key, request `createDeviceChallenge`, sign its nonce, then call `redeemSecretCode`. The private key must never leave Android Keystore. The server verifies the signature and atomically consumes the challenge and code. Every entitlement refresh also requires a fresh proof from that same Android Keystore key before a secret-code grant is returned. A redeemed code cannot be used by another UID or key, and copying the Firebase session alone does not transfer the grant.
+The app generates an ECDSA P-256 key pair in Android Keystore, exports only the public key, requests `createDeviceChallenge`, signs its nonce, then calls `redeemSecretCode`. The private key never leaves Android Keystore.
 
-Do not use IMEI, serial number or Android ID. This is proof-of-possession binding, not proof of hardware-backed storage. Add Android key attestation and Play Integrity verification before treating it as strong anti-cloning protection.
+The server verifies the signature and atomically consumes the challenge and code. Every entitlement refresh also requires a fresh proof from the same device key before a secret-code grant is returned. Copying the Firebase anonymous session alone does not transfer the grant.
 
-## Revocation and administration
+Do not use IMEI, serial number or Android ID. Current binding is proof-of-possession using an Android Keystore key; it does not yet verify hardware attestation. Rooted/compromised devices may weaken this protection. Hardware-backed key attestation and Play Integrity device-level checks remain additional security work.
 
-`adminRevokeSecretCode` marks the code revoked and revokes its associated active entitlement. Initial admin claim is provisioned out-of-band using `backend/scripts/set-admin-claim.mjs` on a trusted workstation with Application Default Credentials. Never commit the credential file.
+## Revocation and recovery
+
+`adminRevokeSecretCode` marks the code revoked and revokes its associated entitlement. A redeemed code is single-use and cannot be transferred to another UID or key. Android Keystore keys may be deleted on uninstall or device reset; if the owner cannot prove possession of the original key, revoke the old code and issue a replacement.
+
+## Provisioning the owner
+
+1. Open Director X > Settings > Membership & Billing on the owner's device.
+2. In Firebase Console > Authentication > Users, find the anonymous user created by that device and copy its UID.
+3. On a trusted workstation with Application Default Credentials, run:
+
+```sh
+GOOGLE_APPLICATION_CREDENTIALS=/secure/path/admin-service-account.json \
+  node backend/scripts/set-admin-claim.mjs FIREBASE_UID
+```
+
+4. Sign out and back in (or restart the app) so Firebase refreshes the ID token. The administrator panel should then appear.
+
+Never commit the service-account credential file or plaintext codes.
