@@ -82,14 +82,20 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       effectiveTier = null;
       effectiveExpiry = null;
     }
-    if (linkedRef && linkedPrior?.exists && !deferredReplacement) {
-      if (linkedPrior.data()?.uid !== uid) {
-        throw new HttpsError("already-exists", "The linked purchase belongs to another customer.");
+    if (linkedRef && linkedPrior?.exists) {
+      const linkedOwner = linkedPrior.data()?.uid;
+      if (linkedOwner !== uid &&
+          (!allowRestore || !returnedAccountId || linkedPrior.data()?.obfuscatedAccountId !== returnedAccountId)) {
+        throw new HttpsError("already-exists", "The linked purchase belongs to another customer identity.");
       }
-      tx.set(linkedRef, { supersededByTokenHash: tokenHash, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-      tx.set(db.collection("entitlements").doc(`play_${linkedHash}`), {
-        status: "replaced", updatedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
+      const linkedPatch: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
+      if (linkedOwner !== uid) linkedPatch.uid = uid;
+      if (!deferredReplacement) linkedPatch.supersededByTokenHash = tokenHash;
+      tx.set(linkedRef, linkedPatch, { merge: true });
+      const oldGrantPatch: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
+      if (linkedOwner !== uid) oldGrantPatch.uid = uid;
+      if (!deferredReplacement) oldGrantPatch.status = "replaced";
+      tx.set(db.collection("entitlements").doc(`play_${linkedHash}`), oldGrantPatch, { merge: true });
     }
     tx.set(purchaseRef, {
       uid, token, packageName: packageName.value(),
