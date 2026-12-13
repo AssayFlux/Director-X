@@ -46,6 +46,7 @@ class PreviewCompositionPlayerTest {
             source.outputStream().use(input::copyTo)
         }
         val ready = AtomicReference(CountDownLatch(1))
+        val firstFrame = AtomicReference(CountDownLatch(1))
         val failure = AtomicReference<PlaybackException?>()
         val playerRef = AtomicReference<CompositionPlayer>()
         val imageThread = HandlerThread("trim-boundary-frames").apply { start() }
@@ -62,6 +63,11 @@ class PreviewCompositionPlayerTest {
             override fun onPlayerError(error: PlaybackException) {
                 failure.set(error)
                 ready.get().countDown()
+                firstFrame.get().countDown()
+            }
+
+            override fun onRenderedFirstFrame() {
+                firstFrame.get().countDown()
             }
         }
         try {
@@ -77,7 +83,7 @@ class PreviewCompositionPlayerTest {
             }
             assertTrue("trimmed preview did not reach READY", ready.get().await(20, TimeUnit.SECONDS))
             assertNull("trimmed preview failed: ${failure.get()?.message}", failure.get())
-            val trimmedColor = renderLatestColor(instrumentation, playerRef.get(), surface, imageThread.looper)
+            val trimmedColor = renderLatestColor(instrumentation, playerRef.get(), surface, imageThread.looper, firstFrame.get())
             assertTrue(
                 "trimmed center rgb=${Color.red(trimmedColor)},${Color.green(trimmedColor)},${Color.blue(trimmedColor)}",
                 Color.blue(trimmedColor) > 200 && Color.red(trimmedColor) < 40
@@ -85,6 +91,8 @@ class PreviewCompositionPlayerTest {
 
             val extendedReady = CountDownLatch(1)
             ready.set(extendedReady)
+            val extendedFirstFrame = CountDownLatch(1)
+            firstFrame.set(extendedFirstFrame)
             instrumentation.runOnMainSync {
                 playerRef.get().release()
                 val player = CompositionPlayer.Builder(context)
@@ -311,6 +319,7 @@ class PreviewCompositionPlayerTest {
         player: CompositionPlayer,
         surface: Surface,
         callbackLooper: android.os.Looper,
+        firstFrame: CountDownLatch,
     ): Int {
         val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
         var copyStatus = PixelCopy.ERROR_SOURCE_NO_DATA
@@ -318,6 +327,7 @@ class PreviewCompositionPlayerTest {
             player.seekTo(0L)
             player.play()
         }
+        assertTrue("preview rendered no first frame", firstFrame.await(10, TimeUnit.SECONDS))
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10L)
         try {
             while (
