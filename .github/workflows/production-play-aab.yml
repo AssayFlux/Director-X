@@ -22,6 +22,9 @@ concurrency:
 jobs:
   production-aab:
     name: Build and verify production-signed Play Store AAB
+    # Reject workflow_dispatch runs launched from any ref except the reviewed primary branch.
+    # This condition is evaluated before the protected Environment can release secrets.
+    if: github.ref == 'refs/heads/Alpha'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     # Configure this Environment in GitHub Settings with required reviewers.
