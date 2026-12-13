@@ -263,8 +263,10 @@ class PlayBillingRepository @Inject constructor(
             backend.revokeSecretCode(code)
             state.value = state.value.copy(message = "Secret code revoked.", isError = false)
             refreshServerEntitlements()
+            true
         } catch (error: Exception) {
             state.value = state.value.copy(isError = true, message = error.message ?: "Code revocation failed.")
+            false
         }
     }
 
