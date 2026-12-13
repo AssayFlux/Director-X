@@ -1,7 +1,7 @@
 # Director X — Audit Issue Register
 
 **Updated:** 13 December 2026  
-**Reviewed branch:** `fix/api35-compose-accessibility-2026-12-13` (draft PR #26); baseline remains `Alpha` / `ac334ea02c2fea30d426940ae15043c61dba3143`  
+**Reviewed branch:** `fix/api35-compose-accessibility-2026-12-13-final` (draft PR #28); baseline remains `Alpha` / `ac334ea02c2fea30d426940ae15043c61dba3143`  
 **Latest CI evidence:** [Run 48998276140](https://github.com/AssayFlux/Director-X/actions/runs/48998276140); see follow-up ledger below.
 
 This is the durable source-linked queue for audit findings. Issue status is authoritative in GitHub; this file records the latest audited source locations and closure evidence required. Do not close an issue merely because a code change was committed. Require the listed tests/evidence.
@@ -61,7 +61,7 @@ For each issue, record the fix commit, tests run on the same candidate SHA, devi
 
 ### Changes added after this run
 
-PR #26 now also removes the obscured editor background from the accessibility tree while a modal editor sheet is open. This directly addresses the clipped timeline controls reported while Export is displayed: a partially covered background control must not remain an actionable accessibility node. The PR also maps the Compose compiler plugin ID directly to its published Maven Central implementation artifact to avoid dependence on a prewarmed plugin-marker cache. Neither change is verified until a new clean CI run passes.
+PR #28 now also removes the obscured editor background from the accessibility tree while a modal editor sheet is open. This directly addresses the clipped timeline controls reported while Export is displayed: a partially covered background control must not remain an actionable accessibility node. The PR also maps the Compose compiler plugin ID directly to its published Maven Central implementation artifact to avoid dependence on a prewarmed plugin-marker cache. Neither change is verified until a new clean CI run passes.
 
 ### Corrected failure interpretation
 
@@ -69,14 +69,14 @@ The import/edit test's recorded timeout is on the Trim tool action after enterin
 
 ### Current acceptance decision
 
-**NO-GO remains in force.** Keep PR #26 in draft. Do not merge until API 35 accessibility and interaction tests pass, API 37 runs its full suite on a clean dependency cache, and all release-owner gates in the checklist have evidence.
+**NO-GO remains in force.** Keep PR #28 in draft. Do not merge until API 35 accessibility and interaction tests pass, API 37 runs its full suite on a clean dependency cache, and all release-owner gates in the checklist have evidence.
 
 
 ### Additional large-text preview clipping lead — 13 December 2026
 
-The previous API 37 run 48985898987 logs show the preview transport controls (loop, previous frame, play/next) measured at 39dp at 300% phone scale and as low as 10dp at 200% desktop scale. Those controls request `TouchTarget.minimum` (48dp). The actual parent sizing defect was in `editorPreviewModifier`: scrollable mode applied `.height(scrollableHeight)` and then `.heightIn(min = previewMinHeight)`, creating conflicting constraints whenever the measured minimum exceeded the fixed slot. PR #26 now uses `height(maxOf(scrollableHeight, previewMinHeight))` and adds a Robolectric contract test for a 460dp minimum over a 380dp scroll slot. This remediation was committed after run 49043584235 started; it is not covered by that run and requires a fresh API 35/API 37 run.
+The previous API 37 run 48985898987 logs show the preview transport controls (loop, previous frame, play/next) measured at 39dp at 300% phone scale and as low as 10dp at 200% desktop scale. Those controls request `TouchTarget.minimum` (48dp). The actual parent sizing defect was in `editorPreviewModifier`: scrollable mode applied `.height(scrollableHeight)` and then `.heightIn(min = previewMinHeight)`, creating conflicting constraints whenever the measured minimum exceeded the fixed slot. PR #28 now uses `height(maxOf(scrollableHeight, previewMinHeight))` and adds a Robolectric contract test for a 460dp minimum over a 380dp scroll slot. This remediation was committed after run 49043584235 started; it is not covered by that run and requires a fresh API 35/API 37 run.
 
 
 ### API 37 video decoder test-surface failure — 13 December 2026
 
-The prior API 37 run 48985898987 failed `PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames` because the `c2.goldfish.h264.decoder` entered an error state while outputting to `ImageReader` (`queueInputBuffer() failed as MediaCodec already in error`). The sibling composition test uses `SurfaceTexture` + `PixelCopy`. PR #26 switches the boundary-frame test to that surface path while preserving both decode and color assertions. Tracked in [#27](https://github.com/AssayFlux/Director-X/issues/27); it is not considered fixed until a fresh API 37 suite passes.
+The prior API 37 run 48985898987 failed `PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames` because the `c2.goldfish.h264.decoder` entered an error state while outputting to `ImageReader` (`queueInputBuffer() failed as MediaCodec already in error`). The sibling composition test uses `SurfaceTexture` + `PixelCopy`. PR #28 switches the boundary-frame test to that surface path while preserving both decode and color assertions. Tracked in [#27](https://github.com/AssayFlux/Director-X/issues/27); it is not considered fixed until a fresh API 37 suite passes.
