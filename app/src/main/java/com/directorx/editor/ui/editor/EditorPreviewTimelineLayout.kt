@@ -24,8 +24,11 @@ internal fun ColumnScope.editorPreviewModifier(
     immersivePreview -> Modifier.fillMaxSize()
     scrollable -> Modifier
         .fillMaxWidth()
-        .height(scrollableHeight)
-        .heightIn(min = previewMinHeight)
+        // The fixed scroll slot is only a baseline. At large font scales the
+        // measured preview minimum can exceed it; applying heightIn(min) after
+        // height() creates conflicting constraints and clips the transport row.
+        // Reserve the larger height so every 48dp preview control stays visible.
+        .height(maxOf(scrollableHeight, previewMinHeight))
     else -> Modifier
         .fillMaxWidth()
         .weight(1f)
