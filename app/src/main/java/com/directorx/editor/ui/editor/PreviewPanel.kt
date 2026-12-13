@@ -601,7 +601,10 @@ fun PreviewPanel(
             modifier = Modifier.fillMaxWidth()
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val compactControls = maxWidth < 360.dp
+                // Keep the four 48dp transport actions intact on phone widths.
+                // The timecode and two weighted spacers otherwise squeeze the
+                // first/last hit targets below the accessibility minimum.
+                val compactControls = maxWidth < 480.dp || LocalDensity.current.fontScale >= 1.5f
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
