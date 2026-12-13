@@ -317,23 +317,35 @@ def write_report(
     print(f"JSON report: {json_path}")
 
 
+def result_candidates(root: Path) -> list[Path]:
+    """Find managed-device JUnit XML in both Gradle output and report trees.
+
+    Android Gradle Plugin versions may publish the XML under
+    outputs/androidTest-results or reports/androidTests. Do not assume the
+    output directory is the only canonical location.
+    """
+    build_directory = root / "app" / "build"
+    candidates = {
+        candidate
+        for candidate in build_directory.rglob("TEST-*.xml")
+        if "managedDevice" in candidate.parts
+        and "qa" in candidate.parts
+        and DEVICE_NAME in candidate.parts
+        and candidate.is_file()
+    }
+    return sorted(candidates, key=lambda candidate: candidate.stat().st_mtime_ns)
+
+
 def find_result(root: Path) -> Path:
-    result_directory = (
-        root
-        / "app"
-        / "build"
-        / "outputs"
-        / "androidTest-results"
-        / "managedDevice"
-        / "qa"
-        / DEVICE_NAME
-    )
-    candidates = list(result_directory.glob("TEST-*.xml"))
+    candidates = result_candidates(root)
     if not candidates:
+        managed_reports = root / "app" / "build" / "reports" / "androidTests" / "managedDevice"
+        managed_outputs = root / "app" / "build" / "outputs" / "androidTest-results" / "managedDevice"
         raise FileNotFoundError(
-            f"managed-device JUnit result not found under {result_directory}"
+            "managed-device JUnit result not found. Searched "
+            f"{managed_reports} and {managed_outputs} for QA/{DEVICE_NAME}/TEST-*.xml"
         )
-    return max(candidates, key=lambda candidate: candidate.stat().st_mtime_ns)
+    return candidates[-1]
 
 
 def java_major(home: Path) -> int | None:
@@ -436,17 +448,10 @@ def main() -> int:
     root = args.root.resolve()
     gradle_exit_code = 0
     if not args.skip_run and args.results is None:
-        prior_directory = (
-            root
-            / "app"
-            / "build"
-            / "outputs"
-            / "androidTest-results"
-            / "managedDevice"
-            / "qa"
-            / DEVICE_NAME
-        )
-        for prior in prior_directory.glob("TEST-*.xml"):
+        # Remove stale XML from both AGP result locations before starting.
+        # Otherwise a failed Gradle invocation could accidentally classify an
+        # earlier run as if it belonged to this device execution.
+        for prior in result_candidates(root):
             prior.unlink()
         if args.timeout_seconds < 1:
             parser.error("--timeout-seconds must be positive")
