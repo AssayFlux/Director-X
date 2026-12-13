@@ -601,6 +601,7 @@ fun PreviewPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .requiredHeight(TouchTarget.minimum + 8.dp)
                         .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
