@@ -95,3 +95,8 @@ This run tested an earlier PR #26 candidate before the final sizing/decoder/test
 - Signed Play AAB: SKIPPED.
 
 The final PR #28 candidate additionally fixes the scrollable preview height/minimum conflict (including a 460dp-vs-380dp regression test) and changes the API 37 video boundary test output from ImageReader to SurfaceTexture + PixelCopy. Fresh API 35/API 37 runs are required for those changes.
+
+
+### Export preset chip touch-target correction — 13 December 2026
+
+The prior API 37 `projectEditorExportAndSettingsSurfacesOpen` log found two 30dp targets in the Export quick-preset row. The Material3 `FilterChip` controls retained 30dp clickable semantics despite a `heightIn(min = 48.dp)` outer modifier. PR #28 replaces these with a `Surface` whose clickable semantics node is constrained to at least 48dp, preserving selected state and preset actions. This was added after run 49044445298 started and requires a new API 37 accessibility run.
