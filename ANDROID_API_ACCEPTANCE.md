@@ -52,3 +52,9 @@ The API 37 managed-device run triggered from the JVM-audit correction did not pr
 ### Candidate verification
 
 PR #31 contains the touch-target modifier-order fix, the compact tool-rail availability fix, the API 37 JUnit path fix and focused regression tests. Run #87 is the fresh combined acceptance run for that candidate. Its final JVM/API 35/API 37 results are still required before closing the issues.
+
+### CI follow-up from run 87
+
+Run 87's first JVM attempt found one additional tracked-doc audit failure: `ANDROID_API_ACCEPTANCE.md` was not yet in the approved public Markdown list. The document has now been added to that list; the audit itself remains intact. The Android API 35 dedicated workflow also lacked the KVM initialization used by the main workflow, and the earlier dedicated attempt timed out before emulator boot. PR #31 now enables KVM, verifies `/dev/kvm`, wipes stale AVD state, and allows a 900-second boot window.
+
+The run 87 lint job failed before analysis because Maven Central returned HTTP 429 while resolving `org.apache.groovy:groovy:4.0.29`; this is a dependency-host rate-limit failure, not a lint finding. A retry is required. Run 87's device jobs are still executing; their final results are not yet known.
