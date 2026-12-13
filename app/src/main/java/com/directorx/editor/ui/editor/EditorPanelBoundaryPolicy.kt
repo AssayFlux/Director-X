@@ -15,7 +15,7 @@ internal object EditorPanelBoundaryPolicy {
 
     fun heightDp(availableHeightDp: Int, heightFraction: Float): Int {
         val available = availableHeightDp.coerceAtLeast(1)
-        val minHeight = minOf(RESIZE_HANDLE_HEIGHT_DP * 3, available)
+        val minHeight = minOf(RESIZE_HANDLE_HEIGHT_DP * 2, available)
         val maxHeight = maxOf(minHeight, (available * MAX_HEIGHT_FRACTION).toInt())
         return (available * clampFraction(heightFraction)).toInt().coerceIn(minHeight, maxHeight)
     }

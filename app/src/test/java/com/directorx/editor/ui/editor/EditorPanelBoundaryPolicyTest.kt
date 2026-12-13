@@ -19,6 +19,6 @@ class EditorPanelBoundaryPolicyTest {
 
     @Test
     fun shortWindowStillKeepsResizeHandleUsable() {
-        assertEquals(48, EditorPanelBoundaryPolicy.heightDp(100, 0.22f))
+        assertEquals(96, EditorPanelBoundaryPolicy.heightDp(100, 0.22f))
     }
 }
