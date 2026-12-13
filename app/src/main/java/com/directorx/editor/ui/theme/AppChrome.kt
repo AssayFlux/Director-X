@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -296,7 +297,7 @@ fun DirectorXFilterChip(
             // Lazy/scroll containers can clip the final chip to a few pixels.
             // Keep partially clipped controls out of the accessibility tree until
             // the user scrolls the complete 48dp target into view.
-            .then(if (fullyVisible) Modifier else Modifier.clearAndSetSemantics { })
+            .semantics { if (!fullyVisible) invisibleToUser() }
     ) {
     FilterChip(
         selected = selected,
