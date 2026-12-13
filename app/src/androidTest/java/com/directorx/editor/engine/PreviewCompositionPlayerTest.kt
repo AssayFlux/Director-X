@@ -4,9 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.media.ImageReader
-import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
-import android.media.ImageReader
 import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread

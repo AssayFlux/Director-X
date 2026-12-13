@@ -97,7 +97,7 @@ class EditorProjectTransferCoordinator internal constructor(
             archiveDirectory.mkdirs()
             val outputFile = File(
                 archiveDirectory,
-                "${sanitizeFileName(projectName, fallback = "Director X")}.clearcut",
+                "${sanitizeFileName(projectName, fallback = "Director X")}.directorx",
             )
             if (exportArchive(document, outputFile)) outputFile else null
         }

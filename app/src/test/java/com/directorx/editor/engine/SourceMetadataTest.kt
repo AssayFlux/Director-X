@@ -66,11 +66,12 @@ class SourceMetadataTest {
             preserveStreamTags = true,
         )
 
-        assertEquals(3, entries.size)
+        assertEquals(5, entries.size)
         assertTrue(entries.any { it is androidx.media3.container.Mp4LocationData })
         val tagEntries = entries.filterIsInstance<androidx.media3.container.MdtaMetadataEntry>()
-        assertEquals(2, tagEntries.size)
-        assertTrue(tagEntries.all { it.key.startsWith(SourceMetadataPolicy.STREAM_TAG_PREFIX) })
+        assertEquals(4, tagEntries.size)
+        assertEquals(2, tagEntries.count { it.key.startsWith(SourceMetadataPolicy.STREAM_TAG_PREFIX) })
+        assertEquals(2, tagEntries.count { it.key.startsWith(SourceMetadataPolicy.LEGACY_STREAM_TAG_PREFIX) })
     }
 
     @Test

@@ -39,7 +39,10 @@ internal fun Modifier.editorTimelineModifier(
     // In large-text/short-window mode the outer editor column owns scrolling.
     // Do not cap the timeline here: clipping its toolbar/track controls creates
     // partially visible touch targets and makes them fail accessibility checks.
-    fillMaxWidth().heightIn(min = timelineMinHeight)
+    fillMaxWidth().heightIn(
+        min = timelineMinHeight,
+        max = timelineMaxHeight,
+    )
 } else {
     fillMaxWidth().heightIn(
         min = timelineMinHeight,

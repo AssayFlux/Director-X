@@ -76,7 +76,7 @@ class TimelineExportCoordinatorTest {
 
     @Test
     fun editDecisionJsonExportWritesPortableSchemaAndMarkers() = runBlocking {
-        val outputDirectory = Files.createTempDirectory("clearcut-edit-decision-export-").toFile()
+        val outputDirectory = Files.createTempDirectory("directorx-edit-decision-export-").toFile()
         try {
             val result = coordinator.export(
                 TimelineExportCoordinator.Request(
@@ -95,7 +95,7 @@ class TimelineExportCoordinatorTest {
             assertTrue(result.succeeded)
             val file = result.outputFile ?: error("successful export did not return a file")
             assertEquals("Portable decisions.directorx-edl.json", file.name)
-            assertTrue(file.readText().contains("\"schema\": \"com.clearcut.edit-decision\""))
+            assertTrue(file.readText().contains("\"schema\": \"org.assayflux.directorx.edit-decision\""))
             assertTrue(file.readText().contains("\"timeMs\": 250"))
         } finally {
             outputDirectory.deleteRecursively()

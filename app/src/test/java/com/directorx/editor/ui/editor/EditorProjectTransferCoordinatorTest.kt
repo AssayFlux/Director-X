@@ -42,7 +42,7 @@ class EditorProjectTransferCoordinatorTest {
 
             val result = coordinator.exportBackup(document(), "portable.directorx")
 
-            assertEquals("portable.clearcut", result)
+            assertEquals("portable.directorx", result)
             assertNotNull(stagedFiles.singleOrNull())
             assertTrue(stagedFiles.single().parentFile == root)
             assertTrue(stagedFiles.single().exists().not())
@@ -52,8 +52,36 @@ class EditorProjectTransferCoordinatorTest {
     }
 
     @Test
+    fun newProjectArchiveExportsUseDirectorXExtension() = runBlocking {
+        val root = File(System.getProperty("java.io.tmpdir"), "directorx-archive-${UUID.randomUUID()}")
+        try {
+            val coordinator = EditorProjectTransferCoordinator(
+                backupTempDirectory = root,
+                archiveDirectory = root,
+                importRootDirectory = root,
+                nowMs = { 7L },
+                estimateArchiveSize = { 0L },
+                exportArchive = { _, output ->
+                    output.writeText("archive")
+                    true
+                },
+                copyToDownloads = { _, _ -> error("not used") },
+                existingProjectIds = { emptySet() },
+                importArchive = { _, _, _ -> error("not used") },
+            )
+
+            val result = coordinator.exportArchive(document(), "Portable project")
+
+            assertEquals("Portable project.directorx", result?.name)
+            assertTrue(result?.isFile == true)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun importPassesTheCurrentProjectIdsToTheArchiveImporter() = runBlocking {
-        val root = File(System.getProperty("java.io.tmpdir"), "clearcut-transfer-${UUID.randomUUID()}")
+        val root = File(System.getProperty("java.io.tmpdir"), "directorx-transfer-${UUID.randomUUID()}")
         var receivedIds: Set<String>? = null
         try {
             val expected = ProjectArchive.ImportResult(
