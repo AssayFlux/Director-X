@@ -302,7 +302,7 @@ This addendum preserves the 12 December Alpha audit as a historical baseline and
 
 API 35's remaining failures are: three smoke/accessibility tests; trim-edge gesture failing while the undo-history panel is being closed; keyframe editor open failing to expose its curve canvas after a 30-second wait; and import/edit acceptance failing to expose the Trim tool action after the editor has opened. The import failure is not an initial editor-navigation timeout.
 
-The trim-edge log also records Media3 `ExoTimeoutException: Player release timed out` while rebuilding the timeline after trim. Treat this as a production playback-lifecycle lead, not merely a Compose synchronization issue. Trace player ownership/release ordering and ensure timeline edits do not synchronously wait on a wedged codec/player thread.
+The trim-edge log also records Media3 `ExoTimeoutException: Player release timed out` while rebuilding the timeline after trim. Treat this as a production playback-lifecycle lead, not merely a Compose synchronization issue. This is now separately tracked as [issue #25](https://github.com/AssayFlux/Director-X/issues/25). Trace player ownership/release ordering and ensure timeline edits do not synchronously wait on a wedged codec/player thread.
 
 ### 11.2 Accessibility interpretation and new mitigation
 
