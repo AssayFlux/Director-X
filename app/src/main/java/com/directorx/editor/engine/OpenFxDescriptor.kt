@@ -22,12 +22,12 @@ import org.json.JSONObject
  * ```json
  * {
  *   "schemaVersion": 1,
- *   "novaCutEffectId": "gaussian_blur",
+ *   "directorXEffectId": "gaussian_blur",
  *   "openfxId": "uk.co.thefoundry.OfxImageEffectGaussianBlur",
  *   "displayName": "Gaussian Blur",
  *   "parameters": [
- *     { "novaCutName": "radius", "openfxName": "size",
- *       "novaCutRange": [0.0, 50.0], "openfxRange": [0.0, 100.0],
+ *     { "directorXName": "radius", "openfxName": "size",
+ *       "directorXRange": [0.0, 50.0], "openfxRange": [0.0, 100.0],
  *       "scale": 2.0, "offset": 0.0, "type": "double" }
  *   ]
  * }

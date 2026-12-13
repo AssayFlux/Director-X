@@ -18,7 +18,7 @@ import javax.inject.Singleton
 
 /**
  * Engine for exporting and importing effect chains, color grades, and LUTs
- * as shareable .ncfx (ClearCut Effects) JSON files.
+ * as shareable .ncfx Director X effect-pack JSON files (legacy extension retained).
  */
 @Singleton
 class EffectShareEngine @Inject constructor(
@@ -26,6 +26,8 @@ class EffectShareEngine @Inject constructor(
 ) {
     companion object {
         private const val TAG = "EffectShareEngine"
+        private const val EFFECT_PACK_TYPE = "directorx_effects"
+        private const val LEGACY_EFFECT_PACK_TYPE = "clearcut_effects"
         /** Maximum serialized .ncfx size, including any embedded LUT payload. */
         const val MAX_EFFECT_SHARE_BYTES = 8_000_000L
         private const val MAX_EMBEDDED_LUT_BYTES = 5_000_000L
@@ -63,7 +65,7 @@ class EffectShareEngine @Inject constructor(
             val json = JSONObject().apply {
                 put("name", name)
                 put("version", 1)
-                put("type", "clearcut_effects")
+                put("type", EFFECT_PACK_TYPE)
                 put("schemaVersion", DeclarativePackContract.CURRENT_SCHEMA_VERSION)
                 put("packType", DeclarativePackKind.EFFECT.wireName)
                 put("minAppVersion", BuildConfig.VERSION_NAME)
@@ -249,7 +251,7 @@ class EffectShareEngine @Inject constructor(
                     reasonCode = envelope.reasonCode,
                 )
             }
-            if (json.optString("type") != "clearcut_effects") {
+            if (json.optString("type") !in setOf(EFFECT_PACK_TYPE, LEGACY_EFFECT_PACK_TYPE)) {
                 return EffectPackValidation(
                     failure = EffectPackFailure.WRONG_KIND,
                     schemaVersion = envelope.schemaVersion,

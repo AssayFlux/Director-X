@@ -67,6 +67,8 @@ class OpenFxDescriptorTest {
     @Test
     fun toJsonAndFromJson_roundTripStructure() {
         val json = sample.toJson()
+        assertTrue(json.contains("\"directorXEffectId\""))
+        assertTrue(!json.contains("\"novaCutEffectId\""))
         val parsed = OpenFxDescriptor.fromJson(json)
         assertNotNull(parsed)
         assertEquals(sample.schemaVersion, parsed!!.schemaVersion)
@@ -83,6 +85,15 @@ class OpenFxDescriptorTest {
         assertEquals(pa.type, pb.type)
         assertEquals(pa.directorXRange.start, pb.directorXRange.start, 1e-9)
         assertEquals(pa.directorXRange.endInclusive, pb.directorXRange.endInclusive, 1e-9)
+    }
+
+    @Test
+    fun fromJson_readsLegacyNovaCutKeys() {
+        val legacy = """{"schemaVersion":1,"novaCutEffectId":"gaussian_blur","openfxId":"uk.co.thefoundry.OfxImageEffectGaussianBlur","displayName":"Gaussian Blur","parameters":[{"novaCutName":"radius","openfxName":"size","novaCutRange":[0,50],"openfxRange":[0,100]}]}"""
+        val parsed = OpenFxDescriptor.fromJson(legacy)
+        assertNotNull(parsed)
+        assertEquals("gaussian_blur", parsed?.directorXEffectId)
+        assertEquals("radius", parsed?.parameters?.first()?.directorXName)
     }
 
     @Test

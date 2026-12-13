@@ -159,7 +159,7 @@ class EffectShareEnginePackTest {
     private fun currentRoot(): JSONObject = JSONObject().apply {
         put("name", "Current")
         put("version", 1)
-        put("type", "clearcut_effects")
+        put("type", "directorx_effects")
         put("schemaVersion", DeclarativePackContract.CURRENT_SCHEMA_VERSION)
         put("packType", DeclarativePackKind.EFFECT.wireName)
         put("provenance", JSONObject().put("source", "test export"))
