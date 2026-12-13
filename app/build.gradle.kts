@@ -323,6 +323,18 @@ val bsd3License = RuntimeLicenseInfo(
     licenseUrl = "https://opensource.org/license/bsd-3-clause/",
     projectUrl = "https://opensource.org/license/bsd-3-clause/",
 )
+val androidSdkLicense = RuntimeLicenseInfo(
+    licenseName = "Android Software Development Kit License Agreement",
+    licenseText = "Google Play Billing Library is provided under Google's Android Software Development Kit License Agreement and is not an open-source component. Review the full agreement before redistribution.",
+    licenseUrl = "https://developer.android.com/studio/terms",
+    projectUrl = "https://developer.android.com/google/play/billing",
+)
+val cc0License = RuntimeLicenseInfo(
+    licenseName = "Creative Commons Zero 1.0 Universal (CC0-1.0)",
+    licenseText = "The work is dedicated to the public domain under CC0 1.0 Universal.",
+    licenseUrl = "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+    projectUrl = "https://www.reactive-streams.org/",
+)
 val iscLicense = RuntimeLicenseInfo(
     licenseName = "ISC License",
     licenseText = "ISC License. Permission to use, copy, modify, and distribute is granted subject to the included copyright and disclaimer.",
@@ -363,6 +375,8 @@ val llvmExceptionLicense = RuntimeLicenseInfo(
 fun RuntimeLicenseInfo.forProject(projectUrl: String): RuntimeLicenseInfo = copy(projectUrl = projectUrl)
 
 val runtimeLicensePolicies = listOf(
+    RuntimeLicensePolicy(listOf("com.android.billingclient"), androidSdkLicense),
+    RuntimeLicensePolicy(listOf("org.reactivestreams"), cc0License),
     RuntimeLicensePolicy(listOf("com.google.protobuf"), bsd3License),
     RuntimeLicensePolicy(listOf("com.google.code.findbugs"), bsd3License),
     RuntimeLicensePolicy(listOf("com.microsoft.onnxruntime"), mitLicense.forProject("https://onnxruntime.ai/")),
