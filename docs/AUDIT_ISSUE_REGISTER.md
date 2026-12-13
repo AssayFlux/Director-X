@@ -1,8 +1,8 @@
 # Director X — Audit Issue Register
 
-**Updated:** 12 December 2026  
-**Reviewed branch/SHA:** `Alpha` / `ac334ea02c2fea30d426940ae15043c61dba3143`  
-**CI evidence:** [Run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987)
+**Updated:** 13 December 2026  
+**Reviewed branch:** `fix/api35-compose-accessibility-2026-12-12` (draft PR #23); baseline remains `Alpha` / `ac334ea02c2fea30d426940ae15043c61dba3143`  
+**Latest CI evidence:** [Run 48998276140](https://github.com/AssayFlux/Director-X/actions/runs/48998276140); see follow-up ledger below.
 
 This is the durable source-linked queue for audit findings. Issue status is authoritative in GitHub; this file records the latest audited source locations and closure evidence required. Do not close an issue merely because a code change was committed. Require the listed tests/evidence.
 
@@ -17,7 +17,8 @@ This is the durable source-linked queue for audit findings. Issue status is auth
 | P2 | [#16](https://github.com/AssayFlux/Director-X/issues/16) | Keyframe panel open/close timeouts | `QaTimelineGestureTest.kt:179-255`; `KeyframeCurveEditor.kt` close action | API 35/37 repeated open, drag, close and one-undo-entry tests pass |
 | P2 | [#17](https://github.com/AssayFlux/Director-X/issues/17) | API 35 trim undo-history and import/relaunch timeouts | `QaTimelineGestureTest.kt:113`; `QaEditorHarness.kt:158-205`; `QaTimelineInstrumentationTest.kt:104,259-265` | Repeated API 35/37 tests verify trim, undo, import, relaunch and persistence |
 | P2 | [#20](https://github.com/AssayFlux/Director-X/issues/20) | Pending incoming shares lost across Activity recreation | `MainActivity.kt:39-44,95-111,326-327,503-507` | Process-death tests across receive/queue/copy/commit create exactly one project and never silently drop a valid share |
-| P2 | [#22](https://github.com/AssayFlux/Director-X/issues/22) | AAB per-device download size not measured; APK size-limit comment is stale | `scripts/check_apk_size.py:24-48`; `scripts/verify_release_artifacts.py:147-167`; workflow `:70-75,337-355` | Exact AAB has bundletool per-device size report; 500 MB base module / 4 GB install-time limits and 200 MB warning are distinguished from internal budget |\n| P2 | [#24](https://github.com/AssayFlux/Director-X/issues/24) | API 37 clean runner cannot resolve Compose compiler plugin marker | `settings.gradle.kts:1-16`; `gradle/libs.versions.toml` Kotlin 2.4.10 | Empty-cache API 37 job resolves plugin, executes full managed-device suite and produces JUnit results |
+| P2 | [#22](https://github.com/AssayFlux/Director-X/issues/22) | AAB per-device download size not measured; APK size-limit comment is stale | `scripts/check_apk_size.py:24-48`; `scripts/verify_release_artifacts.py:147-167`; workflow `:70-75,337-355` | Exact AAB has bundletool per-device size report; 500 MB base module / 4 GB install-time limits and 200 MB warning are distinguished from internal budget 
+| P2 | [#24](https://github.com/AssayFlux/Director-X/issues/24) | API 37 clean runner cannot resolve Compose compiler plugin marker | `settings.gradle.kts:1-16`; `gradle/libs.versions.toml` Kotlin 2.4.10 | Empty-cache API 37 job resolves plugin, executes full managed-device suite and produces JUnit results |
 
 Eleven engineering findings are tracked in GitHub issues #12–#20, #22 and #24.
 
