@@ -80,3 +80,18 @@ The previous API 37 run 48985898987 logs show the preview transport controls (lo
 ### API 37 video decoder test-surface failure — 13 December 2026
 
 The prior API 37 run 48985898987 failed `PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames` because the `c2.goldfish.h264.decoder` entered an error state while outputting to `ImageReader` (`queueInputBuffer() failed as MediaCodec already in error`). The sibling composition test uses `SurfaceTexture` + `PixelCopy`. PR #28 switches the boundary-frame test to that surface path while preserving both decode and color assertions. Tracked in [#27](https://github.com/AssayFlux/Director-X/issues/27); it is not considered fixed until a fresh API 37 suite passes.
+
+
+## Follow-up CI ledger — run 49043584235 (13 December 2026)
+
+This run tested an earlier PR #26 candidate before the final sizing/decoder/test-import changes now in PR #28.
+
+- JVM suite: PASS.
+- QA APK build/native alignment: PASS.
+- Repository/supply-chain/lint/release-policy checks: PASS.
+- CodeQL Java/Kotlin and Python: PASS.
+- API 35 and API 37 instrumentation: both stopped during `compileQaAndroidTestKotlin` because `QaTimelineInstrumentationTest.kt` was missing the `performScrollToNode` import. **No device test cases executed and no accessibility/runtime result can be inferred from this run.** The import is corrected in PR #28.
+- API 37 clean-runner Compose plugin resolution: PASS; the managed-device QA command started after direct plugin implementation resolution, then compilation stopped before JUnit execution.
+- Signed Play AAB: SKIPPED.
+
+The final PR #28 candidate additionally fixes the scrollable preview height/minimum conflict (including a 460dp-vs-380dp regression test) and changes the API 37 video boundary test output from ImageReader to SurfaceTexture + PixelCopy. Fresh API 35/API 37 runs are required for those changes.
