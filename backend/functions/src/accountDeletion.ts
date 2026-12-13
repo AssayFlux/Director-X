@@ -54,7 +54,7 @@ export async function deleteAccountDataForUid(uid: string, db: Firestore, auth: 
   }
 
   const codeUpdates = new Map<string, {
-    ref: FirebaseFirestore.DocumentReference;
+    ref: DocumentReference;
     redeemedByDeletedUser: boolean;
     createdByDeletedUser: boolean;
     revokedByDeletedUser: boolean;
