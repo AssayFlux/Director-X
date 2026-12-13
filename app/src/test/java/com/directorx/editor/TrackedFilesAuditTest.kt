@@ -222,6 +222,7 @@ class TrackedFilesAuditTest {
             ".github/workflows/android-api37.yml",
             ".github/workflows/code-quality.yml",
             ".github/workflows/android-release-aab.yml",
+            ".github/workflows/production-play-aab.yml",
         )
 
         private val REQUIRED_TRACKED = listOf(
