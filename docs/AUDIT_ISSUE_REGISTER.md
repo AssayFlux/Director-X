@@ -100,3 +100,11 @@ The final PR #28 candidate additionally fixes the scrollable preview height/mini
 ### Export preset chip touch-target correction — 13 December 2026
 
 The prior API 37 `projectEditorExportAndSettingsSurfacesOpen` log found two 30dp targets in the Export quick-preset row. The Material3 `FilterChip` controls retained 30dp clickable semantics despite a `heightIn(min = 48.dp)` outer modifier. PR #28 replaces these with a `Surface` whose clickable semantics node is constrained to at least 48dp, preserving selected state and preset actions. This was added after run 49044445298 started and requires a new API 37 accessibility run.
+
+### API 35/API 37 touch target and tool navigation correction — 13 December 2026
+
+PR #31 fixes the clickable semantics modifier order in `BottomTabBarItem`: the 48dp minimum dimensions now precede `selectable`, so the semantics node itself receives the full hit region. The Add Media primary button also moves its required size constraints before its content-description semantics. The 48dp acceptance threshold is unchanged.
+
+The API 35 Trim and Keyframes navigation timeouts were traced to `PreviewFirstEditorLayoutPolicy`: a selected clip with the Trim tool set was sufficient to lock the bottom tool rail even when no gesture or preview-critical panel was active. The rail now remains available until an actual gesture or panel/effect requires it to lock. A policy regression test covers this state.
+
+PR #31 also fixes API 37 JUnit discovery to search both Gradle managed-device output and report trees, clears stale XML before each run, and tests both output locations. API 37 run #13 was separately canceled by a hosted-runner shutdown before test execution; that cancellation is not counted as a test result. All source changes remain pending fresh device acceptance.
