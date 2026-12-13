@@ -34,10 +34,9 @@ def output_path(relative: str, apk_root: Path = APK_ROOT) -> Path:
     return apk_root / relative
 
 
-# Google Play refuses an install artifact above 200 MB. A universal APK carrying
-# four ABIs' worth of FFmpeg, ONNX Runtime, MediaPipe, and DeepFilterNet blows
-# straight through it; what a device actually downloads is one per-ABI APK, and
-# that is the number this ceiling applies to.
+# Director X's internal per-device APK budget is 200 MiB. This is not a Google
+# Play hard rejection limit: current Play bundle limits and mobile-data warnings
+# are evaluated from the actual App Bundle and device-specific delivery splits.
 PER_DEVICE_CEILING_BYTES = 200 * 1024 * 1024
 PER_DEVICE_EXEMPT_SUFFIXES = ("universal-debug.apk", "universal-release.apk", "androidTest.apk")
 
