@@ -61,37 +61,59 @@ async function verifyAndStorePurchase(token: string, uid: string) {
   const expiryMs = eligible.length ? Math.max(...eligible.map((x) => Date.parse(x.expiry))) : 0;
   const expiresAt = expiryMs > 0 ? Timestamp.fromMillis(expiryMs) : null;
   const purchaseRef = db.collection("purchases").doc(tokenHash);
+  const linkedHash = purchase.linkedPurchaseToken ? hash(purchase.linkedPurchaseToken) : null;
+  const linkedRef = linkedHash ? db.collection("purchases").doc(linkedHash) : null;
+  let effectiveTier: PaidTier | null = tier;
+  let effectiveExpiry = expiresAt;
   await db.runTransaction(async (tx) => {
     const prior = await tx.get(purchaseRef);
+    const linkedPrior = linkedRef ? await tx.get(linkedRef) : null;
     if (prior.exists && prior.data()?.uid !== uid) {
       throw new HttpsError("already-exists", "This purchase is already associated with another customer.");
+    }
+    // A replaced token must never regain access if a delayed/duplicate RTDN arrives.
+    if (prior.data()?.supersededByTokenHash) {
+      effectiveTier = null;
+      effectiveExpiry = null;
+    }
+    if (linkedRef && linkedPrior?.exists) {
+      if (linkedPrior.data()?.uid !== uid) {
+        throw new HttpsError("already-exists", "The linked purchase belongs to another customer.");
+      }
+      tx.set(linkedRef, { supersededByTokenHash: tokenHash, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      tx.set(db.collection("entitlements").doc(`play_${linkedHash}`), {
+        status: "replaced", updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
     }
     tx.set(purchaseRef, {
       uid, token, packageName: packageName.value(),
       productIds: eligible.map((x) => x.productId), basePlanIds: eligible.map((x) => x.basePlanId),
       subscriptionState: purchase.subscriptionState ?? "UNKNOWN",
       acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
-      tier: tier ?? "FREE", expiresAt,
-      linkedPurchaseTokenHash: purchase.linkedPurchaseToken ? hash(purchase.linkedPurchaseToken) : null,
+      tier: effectiveTier ?? "FREE", expiresAt: effectiveExpiry,
+      linkedPurchaseTokenHash: linkedHash,
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
     tx.set(db.collection("entitlements").doc(`play_${tokenHash}`), {
-      uid, tier: tier ?? "FREE", source: "google_play", sourceId: tokenHash,
-      status: tier ? "active" : "inactive", expiresAt, updatedAt: FieldValue.serverTimestamp(),
+      uid, tier: effectiveTier ?? "FREE", source: "google_play", sourceId: tokenHash,
+      status: effectiveTier ? "active" : "inactive", expiresAt: effectiveExpiry,
+      updatedAt: FieldValue.serverTimestamp(),
     });
-    tx.create(db.collection("subscriptionEvents").doc(), {
+    // Stable event identity makes RTDN and client retries idempotent in the audit log too.
+    const eventId = `${tokenHash}_${purchase.subscriptionState ?? "UNKNOWN"}_${expiryMs}`;
+    tx.set(db.collection("subscriptionEvents").doc(eventId), {
       uid, tokenHash, state: purchase.subscriptionState ?? "UNKNOWN",
-      tier: tier ?? "FREE", createdAt: FieldValue.serverTimestamp(),
-    });
+      tier: effectiveTier ?? "FREE", updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
   });
-  if (tier && purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
-    const item = eligible.find((x) => x.tier === tier);
+  if (effectiveTier && purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
+    const item = eligible.find((x) => x.tier === effectiveTier);
     if (item) await api.purchases.subscriptions.acknowledge({
       packageName: packageName.value(), subscriptionId: item.productId, token,
       requestBody: { developerPayload: "directorx-server-verified" },
     });
   }
-  return { tier: tier ?? "FREE", state: purchase.subscriptionState ?? "UNKNOWN", expiresAt: expiresAt?.toDate().toISOString() ?? null };
+  return { tier: effectiveTier ?? "FREE", state: purchase.subscriptionState ?? "UNKNOWN", expiresAt: effectiveExpiry?.toDate().toISOString() ?? null };
 }
 
 export const verifyPlayPurchase = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
