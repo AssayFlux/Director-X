@@ -46,7 +46,10 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   const purchase = response.data;
   const expectedAccountId = hash(`directorx:${uid}`).slice(0, 64);
   const returnedAccountId = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId ?? null;
-  if ((!returnedAccountId || returnedAccountId !== expectedAccountId) && !allowRestore) {
+  if (!returnedAccountId) {
+    throw new HttpsError("permission-denied", "Google Play did not return the required obfuscated customer identifier.");
+  }
+  if (returnedAccountId !== expectedAccountId && !allowRestore) {
     throw new HttpsError("permission-denied", "The Play purchase is not bound to this customer identity. Use purchase restoration if this is a previous installation.");
   }
   const lineItems = purchase.lineItems ?? [];
@@ -64,6 +67,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   const expiryMs = eligible.length ? Math.max(...eligible.map((x) => Date.parse(x.expiry))) : 0;
   const expiresAt = expiryMs > 0 ? Timestamp.fromMillis(expiryMs) : null;
   const purchaseRef = db.collection("purchases").doc(tokenHash);
+  const accountBindingRef = db.collection("playAccountBindings").doc(returnedAccountId);
   const linkedHash = purchase.linkedPurchaseToken ? hash(purchase.linkedPurchaseToken) : null;
   const linkedRef = linkedHash ? db.collection("purchases").doc(linkedHash) : null;
   let effectiveTier: PaidTier | null = tier;
@@ -71,9 +75,18 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   await db.runTransaction(async (tx) => {
     const prior = await tx.get(purchaseRef);
     const linkedPrior = linkedRef ? await tx.get(linkedRef) : null;
+    const accountBinding = await tx.get(accountBindingRef);
+    const boundUid = accountBinding.data()?.uid;
+    if (returnedAccountId !== expectedAccountId) {
+      if (!allowRestore || !accountBinding.exists || typeof boundUid !== "string") {
+        throw new HttpsError("permission-denied", "This Play account binding cannot be restored to this anonymous identity.");
+      }
+    } else if (accountBinding.exists && boundUid !== uid) {
+      throw new HttpsError("already-exists", "This Play account identifier is already associated with another customer.");
+    }
     if (prior.exists && prior.data()?.uid !== uid) {
       const priorAccountId = prior.data()?.obfuscatedAccountId;
-      if (!allowRestore || !returnedAccountId || priorAccountId !== returnedAccountId) {
+      if (!allowRestore || priorAccountId !== returnedAccountId || boundUid !== prior.data()?.uid) {
         throw new HttpsError("already-exists", "This purchase is already associated with another customer identity.");
       }
     }
@@ -97,6 +110,9 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       if (!deferredReplacement) oldGrantPatch.status = "replaced";
       tx.set(db.collection("entitlements").doc(`play_${linkedHash}`), oldGrantPatch, { merge: true });
     }
+    tx.set(accountBindingRef, {
+      uid, obfuscatedAccountId: returnedAccountId, updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
     tx.set(purchaseRef, {
       uid, token, packageName: packageName.value(),
       obfuscatedAccountId: returnedAccountId,

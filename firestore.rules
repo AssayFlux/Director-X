@@ -11,6 +11,7 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
     match /purchases/{document=**} { allow read, write: if false; }
+    match /playAccountBindings/{document=**} { allow read, write: if false; }
     match /secretCodes/{document=**} { allow read, write: if false; }
     match /deviceChallenges/{document=**} { allow read, write: if false; }
     match /redemptionRateLimits/{document=**} { allow read, write: if false; }
