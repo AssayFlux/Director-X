@@ -2,7 +2,9 @@ package com.directorx.editor.engine
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
+import android.media.ImageReader
 import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
@@ -89,7 +91,7 @@ class PreviewCompositionPlayerTest {
                     .setVideoGraphFactory(MultipleInputVideoGraph.Factory())
                     .build()
                 player.addListener(listener)
-                player.setVideoSurface(imageReader.surface, Size(64, 64))
+                player.setVideoSurface(surface, Size(64, 64))
                 player.setComposition(videoComposition(source, 0L, 1_000L), 0L)
                 player.prepare()
                 playerRef.set(player)
