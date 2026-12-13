@@ -25,6 +25,14 @@ fun resolveSigningSecret(vararg keys: String): String? {
 val runtimeNoticeGeneratedDir = layout.buildDirectory.dir("generated/source/runtimeNotices")
 val assayFluxBrandAssetsDir = layout.buildDirectory.dir("generated/assets/assayfluxBrand")
 val directorXLauncherResDir = layout.buildDirectory.dir("generated/res/directorXLauncher")
+val firebaseAppId = providers.gradleProperty("directorxFirebaseAppId")
+    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_APP_ID")).getOrElse("")
+val firebaseApiKey = providers.gradleProperty("directorxFirebaseApiKey")
+    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_API_KEY")).getOrElse("")
+val firebaseProjectId = providers.gradleProperty("directorxFirebaseProjectId")
+    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_PROJECT_ID")).getOrElse("")
+val firebaseFunctionsRegion = providers.gradleProperty("directorxFirebaseFunctionsRegion")
+    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_FUNCTIONS_REGION")).getOrElse("us-central1")
 
 // Resolve Robolectric's Android 15 preinstrumented runtime through Gradle (with
 // Gradle's dependency cache/retries) before tests start. Robolectric's own
@@ -92,6 +100,10 @@ android {
         buildConfigField("boolean", "UPDATE_CHECK_AVAILABLE", "false")
         buildConfigField("boolean", "LOCAL_NETWORK_STREAMING_ENABLED", "false")
         buildConfigField("boolean", "QA_TIMELINE_HARNESS_ENABLED", "false")
+        buildConfigField("String", "FIREBASE_APP_ID", JsonOutput.toJson(firebaseAppId))
+        buildConfigField("String", "FIREBASE_API_KEY", JsonOutput.toJson(firebaseApiKey))
+        buildConfigField("String", "FIREBASE_PROJECT_ID", JsonOutput.toJson(firebaseProjectId))
+        buildConfigField("String", "FIREBASE_FUNCTIONS_REGION", JsonOutput.toJson(firebaseFunctionsRegion))
     }
 
     signingConfigs {
@@ -840,6 +852,16 @@ dependencies {
     // Lifecycle otherwise constrains Android tests to 1.7.3, which crashes
     // MigrationTestHelper before migrations can run (AbstractMethodError).
     implementation(platform("org.jetbrains.kotlinx:kotlinx-serialization-bom:1.8.1"))
+
+    // Google Play subscriptions and Firebase entitlement backend.
+    implementation(libs.billing)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.functions)
+    implementation(libs.firebase.appcheck)
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
+    add("qaImplementation", libs.firebase.appcheck.debug)
 
     // Core
     implementation(libs.androidx.core.ktx)

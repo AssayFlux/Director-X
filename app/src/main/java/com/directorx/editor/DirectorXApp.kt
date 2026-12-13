@@ -8,6 +8,9 @@ import android.os.Bundle
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.directorx.editor.BuildConfig
+import com.directorx.editor.engine.firebase.FirebaseAppCheckInstaller
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import com.directorx.editor.engine.CrashRecordStore
 import com.directorx.editor.engine.DebugRuntimePolicy
 import com.directorx.editor.engine.HdrDeviceSupport
@@ -75,6 +78,7 @@ class DirectorXApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        initializeFirebaseIfConfigured()
         DebugRuntimePolicy.install()
         registerActivityLifecycleCallbacks(activityLifecycleCallbacks)
         CrashRecordStore(this).installGlobalHandler(VERSION)
@@ -101,6 +105,23 @@ class DirectorXApp : Application(), Configuration.Provider {
     override fun onTrimMemory(level: Int) {
         memoryTrimDispatcher.onTrimMemory(level)
         super.onTrimMemory(level)
+    }
+
+    private fun initializeFirebaseIfConfigured() {
+        // Firebase remains disabled in local builds until owner-supplied public
+        // Android app configuration is provided through Gradle properties/env.
+        if (BuildConfig.FIREBASE_APP_ID.isBlank() ||
+            BuildConfig.FIREBASE_API_KEY.isBlank() ||
+            BuildConfig.FIREBASE_PROJECT_ID.isBlank()
+        ) return
+
+        val options = FirebaseOptions.Builder()
+            .setApplicationId(BuildConfig.FIREBASE_APP_ID)
+            .setApiKey(BuildConfig.FIREBASE_API_KEY)
+            .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
+            .build()
+        val app = FirebaseApp.initializeApp(this, options) ?: FirebaseApp.getInstance()
+        FirebaseAppCheckInstaller.install(app)
     }
 
     private fun createNotificationChannels() {
