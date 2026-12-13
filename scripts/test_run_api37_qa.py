@@ -76,7 +76,7 @@ class Api37QaClassifierTest(unittest.TestCase):
             if ".FcpxmlDeviceParserInstrumentationTest." in test_id
         }
 
-        self.assertEqual(len(run_api37_qa.EXPECTED_TESTS), 39)
+        self.assertEqual(len(run_api37_qa.EXPECTED_TESTS), 41)
         self.assertEqual(len(gesture_tests), 7)
         self.assertEqual(len(fcpxml_tests), 3)
         self.assertIn(
@@ -98,6 +98,26 @@ class Api37QaClassifierTest(unittest.TestCase):
         )
         self.assertNotIn(device_only_test, run_api37_qa.EXPECTED_TESTS)
         self.assertIn(device_only_test, run_api37_qa.EXCLUDED_TESTS)
+
+
+    def test_resizable_editor_sheet_is_part_of_the_api37_baseline(self) -> None:
+        self.assertIn(
+            "com.directorx.editor.ui.editor.BottomSheetSlotBoundaryTest."
+            "lazyPanelContentReceivesFinitePreviewSafeConstraints",
+            run_api37_qa.EXPECTED_TESTS,
+        )
+        self.assertIn(
+            "com.directorx.editor.ui.editor.BottomSheetSlotBoundaryTest."
+            "draggingBoundaryUpAllocatesMoreSpaceToOptions",
+            run_api37_qa.EXPECTED_TESTS,
+        )
+
+    def test_trim_preview_fixture_is_no_longer_waived_as_a_known_failure(self) -> None:
+        test_id = (
+            "com.directorx.editor.engine.PreviewCompositionPlayerTest."
+            "trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames"
+        )
+        self.assertNotIn(test_id, run_api37_qa.KNOWN_FAILURES)
 
     def test_known_failure_is_reported_without_becoming_a_regression(self) -> None:
         test_id = "example.DeviceTest.codecFixture"

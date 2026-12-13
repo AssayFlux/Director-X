@@ -36,6 +36,8 @@ EXPECTED_TESTS = frozenset(
         "com.directorx.editor.LargeTextLayoutTest.fontScale300_desktopSurfacesRemainUsable",
         "com.directorx.editor.LargeTextLayoutTest.fontScale300_largeScreenSurfacesRemainUsable",
         "com.directorx.editor.LargeTextLayoutTest.fontScale300_phoneSurfacesRemainUsable",
+        "com.directorx.editor.ui.editor.BottomSheetSlotBoundaryTest.lazyPanelContentReceivesFinitePreviewSafeConstraints",
+        "com.directorx.editor.ui.editor.BottomSheetSlotBoundaryTest.draggingBoundaryUpAllocatesMoreSpaceToOptions",
         "com.directorx.editor.ui.editor.EffectAdjustmentPanelLayoutTest.effectsLibraryRemainsScrollableInCompactViewport",
         "com.directorx.editor.ui.editor.EffectAdjustmentPanelLayoutTest.narrowShortViewportKeepsEveryEffectParameterReachable",
         "com.directorx.editor.engine.AudioOnlyExportContractTest.audioOnlyExportProducesTrackVerifiedM4a",
@@ -96,11 +98,6 @@ KNOWN_FAILURES = {
         "emulator-codec",
         "The API 37 goldfish H.264 decoder fails before the trim verifier can inspect its output.",
         ("Codec exception", "c2.goldfish.h264.decoder"),
-    ),
-    "com.directorx.editor.engine.PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames": KnownAssumption(
-        "emulator-preview",
-        "The API 37 goldfish player cannot decode the preview fixture's requested boundary frame.",
-        ("trimmed preview failed", "error from player 0"),
     ),
     "com.directorx.editor.engine.PreviewCompositionPlayerTest.twoVisualSequencesPrepareAndSeekOnOneAbsoluteTimeline": KnownAssumption(
         "emulator-preview",
