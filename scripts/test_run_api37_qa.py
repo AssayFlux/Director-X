@@ -49,6 +49,83 @@ class Api37QaClassifierTest(unittest.TestCase):
             )
         self.assertEqual(killpg.call_count, 2)
 
+    def test_finds_managed_device_junit_in_gradle_report_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result = (
+                Path(directory)
+                / "app/build/reports/androidTests/managedDevice/qa"
+                / run_api37_qa.DEVICE_NAME
+                / "TEST-managed-device.xml"
+            )
+            result.parent.mkdir(parents=True)
+            result.write_text("<testsuite/>", encoding="utf-8")
+
+            self.assertEqual(run_api37_qa.find_result(Path(directory)), result)
+
+    def test_finds_managed_device_junit_in_gradle_output_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result = (
+                Path(directory)
+                / "app/build/outputs/androidTest-results/managedDevice/qa"
+                / run_api37_qa.DEVICE_NAME
+                / "TEST-managed-device.xml"
+            )
+            result.parent.mkdir(parents=True)
+            result.write_text("<testsuite/>", encoding="utf-8")
+
+            self.assertEqual(run_api37_qa.find_result(Path(directory)), result)
+
+    def test_combines_multiple_junit_suites_from_preferred_output_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result_dir = (
+                root
+                / "app/build/outputs/androidTest-results/managedDevice/qa"
+                / run_api37_qa.DEVICE_NAME
+            )
+            result_dir.mkdir(parents=True)
+            first = result_dir / "TEST-first.xml"
+            second = result_dir / "TEST-second.xml"
+            first.write_text(
+                '<testsuite><testcase classname="example.First" name="passes"/></testsuite>',
+                encoding="utf-8",
+            )
+            second.write_text(
+                '<testsuite><testcase classname="example.Second" name="passes"/></testsuite>',
+                encoding="utf-8",
+            )
+            mirrored = (
+                root
+                / "app/build/reports/androidTests/managedDevice/qa"
+                / run_api37_qa.DEVICE_NAME
+                / "TEST-mirror.xml"
+            )
+            mirrored.parent.mkdir(parents=True)
+            mirrored.write_text("<testsuite/>", encoding="utf-8")
+
+            candidates = run_api37_qa.result_candidates(root)
+            results = run_api37_qa.parse_result_files(candidates)
+
+            self.assertEqual(set(candidates), {first, second})
+            self.assertEqual(
+                {result.test_id for result in results},
+                {"example.First.passes", "example.Second.passes"},
+            )
+
+    def test_ignores_junit_from_other_variants_and_devices(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            wrong = (
+                Path(directory)
+                / "app/build/reports/androidTests/managedDevice/debug"
+                / run_api37_qa.DEVICE_NAME
+                / "TEST-debug.xml"
+            )
+            wrong.parent.mkdir(parents=True)
+            wrong.write_text("<testsuite/>", encoding="utf-8")
+
+            with self.assertRaises(FileNotFoundError):
+                run_api37_qa.find_result(Path(directory))
+
     def test_device_only_export_timeout_is_an_explicit_known_skip(self) -> None:
         test_id = (
             "com.directorx.editor.ui.editor.ExportServiceInterruptionInstrumentationTest."
