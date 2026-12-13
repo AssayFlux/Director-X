@@ -8,6 +8,15 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.tween
 import com.directorx.editor.ui.theme.Motion
@@ -34,7 +43,21 @@ fun BottomSheetSlot(
         ),
         modifier = modifier
     ) {
-        content()
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = EditorPanelBoundaryPolicy.maxHeightDp(maxHeight.value.toInt()).dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                content()
+            }
+        }
     }
 }
 
