@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import android.os.SystemClock
 import java.time.Duration
@@ -56,6 +58,7 @@ class PlayBillingRepository @Inject constructor(
     private val deviceKey: SecretCodeDeviceKey,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val connectionMutex = Mutex()
     private val state = MutableStateFlow(MembershipState(backendConfigured = backend.isConfigured))
     val membershipState: StateFlow<MembershipState> = state.asStateFlow()
 
@@ -269,8 +272,8 @@ class PlayBillingRepository @Inject constructor(
         loadOffers()
     }
 
-    private suspend fun ensureConnected() {
-        if (billingClient.isReady) return
+    private suspend fun ensureConnected() = connectionMutex.withLock {
+        if (billingClient.isReady) return@withLock
         val result = suspendCancellableCoroutine { continuation ->
             billingClient.startConnection(object : com.android.billingclient.api.BillingClientStateListener {
                 override fun onBillingSetupFinished(result: BillingResult) {
@@ -300,10 +303,12 @@ class PlayBillingRepository @Inject constructor(
     }
 
     private suspend fun refreshPlayPurchases() {
-        queryOwnedPurchases().forEach { processPurchase(it) }
+        // Also recovers subscriptions after app reinstall: Play re-supplies the
+        // token and the backend verifies it before rebinding the anonymous UID.
+        queryOwnedPurchases().forEach { processPurchase(it, allowAccountRestore = true) }
     }
 
-    private suspend fun processPurchase(purchase: Purchase) {
+    private suspend fun processPurchase(purchase: Purchase, allowAccountRestore: Boolean = false) {
         when (purchase.purchaseState) {
             Purchase.PurchaseState.PENDING -> {
                 state.value = state.value.copy(
@@ -314,7 +319,8 @@ class PlayBillingRepository @Inject constructor(
             }
             Purchase.PurchaseState.PURCHASED -> {
                 try {
-                    backend.verifyPurchase(purchase.purchaseToken)
+                    if (allowAccountRestore) backend.restorePurchases(listOf(purchase.purchaseToken))
+                    else backend.verifyPurchase(purchase.purchaseToken)
                     refreshServerEntitlements()
                     state.value = state.value.copy(
                         busy = false,

@@ -49,6 +49,11 @@ class FirebasePaymentBackend @Inject constructor(
         mapOf("purchaseToken" to purchaseToken),
     )
 
+    suspend fun restorePurchases(purchaseTokens: List<String>): Map<*, *> = call(
+        "restorePlayPurchases",
+        mapOf("purchaseTokens" to purchaseTokens),
+    )
+
     suspend fun getEntitlements(): ServerEntitlement {
         val result = call("getMyEntitlements", emptyMap<String, Any>())
         val tier = when (result["tier"] as? String) {
