@@ -3772,4 +3772,13 @@
     <string name="membership_code_to_revoke">Code to revoke</string>
     <string name="membership_revoke_code">Revoke code</string>
 
+
+    <string name="membership_account_id">Anonymous account ID</string>
+    <string name="membership_copy_account_id">Copy account ID</string>
+    <string name="membership_delete_account">Delete account and server data</string>
+    <string name="membership_delete_account_title">Delete Director X account?</string>
+    <string name="membership_delete_account_warning">Your anonymous account and associated server data will be deleted. Local projects remain on this device. This does not cancel a Google Play subscription; cancel any active subscription in Google Play first. Pseudonymous purchase hashes may be retained to prevent fraud and allow a later Play restore.</string>
+    <string name="membership_delete_account_confirm">Delete account</string>
+    <string name="membership_cancel_delete">Keep account</string>
+
 </resources>

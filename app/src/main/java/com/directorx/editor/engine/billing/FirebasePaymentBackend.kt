@@ -28,13 +28,16 @@ class FirebasePaymentBackend @Inject constructor(
     private val app: FirebaseApp? = FirebaseApp.getApps(context).firstOrNull()
     private val auth: FirebaseAuth? = app?.let { FirebaseAuth.getInstance(it) }
     private val anonymousAuthMutex = Mutex()
+    @Volatile private var accountDeleted = false
     private val functions: FirebaseFunctions? = app?.let {
         FirebaseFunctions.getInstance(it, BuildConfig.FIREBASE_FUNCTIONS_REGION)
     }
 
     val isConfigured: Boolean get() = auth != null && functions != null
+    val isAccountDeleted: Boolean get() = accountDeleted
 
     suspend fun ensureAnonymousUid(): String = withContext(Dispatchers.IO) {
+        if (accountDeleted) error("This anonymous account was deleted. Restart Director X to create a fresh identity.")
         val firebaseAuth = auth ?: error("Firebase payment services are not configured for this build.")
         anonymousAuthMutex.withLock {
             firebaseAuth.currentUser?.uid
@@ -122,6 +125,12 @@ class FirebasePaymentBackend @Inject constructor(
 
     suspend fun revokeSecretCode(code: String) {
         call("adminRevokeSecretCode", mapOf("code" to code))
+    }
+
+    suspend fun deleteMyAccountData() {
+        call("deleteMyAccountData", emptyMap())
+        auth?.signOut()
+        accountDeleted = true
     }
 
     private suspend fun call(name: String, data: Map<String, Any>): Map<*, *> =

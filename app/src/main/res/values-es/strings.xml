@@ -3499,4 +3499,13 @@
     <string name="membership_code_to_revoke">Código que se va a revocar</string>
     <string name="membership_revoke_code">Revocar código</string>
 
+
+    <string name="membership_account_id">ID de cuenta anónima</string>
+    <string name="membership_copy_account_id">Copiar ID de cuenta</string>
+    <string name="membership_delete_account">Eliminar cuenta y datos del servidor</string>
+    <string name="membership_delete_account_title">¿Eliminar la cuenta de Director X?</string>
+    <string name="membership_delete_account_warning">Se eliminarán tu cuenta anónima y los datos asociados del servidor. Los proyectos locales permanecerán en este dispositivo. Esto no cancela una suscripción de Google Play; cancela primero cualquier suscripción activa en Google Play. Se pueden conservar hashes de compra seudónimos para prevenir fraudes y permitir una restauración posterior de Play.</string>
+    <string name="membership_delete_account_confirm">Eliminar cuenta</string>
+    <string name="membership_cancel_delete">Conservar cuenta</string>
+
 </resources>

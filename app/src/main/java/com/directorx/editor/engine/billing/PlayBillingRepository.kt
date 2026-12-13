@@ -48,6 +48,7 @@ data class MembershipState(
     val backendConfigured: Boolean = false,
     val isAdmin: Boolean = false,
     val issuedCodes: List<String> = emptyList(),
+    val customerUid: String? = null,
 )
 
 @Singleton
@@ -86,6 +87,7 @@ class PlayBillingRepository @Inject constructor(
         .build()
 
     suspend fun refresh() {
+        if (backend.isAccountDeleted) return
         if (!backend.isConfigured) {
             state.value = state.value.copy(
                 backendConfigured = false,
@@ -96,7 +98,8 @@ class PlayBillingRepository @Inject constructor(
         }
         state.value = state.value.copy(busy = true, isError = false, message = null)
         try {
-            backend.ensureAnonymousUid()
+            val customerUid = backend.ensureAnonymousUid()
+            state.value = state.value.copy(customerUid = customerUid)
             val admin = backend.isAdministrator()
             refreshServerEntitlements()
             state.value = state.value.copy(isAdmin = admin, backendConfigured = true, busy = false)
@@ -112,6 +115,22 @@ class PlayBillingRepository @Inject constructor(
                 isError = true,
                 message = error.message ?: "Could not refresh membership.",
             )
+        }
+    }
+
+    suspend fun deleteAccount(): Boolean {
+        try {
+            state.value = state.value.copy(busy = true, isError = false, message = null)
+            backend.deleteMyAccountData()
+            entitlementStore.clear()
+            state.value = MembershipState(
+                backendConfigured = backend.isConfigured,
+                message = "Account and associated server data deleted. Local projects remain on this device. Cancel any active Google Play subscription separately.",
+            )
+            true
+        } catch (error: Exception) {
+            state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Account deletion failed.")
+            false
         }
     }
 

@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,6 +58,7 @@ fun MembershipSettingsPanel(
     var adminTier by rememberSaveable { mutableStateOf("PLUS") }
     var durationDays by rememberSaveable { mutableStateOf("30") }
     var revokeCode by remember { mutableStateOf("") }
+    var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
@@ -68,6 +70,17 @@ fun MembershipSettingsPanel(
             else stringResource(R.string.membership_not_configured),
             style = MaterialTheme.typography.bodyMedium,
         )
+        state.customerUid?.let { uid ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.membership_account_id), style = MaterialTheme.typography.labelMedium)
+                    Text(uid, style = MaterialTheme.typography.bodySmall)
+                }
+                IconButton(onClick = { clipboard.setText(AnnotatedString(uid)) }) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.membership_copy_account_id))
+                }
+            }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.membership_current_plan), style = MaterialTheme.typography.titleMedium)
@@ -81,7 +94,7 @@ fun MembershipSettingsPanel(
                 )
                 state.expiresAt?.let { Text(stringResource(R.string.membership_access_through_format, it), style = MaterialTheme.typography.bodySmall) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { viewModel.restore() }, enabled = state.backendConfigured && !state.busy) {
+                    Button(onClick = { viewModel.restore() }, enabled = state.backendConfigured && state.customerUid != null && !state.busy) {
                         Icon(Icons.Default.Refresh, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.membership_restore_purchases))
@@ -152,6 +165,36 @@ fun MembershipSettingsPanel(
 
         state.message?.let {
             Text(it, color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+        }
+
+
+        if (state.customerUid != null) {
+            TextButton(
+                onClick = { showDeleteConfirmation = true },
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.membership_delete_account), color = MaterialTheme.colorScheme.error) }
+        }
+        if (showDeleteConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirmation = false },
+                title = { Text(stringResource(R.string.membership_delete_account_title)) },
+                text = { Text(stringResource(R.string.membership_delete_account_warning)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteConfirmation = false
+                            viewModel.deleteAccount()
+                        },
+                        enabled = !state.busy,
+                    ) { Text(stringResource(R.string.membership_delete_account_confirm), color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirmation = false }) {
+                        Text(stringResource(R.string.membership_cancel_delete))
+                    }
+                },
+            )
         }
 
         if (state.issuedCodes.isNotEmpty()) {

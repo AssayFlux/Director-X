@@ -31,4 +31,7 @@ class MembershipViewModel @Inject constructor(
     fun revoke(code: String, onSuccess: () -> Unit = {}) = viewModelScope.launch {
         if (billing.revokeCode(code)) onSuccess()
     }
+    fun deleteAccount(onSuccess: () -> Unit = {}) = viewModelScope.launch {
+        if (billing.deleteAccount()) onSuccess()
+    }
 }
