@@ -23,6 +23,7 @@ import javax.inject.Singleton
 private const val SETTINGS_DATASTORE_NAME = "directorx_settings"
 private const val LEGACY_SETTINGS_DATASTORE_NAME = "clearcut_settings"
 private const val APPEARANCE_BOOTSTRAP_PREFS = "directorx_appearance_bootstrap"
+private const val LEGACY_APPEARANCE_BOOTSTRAP_PREFS = "clearcut_appearance_bootstrap"
 private const val APPEARANCE_BOOTSTRAP_KEY = "appearance_mode"
 
 data class AppSettings(
@@ -268,10 +269,19 @@ class SettingsRepository internal constructor(
      * emission and whenever the user changes appearance.
      */
     fun cachedAppearanceMode(): AppearanceMode {
-        val stored = applicationContext
+        val currentPreferences = applicationContext
             ?.getSharedPreferences(APPEARANCE_BOOTSTRAP_PREFS, Context.MODE_PRIVATE)
+        val currentValue = currentPreferences?.getString(APPEARANCE_BOOTSTRAP_KEY, null)
+        if (currentValue != null) return parseAppearanceMode(currentValue)
+
+        val legacyValue = applicationContext
+            ?.getSharedPreferences(LEGACY_APPEARANCE_BOOTSTRAP_PREFS, Context.MODE_PRIVATE)
             ?.getString(APPEARANCE_BOOTSTRAP_KEY, null)
-        return parseAppearanceMode(stored)
+        if (legacyValue != null) {
+            // Copy synchronously so the first composed frame keeps the user's selected theme.
+            currentPreferences?.edit()?.putString(APPEARANCE_BOOTSTRAP_KEY, legacyValue)?.commit()
+        }
+        return parseAppearanceMode(legacyValue)
     }
 
     fun cacheAppearanceMode(value: AppearanceMode) {
