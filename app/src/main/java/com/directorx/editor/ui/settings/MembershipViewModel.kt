@@ -21,10 +21,14 @@ class MembershipViewModel @Inject constructor(
 
     fun refresh() = viewModelScope.launch { billing.refresh() }
     fun restore() = viewModelScope.launch { billing.restore() }
-    fun redeem(code: String) = viewModelScope.launch { billing.redeemCode(code) }
+    fun redeem(code: String, onSuccess: () -> Unit = {}) = viewModelScope.launch {
+        if (billing.redeemCode(code)) onSuccess()
+    }
     fun purchase(activity: android.app.Activity, productId: String, basePlanId: String) =
         viewModelScope.launch { billing.purchase(activity, productId, basePlanId) }
     fun generate(tier: String, days: Int, count: Int) =
         viewModelScope.launch { billing.generateCodes(tier, days, count) }
-    fun revoke(code: String) = viewModelScope.launch { billing.revokeCode(code) }
+    fun revoke(code: String, onSuccess: () -> Unit = {}) = viewModelScope.launch {
+        if (billing.revokeCode(code)) onSuccess()
+    }
 }

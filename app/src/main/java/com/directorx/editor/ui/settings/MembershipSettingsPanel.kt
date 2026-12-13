@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,10 +53,10 @@ fun MembershipSettingsPanel(
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    var secretCode by rememberSaveable { mutableStateOf("") }
+    var secretCode by remember { mutableStateOf("") }
     var adminTier by rememberSaveable { mutableStateOf("PLUS") }
     var durationDays by rememberSaveable { mutableStateOf("30") }
-    var revokeCode by rememberSaveable { mutableStateOf("") }
+    var revokeCode by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
@@ -145,7 +146,7 @@ fun MembershipSettingsPanel(
             enabled = state.backendConfigured && !state.busy,
         )
         Button(
-            onClick = { viewModel.redeem(secretCode) },
+            onClick = { viewModel.redeem(secretCode) { secretCode = "" } },
             enabled = state.backendConfigured && secretCode.isNotBlank() && !state.busy,
         ) { Text(stringResource(R.string.membership_redeem_code)) }
 
@@ -195,7 +196,7 @@ fun MembershipSettingsPanel(
                     )
                     Button(
                         enabled = !state.busy && revokeCode.isNotBlank(),
-                        onClick = { viewModel.revoke(revokeCode) },
+                        onClick = { viewModel.revoke(revokeCode) { revokeCode = "" } },
                     ) { Text(stringResource(R.string.membership_revoke_code)) }
                 }
             }

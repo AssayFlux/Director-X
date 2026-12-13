@@ -230,7 +230,7 @@ class PlayBillingRepository @Inject constructor(
         }
     }
 
-    suspend fun redeemCode(code: String) {
+    suspend fun redeemCode(code: String): Boolean {
         try {
             if (code.isBlank()) error("Enter a secret code.")
             state.value = state.value.copy(busy = true, message = null, isError = false)
@@ -241,8 +241,10 @@ class PlayBillingRepository @Inject constructor(
             backend.redeemSecretCode(code.trim(), publicKey, challengeId, deviceKey.signChallenge(nonce))
             refreshServerEntitlements()
             state.value = state.value.copy(busy = false, message = "Secret code redeemed successfully.", isError = false)
+            true
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Code redemption failed.")
+            false
         }
     }
 
@@ -256,7 +258,7 @@ class PlayBillingRepository @Inject constructor(
         }
     }
 
-    suspend fun revokeCode(code: String) {
+    suspend fun revokeCode(code: String): Boolean {
         try {
             backend.revokeSecretCode(code)
             state.value = state.value.copy(message = "Secret code revoked.", isError = false)
