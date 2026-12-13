@@ -1,0 +1,36 @@
+# Android API 35 and API 37 acceptance
+
+This repository has independent GitHub Actions workflows for the two Android acceptance targets:
+
+- **API 35:** `.github/workflows/android-api35.yml` runs `:app:connectedQaAndroidTest` on a Google APIs API 35 emulator.
+- **API 37:** `.github/workflows/android-api37.yml` runs `scripts/run_api37_qa.py` against the API 37 managed device and retains the JUnit XML, logcat, and classifier reports.
+
+Both workflows run on pull requests targeting `Alpha`, pushes to `Alpha`, and manual dispatch. Their concurrency groups are separate, so one API run does not cancel the other.
+
+## Failure analysis from acceptance run 79
+
+Source commit: `f8d6184a5aa3615f34151b5b410dd3d88148d0ae`.
+
+### API 35
+
+The test APK compiled and the emulator executed the suite. The connected test task failed with these six regressions:
+
+- Three `DirectorXSmokeTest` checks reported timeline toolbar targets only 22dp high (zoom controls and Split).
+- `QaTimelineGestureTest.draggingAKeyframeHandleMovesItAndRecordsOneUndoEntry` timed out waiting for the keyframe panel.
+- `QaTimelineGestureTest.draggingATrimEdgeTrimsTheClipAndRecordsOneUndoEntry` timed out waiting for undo history.
+- `QaTimelineInstrumentationTest.importEditUndoRedoAndRelaunchStayInsideQaStorage` timed out waiting for the expected post-import UI.
+
+### API 37
+
+The managed-device suite executed 63 tests: 52 passed, 11 regressed, and one preview boundary-frame issue was classified as an emulator assumption. Regressions included:
+
+- Smoke and large-text layout checks reported undersized touch targets; observed widths included 42dp.
+- The project/editor smoke test found clickable semantic nodes with zero-sized bounds.
+- The keyframe gesture timed out while closing its panel.
+- A preview fixture failed to decode its requested boundary frame on the managed goldfish player.
+
+The emulator's H.264 codec warnings are recorded separately from app/UI regressions. They must not be used to waive accessibility or interaction failures.
+
+## Acceptance rule
+
+A green result requires the complete expected test manifest to execute, no unclassified failures, and successful API 35 and API 37 workflows. Emulator-only codec assumptions remain explicitly reported and do not convert app regressions into passes. Device-only tests marked `@RequiresDevice` still require physical-device coverage.
