@@ -66,7 +66,7 @@ The following 13 GitHub issues are retained as actionable follow-up work. Do not
 
 A Google Play developer account and a Play Integrity/developer certificate are not a payment integration. A certificate is for app identity/signing verification; it does not configure purchases or receive payments.
 
-The reviewed `:app` Gradle dependency block did not show the Google Play Billing Library, and the source search did not establish a working BillingClient purchase flow. Therefore **paid subscriptions/in-app purchases are not verified as implemented**. Before charging for Director X Pro/Plus inside the app, integrate Google Play Billing, create products in Play Console, verify purchase tokens and entitlement state, acknowledge purchases, handle renewals/cancellations/refunds, and test with license testers. If the intended model is a one-time paid download instead, set the app's price in Play Console; that is different from in-app Pro/Plus upgrades.
+The original audit snapshot found no BillingClient. A subsequent 13 Dec 2026 implementation added the Play Billing 9.2.1 client, anonymous Firebase identity/App Check, server-side `subscriptionsv2.get` verification, acknowledgement, restore/re-query, RTDN processing, plan replacement, and administrator secret-code source flows. **This source integration is not yet production-verified or live:** Firebase has not been deployed/configured, Play Console products and RTDN are not evidenced, and real license-tester purchase/renewal/cancellation/refund tests have not passed. Do not sell Plus/Pro until those gates are complete. If the intended model is a one-time paid download instead, set the app's price in Play Console; that is different from in-app Pro/Plus upgrades.
 
 ## Play Console release checklist
 
@@ -90,3 +90,10 @@ The reviewed `:app` Gradle dependency block did not show the Google Play Billing
 - If the Play Console account is personal and newly created, the closed-testing tester cohort and 14-day test completion.
 
 **Release status at this report:** QA APK and JVM gate passed on run 49096184009; API 35/API 37 instrumentation did not execute due the subsequently corrected test-source compile error. A production-signed AAB, actual Play signing match, AAB-derived 16 KB/device-size verification, and in-app Billing are not yet evidenced. This document intentionally does not call the release fully verified or monetization-ready.
+
+
+## 13 December 2026 — monetization implementation follow-up
+
+The Alpha source now includes an Android membership screen and BillingClient repository, anonymous Firebase initialization from owner-supplied Gradle properties, release Play Integrity App Check, a Firebase Functions/Firestore backend, subscription-token verification and acknowledgement, RTDN re-query, account restoration, server-time/monotonic expiry, and administrator-issued single-device secret codes.
+
+This is an implementation update, not a release approval. Firebase project deployment, Play Console product/base-plan creation, Android Publisher service-account permissions, RTDN topic/IAM, App Check registration, license-tester lifecycle tests, and complete feature-gate audit remain outstanding. The existing API35/API37, signing and AAB gates remain independent.

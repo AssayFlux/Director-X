@@ -22,7 +22,7 @@ The current Alpha revision is not release-cleared. Latest evidence is [acceptanc
 | Signed release artifact | No AAB from run 48985898987; owner-supplied local artifact/hash must be separately recorded and verified. | **NOT VERIFIED IN CI** |
 | Play App Signing / upload identity | Repository records a certificate/alias that needs owner-side comparison with Play Console | **OWNER ACTION REQUIRED** |
 | Version code | Gradle currently declares code 1 / name v0.1.0; Play Console history is unavailable to this audit | **OWNER ACTION REQUIRED** |
-| Billing and paid entitlements | No production Play Billing purchase verification/lifecycle | **BLOCKED if Plus/Pro are sold or unlocked** |
+| Billing and paid entitlements | Android BillingClient, anonymous Firebase client, server verification/RTDN and secret-code source are present; Firebase deployment and live purchase lifecycle are not evidenced | **BLOCKED if Plus/Pro are sold or unlocked** |
 | Privacy / Data Safety | Source-level worksheet exists; no exact-release network capture or final Play declaration evidence | **BLOCKED** |
 | Licensing | Root LICENSE still contains owner/legal placeholders; native/model obligations need release-variant reconciliation | **BLOCKED** |
 | Store listing / declarations | Fastlane English metadata exists; no evidence of completed Play Console listing, rating, audience, app access or policy forms | **OWNER ACTION REQUIRED** |
@@ -82,13 +82,14 @@ Do not replace or regenerate a signing key based only on an alias name. Resolve 
 
 ## 5. Billing and product tiers
 
-The source contains tier policy and an in-memory, fail-closed entitlement projection. That is not a production purchase system.
+The source now contains the Play Billing client, anonymous Firebase identity/App Check, backend purchase verification/acknowledgement/RTDN, secret-code issuance/redemption/revocation and a fail-closed entitlement projection. Source code is not proof of a deployed or tested production payment system.
 
 If Plus/Pro are to be sold or paid features unlocked in the Play build:
-- [ ] Define Play product IDs, subscription base plans/offers, regional availability, prices and entitlement mapping.
-- [ ] Integrate the current supported Play Billing library.
-- [ ] Implement trusted purchase-token verification, acknowledgement, restore/re-query and idempotent event handling.
-- [ ] Handle pending, active, grace, canceled, expired, revoked, refunded, chargeback, account-change, offline and process-restart states.
+- [x] Define source product IDs (`directorx_plus`, `directorx_pro`), monthly/yearly base-plan mapping and Plus/Pro tier mapping. **Play Console product creation, prices and regional availability remain owner actions.**
+- [x] Integrate the supported Play Billing client, purchase launch, plan replacement and restore/re-query in source.
+- [x] Implement server-source purchase-token verification, acknowledgement, RTDN re-query and idempotent purchase processing.
+- [x] Implement source state handling for pending, active, grace, canceled, paused/on-hold, expiry, replacement and revocation; validate against real Play lifecycle events before release.
+- [ ] Deploy Firebase and configure Play Console API access, RTDN Pub/Sub and App Check.
 - [ ] Enforce entitlement at UI, direct engine entry points, imported projects, preview, export and background jobs.
 - [ ] Test purchase, cancellation, refund, expiry, reinstall, device migration and network failure using Play license testers.
 - [ ] Ensure no client-only, hard-coded or QA entitlement can unlock production features.

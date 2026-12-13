@@ -37,13 +37,13 @@ Acceptance evidence: owner-reviewed Console state; monotonic version code; corre
 
 Current source state:
 - Tier policy types, feature mapping and an in-memory fail-closed entitlement projection exist.
-- Production Play Billing integration and trusted purchase-token verification are not established.
-- A process restart can return the projection to Free until a verified snapshot is republished.
+- Android BillingClient and Firebase Functions source integration now exist, including trusted Play token lookup, acknowledgement and RTDN re-query. They are not deployed or accepted by real Play license-tester lifecycle tests.
+- Entitlements are reloaded from the backend on app foreground and process restart; if Firebase is unavailable or no valid server grant is returned, the client fails closed to Free.
 
 If Plus/Pro will be sold or unlock features:
-- Define product IDs, subscriptions/base plans/offers and tier mapping.
-- Integrate supported Play Billing client, acknowledgement and restore/re-query.
-- Verify purchase tokens using a trusted verification design.
+- Source product IDs/base plans/tier mapping and Android BillingClient purchase/restore flows are implemented.
+- Firebase deployment, Play Console subscription product/price/offer setup and RTDN configuration remain owner actions.
+- Server-side Play token verification/acknowledgement source exists; live service-account authorization and license-tester verification remain outstanding.
 - Handle pending, active, grace, canceled, expired, revoked, refunded, chargeback, offline, reinstall, process-death and account/device-change states.
 - Enforce at UI, direct engine, imported project, preview, export and background-work boundaries.
 - Test with Play license testers and backend event replay/idempotency.

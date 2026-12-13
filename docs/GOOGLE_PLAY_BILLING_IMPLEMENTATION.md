@@ -1,6 +1,6 @@
 # Director X Google Play Billing
 
-**Status: server-side foundation only. Not live or release-ready.** Android BillingClient integration, Firebase Android configuration, backend deployment, Play Console products, RTDN, and end-to-end purchase tests remain outstanding.
+**Status: Android and server source integration implemented; not live or release-ready.** Firebase deployment/configuration, Play Console products and RTDN, full entitlement-boundary audit, and end-to-end license-tester acceptance remain outstanding.
 
 ## Locked product configuration
 
@@ -15,7 +15,7 @@
 1. Android queries Play product details and launches official Play checkout.
 2. Android sends the purchase token to callable function `verifyPlayPurchase`.
 3. Backend authenticates the Firebase UID, enforces App Check and calls `purchases.subscriptionsv2.get`.
-4. It requires the Play obfuscated account ID to equal SHA-256(`directorx:<Firebase UID>`) and matches exact product/base-plan allowlists.
+4. New purchases must match the Play obfuscated account ID to SHA-256(`directorx:<Firebase UID>`). Restore can rebind a verified token to a fresh anonymous UID after reinstall; an already-recorded token can move only when the stored Play account identifier matches.
 5. It grants only ACTIVE, IN_GRACE_PERIOD, or unexpired CANCELED states; pending, paused, on-hold, expired and unknown states grant Free.
 6. Token ownership and entitlement writes are transactional; a token claimed by another UID is rejected.
 7. A valid unacknowledged purchase is acknowledged only after the server grant is persisted.

@@ -33,6 +33,12 @@ val firebaseProjectId = providers.gradleProperty("directorxFirebaseProjectId")
     .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_PROJECT_ID")).getOrElse("")
 val firebaseFunctionsRegion = providers.gradleProperty("directorxFirebaseFunctionsRegion")
     .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_FUNCTIONS_REGION")).getOrElse("us-central1")
+val releaseBuildRequested = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+if (releaseBuildRequested && (firebaseAppId.isBlank() || firebaseApiKey.isBlank() || firebaseProjectId.isBlank())) {
+    throw GradleException(
+        "Production release requires directorxFirebaseAppId, directorxFirebaseApiKey and directorxFirebaseProjectId Gradle properties (or DIRECTORX_FIREBASE_* environment variables)."
+    )
+}
 
 // Resolve Robolectric's Android 15 preinstrumented runtime through Gradle (with
 // Gradle's dependency cache/retries) before tests start. Robolectric's own
