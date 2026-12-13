@@ -540,17 +540,26 @@ private fun BottomTabBarItem(
             .onVisibilityChanged(minFractionVisible = 1f) {
                 tabFullyVisible = it
             }
-            .selectable(
-                selected = isActive,
-                onClick = onClick,
-                role = Role.Tab
+            // An off-screen tab keeps its tag/label so Compose can scroll it
+            // into view, but has no click action until its full 48dp target is
+            // visible. invisibleToUser() alone leaves OnClick in the semantics
+            // tree, which makes zero-bounds tabs fail Android accessibility checks.
+            .then(
+                if (tabFullyVisible) {
+                    Modifier.selectable(
+                        selected = isActive,
+                        onClick = onClick,
+                        role = Role.Tab
+                    )
+                } else {
+                    Modifier
+                }
             )
             .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + tab.id)
-            .semantics { contentDescription = itemDescription }
-            // Do not publish clickable tab nodes while a parent scroll viewport
-            // clips them to zero or partial bounds. They re-enter accessibility
-            // as soon as the complete target is visible.
-            .semantics { if (!tabFullyVisible) invisibleToUser() }
+            .semantics {
+                contentDescription = itemDescription
+                if (!tabFullyVisible) invisibleToUser()
+            }
             .padding(vertical = 2.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -623,16 +632,31 @@ private fun SubMenuGrid(
                 val isDisabled = item.id in disabledIds
                 val itemLabel = stringResource(item.labelRes)
                 val itemAccent = if (isDisabled) semanticColors.overlay else LocalDirectorXColors.current.accent
+                var actionFullyVisible by remember(item.id) { mutableStateOf(false) }
                 Column(
                     modifier = Modifier
                         .width(72.dp)
                         .fillMaxHeight()
+                        .onVisibilityChanged(minFractionVisible = 1f) {
+                            actionFullyVisible = it
+                        }
                         .clip(RoundedCornerShape(Radius.xs))
-                        .clickable(enabled = !isDisabled) { onItemSelected(item.id) }
+                        // Preserve tags for LazyRow scroll-to, but expose clicks
+                        // only after the entire action target enters the viewport.
+                        .then(
+                            if (actionFullyVisible) {
+                                Modifier.clickable(enabled = !isDisabled) {
+                                    onItemSelected(item.id)
+                                }
+                            } else {
+                                Modifier
+                            }
+                        )
                         .testTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + item.id)
                         .semantics {
                             contentDescription = itemLabel
                             if (isDisabled) disabled()
+                            if (!actionFullyVisible) invisibleToUser()
                         }
                         .background(if (isDisabled) Color.Transparent else itemAccent.copy(alpha = 0.08f))
                         .alpha(if (isDisabled) 0.42f else 1f)
