@@ -20,8 +20,9 @@ This is the durable source-linked queue for audit findings. Issue status is auth
 | P2 | [#22](https://github.com/AssayFlux/Director-X/issues/22) | AAB per-device download size not measured; APK size-limit comment is stale | `scripts/check_apk_size.py:24-48`; `scripts/verify_release_artifacts.py:147-167`; workflow `:70-75,337-355` | Exact AAB has bundletool per-device size report; 500 MB base module / 4 GB install-time limits and 200 MB warning are distinguished from internal budget |
 | P2 | [#24](https://github.com/AssayFlux/Director-X/issues/24) | API 37 clean runner cannot resolve Compose compiler plugin marker | `settings.gradle.kts:1-16`; `gradle/libs.versions.toml` Kotlin 2.4.10 | Empty-cache API 37 job resolves plugin, executes full managed-device suite and produces JUnit results |
 | P2 | [#25](https://github.com/AssayFlux/Director-X/issues/25) | Trim rebuild hits Media3 player-release timeout on API 35 | `ClipEditingDelegate.kt:endTrim`; `EditorViewModel.kt:rebuildPlayerTimeline`; `VideoEngine.kt:prepareTimeline` | API 35/37 repeated trim tests and physical-device reproduction show no main-thread stall, release timeout or preview corruption |
+| P2 | [#27](https://github.com/AssayFlux/Director-X/issues/27) | API 37 goldfish H.264 decoder fails on ImageReader preview test surface | `PreviewCompositionPlayerTest.kt:trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames` | Trimmed and extended boundary frames decode through SurfaceTexture/PixelCopy on API 37; decoder errors remain asserted |
 
-Twelve engineering findings are tracked in GitHub issues #12–#20, #22, #24 and #25.
+Thirteen engineering findings are tracked in GitHub issues #12–#20, #22, #24, #25 and #27.
 
 ## CI failure ledger
 
@@ -74,3 +75,8 @@ The import/edit test's recorded timeout is on the Trim tool action after enterin
 ### Additional large-text preview clipping lead — 13 December 2026
 
 The previous API 37 run 48985898987 logs show the preview transport controls (loop, previous frame, play/next) measured at 39dp at 300% phone scale and as low as 10dp at 200% desktop scale. Those controls request `TouchTarget.minimum` (48dp). The actual parent sizing defect was in `editorPreviewModifier`: scrollable mode applied `.height(scrollableHeight)` and then `.heightIn(min = previewMinHeight)`, creating conflicting constraints whenever the measured minimum exceeded the fixed slot. PR #26 now uses `height(maxOf(scrollableHeight, previewMinHeight))` and adds a Robolectric contract test for a 460dp minimum over a 380dp scroll slot. This remediation was committed after run 49043584235 started; it is not covered by that run and requires a fresh API 35/API 37 run.
+
+
+### API 37 video decoder test-surface failure — 13 December 2026
+
+The prior API 37 run 48985898987 failed `PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames` because the `c2.goldfish.h264.decoder` entered an error state while outputting to `ImageReader` (`queueInputBuffer() failed as MediaCodec already in error`). The sibling composition test uses `SurfaceTexture` + `PixelCopy`. PR #26 switches the boundary-frame test to that surface path while preserving both decode and color assertions. Tracked in [#27](https://github.com/AssayFlux/Director-X/issues/27); it is not considered fixed until a fresh API 37 suite passes.
