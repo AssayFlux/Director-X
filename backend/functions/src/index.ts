@@ -397,10 +397,6 @@ export const deleteMyAccountData = onCall({ enforceAppCheck: true, maxInstances:
     }, { merge: true }));
     await batch.commit();
   }
-  for (const accountId of accountIds) {
-    const bindingRef = db.collection("playAccountBindings").doc(accountId);
-    deleteRefs.push(bindingRef);
-  }
   // A deleted customer may restore a still-active Play subscription under a
   // fresh anonymous UID; the retained binding contains no Firebase UID.
   for (let offset = 0; offset < accountIds.size; offset += 400) {
