@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -863,8 +864,17 @@ class ClipEditingDelegate(
         val finish = finishGestureUndo("Trim clip", commit)
         videoEngine.setScrubbingMode(false)
         if (finish.hadMutation) {
-            rebuildPlayerTimeline()
-            if (commit) lastTrimPreviewSeekMs?.let(seekPreviewTo)
+            // Publish the committed model/undo state and let Compose finish the
+            // pointer-up frame before replacing the Media3 composition. Player
+            // replacement can synchronously wait for decoder shutdown; doing that
+            // inside the gesture callback starves the UI and makes the just-created
+            // undo entry appear to have timed out.
+            val finalSeekMs = if (commit) lastTrimPreviewSeekMs else null
+            scope.launch {
+                yield()
+                rebuildPlayerTimeline()
+                finalSeekMs?.let(seekPreviewTo)
+            }
             saveProject()
         }
         lastTrimPreviewSeekMs = null
