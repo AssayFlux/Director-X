@@ -18,9 +18,9 @@ This is the durable source-linked queue for audit findings. Issue status is auth
 | P2 | [#17](https://github.com/AssayFlux/Director-X/issues/17) | API 35 trim undo-history and import/relaunch timeouts | `QaTimelineGestureTest.kt:113`; `QaEditorHarness.kt:158-205`; `QaTimelineInstrumentationTest.kt:104,259-265` | Repeated API 35/37 tests verify trim, undo, import, relaunch and persistence |
 | P2 | [#20](https://github.com/AssayFlux/Director-X/issues/20) | Pending incoming shares lost across Activity recreation | `MainActivity.kt:39-44,95-111,326-327,503-507` | Process-death tests across receive/queue/copy/commit create exactly one project and never silently drop a valid share |
 | P2 | [#22](https://github.com/AssayFlux/Director-X/issues/22) | AAB per-device download size not measured; APK size-limit comment is stale | `scripts/check_apk_size.py:24-48`; `scripts/verify_release_artifacts.py:147-167`; workflow `:70-75,337-355` | Exact AAB has bundletool per-device size report; 500 MB base module / 4 GB install-time limits and 200 MB warning are distinguished from internal budget |
-| P2 | [#24](https://github.com/AssayFlux/Director-X/issues/24) | API 37 clean runner cannot resolve Compose compiler plugin marker | `settings.gradle.kts:1-16`; `gradle/libs.versions.toml` Kotlin 2.4.10 | Empty-cache API 37 job resolves plugin, executes full managed-device suite and produces JUnit results |
+| P2 | [#24](https://github.com/AssayFlux/Director-X/issues/24) | API 37 clean runner cannot resolve Compose compiler plugin marker | `settings.gradle.kts:1-16`; `gradle/libs.versions.toml` Kotlin 2.4.10 | Empty-cache API 37 job resolves plugin, executes full managed-device suite and produces JUnit results |\n| P2 | [#25](https://github.com/AssayFlux/Director-X/issues/25) | Trim rebuild hits Media3 player-release timeout on API 35 | `ClipEditingDelegate.kt:endTrim`; `EditorViewModel.kt:rebuildPlayerTimeline`; `VideoEngine.kt:prepareTimeline` | API 35/37 repeated trim tests and physical-device reproduction show no main-thread stall, release timeout or preview corruption |
 
-Eleven engineering findings are tracked in GitHub issues #12–#20, #22 and #24.
+Twelve engineering findings are tracked in GitHub issues #12–#20, #22, #24 and #25.
 
 ## CI failure ledger
 
@@ -63,7 +63,7 @@ PR #23 now also removes the obscured editor background from the accessibility tr
 
 ### Corrected failure interpretation
 
-The import/edit test's recorded timeout is on the Trim tool action after entering the editor, not on the initial editor-screen wait. The trim-edge log also records a Media3 `ExoTimeoutException` during player release/recomposition; this is a concrete playback-lifecycle lead and must be investigated alongside the undo-panel state. Do not treat longer test timeouts as a fix for either issue.
+The import/edit test's recorded timeout is on the Trim tool action after entering the editor, not on the initial editor-screen wait. The trim-edge log also records a Media3 `ExoTimeoutException` during player release/recomposition; this is tracked separately in [#25](https://github.com/AssayFlux/Director-X/issues/25) and must be investigated alongside the undo-panel state. Do not treat longer test timeouts as a fix for either issue.
 
 ### Current acceptance decision
 
