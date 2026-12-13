@@ -106,7 +106,13 @@ class PreviewCompositionPlayerTest {
             }
             assertTrue("extended preview did not reach READY", extendedReady.await(20, TimeUnit.SECONDS))
             assertNull("extended preview failed: ${failure.get()?.message}", failure.get())
-            val extendedColor = renderLatestColor(instrumentation, playerRef.get(), surface, imageThread.looper)
+            val extendedColor = renderLatestColor(
+                instrumentation,
+                playerRef.get(),
+                surface,
+                imageThread.looper,
+                extendedFirstFrame,
+            )
             assertTrue(
                 "extended center rgb=${Color.red(extendedColor)},${Color.green(extendedColor)},${Color.blue(extendedColor)}",
                 Color.red(extendedColor) > 200 && Color.blue(extendedColor) < 40
