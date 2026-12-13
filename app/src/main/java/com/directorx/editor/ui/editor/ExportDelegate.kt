@@ -773,6 +773,10 @@ class ExportDelegate(
         }
         if (settled == null) AppLog.w("ExportDelegate", "Batch item's export was still unwinding after 30 s")
         videoFinishJob?.join()
+        // The exporter job can finish just after it schedules its history append.
+        // Wait for the serialized persistence lane too, so the next batch item
+        // cannot begin (or the caller inspect state) before this row is durable.
+        exportHistoryWriteMutex.withLock { }
     }
 
     /** Shows and records an export Android stopped or refused to start. */
