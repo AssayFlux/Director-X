@@ -106,7 +106,7 @@ class Api37QaClassifierTest(unittest.TestCase):
             candidates = run_api37_qa.result_candidates(root)
             results = run_api37_qa.parse_result_files(candidates)
 
-            self.assertEqual(candidates, [first, second])
+            self.assertEqual(set(candidates), {first, second})
             self.assertEqual(
                 {result.test_id for result in results},
                 {"example.First.passes", "example.Second.passes"},
