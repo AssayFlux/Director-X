@@ -1,7 +1,7 @@
 # Director X — Audit Issue Register
 
 **Updated:** 13 December 2026  
-**Reviewed branch:** `fix/api35-compose-accessibility-2026-12-12` (draft PR #23); baseline remains `Alpha` / `ac334ea02c2fea30d426940ae15043c61dba3143`  
+**Reviewed branch:** `fix/api35-compose-accessibility-2026-12-13` (draft PR #26); baseline remains `Alpha` / `ac334ea02c2fea30d426940ae15043c61dba3143`  
 **Latest CI evidence:** [Run 48998276140](https://github.com/AssayFlux/Director-X/actions/runs/48998276140); see follow-up ledger below.
 
 This is the durable source-linked queue for audit findings. Issue status is authoritative in GitHub; this file records the latest audited source locations and closure evidence required. Do not close an issue merely because a code change was committed. Require the listed tests/evidence.
@@ -47,7 +47,7 @@ For each issue, record the fix commit, tests run on the same candidate SHA, devi
 
 ## Follow-up CI ledger — 13 December 2026
 
-**Candidate code SHA at this follow-up:** `8f6edbebb917e9e5cec6b4421f745888829e3a02` (PR #23; draft, not merged).  
+**Candidate code SHA at this follow-up:** `e36da3e94f8e7a2a8b6a5542549370060efbc1e7` (PR #26; draft, not merged).  
 **Evidence:** [PR acceptance run 48998276140](https://github.com/AssayFlux/Director-X/actions/runs/48998276140).
 
 - **JVM unit tests: PASS.** The complete JVM suite passed, including the tracked-Markdown allowlist test that originally failed.
@@ -60,7 +60,7 @@ For each issue, record the fix commit, tests run on the same candidate SHA, devi
 
 ### Changes added after this run
 
-PR #23 now also removes the obscured editor background from the accessibility tree while a modal editor sheet is open. This directly addresses the clipped timeline controls reported while Export is displayed: a partially covered background control must not remain an actionable accessibility node. The PR also maps the Compose compiler plugin ID directly to its published Maven Central implementation artifact to avoid dependence on a prewarmed plugin-marker cache. Neither change is verified until a new clean CI run passes.
+PR #26 now also removes the obscured editor background from the accessibility tree while a modal editor sheet is open. This directly addresses the clipped timeline controls reported while Export is displayed: a partially covered background control must not remain an actionable accessibility node. The PR also maps the Compose compiler plugin ID directly to its published Maven Central implementation artifact to avoid dependence on a prewarmed plugin-marker cache. Neither change is verified until a new clean CI run passes.
 
 ### Corrected failure interpretation
 
@@ -68,4 +68,4 @@ The import/edit test's recorded timeout is on the Trim tool action after enterin
 
 ### Current acceptance decision
 
-**NO-GO remains in force.** Keep PR #23 in draft. Do not merge until API 35 accessibility and interaction tests pass, API 37 runs its full suite on a clean dependency cache, and all release-owner gates in the checklist have evidence.
+**NO-GO remains in force.** Keep PR #26 in draft. Do not merge until API 35 accessibility and interaction tests pass, API 37 runs its full suite on a clean dependency cache, and all release-owner gates in the checklist have evidence.
