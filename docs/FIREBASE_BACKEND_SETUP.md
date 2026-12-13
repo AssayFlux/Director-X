@@ -44,7 +44,7 @@ Equivalent environment variables are `DIRECTORX_FIREBASE_APP_ID`, `DIRECTORX_FIR
 1. Install Firebase CLI and authenticate on a trusted workstation.
 2. Select the project locally using `firebase use --add`; keep `.firebaserc` local unless the owner intentionally approves a public project ID.
 3. Run `cd backend/functions && npm install && npm test`.
-4. From the repository root, run `firebase deploy --only firestore:rules,functions`.
+4. From the repository root, run `firebase deploy --only firestore:rules,firestore:indexes,functions`.
 5. Confirm Functions are deployed in the configured region, App Check enforcement is active, Pub/Sub IAM is correct, and Firestore TTL is enabled for `deviceChallenges.expiresAt`.
 
 ## 5. Owner-only secret-code administrator

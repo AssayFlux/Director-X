@@ -39,7 +39,7 @@ class ProjectArchiveCorpusTest {
     val temp = TemporaryFolder()
 
     private val context: Context get() = RuntimeEnvironment.getApplication().applicationContext
-    private val stagingDir: File get() = File(context.cacheDir, "project-archive-staging")
+    private val stagingDir: File get() = File(context.cacheDir, "directorx-project-archive-staging")
     private val validProject: ByteArray get() = AutoSaveState(projectId = "corpus").serialize().toByteArray()
 
     @Before

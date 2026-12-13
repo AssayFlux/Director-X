@@ -50,3 +50,6 @@
 
 # App Check provider is loaded reflectively according to the build type.
 -keep class com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory { public static ** getInstance(); }
+
+# Debug/QA/streaming App Check provider is loaded reflectively in non-release variants.
+-keep class com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory { public static ** getInstance(); }

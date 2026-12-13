@@ -64,7 +64,7 @@ class ProjectArchiveRoundTripTest {
         )
         val archive = File(temp.root, "preview.directorx")
         assertTrue(ProjectArchive.exportArchive(context, state, archive))
-        val stagingDir = File(context.cacheDir, "project-archive-staging")
+        val stagingDir = File(context.cacheDir, "directorx-project-archive-staging")
         val filesBefore = stagingDir.listFiles().orEmpty().map { it.name }.sorted()
 
         val preview = ProjectArchive.previewArchive(context, Uri.fromFile(archive))
@@ -133,7 +133,7 @@ class ProjectArchiveRoundTripTest {
         assertFalse(target.exists())
         assertTrue(temp.root.listFiles().orEmpty().none { it.name.startsWith(".rejected-import.import-") })
         assertTrue(
-            File(context.cacheDir, "project-archive-staging")
+            File(context.cacheDir, "directorx-project-archive-staging")
                 .listFiles()
                 .orEmpty()
                 .none { it.name.startsWith("project-import-") }
@@ -224,7 +224,7 @@ class ProjectArchiveRoundTripTest {
         val freeBlocks = 1_800_000
         ShadowStatFs.registerStats(destinationParent, blockCount, freeBlocks, freeBlocks)
         ShadowStatFs.registerStats(
-            File(context.cacheDir, "project-archive-staging"),
+            File(context.cacheDir, "directorx-project-archive-staging"),
             blockCount,
             freeBlocks,
             freeBlocks
