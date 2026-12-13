@@ -1,0 +1,2 @@
+# Local administrator utilities are not part of the deployed Cloud Functions source.
+scripts/
