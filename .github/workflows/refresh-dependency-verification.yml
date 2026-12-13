@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   resolve-and-record:
@@ -43,6 +43,23 @@ jobs:
           GRADLE
           bash ./gradlew --no-daemon --write-verification-metadata sha256 \
             -I "$RUNNER_TEMP/resolve-qa.init.gradle" :app:resolveQaRuntimeArtifacts
+          cp gradle/verification-metadata.xml "$RUNNER_TEMP/verification-metadata.xml"
+      - name: Commit the generated checksums to the current Alpha head
+        run: |
+          set -euo pipefail
+          git fetch origin Alpha
+          git checkout -B Alpha origin/Alpha
+          cp "$RUNNER_TEMP/verification-metadata.xml" gradle/verification-metadata.xml
+          git diff --check
+          git add gradle/verification-metadata.xml
+          if git diff --cached --quiet; then
+            echo "Dependency verification metadata is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Gradle dependency verification metadata"
+          git push origin Alpha
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         with:
           name: dependency-verification-metadata
