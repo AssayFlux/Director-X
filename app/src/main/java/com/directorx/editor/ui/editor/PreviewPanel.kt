@@ -237,7 +237,11 @@ fun PreviewPanel(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            // The preview host supplies a measured minimum height in compact and
+            // large-text layouts. Fill that slot so the weighted frame and fixed
+            // 56dp transport row share the full allocation instead of shrinking
+            // the 48dp hit targets to the leftover intrinsic height.
+            .fillMaxSize()
             .background(semanticColors.background),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
