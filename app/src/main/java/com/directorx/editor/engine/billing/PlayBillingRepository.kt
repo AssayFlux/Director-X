@@ -119,6 +119,7 @@ class PlayBillingRepository @Inject constructor(
     }
 
     suspend fun deleteAccount(): Boolean {
+        return
         try {
             state.value = state.value.copy(busy = true, isError = false, message = null)
             backend.deleteMyAccountData()
@@ -250,6 +251,7 @@ class PlayBillingRepository @Inject constructor(
     }
 
     suspend fun redeemCode(code: String): Boolean {
+        return
         try {
             if (code.isBlank()) error("Enter a secret code.")
             state.value = state.value.copy(busy = true, message = null, isError = false)
@@ -278,6 +280,7 @@ class PlayBillingRepository @Inject constructor(
     }
 
     suspend fun revokeCode(code: String): Boolean {
+        return
         try {
             backend.revokeSecretCode(code)
             state.value = state.value.copy(message = "Secret code revoked.", isError = false)
