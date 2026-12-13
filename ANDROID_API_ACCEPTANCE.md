@@ -34,3 +34,13 @@ The emulator's H.264 codec warnings are recorded separately from app/UI regressi
 ## Acceptance rule
 
 A green result requires the complete expected test manifest to execute, no unclassified failures, and successful API 35 and API 37 workflows. Emulator-only codec assumptions remain explicitly reported and do not convert app regressions into passes. Device-only tests marked `@RequiresDevice` still require physical-device coverage.
+
+## Follow-up corrections
+
+The next acceptance patch addresses three concrete causes from the failed reports:
+
+- The bottom tool-tab `selectable` modifier previously preceded its minimum width/height modifiers. Compose could therefore expose the intrinsic icon/label bounds (about 22dp) as the clickable node even when the visible tab was larger. The tab now establishes its 48dp-minimum dimensions before adding selectable semantics.
+- A selected clip with the default Trim tool was treated as a reason to lock the entire bottom tool rail. This hid the Edit/More action list on compact single-pane phones, blocking Trim and Keyframes. The rail now locks only during an active timeline gesture or while a preview-critical panel/effect is open; normal selected-tool navigation remains available.
+- The API 37 classifier previously searched only the managed-device output tree. The runner now searches both Gradle's managed-device output and report trees, removes stale results from both locations before execution, and still fails closed when the current run has no JUnit XML.
+
+The primary Add Media button also applies its minimum size before its accessibility semantics node, addressing the 47dp API 35 report. All accessibility checks remain enabled with the 48dp threshold.
