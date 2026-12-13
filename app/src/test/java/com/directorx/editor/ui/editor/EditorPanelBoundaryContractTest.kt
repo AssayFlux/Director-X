@@ -8,10 +8,13 @@ class EditorPanelBoundaryContractTest {
     @Test
     fun bottomSheetsAreConstrainedAndClippedToPreserveThePreviewViewport() {
         val source = locate("app/src/main/java/com/directorx/editor/ui/editor/BottomSheetSlot.kt").readText()
-        assertTrue(source.contains("EditorPanelBoundaryPolicy.maxHeightDp(maxHeight.value.toInt())"))
-        assertTrue(source.contains(".heightIn(max ="))
+        assertTrue(source.contains("EditorPanelBoundaryPolicy.heightDp("))
+        assertTrue(source.contains(".heightIn(max = sheetHeightDp.dp)"))
         assertTrue(source.contains(".clipToBounds()"))
         assertTrue(source.contains("editor-bottom-sheet-boundary"))
+        assertTrue(source.contains("editor-bottom-sheet-resize-handle"))
+        assertTrue(source.contains("detectDragGestures"))
+        assertTrue(source.contains("rememberSaveable"))
     }
 
     private fun locate(relativePath: String): File {

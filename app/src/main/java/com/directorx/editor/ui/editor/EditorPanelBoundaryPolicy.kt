@@ -1,13 +1,22 @@
 package com.directorx.editor.ui.editor
 
 /**
- * Bottom editor sheets must leave a useful preview area visible.
- * Oversized option panels become internally scrollable instead of expanding over
- * the preview. The limit is based on the safe available window height.
+ * Resizable bottom editor sheet. Its top edge is the user-controlled boundary
+ * between the preview and options; the cap always leaves a usable preview area.
  */
 internal object EditorPanelBoundaryPolicy {
-    private const val MAX_HEIGHT_FRACTION = 0.40f
+    const val INITIAL_HEIGHT_FRACTION = 0.40f
+    const val MIN_HEIGHT_FRACTION = 0.22f
+    const val MAX_HEIGHT_FRACTION = 0.78f
+    const val RESIZE_HANDLE_HEIGHT_DP = 48
 
-    fun maxHeightDp(availableHeightDp: Int): Int =
-        (availableHeightDp.coerceAtLeast(0) * MAX_HEIGHT_FRACTION).toInt().coerceAtLeast(1)
+    fun clampFraction(heightFraction: Float): Float =
+        heightFraction.coerceIn(MIN_HEIGHT_FRACTION, MAX_HEIGHT_FRACTION)
+
+    fun heightDp(availableHeightDp: Int, heightFraction: Float): Int {
+        val available = availableHeightDp.coerceAtLeast(1)
+        val minHeight = minOf(RESIZE_HANDLE_HEIGHT_DP * 3, available)
+        val maxHeight = maxOf(minHeight, (available * MAX_HEIGHT_FRACTION).toInt())
+        return (available * clampFraction(heightFraction)).toInt().coerceIn(minHeight, maxHeight)
+    }
 }

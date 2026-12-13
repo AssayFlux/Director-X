@@ -5,14 +5,20 @@ import org.junit.Test
 
 class EditorPanelBoundaryPolicyTest {
     @Test
-    fun bottomSheetsNeverConsumeMoreThanFortyEightPercentOfAvailableHeight() {
-        assertEquals(144, EditorPanelBoundaryPolicy.maxHeightDp(360))
-        assertEquals(240, EditorPanelBoundaryPolicy.maxHeightDp(600))
-        assertEquals(360, EditorPanelBoundaryPolicy.maxHeightDp(900))
+    fun initialHeightKeepsPreviewAndOptionsUsable() {
+        assertEquals(320, EditorPanelBoundaryPolicy.heightDp(800, 0.40f))
+        assertEquals(240, EditorPanelBoundaryPolicy.heightDp(600, 0.40f))
     }
 
     @Test
-    fun zeroHeightWindowStillReturnsPositiveConstraint() {
-        assertEquals(1, EditorPanelBoundaryPolicy.maxHeightDp(0))
+    fun dragFractionIsClampedToKeepBothAreasUsable() {
+        assertEquals(0.22f, EditorPanelBoundaryPolicy.clampFraction(-1f))
+        assertEquals(0.78f, EditorPanelBoundaryPolicy.clampFraction(2f))
+        assertEquals(624, EditorPanelBoundaryPolicy.heightDp(800, 0.90f))
+    }
+
+    @Test
+    fun shortWindowStillKeepsResizeHandleUsable() {
+        assertEquals(48, EditorPanelBoundaryPolicy.heightDp(100, 0.22f))
     }
 }
