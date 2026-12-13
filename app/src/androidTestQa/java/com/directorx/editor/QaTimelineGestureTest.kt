@@ -236,12 +236,10 @@ class QaTimelineGestureTest {
             runCatching { clipNode.assertIsSelected(); true }.getOrDefault(false)
         }
         val moreTabTag = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more"
-        if (compose.onAllNodesWithTag(moreTabTag).fetchSemanticsNodes().isEmpty()) {
-            compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST)
-                .performScrollToNode(hasTestTag(moreTabTag))
-        } else {
-            compose.onNodeWithTag(moreTabTag).performScrollTo()
-        }
+        // The tab is clipped by the compact editor's outer vertical viewport.
+        // Scroll the actual owner instead of the horizontal tab row.
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_CONTENT_SCROLL)
+            .performScrollToNode(hasTestTag(moreTabTag))
         compose.onNodeWithTag(moreTabTag).performClick()
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
@@ -271,7 +269,6 @@ class QaTimelineGestureTest {
         // content column. Close it through its accessible action, then advance the
         // exit transition before checking the panel state.
         compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_EDITOR_CLOSE)
-            .performScrollTo()
             .performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
