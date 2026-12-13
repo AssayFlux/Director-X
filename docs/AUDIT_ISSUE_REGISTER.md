@@ -119,3 +119,5 @@ Release Acceptance run [49068879751](https://github.com/AssayFlux/Director-X/act
 - Repository-quality job: hosted runner could not resolve the Kotlin Compose compiler Gradle plugin artifact 2.4.10. The version is published; this run does not establish a source compilation failure.
 
 PR #37 consolidates the corrective candidate: serialized export-history persistence, scrollable compact editor content, off-screen action semantics gating, and QA scroll-to interactions. These are candidate fixes only; the issue register remains open until API 35, API 37 and JVM acceptance complete successfully.
+
+PR #37 verification note: the first PR-open workflows ran against the earlier head 1478a0620625c67a7c45657928ad0228887fef24 and stopped at QA test compilation because three new performScrollTo calls lacked imports. Those imports are now present on the current candidate head 94e5a00a07ad464291be580d28c91d076b90b219. The old run is not runtime-test evidence for the final candidate; a fresh run against the current head is required. The export batch wait also now joins the serialized history-write lane before advancing to the next item.
