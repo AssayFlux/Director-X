@@ -49,12 +49,15 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.directorx.editor.engine.AppLog
 import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.IncomingDocumentIntentParser
 import com.directorx.editor.engine.IncomingDocumentItem
+import com.directorx.editor.engine.IncomingDocumentKind
 import com.directorx.editor.engine.IncomingDocumentMetadata
 import com.directorx.editor.engine.IncomingMediaIntentParser
 import com.directorx.editor.engine.IncomingMediaItem
+import com.directorx.editor.engine.IncomingMediaKind
 import com.directorx.editor.engine.ProjectShortcutPlanner
 import com.directorx.editor.engine.SettingsRepository
 import com.directorx.editor.engine.db.ProjectDao
@@ -75,6 +78,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import java.util.UUID
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -87,6 +91,8 @@ class MainActivity : ComponentActivity() {
 
     private var pendingIncomingMedia by mutableStateOf<List<IncomingMediaItem>>(emptyList())
     private var pendingIncomingDocuments by mutableStateOf<List<IncomingDocumentItem>>(emptyList())
+    private var pendingIncomingShareId by mutableStateOf<String?>(null)
+    private var pendingIncomingIntent: Intent? = null
     private var pendingEditorOpen by mutableStateOf<PendingEditorOpen?>(null)
     private var pendingNewProjectShortcut by mutableStateOf(false)
     private var shortcutValidationJob: Job? = null
@@ -95,6 +101,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        restorePendingLaunchState(savedInstanceState)
         // R8.3 — remove the translucent scrim Android draws under the
         // three-button navigation bar when the app is edge-to-edge. We
         // already render full-bleed under that bar, so the scrim adds
@@ -107,7 +114,9 @@ class MainActivity : ComponentActivity() {
         // the process was killed, re-delivers the original SEND intent and
         // re-imports it into a DUPLICATE project (and duplicate managed-media
         // copies). onNewIntent still handles live re-delivery.
-        if (shouldProcessLaunchIntent(savedInstanceState, intent)) {
+        if (savedInstanceState != null) {
+            pendingIncomingIntent?.let(::handleIncomingIntent)
+        } else if (shouldProcessLaunchIntent(savedInstanceState, intent)) {
             handleIncomingIntent(intent)
         }
 
@@ -241,7 +250,11 @@ class MainActivity : ComponentActivity() {
                                 openNewProject = pendingNewProjectShortcut,
                                 onNewProjectOpened = { pendingNewProjectShortcut = false },
                                 pendingImportItems = pendingIncomingMedia,
-                                onPendingImportHandled = { pendingIncomingMedia = emptyList() },
+                                pendingImportId = pendingIncomingShareId,
+                                onPendingImportHandled = {
+                                    pendingIncomingMedia = emptyList()
+                                    pendingIncomingShareId = null
+                                },
                                 pendingDocumentItems = pendingIncomingDocuments,
                                 onPendingDocumentImportHandled = { pendingIncomingDocuments = emptyList() }
                             )
@@ -317,6 +330,63 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_PENDING_MEDIA_URIS, ArrayList(pendingIncomingMedia.map { it.uri.toString() }))
+        outState.putStringArrayList(KEY_PENDING_MEDIA_KINDS, ArrayList(pendingIncomingMedia.map { it.kind.name }))
+        outState.putString(KEY_PENDING_SHARE_ID, pendingIncomingShareId)
+        outState.putParcelable(KEY_PENDING_INTENT, pendingIncomingIntent)
+        outState.putStringArrayList(KEY_PENDING_DOCUMENT_URIS, ArrayList(pendingIncomingDocuments.map { it.uri.toString() }))
+        outState.putStringArrayList(KEY_PENDING_DOCUMENT_KINDS, ArrayList(pendingIncomingDocuments.map { it.kind.name }))
+        outState.putStringArrayList(KEY_PENDING_DOCUMENT_NAMES, ArrayList(pendingIncomingDocuments.map { it.displayName }))
+        outState.putStringArrayList(KEY_PENDING_DOCUMENT_MIMES, ArrayList(pendingIncomingDocuments.map { it.mimeType.orEmpty() }))
+        outState.putStringArrayList(KEY_PENDING_DOCUMENT_SIZES, ArrayList(pendingIncomingDocuments.map { it.sizeBytes?.toString().orEmpty() }))
+        outState.putString(KEY_PENDING_EDITOR_ID, pendingEditorOpen?.projectId)
+        outState.putBoolean(KEY_PENDING_EDITOR_RECOVERY, pendingEditorOpen?.expectRecovery == true)
+        outState.putBoolean(KEY_PENDING_NEW_PROJECT, pendingNewProjectShortcut)
+    }
+
+    private fun restorePendingLaunchState(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) return
+        val mediaUris = savedInstanceState.getStringArrayList(KEY_PENDING_MEDIA_URIS).orEmpty()
+        val mediaKinds = savedInstanceState.getStringArrayList(KEY_PENDING_MEDIA_KINDS).orEmpty()
+        pendingIncomingMedia = mediaUris.zip(mediaKinds).mapNotNull { (rawUri, rawKind) ->
+            runCatching {
+                IncomingMediaItem(Uri.parse(rawUri), IncomingMediaKind.valueOf(rawKind))
+            }.getOrNull()
+        }
+        pendingIncomingShareId = savedInstanceState.getString(KEY_PENDING_SHARE_ID)
+            ?.takeIf { it.isNotBlank() }
+        pendingIncomingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            savedInstanceState.getParcelable(KEY_PENDING_INTENT, Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            savedInstanceState.getParcelable(KEY_PENDING_INTENT)
+        }
+
+        val docUris = savedInstanceState.getStringArrayList(KEY_PENDING_DOCUMENT_URIS).orEmpty()
+        val docKinds = savedInstanceState.getStringArrayList(KEY_PENDING_DOCUMENT_KINDS).orEmpty()
+        val docNames = savedInstanceState.getStringArrayList(KEY_PENDING_DOCUMENT_NAMES).orEmpty()
+        val docMimes = savedInstanceState.getStringArrayList(KEY_PENDING_DOCUMENT_MIMES).orEmpty()
+        val docSizes = savedInstanceState.getStringArrayList(KEY_PENDING_DOCUMENT_SIZES).orEmpty()
+        pendingIncomingDocuments = docUris.indices.mapNotNull { index ->
+            runCatching {
+                IncomingDocumentItem(
+                    uri = Uri.parse(docUris[index]),
+                    kind = IncomingDocumentKind.valueOf(docKinds[index]),
+                    displayName = docNames[index],
+                    mimeType = docMimes.getOrNull(index)?.takeIf { it.isNotBlank() },
+                    sizeBytes = docSizes.getOrNull(index)?.toLongOrNull(),
+                )
+            }.getOrNull()
+        }
+        val pendingEditorId = savedInstanceState.getString(KEY_PENDING_EDITOR_ID)
+        pendingEditorOpen = pendingEditorId?.takeIf { it.isNotBlank() }?.let {
+            PendingEditorOpen(it, savedInstanceState.getBoolean(KEY_PENDING_EDITOR_RECOVERY))
+        }
+        pendingNewProjectShortcut = savedInstanceState.getBoolean(KEY_PENDING_NEW_PROJECT)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -379,17 +449,27 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingMediaIntent(intent: Intent) {
         launchIncomingIntentWork {
+            pendingIncomingShareId = UUID.randomUUID().toString()
+            pendingIncomingIntent = Intent(intent)
             val readableMediaItems = withContext(Dispatchers.IO) {
                 readableIncomingMediaItems(intent)
             }
             if (readableMediaItems.isNotEmpty()) {
+                persistIncomingUriGrants(intent, readableMediaItems.map { it.uri })
                 pendingIncomingMedia = readableMediaItems
+                pendingIncomingIntent = null
             } else {
                 val readableDocumentItems = withContext(Dispatchers.IO) {
                     readableIncomingDocumentItems(intent)
                 }
                 if (readableDocumentItems.isNotEmpty()) {
+                    persistIncomingUriGrants(intent, readableDocumentItems.map { it.uri })
                     pendingIncomingDocuments = readableDocumentItems
+                    pendingIncomingShareId = null
+                    pendingIncomingIntent = null
+                } else {
+                    pendingIncomingShareId = null
+                    pendingIncomingIntent = null
                 }
             }
         }
@@ -397,12 +477,25 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingDocumentIntent(intent: Intent) {
         launchIncomingIntentWork {
+            pendingIncomingIntent = Intent(intent)
             val readableItems = withContext(Dispatchers.IO) {
                 readableIncomingDocumentItems(intent)
             }
             if (readableItems.isNotEmpty()) {
+                persistIncomingUriGrants(intent, readableItems.map { it.uri })
                 pendingIncomingDocuments = readableItems
             }
+            pendingIncomingIntent = null
+        }
+    }
+
+    private fun persistIncomingUriGrants(intent: Intent, uris: List<Uri>) {
+        if (intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION == 0) return
+        val grantFlags = intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+        if (grantFlags == 0) return
+        uris.forEach { uri ->
+            runCatching { contentResolver.takePersistableUriPermission(uri, grantFlags) }
+                .onFailure { AppLog.w("MainActivity", "Incoming URI grant is temporary; retaining Activity handoff", it) }
         }
     }
 
@@ -472,6 +565,18 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val KEY_PENDING_MEDIA_URIS = "directorx.pending.media.uris"
+        private const val KEY_PENDING_MEDIA_KINDS = "directorx.pending.media.kinds"
+        private const val KEY_PENDING_SHARE_ID = "directorx.pending.share.id"
+        private const val KEY_PENDING_INTENT = "directorx.pending.intent"
+        private const val KEY_PENDING_DOCUMENT_URIS = "directorx.pending.document.uris"
+        private const val KEY_PENDING_DOCUMENT_KINDS = "directorx.pending.document.kinds"
+        private const val KEY_PENDING_DOCUMENT_NAMES = "directorx.pending.document.names"
+        private const val KEY_PENDING_DOCUMENT_MIMES = "directorx.pending.document.mimes"
+        private const val KEY_PENDING_DOCUMENT_SIZES = "directorx.pending.document.sizes"
+        private const val KEY_PENDING_EDITOR_ID = "directorx.pending.editor.id"
+        private const val KEY_PENDING_EDITOR_RECOVERY = "directorx.pending.editor.recovery"
+        private const val KEY_PENDING_NEW_PROJECT = "directorx.pending.new.project"
         const val ACTION_NEW_PROJECT = "com.directorx.editor.action.NEW_PROJECT"
         const val ACTION_OPEN_RECENT = "com.directorx.editor.action.OPEN_RECENT"
     }

@@ -88,6 +88,7 @@ fun ProjectListScreen(
     openNewProject: Boolean = false,
     onNewProjectOpened: () -> Unit = {},
     pendingImportItems: List<IncomingMediaItem> = emptyList(),
+    pendingImportId: String? = null,
     onPendingImportHandled: () -> Unit = {},
     pendingDocumentItems: List<IncomingDocumentItem> = emptyList(),
     onPendingDocumentImportHandled: () -> Unit = {},
@@ -140,21 +141,24 @@ fun ProjectListScreen(
         }
     }
 
-    LaunchedEffect(pendingImportItems) {
+    LaunchedEffect(pendingImportItems, pendingImportId) {
         if (pendingImportItems.isNotEmpty()) {
             val items = pendingImportItems
-            onPendingImportHandled()
-            viewModel.createProjectFromImports(items) { projectId ->
-                onProjectSelected(projectId)
-            }
+            viewModel.createProjectFromImports(
+                items = items,
+                idempotencyId = pendingImportId,
+                onCreated = onProjectSelected,
+                onFinished = onPendingImportHandled,
+            )
         }
     }
 
     LaunchedEffect(pendingDocumentItems) {
         if (pendingDocumentItems.isNotEmpty()) {
-            val items = pendingDocumentItems
-            onPendingDocumentImportHandled()
-            viewModel.previewIncomingDocuments(items)
+            viewModel.previewIncomingDocuments(
+                items = pendingDocumentItems,
+                onFinished = onPendingDocumentImportHandled,
+            )
         }
     }
 

@@ -559,7 +559,10 @@ class ProjectListViewModel @Inject constructor(
         }
     }
 
-    fun previewIncomingDocuments(items: List<IncomingDocumentItem>) {
+    fun previewIncomingDocuments(
+        items: List<IncomingDocumentItem>,
+        onFinished: () -> Unit = {},
+    ) {
         val documents = items.ifEmpty { return }
         viewModelScope.launch {
             val operation = beginOperation(
@@ -585,6 +588,7 @@ class ProjectListViewModel @Inject constructor(
                 showToast(appContext.getString(R.string.project_document_import_failed))
             } finally {
                 endOperation(operation)
+                onFinished()
             }
         }
     }
@@ -805,7 +809,12 @@ class ProjectListViewModel @Inject constructor(
         )
     }
 
-    fun createProjectFromImports(items: List<IncomingMediaItem>, onCreated: (String) -> Unit) {
+    fun createProjectFromImports(
+        items: List<IncomingMediaItem>,
+        onCreated: (String) -> Unit,
+        idempotencyId: String? = null,
+        onFinished: () -> Unit = {},
+    ) {
         val incomingItems = items.ifEmpty { return }
         viewModelScope.launch {
             val operation = beginOperation(
@@ -814,6 +823,14 @@ class ProjectListViewModel @Inject constructor(
             )
             val copiedManagedUris = mutableListOf<Uri>()
             try {
+                val stableProjectId = idempotencyId?.takeIf { it.isNotBlank() }
+                val alreadyCreated = stableProjectId?.let { id ->
+                    withContext(Dispatchers.IO) { projectDao.getProject(id) }
+                }
+                if (alreadyCreated != null) {
+                    onCreated(alreadyCreated.id)
+                    return@launch
+                }
                 val imported = withContext(Dispatchers.IO) {
                     importIncomingMediaItems(incomingItems, copiedManagedUris)
                 }
@@ -843,6 +860,7 @@ class ProjectListViewModel @Inject constructor(
                 } ?: 0L
 
                 val project = Project(
+                    id = stableProjectId ?: UUID.randomUUID().toString(),
                     name = fileName,
                     durationMs = durationMs,
                     thumbnailUri = visualClips.firstOrNull { it.kind == IncomingMediaKind.VIDEO }
@@ -882,6 +900,7 @@ class ProjectListViewModel @Inject constructor(
                 showToast(appContext.getString(R.string.project_import_invalid_media))
             } finally {
                 endOperation(operation)
+                onFinished()
             }
         }
     }
