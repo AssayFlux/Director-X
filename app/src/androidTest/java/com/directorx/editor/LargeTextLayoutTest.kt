@@ -178,12 +178,8 @@ class LargeTextLayoutTest {
 
     private fun openProjectTool(actionId: String, panelTag: String) {
         val tabTag = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "project_tools"
-        if (compose.onAllNodesWithTag(tabTag).fetchSemanticsNodes().isEmpty()) {
-            compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST)
-                .performScrollToNode(hasTestTag(tabTag))
-        } else {
-            compose.onNodeWithTag(tabTag).performScrollTo()
-        }
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_CONTENT_SCROLL)
+            .performScrollToNode(hasTestTag(tabTag))
         compose.onNodeWithTag(tabTag).performClick()
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         val actionTag = DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + actionId
