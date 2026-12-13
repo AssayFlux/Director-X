@@ -170,6 +170,10 @@ class ExportDelegate(
     private val exportHistoryStore = ExportHistoryStore.forContext(appContext)
     private val batchExportPlanStore = BatchExportPlanStore.forContext(appContext)
     private val batchPlanWriteMutex = Mutex()
+    // Export completion callbacks can arrive close together (notably consecutive
+    // batch items). Serialize the history read-modify-write and its StateFlow publish
+    // so two appenders cannot both read the same old file and overwrite one another.
+    private val exportHistoryWriteMutex = Mutex()
     private val batchPlanWriteRevision = AtomicLong(0L)
     @Volatile private var batchPlanContext: BatchExportPlanContext? = null
     @Volatile private var batchExportJob: kotlinx.coroutines.Job? = null
@@ -426,12 +430,17 @@ class ExportDelegate(
             ),
         )
         scope.launch(Dispatchers.IO) {
-            var history = exportHistoryStore.append(entry)
-            if (supersededHistoryId != null && supersededHistoryId != entry.id) {
-                history = exportHistoryStore.remove(supersededHistoryId)
-            }
-            withContext(Dispatchers.Main) {
-                updateExport { it.copy(history = history) }
+            exportHistoryWriteMutex.withLock {
+                var history = exportHistoryStore.append(entry)
+                if (supersededHistoryId != null && supersededHistoryId != entry.id) {
+                    history = exportHistoryStore.remove(supersededHistoryId)
+                }
+                // Keep the persisted order and the in-memory history order identical.
+                // Publishing inside the same lock prevents an older append result from
+                // arriving on Main after a newer one and replacing it.
+                withContext(Dispatchers.Main) {
+                    updateExport { it.copy(history = history) }
+                }
             }
         }
     }
