@@ -855,7 +855,15 @@ fun EditorScreen(
                 // At large font scales or short window heights, keep the editor's
                 // preview, timeline, and tool rail reachable without relying on a
                 // weighted child measured under unbounded scroll constraints.
-                .then(if (scrollEditorContent) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .then(
+                    if (scrollEditorContent) {
+                        Modifier
+                            .testTag(DirectorXTestTags.EDITOR_CONTENT_SCROLL)
+                            .verticalScroll(rememberScrollState())
+                    } else {
+                        Modifier
+                    }
+                )
                 .padding(
                     start = desktopSidebarWidth,
                     end = if (!isImmersivePreview && useEmbeddedExportPane) {
