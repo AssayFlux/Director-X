@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Google Play release certificate fingerprint supplied by the repository owner",
+  "fingerprintAlgorithm": "SHA-256",
+  "fingerprint": "DD:9F:5D:45:D1:B5:1D:6E:02:97:14:53:DC:9B:82:1C:D3:B9:74:92:23:C7:9F:DD:FD:15:FF:D3:9B:BC:48:CD",
+  "fingerprintHex": "dd9f5d45d1b51d6e02971453dc9b821cd3b9749223c79fddfd15ffd39bbc48cd",
+  "certificateFile": null,
+  "certificateVerification": "pending",
+  "certificateRole": "pending_confirmation",
+  "releaseSigningEnabled": false,
+  "notes": [
+    "The owner supplied this SHA-256 fingerprint for Google Play release use.",
+    "The matching DER certificate will be uploaded separately and must be verified against this fingerprint.",
+    "Do not treat this fingerprint alone as a private signing key or keystore.",
+    "Do not enable production signing until the certificate role (Play upload key versus Play app-signing key) and matching keystore are confirmed."
+  ]
+}
