@@ -134,6 +134,38 @@ jobs:
           java -jar "$BUNDLETOOL_JAR" validate --bundle="$bundle"
           java -jar "$BUNDLETOOL_JAR" dump config --bundle="$bundle" | tee app/build/outputs/bundle/release/BUNDLE-CONFIG.txt
           python3 scripts/check_16kb_alignment.py "$bundle"
+
+          # Estimate Play's compressed install-time delivery for representative API/ABI
+          # configurations from this exact signed AAB, then inspect every generated split.
+          size_report="app/build/outputs/bundle/release/DEVICE-DOWNLOAD-SIZES.txt"
+          store_pass="$RUNNER_TEMP/directorx-store-pass"
+          key_pass="$RUNNER_TEMP/directorx-key-pass"
+          printf '%s' "$DIRECTORX_STORE_PASSWORD" > "$store_pass"
+          printf '%s' "$DIRECTORX_KEY_PASSWORD" > "$key_pass"
+          chmod 600 "$store_pass" "$key_pass"
+          : > "$size_report"
+          for sdk in 35 37; do
+            for abi in arm64-v8a x86_64; do
+              spec="$RUNNER_TEMP/device-$sdk-$abi.json"
+              apks="$RUNNER_TEMP/directorx-$sdk-$abi.apks"
+              split_dir="$RUNNER_TEMP/directorx-$sdk-$abi-splits"
+              printf '{"supportedAbis":["%s"],"supportedLocales":["en"],"screenDensity":420,"sdkVersion":%s}\n' "$abi" "$sdk" > "$spec"
+              java -jar "$BUNDLETOOL_JAR" build-apks \
+                --bundle="$bundle" --output="$apks" --device-spec="$spec" \
+                --ks="$DIRECTORX_STORE_FILE" --ks-pass="file:$store_pass" \
+                --ks-key-alias="$DIRECTORX_KEY_ALIAS" --key-pass="file:$key_pass"
+              {
+                echo "API $sdk / $abi"
+                java -jar "$BUNDLETOOL_JAR" get-size total --apks="$apks" --device-spec="$spec"
+              } | tee -a "$size_report"
+              mkdir -p "$split_dir"
+              unzip -q "$apks" -d "$split_dir"
+              while IFS= read -r -d '' split_apk; do
+                python3 scripts/check_16kb_alignment.py "$split_apk"
+              done < <(find "$split_dir" -type f -name '*.apk' -print0)
+            done
+          done
+          rm -f "$store_pass" "$key_pass"
           jarsigner -verify -verbose -certs "$bundle"
           keytool -exportcert -rfc \
             -keystore "$DIRECTORX_STORE_FILE" \
@@ -175,6 +207,7 @@ jobs:
             app/build/outputs/bundle/release/SIGNER-SHA256.txt
             app/build/outputs/bundle/release/RELEASE-METADATA.json
             app/build/outputs/bundle/release/BUNDLE-CONFIG.txt
+            app/build/outputs/bundle/release/DEVICE-DOWNLOAD-SIZES.txt
           if-no-files-found: error
           retention-days: 90
 
