@@ -1,8 +1,8 @@
 # Director X — Audit Issue Register
 
-**Updated:** 12 December 2026  
-**Reviewed branch/SHA:** `Alpha` / `ac334ea02c2fea30d426940ae15043c61dba3143`  
-**CI evidence:** [Run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987)
+**Updated:** 13 December 2026  
+**Reviewed branch:** `fix/api35-compose-accessibility-2026-12-13-final` (draft PR #28); baseline remains `Alpha` / `ac334ea02c2fea30d426940ae15043c61dba3143`  
+**Latest CI evidence:** [Run 48998276140](https://github.com/AssayFlux/Director-X/actions/runs/48998276140); see follow-up ledger below.
 
 This is the durable source-linked queue for audit findings. Issue status is authoritative in GitHub; this file records the latest audited source locations and closure evidence required. Do not close an issue merely because a code change was committed. Require the listed tests/evidence.
 
@@ -18,8 +18,11 @@ This is the durable source-linked queue for audit findings. Issue status is auth
 | P2 | [#17](https://github.com/AssayFlux/Director-X/issues/17) | API 35 trim undo-history and import/relaunch timeouts | `QaTimelineGestureTest.kt:113`; `QaEditorHarness.kt:158-205`; `QaTimelineInstrumentationTest.kt:104,259-265` | Repeated API 35/37 tests verify trim, undo, import, relaunch and persistence |
 | P2 | [#20](https://github.com/AssayFlux/Director-X/issues/20) | Pending incoming shares lost across Activity recreation | `MainActivity.kt:39-44,95-111,326-327,503-507` | Process-death tests across receive/queue/copy/commit create exactly one project and never silently drop a valid share |
 | P2 | [#22](https://github.com/AssayFlux/Director-X/issues/22) | AAB per-device download size not measured; APK size-limit comment is stale | `scripts/check_apk_size.py:24-48`; `scripts/verify_release_artifacts.py:147-167`; workflow `:70-75,337-355` | Exact AAB has bundletool per-device size report; 500 MB base module / 4 GB install-time limits and 200 MB warning are distinguished from internal budget |
+| P2 | [#24](https://github.com/AssayFlux/Director-X/issues/24) | API 37 clean runner cannot resolve Compose compiler plugin marker | `settings.gradle.kts:1-16`; `gradle/libs.versions.toml` Kotlin 2.4.10 | Empty-cache API 37 job resolves plugin, executes full managed-device suite and produces JUnit results |
+| P2 | [#25](https://github.com/AssayFlux/Director-X/issues/25) | Trim rebuild hits Media3 player-release timeout on API 35 | `ClipEditingDelegate.kt:endTrim`; `EditorViewModel.kt:rebuildPlayerTimeline`; `VideoEngine.kt:prepareTimeline` | API 35/37 repeated trim tests and physical-device reproduction show no main-thread stall, release timeout or preview corruption |
+| P2 | [#27](https://github.com/AssayFlux/Director-X/issues/27) | API 37 goldfish H.264 decoder fails on ImageReader preview test surface | `PreviewCompositionPlayerTest.kt:trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames` | Trimmed and extended boundary frames decode through SurfaceTexture/PixelCopy on API 37; decoder errors remain asserted |
 
-Ten engineering findings are tracked in GitHub issues #12–#20 and #22.
+Thirteen engineering findings are tracked in GitHub issues #12–#20, #22, #24, #25 and #27.
 
 ## CI failure ledger
 
@@ -41,3 +44,59 @@ These remain publication blockers and must be tracked in the release checklist:
 ## Closure discipline
 
 For each issue, record the fix commit, tests run on the same candidate SHA, device/API/font/locale conditions, artifact and relevant logs. Keep failures visible until acceptance evidence exists. Do not suppress accessibility checks, delete tests, lower thresholds or classify application failures as infrastructure-only without evidence.
+
+
+## Follow-up CI ledger — 13 December 2026
+
+**Candidate code SHA at this follow-up:** `e36da3e94f8e7a2a8b6a5542549370060efbc1e7` (PR #26; draft, not merged).  
+**Evidence:** [PR acceptance run 48998276140](https://github.com/AssayFlux/Director-X/actions/runs/48998276140).
+
+- **JVM unit tests: PASS.** The complete JVM suite passed, including the tracked-Markdown allowlist test that originally failed.
+- **QA APK build/native alignment: PASS.**
+- **Repository, supply-chain, dependency advisory, lint and release-policy checks: PASS.**
+- **Java/Kotlin and Python CodeQL: PASS.**
+- **API 35 instrumentation: FAIL — 57 tests, 6 failures.** Three smoke/accessibility tests failed; the trim-edge test timed out while closing undo history; the keyframe test did not render the curve canvas even after 30 seconds; and the import/edit test reached the editor but did not expose the Trim tool action within its 10-second action wait. The Add Media semantic target measured 62dp in the captured output, but the complete accessibility gate remains failed.
+- **API 37 managed-device acceptance: BLOCKED BEFORE TEST EXECUTION.** The clean runner could not resolve the Kotlin Compose plugin marker for version 2.4.10. No API 37 JUnit results were produced by this run; it is not a runtime test pass or runtime regression. Issue [#24](https://github.com/AssayFlux/Director-X/issues/24) records the clean-runner dependency-resolution failure.
+- **Signed AAB: SKIPPED.** This run produced no signed Play AAB and provides no release-signing evidence.
+
+### Changes added after this run
+
+PR #28 now also removes the obscured editor background from the accessibility tree while a modal editor sheet is open. This directly addresses the clipped timeline controls reported while Export is displayed: a partially covered background control must not remain an actionable accessibility node. The PR also maps the Compose compiler plugin ID directly to its published Maven Central implementation artifact to avoid dependence on a prewarmed plugin-marker cache. Neither change is verified until a new clean CI run passes.
+
+### Corrected failure interpretation
+
+The import/edit test's recorded timeout is on the Trim tool action after entering the editor, not on the initial editor-screen wait. The trim-edge log also records a Media3 `ExoTimeoutException` during player release/recomposition; this is tracked separately in [#25](https://github.com/AssayFlux/Director-X/issues/25) and must be investigated alongside the undo-panel state. Do not treat longer test timeouts as a fix for either issue.
+
+### Current acceptance decision
+
+**NO-GO remains in force.** Keep PR #28 in draft. Do not merge until API 35 accessibility and interaction tests pass, API 37 runs its full suite on a clean dependency cache, and all release-owner gates in the checklist have evidence.
+
+
+### Additional large-text preview clipping lead — 13 December 2026
+
+The previous API 37 run 48985898987 logs show the preview transport controls (loop, previous frame, play/next) measured at 39dp at 300% phone scale and as low as 10dp at 200% desktop scale. Those controls request `TouchTarget.minimum` (48dp). The actual parent sizing defect was in `editorPreviewModifier`: scrollable mode applied `.height(scrollableHeight)` and then `.heightIn(min = previewMinHeight)`, creating conflicting constraints whenever the measured minimum exceeded the fixed slot. PR #28 now uses `height(maxOf(scrollableHeight, previewMinHeight))` and adds a Robolectric contract test for a 460dp minimum over a 380dp scroll slot. This remediation was committed after run 49043584235 started; it is not covered by that run and requires a fresh API 35/API 37 run.
+
+
+### API 37 video decoder test-surface failure — 13 December 2026
+
+The prior API 37 run 48985898987 failed `PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames` because the `c2.goldfish.h264.decoder` entered an error state while outputting to `ImageReader` (`queueInputBuffer() failed as MediaCodec already in error`). The sibling composition test uses `SurfaceTexture` + `PixelCopy`. PR #28 switches the boundary-frame test to that surface path while preserving both decode and color assertions. Tracked in [#27](https://github.com/AssayFlux/Director-X/issues/27); it is not considered fixed until a fresh API 37 suite passes.
+
+
+## Follow-up CI ledger — run 49043584235 (13 December 2026)
+
+This run tested an earlier PR #26 candidate before the final sizing/decoder/test-import changes now in PR #28.
+
+- JVM suite: PASS.
+- QA APK build/native alignment: PASS.
+- Repository/supply-chain/lint/release-policy checks: PASS.
+- CodeQL Java/Kotlin and Python: PASS.
+- API 35 and API 37 instrumentation: both stopped during `compileQaAndroidTestKotlin` because `QaTimelineInstrumentationTest.kt` was missing the `performScrollToNode` import. **No device test cases executed and no accessibility/runtime result can be inferred from this run.** The import is corrected in PR #28.
+- API 37 clean-runner Compose plugin resolution: PASS; the managed-device QA command started after direct plugin implementation resolution, then compilation stopped before JUnit execution.
+- Signed Play AAB: SKIPPED.
+
+The final PR #28 candidate additionally fixes the scrollable preview height/minimum conflict (including a 460dp-vs-380dp regression test) and changes the API 37 video boundary test output from ImageReader to SurfaceTexture + PixelCopy. Fresh API 35/API 37 runs are required for those changes.
+
+
+### Export preset chip touch-target correction — 13 December 2026
+
+The prior API 37 `projectEditorExportAndSettingsSurfacesOpen` log found two 30dp targets in the Export quick-preset row. The Material3 `FilterChip` controls retained 30dp clickable semantics despite a `heightIn(min = 48.dp)` outer modifier. PR #28 replaces these with a `Surface` whose clickable semantics node is constrained to at least 48dp, preserving selected state and preset actions. This was added after run 49044445298 started and requires a new API 37 accessibility run.

@@ -71,7 +71,13 @@ internal fun TimelineToolbarControls(
     Row(
         // Keep the action hit regions fully visible even when the timeline is
         // measured inside a short compact-editor constraint.
-        modifier = modifier.requiredHeight(48.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
+        modifier = modifier
+            // Reserve enough vertical room in the parent as well as the icon hitboxes.
+            // Some API 35 accessibility snapshots clipped these actions to the 18dp
+            // label-height portion of the timeline header row.
+            .requiredHeight(56.dp)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

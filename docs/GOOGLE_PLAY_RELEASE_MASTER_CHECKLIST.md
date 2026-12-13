@@ -1,8 +1,10 @@
 # Director X — Google Play release master checklist
 
-**Audit date:** 12 December 2026  
+**Audit date:** 13 December 2026  
 **Repository:** `AssayFlux/Director-X`  
-**Branch audited:** `Alpha`  
+**Baseline audited:** `Alpha`  
+**Follow-up candidate:** draft [PR #28](https://github.com/AssayFlux/Director-X/pull/28), branch `fix/api35-compose-accessibility-2026-12-13-final`  
+**Follow-up candidate head:** `f02a2f4b20c5bf63c1547b2ce3bfbc695c313d5a`  
 **Historical compile-failure commit:** `00e4a5b5a66b31e860f5bc3696a81dc859605aec`  
 **Latest audited source:** `ac334ea02c2fea30d426940ae15043c61dba3143`  
 **Current decision:** **NOT READY FOR GOOGLE PLAY SUBMISSION**
@@ -11,7 +13,7 @@ This is the public engineering release checklist. It contains no signing secrets
 
 ## 1. Current release decision
 
-The current Alpha revision is not release-cleared. Latest evidence is [acceptance run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987). The earlier owner-directed test deferral is superseded: the suites ran and failed as detailed in [Release Readiness Audit](RELEASE_READINESS_AUDIT_2026-12-12.md). See the [source-linked issue register](AUDIT_ISSUE_REGISTER.md).
+The current Alpha revision is not release-cleared. Historical baseline evidence is [acceptance run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987). Follow-up candidate evidence: [run 49043584235](https://github.com/AssayFlux/Director-X/actions/runs/49043584235) (device jobs stopped at test compilation due a missing import, now corrected); [run 49044445298](https://github.com/AssayFlux/Director-X/actions/runs/49044445298) is running against the corrected PR #28 code. The earlier owner-directed test deferral is superseded: the suites ran and failed as detailed in [Release Readiness Audit](RELEASE_READINESS_AUDIT_2026-12-12.md). See the [source-linked issue register](AUDIT_ISSUE_REGISTER.md).
 
 | Gate | Current evidence | Decision |
 |---|---|---|
@@ -33,6 +35,23 @@ Latest evidence:
 - [Acceptance run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987)
 - [Release readiness audit](RELEASE_READINESS_AUDIT_2026-12-12.md)
 - [Audit issue register](AUDIT_ISSUE_REGISTER.md)
+
+
+
+## 1A. 13 December follow-up candidate status — PR #28
+
+The Alpha baseline remains **NOT READY FOR GOOGLE PLAY SUBMISSION**. PR #28 is a draft and is not merged. It contains the JVM allowlist fix, modal accessibility semantics, a large-text preview sizing correction that preserves 48dp transport controls, a clean-runner Kotlin Compose plugin resolution mapping, explicit QA clip-selection/entitlement assertions, and a SurfaceTexture/PixelCopy API 37 decoder-test mitigation.
+
+| Follow-up item | Evidence | Current decision |
+|---|---|---|
+| JVM suite | Passed in run 49043584235; full suite passed again in prior run 48998276140. | **PASS on tested candidate; recheck final PR #28 head** |
+| API 35 / API 37 | Run 49043584235 stopped both device jobs during `compileQaAndroidTestKotlin` because the test source lacked `performScrollToNode`; corrected in PR #28. Run 49044445298 is now running with the import corrected. | **PENDING — no new device pass yet** |
+| API 37 clean dependency resolution | Compose plugin implementation resolved and managed-device QA command started in run 49043584235 before test compilation stopped. | **MITIGATION VERIFIED; device suite pending** |
+| QA APK / native alignment, CodeQL, repository policy | Passed in run 49043584235. | **PASS on earlier candidate; recheck final PR #28 head** |
+| Signed Play AAB | Optional signed-AAB job skipped in runs 48998276140 and 49043584235. | **NOT BUILT / NOT VERIFIED** |
+| Play Console, billing, privacy, legal, signing, store listing | No new owner-side evidence supplied or verified. | **OWNER ACTION REQUIRED / BLOCKED as listed below** |
+
+The final candidate also addresses the prior API 37 goldfish H.264 decoder test failure by moving the test output from `ImageReader` to `SurfaceTexture` + `PixelCopy`; this change is not yet verified. Do not mark the release ready until run 49044445298 (or a later run on the final PR #28 head) executes and passes the full API 35 and API 37 suites and all owner-controlled release gates are completed.
 
 ## 2. Engineering and functional acceptance
 

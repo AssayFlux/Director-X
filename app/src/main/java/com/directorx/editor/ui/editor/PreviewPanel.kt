@@ -576,9 +576,10 @@ fun PreviewPanel(
                                         text = stringResource(R.string.editor_add_media),
                                         onClick = onAddMedia,
                                         icon = Icons.Default.Add,
+                                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
                                         modifier = Modifier
                                             .testTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA)
-                                            .requiredHeight(64.dp)
+                                            .requiredHeight(68.dp)
                                     )
                                 }
                             }
@@ -600,6 +601,7 @@ fun PreviewPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .requiredHeight(TouchTarget.minimum + 8.dp)
                         .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

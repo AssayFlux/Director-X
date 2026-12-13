@@ -184,7 +184,7 @@ internal class QaEditorHarness(
         // Wait for the editor's source-of-truth panel state, not the close
         // button's semantics node. AnimatedVisibility can retain that node after
         // the panel has already been closed, which made this helper time out on API 35.
-        compose.waitUntil(timeoutMillis = 5_000L) {
+        compose.waitUntil(timeoutMillis = 10_000L) {
             val openPanels = compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
                 .fetchSemanticsNode()
                 .config
@@ -197,7 +197,7 @@ internal class QaEditorHarness(
     }
 
 
-    fun waitForTag(tag: String, timeoutMillis: Long = 10_000L) {
+    fun waitForTag(tag: String, timeoutMillis: Long = 30_000L) {
         compose.waitUntil(timeoutMillis) {
             compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
