@@ -1,0 +1,40 @@
+name: Refresh Firebase backend lockfile
+
+on:
+  push:
+    branches: [Alpha]
+    paths:
+      - ".github/workflows/refresh-backend-lock.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          node-version: 22
+      - name: Generate deterministic backend lockfile
+        working-directory: backend/functions
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit lockfile to the current Alpha head
+        run: |
+          set -euo pipefail
+          cp backend/functions/package-lock.json "$RUNNER_TEMP/backend-package-lock.json"
+          git fetch origin Alpha
+          git checkout -B Alpha origin/Alpha
+          cp "$RUNNER_TEMP/backend-package-lock.json" backend/functions/package-lock.json
+          git diff --check
+          git add backend/functions/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Backend lockfile is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Lock Firebase backend dependency versions"
+          git push origin Alpha

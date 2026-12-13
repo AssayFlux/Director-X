@@ -27,10 +27,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/functions/package.json
+          cache-dependency-path: backend/functions/package-lock.json
       - name: Install dependencies
         working-directory: backend/functions
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Compile and test backend policy
         working-directory: backend/functions
         run: npm test
