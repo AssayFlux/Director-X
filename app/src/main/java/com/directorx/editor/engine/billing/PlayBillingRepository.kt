@@ -1,0 +1,319 @@
+package com.directorx.editor.engine.billing
+
+import android.app.Activity
+import android.content.Context
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingFlowParams
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.PendingPurchasesParams
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.PurchasesUpdatedListener
+import com.android.billingclient.api.QueryProductDetailsParams
+import com.android.billingclient.api.QueryPurchasesParams
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.time.Instant
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.resume
+
+data class BillingOffer(
+    val productId: String,
+    val basePlanId: String,
+    val formattedPrice: String,
+    internal val details: ProductDetails,
+    internal val offerToken: String,
+)
+
+data class MembershipState(
+    val tier: SubscriptionTier = SubscriptionTier.FREE,
+    val expiresAt: String? = null,
+    val offers: List<BillingOffer> = emptyList(),
+    val busy: Boolean = false,
+    val message: String? = null,
+    val isError: Boolean = false,
+    val backendConfigured: Boolean = false,
+    val isAdmin: Boolean = false,
+    val issuedCodes: List<String> = emptyList(),
+)
+
+@Singleton
+class PlayBillingRepository @Inject constructor(
+    @ApplicationContext context: Context,
+    private val backend: FirebasePaymentBackend,
+    private val entitlementStore: EntitlementStore,
+    private val deviceKey: SecretCodeDeviceKey,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val state = MutableStateFlow(MembershipState(backendConfigured = backend.isConfigured))
+    val membershipState: StateFlow<MembershipState> = state.asStateFlow()
+
+    private val purchaseListener = PurchasesUpdatedListener { result, purchases ->
+        when {
+            result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null ->
+                purchases.forEach { purchase -> scope.launch { processPurchase(purchase) } }
+            result.responseCode == BillingClient.BillingResponseCode.USER_CANCELED ->
+                state.value = state.value.copy(busy = false, message = "Purchase cancelled.")
+            result.responseCode != BillingClient.BillingResponseCode.OK ->
+                state.value = state.value.copy(
+                    busy = false,
+                    isError = true,
+                    message = result.debugMessage.ifBlank { "Google Play could not complete the purchase." },
+                )
+        }
+    }
+
+    private val billingClient = BillingClient.newBuilder(context.applicationContext)
+        .setListener(purchaseListener)
+        .enablePendingPurchases(
+            PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()
+        )
+        .enableAutoServiceReconnection()
+        .build()
+
+    suspend fun refresh() {
+        if (!backend.isConfigured) {
+            state.value = state.value.copy(
+                backendConfigured = false,
+                message = "Payments are not configured for this build.",
+                isError = true,
+            )
+            return
+        }
+        state.value = state.value.copy(busy = true, isError = false, message = null)
+        try {
+            backend.ensureAnonymousUid()
+            val admin = backend.isAdministrator()
+            refreshServerEntitlements()
+            state.value = state.value.copy(isAdmin = admin, backendConfigured = true, busy = false)
+            if (billingClient.isReady) {
+                refreshPlayPurchases()
+                loadOffers()
+            } else {
+                connect()
+            }
+        } catch (error: Exception) {
+            state.value = state.value.copy(
+                busy = false,
+                isError = true,
+                message = error.message ?: "Could not refresh membership.",
+            )
+        }
+    }
+
+    suspend fun loadOffers() {
+        if (!backend.isConfigured) return
+        try {
+            ensureConnected()
+            val products = listOf("directorx_plus", "directorx_pro").map {
+                QueryProductDetailsParams.Product.newBuilder()
+                    .setProductId(it)
+                    .setProductType(BillingClient.ProductType.SUBS)
+                    .build()
+            }
+            val params = QueryProductDetailsParams.newBuilder().setProductList(products).build()
+            val result = suspendCancellableCoroutine { continuation ->
+                billingClient.queryProductDetailsAsync(params) { billingResult, queryResult ->
+                    if (continuation.isActive) continuation.resume(
+                        if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                            queryResult.productDetailsList
+                        } else {
+                            emptyList()
+                        }
+                    )
+                }
+            }
+            val offers = result.flatMap { details ->
+                details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
+                    val basePlan = offer.basePlanId
+                    if (basePlan != "monthly" && basePlan != "yearly") return@mapNotNull null
+                    BillingOffer(
+                        productId = details.productId,
+                        basePlanId = basePlan,
+                        formattedPrice = offer.pricingPhases.pricingPhaseList.firstOrNull()?.formattedPrice.orEmpty(),
+                        details = details,
+                        offerToken = offer.offerToken,
+                    )
+                }
+            }.distinctBy { it.productId to it.basePlanId }
+            state.value = state.value.copy(offers = offers)
+        } catch (error: Exception) {
+            state.value = state.value.copy(isError = true, message = error.message ?: "Could not load Play subscription plans.")
+        }
+    }
+
+    suspend fun purchase(activity: Activity, productId: String, basePlanId: String) {
+        try {
+            ensureConnected()
+            val uid = backend.ensureAnonymousUid()
+            // Re-query immediately before checkout: Google warns against using stale ProductDetails.
+            loadOffers()
+            val offer = state.value.offers.firstOrNull { it.productId == productId && it.basePlanId == basePlanId }
+                ?: error("This subscription plan is not currently available in Google Play.")
+            val params = BillingFlowParams.newBuilder()
+                .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
+                .setProductDetailsParamsList(
+                    listOf(
+                        BillingFlowParams.ProductDetailsParams.newBuilder()
+                            .setProductDetails(offer.details)
+                            .setOfferToken(offer.offerToken)
+                            .build()
+                    )
+                )
+                .build()
+            val result = billingClient.launchBillingFlow(activity, params)
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                state.value = state.value.copy(
+                    isError = true,
+                    message = result.debugMessage.ifBlank { "Google Play could not open checkout." },
+                )
+            } else {
+                state.value = state.value.copy(busy = true, isError = false, message = "Complete checkout in Google Play.")
+            }
+        } catch (error: Exception) {
+            state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Purchase could not start.")
+        }
+    }
+
+    suspend fun restore() {
+        try {
+            ensureConnected()
+            refreshPlayPurchases()
+            refreshServerEntitlements()
+            state.value = state.value.copy(message = "Membership restoration checked with Google Play.", busy = false, isError = false)
+        } catch (error: Exception) {
+            state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Could not restore purchases.")
+        }
+    }
+
+    suspend fun redeemCode(code: String) {
+        try {
+            if (code.isBlank()) error("Enter a secret code.")
+            state.value = state.value.copy(busy = true, message = null, isError = false)
+            val publicKey = deviceKey.publicKeyPem()
+            val challenge = backend.createDeviceChallenge()
+            val challengeId = challenge["challengeId"] as? String ?: error("Invalid device challenge.")
+            val nonce = challenge["nonce"] as? String ?: error("Invalid device challenge.")
+            backend.redeemSecretCode(code.trim(), publicKey, challengeId, deviceKey.signChallenge(nonce))
+            refreshServerEntitlements()
+            state.value = state.value.copy(busy = false, message = "Secret code redeemed successfully.", isError = false)
+        } catch (error: Exception) {
+            state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Code redemption failed.")
+        }
+    }
+
+    suspend fun generateCodes(tier: String, durationDays: Int, count: Int) {
+        try {
+            state.value = state.value.copy(busy = true, message = null, isError = false)
+            val codes = backend.generateSecretCodes(tier, durationDays, count)
+            state.value = state.value.copy(busy = false, issuedCodes = codes, message = "Codes generated. Copy and store them securely; they are shown only once.")
+        } catch (error: Exception) {
+            state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Code generation failed.")
+        }
+    }
+
+    suspend fun revokeCode(code: String) {
+        try {
+            backend.revokeSecretCode(code)
+            state.value = state.value.copy(message = "Secret code revoked.", isError = false)
+            refreshServerEntitlements()
+        } catch (error: Exception) {
+            state.value = state.value.copy(isError = true, message = error.message ?: "Code revocation failed.")
+        }
+    }
+
+    private suspend fun connect() {
+        ensureConnected()
+        refreshPlayPurchases()
+        loadOffers()
+    }
+
+    private suspend fun ensureConnected() {
+        if (billingClient.isReady) return
+        val result = suspendCancellableCoroutine { continuation ->
+            billingClient.startConnection(object : com.android.billingclient.api.BillingClientStateListener {
+                override fun onBillingSetupFinished(result: BillingResult) {
+                    if (continuation.isActive) continuation.resume(result)
+                }
+                override fun onBillingServiceDisconnected() = Unit
+            })
+        }
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            error(result.debugMessage.ifBlank { "Google Play Billing is unavailable." })
+        }
+    }
+
+    private suspend fun refreshPlayPurchases() {
+        val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
+        val purchases = suspendCancellableCoroutine { continuation ->
+            billingClient.queryPurchasesAsync(params) { result, items ->
+                if (continuation.isActive) {
+                    if (result.responseCode == BillingClient.BillingResponseCode.OK) continuation.resume(items)
+                    else continuation.resume(emptyList())
+                }
+            }
+        }
+        purchases.forEach { processPurchase(it) }
+    }
+
+    private suspend fun processPurchase(purchase: Purchase) {
+        when (purchase.purchaseState) {
+            Purchase.PurchaseState.PENDING -> {
+                state.value = state.value.copy(
+                    busy = false,
+                    message = "Payment is pending. Premium access will activate after Google confirms payment.",
+                    isError = false,
+                )
+            }
+            Purchase.PurchaseState.PURCHASED -> {
+                try {
+                    backend.verifyPurchase(purchase.purchaseToken)
+                    refreshServerEntitlements()
+                    state.value = state.value.copy(
+                        busy = false,
+                        message = "Google Play purchase verified.",
+                        isError = false,
+                    )
+                } catch (error: Exception) {
+                    state.value = state.value.copy(
+                        busy = false,
+                        isError = true,
+                        message = error.message ?: "Purchase verification is pending. Restore purchases to retry.",
+                    )
+                }
+            }
+            else -> state.value = state.value.copy(busy = false, message = "Purchase is not complete.")
+        }
+    }
+
+    private suspend fun refreshServerEntitlements() {
+        val server = backend.getEntitlements()
+        if (server.tier == SubscriptionTier.FREE || server.expiresAt == null) {
+            entitlementStore.clear()
+            state.value = state.value.copy(tier = SubscriptionTier.FREE, expiresAt = null)
+            return
+        }
+        val expiry = Instant.parse(server.expiresAt)
+        entitlementStore.publishVerifiedSnapshot(
+            EntitlementSnapshot(
+                subscription = SubscriptionSnapshot(
+                    state = SubscriptionState.ACTIVE,
+                    productId = "server_entitlement",
+                    expiresAt = expiry,
+                    verified = true,
+                    autoRenewing = false,
+                    tier = server.tier,
+                )
+            )
+        )
+        state.value = state.value.copy(tier = server.tier, expiresAt = server.expiresAt)
+    }
+}
