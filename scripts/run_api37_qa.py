@@ -97,11 +97,6 @@ KNOWN_FAILURES = {
         "The API 37 goldfish H.264 decoder fails before the trim verifier can inspect its output.",
         ("Codec exception", "c2.goldfish.h264.decoder"),
     ),
-    "com.directorx.editor.engine.PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames": KnownAssumption(
-        "emulator-preview",
-        "The API 37 goldfish player cannot decode the preview fixture's requested boundary frame.",
-        ("trimmed preview failed", "error from player 0"),
-    ),
     "com.directorx.editor.engine.PreviewCompositionPlayerTest.twoVisualSequencesPrepareAndSeekOnOneAbsoluteTimeline": KnownAssumption(
         "emulator-preview",
         "The API 37 goldfish player reports three preview errors while preparing two visual sequences.",
