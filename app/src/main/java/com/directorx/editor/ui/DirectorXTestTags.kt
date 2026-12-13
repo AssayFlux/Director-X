@@ -41,6 +41,7 @@ object DirectorXTestTags {
     const val KEYFRAME_PROPERTY_PREFIX = "keyframes.property."
     const val MASK_PREVIEW_OVERLAY = "masks.previewOverlay"
     const val EDITOR_TOOL_TAB_PREFIX = "editor.toolTab."
+    const val EDITOR_TOOL_TAB_LIST = "editor.toolTab.list"
     const val EDITOR_TOOL_ACTION_LIST = "editor.toolActionList"
     const val EDITOR_TOOL_ACTION_PREFIX = "editor.toolAction."
 
