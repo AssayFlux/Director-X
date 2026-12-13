@@ -25,7 +25,7 @@ class PreviewFirstEditorLayoutPolicyTest {
         assertTrue(decision.lockBottomToolArea)
         assertEquals(64, decision.bottomToolRailHeightDp)
         assertEquals(280, decision.previewMinHeightDp)
-        assertEquals(200, decision.timelineMinHeightDp)
+        assertEquals(240, decision.timelineMinHeightDp)
         assertEquals(260, decision.timelineMaxHeightDp)
     }
 
@@ -69,7 +69,7 @@ class PreviewFirstEditorLayoutPolicyTest {
         assertFalse(decision.lockBottomToolArea)
         assertEquals(126, decision.bottomToolRailHeightDp)
         assertEquals(210, decision.previewMinHeightDp)
-        assertEquals(220, decision.timelineMinHeightDp)
+        assertEquals(240, decision.timelineMinHeightDp)
         assertEquals(260, decision.timelineMaxHeightDp)
     }
 
@@ -93,6 +93,25 @@ class PreviewFirstEditorLayoutPolicyTest {
         assertEquals(200, decision.previewMinHeightDp)
         assertEquals(252, decision.timelineMinHeightDp)
         assertEquals(360, decision.timelineMaxHeightDp)
+    }
+
+
+    @Test
+    fun shortPhoneViewportPreservesTimelineChromeAndLetsEditorScroll() {
+        val decision = PreviewFirstEditorLayoutPolicy.decide(
+            paneMode = AdaptiveEditorLayoutPolicy.PaneMode.SINGLE_PANE,
+            screenHeightDp = 420,
+            compactEditorHeight = true,
+            clipSelected = true,
+            currentTool = EditorTool.NONE,
+            openPanels = emptySet(),
+            selectedEffectActive = false,
+            bottomToolPanelExpanded = true,
+            timelineEditGestureActive = false,
+        )
+
+        assertEquals(240, decision.timelineMinHeightDp)
+        assertEquals(240, decision.timelineMaxHeightDp)
     }
 
     private fun phoneDecision(

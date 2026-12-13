@@ -1,6 +1,7 @@
 package com.directorx.editor.ui.editor
 
 object PreviewFirstEditorLayoutPolicy {
+    private const val MIN_TIMELINE_LAYOUT_HEIGHT_DP = 240
     data class Decision(
         val previewCritical: Boolean,
         val lockBottomToolArea: Boolean,
@@ -56,8 +57,11 @@ object PreviewFirstEditorLayoutPolicy {
             clipSelected = clipSelected,
             previewCritical = previewCritical
         )
+        // Timeline chrome contains a summary row, a separate 48dp action row,
+        // ruler and track controls. Never squeeze that stack into a sub-240dp
+        // viewport: on short screens EditorScreen switches to outer scrolling.
         val timelineBudget = (screenHeightDp - 64 - previewMinHeightDp - bottomToolRailHeightDp)
-            .coerceAtLeast(if (previewCritical) 140 else 160)
+            .coerceAtLeast(MIN_TIMELINE_LAYOUT_HEIGHT_DP)
         val timelineRange = timelineRangeDp(
             paneMode = paneMode,
             compactEditorHeight = compactEditorHeight,
@@ -65,7 +69,7 @@ object PreviewFirstEditorLayoutPolicy {
             previewCritical = previewCritical,
             bottomToolExpanded = effectiveBottomExpanded
         )
-        val timelineMin = timelineRange.first.coerceAtMost(timelineBudget)
+        val timelineMin = maxOf(timelineRange.first, MIN_TIMELINE_LAYOUT_HEIGHT_DP).coerceAtMost(timelineBudget)
         // Large accessibility text needs more vertical room for the timeline's
         // summary, toolbar, track labels, and 48dp controls. The editor's outer
         // content becomes scrollable at this size, so let the timeline grow
