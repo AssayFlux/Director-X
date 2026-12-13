@@ -24,7 +24,7 @@
 
 ## Entitlements
 
-Play subscription grants and secret-code grants are separate records. Highest active, unexpired tier wins (Pro > Plus > Free). Expiry comes from Play or server time. Firestore rules deny client writes to all entitlement, purchase-token, secret-code and audit collections.
+Play subscription grants and secret-code grants are separate records. Highest active, unexpired tier wins (Pro > Plus > Free). Expiry comes from Play or server time. Secret-code grants are returned only when a fresh server challenge is signed by the device's Android Keystore key on every entitlement refresh. Firestore rules deny client writes to all entitlement, purchase-token, secret-code and audit collections.
 
 ## Firebase deployment
 

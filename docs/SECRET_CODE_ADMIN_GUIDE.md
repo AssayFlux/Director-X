@@ -15,7 +15,7 @@ Codes contain high-entropy random data. Plaintext is returned once and only its 
 
 ## Device-bound redemption
 
-The app must generate an ECDSA P-256 key pair in Android Keystore, export only the public key, request `createDeviceChallenge`, sign its nonce, then call `redeemSecretCode`. The private key must never leave Android Keystore. The server verifies the signature and atomically consumes the challenge and code. A redeemed code cannot be used by another UID or key.
+The app must generate an ECDSA P-256 key pair in Android Keystore, export only the public key, request `createDeviceChallenge`, sign its nonce, then call `redeemSecretCode`. The private key must never leave Android Keystore. The server verifies the signature and atomically consumes the challenge and code. Every entitlement refresh also requires a fresh proof from that same Android Keystore key before a secret-code grant is returned. A redeemed code cannot be used by another UID or key, and copying the Firebase session alone does not transfer the grant.
 
 Do not use IMEI, serial number or Android ID. This is proof-of-possession binding, not proof of hardware-backed storage. Add Android key attestation and Play Integrity verification before treating it as strong anti-cloning protection.
 

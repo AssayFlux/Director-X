@@ -340,7 +340,17 @@ class PlayBillingRepository @Inject constructor(
     }
 
     private suspend fun refreshServerEntitlements() {
-        val server = backend.getEntitlements()
+        val server = try {
+            val pem = deviceKey.publicKeyPem()
+            val challenge = backend.createDeviceChallenge()
+            val challengeId = challenge["challengeId"] as? String ?: error("Invalid device challenge.")
+            val nonce = challenge["nonce"] as? String ?: error("Invalid device challenge.")
+            backend.getEntitlements(pem, challengeId, deviceKey.signChallenge(nonce))
+        } catch (_: Exception) {
+            // Play subscription grants remain restorable if the local device key
+            // is unavailable; secret-code grants are withheld by the backend.
+            backend.getEntitlements()
+        }
         if (server.tier == SubscriptionTier.FREE || server.expiresAt == null) {
             entitlementStore.clear()
             state.value = state.value.copy(tier = SubscriptionTier.FREE, expiresAt = null)

@@ -144,12 +144,54 @@ export const restorePlayPurchases = onCall({ enforceAppCheck: true, maxInstances
   return { purchases, tier: maxTier(purchases.map((p) => p.tier === "PLUS" || p.tier === "PRO" ? p.tier : null)) };
 });
 
+async function verifyDeviceProof(
+  uid: string,
+  publicKeyPem: unknown,
+  challengeId: unknown,
+  signature: unknown,
+): Promise<string | null> {
+  try {
+    const pem = requiredString(publicKeyPem, 4096);
+    const challenge = requiredString(challengeId, 128);
+    const signed = requiredString(signature, 2048);
+    const key = createPublicKey(pem);
+    if (key.asymmetricKeyType !== "ec" || key.asymmetricKeyDetails?.namedCurve !== "prime256v1") return null;
+    const challengeRef = db.collection("deviceChallenges").doc(hash(challenge));
+    const snapshot = await challengeRef.get();
+    if (!snapshot.exists || snapshot.data()?.uid !== uid) return null;
+    const record = snapshot.data()!;
+    if (record.consumed || !(record.expiresAt instanceof Timestamp) || record.expiresAt.toMillis() <= Date.now()) return null;
+    if (!verifySignature("sha256", Buffer.from(record.nonce, "utf8"), key, Buffer.from(signed, "base64"))) return null;
+    await db.runTransaction(async (tx) => {
+      const fresh = await tx.get(challengeRef);
+      const value = fresh.data();
+      if (!fresh.exists || value?.uid !== uid || value.consumed ||
+          !(value.expiresAt instanceof Timestamp) || value.expiresAt.toMillis() <= Date.now()) {
+        throw new Error("Device challenge expired or already consumed.");
+      }
+      tx.update(challengeRef, { consumed: true });
+    });
+    return hash(key.export({ type: "spki", format: "der" }).toString("base64"));
+  } catch {
+    // Invalid device proof withholds code grants but must not block independently
+    // verified Google Play subscription grants.
+    return null;
+  }
+}
+
 export const getMyEntitlements = onCall({ enforceAppCheck: true }, async (request) => {
   const uid = userUid(request);
   const snapshot = await db.collection("entitlements").where("uid", "==", uid).get();
+  const deviceKeyHash = await verifyDeviceProof(
+    uid,
+    request.data?.devicePublicKeyPem,
+    request.data?.challengeId,
+    request.data?.signature,
+  );
   const now = Timestamp.now();
   const grants = snapshot.docs.map((d) => d.data()).filter((g) =>
-    g.status === "active" && g.expiresAt instanceof Timestamp && g.expiresAt.toMillis() > now.toMillis());
+    g.status === "active" && g.expiresAt instanceof Timestamp && g.expiresAt.toMillis() > now.toMillis() &&
+    (g.source !== "secret_code" || (deviceKeyHash !== null && g.deviceKeyHash === deviceKeyHash)));
   const tier = maxTier(grants.map((g) => g.tier === "PLUS" || g.tier === "PRO" ? g.tier : null));
   const tierGrants = grants.filter((g) => g.tier === tier);
   const latestExpiry = tierGrants.reduce((latest, grant) =>

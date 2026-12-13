@@ -54,8 +54,19 @@ class FirebasePaymentBackend @Inject constructor(
         mapOf("purchaseTokens" to purchaseTokens),
     )
 
-    suspend fun getEntitlements(): ServerEntitlement {
-        val result = call("getMyEntitlements", emptyMap<String, Any>())
+    suspend fun getEntitlements(
+        devicePublicKeyPem: String? = null,
+        challengeId: String? = null,
+        signature: String? = null,
+    ): ServerEntitlement {
+        val proof = if (devicePublicKeyPem != null && challengeId != null && signature != null) {
+            mapOf(
+                "devicePublicKeyPem" to devicePublicKeyPem,
+                "challengeId" to challengeId,
+                "signature" to signature,
+            )
+        } else emptyMap()
+        val result = call("getMyEntitlements", proof)
         val tier = when (result["tier"] as? String) {
             "PLUS" -> SubscriptionTier.PLUS
             "PRO" -> SubscriptionTier.PRO
