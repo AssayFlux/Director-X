@@ -84,6 +84,19 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
 
+      - name: Install pinned bundletool
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="1.18.3"
+          expected_sha256="a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+          jar="$RUNNER_TEMP/bundletool-all-$version.jar"
+          curl --fail --location --silent --show-error --proto '=https' --tlsv1.2 \
+            "https://github.com/google/bundletool/releases/download/$version/bundletool-all-$version.jar" \
+            --output "$jar"
+          echo "$expected_sha256  $jar" | sha256sum --check --status
+          echo "BUNDLETOOL_JAR=$jar" >> "$GITHUB_ENV"
+
       - name: Decode protected upload keystore
         shell: bash
         env:
@@ -118,6 +131,9 @@ jobs:
           mapfile -t bundles < <(find app/build/outputs/bundle/release -maxdepth 1 -type f -name '*.aab' | sort)
           test "${#bundles[@]}" -eq 1
           bundle="${bundles[0]}"
+          java -jar "$BUNDLETOOL_JAR" validate --bundle="$bundle"
+          java -jar "$BUNDLETOOL_JAR" dump config --bundle="$bundle" | tee app/build/outputs/bundle/release/BUNDLE-CONFIG.txt
+          python3 scripts/check_16kb_alignment.py "$bundle"
           jarsigner -verify -verbose -certs "$bundle"
           keytool -exportcert -rfc \
             -keystore "$DIRECTORX_STORE_FILE" \
@@ -158,6 +174,7 @@ jobs:
             app/build/outputs/bundle/release/SHA256SUMS
             app/build/outputs/bundle/release/SIGNER-SHA256.txt
             app/build/outputs/bundle/release/RELEASE-METADATA.json
+            app/build/outputs/bundle/release/BUNDLE-CONFIG.txt
           if-no-files-found: error
           retention-days: 90
 
