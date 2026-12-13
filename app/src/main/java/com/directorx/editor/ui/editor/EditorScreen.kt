@@ -841,7 +841,11 @@ fun EditorScreen(
             configuration.screenWidthDp < 600 && state.tracks.size > 1
         val largeTextViewport = configuration.fontScale > 1f
         val scrollEditorContent = !isImmersivePreview && (
-            screenHeightDp.dp < minimumEditorContentHeight ||
+            // On compact windows the preview, timeline toolbar and tool rail are
+            // all interactive surfaces. Let the whole editor scroll instead of
+            // constraining the timeline's 48dp actions to the remaining height.
+            configuration.screenWidthDp < 600 ||
+                screenHeightDp.dp < minimumEditorContentHeight ||
                 compactMultiTrackViewport ||
                 largeTextViewport
             )
