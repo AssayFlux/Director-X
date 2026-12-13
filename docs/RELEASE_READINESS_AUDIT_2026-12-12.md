@@ -282,3 +282,38 @@ Production Play Billing integration, trusted purchase-token verification, lifecy
 8. Upload to internal testing, resolve pre-launch report findings, then obtain explicit owner approval for staged rollout.
 
 **Decision remains NO-GO.** A successful QA APK, green JVM suite or checksum alone does not satisfy these gates.
+
+
+## 11. Follow-up audit — 13 December 2026
+
+This addendum preserves the 12 December Alpha audit as a historical baseline and records the first fix-branch verification. The candidate is PR #23, branch `fix/api35-compose-accessibility-2026-12-12`; it remains a draft and is not merged.
+
+### 11.1 CI evidence: run 48998276140
+
+| Gate | Result | Evidence / interpretation |
+|---|---|---|
+| JVM unit tests | PASS | Full suite passed; the tracked Markdown allowlist failure is resolved. |
+| QA APK build and native alignment | PASS | QA artifacts built and configured native alignment checks passed. |
+| Repository, supply-chain, advisory, lint and release-policy checks | PASS | All corresponding jobs passed. |
+| CodeQL Java/Kotlin and Python | PASS | Both analyses passed. |
+| API 35 instrumentation | FAIL | 57 tests, 6 failures remain. |
+| API 37 managed-device acceptance | BLOCKED before tests | Clean runner failed resolving Compose compiler plugin marker 2.4.10; no JUnit test results were produced. Track in issue #24. |
+| Optional signed Play AAB | SKIPPED | No signed release artifact was produced. |
+
+API 35's remaining failures are: three smoke/accessibility tests; trim-edge gesture failing while the undo-history panel is being closed; keyframe editor open failing to expose its curve canvas after a 30-second wait; and import/edit acceptance failing to expose the Trim tool action after the editor has opened. The import failure is not an initial editor-navigation timeout.
+
+The trim-edge log also records Media3 `ExoTimeoutException: Player release timed out` while rebuilding the timeline after trim. Treat this as a production playback-lifecycle lead, not merely a Compose synchronization issue. Trace player ownership/release ordering and ensure timeline edits do not synchronously wait on a wedged codec/player thread.
+
+### 11.2 Accessibility interpretation and new mitigation
+
+The toolbar's Compose clickable nodes are declared at 48dp, but the API 35 validator measured 22dp bounds for Fit, Zoom In, Split and More during the pseudo-locale/export-sheet scenario. The evidence indicates the controls were partially obscured by the modal Export sheet while their background semantics remained exposed. PR #23 now clears the underlying editor content's semantics while a modal editor panel is open, leaving the modal panel's controls available. This is the correct modal accessibility model; the 48dp threshold remains unchanged. The change has not yet been verified by a subsequent API 35 run.
+
+The Add Media target measured 62dp in the captured API 35 failure output after the intrinsic padding adjustment. This is encouraging but does not close issue #13; all screens, locales and font scales must pass.
+
+### 11.3 API 37 clean-runner dependency failure
+
+The API 37 job stopped during Gradle plugin resolution for `org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.4.10`. The API 35 and QA build jobs had a warm cache, so their success does not prove clean resolution. PR #23 adds a plugin-management resolution mapping directly to `org.jetbrains.kotlin:compose-compiler-gradle-plugin:<requested version>`, which is published in Maven Central. Issue #24 remains open until the managed-device suite actually executes on a clean cache and emits test results. Prior API 37 runtime failures from run 48985898987 remain unverified by this run.
+
+### 11.4 Acceptance decision
+
+**NO-GO.** JVM and static/build checks are green, but API 35 runtime/accessibility acceptance remains red, API 37 runtime acceptance has not yet executed on the updated candidate, and the signed AAB job was skipped. Keep PR #23 in draft and do not merge or publish. Closure requires a fresh CI run on the final PR head, API 35/37 test results with all required touch targets at least 48dp, successful keyframe/undo/import flows, and separate release-owner sign-off for signing, privacy, legal, Play Console and AAB verification.
