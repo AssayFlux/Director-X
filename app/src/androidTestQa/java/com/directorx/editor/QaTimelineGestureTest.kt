@@ -265,7 +265,9 @@ class QaTimelineGestureTest {
         // The close action is in the fixed panel header, outside the scrollable
         // content column. Close it through its accessible action, then advance the
         // exit transition before checking the panel state.
-        compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_EDITOR_CLOSE).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_EDITOR_CLOSE)
+            .performScrollTo()
+            .performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000L) {
