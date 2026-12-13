@@ -29,11 +29,13 @@ internal fun ExportFilterChip(
     Box(
         modifier = Modifier
             .onVisibilityChanged(minFractionVisible = 1f) { fullyVisible = it }
-            .semantics { if (!fullyVisible) invisibleToUser() }
     ) {
         FilterChip(
             onClick = onClick,
             enabled = enabled,
+            modifier = Modifier
+                .requiredSizeIn(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
+                .semantics { if (!fullyVisible) invisibleToUser() },
             label = {
                 // FilterChip's modifier wraps its internal click semantics. Give the
                 // label a real 48dp footprint so the clickable surface itself meets
