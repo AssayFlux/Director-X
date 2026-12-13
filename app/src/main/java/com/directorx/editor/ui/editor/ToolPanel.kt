@@ -255,6 +255,7 @@ fun BottomToolArea(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(
+                min = tabBarHeight,
                 max = if (compactLocked || subMenuItems == null) {
                     tabBarHeight
                 } else {
@@ -387,7 +388,12 @@ private fun BottomTabBar(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp, vertical = 3.dp)
         ) {
-            val fitAllTabs = tabs.size <= 6
+            // Never compress weighted tabs below the accessibility minimum.
+            // Narrow split panes and large-text layouts use the scrollable row
+            // even when the tab count is six or fewer.
+            val minimumAllTabsWidth =
+                TouchTarget.minimum * tabs.size.toFloat() + 4.dp * (tabs.size - 1).toFloat()
+            val fitAllTabs = tabs.size <= 6 && maxWidth >= minimumAllTabsWidth
             val compactItem = maxWidth < 390.dp
 
             if (fitAllTabs) {
