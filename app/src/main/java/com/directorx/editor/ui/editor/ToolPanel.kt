@@ -524,7 +524,7 @@ private fun BottomTabBarItem(
         targetValue = if (isActive && !isBack) colors.accent else semanticColors.subtext,
         label = "toolTabLabelColor"
     )
-    var tabFullyVisible by remember(tab.id) { mutableStateOf(true) }
+    var tabFullyVisible by remember(tab.id) { mutableStateOf(false) }
 
     Column(
         modifier = modifier
