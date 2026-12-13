@@ -35,4 +35,22 @@ class ProjectDatabaseIdentityTest {
         context.deleteDatabase(legacyName)
         context.deleteDatabase(currentName)
     }
+    @Test
+    fun invalidLegacyDatabaseFallsBackWithoutDeletingOriginal() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val legacyName = "clearcut-invalid-migration-test.db"
+        val currentName = "directorx-invalid-migration-test.db"
+        context.deleteDatabase(legacyName)
+        context.deleteDatabase(currentName)
+        val legacy = context.getDatabasePath(legacyName)
+        legacy.writeText("not a sqlite database")
+
+        assertEquals(legacyName, ProjectDatabaseIdentity.resolve(context, currentName, legacyName))
+        assertTrue("Invalid legacy data must remain available for recovery", legacy.isFile)
+        assertEquals("not a sqlite database", legacy.readText())
+
+        context.deleteDatabase(legacyName)
+        context.deleteDatabase(currentName)
+    }
+
 }

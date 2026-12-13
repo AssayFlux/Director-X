@@ -1113,7 +1113,7 @@ class AiToolsDelegate(
                     source.recycle()
                     return@withContext null
                 }
-                val outputFile = File.createTempFile("clearcut-object-removal-", ".png", outputDir)
+                val outputFile = File.createTempFile("directorx-object-removal-", ".png", outputDir)
                 var outputBitmap: android.graphics.Bitmap? = null
                 try {
                     val result = inpaintingEngine.inpaintFrame(source, maskBitmap)

@@ -46,8 +46,8 @@ internal object ProjectDatabaseIdentity {
             return currentDatabaseName
         } catch (error: Exception) {
             temporary.delete()
-            AppLog.e("ProjectDatabaseIdentity", "Database migration failed; legacy database retained", error)
-            throw IOException("Could not safely migrate the existing project database", error)
+            AppLog.e("ProjectDatabaseIdentity", "Database migration failed; opening the retained legacy database", error)
+            return legacyDatabaseName
         }
     }
 

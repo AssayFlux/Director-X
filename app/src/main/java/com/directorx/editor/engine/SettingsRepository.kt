@@ -188,12 +188,28 @@ internal fun createDirectorXSettingsDataStore(
 ): DataStore<Preferences> = createDirectorXSettingsDataStore(
     produceFile = {
         val current = context.preferencesDataStoreFile(SETTINGS_DATASTORE_NAME)
-        migrateLegacySettingsFile(context.preferencesDataStoreFile(LEGACY_SETTINGS_DATASTORE_NAME), current)
-        current
+        resolveSettingsDataStoreFile(
+            legacyFile = context.preferencesDataStoreFile(LEGACY_SETTINGS_DATASTORE_NAME),
+            currentFile = current,
+        )
     },
     resetReportStore = resetReportStore,
     scope = scope,
 )
+
+internal fun resolveSettingsDataStoreFile(
+    legacyFile: java.io.File,
+    currentFile: java.io.File,
+): java.io.File {
+    if (currentFile.exists() || !legacyFile.isFile) return currentFile
+    return runCatching {
+        migrateLegacySettingsFile(legacyFile, currentFile)
+        currentFile
+    }.getOrElse { error ->
+        AppLog.e("SettingsRepository", "Settings migration failed; using retained legacy settings", error)
+        legacyFile
+    }
+}
 
 internal fun migrateLegacySettingsFile(legacyFile: java.io.File, currentFile: java.io.File) {
     if (currentFile.exists() || !legacyFile.isFile) return

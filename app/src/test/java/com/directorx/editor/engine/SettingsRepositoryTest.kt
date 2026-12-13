@@ -64,6 +64,19 @@ class SettingsRepositoryTest {
         assertArrayEquals(byteArrayOf(9), current.readBytes())
     }
 
+
+    @Test
+    fun failedSettingsMigrationFallsBackToRetainedLegacyFile() {
+        val legacy = temp.newFile("clearcut_settings_fallback.preferences_pb")
+            .apply { writeBytes(byteArrayOf(7, 8, 9)) }
+        val blockedParent = temp.newFile("not-a-directory")
+        val current = java.io.File(blockedParent, "directorx_settings.preferences_pb")
+
+        assertEquals(legacy, resolveSettingsDataStoreFile(legacy, current))
+        assertArrayEquals(byteArrayOf(7, 8, 9), legacy.readBytes())
+        assertTrue("A failed migration must not create a replacement store", !current.exists())
+    }
+
     @Test
     fun mapPreferencesToAppSettings_defaultsInvalidKeysWithoutFullWipe() {
         val prefs = mutablePreferencesOf(

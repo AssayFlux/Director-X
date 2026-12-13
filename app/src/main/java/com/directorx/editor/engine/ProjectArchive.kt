@@ -662,7 +662,7 @@ object ProjectArchive {
     }
 
     private fun stageArchiveForImport(context: Context, archiveUri: Uri): File {
-        val stagingDir = File(context.cacheDir, "project-archive-staging")
+        val stagingDir = File(context.cacheDir, "directorx-project-archive-staging")
         if (!stagingDir.exists() && !stagingDir.mkdirs() && !stagingDir.exists()) {
             throw IOException("Could not create archive staging directory")
         }
