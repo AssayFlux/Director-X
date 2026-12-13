@@ -68,3 +68,7 @@ Free-tier source policy currently defaults to Free, caps export policy and injec
 **NO-GO for Play publication.** Run 48985898987 completed: JVM, CodeQL, repository policy, native advisory and QA APK alignment checks passed, but API 35 and API 37 suites failed. The signed-AAB job was skipped. Accessibility, keyframe, trim/import acceptance, signing workflow security, release AAB alignment, privacy, licensing and Play Console evidence remain unresolved. See [Release Readiness Audit](RELEASE_READINESS_AUDIT_2026-12-12.md) and [Audit Issue Register](AUDIT_ISSUE_REGISTER.md).
 
 Related: [Release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) · [AAB workflow guide](PLAY_STORE_AAB_RELEASE.md) · [Deferred release work](DEFERRED_RELEASE_WORK.md) · [Licensing status](LICENSING_STATUS.md)
+
+## 13 December 2026 — latest device evidence
+
+Release Acceptance run [49068879751](https://github.com/AssayFlux/Director-X/actions/runs/49068879751) passed JVM, QA APK build/native alignment, and CodeQL, but API 35 failed 6/57 and API 37 failed 10/63 (plus one known emulator assumption). The new failure details and consolidated candidate are recorded in [Android API acceptance](../ANDROID_API_ACCEPTANCE.md) and the [release audit](RELEASE_READINESS_AUDIT_2026-12-12.md). PR #37 is a draft corrective candidate; it is not verified or merged. The release decision remains NO-GO.
