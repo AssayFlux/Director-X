@@ -1,6 +1,7 @@
 package com.directorx.editor.ui.export
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,8 +18,6 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,6 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,48 @@ private val featuredPresets = listOf(
 private val overflowPresets = PlatformPreset.entries.filterNot(featuredPresets::contains)
 
 @Composable
+private fun ExportPresetChoice(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    trailingIcon: (@Composable () -> Unit)? = null,
+) {
+    val colors = LocalDirectorXColors.current
+    val accent = DirectorXAccents.Green
+    Surface(
+        modifier = modifier
+            .heightIn(min = TouchTarget.minimum)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.selected = selected },
+        shape = RoundedCornerShape(Radius.md),
+        color = if (selected) accent.copy(alpha = 0.16f) else colors.panelRaised,
+        border = BorderStroke(
+            1.dp,
+            if (selected) accent.copy(alpha = 0.45f) else colors.cardStroke,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                color = if (selected) accent else colors.subtext,
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            trailingIcon?.invoke()
+        }
+    }
+}
+
+@Composable
 internal fun ExportQuickPresetSelector(
     config: ExportConfig,
     sourceAspectRatio: AspectRatio,
@@ -65,60 +109,29 @@ internal fun ExportQuickPresetSelector(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         featuredPresets.forEach { preset ->
-            FilterChip(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = TouchTarget.minimum),
-                onClick = { onConfigChanged(config.withPlatformPreset(preset)) },
-                label = {
-                    Text(
-                        text = preset.displayName,
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                },
+            ExportPresetChoice(
+                label = preset.displayName,
                 selected = config.platformPreset == preset,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = semanticColors.panelRaised,
-                    labelColor = semanticColors.subtext,
-                    selectedContainerColor = DirectorXAccents.Green.copy(alpha = 0.16f),
-                    selectedLabelColor = DirectorXAccents.Green,
-                ),
+                modifier = Modifier.weight(1f),
+                onClick = { onConfigChanged(config.withPlatformPreset(preset)) },
             )
         }
 
         Box(modifier = Modifier.weight(1f)) {
-            FilterChip(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = TouchTarget.minimum),
-                onClick = { showOverflowPresets = true },
-                label = {
-                    Text(
-                        text = overflowSelection?.displayName
-                            ?: stringResource(R.string.export_more_presets),
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                    )
-                },
+            ExportPresetChoice(
+                label = overflowSelection?.displayName
+                    ?: stringResource(R.string.export_more_presets),
                 selected = overflowSelection != null,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { showOverflowPresets = true },
                 trailingIcon = {
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,
+                        tint = if (overflowSelection != null) DirectorXAccents.Green else semanticColors.subtext,
                         modifier = Modifier.size(16.dp),
                     )
                 },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = semanticColors.panelRaised,
-                    labelColor = semanticColors.subtext,
-                    iconColor = semanticColors.subtext,
-                    selectedContainerColor = DirectorXAccents.Green.copy(alpha = 0.16f),
-                    selectedLabelColor = DirectorXAccents.Green,
-                    selectedTrailingIconColor = DirectorXAccents.Green,
-                ),
             )
             DropdownMenu(
                 expanded = showOverflowPresets,
