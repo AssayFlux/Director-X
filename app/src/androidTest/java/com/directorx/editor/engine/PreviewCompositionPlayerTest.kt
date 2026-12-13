@@ -75,7 +75,7 @@ class PreviewCompositionPlayerTest {
             }
             assertTrue("trimmed preview did not reach READY", ready.get().await(20, TimeUnit.SECONDS))
             assertNull("trimmed preview failed: ${failure.get()?.message}", failure.get())
-            val trimmedColor = renderSurfaceColor(instrumentation, playerRef.get(), surface, imageThread)
+            val trimmedColor = renderSurfaceColor(instrumentation, playerRef.get(), surface, Handler(imageThread.looper))
             assertTrue(
                 "trimmed center rgb=${Color.red(trimmedColor)},${Color.green(trimmedColor)},${Color.blue(trimmedColor)}",
                 Color.blue(trimmedColor) > 200 && Color.red(trimmedColor) < 40
