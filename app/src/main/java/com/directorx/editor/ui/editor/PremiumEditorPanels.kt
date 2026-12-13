@@ -50,7 +50,7 @@ fun PremiumEditorPanel(
     accent: Color,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    scrollable: Boolean = false,
+    scrollable: Boolean = true,
     closeContentDescription: String? = null,
     closeButtonTestTag: String? = null,
     headerActions: @Composable RowScope.() -> Unit = {},

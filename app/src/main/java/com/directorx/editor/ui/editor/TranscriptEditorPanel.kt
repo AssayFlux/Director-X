@@ -64,7 +64,7 @@ fun TranscriptEditorPanel(
         onClose = onClose,
         closeContentDescription = stringResource(R.string.cd_close_speed_curve),
         modifier = modifier,
-        scrollable = false
+        scrollable = true
     ) {
         if (transcript == null || transcript.words.isEmpty()) {
             PremiumPanelCard(accent = DirectorXAccents.Sapphire) {
