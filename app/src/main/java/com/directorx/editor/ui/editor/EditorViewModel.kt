@@ -2092,9 +2092,17 @@ class EditorViewModel @Inject constructor(
         }
     }
     fun hidePanel(panel: PanelId) {
-        _state.update {
-            it.copyPanel { panelState ->
-                panelState.copy(panels = panelState.panels.close(panel))
+        _state.update { current ->
+            if (!current.panels.isOpen(panel)) {
+                current
+            } else {
+                // Panels are mutually exclusive (open() replaces the set), so
+                // closing the active surface should clear the visibility set in
+                // one state update. This also prevents stale sibling panel IDs
+                // from keeping an exit surface mounted after its close action.
+                current.copyPanel { panelState ->
+                    panelState.copy(panels = panelState.panels.closeAll())
+                }
             }
         }
     }
@@ -2226,7 +2234,35 @@ class EditorViewModel @Inject constructor(
     fun detectBeats() = audioMixerDelegate.detectBeats()
 
     // --- Keyframe Editor ---
-    fun showKeyframeEditor() = showPanel(PanelId.KEYFRAME_EDITOR)
+    fun showKeyframeEditor() {
+        if (!requireAdvancedKeyframes()) return
+        val selectedClipId = _state.value.selectedClipId ?: return
+        pauseIfPlaying()
+        _state.update { current ->
+            val clipStillExists = current.tracks.any { track ->
+                track.clips.any { clip -> clip.id == selectedClipId }
+            }
+            if (!clipStillExists) {
+                current
+            } else {
+                // Preserve the selected clip explicitly while switching panels.
+                // The keyframe editor is clip-scoped; a panel transition must not
+                // silently drop the selection before its canvas is composed.
+                current.copy(
+                    selectedClipId = selectedClipId,
+                    selectedClipIds = current.selectedClipIds.ifEmpty { setOf(selectedClipId) },
+                    selectedMaskId = null,
+                    isDrawingMode = false
+                ).copyPanel { panel ->
+                    panel.copy(
+                        panels = panel.panels.closeAll().open(PanelId.KEYFRAME_EDITOR),
+                        selectedEffectId = null,
+                        editingTextOverlayId = null
+                    )
+                }
+            }
+        }
+    }
     fun hideKeyframeEditor() = hidePanel(PanelId.KEYFRAME_EDITOR)
 
     fun toggleKeyframeProperty(property: KeyframeProperty) {
