@@ -65,7 +65,7 @@ def check_sizes(baseline_path: Path = BASELINE, apk_root: Path = APK_ROOT) -> li
             )
         if not relative.endswith(PER_DEVICE_EXEMPT_SUFFIXES) and actual > DIRECTORX_PER_DEVICE_BUDGET_BYTES:
             raise SizeBudgetError(
-                f"{relative} is {actual} bytes, above the {PER_DEVICE_CEILING_BYTES}-byte "
+                f"{relative} is {actual} bytes, above the {DIRECTORX_PER_DEVICE_BUDGET_BYTES}-byte "
                 "Director X per-device download budget"
             )
     return report
@@ -109,6 +109,23 @@ def run_self_tests() -> None:
             raise SizeBudgetError("self-test expected oversized APK to fail")
         update_baseline(baseline, apk_root)
         check_sizes(baseline, apk_root)
+
+        # Exercise the internal per-device guard independently of the baseline
+        # growth check, using a sparse file so the fixture stays inexpensive.
+        oversized_bytes = DIRECTORX_PER_DEVICE_BUDGET_BYTES + 1
+        with apk.open("wb") as output:
+            output.truncate(oversized_bytes)
+        baseline_data = json.loads(baseline.read_text(encoding="utf-8"))
+        baseline_data["maxGrowthBytes"] = 0
+        baseline_data["outputs"]["release/app-release.apk"]["baselineBytes"] = oversized_bytes
+        baseline.write_text(json.dumps(baseline_data), encoding="utf-8")
+        try:
+            check_sizes(baseline, apk_root)
+        except SizeBudgetError as error:
+            if "Director X per-device download budget" not in str(error):
+                raise
+        else:
+            raise SizeBudgetError("self-test expected the per-device APK budget to fail")
 
 
 def main() -> int:

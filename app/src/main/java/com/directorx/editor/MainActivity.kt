@@ -498,6 +498,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun launchIncomingIntentWork(work: suspend () -> Unit) {
+        incomingIntentJob?.cancel()
+        incomingIntentJob = lifecycleScope.launch {
+            work()
+        }
+    }
+
     private fun persistIncomingUriGrants(intent: Intent, uris: List<Uri>) {
         if (intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION == 0) return
         val hasReadGrant = intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
@@ -512,13 +519,6 @@ class MainActivity : ComponentActivity() {
         uris.forEach { uri ->
             runCatching { contentResolver.takePersistableUriPermission(uri, grantFlags) }
                 .onFailure { AppLog.w("MainActivity", "Incoming URI grant is temporary; retaining Activity handoff", it) }
-        }
-    }
-
-    private fun launchIncomingIntentWork(work: suspend () -> Unit) {
-        incomingIntentJob?.cancel()
-        incomingIntentJob = lifecycleScope.launch {
-            work()
         }
     }
 
