@@ -49,8 +49,8 @@ class PreviewCompositionPlayerTest {
         val failure = AtomicReference<PlaybackException?>()
         val playerRef = AtomicReference<CompositionPlayer>()
         val imageThread = HandlerThread("trim-boundary-frames").apply { start() }
-        val imageReader = ImageReader.newInstance(64, 64, PixelFormat.RGBA_8888, 3)
-        val latestColor = AtomicReference<Int?>()
+        val surfaceTexture = SurfaceTexture(false).apply { setDefaultBufferSize(64, 64) }
+        val surface = Surface(surfaceTexture)
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) ready.get().countDown()
@@ -61,20 +61,6 @@ class PreviewCompositionPlayerTest {
                 ready.get().countDown()
             }
         }
-        imageReader.setOnImageAvailableListener({ reader ->
-            reader.acquireLatestImage()?.use { image ->
-                val plane = image.planes.single()
-                val offset = 32 * plane.rowStride + 32 * plane.pixelStride
-                val buffer = plane.buffer
-                latestColor.set(
-                    Color.rgb(
-                        buffer.get(offset).toInt() and 0xff,
-                        buffer.get(offset + 1).toInt() and 0xff,
-                        buffer.get(offset + 2).toInt() and 0xff,
-                    )
-                )
-            }
-        }, Handler(imageThread.looper))
 
         try {
             instrumentation.runOnMainSync {
@@ -82,14 +68,14 @@ class PreviewCompositionPlayerTest {
                     .setVideoGraphFactory(MultipleInputVideoGraph.Factory())
                     .build()
                 player.addListener(listener)
-                player.setVideoSurface(imageReader.surface, Size(64, 64))
+                player.setVideoSurface(surface, Size(64, 64))
                 player.setComposition(videoComposition(source, 500L, 1_000L))
                 player.prepare()
                 playerRef.set(player)
             }
             assertTrue("trimmed preview did not reach READY", ready.get().await(20, TimeUnit.SECONDS))
             assertNull("trimmed preview failed: ${failure.get()?.message}", failure.get())
-            val trimmedColor = renderLatestColor(instrumentation, playerRef.get(), latestColor)
+            val trimmedColor = renderSurfaceColor(instrumentation, playerRef.get(), surface, imageThread)
             assertTrue(
                 "trimmed center rgb=${Color.red(trimmedColor)},${Color.green(trimmedColor)},${Color.blue(trimmedColor)}",
                 Color.blue(trimmedColor) > 200 && Color.red(trimmedColor) < 40
@@ -103,21 +89,22 @@ class PreviewCompositionPlayerTest {
                     .setVideoGraphFactory(MultipleInputVideoGraph.Factory())
                     .build()
                 player.addListener(listener)
-                player.setVideoSurface(imageReader.surface, Size(64, 64))
+                player.setVideoSurface(surface, Size(64, 64))
                 player.setComposition(videoComposition(source, 0L, 1_000L), 0L)
                 player.prepare()
                 playerRef.set(player)
             }
             assertTrue("extended preview did not reach READY", extendedReady.await(20, TimeUnit.SECONDS))
             assertNull("extended preview failed: ${failure.get()?.message}", failure.get())
-            val extendedColor = renderLatestColor(instrumentation, playerRef.get(), latestColor)
+            val extendedColor = renderSurfaceColor(instrumentation, playerRef.get(), surface, imageThread)
             assertTrue(
                 "extended center rgb=${Color.red(extendedColor)},${Color.green(extendedColor)},${Color.blue(extendedColor)}",
                 Color.red(extendedColor) > 200 && Color.blue(extendedColor) < 40
             )
         } finally {
             instrumentation.runOnMainSync { playerRef.get()?.release() }
-            imageReader.close()
+            surface.release()
+            surfaceTexture.release()
             imageThread.quitSafely()
             source.delete()
         }
@@ -317,22 +304,40 @@ class PreviewCompositionPlayerTest {
         return Composition.Builder(listOf(sequence)).build()
     }
 
-    private fun renderLatestColor(
+    private fun renderSurfaceColor(
         instrumentation: android.app.Instrumentation,
         player: CompositionPlayer,
-        latestColor: AtomicReference<Int?>,
+        surface: Surface,
+        callbackHandler: Handler,
     ): Int {
-        latestColor.set(null)
         instrumentation.runOnMainSync {
             player.seekTo(0L)
             player.play()
         }
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10L)
-        while (latestColor.get() == null && System.nanoTime() < deadline) {
-            Thread.sleep(20L)
+        val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        try {
+            var copyStatus = PixelCopy.ERROR_SOURCE_NO_DATA
+            val copyDeadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (
+                copyStatus == PixelCopy.ERROR_SOURCE_NO_DATA &&
+                System.nanoTime() < copyDeadlineNanos
+            ) {
+                val copied = CountDownLatch(1)
+                val copyResult = AtomicReference<Int>()
+                PixelCopy.request(surface, bitmap, { result ->
+                    copyResult.set(result)
+                    copied.countDown()
+                }, callbackHandler)
+                assertTrue("preview frame copy did not complete", copied.await(2, TimeUnit.SECONDS))
+                copyStatus = copyResult.get()
+                if (copyStatus == PixelCopy.ERROR_SOURCE_NO_DATA) Thread.sleep(100L)
+            }
+            assertEquals("preview frame could not be copied", PixelCopy.SUCCESS, copyStatus)
+            return bitmap.getPixel(32, 32)
+        } finally {
+            instrumentation.runOnMainSync { player.pause() }
+            bitmap.recycle()
         }
-        instrumentation.runOnMainSync { player.pause() }
-        return requireNotNull(latestColor.get()) { "preview produced no decoded frame" }
     }
 
     private fun createStill(file: File, color: Int): File {

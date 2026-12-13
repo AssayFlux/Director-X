@@ -1271,6 +1271,13 @@ fun EditorScreen(
             }
         }
 
+        // Share the chosen split across every editing tool and restore it after recreation.
+        val editorSheetHeightFraction = rememberSaveable {
+            mutableFloatStateOf(EditorPanelBoundaryPolicy.INITIAL_HEIGHT_FRACTION)
+        }
+        CompositionLocalProvider(
+            LocalEditorSheetHeightFraction provides editorSheetHeightFraction,
+        ) {
         // Bottom sheets / overlays
         if (!isImmersivePreview) EditorPrimaryPanelHost(
             state = state,
@@ -1355,6 +1362,7 @@ fun EditorScreen(
             autoSaveTopPadding = autoSaveTopPadding,
             isTutorialOpen = isTutorialOpen
         )
+        }
     }
     }
 }

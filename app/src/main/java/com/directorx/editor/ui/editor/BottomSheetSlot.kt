@@ -8,6 +8,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +40,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.animation.core.tween
 import com.directorx.editor.ui.theme.Motion
 
+val LocalEditorSheetHeightFraction = compositionLocalOf<MutableFloatState?> { null }
+
 @Composable
 fun BottomSheetSlot(
     visible: Boolean,
@@ -67,12 +71,13 @@ fun BottomSheetSlot(
                 .imePadding()
         ) {
             val availableHeightDp = maxHeight.value.toInt().coerceAtLeast(1)
-            var sheetHeightFraction by rememberSaveable {
+            val localHeightFraction = rememberSaveable {
                 mutableFloatStateOf(EditorPanelBoundaryPolicy.INITIAL_HEIGHT_FRACTION)
             }
+            val heightFractionState = LocalEditorSheetHeightFraction.current ?: localHeightFraction
             val sheetHeightDp = EditorPanelBoundaryPolicy.heightDp(
                 availableHeightDp = availableHeightDp,
-                heightFraction = sheetHeightFraction,
+                heightFraction = heightFractionState.floatValue,
             )
             val density = LocalDensity.current
             Column(
@@ -90,8 +95,8 @@ fun BottomSheetSlot(
                             detectDragGestures { change, dragAmount ->
                                 change.consume()
                                 val dragDp = with(density) { dragAmount.y.toDp().value }
-                                sheetHeightFraction = EditorPanelBoundaryPolicy.clampFraction(
-                                    sheetHeightFraction - dragDp / availableHeightDp,
+                                heightFractionState.floatValue = EditorPanelBoundaryPolicy.clampFraction(
+                                    heightFractionState.floatValue - dragDp / availableHeightDp,
                                 )
                             }
                         }
