@@ -44,3 +44,11 @@ The next acceptance patch addresses three concrete causes from the failed report
 - The API 37 classifier previously searched only the managed-device output tree. The runner now searches both Gradle's managed-device output and report trees, removes stale results from both locations before execution, and still fails closed when the current run has no JUnit XML.
 
 The primary Add Media button also applies its minimum size before its accessibility semantics node, addressing the 47dp API 35 report. All accessibility checks remain enabled with the 48dp threshold.
+
+### Follow-up run 83 observation
+
+The API 37 managed-device run triggered from the JVM-audit correction did not produce a test result: the hosted runner received a shutdown signal immediately after starting the managed-device Gradle task. That run is classified as an infrastructure cancellation, not as a passing test run or an application regression. A separate earlier run did reach the result classifier and exposed the JUnit-location mismatch; the new dual-location search specifically addresses that independent failure mode.
+
+### Candidate verification
+
+PR #31 contains the touch-target modifier-order fix, the compact tool-rail availability fix, the API 37 JUnit path fix and focused regression tests. Run #87 is the fresh combined acceptance run for that candidate. Its final JVM/API 35/API 37 results are still required before closing the issues.
