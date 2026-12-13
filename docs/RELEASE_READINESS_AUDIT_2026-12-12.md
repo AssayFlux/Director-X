@@ -347,3 +347,15 @@ The API 35 pseudo-locale report measured the timeline action targets at 18dp and
 The API 35 Trim/Keyframes action timeouts also had a deterministic UI cause: selecting the Trim tool alone marked the preview critical and locked the bottom tool rail, so the Edit/More action list was unavailable. PR #31 changes the lock to apply only during an active timeline gesture or while a preview-critical panel/effect is open, and adds a policy regression test.
 
 These changes retain the 48dp threshold and accessibility checks. They require fresh API 35/API 37 device verification; they are not closed based on source inspection alone.
+
+### 11.9 Fresh API 35/API 37 run and consolidated remediation candidate — 13 December 2026
+
+Release Acceptance run [49068879751](https://github.com/AssayFlux/Director-X/actions/runs/49068879751) reached both device suites. JVM unit tests, QA APK build/native alignment, and CodeQL passed. API 35 failed 6/57 tests; API 37 failed 10/63 with one separate emulator assumption. API 35 still reports 22dp-high timeline toolbar targets. API 37 reports 42dp-wide targets and zero-bounds clickable tool tabs/actions under large font scales. Its batch export test completed both outputs but persisted only one of the two expected history rows.
+
+The batch-history failure is consistent with concurrent asynchronous read-modify-write operations in recordExportHistory; the candidate serializes the history append/remove and StateFlow publication with a dedicated mutex. The zero-bounds reports show that invisibleToUser() alone leaves OnClick semantics attached to off-screen tabs/actions; the candidate exposes click semantics only when the complete action is visible. Compact editor content now scrolls rather than constraining timeline actions, and gesture QA scrolls tabs/panel close actions into view before tapping.
+
+The API 37 preview boundary-frame test's log shows the managed c2.goldfish.h264.decoder failing while queuing codec configuration (queueCSDInputBuffer, error 14). The existing runner classifies this as an emulator assumption; this is not counted as a product pass and still needs physical-device decode evidence. The repository-quality job also failed to resolve the published Kotlin Compose compiler plugin 2.4.10 on the hosted runner; that is a dependency-resolution failure, not a source compilation diagnostic.
+
+PR #38 contains the consolidated candidate. Its new device acceptance is pending; none of these findings are closed based on source edits alone. Release remains NO-GO until the full API 35/API 37/JVM matrix and release-owner gates have passing evidence.
+
+PR #37 was superseded by PR #38 after its first workflows stopped at QA compilation due to missing performScrollTo imports. PR #38 contains the import corrections, a LazyRow scroll target for tool tabs, and the chained export-history completion barrier. Fresh API 35/API 37/Release Acceptance workflows are running against head 9df43fd892e8a59871f5b6f604fa321c756b51cb.

@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -749,7 +750,7 @@ fun Timeline(
                                     trackItemCount
                                 )
                             }
-                            var trackFullyVisible by remember(track.id) { mutableStateOf(true) }
+                            var trackFullyVisible by remember(track.id) { mutableStateOf(false) }
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -762,9 +763,16 @@ fun Timeline(
                                     .onVisibilityChanged(minFractionVisible = 1f) {
                                         trackFullyVisible = it
                                     }
-                                    .semantics {
-                                        if (!trackFullyVisible) invisibleToUser()
-                                    },
+                                    // Keep partially/off-screen tracks from
+                                    // publishing their nested click targets with
+                                    // zero or clipped bounds. The row's clip tags
+                                    // return when it is fully visible.
+                                    .then(
+                                        if (trackFullyVisible) Modifier
+                                        else Modifier.clearAndSetSemantics {
+                                            invisibleToUser()
+                                        }
+                                    ),
                                 color = semanticColors.onAccent.copy(alpha = 0.98f),
                                 shape = RoundedCornerShape(Radius.sm),
                                 border = BorderStroke(

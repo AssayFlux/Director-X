@@ -228,14 +228,21 @@ class QaTimelineGestureTest {
 
     private fun openKeyframePanel(clip: Clip) {
         val clipNode = compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id)
-        clipNode.performClick()
+        clipNode.performScrollTo().performClick()
         // Selection is the state precondition for the keyframe panel host. Wait for
         // the real selected semantics state rather than assuming a click + idle
         // published the ViewModel update on API 35.
         compose.waitUntil(timeoutMillis = 5_000L) {
             runCatching { clipNode.assertIsSelected(); true }.getOrDefault(false)
         }
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more").performClick()
+        val moreTabTag = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more"
+        if (compose.onAllNodesWithTag(moreTabTag).fetchSemanticsNodes().isEmpty()) {
+            compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST)
+                .performScrollToNode(hasTestTag(moreTabTag))
+        } else {
+            compose.onNodeWithTag(moreTabTag).performScrollTo()
+        }
+        compose.onNodeWithTag(moreTabTag).performClick()
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
             .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes"))
@@ -263,7 +270,9 @@ class QaTimelineGestureTest {
         // The close action is in the fixed panel header, outside the scrollable
         // content column. Close it through its accessible action, then advance the
         // exit transition before checking the panel state.
-        compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_EDITOR_CLOSE).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_EDITOR_CLOSE)
+            .performScrollTo()
+            .performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000L) {

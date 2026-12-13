@@ -108,3 +108,16 @@ PR #31 fixes the clickable semantics modifier order in `BottomTabBarItem`: the 4
 The API 35 Trim and Keyframes navigation timeouts were traced to `PreviewFirstEditorLayoutPolicy`: a selected clip with the Trim tool set was sufficient to lock the bottom tool rail even when no gesture or preview-critical panel was active. The rail now remains available until an actual gesture or panel/effect requires it to lock. A policy regression test covers this state.
 
 PR #31 also fixes API 37 JUnit discovery to search both Gradle managed-device output and report trees, clears stale XML before each run, and tests both output locations. API 37 run #13 was separately canceled by a hosted-runner shutdown before test execution; that cancellation is not counted as a test result. All source changes remain pending fresh device acceptance.
+
+### Fresh API 35/API 37 evidence and consolidated candidate — 13 December 2026
+
+Release Acceptance run [49068879751](https://github.com/AssayFlux/Director-X/actions/runs/49068879751) executed both device suites. JVM and QA APK/native alignment passed. API 35 failed 6 of 57 tests; API 37 failed 10 of 63, with one separate known emulator assumption. The failure set is not the same as the prior run:
+
+- API 35: three smoke/accessibility failures; trim test timed out waiting for undo-history panel close; keyframe test timed out waiting for the More action list; import/edit test timed out waiting for the Trim action.
+- API 37: three smoke/accessibility failures; all six 200%/300% large-text viewport tests failed; batch export produced both outputs but only one history row was present.
+- API 37 preview boundary-frame log: goldfish H.264 decoder fails at codec-configuration queueing (queueCSDInputBuffer, error 14). Keep this as a managed-emulator assumption pending physical-device verification; do not weaken the preview assertion.
+- Repository-quality job: hosted runner could not resolve the Kotlin Compose compiler Gradle plugin artifact 2.4.10. The version is published; this run does not establish a source compilation failure.
+
+PR #38 consolidates the corrective candidate: serialized export-history persistence, scrollable compact editor content, off-screen action semantics gating, and QA scroll-to interactions. These are candidate fixes only; the issue register remains open until API 35, API 37 and JVM acceptance complete successfully.
+
+PR #37 was superseded by PR #38 after its first PR-open workflows stopped at QA compilation due to missing performScrollTo imports. PR #38 includes those imports, a LazyRow tab scroll target, and a chained export-history completion barrier. Fresh API 35, API 37 and Release Acceptance runs are now running against head 9df43fd892e8a59871f5b6f604fa321c756b51cb.

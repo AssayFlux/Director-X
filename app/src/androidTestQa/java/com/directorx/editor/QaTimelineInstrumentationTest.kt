@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
@@ -108,8 +109,14 @@ class QaTimelineInstrumentationTest {
         compose.waitUntil(timeoutMillis = 5_000L) {
             runCatching { importedClipNode.assertIsSelected(); true }.getOrDefault(false)
         }
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "edit")
-            .performClick()
+        val editTabTag = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "edit"
+        if (compose.onAllNodesWithTag(editTabTag).fetchSemanticsNodes().isEmpty()) {
+            compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST)
+                .performScrollToNode(hasTestTag(editTabTag))
+        } else {
+            compose.onNodeWithTag(editTabTag).performScrollTo()
+        }
+        compose.onNodeWithTag(editTabTag).performClick()
         waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST, timeoutMillis = 30_000L)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
             .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "trim"))

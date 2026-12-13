@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.content.FileProvider
 import androidx.room3.Room
@@ -156,7 +157,9 @@ internal class QaEditorHarness(
      * only exists once there is something to undo, so a missing item reads as empty.
      */
     fun undoHistory(): List<String> {
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_OVERFLOW).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_OVERFLOW)
+            .performScrollTo()
+            .performClick()
         compose.waitForIdle()
         if (compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_VERSION_HISTORY).fetchSemanticsNodes().isEmpty()) {
             // Dismiss the Compose DropdownMenu through its own anchor. Espresso.pressBack()
@@ -178,7 +181,9 @@ internal class QaEditorHarness(
             }
         // Invoke the accessible close action rather than a raw coordinate tap;
         // compact layouts and animated panel offsets can otherwise miss the target.
-        compose.onNodeWithTag(DirectorXTestTags.UNDO_HISTORY_CLOSE).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.UNDO_HISTORY_CLOSE)
+            .performScrollTo()
+            .performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
         // Wait for the editor's source-of-truth panel state, not the close

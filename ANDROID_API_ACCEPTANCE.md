@@ -58,3 +58,19 @@ PR #31 contains the touch-target modifier-order fix, the compact tool-rail avail
 Run 87's first JVM attempt found one additional tracked-doc audit failure: `ANDROID_API_ACCEPTANCE.md` was not yet in the approved public Markdown list. The document has now been added to that list; the audit itself remains intact. The Android API 35 dedicated workflow also lacked the KVM initialization used by the main workflow, and the earlier dedicated attempt timed out before emulator boot. PR #31 now enables KVM, verifies `/dev/kvm`, wipes stale AVD state, and allows a 900-second boot window.
 
 The run 87 lint job failed before analysis because Maven Central returned HTTP 429 while resolving `org.apache.groovy:groovy:4.0.29`; this is a dependency-host rate-limit failure, not a lint finding. A retry is required. Run 87's device jobs are still executing; their final results are not yet known.
+
+## Fresh acceptance evidence — 13 December 2026
+
+Release Acceptance run [49068879751](https://github.com/AssayFlux/Director-X/actions/runs/49068879751) reached both device suites. This replaces earlier statements that API 37 had not executed:
+
+- **JVM:** PASS.
+- **QA APK build/native alignment:** PASS.
+- **API 35:** FAIL — 57 tests, 6 failures. Three smoke/accessibility failures plus trim/undo-history close, keyframe action-list open, and import/edit Trim-action timeouts. The pseudo-locale report still measures timeline toolbar hit regions at 22dp high.
+- **API 37:** FAIL — 63 results, 10 failed and 1 known emulator assumption. Three smoke/accessibility failures, six large-text viewport failures, and one batch-export history failure. The reports show 42dp-wide targets and zero-bounds clickable tool tabs/actions. The batch test completed both outputs but found one history row instead of two.
+- **Preview boundary-frame decoder:** known API 37 managed-emulator assumption, not a pass. Device log shows c2.goldfish.h264.decoder fails while queuing codec configuration (queueCSDInputBuffer error 14).
+- **Repository/supply-chain/lint job:** failed resolving the published Kotlin Compose compiler plugin artifact 2.4.10 on the hosted runner. This is dependency resolution, not a Kotlin source diagnostic.
+- **Signed AAB:** skipped.
+
+PR #38 is the consolidated candidate for these failures. It serializes export-history writes, makes compact editor content scroll rather than compressing controls, removes off-screen OnClick semantics until actions are fully visible, and scrolls QA gesture targets into view. It has not yet passed device acceptance. Do not close the API 35/API 37 findings until the consolidated candidate has fresh passing evidence.
+
+PR #37 was superseded by PR #38. The first PR #37 workflows ran against the earlier head 1478a0620625c67a7c45657928ad0228887fef24 and stopped at QA test compilation because three new performScrollTo calls lacked imports. Those imports, the LazyRow tab scroll target, and the chained export-history completion barrier are included in PR #38. The earlier runs are not runtime-test evidence; the new API 35/API 37/Release Acceptance runs are running against head 9df43fd892e8a59871f5b6f604fa321c756b51cb.
