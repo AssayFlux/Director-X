@@ -49,7 +49,10 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   if ((!returnedAccountId || returnedAccountId !== expectedAccountId) && !allowRestore) {
     throw new HttpsError("permission-denied", "The Play purchase is not bound to this customer identity. Use purchase restoration if this is a previous installation.");
   }
-  const eligible = (purchase.lineItems ?? []).flatMap((line) => {
+  const lineItems = purchase.lineItems ?? [];
+  const deferredReplacement = lineItems.some((line) =>
+    Boolean(line.deferredItemReplacement) || line.itemReplacement?.replacementMode === "DEFERRED");
+  const eligible = lineItems.flatMap((line) => {
     const tier = configuredTier(line.productId, line.offerDetails?.basePlanId);
     const expiry = line.expiryTime;
     return tier && expiry && Number.isFinite(Date.parse(expiry)) && Date.parse(expiry) > Date.now()
@@ -79,7 +82,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       effectiveTier = null;
       effectiveExpiry = null;
     }
-    if (linkedRef && linkedPrior?.exists) {
+    if (linkedRef && linkedPrior?.exists && !deferredReplacement) {
       if (linkedPrior.data()?.uid !== uid) {
         throw new HttpsError("already-exists", "The linked purchase belongs to another customer.");
       }

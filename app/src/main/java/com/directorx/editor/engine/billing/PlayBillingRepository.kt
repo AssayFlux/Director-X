@@ -8,6 +8,7 @@ import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
@@ -160,16 +161,46 @@ class PlayBillingRepository @Inject constructor(
             loadOffers()
             val offer = state.value.offers.firstOrNull { it.productId == productId && it.basePlanId == basePlanId }
                 ?: error("This subscription plan is not currently available in Google Play.")
-            val params = BillingFlowParams.newBuilder()
+            val owned = queryOwnedPurchases().filter { purchase ->
+                purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                    purchase.products.any { it == "directorx_plus" || it == "directorx_pro" }
+            }
+            if (owned.size > 1) {
+                error("More than one Director X subscription is associated with this Play account. Manage existing subscriptions in Google Play before purchasing again.")
+            }
+            val current = owned.singleOrNull()
+            val oldProductId = current?.products?.firstOrNull {
+                it == "directorx_plus" || it == "directorx_pro"
+            }
+            if (current != null && oldProductId == productId) {
+                error("You already own this subscription product. Use Manage subscription in Google Play to change its billing period or renewal settings.")
+            }
+
+            val productParamsBuilder = BillingFlowParams.ProductDetailsParams.newBuilder()
+                .setProductDetails(offer.details)
+                .setOfferToken(offer.offerToken)
+            val flowBuilder = BillingFlowParams.newBuilder()
                 .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
-                .setProductDetailsParamsList(
-                    listOf(
-                        BillingFlowParams.ProductDetailsParams.newBuilder()
-                            .setProductDetails(offer.details)
-                            .setOfferToken(offer.offerToken)
-                            .build()
-                    )
+            if (current != null && oldProductId != null) {
+                val replacementMode = if (oldProductId == "directorx_plus" && productId == "directorx_pro") {
+                    SubscriptionProductReplacementParams.ReplacementMode.WITH_TIME_PRORATION
+                } else {
+                    SubscriptionProductReplacementParams.ReplacementMode.DEFERRED
+                }
+                productParamsBuilder.setSubscriptionProductReplacementParams(
+                    SubscriptionProductReplacementParams.newBuilder()
+                        .setOldProductId(oldProductId)
+                        .setReplacementMode(replacementMode)
+                        .build()
                 )
+                flowBuilder.setSubscriptionUpdateParams(
+                    BillingFlowParams.SubscriptionUpdateParams.newBuilder()
+                        .setOldPurchaseToken(current.purchaseToken)
+                        .build()
+                )
+            }
+            val params = flowBuilder
+                .setProductDetailsParamsList(listOf(productParamsBuilder.build()))
                 .build()
             val result = billingClient.launchBillingFlow(activity, params)
             if (result.responseCode != BillingClient.BillingResponseCode.OK) {
@@ -253,12 +284,12 @@ class PlayBillingRepository @Inject constructor(
         }
     }
 
-    private suspend fun refreshPlayPurchases() {
+    private suspend fun queryOwnedPurchases(): List<Purchase> {
         val params = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.SUBS)
             .includeSuspendedSubscriptions(true)
             .build()
-        val purchases = suspendCancellableCoroutine { continuation ->
+        return suspendCancellableCoroutine { continuation ->
             billingClient.queryPurchasesAsync(params) { result, items ->
                 if (continuation.isActive) {
                     if (result.responseCode == BillingClient.BillingResponseCode.OK) continuation.resume(items)
@@ -266,7 +297,10 @@ class PlayBillingRepository @Inject constructor(
                 }
             }
         }
-        purchases.forEach { processPurchase(it) }
+    }
+
+    private suspend fun refreshPlayPurchases() {
+        queryOwnedPurchases().forEach { processPurchase(it) }
     }
 
     private suspend fun processPurchase(purchase: Purchase) {

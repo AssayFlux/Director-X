@@ -1,6 +1,8 @@
 package com.directorx.editor.ui.settings
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -84,6 +86,17 @@ fun MembershipSettingsPanel(
                         Icon(Icons.Default.Refresh, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text("Restore purchases")
+                    }
+                    if (state.tier != SubscriptionTier.FREE) {
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://play.google.com/store/account/subscriptions?package=com.directorx.editor")
+                                )
+                            )
+                        }) { Text("Manage subscription") }
                     }
                     if (state.busy) {
                         Spacer(Modifier.width(12.dp))
