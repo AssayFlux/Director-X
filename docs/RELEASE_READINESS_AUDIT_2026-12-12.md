@@ -317,3 +317,8 @@ The API 37 job stopped during Gradle plugin resolution for `org.jetbrains.kotlin
 ### 11.4 Acceptance decision
 
 **NO-GO.** JVM and static/build checks are green, but API 35 runtime/accessibility acceptance remains red, API 37 runtime acceptance has not yet executed on the updated candidate, and the signed AAB job was skipped. Keep PR #26 in draft and do not merge or publish. Closure requires a fresh CI run on the final PR head, API 35/37 test results with all required touch targets at least 48dp, successful keyframe/undo/import flows, and separate release-owner sign-off for signing, privacy, legal, Play Console and AAB verification.
+
+
+### 11.5 Large-text preview sizing defect found after run 49043584235 started
+
+The prior API 37 logcat has explicit preview transport target failures: 39dp at 300% phone scale and 10dp at 200% desktop scale. The controls request 48dp; the clipping originates in `editorPreviewModifier` scrollable mode, where `.height(scrollableHeight)` is followed by `.heightIn(min = previewMinHeight)`. If the measured minimum is larger, the child overflows the fixed slot and the parent clips its controls. PR #26 now uses the larger of the two heights and adds a 460dp-vs-380dp layout contract test. This fix was added after acceptance run 49043584235 began and is not verified by that run; a fresh clean API 35/API 37 run is mandatory.
