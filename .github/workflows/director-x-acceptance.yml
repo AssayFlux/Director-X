@@ -6,12 +6,6 @@ on:
   pull_request:
     branches: [Alpha]
   workflow_dispatch:
-    inputs:
-      build_release_aab:
-        description: Build and verify a signed Play Store AAB
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -305,60 +299,3 @@ jobs:
           category: "/language:${{ matrix.language }}"
           upload: true
           wait-for-processing: true
-
-  release-aab:
-    name: Optional signed Play Store AAB
-    if: github.event_name == 'workflow_dispatch' && inputs.build_release_aab
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    env:
-      DIRECTORX_STORE_PASSWORD: ${{ secrets.DIRECTORX_STORE_PASSWORD }}
-      DIRECTORX_KEY_ALIAS: ${{ secrets.DIRECTORX_KEY_ALIAS }}
-      DIRECTORX_KEY_PASSWORD: ${{ secrets.DIRECTORX_KEY_PASSWORD }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: Require and decode release signing secrets
-        env:
-          KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
-        run: |
-          set -euo pipefail
-          for name in DIRECTORX_STORE_PASSWORD DIRECTORX_KEY_ALIAS DIRECTORX_KEY_PASSWORD KEYSTORE_BASE64; do
-            if [ -z "${!name}" ]; then echo "::error::Missing release secret: $name"; exit 1; fi
-          done
-          store_file="$RUNNER_TEMP/directorx-upload.p12"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$store_file"
-          test -s "$store_file"
-          chmod 600 "$store_file"
-          echo "DIRECTORX_STORE_FILE=$store_file" >> "$GITHUB_ENV"
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
-        with:
-          distribution: temurin
-          java-version: "21"
-      - name: Install Android API 37 SDK
-        run: |
-          set -euo pipefail
-          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          "$sdkmanager" --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
-      - name: Build and verify signed release bundle
-        run: |
-          set -euo pipefail
-          bash ./gradlew :app:verifyFfmpegKitAar :app:bundleRelease
-          mapfile -t bundles < <(find app/build/outputs/bundle/release -maxdepth 1 -type f -name '*.aab' | sort)
-          test "${#bundles[@]}" -eq 1
-          jarsigner -verify -verbose -certs "${bundles[0]}"
-          sha256sum "${bundles[0]}" | tee app/build/outputs/bundle/release/SHA256SUMS
-      - name: Upload signed Play Store bundle
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
-        with:
-          name: directorx-play-store-aab-${{ github.run_number }}
-          path: |
-            app/build/outputs/bundle/release/*.aab
-            app/build/outputs/bundle/release/SHA256SUMS
-          if-no-files-found: error
-          retention-days: 30
-      - name: Remove temporary signing material
-        if: always()
-        run: rm -f "$DIRECTORX_STORE_FILE"
