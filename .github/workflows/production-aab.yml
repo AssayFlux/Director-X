@@ -60,7 +60,7 @@ jobs:
           test -x "$SDKMANAGER"
           "$SDKMANAGER" --channel=3 "platforms;android-37" "build-tools;37.0.0"
 
-      - name: Install pinned Python asset-generation dependencies
+      - name: Install Python asset-generation dependencies
         shell: bash
         run: |
           set -euo pipefail
