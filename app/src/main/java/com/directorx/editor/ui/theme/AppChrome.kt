@@ -286,11 +286,20 @@ fun DirectorXFilterChip(
     val colors = LocalDirectorXColors.current
     val resolvedAccent = if (accent == Color.Unspecified) colors.accent else accent
     val controlColors = DirectorXThemeDefaults.accentControlColors(colors, resolvedAccent)
+    var fullyVisible by remember { mutableStateOf(true) }
+    Box(
+        modifier = modifier
+            .onVisibilityChanged(minFractionVisible = 1f) { fullyVisible = it }
+            // Lazy/scroll containers can clip the final chip to a few pixels.
+            // Keep partially clipped controls out of the accessibility tree until
+            // the user scrolls the complete 48dp target into view.
+            .then(if (fullyVisible) Modifier else Modifier.clearAndSetSemantics { })
+    ) {
     FilterChip(
         selected = selected,
         enabled = enabled,
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum),
+        modifier = Modifier.defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum),
         label = {
             // Keep the minimum inside FilterChip's clickable surface. Applying
             // it only to the outer modifier can enlarge layout without enlarging
@@ -336,6 +345,7 @@ fun DirectorXFilterChip(
             selectedBorderColor = if (colors.highContrast) colors.cardStrokeStrong else resolvedAccent.copy(alpha = 0.34f)
         )
     )
+    }
 }
 
 @Composable
