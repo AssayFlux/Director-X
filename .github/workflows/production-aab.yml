@@ -1,0 +1,162 @@
+name: Director X production AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_release_build:
+        description: "I have reviewed this Alpha commit and want to build a signed production AAB"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directorx-production-aab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  production-aab:
+    name: Build and verify signed production AAB
+    if: github.ref == 'refs/heads/Alpha' && inputs.confirm_release_build == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    # Configure this GitHub Environment with required reviewers before adding secrets.
+    # Environment approval is the human gate before the signing job can access secrets.
+    environment:
+      name: directorx-production-signing
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Verify dispatch ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF}" = "refs/heads/Alpha" || {
+            echo "Production signing is allowed only from the Alpha branch." >&2
+            exit 1
+          }
+          test "${GITHUB_SHA}" != ""
+
+      - name: Check out exact source commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android API 37 platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --channel=3 "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Install pinned Python asset-generation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/directorx-renderers"
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -m pip install --disable-pip-version-check -r scripts/requirements.txt
+          echo "$RUNNER_TEMP/directorx-renderers/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -c "import cairosvg; from PIL import Image; import opentimelineio"
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+
+      # Signing secrets are deliberately scoped to this one step, not the job.
+      # Gradle executes repository build logic, so this step must run only after
+      # approval of the protected GitHub Environment above.
+      - name: Build signed release AAB and verify signing identity
+        shell: bash
+        env:
+          DIRECTORX_KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
+          DIRECTORX_STORE_PASSWORD: ${{ secrets.DIRECTORX_STORE_PASSWORD }}
+          DIRECTORX_KEY_ALIAS: ${{ secrets.DIRECTORX_KEY_ALIAS }}
+          DIRECTORX_KEY_PASSWORD: ${{ secrets.DIRECTORX_KEY_PASSWORD }}
+          DIRECTORX_FIREBASE_APP_ID: ${{ secrets.DIRECTORX_FIREBASE_APP_ID }}
+          DIRECTORX_FIREBASE_API_KEY: ${{ secrets.DIRECTORX_FIREBASE_API_KEY }}
+          DIRECTORX_FIREBASE_PROJECT_ID: ${{ secrets.DIRECTORX_FIREBASE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+
+          : "${DIRECTORX_KEYSTORE_BASE64:?Missing DIRECTORX_KEYSTORE_BASE64 GitHub Environment secret}"
+          : "${DIRECTORX_STORE_PASSWORD:?Missing DIRECTORX_STORE_PASSWORD GitHub Environment secret}"
+          : "${DIRECTORX_KEY_ALIAS:?Missing DIRECTORX_KEY_ALIAS GitHub Environment secret}"
+          : "${DIRECTORX_KEY_PASSWORD:?Missing DIRECTORX_KEY_PASSWORD GitHub Environment secret}"
+          : "${DIRECTORX_FIREBASE_APP_ID:?Missing DIRECTORX_FIREBASE_APP_ID GitHub Environment secret}"
+          : "${DIRECTORX_FIREBASE_API_KEY:?Missing DIRECTORX_FIREBASE_API_KEY GitHub Environment secret}"
+          : "${DIRECTORX_FIREBASE_PROJECT_ID:?Missing DIRECTORX_FIREBASE_PROJECT_ID GitHub Environment secret}"
+
+          KEYSTORE_PATH="$RUNNER_TEMP/directorx-upload-key.p12"
+          printf '%s' "$DIRECTORX_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          unset DIRECTORX_KEYSTORE_BASE64
+
+          export DIRECTORX_STORE_FILE="$KEYSTORE_PATH"
+          bash ./gradlew --no-daemon --stacktrace :app:verifyFfmpegKitAar :app:verifyReleaseSigningIdentity :app:bundleRelease
+
+          mapfile -t bundles < <(find app/build/outputs/bundle/release -maxdepth 1 -type f -name '*.aab' -print | sort)
+          test "${#bundles[@]}" -eq 1
+          AAB="${bundles[0]}"
+          test -s "$AAB"
+
+          # Verify the bundle has a JAR signature and that its embedded signer
+          # certificate is exactly the repository-pinned upload certificate.
+          jarsigner -verify "$AAB"
+          keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/directorx-aab-certificate.txt"
+          python3 - "$RUNNER_TEMP/directorx-aab-certificate.txt" app/release-signing-identity.json <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          certificate_text = Path(sys.argv[1]).read_text(encoding="utf-8")
+          identity = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+          expected = identity["certificateSha256"].replace(":", "").lower()
+          matches = re.findall(r"SHA256:\s*([0-9A-Fa-f:]+)", certificate_text)
+          actual = [value.replace(":", "").lower() for value in matches]
+          if not actual:
+              raise SystemExit("Could not read SHA-256 signer fingerprint from the AAB.")
+          if expected not in actual:
+              raise SystemExit(
+                  "AAB signer certificate does not match app/release-signing-identity.json. "
+                  f"Expected {expected}; found {actual}"
+              )
+          print(f"Verified AAB upload certificate SHA-256: {expected}")
+          PY
+
+          mkdir -p app/build/outputs/bundle/release
+          sha256sum "$AAB" | tee app/build/outputs/bundle/release/SHA256SUMS
+          cat > app/build/outputs/bundle/release/BUILD-METADATA.txt <<EOF
+          repository=${GITHUB_REPOSITORY}
+          branch=Alpha
+          commit=${GITHUB_SHA}
+          workflow_run_id=${GITHUB_RUN_ID}
+          package=com.directorx.editor
+          artifact=$(basename "$AAB")
+          EOF
+
+          rm -f "$KEYSTORE_PATH"
+          unset DIRECTORX_STORE_PASSWORD DIRECTORX_KEY_ALIAS DIRECTORX_KEY_PASSWORD
+          unset DIRECTORX_FIREBASE_APP_ID DIRECTORX_FIREBASE_API_KEY DIRECTORX_FIREBASE_PROJECT_ID
+
+      - name: Upload signed AAB and verification sidecars
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: directorx-production-aab-${{ github.sha }}
+          path: |
+            app/build/outputs/bundle/release/*.aab
+            app/build/outputs/bundle/release/SHA256SUMS
+            app/build/outputs/bundle/release/BUILD-METADATA.txt
+          if-no-files-found: error
+          retention-days: 14
