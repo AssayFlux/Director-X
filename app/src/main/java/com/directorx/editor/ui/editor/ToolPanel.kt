@@ -519,6 +519,14 @@ private fun BottomTabBarItem(
 
     Column(
         modifier = modifier
+            // Establish the full touch target before adding selectable semantics.
+            // If selectable precedes these constraints, Compose reports the
+            // intrinsic icon/label height (about 22dp) as the clickable bounds
+            // even though the parent tab is visually taller.
+            .defaultMinSize(minWidth = TouchTarget.minimum)
+            .heightIn(min = maxOf(TouchTarget.minimum, itemHeight))
+            .background(itemContainerColor)
+            .border(BorderStroke(1.dp, itemBorderColor), itemShape)
             .clip(itemShape)
             .selectable(
                 selected = isActive,
@@ -527,10 +535,6 @@ private fun BottomTabBarItem(
             )
             .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + tab.id)
             .semantics { contentDescription = itemDescription }
-            .defaultMinSize(minWidth = TouchTarget.minimum)
-            .heightIn(min = itemHeight)
-            .background(itemContainerColor)
-            .border(BorderStroke(1.dp, itemBorderColor), itemShape)
             .padding(vertical = 2.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
