@@ -69,3 +69,8 @@ The import/edit test's recorded timeout is on the Trim tool action after enterin
 ### Current acceptance decision
 
 **NO-GO remains in force.** Keep PR #26 in draft. Do not merge until API 35 accessibility and interaction tests pass, API 37 runs its full suite on a clean dependency cache, and all release-owner gates in the checklist have evidence.
+
+
+### Additional large-text preview clipping lead — 13 December 2026
+
+The previous API 37 run 48985898987 logs show the preview transport controls (loop, previous frame, play/next) measured at 39dp at 300% phone scale and as low as 10dp at 200% desktop scale. Those controls request `TouchTarget.minimum` (48dp). The actual parent sizing defect was in `editorPreviewModifier`: scrollable mode applied `.height(scrollableHeight)` and then `.heightIn(min = previewMinHeight)`, creating conflicting constraints whenever the measured minimum exceeded the fixed slot. PR #26 now uses `height(maxOf(scrollableHeight, previewMinHeight))` and adds a Robolectric contract test for a 460dp minimum over a 380dp scroll slot. This remediation was committed after run 49043584235 started; it is not covered by that run and requires a fresh API 35/API 37 run.
