@@ -327,3 +327,10 @@ The prior API 37 logcat has explicit preview transport target failures: 39dp at 
 ### 11.6 API 37 H.264 decoder test-surface failure
 
 The prior API 37 logcat identifies `c2.goldfish.h264.decoder` failing `queueInputBuffer()` while `PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames` rendered to an `ImageReader` surface. Issue #27 records the evidence. PR #28 switches the test output to a `SurfaceTexture`-backed `Surface` and uses `PixelCopy`, matching the sibling test's working surface path while retaining the expected boundary-color assertions. This mitigation is unverified until API 37 completes the test successfully.
+
+
+## 12. Follow-up CI run 49043584235 — 13 December 2026
+
+This run executed against an earlier candidate head before the final changes now in draft PR #28. JVM tests, QA APK/native alignment, repository/supply-chain/lint/release-policy checks and both CodeQL analyses passed. API 35 and API 37 instrumentation both stopped at `compileQaAndroidTestKotlin` because the QA test source lacked the `performScrollToNode` import. No device tests executed, so this run does not verify accessibility, gestures, keyframes, import, preview decoding or runtime stability. The missing import is corrected in PR #28.
+
+The API 37 clean-runner Compose plugin resolution succeeded and its managed-device QA command started, confirming the dependency-resolution mitigation; test compilation then stopped the job before JUnit. The optional signed AAB job was skipped. The final candidate also includes the large-text preview sizing correction and the SurfaceTexture/PixelCopy decoder-test adjustment; all require fresh device CI. **NO-GO remains in force.**
