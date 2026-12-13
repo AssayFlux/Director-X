@@ -109,9 +109,14 @@ class QaTimelineInstrumentationTest {
         compose.waitUntil(timeoutMillis = 5_000L) {
             runCatching { importedClipNode.assertIsSelected(); true }.getOrDefault(false)
         }
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "edit")
-            .performScrollTo()
-            .performClick()
+        val editTabTag = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "edit"
+        if (compose.onAllNodesWithTag(editTabTag).fetchSemanticsNodes().isEmpty()) {
+            compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST)
+                .performScrollToNode(hasTestTag(editTabTag))
+        } else {
+            compose.onNodeWithTag(editTabTag).performScrollTo()
+        }
+        compose.onNodeWithTag(editTabTag).performClick()
         waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST, timeoutMillis = 30_000L)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
             .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "trim"))
