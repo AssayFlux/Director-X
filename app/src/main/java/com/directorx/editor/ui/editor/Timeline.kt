@@ -48,8 +48,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.invisibleToUser
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -533,21 +531,19 @@ fun Timeline(
                     )
                 }
             } else {
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = chromePadding, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .requiredHeight(66.dp)
+                        .padding(start = chromePadding, top = chromePadding, end = chromePadding),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     TimelineHeaderSummary(
                         playheadMs = playheadMs,
                         totalDurationMs = totalDurationMs,
                         compact = false,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.weight(1f)
                     )
-                    // Keep the toolbar on a dedicated full-width row. Splitting the
-                    // width with the summary clipped the final More/Delete actions
-                    // to a few visible pixels on large-text and narrow desktop layouts.
                     TimelineToolbarControls(
                         compact = false,
                         zoomLevel = zoomLevel,
@@ -566,7 +562,7 @@ fun Timeline(
                         onAddMarker = onAddMarker,
                         onCollapseAllTracks = onCollapseAllTracks,
                         onExpandAllTracks = onExpandAllTracks,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -750,29 +746,11 @@ fun Timeline(
                                     trackItemCount
                                 )
                             }
-                            var trackFullyVisible by remember(track.id) { mutableStateOf(false) }
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(currentTrackHeight)
-                                    .padding(bottom = 4.dp)
-                                    // A vertically clipped track still composed its
-                                    // child click semantics with zero/partial bounds.
-                                    // Expose its controls only once the whole row is
-                                    // in the scroll viewport; scrolling restores them.
-                                    .onVisibilityChanged(minFractionVisible = 1f) {
-                                        trackFullyVisible = it
-                                    }
-                                    // Keep partially/off-screen tracks from
-                                    // publishing their nested click targets with
-                                    // zero or clipped bounds. The row's clip tags
-                                    // return when it is fully visible.
-                                    .then(
-                                        if (trackFullyVisible) Modifier
-                                        else Modifier.clearAndSetSemantics {
-                                            invisibleToUser()
-                                        }
-                                    ),
+                                    .padding(bottom = 4.dp),
                                 color = semanticColors.onAccent.copy(alpha = 0.98f),
                                 shape = RoundedCornerShape(Radius.sm),
                                 border = BorderStroke(

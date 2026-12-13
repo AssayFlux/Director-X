@@ -26,11 +26,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -257,7 +255,6 @@ fun BottomToolArea(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(
-                min = tabBarHeight,
                 max = if (compactLocked || subMenuItems == null) {
                     tabBarHeight
                 } else {
@@ -390,19 +387,12 @@ private fun BottomTabBar(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp, vertical = 3.dp)
         ) {
-            // Never compress weighted tabs below the accessibility minimum.
-            // Narrow split panes and large-text layouts use the scrollable row
-            // even when the tab count is six or fewer.
-            val minimumAllTabsWidth =
-                TouchTarget.minimum * tabs.size.toFloat() + 4.dp * (tabs.size - 1).toFloat()
-            val fitAllTabs = tabs.size <= 6 && maxWidth >= minimumAllTabsWidth
+            val fitAllTabs = tabs.size <= 6
             val compactItem = maxWidth < 390.dp
 
             if (fitAllTabs) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     tabs.forEach { tab ->
@@ -434,9 +424,7 @@ private fun BottomTabBar(
                 Box(modifier = Modifier.fillMaxWidth()) {
                     LazyRow(
                         state = listState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         contentPadding = PaddingValues(start = 4.dp, end = 18.dp)
                     ) {
@@ -528,42 +516,21 @@ private fun BottomTabBarItem(
         targetValue = if (isActive && !isBack) colors.accent else semanticColors.subtext,
         label = "toolTabLabelColor"
     )
-    var tabFullyVisible by remember(tab.id) { mutableStateOf(false) }
 
     Column(
         modifier = modifier
-            // Establish the full touch target before adding selectable semantics.
-            // If selectable precedes these constraints, Compose reports the
-            // intrinsic icon/label height (about 22dp) as the clickable bounds
-            // even though the parent tab is visually taller.
-            .defaultMinSize(minWidth = TouchTarget.minimum)
-            .heightIn(min = maxOf(TouchTarget.minimum, itemHeight))
-            .background(itemContainerColor)
-            .border(BorderStroke(1.dp, itemBorderColor), itemShape)
             .clip(itemShape)
-            .onVisibilityChanged(minFractionVisible = 1f) {
-                tabFullyVisible = it
-            }
-            // An off-screen tab keeps its tag/label so Compose can scroll it
-            // into view, but has no click action until its full 48dp target is
-            // visible. invisibleToUser() alone leaves OnClick in the semantics
-            // tree, which makes zero-bounds tabs fail Android accessibility checks.
-            .then(
-                if (tabFullyVisible) {
-                    Modifier.selectable(
-                        selected = isActive,
-                        onClick = onClick,
-                        role = Role.Tab
-                    )
-                } else {
-                    Modifier
-                }
+            .selectable(
+                selected = isActive,
+                onClick = onClick,
+                role = Role.Tab
             )
             .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + tab.id)
-            .semantics {
-                contentDescription = itemDescription
-                if (!tabFullyVisible) invisibleToUser()
-            }
+            .semantics { contentDescription = itemDescription }
+            .defaultMinSize(minWidth = TouchTarget.minimum)
+            .heightIn(min = itemHeight)
+            .background(itemContainerColor)
+            .border(BorderStroke(1.dp, itemBorderColor), itemShape)
             .padding(vertical = 2.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -636,31 +603,16 @@ private fun SubMenuGrid(
                 val isDisabled = item.id in disabledIds
                 val itemLabel = stringResource(item.labelRes)
                 val itemAccent = if (isDisabled) semanticColors.overlay else LocalDirectorXColors.current.accent
-                var actionFullyVisible by remember(item.id) { mutableStateOf(false) }
                 Column(
                     modifier = Modifier
                         .width(72.dp)
                         .fillMaxHeight()
-                        .onVisibilityChanged(minFractionVisible = 1f) {
-                            actionFullyVisible = it
-                        }
                         .clip(RoundedCornerShape(Radius.xs))
-                        // Preserve tags for LazyRow scroll-to, but expose clicks
-                        // only after the entire action target enters the viewport.
-                        .then(
-                            if (actionFullyVisible) {
-                                Modifier.clickable(enabled = !isDisabled) {
-                                    onItemSelected(item.id)
-                                }
-                            } else {
-                                Modifier
-                            }
-                        )
+                        .clickable(enabled = !isDisabled) { onItemSelected(item.id) }
                         .testTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + item.id)
                         .semantics {
                             contentDescription = itemLabel
                             if (isDisabled) disabled()
-                            if (!actionFullyVisible) invisibleToUser()
                         }
                         .background(if (isDisabled) Color.Transparent else itemAccent.copy(alpha = 0.08f))
                         .alpha(if (isDisabled) 0.42f else 1f)

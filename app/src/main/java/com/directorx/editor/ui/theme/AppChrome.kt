@@ -38,18 +38,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,13 +122,16 @@ fun DirectorXPrimaryButton(
         ),
         contentPadding = contentPadding,
         modifier = modifier
-            // Size the Material clickable surface before adding the semantics node.
-            // The reverse order left the accessibility bounds at the intrinsic
-            // content height (47dp on API 35) even though the outer layout was taller.
+            // Keep the clickable semantics bounds at their full measured size.
+            // Scaling the Material Button itself shrinks its reported touch target
+            // while pressed (48dp becomes <48dp), which fails accessibility checks.
+            .semantics { contentDescription = text }
             .defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
+            // Keep the clickable surface itself comfortably above the 48dp
+            // accessibility minimum. A parent-constrained 52dp target was reported
+            // below 48dp by API 35's accessibility validator.
             .requiredSizeIn(minHeight = TouchTarget.minimum + 16.dp)
             .requiredHeightIn(min = TouchTarget.minimum + 16.dp)
-            .semantics { contentDescription = text }
     ) {
         if (icon != null) {
             Icon(
@@ -290,38 +289,22 @@ fun DirectorXFilterChip(
     val colors = LocalDirectorXColors.current
     val resolvedAccent = if (accent == Color.Unspecified) colors.accent else accent
     val controlColors = DirectorXThemeDefaults.accentControlColors(colors, resolvedAccent)
-    var fullyVisible by remember { mutableStateOf(true) }
-    Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
-            // Apply the minimum before clickable so the clickable semantics node
-            // itself owns the full 48dp hit region.
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .onVisibilityChanged(minFractionVisible = 1f) { fullyVisible = it }
-            .semantics(mergeDescendants = true) {
-                contentDescription = text
-                if (!fullyVisible) invisibleToUser()
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            color = if (selected) controlColors.container else colors.panelHighest,
-            contentColor = if (selected) controlColors.content else colors.subtext,
-            shape = RoundedCornerShape(Radius.sm),
-            border = BorderStroke(
-                1.dp,
-                if (selected && colors.highContrast) colors.cardStrokeStrong
-                else if (selected) resolvedAccent.copy(alpha = 0.34f) else colors.cardStroke
-            )
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                verticalAlignment = Alignment.CenterVertically
+    FilterChip(
+        selected = selected,
+        enabled = enabled,
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum),
+        label = {
+            // Keep the minimum inside FilterChip's clickable surface. Applying
+            // it only to the outer modifier can enlarge layout without enlarging
+            // the accessibility hit target.
+            Box(
+                modifier = Modifier.requiredSizeIn(
+                    minWidth = TouchTarget.minimum,
+                    minHeight = TouchTarget.minimum,
+                ),
+                contentAlignment = Alignment.Center,
             ) {
-                if (icon != null) {
-                    Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(16.dp))
-                }
                 Text(
                     text = text,
                     style = MaterialTheme.typography.labelMedium,
@@ -329,8 +312,33 @@ fun DirectorXFilterChip(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-    }
+        },
+        leadingIcon = if (icon != null) {
+            {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        } else {
+            null
+        },
+        shape = RoundedCornerShape(Radius.sm),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = colors.panelHighest,
+            labelColor = colors.subtext,
+            selectedContainerColor = controlColors.container,
+            selectedLabelColor = controlColors.content,
+            selectedLeadingIconColor = controlColors.content
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = enabled,
+            selected = selected,
+            borderColor = colors.cardStroke,
+            selectedBorderColor = if (colors.highContrast) colors.cardStrokeStrong else resolvedAccent.copy(alpha = 0.34f)
+        )
+    )
 }
 
 @Composable
@@ -378,7 +386,6 @@ fun DirectorXChromeIconButton(
         animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
         label = "chromeIconButtonTint"
     )
-    var fullyVisible by remember { mutableStateOf(false) }
     val buttonScale by animateFloatAsState(
         targetValue = if (enabled && pressed) 0.965f else 1f,
         animationSpec = Motion.fast(),
@@ -393,19 +400,12 @@ fun DirectorXChromeIconButton(
             // cannot shrink the accessible action bounds below 48dp (notably at
             // large font scales on API 37 managed devices).
             .requiredSize(size)
-            .onVisibilityChanged(minFractionVisible = 1f) { fullyVisible = it }
-            .then(
-                if (fullyVisible) {
-                    Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = LocalIndication.current,
-                        enabled = enabled,
-                        role = Role.Button,
-                        onClick = onClick,
-                    )
-                } else {
-                    Modifier
-                }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
             )
             .semantics(mergeDescendants = true) {
                 this.contentDescription = contentDescription

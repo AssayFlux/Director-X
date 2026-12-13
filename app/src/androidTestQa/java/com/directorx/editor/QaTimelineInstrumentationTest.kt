@@ -2,14 +2,10 @@ package com.directorx.editor
 
 import android.content.Intent
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextReplacement
@@ -103,24 +99,9 @@ class QaTimelineInstrumentationTest {
 
         // Exercise trim through the editor's real tool rail and numeric controls.
         selectClip(importedClip)
-        val importedClipNode = compose.onNodeWithTag(
-            DirectorXTestTags.TIMELINE_CLIP_PREFIX + importedClip.id
-        )
-        compose.waitUntil(timeoutMillis = 5_000L) {
-            runCatching { importedClipNode.assertIsSelected(); true }.getOrDefault(false)
-        }
-        val editTabTag = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "edit"
-        if (compose.onAllNodesWithTag(editTabTag).fetchSemanticsNodes().isEmpty()) {
-            compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST)
-                .performScrollToNode(hasTestTag(editTabTag))
-        } else {
-            compose.onNodeWithTag(editTabTag).performScrollTo()
-        }
-        compose.onNodeWithTag(editTabTag).performClick()
-        waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST, timeoutMillis = 30_000L)
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
-            .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "trim"))
-        waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "trim", timeoutMillis = 30_000L)
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "edit")
+            .performClick()
+        waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "trim")
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "trim")
             .performClick()
         waitForTag(DirectorXTestTags.TIMELINE_TRIM_START)

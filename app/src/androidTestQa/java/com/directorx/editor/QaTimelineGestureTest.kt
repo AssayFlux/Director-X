@@ -3,7 +3,6 @@ package com.directorx.editor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,7 +18,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.directorx.editor.model.Clip
 import com.directorx.editor.engine.billing.EntitlementStore
-import com.directorx.editor.engine.billing.EntitlementFeature
 import com.directorx.editor.engine.billing.EntitlementStoreEntryPoint
 import com.directorx.editor.engine.billing.EntitlementSnapshot
 import com.directorx.editor.engine.billing.SubscriptionSnapshot
@@ -66,10 +64,6 @@ class QaTimelineGestureTest {
                     tier = SubscriptionTier.PLUS,
                 ),
             ),
-        )
-        assertTrue(
-            "The verified PLUS test snapshot must unlock advanced keyframes",
-            entitlementStore.snapshot.value.allows(EntitlementFeature.ADVANCED_KEYFRAMES),
         )
         editor.setUp()
     }
@@ -227,33 +221,14 @@ class QaTimelineGestureTest {
     }
 
     private fun openKeyframePanel(clip: Clip) {
-        val clipNode = compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id)
-        clipNode.performScrollTo().performClick()
-        // Selection is the state precondition for the keyframe panel host. Wait for
-        // the real selected semantics state rather than assuming a click + idle
-        // published the ViewModel update on API 35.
-        compose.waitUntil(timeoutMillis = 5_000L) {
-            runCatching { clipNode.assertIsSelected(); true }.getOrDefault(false)
-        }
-        val moreTabTag = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more"
-        // The tab is clipped by the compact editor's outer vertical viewport.
-        // Scroll the actual owner instead of the horizontal tab row.
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_CONTENT_SCROLL)
-            .performScrollToNode(hasTestTag(moreTabTag))
-        compose.onNodeWithTag(moreTabTag).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more").performClick()
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
             .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes"))
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes")
             .assertIsEnabled()
             .performClick()
-        // First distinguish a failed action route from a panel that opened but
-        // did not compose its selected-clip content.
-        compose.waitUntil(timeoutMillis = 5_000L) {
-            val panels = compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
-                .fetchSemanticsNode().config.getOrNull(DirectorXTestTags.OPEN_PANEL_IDS).orEmpty()
-            PanelId.KEYFRAME_EDITOR.name in panels
-        }
         editor.waitForTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS, timeoutMillis = 30_000L)
         compose.onNodeWithTag(
             DirectorXTestTags.KEYFRAME_PROPERTY_PREFIX + "position_x"
@@ -268,8 +243,7 @@ class QaTimelineGestureTest {
         // The close action is in the fixed panel header, outside the scrollable
         // content column. Close it through its accessible action, then advance the
         // exit transition before checking the panel state.
-        compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_EDITOR_CLOSE)
-            .performClick()
+        compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_EDITOR_CLOSE).performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000L) {

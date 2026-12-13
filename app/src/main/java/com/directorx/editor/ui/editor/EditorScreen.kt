@@ -831,39 +831,15 @@ fun EditorScreen(
             timelineMaxHeight +
             measuredBottomToolRailHeight +
             48.dp
-        // A scrollable editor is safer than compressing interactive rows below
-        // their accessibility minimum. The root window is edge-to-edge with safe
-        // drawing insets, so Configuration height alone can overestimate the actual
-        // space available to the timeline and tool rail on compact multi-track phones.
-        // Large text also needs the content to grow naturally instead of squeezing
-        // fixed-height timeline and action controls.
-        val compactMultiTrackViewport =
-            configuration.screenWidthDp < 600 && state.tracks.size > 1
-        val largeTextViewport = configuration.fontScale > 1f
-        val scrollEditorContent = !isImmersivePreview && (
-            // On compact windows the preview, timeline toolbar and tool rail are
-            // all interactive surfaces. Let the whole editor scroll instead of
-            // constraining the timeline's 48dp actions to the remaining height.
-            configuration.screenWidthDp < 600 ||
-                screenHeightDp.dp < minimumEditorContentHeight ||
-                compactMultiTrackViewport ||
-                largeTextViewport
-            )
+        val scrollEditorContent = !isImmersivePreview &&
+            screenHeightDp.dp < minimumEditorContentHeight
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 // At large font scales or short window heights, keep the editor's
                 // preview, timeline, and tool rail reachable without relying on a
                 // weighted child measured under unbounded scroll constraints.
-                .then(
-                    if (scrollEditorContent) {
-                        Modifier
-                            .testTag(DirectorXTestTags.EDITOR_CONTENT_SCROLL)
-                            .verticalScroll(rememberScrollState())
-                    } else {
-                        Modifier
-                    }
-                )
+                .then(if (scrollEditorContent) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(
                     start = desktopSidebarWidth,
                     end = if (!isImmersivePreview && useEmbeddedExportPane) {
@@ -872,17 +848,7 @@ fun EditorScreen(
                         0.dp
                     }
                 )
-                .then(
-                    if (isTutorialOpen || state.panels.openPanels.isNotEmpty()) {
-                        // Bottom sheets are modal: keep their controls accessible, but
-                        // remove the obscured editor chrome from the accessibility tree.
-                        // Otherwise API 35 reports the partly covered timeline toolbar
-                        // buttons as undersized 22dp touch targets while Export is open.
-                        Modifier.clearAndSetSemantics { }
-                    } else {
-                        Modifier
-                    }
-                )
+                .then(if (isTutorialOpen) Modifier.clearAndSetSemantics { } else Modifier)
         ) {
             val editConfidenceStatus = remember(
                 state.undoStack.size,

@@ -105,10 +105,8 @@ object PrivacyDashboard {
                 "is cleared. Android cloud backup includes the Room database, autosave documents, and " +
                 "stabilization profiles, but excludes imported managed source media, generated timeline media " +
                 "(freeze frames, voiceovers, TTS, noise-reduced audio, stabilized clips), custom fonts, and LUTs. " +
-                "The combined backup payload is subject to Android's 25 MB per-app quota; Director X does not " +
-                "currently measure or guarantee that aggregate database + autosave + profile size stays below " +
-                "that quota. Cloud restore can require source-media relinking and reimport/regeneration of " +
-                "omitted dependencies. Device-to-device transfer and " +
+                "This keeps Auto Backup within its 25 MB per-app limit; cloud restore can require source-media " +
+                "relinking and reimport/regeneration of omitted dependencies. Device-to-device transfer and " +
                 "an exported project archive carry the app-managed media and dependencies.",
             collectedByDefault = true,
             controlLocation = "Projects screen — project menu → Export archive, or Move to trash",

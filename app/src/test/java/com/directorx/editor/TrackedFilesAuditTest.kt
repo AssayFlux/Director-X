@@ -84,7 +84,6 @@ class TrackedFilesAuditTest {
             // not a private planning or research note.
             "agents.md",
             "README.md",
-            "ANDROID_API_ACCEPTANCE.md",
             "ACKNOWLEDGMENTS.md",
             "docs/BUILD.md",
             "docs/models.md",
@@ -218,11 +217,9 @@ class TrackedFilesAuditTest {
         private val APPROVED_AUTOMATION_FILES = setOf(
             ".github/workflows/android-full-ci.yml",
             ".github/workflows/director-x-acceptance.yml",
-            ".github/workflows/android-api35.yml",
             ".github/workflows/android-api37.yml",
             ".github/workflows/code-quality.yml",
             ".github/workflows/android-release-aab.yml",
-            ".github/workflows/production-play-aab.yml",
         )
 
         private val REQUIRED_TRACKED = listOf(

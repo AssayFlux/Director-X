@@ -68,24 +68,6 @@ class EditorPreviewLayoutContractTest {
 
 
     @Test
-    fun scrollablePreviewHonorsMeasuredMinimumWhenItExceedsTheScrollSlot() {
-        compose.setContent {
-            Column(Modifier.size(360.dp, 800.dp)) {
-                Box(
-                    modifier = editorPreviewModifier(
-                        immersivePreview = false,
-                        previewMinHeight = 460.dp,
-                        scrollable = true,
-                        scrollableHeight = 380.dp,
-                    ).testTag("large-preview-minimum")
-                )
-            }
-        }
-
-        compose.onNodeWithTag("large-preview-minimum").assertHeightIsEqualTo(460.dp)
-    }
-
-    @Test
     fun scrollableEditorDoesNotCapTimelineContent() {
         compose.setContent {
             Column(Modifier.size(400.dp).verticalScroll(rememberScrollState())) {

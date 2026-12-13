@@ -2092,12 +2092,10 @@ class EditorViewModel @Inject constructor(
         }
     }
     fun hidePanel(panel: PanelId) {
-        _state.update { current ->
-            val closed = current.copyPanel { panelState ->
-                panelState.copy(panels = panelState.panels.closeAll())
+        _state.update {
+            it.copyPanel { panelState ->
+                panelState.copy(panels = panelState.panels.close(panel))
             }
-            AppLog.d("EditorViewModel", "hidePanel callback completed")
-            closed
         }
     }
 
@@ -2228,35 +2226,7 @@ class EditorViewModel @Inject constructor(
     fun detectBeats() = audioMixerDelegate.detectBeats()
 
     // --- Keyframe Editor ---
-    fun showKeyframeEditor() {
-        if (!requireAdvancedKeyframes()) return
-        val selectedClipId = _state.value.selectedClipId ?: return
-        pauseIfPlaying()
-        _state.update { current ->
-            val clipStillExists = current.tracks.any { track ->
-                track.clips.any { clip -> clip.id == selectedClipId }
-            }
-            if (!clipStillExists) {
-                current
-            } else {
-                // Preserve the selected clip explicitly while switching panels.
-                // The keyframe editor is clip-scoped; a panel transition must not
-                // silently drop the selection before its canvas is composed.
-                current.copy(
-                    selectedClipId = selectedClipId,
-                    selectedClipIds = current.selectedClipIds.ifEmpty { setOf(selectedClipId) },
-                    selectedMaskId = null,
-                    isDrawingMode = false
-                ).copyPanel { panel ->
-                    panel.copy(
-                        panels = panel.panels.closeAll().open(PanelId.KEYFRAME_EDITOR),
-                        selectedEffectId = null,
-                        editingTextOverlayId = null
-                    )
-                }
-            }
-        }
-    }
+    fun showKeyframeEditor() = showPanel(PanelId.KEYFRAME_EDITOR)
     fun hideKeyframeEditor() = hidePanel(PanelId.KEYFRAME_EDITOR)
 
     fun toggleKeyframeProperty(property: KeyframeProperty) {
@@ -3054,10 +3024,7 @@ class EditorViewModel @Inject constructor(
                 }
         }
     }
-    fun hideUndoHistory() {
-        AppLog.d("EditorViewModel", "Undo history close callback invoked")
-        hidePanel(PanelId.UNDO_HISTORY)
-    }
+    fun hideUndoHistory() = hidePanel(PanelId.UNDO_HISTORY)
     fun jumpToUndoState(index: Int) {
         val stack = _state.value.undoStack
         if (index < 0 || index >= stack.size) return

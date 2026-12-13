@@ -10,12 +10,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The phone editor gives the preview the flexible column slot. In short/large-text
- * windows the preview uses a dedicated scrollable slot sized to at least its measured
- * minimum, so transport controls cannot be clipped by contradictory constraints.
- * The timeline remains bounded only when the outer editor column does not own scrolling.
- * Keeping these modifiers in the production layout seam lets Compose tests exercise
- * the actual sizing contract without reading EditorScreen.kt.
+ * The phone editor gives the preview the flexible column slot. The timeline is
+ * deliberately bounded so a large track stack cannot push the tool rail away.
+ * Keeping these modifiers in the production layout seam lets Compose tests
+ * exercise the actual sizing contract without reading EditorScreen.kt.
  */
 internal fun ColumnScope.editorPreviewModifier(
     immersivePreview: Boolean,
@@ -26,11 +24,8 @@ internal fun ColumnScope.editorPreviewModifier(
     immersivePreview -> Modifier.fillMaxSize()
     scrollable -> Modifier
         .fillMaxWidth()
-        // The fixed scroll slot is only a baseline. At large font scales the
-        // measured preview minimum can exceed it; applying heightIn(min) after
-        // height() creates conflicting constraints and clips the transport row.
-        // Reserve the larger height so every 48dp preview control stays visible.
-        .height(maxOf(scrollableHeight, previewMinHeight))
+        .height(scrollableHeight)
+        .heightIn(min = previewMinHeight)
     else -> Modifier
         .fillMaxWidth()
         .weight(1f)

@@ -16,17 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "ProjectAutoSave"
-internal const val MAX_AUTOSAVE_FILE_BYTES = 25_000_000L
-
-/** Encode before touching any recovery artifact so an oversized save cannot rotate the last good file. */
-internal fun encodeAutoSavePayload(contents: String, maxBytes: Long = MAX_AUTOSAVE_FILE_BYTES): ByteArray {
-    require(maxBytes >= 0L) { "maxBytes must be non-negative" }
-    val bytes = contents.toByteArray(Charsets.UTF_8)
-    if (bytes.size.toLong() > maxBytes) {
-        throw java.io.IOException("Auto-save payload is ${bytes.size} bytes; limit is $maxBytes bytes")
-    }
-    return bytes
-}
+private const val MAX_AUTOSAVE_FILE_BYTES = 25_000_000L
 
 data class AutoSaveRequest(
     val project: Project,
@@ -410,10 +400,8 @@ class ProjectAutoSave @Inject constructor(
         val file = getAutoSaveFile(projectId)
         val tempFile = getTempFile(projectId)
         val backupFile = getBackupFile(projectId)
-        // Validate the encoded UTF-8 size before creating/replacing any recovery file.
-        val payload = encodeAutoSavePayload(contents)
         try {
-            tempFile.writeBytes(payload)
+            tempFile.writeText(contents, Charsets.UTF_8)
             syncFileData(tempFile)
             // Keep a backup of the previous save so a failed rename/copy doesn't lose data
             if (file.exists()) {
