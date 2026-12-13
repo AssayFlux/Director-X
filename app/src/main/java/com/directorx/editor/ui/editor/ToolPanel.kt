@@ -30,7 +30,7 @@ import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -550,7 +550,7 @@ private fun BottomTabBarItem(
             // Do not publish clickable tab nodes while a parent scroll viewport
             // clips them to zero or partial bounds. They re-enter accessibility
             // as soon as the complete target is visible.
-            .then(if (tabFullyVisible) Modifier else Modifier.clearAndSetSemantics { })
+            .semantics { if (!tabFullyVisible) invisibleToUser() }
             .padding(vertical = 2.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
