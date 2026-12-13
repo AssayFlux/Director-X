@@ -9,6 +9,8 @@ import com.google.firebase.functions.FirebaseFunctions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,6 +27,7 @@ class FirebasePaymentBackend @Inject constructor(
 ) {
     private val app: FirebaseApp? = FirebaseApp.getApps(context).firstOrNull()
     private val auth: FirebaseAuth? = app?.let { FirebaseAuth.getInstance(it) }
+    private val anonymousAuthMutex = Mutex()
     private val functions: FirebaseFunctions? = app?.let {
         FirebaseFunctions.getInstance(it, BuildConfig.FIREBASE_FUNCTIONS_REGION)
     }
@@ -33,9 +36,11 @@ class FirebasePaymentBackend @Inject constructor(
 
     suspend fun ensureAnonymousUid(): String = withContext(Dispatchers.IO) {
         val firebaseAuth = auth ?: error("Firebase payment services are not configured for this build.")
-        firebaseAuth.currentUser?.uid
-            ?: Tasks.await(firebaseAuth.signInAnonymously()).user?.uid
-            ?: error("Anonymous Firebase sign-in did not return a customer identity.")
+        anonymousAuthMutex.withLock {
+            firebaseAuth.currentUser?.uid
+                ?: Tasks.await(firebaseAuth.signInAnonymously()).user?.uid
+                ?: error("Anonymous Firebase sign-in did not return a customer identity.")
+        }
     }
 
     suspend fun obfuscatedAccountId(uid: String): String = withContext(Dispatchers.Default) {

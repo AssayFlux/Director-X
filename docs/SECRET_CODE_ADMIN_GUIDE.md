@@ -8,7 +8,7 @@ Only a Firebase UID with server-controlled custom claim `admin=true` can call `a
 
 - Tier: `PLUS` or `PRO`
 - Duration: 1–3650 days from redemption
-- Count: 1–100
+- Count: exactly one
 - Redemption window: 1–365 days (default 30)
 
 Codes contain high-entropy random data. Plaintext is returned once and only its SHA-256 digest is stored. Keep returned codes in a secure password manager and distribute privately.

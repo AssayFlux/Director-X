@@ -53,7 +53,6 @@ fun MembershipSettingsPanel(
     var secretCode by rememberSaveable { mutableStateOf("") }
     var adminTier by rememberSaveable { mutableStateOf("PLUS") }
     var durationDays by rememberSaveable { mutableStateOf("30") }
-    var codeCount by rememberSaveable { mutableStateOf("1") }
     var revokeCode by rememberSaveable { mutableStateOf("") }
 
     Column(
@@ -183,17 +182,11 @@ fun MembershipSettingsPanel(
                         label = { Text("Validity in days") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
-                    OutlinedTextField(
-                        value = codeCount, onValueChange = { codeCount = it.filter(Char::isDigit).take(3) },
-                        label = { Text("Number of codes (1–100)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    )
                     Button(
-                        enabled = !state.busy && (durationDays.toIntOrNull() ?: 0) in 1..3650 &&
-                            (codeCount.toIntOrNull() ?: 0) in 1..100,
-                        onClick = { viewModel.generate(adminTier, durationDays.toInt(), codeCount.toInt()) },
+                        enabled = !state.busy && (durationDays.toIntOrNull() ?: 0) in 1..3650,
+                        onClick = { viewModel.generate(adminTier, durationDays.toInt(), 1) },
                     ) { Text("Generate codes") }
-                    Text("Codes are shown only once. The redemption window is 30 days.", style = MaterialTheme.typography.bodySmall)
+                    Text("One code is issued per request. Codes are shown only once; the redemption window is 30 days.", style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
                         value = revokeCode, onValueChange = { revokeCode = it },
                         label = { Text("Code to revoke") }, singleLine = true, modifier = Modifier.fillMaxWidth(),

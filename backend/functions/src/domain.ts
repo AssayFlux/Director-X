@@ -20,5 +20,5 @@ export function validDurationDays(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 3650;
 }
 export function validCodeCount(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100;
+  return value === 1;
 }

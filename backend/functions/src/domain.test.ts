@@ -26,5 +26,5 @@ test("highest live grant wins", () => {
 test("code issuance limits are bounded", () => {
   assert.equal(validDurationDays(1),true); assert.equal(validDurationDays(3650),true);
   assert.equal(validDurationDays(0),false); assert.equal(validDurationDays(3651),false);
-  assert.equal(validCodeCount(100),true); assert.equal(validCodeCount(101),false);
+  assert.equal(validCodeCount(1),true); assert.equal(validCodeCount(2),false);
 });

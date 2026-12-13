@@ -305,7 +305,7 @@ export const adminGenerateSecretCodes = onCall({ enforceAppCheck: true, maxInsta
   const redeemWithinDays = request.data?.redeemWithinDays ?? 30;
   if (tier !== "PLUS" && tier !== "PRO") throw new HttpsError("invalid-argument", "Tier must be PLUS or PRO.");
   if (!validDurationDays(durationDays) || !validCodeCount(count) || !validDurationDays(redeemWithinDays) || redeemWithinDays > 365) {
-    throw new HttpsError("invalid-argument", "Duration, count or redemption window is outside allowed limits.");
+    throw new HttpsError("invalid-argument", "Issue exactly one code per request; duration must be 1–3650 days and redemption window 1–365 days.");
   }
   const codes: string[] = [];
   const batch = db.batch();
@@ -346,10 +346,10 @@ export const adminRevokeSecretCode = onCall({ enforceAppCheck: true, maxInstance
 export const playRtdn = onMessagePublished({ topic: rtdnTopic, retry: true, maxInstances: 20 }, async (event) => {
   const encoded = event.data.message.data;
   if (!encoded) return;
-  let payload: { subscriptionNotification?: { purchaseToken?: string } };
+  let payload: { subscriptionNotification?: { purchaseToken?: string }; voidedPurchaseNotification?: { purchaseToken?: string } };
   try { payload = JSON.parse(Buffer.from(encoded, "base64").toString("utf8")); }
   catch { throw new Error("Invalid Play RTDN payload."); }
-  const token = payload.subscriptionNotification?.purchaseToken;
+  const token = payload.subscriptionNotification?.purchaseToken ?? payload.voidedPurchaseNotification?.purchaseToken;
   if (!token) return;
   const tokenHash = hash(token);
   const purchase = await db.collection("purchases").doc(tokenHash).get();
