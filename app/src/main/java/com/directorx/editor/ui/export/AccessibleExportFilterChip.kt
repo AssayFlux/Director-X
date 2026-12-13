@@ -9,7 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onVisibilityChanged
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,7 +29,7 @@ internal fun ExportFilterChip(
     Box(
         modifier = Modifier
             .onVisibilityChanged(minFractionVisible = 1f) { fullyVisible = it }
-            .then(if (fullyVisible) Modifier else Modifier.clearAndSetSemantics { })
+            .semantics { if (!fullyVisible) invisibleToUser() }
     ) {
         FilterChip(
             onClick = onClick,

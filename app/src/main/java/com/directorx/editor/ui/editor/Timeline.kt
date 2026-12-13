@@ -48,7 +48,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -762,10 +762,9 @@ fun Timeline(
                                     .onVisibilityChanged(minFractionVisible = 1f) {
                                         trackFullyVisible = it
                                     }
-                                    .then(
-                                        if (trackFullyVisible) Modifier
-                                        else Modifier.clearAndSetSemantics { }
-                                    ),
+                                    .semantics {
+                                        if (!trackFullyVisible) invisibleToUser()
+                                    },
                                 color = semanticColors.onAccent.copy(alpha = 0.98f),
                                 shape = RoundedCornerShape(Radius.sm),
                                 border = BorderStroke(
