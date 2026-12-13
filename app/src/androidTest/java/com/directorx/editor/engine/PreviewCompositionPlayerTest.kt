@@ -2,7 +2,6 @@ package com.directorx.editor.engine
 
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
 import android.net.Uri
 import android.os.Handler
