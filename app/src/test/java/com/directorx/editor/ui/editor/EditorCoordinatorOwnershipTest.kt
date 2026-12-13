@@ -12,7 +12,8 @@ class EditorCoordinatorOwnershipTest {
             "app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt" to 315_000L,
             "app/src/main/java/com/directorx/editor/ui/editor/Timeline.kt" to 172_000L,
             // Updated 2026-11-22: reviewed three-tier export enforcement is 152,621 bytes.
-            "app/src/main/java/com/directorx/editor/ui/editor/ExportDelegate.kt" to 153_000L,
+            // Updated 2026-12-13: reviewed serialized export-history coordinator increment.
+            "app/src/main/java/com/directorx/editor/ui/editor/ExportDelegate.kt" to 160_000L,
             "app/src/main/java/com/directorx/editor/ui/export/ExportSheet.kt" to 131_072L,
             "app/src/main/java/com/directorx/editor/ui/editor/TimelineToolbar.kt" to 8_000L,
         )
