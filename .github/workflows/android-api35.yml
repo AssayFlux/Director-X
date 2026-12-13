@@ -40,6 +40,14 @@ jobs:
           echo "$RUNNER_TEMP/directorx-python/bin" >> "$GITHUB_PATH"
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           "$sdkmanager" --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
+      - name: Enable KVM
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
       - name: Run API 35 QA instrumentation
@@ -49,8 +57,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -wipe-data -noaudio -no-boot-anim -accel on
+          disable-animations: true
+          emulator-boot-timeout: 900
           script: bash ./gradlew :app:connectedQaAndroidTest --no-daemon --no-configuration-cache --console=plain
       - name: Upload API 35 instrumentation reports
         if: always()
