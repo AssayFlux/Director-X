@@ -322,3 +322,8 @@ The API 37 job stopped during Gradle plugin resolution for `org.jetbrains.kotlin
 ### 11.5 Large-text preview sizing defect found after run 49043584235 started
 
 The prior API 37 logcat has explicit preview transport target failures: 39dp at 300% phone scale and 10dp at 200% desktop scale. The controls request 48dp; the clipping originates in `editorPreviewModifier` scrollable mode, where `.height(scrollableHeight)` is followed by `.heightIn(min = previewMinHeight)`. If the measured minimum is larger, the child overflows the fixed slot and the parent clips its controls. PR #26 now uses the larger of the two heights and adds a 460dp-vs-380dp layout contract test. This fix was added after acceptance run 49043584235 began and is not verified by that run; a fresh clean API 35/API 37 run is mandatory.
+
+
+### 11.6 API 37 H.264 decoder test-surface failure
+
+The prior API 37 logcat identifies `c2.goldfish.h264.decoder` failing `queueInputBuffer()` while `PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames` rendered to an `ImageReader` surface. Issue #27 records the evidence. PR #26 switches the test output to a `SurfaceTexture`-backed `Surface` and uses `PixelCopy`, matching the sibling test's working surface path while retaining the expected boundary-color assertions. This mitigation is unverified until API 37 completes the test successfully.
