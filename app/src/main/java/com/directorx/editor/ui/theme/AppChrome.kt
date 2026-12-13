@@ -294,16 +294,14 @@ fun DirectorXFilterChip(
     Box(
         modifier = modifier
             .onVisibilityChanged(minFractionVisible = 1f) { fullyVisible = it }
-            // Lazy/scroll containers can clip the final chip to a few pixels.
-            // Keep partially clipped controls out of the accessibility tree until
-            // the user scrolls the complete 48dp target into view.
-            .semantics { if (!fullyVisible) invisibleToUser() }
     ) {
     FilterChip(
         selected = selected,
         enabled = enabled,
         onClick = onClick,
-        modifier = Modifier.defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum),
+        modifier = Modifier
+            .requiredSizeIn(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
+            .semantics { if (!fullyVisible) invisibleToUser() },
         label = {
             // Keep the minimum inside FilterChip's clickable surface. Applying
             // it only to the outer modifier can enlarge layout without enlarging
