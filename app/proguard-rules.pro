@@ -47,3 +47,6 @@
     public static int v(...);
     public static int d(...);
 }
+
+# App Check provider is loaded reflectively according to the build type.
+-keep class com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory { public static ** getInstance(); }
