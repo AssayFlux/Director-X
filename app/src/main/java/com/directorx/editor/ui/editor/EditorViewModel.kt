@@ -2092,14 +2092,12 @@ class EditorViewModel @Inject constructor(
         }
     }
     fun hidePanel(panel: PanelId) {
-        // Close callbacks are the source of truth for modal visibility. Clear the
-        // panel set unconditionally rather than gating on a potentially stale
-        // collected state snapshot; otherwise a close action can leave the sheet
-        // mounted and make API 35/37 waiters time out after the button was tapped.
         _state.update { current ->
-            current.copyPanel { panelState ->
+            val closed = current.copyPanel { panelState ->
                 panelState.copy(panels = panelState.panels.closeAll())
             }
+            AppLog.d("EditorViewModel", "hidePanel callback completed")
+            closed
         }
     }
 
@@ -3056,7 +3054,10 @@ class EditorViewModel @Inject constructor(
                 }
         }
     }
-    fun hideUndoHistory() = hidePanel(PanelId.UNDO_HISTORY)
+    fun hideUndoHistory() {
+        AppLog.d("EditorViewModel", "Undo history close callback invoked")
+        hidePanel(PanelId.UNDO_HISTORY)
+    }
     fun jumpToUndoState(index: Int) {
         val stack = _state.value.undoStack
         if (index < 0 || index >= stack.size) return
