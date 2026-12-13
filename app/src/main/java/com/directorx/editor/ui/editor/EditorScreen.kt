@@ -831,8 +831,20 @@ fun EditorScreen(
             timelineMaxHeight +
             measuredBottomToolRailHeight +
             48.dp
-        val scrollEditorContent = !isImmersivePreview &&
-            screenHeightDp.dp < minimumEditorContentHeight
+        // A scrollable editor is safer than compressing interactive rows below
+        // their accessibility minimum. The root window is edge-to-edge with safe
+        // drawing insets, so Configuration height alone can overestimate the actual
+        // space available to the timeline and tool rail on compact multi-track phones.
+        // Large text also needs the content to grow naturally instead of squeezing
+        // fixed-height timeline and action controls.
+        val compactMultiTrackViewport =
+            configuration.screenWidthDp < 600 && state.tracks.size > 1
+        val largeTextViewport = configuration.fontScale > 1f
+        val scrollEditorContent = !isImmersivePreview && (
+            screenHeightDp.dp < minimumEditorContentHeight ||
+                compactMultiTrackViewport ||
+                largeTextViewport
+            )
         Column(
             modifier = Modifier
                 .fillMaxSize()
