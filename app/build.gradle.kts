@@ -33,7 +33,13 @@ val firebaseProjectId = providers.gradleProperty("directorxFirebaseProjectId")
     .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_PROJECT_ID")).getOrElse("")
 val firebaseFunctionsRegion = providers.gradleProperty("directorxFirebaseFunctionsRegion")
     .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_FUNCTIONS_REGION")).getOrElse("us-central1")
-val releaseBuildRequested = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+val releaseBuildRequested = gradle.startParameter.taskNames.any { requestedTask ->
+    val taskName = requestedTask.substringAfterLast(':')
+    taskName.contains("Release", ignoreCase = true) ||
+        taskName.equals("assemble", ignoreCase = true) ||
+        taskName.equals("bundle", ignoreCase = true) ||
+        taskName.equals("build", ignoreCase = true)
+}
 if (releaseBuildRequested && (firebaseAppId.isBlank() || firebaseApiKey.isBlank() || firebaseProjectId.isBlank())) {
     throw GradleException(
         "Production release requires directorxFirebaseAppId, directorxFirebaseApiKey and directorxFirebaseProjectId Gradle properties (or DIRECTORX_FIREBASE_* environment variables)."
