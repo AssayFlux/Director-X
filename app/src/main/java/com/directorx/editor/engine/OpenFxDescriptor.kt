@@ -79,17 +79,17 @@ data class OpenFxDescriptor(
     fun toJson(): String {
         val root = JSONObject()
             .put("schemaVersion", schemaVersion)
-            .put("novaCutEffectId", directorXEffectId)
+            .put("directorXEffectId", directorXEffectId)
             .put("openfxId", openfxId)
             .put("displayName", displayName)
         val params = JSONArray()
         for (p in parameters) {
             params.put(
                 JSONObject()
-                    .put("novaCutName", p.directorXName)
+                    .put("directorXName", p.directorXName)
                     .put("openfxName", p.openfxName)
                     .put(
-                        "novaCutRange",
+                        "directorXRange",
                         JSONArray().apply {
                             put(p.directorXRange.start)
                             put(p.directorXRange.endInclusive)
@@ -125,15 +125,15 @@ data class OpenFxDescriptor(
                 val root = JSONObject(json)
                 val schema = root.optInt("schemaVersion", -1)
                 if (schema < 1 || schema > CURRENT_SCHEMA_VERSION) return null
-                val directorXEffectId = root.optString("novaCutEffectId", "").ifBlank { return null }
+                val directorXEffectId = root.optString("directorXEffectId", root.optString("novaCutEffectId", "")).ifBlank { return null }
                 val openfxId = root.optString("openfxId", "").ifBlank { return null }
                 val displayName = root.optString("displayName", "")
                 val paramsArr = root.optJSONArray("parameters") ?: JSONArray()
                 val parameters = (0 until paramsArr.length()).mapNotNull { i ->
                     val p = paramsArr.optJSONObject(i) ?: return@mapNotNull null
-                    val directorXName = p.optString("novaCutName").ifBlank { return@mapNotNull null }
+                    val directorXName = p.optString("directorXName", p.optString("novaCutName", "")).ifBlank { return@mapNotNull null }
                     val openfxName = p.optString("openfxName").ifBlank { return@mapNotNull null }
-                    val ncRange = p.optJSONArray("novaCutRange")
+                    val ncRange = p.optJSONArray("directorXRange") ?: p.optJSONArray("novaCutRange")
                     val ofxRange = p.optJSONArray("openfxRange")
                     if (ncRange == null || ofxRange == null) return@mapNotNull null
                     if (ncRange.length() != 2 || ofxRange.length() != 2) return@mapNotNull null
