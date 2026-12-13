@@ -686,7 +686,7 @@ private fun CaptionEditForm(
                 unfocusedLabelColor = semanticColors.subtext
             ),
             maxLines = 3,
-            textStyle = TextStyle(fontSize = 15.sp)
+            textStyle = MaterialTheme.typography.bodyLarge
         )
 
         FlowRow(

@@ -36,7 +36,7 @@ internal fun DrawScope.drawTimeRuler(
     } ?: intervalsMs.last()
     val minorIntervalMs = (majorIntervalMs / 5L).coerceAtLeast(1L)
     val firstTickMs = (scrollOffsetMs / minorIntervalMs) * minorIntervalMs
-    val labelStyle = TextStyle(color = labelColor, fontSize = 9.sp)
+    val labelStyle = TextStyle(color = labelColor, fontSize = 10.sp)
 
     var currentMs = firstTickMs
     while (currentMs >= 0L) {

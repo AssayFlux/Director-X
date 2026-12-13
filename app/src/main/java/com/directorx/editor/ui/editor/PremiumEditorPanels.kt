@@ -71,7 +71,7 @@ fun PremiumEditorPanel(
                 RoundedCornerShape(topStart = Radius.xxl, topEnd = Radius.xxl)
             )
             .semantics { paneTitle = title }
-            .padding(horizontal = Spacing.lg, vertical = 14.dp)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.md)
     ) {
         Box(
             modifier = Modifier
@@ -84,7 +84,7 @@ fun PremiumEditorPanel(
                 )
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(Spacing.md))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -99,7 +99,7 @@ fun PremiumEditorPanel(
                 )
             ) {
                 Box(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -117,14 +117,14 @@ fun PremiumEditorPanel(
                 Text(
                     text = title,
                     color = colors.text,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 headerActions()
@@ -137,7 +137,7 @@ fun PremiumEditorPanel(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Spacing.lg))
         Column(
             modifier = if (scrollable) {
                 Modifier

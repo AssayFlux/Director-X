@@ -116,7 +116,7 @@ private fun ProjectHeaderBlock(
         Text(
             text = stringResource(R.string.desktop_sidebar_project),
             color = semanticColors.overlayStrong,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(Spacing.xs))
@@ -130,7 +130,7 @@ private fun ProjectHeaderBlock(
         Text(
             text = "$resolution · ${fps}fps · ${formatDuration(totalDurationMs)}",
             color = semanticColors.subtext,
-            fontSize = 11.sp
+            fontSize = 12.sp
         )
     }
 }
@@ -143,7 +143,7 @@ private fun QuickActionsBlock(viewModel: EditorViewModel, compact: Boolean = fal
             Text(
                 text = stringResource(R.string.desktop_sidebar_quick),
                 color = semanticColors.overlayStrong,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -193,7 +193,7 @@ private fun SidebarAction(
         Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
         if (!compact) {
             Spacer(Modifier.width(Spacing.sm))
-            Text(label, color = semanticColors.text, fontSize = 13.sp)
+            Text(label, color = semanticColors.text, fontSize = 14.sp)
         }
     }
 }
@@ -213,7 +213,7 @@ private fun ColumnScope.MediaLibraryBlock(
         Text(
             text = stringResource(R.string.desktop_sidebar_media_count, entries.size),
             color = semanticColors.overlayStrong,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(Spacing.sm))
@@ -221,7 +221,7 @@ private fun ColumnScope.MediaLibraryBlock(
             Text(
                 text = stringResource(R.string.desktop_sidebar_media_empty),
                 color = semanticColors.subtext,
-                fontSize = 11.sp
+                fontSize = 12.sp
             )
             return
         }
@@ -255,7 +255,7 @@ private fun ColumnScope.MediaLibraryBlock(
                     Text(
                         text = clip.sourceUri.lastPathSegment?.substringAfterLast('/') ?: "clip",
                         color = semanticColors.text,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         maxLines = 1
                     )
                 }
