@@ -156,7 +156,9 @@ internal class QaEditorHarness(
      * only exists once there is something to undo, so a missing item reads as empty.
      */
     fun undoHistory(): List<String> {
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_OVERFLOW).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_OVERFLOW)
+            .performScrollTo()
+            .performClick()
         compose.waitForIdle()
         if (compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_VERSION_HISTORY).fetchSemanticsNodes().isEmpty()) {
             // Dismiss the Compose DropdownMenu through its own anchor. Espresso.pressBack()
