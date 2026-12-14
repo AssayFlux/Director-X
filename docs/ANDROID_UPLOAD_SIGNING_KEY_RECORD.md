@@ -48,9 +48,11 @@ The SHA-1 fingerprint reported by the local keystore is:
 
 ## GitHub Actions production signing configuration
 
-The workflow is [`.github/workflows/production-aab.yml`](../.github/workflows/production-aab.yml). Configure its protected environment named `directorx-production-signing` before dispatching it.
+The workflow is [`.github/workflows/production-aab.yml`](../.github/workflows/production-aab.yml). Configure its protected environment named `directorx-production-signing-v2` before dispatching it.
 
-Set these Environment secrets:
+Set these Environment secrets in `directorx-production-signing-v2`. The workflow preflight rejects non-ASCII signing passwords and leading/trailing whitespace without printing either value.
+
+
 
 | Secret | Required value |
 |---|---|
