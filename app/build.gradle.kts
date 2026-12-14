@@ -768,6 +768,7 @@ val verifyReleaseSigningIdentity = tasks.register("verifyReleaseSigningIdentity"
     val storeFile = signing.storeFile
     val storePassword = signing.storePassword
     val keyAlias = signing.keyAlias
+    val keyPassword = signing.keyPassword
     doFirst {
         val expected = Regex("\"certificateSha256\"\\s*:\\s*\"([0-9a-fA-F]+)\"")
             .find(identityFile.readText())
@@ -791,6 +792,20 @@ val verifyReleaseSigningIdentity = tasks.register("verifyReleaseSigningIdentity"
         val keyStore = KeyStore.getInstance("PKCS12")
         storeFile.inputStream().use { stream -> keyStore.load(stream, storePassword?.toCharArray()) }
         val alias = keyAlias ?: throw GradleException("keystore.properties defines no keyAlias.")
+        val privateKeyPassword = keyPassword
+            ?: throw GradleException("No private-key password resolved for release signing.")
+        try {
+            val privateKey = keyStore.getKey(alias, privateKeyPassword.toCharArray())
+            if (privateKey !is java.security.PrivateKey) {
+                throw GradleException("Alias '$alias' does not contain a recoverable private key.")
+            }
+        } catch (error: Exception) {
+            throw GradleException(
+                "Could not unlock the private key for alias '$alias'. Check DIRECTORX_KEY_PASSWORD; " +
+                    "the keystore password and private-key password are separate settings.",
+                error
+            )
+        }
         val certificate = keyStore.getCertificate(alias)
             ?: throw GradleException("Alias '$alias' is not present in ${storeFile.name}.")
         val actual = MessageDigest.getInstance("SHA-256")
