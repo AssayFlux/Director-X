@@ -6,10 +6,12 @@ The dedicated manual workflow is `.github/workflows/production-aab.yml`. It buil
 
 ## Security gate — required before the first run
 
-The workflow uses the GitHub Environment named `directorx-production-signing`. Before running it:
+The workflow uses the replacement GitHub Environment named `directorx-production-signing-v2`. Create this environment and configure its required reviewers before dispatching the workflow. The workflow preflight rejects non-ASCII signing passwords and leading/trailing whitespace without printing either value.
+
+Before running it:
 
 1. Open the repository's **Settings → Environments**.
-2. Create an environment named exactly `directorx-production-signing`.
+2. Create an environment named exactly `directorx-production-signing-v2`.
 3. Enable **Required reviewers** and add the repository owner/release approver. Prevent self-review if GitHub offers that setting for the account.
 4. Restrict deployment branches to `Alpha` if the environment settings offer that control.
 5. Add the secrets listed below to this environment, not to source files and preferably not as broad repository-level secrets.
@@ -18,7 +20,7 @@ The environment approval is the human gate before the signing job can access the
 
 ## Required GitHub Environment secrets
 
-Add these seven secrets under **Settings → Environments → directorx-production-signing → Environment secrets**:
+Add these seven secrets under **Settings → Environments → directorx-production-signing-v2 → Environment secrets**:
 
 | Secret | Value |
 |---|---|
@@ -54,7 +56,7 @@ A skipped job, failed job, missing artifact, or failed certificate check is not 
 ## What the workflow verifies
 
 - Runs only from the `Alpha` ref and requires an explicit dispatch confirmation.
-- Requires approval through the `directorx-production-signing` GitHub Environment before signing secrets are made available.
+- Requires approval through the `directorx-production-signing-v2` GitHub Environment before signing secrets are made available.
 - Exposes signing and Firebase secrets only to the single Gradle build/verification step, not as job-wide environment variables.
 - Decodes the private keystore into the ephemeral GitHub runner and removes it after a successful build.
 - Runs `:app:verifyFfmpegKitAar`, `:app:verifyReleaseSigningIdentity`, and `:app:bundleRelease`.
