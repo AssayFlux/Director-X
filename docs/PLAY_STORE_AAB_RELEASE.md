@@ -61,6 +61,7 @@ A skipped job, failed job, missing artifact, or failed certificate check is not 
 - Decodes the private keystore into the ephemeral GitHub runner and removes it after a successful build.
 - Runs `:app:verifyFfmpegKitAar`, `:app:verifyReleaseSigningIdentity`, and `:app:bundleRelease`.
 - Requires exactly one release AAB.
+- Loads the PKCS#12 keystore, attempts to unlock the private key with `DIRECTORX_KEY_PASSWORD`, and compares its certificate SHA-256 with the pinned identity before packaging.
 - Verifies the AAB JAR signature and compares its embedded signer SHA-256 with the pinned identity in `app/release-signing-identity.json`.
 - Writes an AAB SHA-256 checksum and build metadata, then uploads only the AAB and those sidecars for 14 days.
 
