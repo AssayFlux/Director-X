@@ -25,7 +25,7 @@ jobs:
     # Configure this GitHub Environment with required reviewers before adding secrets.
     # Environment approval is the human gate before the signing job can access secrets.
     environment:
-      name: directorx-production-signing
+      name: directorx-production-signing-v2
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -108,6 +108,24 @@ jobs:
           : "${DIRECTORX_FIREBASE_APP_ID:?Missing DIRECTORX_FIREBASE_APP_ID GitHub Environment secret}"
           : "${DIRECTORX_FIREBASE_API_KEY:?Missing DIRECTORX_FIREBASE_API_KEY GitHub Environment secret}"
           : "${DIRECTORX_FIREBASE_PROJECT_ID:?Missing DIRECTORX_FIREBASE_PROJECT_ID GitHub Environment secret}"
+
+          # Java 17's PKCS12 implementation can reject non-ASCII passwords.
+          # Gradle also trims signing values, so reject edge whitespace rather
+          # than silently changing the owner's password before loading the key.
+          python3 - <<'PY'
+          import os
+          import sys
+
+          for name in ("DIRECTORX_STORE_PASSWORD", "DIRECTORX_KEY_PASSWORD"):
+              value = os.environ[name]
+              try:
+                  value.encode("ascii")
+              except UnicodeEncodeError:
+                  raise SystemExit(f"{name} must contain ASCII characters for this Java 17 PKCS12 build.")
+              if value != value.strip():
+                  raise SystemExit(f"{name} must not have leading or trailing whitespace.")
+          print("Signing password format preflight passed (values not displayed).")
+          PY
 
           KEYSTORE_PATH="$RUNNER_TEMP/directorx-upload-key.p12"
           printf '%s' "$DIRECTORX_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
