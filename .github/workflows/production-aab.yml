@@ -25,7 +25,7 @@ jobs:
     # Configure this GitHub Environment with required reviewers before adding secrets.
     # Environment approval is the human gate before the signing job can access secrets.
     environment:
-      name: directorx-production-signing-v2
+      name: Director-X Play AAB Production
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
