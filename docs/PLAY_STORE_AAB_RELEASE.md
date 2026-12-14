@@ -30,7 +30,7 @@ Add these seven secrets under **Settings → Environments → directorx-producti
 | `DIRECTORX_FIREBASE_API_KEY` | Firebase API key used by the app |
 | `DIRECTORX_FIREBASE_PROJECT_ID` | Firebase project ID |
 
-The build expects a PKCS#12 keystore because the Gradle signing-identity verifier loads it as `PKCS12`. If the only private keystore you have is JKS, convert it locally to PKCS#12 first and verify that its alias and certificate are preserved. Do not convert or replace keys casually.
+The build expects a PKCS#12 keystore because the Gradle signing-identity verifier loads it as `PKCS12`. The recovered owner-held file is named `directorx-upload.jks`, but `keytool` reports its actual format as PKCS12; keep the original file unchanged. Its verified alias is `directorx-upload`, and its SHA-256 matches `app/release-signing-identity.json`. See [Android upload signing key record](ANDROID_UPLOAD_SIGNING_KEY_RECORD.md) for the verified metadata and evidence boundaries. Do not convert or replace this key casually. To produce the base64 secret locally in Termux, run `base64 -w 0 "$HOME/directorx-upload.jks"` and paste the single-line result directly into the GitHub Environment secret; if `-w` is unsupported, use `base64 "$HOME/directorx-upload.jks" | tr -d '\\n'`. Never put that output in source control or chat.
 
 Never add a private keystore, base64 keystore text, passwords, Firebase credentials, or local paths to GitHub source files, issues, or chat. Keep an encrypted offline backup of the private keystore and its recovery information. The public `certificate.pem` is not a private key and cannot sign an AAB.
 
