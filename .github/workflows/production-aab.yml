@@ -52,13 +52,26 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android API 37 platform and build tools
+      - name: Install Android API 37.0 platform and build tools
         shell: bash
         run: |
           set -euo pipefail
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
-          "$SDKMANAGER" --channel=3 "platforms;android-37" "build-tools;37.0.0"
+
+          # Android 17 publishes its SDK platform under the minor-version package
+          # ID android-37.0, not android-37. Keep compileSdk=37 unchanged.
+          "$SDKMANAGER" --channel=0 "platforms;android-37.0" "build-tools;37.0.0"
+
+          # Some Android Gradle Plugin SDK lookups still resolve API 37 using
+          # the legacy android-37 directory name. Provide a local alias to the
+          # exact installed 37.0 platform; do not copy or modify SDK contents.
+          if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2"
 
       - name: Install Python asset-generation dependencies
         shell: bash
