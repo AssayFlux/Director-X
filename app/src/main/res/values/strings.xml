@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Director X</string>
+    <string name="incoming_share_not_saved">Director X could not save this shared item. Please share it again.</string>
     <string name="brand_credit">Designed by</string>
     <string name="settings_author_section_heading">AUTHOR\'S SECTION</string>
     <string name="settings_author_section_description">AssayFlux — building thoughtful tools where creativity meets engineering.</string>
