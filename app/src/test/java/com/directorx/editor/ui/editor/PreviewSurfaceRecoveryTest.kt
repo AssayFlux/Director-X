@@ -61,6 +61,7 @@ class PreviewSurfaceRecoveryTest {
 
         assertTrue("PlayerView must exist before transient overlay branches", playerViewIndex in 0 until overlayStateIndex)
         assertTrue(source.contains("if (playerView.player !== previewPlayer) playerView.player = previewPlayer"))
+        assertTrue(source.contains("setEnableComposeSurfaceSyncWorkaround(true)"))
         // Issue #54: the engine swaps out a player whose compositor has ended, and
         // the view has to follow it rather than keep rendering the released one.
         assertTrue(source.contains("remember(engine, playerGeneration, totalDurationMs > 0L)"))
