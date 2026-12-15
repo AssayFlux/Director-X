@@ -18,7 +18,7 @@
 - Added pseudonymous voided-token tombstones, including when a void notification arrives before first client verification or after account deletion. Delayed verification/restore cannot resurrect those tokens.
 - Added per-customer device-challenge throttling, per-admin code-issuance throttling and TTL cleanup for abuse-rate records.
 - Separated voided-purchase RTDN from ordinary subscription refresh. A voided purchase revokes its entitlement immediately, records a terminal voided marker, and a later/delayed subscription notification or restore cannot revive that token.
-- Hardened account deletion so codes issued by a deleted administrator are revoked; any grant created from those codes is revoked too. Redeemed grants belonging to the deleted account are removed with its entitlement records.
+- Hardened account deletion so codes issued by a deleted administrator are revoked; any grant created from those codes is revoked too. Redeemed grants belonging to the deleted account are removed with its entitlement records. Administrator audit records are retained only with the issuer UID replaced by a one-way SHA-256 pseudonym.
 - Extended the export entitlement boundary to inspect imported and nested project data. Persisted color grades require Plus/Pro; clip keyframes, speed curves and effect keyframes require Plus/Pro; background-removal effects require Pro; canonical professional mastering chains require Pro.
 - Applied the same professional-audio entitlement check to standard video, mixed-render, audio-only and stem export execution paths.
 - Added backend RTDN validation tests and Android project-entitlement regression tests.
