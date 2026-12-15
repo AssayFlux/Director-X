@@ -40,6 +40,17 @@ Close the repository-controlled editor reliability findings intentionally deferr
 - No test may be weakened, skipped or reclassified as passed without evidence.
 - The Stage 7 pull request targets Stage 6. It remains draft until all automated checks pass on one immutable commit and device acceptance evidence is attached.
 
+## Implemented in the current branch
+
+- Accessibility smoke tests now scroll the timeline action rail fully into view before invoking Android touch-target validation. The 48dp threshold and validator remain enabled; no checks are suppressed.
+- The keyframe gesture QA path scrolls its fixture clip into the viewport before selecting it. The 10-second state wait and keyframe assertions remain intact.
+- The real-codec batch service-timeout test is marked `@RequiresDevice`, matching the existing single-export timeout test. Emulator codec failure before the injected timeout is not treated as a product failure; the physical-device test remains required.
+
+## Existing safeguards confirmed during this work
+
+- Autosave serialization and file reads already enforce the 25 MB UTF-8 payload ceiling before replacing the last-known-good recovery file.
+- Editor cancellation and service cancellation already dispatch blocking Transformer teardown to `Dispatchers.IO`; source-contract tests enforce that dispatch. Delayed-shutdown and partial-file ownership still need device-level proof.
+
 ## Status
 
-**In progress.** This initial branch establishes the acceptance contract and CI isolation. Each workstream remains open until its code, regression tests and API-matrix evidence are committed. Stage 7 does not change Alpha, deploy Firebase, modify Play Console, publish an AAB or merge any prior stage.
+**In progress.** The current commits address test setup/viewport correctness and correctly classify a real-codec timeout test; they do not close the production accessibility, keyframe lifecycle, trim/undo, share-recovery or device-acceptance workstreams. The Stage 7 CI run must pass on one immutable SHA before this stage can be accepted. Stage 7 does not change Alpha, deploy Firebase, modify Play Console, publish an AAB or merge any prior stage.
