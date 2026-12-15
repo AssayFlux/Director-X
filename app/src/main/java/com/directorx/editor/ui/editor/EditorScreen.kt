@@ -856,6 +856,10 @@ fun EditorScreen(
             availableEditorHeight = availableEditorHeight,
             minimumEditorContentHeight = minimumEditorContentHeight,
             fontScale = configuration.fontScale,
+            // Phone layouts have a short timeline action row at risk of being
+            // measured under a clipped ancestor even when the decor root looks
+            // tall enough. Keep the vertical scroll affordance on compact windows.
+            isPhoneWindow = configuration.screenWidthDp < 600,
         )
         Column(
             modifier = Modifier
