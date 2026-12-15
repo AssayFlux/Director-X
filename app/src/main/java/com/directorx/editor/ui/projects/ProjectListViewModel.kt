@@ -21,6 +21,7 @@ import com.directorx.editor.engine.AutoSaveState
 import com.directorx.editor.engine.CrashRecordStore
 import com.directorx.editor.engine.ProcessExitRecorder
 import com.directorx.editor.engine.IncomingDocumentImportPreview
+import com.directorx.editor.engine.IncomingDocumentImportStatus
 import com.directorx.editor.engine.IncomingDocumentImportRouter
 import com.directorx.editor.engine.IncomingDocumentItem
 import com.directorx.editor.engine.IncomingMediaItem
@@ -359,7 +360,6 @@ class ProjectListViewModel @Inject constructor(
                 }
                 if (created) {
                     onCreated(project.id)
-                    onCommitted()
                 } else {
                     showToast(appContext.getString(R.string.project_create_failed))
                 }
