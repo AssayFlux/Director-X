@@ -831,7 +831,10 @@ fun EditorScreen(
             optionalEditorChromeSpacing +
             timelineMaxHeight +
             measuredBottomToolRailHeight +
-            48.dp
+            // The decor root can include system bars; reserve an additional
+            // inset margin so short API 35/36 windows switch to the scroll layout
+            // before clipping the 48dp timeline action row.
+            64.dp
         // Configuration.screenHeightDp may not reflect the actual root window
         // height in split-screen and edge-to-edge configurations. Measure the
         // attached decor root so scrolling engages before child hit targets clip.
