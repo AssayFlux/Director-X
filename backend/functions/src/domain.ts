@@ -54,3 +54,19 @@ export function parsePlayRtdnPayload(
   }
   return { kind: "ignore" };
 }
+
+export function nextRateLimitWindow(
+  currentStartMs: number | null,
+  currentCount: number,
+  nowMs: number,
+  windowMs: number,
+  limit: number,
+): { windowStartMs: number; count: number } | null {
+  if (![currentCount, nowMs, windowMs, limit].every(Number.isFinite) ||
+      currentCount < 0 || windowMs <= 0 || limit < 1) return null;
+  const active = currentStartMs !== null && Number.isFinite(currentStartMs) &&
+    nowMs >= currentStartMs && nowMs - currentStartMs < windowMs;
+  const count = active ? currentCount + 1 : 1;
+  if (count > limit) return null;
+  return { windowStartMs: active ? currentStartMs! : nowMs, count };
+}
