@@ -255,6 +255,8 @@ def main() -> None:
     if not data.get("builtAt"):
         raise SystemExit("native provenance missing builtAt")
     if args.verify_upstream:
+        if data.get("builtAt") != lock["source"].get("builtAt"):
+            raise SystemExit("native provenance builtAt does not match native-lock promotion record")
         upstream = verify_upstream_run(lock, args.run_id, aar, pom)
         data["upstream"] = upstream
         manifest_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
