@@ -706,7 +706,11 @@ internal fun CurveCanvas(
     )
 
     androidx.compose.foundation.Canvas(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxWidth()
+            // Canvas has no intrinsic height; an explicit drawing surface is
+            // required for pointer hit-testing and curve rendering.
+            .height(180.dp)
             .testTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS)
             .pointerInput(keyframeHitRadiusPx) {
                 detectTapGestures(
