@@ -4,6 +4,7 @@ import com.directorx.editor.engine.billing.SubscriptionTier
 import com.directorx.editor.engine.billing.EntitlementFeature
 import com.directorx.editor.engine.billing.ExportTierPolicy
 import com.directorx.editor.engine.billing.ProjectEntitlementPolicy
+import com.directorx.editor.engine.billing.requiredSubscriptionTier
 
 import android.app.ActivityManager
 import android.content.Context
@@ -795,7 +796,7 @@ class VideoEngine @Inject constructor(
         val effectiveConfig = ExportTierPolicy.enforce(config, tier)
         val unavailableProjectFeature = ProjectEntitlementPolicy.firstUnavailableFeature(tracks, tier)
         if (unavailableProjectFeature != null) {
-            onError(ExportEntitlementException(unavailableProjectFeature, SubscriptionTier.PRO))
+            onError(ExportEntitlementException(unavailableProjectFeature, requiredSubscriptionTier(unavailableProjectFeature)))
             return
         }
         if (!AudioCodec.isSupportedForExport(effectiveConfig.audioCodec)) {
@@ -986,7 +987,7 @@ class VideoEngine @Inject constructor(
         tier: SubscriptionTier = SubscriptionTier.FREE,
     ) {
         ProjectEntitlementPolicy.firstUnavailableAudioFeature(tracks, tier)?.let { feature ->
-            onError(ExportEntitlementException(feature, SubscriptionTier.PRO))
+            onError(ExportEntitlementException(feature, requiredSubscriptionTier(feature)))
             return
         }
         if (config.audioCodec != AudioCodec.AAC) {
@@ -1056,7 +1057,7 @@ class VideoEngine @Inject constructor(
         tier: SubscriptionTier = SubscriptionTier.FREE,
     ) {
         ProjectEntitlementPolicy.firstUnavailableAudioFeature(tracks, tier)?.let { feature ->
-            onError(ExportEntitlementException(feature, SubscriptionTier.PRO))
+            onError(ExportEntitlementException(feature, requiredSubscriptionTier(feature)))
             return
         }
         if (config.audioCodec != AudioCodec.AAC) {
@@ -1379,7 +1380,7 @@ class VideoEngine @Inject constructor(
         val effectiveConfig = ExportTierPolicy.enforce(config, tier)
         val unavailableProjectFeature = ProjectEntitlementPolicy.firstUnavailableFeature(tracks, tier)
         if (unavailableProjectFeature != null) {
-            onError(ExportEntitlementException(unavailableProjectFeature, SubscriptionTier.PRO))
+            onError(ExportEntitlementException(unavailableProjectFeature, requiredSubscriptionTier(unavailableProjectFeature)))
             return true
         }
         if (plan.benefit != MixedRenderComposer.Benefit.Mixed || !plan.needsConcat) return false
