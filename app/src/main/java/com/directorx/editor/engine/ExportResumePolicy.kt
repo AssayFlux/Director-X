@@ -112,8 +112,7 @@ object ExportResumePolicy {
             clip.motionTrackingData != null ||
             clip.stabilizationData != null ||
             clip.audioSyncOffsetMs != 0L ||
-            clip.volume != 1f ||
-            clip.effects.any { it.enabled }
+            clip.volume != 1f
         ) {
             return Decision(false, Reason.CLIP_OR_TRACK_PROCESSING)
         }
@@ -121,6 +120,9 @@ object ExportResumePolicy {
             clip.effects.any { it.enabled && it.type in setOf(EffectType.SPEED, EffectType.REVERSE) }
         ) {
             return Decision(false, Reason.SPEED_CHANGE)
+        }
+        if (clip.effects.any { it.enabled }) {
+            return Decision(false, Reason.CLIP_OR_TRACK_PROCESSING)
         }
         return Decision(true, Reason.ELIGIBLE)
     }
