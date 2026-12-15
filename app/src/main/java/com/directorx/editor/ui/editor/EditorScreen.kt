@@ -259,7 +259,7 @@ fun EditorScreen(
 
     // Reset picker visibility when the user changes clip selection so a previously
     // open label picker doesn't reappear over a newly selected (or deselected) clip.
-    var showClipLabelPicker by remember(primarySelectedClipId) { mutableStateOf(false) }
+    var showClipLabelPicker by remember(state.selectedClipId, state.selectedClipIds) { mutableStateOf(false) }
 
     // Radial menu state
     var showRadialMenu by remember { mutableStateOf(false) }
@@ -406,7 +406,7 @@ fun EditorScreen(
             hasOpenPanel -> viewModel.dismissAllPanels()
             state.currentTool != EditorTool.NONE -> viewModel.setTool(EditorTool.NONE)
             state.selectedClipIds.size > 1 -> viewModel.clearMultiSelect()
-            state.selectedClipId != null -> viewModel.selectClip(null)
+            primarySelectedClipId != null -> viewModel.selectClip(null)
             // Tier C.13 — predictive back pops one compound nesting level
             // when no other in-context action consumes the gesture. Root
             // (depth 0) falls through to the system back-to-home animation
@@ -564,7 +564,7 @@ fun EditorScreen(
                     }
                     // Delete/Backspace = ripple delete clip (remove, close the gap)
                     event.key == Key.Delete || event.key == Key.Backspace -> {
-                        if (state.selectedClipId != null) {
+                        if (primarySelectedClipId != null) {
                             viewModel.deleteSelectedClip()
                             true
                         } else false
@@ -967,7 +967,7 @@ fun EditorScreen(
                     onTogglePlayback = viewModel::togglePlayback,
                     onToggleLoop = viewModel::toggleLoop,
                     onSeek = viewModel::seekTo,
-                    selectedClipId = state.selectedClipId,
+                    selectedClipId = primarySelectedClipId,
                     currentTimelineClip = previewClipAtPlayhead,
                     nextTimelineClip = nextPreviewClip,
                     imageOverlays = state.imageOverlays,
@@ -1189,7 +1189,7 @@ fun EditorScreen(
                         playheadMsProvider = playheadMsProvider,
                         zoomLevel = state.zoomLevel,
                         scrollOffsetMs = state.scrollOffsetMs,
-                        selectedClipId = state.selectedClipId,
+                        selectedClipId = primarySelectedClipId,
                         isTrimMode = state.currentTool == EditorTool.TRIM,
                         trackStackScrollable = !scrollEditorContent,
                         selectedTimelineRange = state.selectedTimelineRange,
@@ -1285,7 +1285,7 @@ fun EditorScreen(
                 }
 
                 BottomToolArea(
-                    selectedClipId = state.selectedClipId,
+                    selectedClipId = primarySelectedClipId,
                     hasCopiedEffects = state.copiedEffects.isNotEmpty(),
                     textOverlays = state.textOverlays,
                     onEditTextOverlay = { id -> viewModel.editTextOverlay(id) },
