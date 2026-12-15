@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -136,4 +137,52 @@ class EditorPreviewLayoutContractTest {
         val timelineHeight = compose.onNodeWithTag("timeline").fetchSemanticsNode().boundsInRoot.height
         assertTrue("preview should receive the flexible remainder", previewHeight > timelineHeight)
     }
+    @Test
+    fun largeAccessibilityFontsAlwaysUseTheScrollableEditorSlot() {
+        assertTrue(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 900.dp,
+                minimumEditorContentHeight = 700.dp,
+                fontScale = 2f,
+            )
+        )
+        assertTrue(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 900.dp,
+                minimumEditorContentHeight = 700.dp,
+                fontScale = 3f,
+            )
+        )
+        assertFalse(
+            shouldScrollEditorContent(
+                immersivePreview = true,
+                availableEditorHeight = 300.dp,
+                minimumEditorContentHeight = 700.dp,
+                fontScale = 3f,
+            )
+        )
+    }
+
+    @Test
+    fun appWindowHeightTriggersScrollingEvenWhenDecorRootIncludesInsets() {
+        assertTrue(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 680.dp,
+                minimumEditorContentHeight = 720.dp,
+                fontScale = 1f,
+            )
+        )
+        assertFalse(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 800.dp,
+                minimumEditorContentHeight = 720.dp,
+                fontScale = 1f,
+            )
+        )
+    }
+
 }
