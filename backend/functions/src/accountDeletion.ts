@@ -82,9 +82,11 @@ export async function deleteAccountDataForUid(uid: string, db: Firestore, auth: 
     });
   }
   const codeEntries = [...codeUpdates.values()];
-  for (let offset = 0; offset < codeEntries.length; offset += 400) {
+  // A code can require a second entitlement write, so keep each batch at
+  // no more than 400 writes (200 code records × 2 documents).
+  for (let offset = 0; offset < codeEntries.length; offset += 200) {
     const batch = db.batch();
-    codeEntries.slice(offset, offset + 400).forEach(({
+    codeEntries.slice(offset, offset + 200).forEach(({
       ref, redeemedByDeletedUser, createdByDeletedUser, revokedByDeletedUser, entitlementId,
     }) => {
       const patch: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
