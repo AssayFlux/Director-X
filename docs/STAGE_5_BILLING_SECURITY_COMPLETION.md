@@ -15,6 +15,7 @@
 ## Implementation hardened on this branch
 
 - Added explicit RTDN payload parsing and package-name validation. Unknown packages and malformed/unsupported notifications are ignored.
+- Added pseudonymous voided-token tombstones, including when a void notification arrives before first client verification or after account deletion. Delayed verification/restore cannot resurrect those tokens.
 - Separated voided-purchase RTDN from ordinary subscription refresh. A voided purchase revokes its entitlement immediately, records a terminal voided marker, and a later/delayed subscription notification or restore cannot revive that token.
 - Hardened account deletion so codes issued by a deleted administrator are revoked; any grant created from those codes is revoked too. Redeemed grants belonging to the deleted account are removed with its entitlement records.
 - Extended the export entitlement boundary to inspect imported and nested project data. Persisted color grades require Plus/Pro; clip keyframes, speed curves and effect keyframes require Plus/Pro; background-removal effects require Pro.
