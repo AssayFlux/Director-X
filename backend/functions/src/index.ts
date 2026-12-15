@@ -56,16 +56,22 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   const lineItems = purchase.lineItems ?? [];
   const deferredReplacement = lineItems.some((line) =>
     Boolean(line.deferredItemReplacement) || line.itemReplacement?.replacementMode === "DEFERRED");
-  const eligible = lineItems.flatMap((line) => {
+  const configuredItems = lineItems.flatMap((line) => {
     const tier = configuredTier(line.productId, line.offerDetails?.basePlanId);
     const expiry = line.expiryTime;
-    return tier && expiry && Number.isFinite(Date.parse(expiry)) && Date.parse(expiry) > Date.now()
-      ? [{ tier, productId: line.productId!, basePlanId: line.offerDetails!.basePlanId!, expiry }]
+    const expiryMs = expiry ? Date.parse(expiry) : Number.NaN;
+    return tier && typeof line.productId === "string" &&
+      typeof line.offerDetails?.basePlanId === "string" && Number.isFinite(expiryMs)
+      ? [{ tier, productId: line.productId, basePlanId: line.offerDetails.basePlanId, expiry, expiryMs }]
       : [];
   });
+  if (configuredItems.length === 0) {
+    throw new HttpsError("permission-denied", "This purchase does not contain a configured Director X subscription product and base plan.");
+  }
+  const eligible = configuredItems.filter((item) => item.expiryMs > Date.now());
   const tier: PaidTier | null = stateHasAccess(purchase.subscriptionState) && eligible.length
     ? (eligible.some((x) => x.tier === "PRO") ? "PRO" : "PLUS") : null;
-  const expiryMs = eligible.length ? Math.max(...eligible.map((x) => Date.parse(x.expiry))) : 0;
+  const expiryMs = eligible.length ? Math.max(...eligible.map((x) => x.expiryMs)) : 0;
   const expiresAt = expiryMs > 0 ? Timestamp.fromMillis(expiryMs) : null;
   const purchaseRef = db.collection("purchases").doc(tokenHash);
   const accountBindingRef = db.collection("playAccountBindings").doc(returnedAccountId);
