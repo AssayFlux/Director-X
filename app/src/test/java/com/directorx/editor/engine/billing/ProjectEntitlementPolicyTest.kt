@@ -131,3 +131,25 @@ class ProjectEntitlementPolicyTest {
         )
     }
 }
+
+    @Test
+    fun importedMasteringPresetChainsRequireProForVideoAndAudioExport() {
+        val engine = com.directorx.editor.engine.AudioMasteringEngine()
+        val mastered = Track(
+            type = TrackType.AUDIO,
+            index = 0,
+            clips = listOf(clip()),
+            audioEffects = engine.buildEffectChain(engine.getPreset("podcast_voice")!!),
+        )
+        val project = listOf(mastered)
+        assertEquals(
+            EntitlementFeature.PROFESSIONAL_AUDIO,
+            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE),
+        )
+        assertEquals(
+            EntitlementFeature.PROFESSIONAL_AUDIO,
+            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS),
+        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PRO))
+    }
+}
