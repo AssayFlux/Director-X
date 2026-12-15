@@ -92,6 +92,7 @@ class TrackedFilesAuditTest {
             "docs/STAGE_4_PROFESSIONAL_EDITING_COMPLETION.md",
             "docs/STAGE_5_BILLING_SECURITY_COMPLETION.md",
             "docs/STAGE_6_RELEASE_READINESS_COMPLETION.md",
+            "docs/STAGE_7_EDITOR_RELIABILITY_COMPLETION.md",
             "docs/ENGINEERING_STATUS.md",
             "docs/privacy-policy.md",
             "docs/play-data-safety.md",
