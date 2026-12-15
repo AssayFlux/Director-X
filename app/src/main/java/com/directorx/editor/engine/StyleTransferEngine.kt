@@ -41,10 +41,11 @@ import javax.inject.Singleton
  *
  * ## License
  *
- * - AnimeGANv2 source: Apache-2.0. **Some pretrained model variants
- *   carry research-only clauses — audit per variant before pinning.**
- * - Fast Neural Style Transfer source: MIT. Released style weights are
- *   typically redistributable but verify per artist.
+ * - AnimeGANv2 upstream terms restrict use to non-commercial purposes
+ *   unless separate written authorization is obtained. Do not ship it in a
+ *   commercial build without documented approval; weight terms are separate.
+ * - Fast Neural Style Transfer implementation source: MIT. Each individual
+ *   weight file still needs its own provenance, license, and SHA-256 review.
  */
 @Singleton
 class StyleTransferEngine @Inject constructor(
