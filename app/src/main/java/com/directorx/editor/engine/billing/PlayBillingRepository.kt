@@ -335,12 +335,15 @@ class PlayBillingRepository @Inject constructor(
             billingClient.queryPurchasesAsync(params) { result, items ->
                 if (continuation.isActive) {
                     val failure = billingQueryFailureMessage(
-                    responseCode = result.responseCode,
-                    okResponseCode = BillingClient.BillingResponseCode.OK,
-                    debugMessage = result.debugMessage,
-                )
-                if (failure == null) continuation.resume(items)
-                else continuation.resumeWithException(IllegalStateException(failure))
+                        responseCode = result.responseCode,
+                        okResponseCode = BillingClient.BillingResponseCode.OK,
+                        debugMessage = result.debugMessage,
+                    )
+                    if (failure == null) {
+                        continuation.resume(items)
+                    } else {
+                        continuation.resumeWithException(IllegalStateException(failure))
+                    }
                 }
             }
         }
