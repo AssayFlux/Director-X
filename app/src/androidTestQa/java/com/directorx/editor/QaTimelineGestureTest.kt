@@ -248,8 +248,14 @@ class QaTimelineGestureTest {
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id)
             .performScrollTo()
             .performClick()
-        editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more", timeoutMillis = 10_000L)
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more").performClick()
+        val moreTab = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more"
+        if (compose.onAllNodesWithTag(moreTab).fetchSemanticsNodes().isEmpty()) {
+            // The six-tab clip rail becomes a LazyRow below 322dp. Its last
+            // item is not composed until the user scrolls to it.
+            compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST)
+                .performScrollToNode(hasTestTag(moreTab))
+        }
+        compose.onNodeWithTag(moreTab).performClick()
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
             .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes"))
