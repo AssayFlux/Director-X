@@ -830,7 +830,7 @@ fun EditorScreen(
             optionalEditorChromeSpacing +
             timelineMaxHeight +
             measuredBottomToolRailHeight +
-            48.dp
+            96.dp
         val scrollEditorContent = !isImmersivePreview &&
             screenHeightDp.dp < minimumEditorContentHeight
         Column(
