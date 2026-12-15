@@ -37,12 +37,11 @@ internal fun Modifier.editorTimelineModifier(
     scrollable: Boolean = false,
 ): Modifier = if (scrollable) {
     // In large-text/short-window mode the outer editor column owns scrolling.
-    // Do not cap the timeline here: clipping its toolbar/track controls creates
-    // partially visible touch targets and makes them fail accessibility checks.
-    fillMaxWidth().heightIn(
-        min = timelineMinHeight,
-        max = timelineMaxHeight,
-    )
+    // Do not apply a maximum height here: the toolbar's 48dp clickable nodes
+    // and the track controls must be measured at their full size. The previous
+    // maxHeight clipped those descendants to 22–33dp on API 35–37 even though
+    // the toolbar itself requested 56dp.
+    fillMaxWidth().heightIn(min = timelineMinHeight)
 } else {
     fillMaxWidth().heightIn(
         min = timelineMinHeight,
