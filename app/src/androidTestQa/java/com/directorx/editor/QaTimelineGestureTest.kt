@@ -222,6 +222,9 @@ class QaTimelineGestureTest {
 
     private fun openKeyframePanel(clip: Clip) {
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id).performClick()
+        // Clip selection is published through the editor StateFlow; wait for
+        // that state before invoking a clip-scoped panel action.
+        editor.awaitState { it.selectedClipId == clip.id }
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more").performClick()
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
