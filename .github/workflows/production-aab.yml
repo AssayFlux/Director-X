@@ -258,6 +258,8 @@ jobs:
           PY
 
           mkdir -p app/build/outputs/bundle/release
+          cp "$RUNNER_TEMP/directorx-native-promotion.json" \
+            app/build/outputs/bundle/release/NATIVE-BUILD-PROVENANCE.json
           sha256sum "$AAB" | tee app/build/outputs/bundle/release/SHA256SUMS
           cat > app/build/outputs/bundle/release/BUILD-METADATA.txt <<EOF
           repository=${GITHUB_REPOSITORY}
@@ -282,5 +284,6 @@ jobs:
             app/build/outputs/bundle/release/BUILD-METADATA.txt
             app/build/outputs/bundle/release/BUNDLE-CONFIG.txt
             app/build/outputs/bundle/release/DEVICE-DOWNLOAD-SIZES.txt
+            app/build/outputs/bundle/release/NATIVE-BUILD-PROVENANCE.json
           if-no-files-found: error
           retention-days: 14
