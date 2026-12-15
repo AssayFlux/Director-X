@@ -1053,7 +1053,6 @@ class VideoEngine @Inject constructor(
         onComplete: (List<File>) -> Unit = {},
         onError: (Exception) -> Unit = {},
         onFallbackApplied: (String) -> Unit = {},
-    ,
         tier: SubscriptionTier = SubscriptionTier.FREE,
     ) {
         ProjectEntitlementPolicy.firstUnavailableAudioFeature(tracks, tier)?.let { feature ->
