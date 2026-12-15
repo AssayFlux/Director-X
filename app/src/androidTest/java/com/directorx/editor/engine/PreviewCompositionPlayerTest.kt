@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.media.ImageReader
 import android.graphics.SurfaceTexture
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
@@ -285,6 +286,16 @@ class PreviewCompositionPlayerTest {
     }
 
     private fun videoComposition(file: File, trimStartMs: Long, trimEndMs: Long): Composition {
+        val sourceDurationMs = MediaMetadataRetriever().let { retriever ->
+            try {
+                retriever.setDataSource(file.absolutePath)
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                    ?.toLongOrNull()
+                    ?: error("Preview fixture duration is unavailable: ${file.name}")
+            } finally {
+                retriever.release()
+            }
+        }
         val mediaItem = MediaItem.Builder()
             .setUri(Uri.fromFile(file))
             .setClippingConfiguration(
@@ -297,7 +308,7 @@ class PreviewCompositionPlayerTest {
         val sequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
             .addItem(
                 EditedMediaItem.Builder(mediaItem)
-                    .setDurationUs(1_000_000L)
+                    .setDurationUs(sourceDurationMs * 1_000L)
                     .build()
             )
             .build()
