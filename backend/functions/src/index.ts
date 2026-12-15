@@ -7,7 +7,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
 import { google } from "googleapis";
-import { configuredTier, maxTier, PACKAGE_NAME, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
+import { configuredTier, maxTier, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
 
 initializeApp();
 const db = getFirestore();
@@ -91,8 +91,9 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
         throw new HttpsError("already-exists", "This purchase is already associated with another customer identity.");
       }
     }
-    // A replaced token must never regain access if a delayed/duplicate RTDN arrives.
-    if (prior.data()?.supersededByTokenHash) {
+    // Replaced and voided tokens are terminal. A delayed duplicate RTDN or
+    // client restore must never revive a refunded/revoked subscription.
+    if (prior.data()?.supersededByTokenHash || prior.data()?.voidedAt) {
       effectiveTier = null;
       effectiveExpiry = null;
     }
@@ -120,6 +121,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       productIds: eligible.map((x) => x.productId),basePlanIds: eligible.map((x) => x.basePlanId),
       subscriptionState: purchase.subscriptionState ?? "UNKNOWN",
       acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
+      status: prior.data()?.voidedAt ? "voided" : "active",
       tier: effectiveTier ?? "FREE", expiresAt: effectiveExpiry,
       linkedPurchaseTokenHash: linkedHash,
       updatedAt: FieldValue.serverTimestamp(),
@@ -365,19 +367,50 @@ export const deleteMyAccountData = onCall({ enforceAppCheck: true, maxInstances:
   return deleteAccountDataForUid(uid, db, getAuth());
 });
 
+async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<void> {
+  const purchaseRef = db.collection("purchases").doc(tokenHash);
+  await db.runTransaction(async (tx) => {
+    const purchase = await tx.get(purchaseRef);
+    if (!purchase.exists || purchase.data()?.uid !== uid ||
+        purchase.data()?.status === "account_deleted") return;
+    const eventId = `${tokenHash}_VOIDED`;
+    tx.set(purchaseRef, {
+      status: "voided",
+      tier: "FREE",
+      expiresAt: null,
+      voidedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.set(db.collection("entitlements").doc(`play_${tokenHash}`), {
+      uid, tier: "FREE", source: "google_play", sourceId: tokenHash,
+      status: "revoked", expiresAt: null,
+      revokedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.set(db.collection("subscriptionEvents").doc(eventId), {
+      uid, tokenHash, state: "VOIDED", tier: "FREE",
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+}
+
 export const playRtdn = onMessagePublished({ topic: rtdnTopic, retry: true, maxInstances: 20 }, async (event) => {
   const encoded = event.data.message.data;
   if (!encoded) return;
-  let payload: { subscriptionNotification?: { purchaseToken?: string }; voidedPurchaseNotification?: { purchaseToken?: string } };
+  let payload: unknown;
   try { payload = JSON.parse(Buffer.from(encoded, "base64").toString("utf8")); }
   catch { throw new Error("Invalid Play RTDN payload."); }
-  const token = payload.subscriptionNotification?.purchaseToken ?? payload.voidedPurchaseNotification?.purchaseToken;
-  if (!token) return;
+  const action = parsePlayRtdnPayload(payload, packageName.value());
+  if (action.kind === "ignore") return;
+  const token = action.purchaseToken;
   const tokenHash = hash(token);
   const purchase = await db.collection("purchases").doc(tokenHash).get();
   if (!purchase.exists) return;
   const purchaseRecord = purchase.data();
   if (purchaseRecord?.status === "account_deleted" || typeof purchaseRecord?.uid !== "string") return;
+  if (action.kind === "voided") {
+    await revokeVoidedPurchase(tokenHash, purchaseRecord.uid);
+    return;
+  }
   await verifyAndStorePurchase(token, purchaseRecord.uid, true);
 });
 
