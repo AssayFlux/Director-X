@@ -2544,6 +2544,18 @@ class VideoEngine @Inject constructor(
             soloTrackIds = plan.soloTrackIds,
             totalTimelineDurationMs = compositionDurationMs,
         )
+        // CompositionPlayer's video-only clipped-sequence path has had platform
+        // decoder/runtime failures on some Android releases. Keep preview
+        // compositions structurally A/V by supplying a silent audio sequence when
+        // the project has no audible audio track; this does not create an export
+        // audio track and keeps the preview timeline duration deterministic.
+        val previewAudioSequences = audioSequences.ifEmpty {
+            listOf(
+                EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+                    .addGap(durationMsToUs(compositionDurationMs))
+                    .build()
+            )
+        }
         val sequences = buildList {
             if (visualSequences.isEmpty()) {
                 add(
@@ -2554,7 +2566,7 @@ class VideoEngine @Inject constructor(
             } else {
                 visualSequences.forEach { add(it.sequence) }
             }
-            addAll(audioSequences)
+            addAll(previewAudioSequences)
         }
         return CompositionBuilder.build(
             CompositionBuildRequest(
