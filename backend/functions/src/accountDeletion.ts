@@ -58,9 +58,11 @@ export async function deleteAccountDataForUid(uid: string, db: Firestore, auth: 
     redeemedByDeletedUser: boolean;
     createdByDeletedUser: boolean;
     revokedByDeletedUser: boolean;
+    entitlementId: string | null;
   }>();
   for (const doc of createdCodes.docs) codeUpdates.set(doc.id, {
     ref: doc.ref, redeemedByDeletedUser: false, createdByDeletedUser: true, revokedByDeletedUser: false,
+    entitlementId: typeof doc.data().entitlementId === "string" ? doc.data().entitlementId : null,
   });
   for (const doc of revokedCodes.docs) {
     const prior = codeUpdates.get(doc.id);
@@ -80,11 +82,27 @@ export async function deleteAccountDataForUid(uid: string, db: Firestore, auth: 
   const codeEntries = [...codeUpdates.values()];
   for (let offset = 0; offset < codeEntries.length; offset += 400) {
     const batch = db.batch();
-    codeEntries.slice(offset, offset + 400).forEach(({ ref, redeemedByDeletedUser, createdByDeletedUser, revokedByDeletedUser }) => {
+    codeEntries.slice(offset, offset + 400).forEach(({
+      ref, redeemedByDeletedUser, createdByDeletedUser, revokedByDeletedUser, entitlementId,
+    }) => {
       const patch: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
-      if (createdByDeletedUser) patch.createdBy = FieldValue.delete();
-      if (revokedByDeletedUser) patch.revokedBy = FieldValue.delete();
-      if (redeemedByDeletedUser) {
+      if (createdByDeletedUser) {
+        // Codes issued by a deleted administrator must not remain redeemable.
+        // If already redeemed, revoke the derived grant as well.
+        patch.status = "revoked";
+        patch.createdBy = FieldValue.delete();
+        patch.uid = FieldValue.delete();
+        patch.deviceKeyHash = FieldValue.delete();
+        patch.entitlementId = FieldValue.delete();
+        patch.redeemedAt = FieldValue.delete();
+        patch.revokedAt = FieldValue.serverTimestamp();
+        if (entitlementId) {
+          batch.set(db.collection("entitlements").doc(entitlementId), {
+            status: "revoked", revokedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          }, { merge: true });
+        }
+      } else if (redeemedByDeletedUser) {
         patch.status = "revoked";
         patch.uid = FieldValue.delete();
         patch.deviceKeyHash = FieldValue.delete();
@@ -92,6 +110,7 @@ export async function deleteAccountDataForUid(uid: string, db: Firestore, auth: 
         patch.redeemedAt = FieldValue.delete();
         patch.revokedAt = FieldValue.serverTimestamp();
       }
+      if (revokedByDeletedUser) patch.revokedBy = FieldValue.delete();
       batch.set(ref, patch, { merge: true });
     });
     await batch.commit();
