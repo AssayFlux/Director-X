@@ -2271,12 +2271,23 @@ class EditorViewModel @Inject constructor(
     }
 
     fun updateClipKeyframes(keyframes: List<Keyframe>) {
+        val clipId = _state.value.selectedClipId ?: return
+        updateClipKeyframes(clipId, keyframes)
+    }
+
+    /**
+     * Panel-scoped edits use the clip identity captured when the panel is
+     * composed. The global selection can change while a bottom sheet is
+     * animating or while timeline state is being published; it must not cause
+     * an otherwise valid keyframe edit to silently target no clip.
+     */
+    fun updateClipKeyframes(clipId: String, keyframes: List<Keyframe>) {
         if (!requireAdvancedKeyframes()) return
-        if (_state.value.selectedClipId == null) return
+        if (_state.value.tracks.none { track -> track.clips.any { it.id == clipId } }) return
         // One-shot commit path (preset gallery): a Ken Burns/Shake/Spin apply
         // is a real timeline mutation and must be individually undoable.
         saveUndoState("Edit keyframes")
-        updateSelectedClip { it.copy(keyframes = keyframes) }
+        updateClipById(clipId) { it.copy(keyframes = keyframes) }
         saveProject()
     }
 
@@ -2284,16 +2295,25 @@ class EditorViewModel @Inject constructor(
     // something, one save at release. Per-pointer-frame undo pushes were
     // evicting the entire 50-entry undo stack in a single handle drag.
     fun beginKeyframeAdjust() {
+        _state.value.selectedClipId?.let(::beginKeyframeAdjust)
+    }
+
+    fun beginKeyframeAdjust(clipId: String) {
         if (!requireAdvancedKeyframes()) return
-        if (_state.value.selectedClipId == null) return
+        if (_state.value.tracks.none { track -> track.clips.any { it.id == clipId } }) return
         clipAdjustGestureUndo.begin("Move keyframe")
     }
 
     fun updateClipKeyframesDuringGesture(keyframes: List<Keyframe>) {
+        val clipId = _state.value.selectedClipId ?: return
+        updateClipKeyframesDuringGesture(clipId, keyframes)
+    }
+
+    fun updateClipKeyframesDuringGesture(clipId: String, keyframes: List<Keyframe>) {
         if (!requireAdvancedKeyframes()) return
-        if (_state.value.selectedClipId == null) return
+        if (_state.value.tracks.none { track -> track.clips.any { it.id == clipId } }) return
         captureClipAdjustBeforeMutation("Move keyframe")
-        updateSelectedClip { it.copy(keyframes = keyframes) }
+        updateClipById(clipId) { it.copy(keyframes = keyframes) }
     }
 
     fun endKeyframeAdjust() = finishClipAdjust("Move keyframe")
@@ -2321,19 +2341,29 @@ class EditorViewModel @Inject constructor(
     }
 
     fun addKeyframe(property: KeyframeProperty, timeOffsetMs: Long, value: Float) {
+        val clipId = _state.value.selectedClipId ?: return
+        addKeyframe(clipId, property, timeOffsetMs, value)
+    }
+
+    fun addKeyframe(clipId: String, property: KeyframeProperty, timeOffsetMs: Long, value: Float) {
         if (!requireAdvancedKeyframes()) return
-        if (_state.value.selectedClipId == null) return
+        if (_state.value.tracks.none { track -> track.clips.any { it.id == clipId } }) return
         saveUndoState("Add keyframe")
-        val kf = Keyframe(timeOffsetMs, property, value, interpolation = KeyframeInterpolation.BEZIER)
-        updateSelectedClip { it.copy(keyframes = it.keyframes + kf) }
+        val kf = Keyframe(timeOffsetMs.coerceAtLeast(0L), property, value, interpolation = KeyframeInterpolation.BEZIER)
+        updateClipById(clipId) { it.copy(keyframes = it.keyframes + kf) }
         saveProject()
     }
 
     fun deleteKeyframe(keyframe: Keyframe) {
+        val clipId = _state.value.selectedClipId ?: return
+        deleteKeyframe(clipId, keyframe)
+    }
+
+    fun deleteKeyframe(clipId: String, keyframe: Keyframe) {
         if (!requireAdvancedKeyframes()) return
-        if (_state.value.selectedClipId == null) return
+        if (_state.value.tracks.none { track -> track.clips.any { it.id == clipId } }) return
         saveUndoState("Delete keyframe")
-        updateSelectedClip { clip ->
+        updateClipById(clipId) { clip ->
             clip.copy(keyframes = clip.keyframes.filter {
                 !(it.timeOffsetMs == keyframe.timeOffsetMs && it.property == keyframe.property && it.value == keyframe.value)
             })
