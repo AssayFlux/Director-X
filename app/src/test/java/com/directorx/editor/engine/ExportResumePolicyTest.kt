@@ -90,11 +90,37 @@ class ExportResumePolicyTest {
             tracks = listOf(track(clip()).copy(timelineOffsetMs = 100L)),
             config = ExportConfig(),
         )
+        val enabledEffect = ExportResumePolicy.evaluate(
+            tracks = listOf(
+                track(clip().copy(
+                    effects = listOf(Effect(type = EffectType.BRIGHTNESS, enabled = true))
+                ))
+            ),
+            config = ExportConfig(),
+        )
+        val effectKeyframes = ExportResumePolicy.evaluate(
+            tracks = listOf(
+                track(clip().copy(
+                    effects = listOf(
+                        Effect(
+                            type = EffectType.BRIGHTNESS,
+                            enabled = true,
+                            keyframes = listOf(
+                                com.directorx.editor.model.EffectKeyframe(100L, "value", 0.5f)
+                            ),
+                        )
+                    )
+                ))
+            ),
+            config = ExportConfig(),
+        )
 
         assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, transition.reason)
         assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, transform.reason)
         assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, keyframed.reason)
         assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, offsetTrack.reason)
+        assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, enabledEffect.reason)
+        assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, effectKeyframes.reason)
     }
 
     private fun track(clip: Clip) = Track(type = TrackType.VIDEO, index = 0, clips = listOf(clip))
