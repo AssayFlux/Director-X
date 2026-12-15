@@ -1,7 +1,7 @@
 # Stage 7 — Editor Reliability, Accessibility and Lifecycle Recovery
 
 **Branch:** `stage-7/editor-reliability`
-**Base:** `stage-6/release-readiness` at `eb436f63fae4c2863f64a8082f4b855978e15f99`
+**Base:** `stage-6/release-readiness` at `7d30b233a08d3bdc6d86f7da441cff8b034ff82c`
 **Design constraint:** Preserve the current Director X UI, theme, layout language and workflows. Fix measured defects at their source; do not redesign or weaken acceptance thresholds.
 
 ## Objective
