@@ -130,7 +130,6 @@ class ProjectEntitlementPolicyTest {
             ProjectEntitlementPolicy.firstUnavailableFeature(curved, SubscriptionTier.FREE),
         )
     }
-}
 
     @Test
     fun importedMasteringPresetChainsRequireProForVideoAndAudioExport() {
