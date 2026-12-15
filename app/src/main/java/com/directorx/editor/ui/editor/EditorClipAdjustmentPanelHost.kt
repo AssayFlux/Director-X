@@ -152,7 +152,11 @@ fun BoxScope.EditorClipAdjustmentPanelHost(
         visible = state.panels.isOpen(PanelId.KEYFRAME_EDITOR),
         modifier = Modifier.align(Alignment.BottomCenter)
     ) {
-        val clip = selectedClip
+        val clip = selectedClip ?: state.selectedClipId?.let { selectedId ->
+            state.tracks.asSequence()
+                .flatMap { track -> track.clips.asSequence() }
+                .firstOrNull { candidate -> candidate.id == selectedId }
+        }
         if (clip != null) {
             KeyframeCurveEditor(
                 keyframes = clip.keyframes,
