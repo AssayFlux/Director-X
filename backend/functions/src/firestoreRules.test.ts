@@ -16,6 +16,7 @@ test("Firestore rules deny all client writes to billing trust collections", () =
     "redemptionRateLimits",
     "adminAuditLogs",
     "subscriptionEvents",
+    "voidedPurchaseTokens",
   ]) {
     assert.ok(
       rules.includes(`match /${collection}/{document=**} { allow read, write: if false; }`),
