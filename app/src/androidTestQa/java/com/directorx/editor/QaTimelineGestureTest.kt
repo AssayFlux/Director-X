@@ -246,6 +246,7 @@ class QaTimelineGestureTest {
 
     private fun openKeyframePanel(clip: Clip) {
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id).performClick()
+        editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more", timeoutMillis = 10_000L)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more").performClick()
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
