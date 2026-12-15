@@ -274,9 +274,17 @@ class MainActivity : ComponentActivity() {
                                 pendingImportItems = pendingIncomingMedia,
                                 pendingImportId = pendingIncomingShareId,
                                 onPendingImportHandled = {
+                                    val retryPending = pendingIncomingShareStore.load() != null
                                     pendingIncomingMedia = emptyList()
                                     pendingIncomingShareId = null
                                     pendingIncomingIntent = null
+                                    if (retryPending) {
+                                        Toast.makeText(
+                                            this@MainActivity,
+                                            getString(R.string.incoming_share_retry_hint),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
                                 },
                                 onPendingImportCommitted = {
                                     consumeCurrentPendingShare()
@@ -438,7 +446,12 @@ class MainActivity : ComponentActivity() {
                 activeIncomingShareRecordId != null &&
                 activeIncomingShareRecordId != requestedShareId
             ) {
-                if (activeRecord != null && sameIncomingShare(intent, activeRecord.intent)) return
+                if (activeRecord != null && sameIncomingShare(intent, activeRecord.intent)) {
+                    // Re-sharing the same source is an explicit retry of the
+                    // pending transaction; reuse its idempotency key.
+                    handleIncomingMediaIntent(intent, activeIncomingShareRecordId)
+                    return
+                }
                 showIncomingShareAlreadyPending()
                 return
             }
