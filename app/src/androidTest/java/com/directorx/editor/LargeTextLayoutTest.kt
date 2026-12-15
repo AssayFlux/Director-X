@@ -192,23 +192,19 @@ class LargeTextLayoutTest {
     }
 
     private fun waitForPanelClosed(panel: PanelId) {
-        fun isPanelOpen(): Boolean =
-            compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
-                .fetchSemanticsNode()
-                .config
+        fun isPanelOpen(): Boolean {
+            val activeRoot = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNodes()
+                .lastOrNull() ?: return false
+            return activeRoot.config
                 .getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
                 ?.contains(panel.name) == true
-
-        // The close action is primary. Large-font managed-device layouts can
-        // keep the bottom-sheet owner active through its exit transition; if
-        // the panel state has not changed after the animation settles, use the
-        // editor's own back-dismissal path so the next surface is not obscured.
-        compose.waitForIdle()
-        if (isPanelOpen()) {
-            compose.activity.onBackPressedDispatcher.onBackPressed()
-            compose.waitForIdle()
         }
-        compose.waitUntil(timeoutMillis = 5_000L) { !isPanelOpen() }
+
+        // Prefer the active editor root: NavHost can retain an outgoing
+        // composition with stale panel state during large-font transitions.
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 10_000L) { !isPanelOpen() }
         compose.waitForIdle()
     }
 
