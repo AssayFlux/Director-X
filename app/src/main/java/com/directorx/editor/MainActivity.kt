@@ -575,7 +575,7 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingDocumentIntent(intent: Intent) {
         // Keep the legacy document entry point on the same durable, bounded
         // handoff path as ACTION_VIEW/SEND/SEND_MULTIPLE.
-        handleIncomingMediaIntent(intent)
+        handleIncomingIntent(intent)
     }
 
     private fun launchIncomingIntentWork(work: suspend () -> Unit) {
