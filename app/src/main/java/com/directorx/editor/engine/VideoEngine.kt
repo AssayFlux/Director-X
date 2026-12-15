@@ -515,6 +515,15 @@ class VideoEngine @Inject constructor(
         // reach the session and stop the replacement.
         spent.removeListener(previewGraphListener)
         playerListener?.let(spent::removeListener)
+        // A spent compositor may still be draining codec work. Stop it before
+        // release so the playback thread can quiesce instead of timing out during
+        // the editor's trim/preview replacement path.
+        runCatching {
+            spent.pause()
+            spent.stop()
+        }.onFailure { error ->
+            AppLog.w(TAG, "Could not stop spent preview player before release", error)
+        }
         spent.release()
         player = null
         previewGraphWatch = null
