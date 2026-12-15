@@ -601,6 +601,9 @@ fun PreviewPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        // Keep the preview transport's actual clickable bounds at 48dp
+                        // when the surrounding preview pane is constrained by large-text layouts.
+                        .requiredHeightIn(min = TouchTarget.minimum)
                         .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
