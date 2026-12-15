@@ -983,7 +983,12 @@ class VideoEngine @Inject constructor(
         onComplete: () -> Unit = {},
         onError: (Exception) -> Unit = {},
         onFallbackApplied: (String) -> Unit = {},
+        tier: SubscriptionTier = SubscriptionTier.FREE,
     ) {
+        ProjectEntitlementPolicy.firstUnavailableAudioFeature(tracks, tier)?.let { feature ->
+            onError(ExportEntitlementException(feature, SubscriptionTier.PRO))
+            return
+        }
         if (config.audioCodec != AudioCodec.AAC) {
             onError(UnsupportedAudioExportException(config.audioCodec))
             return
@@ -1048,7 +1053,13 @@ class VideoEngine @Inject constructor(
         onComplete: (List<File>) -> Unit = {},
         onError: (Exception) -> Unit = {},
         onFallbackApplied: (String) -> Unit = {},
+    ,
+        tier: SubscriptionTier = SubscriptionTier.FREE,
     ) {
+        ProjectEntitlementPolicy.firstUnavailableAudioFeature(tracks, tier)?.let { feature ->
+            onError(ExportEntitlementException(feature, SubscriptionTier.PRO))
+            return
+        }
         if (config.audioCodec != AudioCodec.AAC) {
             onError(UnsupportedAudioExportException(config.audioCodec))
             return
