@@ -25,6 +25,14 @@ Stage 6 closes repository-controlled release engineering gaps after billing/secu
 - Updated the keyframe gesture QA path to scroll the fixture clip into view before selecting it, retaining the original timeout and keyframe/undo assertions.
 - Classified the real-codec batch service-timeout test as physical-device acceptance, matching the existing single-export timeout test. Emulator codec startup failures are not treated as proof of an application defect; physical-device acceptance remains required.
 
+## Additional implementation hardening
+
+- Added a direct Kotlin Compose compiler plugin module mapping and a Google-hosted Maven Central mirror fallback to improve clean-runner dependency resolution. Plugin version remains pinned by the version catalog; no version downgrade or cache dependency is introduced.
+- Added a source-level responsive editor scroll policy: large accessibility font scales use the scrollable editor layout, and available height uses the smaller of decor-root and current app-window measurements. Unit tests cover 200%/300% font scales and constrained windows.
+- Added an explicit semantics tag to the bottom tool-tab rail and made keyframe QA scroll the compact lazy tab rail to the More item before activating it. This preserves the real user scroll interaction rather than assuming an off-screen lazy item is composed.
+- Hardened keyframe and undo-history QA dismissal to inspect the active editor root and use the editor's production back-dismissal path only if the close tap has not committed the closed state.
+- Extended the protected production AAB workflow with a SHA-256-pinned bundletool 1.18.3 download, AAB validation, device-specific APK-set generation for arm64-v8a and x86_64 API 37 profiles, per-split 16 KB ELF/ZIP alignment checks, and a per-device download-size report. The exact signed AAB remains the input to every check.
+
 ## Required automated verification
 
 - Full Android workflow: backend TypeScript policy tests, JVM tests, static/supply-chain checks, QA packaging, API 35 and API 36 instrumentation, API 37 managed-device acceptance.
