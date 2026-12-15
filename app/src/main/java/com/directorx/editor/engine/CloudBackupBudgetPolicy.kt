@@ -49,7 +49,7 @@ internal object CloudBackupBudgetPolicy {
     ): Snapshot = Snapshot(
         databaseBytes = sumIncludedFiles(databaseDirectory),
         autoSaveBytes = sumIncludedFiles(autoSaveDirectory) { !it.name.endsWith(".tmp") },
-        stabilizationProfileBytes = sumIncludedFiles(stabilizationProfileDirectory),
+        stabilizationProfileBytes = sumIncludedFiles(stabilizationProfileDirectory) { !it.name.endsWith(".tmp") },
     )
 
     fun projectedBytesAfterReplacement(
