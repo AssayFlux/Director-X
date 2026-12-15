@@ -7,6 +7,8 @@ import com.directorx.editor.engine.AppLog
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -221,10 +223,18 @@ class StyleTransferEngine @Inject constructor(
 
         val startedAt = System.currentTimeMillis()
         try {
-            val pixels = IntArray(bitmap.width * bitmap.height)
+            val pixelCount = Math.multiplyExact(bitmap.width, bitmap.height)
+            val pixels = IntArray(pixelCount)
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            val output = renderPencilSketchPixels(pixels, bitmap.width, bitmap.height)
-            onProgress(0.9f)
+            val output = renderPencilSketchPixels(
+                source = pixels,
+                width = bitmap.width,
+                height = bitmap.height,
+                onRowCompleted = { rowsCompleted ->
+                    coroutineContext.ensureActive()
+                    onProgress(0.9f * rowsCompleted.toFloat() / bitmap.height.toFloat())
+                }
+            )
             val result = Bitmap.createBitmap(output, bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
             onProgress(1f)
             StyleResult(
@@ -266,8 +276,14 @@ class StyleTransferEngine @Inject constructor(
  * graphite strokes; low-frequency luminance is retained as paper shading.
  * Kept pure so pixel behavior can be covered by local JVM tests.
  */
-internal fun renderPencilSketchPixels(source: IntArray, width: Int, height: Int): IntArray {
+internal fun renderPencilSketchPixels(
+    source: IntArray,
+    width: Int,
+    height: Int,
+    onRowCompleted: (Int) -> Unit = {}
+): IntArray {
     require(width > 0 && height > 0)
+    require(width <= Int.MAX_VALUE / height) { "Image dimensions overflow pixel count" }
     require(source.size == width * height)
     val luminance = FloatArray(source.size) { index ->
         val color = source[index]
@@ -301,6 +317,7 @@ internal fun renderPencilSketchPixels(source: IntArray, width: Int, height: Int)
             val alpha = (source[y * width + x] ushr 24) and 0xff
             output[y * width + x] = (alpha shl 24) or (value shl 16) or (value shl 8) or value
         }
+        onRowCompleted(y + 1)
     }
     return output
 }
