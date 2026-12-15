@@ -17,9 +17,8 @@ test("Firestore rules deny all client writes to billing trust collections", () =
     "adminAuditLogs",
     "subscriptionEvents",
   ]) {
-    assert.match(
-      rules,
-      new RegExp(`match \\\/${collection}\\/\\{document=\\*\\*\\}\\s*\\{\\s*allow read, write: if false;`),
+    assert.ok(
+      rules.includes(`match /${collection}/{document=**} { allow read, write: if false; }`),
       `client access must remain denied for ${collection}`,
     );
   }
