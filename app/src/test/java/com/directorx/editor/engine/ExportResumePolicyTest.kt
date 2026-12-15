@@ -7,6 +7,8 @@ import com.directorx.editor.model.EffectType
 import com.directorx.editor.model.ExportConfig
 import com.directorx.editor.model.Track
 import com.directorx.editor.model.TrackType
+import com.directorx.editor.model.Transition
+import com.directorx.editor.model.TransitionType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,6 +68,33 @@ class ExportResumePolicyTest {
         assertEquals(ExportResumePolicy.Reason.NOT_MP4, webm.reason)
         assertEquals(ExportResumePolicy.Reason.SPEED_CHANGE, speed.reason)
         assertEquals(ExportResumePolicy.Reason.SPEED_CHANGE, speedEffect.reason)
+    }
+
+    @Test
+    fun rejectsSingleClipCompositionsWithTransitionsTransformsOrAutomation() {
+        val transition = ExportResumePolicy.evaluate(
+            tracks = listOf(track(clip().copy(
+                headTransition = Transition(type = TransitionType.DISSOLVE, durationMs = 250L),
+            ))),
+            config = ExportConfig(),
+        )
+        val transform = ExportResumePolicy.evaluate(
+            tracks = listOf(track(clip().copy(rotation = 90f))),
+            config = ExportConfig(),
+        )
+        val keyframed = ExportResumePolicy.evaluate(
+            tracks = listOf(track(clip().copy(fadeInMs = 500L))),
+            config = ExportConfig(),
+        )
+        val offsetTrack = ExportResumePolicy.evaluate(
+            tracks = listOf(track(clip()).copy(timelineOffsetMs = 100L)),
+            config = ExportConfig(),
+        )
+
+        assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, transition.reason)
+        assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, transform.reason)
+        assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, keyframed.reason)
+        assertEquals(ExportResumePolicy.Reason.CLIP_OR_TRACK_PROCESSING, offsetTrack.reason)
     }
 
     private fun track(clip: Clip) = Track(type = TrackType.VIDEO, index = 0, clips = listOf(clip))
