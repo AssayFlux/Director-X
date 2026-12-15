@@ -3,6 +3,7 @@ package com.directorx.editor.ui.editor
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.directorx.editor.engine.ExportFailureCause
+import com.directorx.editor.engine.ExportState
 import com.directorx.editor.model.ExportConfig
 import java.io.File
 import java.lang.reflect.Proxy
