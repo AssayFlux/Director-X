@@ -42,7 +42,7 @@ class PendingIncomingShareRecoveryContractTest {
         assertTrue(import.contains("projectDao.getProject(id)"))
         assertTrue(import.contains("onCreated(alreadyCreated.id)"))
         assertTrue(import.contains("id = stableProjectId ?: UUID.randomUUID().toString()"))
-        assertTrue(import.contains("onFinished()"))
+        assertTrue(import.contains("onFinished(importSucceeded)"))
     }
 
     private fun locate(relativePath: String): File {
