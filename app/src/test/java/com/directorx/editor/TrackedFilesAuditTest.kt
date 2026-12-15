@@ -88,6 +88,7 @@ class TrackedFilesAuditTest {
             "docs/BUILD.md",
             "docs/models.md",
             "docs/STAGE_2_AI_ENGINE_INTEGRATION.md",
+            "docs/STAGE_3_PARTLY_IMPLEMENTED_COMPLETION.md",
             "docs/ENGINEERING_STATUS.md",
             "docs/privacy-policy.md",
             "docs/play-data-safety.md",
