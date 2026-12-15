@@ -601,10 +601,10 @@ fun PreviewPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        // Keep the preview transport's actual clickable bounds at 48dp
-                        // when the surrounding preview pane is constrained by large-text layouts.
-                        .requiredHeightIn(min = TouchTarget.minimum)
-                        .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp),
+                        .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp)
+                        // Apply the minimum after padding so the full 48dp target
+                        // remains inside the preview transport row at large text scales.
+                        .requiredHeightIn(min = TouchTarget.minimum),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DirectorXChromeIconButton(
