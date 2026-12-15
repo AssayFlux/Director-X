@@ -39,7 +39,7 @@ class C2paExportEngineTest {
             exporterCreationTimeMs = 1_700_000_000_000L
         )
         val labels = m.assertions.map { it.label }
-        assertEquals(listOf("c2pa.thumbnail.claim.jpeg", "c2pa.actions.v2"), labels)
+        assertEquals(listOf("c2pa.actions.v2"), labels)
         assertFalse("cawg.training-mining" in labels)
         assertFalse("c2pa.actions.created" in labels)
 
@@ -280,7 +280,9 @@ class C2paExportEngineTest {
             exporterCreationTimeMs = 1_700_000_000_000L
         )
 
-        assertFalse(engine.manifestDefinitionToJson(manifest).has("dc:title"))
+        val json = engine.manifestDefinitionToJson(manifest)
+        assertFalse(json.has("title"))
+        assertFalse(json.has("dc:title"))
     }
 
     @Test
@@ -313,7 +315,8 @@ class C2paExportEngineTest {
         assertEquals(
             "2.4.0",
             json.getJSONObject("manifestDefinition")
-                .getJSONObject("claim_generator_info")
+                .getJSONArray("claim_generator_info")
+                .getJSONObject(0)
                 .getString("specVersion")
         )
     }
