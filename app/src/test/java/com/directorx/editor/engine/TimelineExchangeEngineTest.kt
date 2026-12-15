@@ -104,7 +104,7 @@ class TimelineExchangeEngineTest {
         assertTrue(json.contains("M&M <draft>"))
 
         val imported = engine.importFromOtio(json, ::testUri)
-        assertTrue(imported.warnings.joinToString().isBlank())
+        assertTrue("Unexpected OTIO import warnings: ${imported.warnings}", imported.warnings.isEmpty())
         assertTrue(imported.unresolvedMediaUris.isEmpty())
         assertEquals(0, imported.droppedEffects)
         assertEquals(1, imported.tracks.size)
