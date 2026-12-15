@@ -831,8 +831,17 @@ fun EditorScreen(
             timelineMaxHeight +
             measuredBottomToolRailHeight +
             48.dp
-        val scrollEditorContent = !isImmersivePreview &&
-            screenHeightDp.dp < minimumEditorContentHeight
+        // Scroll instead of compressing interactive rows on compact phones or
+        // large-text layouts. Configuration height can overestimate the actual
+        // edge-to-edge space available to the timeline and tool rail.
+        val compactMultiTrackViewport =
+            configuration.screenWidthDp < 600 && state.tracks.size > 1
+        val largeTextViewport = configuration.fontScale > 1f
+        val scrollEditorContent = !isImmersivePreview && (
+            screenHeightDp.dp < minimumEditorContentHeight ||
+                compactMultiTrackViewport ||
+                largeTextViewport
+            )
         Column(
             modifier = Modifier
                 .fillMaxSize()
