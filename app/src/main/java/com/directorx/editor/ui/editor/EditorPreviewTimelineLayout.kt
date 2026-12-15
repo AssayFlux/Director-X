@@ -3,7 +3,7 @@ package com.directorx.editor.ui.editor
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -31,20 +31,19 @@ internal fun ColumnScope.editorPreviewModifier(
         .heightIn(min = previewMinHeight)
 }
 
+@Suppress("UNUSED_PARAMETER")
 internal fun Modifier.editorTimelineModifier(
     timelineMinHeight: Dp,
     timelineMaxHeight: Dp,
     scrollable: Boolean = false,
-): Modifier = if (scrollable) {
-    // The scrollable editor owns the outer viewport, while the timeline still
-    // keeps its own finite content height. Its track stack is independently
-    // scrollable when the editor is not in whole-page scroll mode.
-    fillMaxWidth().heightIn(
-        min = timelineMinHeight,
-        max = timelineMaxHeight,
-    )
-} else {
-    fillMaxWidth().heightIn(
+): Modifier {
+    // A normal heightIn can be squeezed below its minimum when an ancestor
+    // reports a short max-height (for example, during edge-to-edge/large-font
+    // measurement). That clips the toolbar's 48dp hit targets to the remaining
+    // pixels even though the timeline policy reserved a full viewport. The
+    // editor switches its outer column to vertical scrolling when this minimum
+    // cannot fit, so the timeline itself must keep the required height.
+    return fillMaxWidth().requiredHeightIn(
         min = timelineMinHeight,
         max = timelineMaxHeight,
     )
