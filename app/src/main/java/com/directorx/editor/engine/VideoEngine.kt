@@ -1412,7 +1412,7 @@ class VideoEngine @Inject constructor(
                 durationMs = tracks.maxOfOrNull { track ->
                     track.clips.maxOfOrNull { clip -> track.effectiveTimelineEndMs(clip) } ?: 0L
                 }?.coerceAtLeast(0L) ?: 0L,
-                effectiveConfig = effectiveConfig,
+                config = effectiveConfig,
                 tracks = tracks,
                 mixedRender = true,
                 sourceSizeBytes = { clip -> querySourceSize(context, clip.sourceUri).takeIf { it > 0L } },
@@ -1488,7 +1488,7 @@ class VideoEngine @Inject constructor(
                         requireStorageImmediatelyBeforeOutput(
                             request = ExportStoragePolicy.request(
                                 durationMs = execution.run.durationMs,
-                                effectiveConfig = effectiveConfig,
+                                config = effectiveConfig,
                                 tracks = runTracks,
                                 sourceSizeBytes = { clip -> querySourceSize(context, clip.sourceUri).takeIf { it > 0L } },
                             ),
@@ -1513,7 +1513,7 @@ class VideoEngine @Inject constructor(
                         )
                         val transformerPlan = buildTransformerExportPlan(
                             tracks = runTracks,
-                            effectiveConfig = effectiveConfig,
+                            config = effectiveConfig,
                             textOverlays = emptyList(),
                             imageOverlays = emptyList(),
                             lottieOverlays = emptyList(),
@@ -1524,11 +1524,11 @@ class VideoEngine @Inject constructor(
                         startTransformerWithPolling(
                             composition = transformerPlan.composition,
                             mimeType = transformerPlan.mimeType,
-                            effectiveConfig = effectiveConfig,
+                            config = effectiveConfig,
                             outputFile = runOutput,
                             storageRequest = ExportStoragePolicy.request(
                                 durationMs = execution.run.durationMs,
-                                effectiveConfig = effectiveConfig,
+                                config = effectiveConfig,
                                 tracks = runTracks,
                                 sourceSizeBytes = { clip -> querySourceSize(context, clip.sourceUri).takeIf { it > 0L } },
                             ),
@@ -1552,7 +1552,7 @@ class VideoEngine @Inject constructor(
                     outputFile = runOutput,
                     label = "Mixed run ${execution.index}",
                     expectedDurationMs = execution.run.durationMs,
-                    effectiveConfig = effectiveConfig,
+                    config = effectiveConfig,
                 )
                 outputsByName[execution.outputFileName] = runOutput
                 completedWeight += stepWeight
@@ -1569,7 +1569,7 @@ class VideoEngine @Inject constructor(
                     durationMs = tracks.maxOfOrNull { track ->
                         track.clips.maxOfOrNull { clip -> track.effectiveTimelineEndMs(clip) } ?: 0L
                     }?.coerceAtLeast(0L) ?: 0L,
-                    effectiveConfig = effectiveConfig,
+                    config = effectiveConfig,
                     tracks = tracks.map { track ->
                         track.copy(clips = track.clips.map { it.copy(isReversed = false) })
                     },
@@ -1596,7 +1596,7 @@ class VideoEngine @Inject constructor(
                 expectedDurationMs = tracks.maxOfOrNull { track ->
                     track.clips.maxOfOrNull { clip -> track.effectiveTimelineEndMs(clip) } ?: 0L
                 }?.coerceAtLeast(0L) ?: 0L,
-                effectiveConfig = effectiveConfig,
+                config = effectiveConfig,
             )
 
             synchronized(this) {
