@@ -90,7 +90,7 @@ class EditorPreviewLayoutContractTest {
     }
 
     @Test
-    fun scrollableEditorKeepsTimelineWithinFiniteScrollViewport() {
+    fun scrollableEditorAllowsTimelineControlsToKeepTheirMinimumHeight() {
         compose.setContent {
             Column(Modifier.size(400.dp).verticalScroll(rememberScrollState())) {
                 Box(
@@ -103,7 +103,7 @@ class EditorPreviewLayoutContractTest {
             }
         }
 
-        compose.onNodeWithTag("scrollable-timeline").assertHeightIsEqualTo(160.dp)
+        compose.onNodeWithTag("scrollable-timeline").assertHeightIsEqualTo(400.dp)
     }
 
     @Test
