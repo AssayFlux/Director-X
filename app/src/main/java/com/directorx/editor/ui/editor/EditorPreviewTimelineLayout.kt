@@ -49,3 +49,21 @@ internal fun Modifier.editorTimelineModifier(
         max = timelineMaxHeight,
     )
 }
+
+
+/**
+ * The root decor height can include edge-to-edge system bars and overstate the
+ * height available to the editor's content column. Configuration height is the
+ * app window's current resizable height, so callers should pass the smaller of
+ * the two measurements. Large accessibility fonts always use the scroll layout:
+ * keeping a weighted preview inside a fixed-height column otherwise compresses
+ * transport and timeline targets on API 35/36/37.
+ */
+internal fun shouldScrollEditorContent(
+    immersivePreview: Boolean,
+    availableEditorHeight: Dp,
+    minimumEditorContentHeight: Dp,
+    fontScale: Float,
+): Boolean = !immersivePreview && (
+    fontScale >= 1.5f || availableEditorHeight < minimumEditorContentHeight
+)
