@@ -56,6 +56,7 @@ Existing implementation:
 
 Stage 4 hardening:
 - Tightened `ExportResumePolicy`: a one-clip timeline is no longer considered resumable if the clip/track carries transitions, transforms, fades, keyframed/other automation, enabled visual effects, grades, masks, captions, tracking/stabilization, non-default blend/opacity/volume, or a track timeline offset.
+- Extracted a pure resume-candidate validator and added tests for eligible partials, terminal/non-resumable history states, missing/empty/unowned files, project/config drift, unsupported compositions and mismatches between the persisted partial path and the candidate file.
 - Added regression coverage for transitions, transforms, fades, track offsets, active effects and effect keyframes. This prevents resuming a partial render as a plain source sequence after silently dropping edits.
 - Added a professional archive round-trip fixture covering rational project frame rate, nested compound clips, visual effects and effect keyframes, head/tail transitions, speed curves, color curves, masks, clip keyframes, captions/word timing, track controls and project metadata.
 
