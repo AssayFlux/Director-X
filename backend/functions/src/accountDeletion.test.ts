@@ -62,6 +62,10 @@ test("deleting an administrator revokes codes they issued and the grants created
         entitlementId: "code_grant_hash",
       },
     }],
+    adminAuditLogs: [{
+      id: "issued-audit",
+      data: { issuer: "deleted-admin", action: "secret_codes_issued" },
+    }],
   });
 
   await deleteAccountDataForUid("deleted-admin", services.db, services.auth);
@@ -71,6 +75,9 @@ test("deleting an administrator revokes codes they issued and the grants created
   assert.equal(codeWrite?.data?.status, "revoked");
   assert.equal(grantWrite?.id, "code_grant_hash");
   assert.equal(grantWrite?.data?.status, "revoked");
+  const auditWrite = services.writes.find((w) => w.operation === "set" && w.collection === "adminAuditLogs");
+  assert.equal(auditWrite?.data?.issuer, undefined);
+  assert.equal(typeof auditWrite?.data?.issuerHash, "string");
   assert.deepEqual(services.deletedUids, ["deleted-admin"]);
 });
 
