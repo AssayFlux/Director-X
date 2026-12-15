@@ -29,6 +29,18 @@ This document is an engineering gate record. A class, UI tile, model download, o
 
 The existing `AiToolRequirements` table correctly keeps all four targets unavailable and checksum-blocked. Existing `ModelDownloadManager` supports mandatory checksums and bounded downloads. The stage-two test suite now explicitly asserts that RVM, upscaling, interpolation, and style transfer remain fail-closed until the missing gates are satisfied.
 
+## External artifact and license research update
+
+Research performed against upstream model/repository pages (15 December 2026):
+
+- **Real-ESRGAN:** a candidate FP32 ONNX export is available at immutable Hugging Face commit `238b42ef61dcf2cd2c8b3632208ae29b847f194d`. The hosting model card declares BSD-3-Clause, identifies the file as an export of official Real-ESRGAN weights, and publishes SHA-256 `bf63beab74f7be18123d07f47e686367ff44d4b937fb0555d561fce10f1c468d`. The page reports 67.1 MB (rounded). Its documented graph contract is input `input`, float32 NCHW RGB in 0..1, output `output`, float32 RGB at 4x. This candidate is recorded in `docs/models.md`; it is **not activated** until CI or a controlled artifact-verification job downloads the immutable URL, verifies the exact SHA-256 and byte count, and validates the graph.
+- **AnimeGANv2:** the upstream repository explicitly restricts use to non-commercial purposes unless separate written commercial authorization is obtained. It is not acceptable as a default model for a commercial app build without that authorization.
+- **Fast Neural Style Transfer:** the candidate implementation repository `yakhyo/fast-neural-style-transfer` declares MIT and includes ONNX weights, but individual weight files still need immutable source revisions, SHA-256/size verification, and provenance review before any style is registered as downloadable.
+- **RIFE NCNN/Vulkan:** the `nihui/rife-ncnn-vulkan` implementation repository declares MIT. This does not by itself settle the separate RIFE model checkpoint terms or provide an Android NDK build. The upstream README lists v4.6 among model versions; native Android packaging and 16 KB ELF validation remain outstanding.
+- **RVM:** the official repository identifies GPL-3.0. The source-code license does not establish the separate rights for the pretrained ONNX weights. Do not ship it until both the code-license compatibility and exact weight terms are approved.
+
+These findings narrow candidate selection; they do not replace artifact verification, legal review, implementation, or acceptance testing.
+
 ## Per-engine completion requirements
 
 ### A. RVM AI Green Screen
