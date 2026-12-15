@@ -681,7 +681,24 @@ class TimelineExchangeEngine @Inject constructor(
                     }
                 }
                 childSchema.startsWith("Transition") -> {
-                    pendingTransition = parseOtioTransition(child, warnings, documentTimebase)
+                    val transition = parseOtioTransition(child, warnings, documentTimebase)
+                    val role = child.optJSONObject("metadata")
+                        ?.optString("clearcut_transition_role")
+                        ?.takeIf { it == "head" || it == "tail" }
+                    if (transition != null && role == "tail" && clips.isNotEmpty()) {
+                        val previous = clips.last()
+                        if (previous.tailTransition == null) {
+                            clips[clips.lastIndex] = previous.copy(tailTransition = transition)
+                        } else {
+                            warnings.add("An additional trailing transition was ignored for '${previous.name ?: previous.id}'")
+                        }
+                        pendingTransition = null
+                    } else {
+                        if (pendingTransition != null) {
+                            warnings.add("An OTIO transition without an intervening clip replaced an earlier transition")
+                        }
+                        pendingTransition = transition
+                    }
                 }
                 childSchema.startsWith("Clip") -> {
                     val clip = parseOtioClip(
@@ -709,6 +726,16 @@ class TimelineExchangeEngine @Inject constructor(
                         warnings.add("Unsupported OTIO schema in track: $childSchema")
                     }
                 }
+            }
+        }
+
+        if (pendingTransition != null && clips.isNotEmpty()) {
+            val previous = clips.last()
+            if (previous.tailTransition == null) {
+                clips[clips.lastIndex] = previous.copy(tailTransition = pendingTransition)
+                warnings.add("A trailing OTIO transition was attached to the final clip's tail.")
+            } else {
+                warnings.add("A trailing OTIO transition was ignored because the final clip already has a tail transition.")
             }
         }
 
@@ -789,6 +816,14 @@ class TimelineExchangeEngine @Inject constructor(
         }
 
         val metadata = clipJson.optJSONObject("metadata")
+        // Director X exports this exact timeline position alongside standard OTIO
+        // gap/transition objects. Prefer it when present to avoid accumulating
+        // frame-rounding and transition-overlap drift on a project round-trip.
+        val declaredTimelineStart = metadata
+            ?.takeIf { it.has("clearcut_timeline_start_ms") }
+            ?.optLong("clearcut_timeline_start_ms", timelinePositionMs)
+            ?.takeIf { it >= 0L }
+        val importedTimelineStartMs = declaredTimelineStart ?: timelinePositionMs
         val importedEffects = parseEffectMetadata(metadata?.optJSONArray("clearcut_effects"), warnings, diagnostics)
         val compoundClips = mutableListOf<Clip>()
         val compoundJson = metadata?.optJSONArray("clearcut_compound_clips")
@@ -815,7 +850,7 @@ class TimelineExchangeEngine @Inject constructor(
                 ?: java.util.UUID.randomUUID().toString(),
             sourceUri = sourceUri,
             sourceDurationMs = sourceDurationMs,
-            timelineStartMs = timelinePositionMs,
+            timelineStartMs = importedTimelineStartMs,
             trimStartMs = trimStartMs,
             trimEndMs = trimEndMs,
             effects = importedEffects,
