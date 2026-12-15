@@ -93,6 +93,9 @@ class MainActivity : ComponentActivity() {
     private var pendingIncomingDocuments by mutableStateOf<List<IncomingDocumentItem>>(emptyList())
     private var pendingIncomingShareId by mutableStateOf<String?>(null)
     private var pendingIncomingIntent: Intent? = null
+    private val pendingIncomingShareStore by lazy(LazyThreadSafetyMode.NONE) {
+        PendingIncomingShareStore(this)
+    }
     private var pendingEditorOpen by mutableStateOf<PendingEditorOpen?>(null)
     private var pendingNewProjectShortcut by mutableStateOf(false)
     private var shortcutValidationJob: Job? = null
@@ -102,6 +105,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         restorePendingLaunchState(savedInstanceState)
+        // A saved Activity Bundle is transient and may be absent when Android
+        // recreates a task after process death. Prefer the atomic on-disk share
+        // handoff, which remains until the import transaction commits/dismisses.
+        pendingIncomingShareStore.load()?.let { record ->
+            pendingIncomingIntent = record.intent
+            pendingIncomingShareId = record.shareId
+        }
         // R8.3 — remove the translucent scrim Android draws under the
         // three-button navigation bar when the app is edge-to-edge. We
         // already render full-bleed under that bar, so the scrim adds
@@ -114,8 +124,8 @@ class MainActivity : ComponentActivity() {
         // the process was killed, re-delivers the original SEND intent and
         // re-imports it into a DUPLICATE project (and duplicate managed-media
         // copies). onNewIntent still handles live re-delivery.
-        if (savedInstanceState != null) {
-            pendingIncomingIntent?.let(::handleIncomingIntent)
+        if (pendingIncomingIntent != null) {
+            handleIncomingIntent(pendingIncomingIntent, pendingIncomingShareId)
         } else if (shouldProcessLaunchIntent(savedInstanceState, intent)) {
             handleIncomingIntent(intent)
         }
@@ -254,9 +264,23 @@ class MainActivity : ComponentActivity() {
                                 onPendingImportHandled = {
                                     pendingIncomingMedia = emptyList()
                                     pendingIncomingShareId = null
+                                    pendingIncomingIntent = null
+                                },
+                                onPendingImportCommitted = {
+                                    pendingIncomingShareStore.delete()
+                                    pendingIncomingIntent = null
                                 },
                                 pendingDocumentItems = pendingIncomingDocuments,
-                                onPendingDocumentImportHandled = { pendingIncomingDocuments = emptyList() }
+                                onPendingDocumentImportHandled = { pendingIncomingDocuments = emptyList() },
+                                onPendingDocumentCommitted = {
+                                    pendingIncomingShareStore.delete()
+                                    pendingIncomingIntent = null
+                                },
+                                onPendingDocumentDismissed = {
+                                    pendingIncomingShareStore.delete()
+                                    pendingIncomingDocuments = emptyList()
+                                    pendingIncomingIntent = null
+                                }
                             )
                         }
                         composable("settings") {
@@ -396,7 +420,7 @@ class MainActivity : ComponentActivity() {
     private fun shouldProcessLaunchIntent(savedInstanceState: Bundle?, intent: Intent?): Boolean =
         shouldProcessLaunchIntent(savedInstanceState != null, intent?.flags ?: 0)
 
-    private fun handleIncomingIntent(intent: Intent?) {
+    private fun handleIncomingIntent(intent: Intent?, existingShareId: String? = null) {
         if (intent == null) return
         when (projectShortcutRoute(intent.action)) {
             ProjectShortcutRoute.NEW_PROJECT -> {
@@ -406,7 +430,8 @@ class MainActivity : ComponentActivity() {
                 openMostRecentProject()
             }
             ProjectShortcutRoute.NONE -> when (intent.action) {
-                Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> handleIncomingMediaIntent(intent)
+                Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE ->
+                    handleIncomingMediaIntent(intent, existingShareId)
                 ProjectShortcutPlanner.ACTION_RESUME_RECOVERED -> {
                     validateShortcutProject(intent, expectRecovery = true)
                 }
@@ -447,10 +472,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun handleIncomingMediaIntent(intent: Intent) {
+    private fun handleIncomingMediaIntent(intent: Intent, existingShareId: String? = null) {
+        val shareId = existingShareId ?: UUID.randomUUID().toString()
+        pendingIncomingShareId = shareId
+        pendingIncomingIntent = Intent(intent)
+        // Persist before any provider metadata/read operation can suspend or the
+        // Activity can be killed. A failed durable write rejects this handoff
+        // rather than pretending the share is recoverable.
+        try {
+            pendingIncomingShareStore.save(intent, shareId)
+        } catch (error: Exception) {
+            AppLog.w("MainActivity", "Could not persist incoming share; handoff was not accepted", error)
+            pendingIncomingShareId = null
+            pendingIncomingIntent = null
+            return
+        }
         launchIncomingIntentWork {
-            pendingIncomingShareId = UUID.randomUUID().toString()
-            pendingIncomingIntent = Intent(intent)
             val readableMediaItems = withContext(Dispatchers.IO) {
                 readableIncomingMediaItems(intent).also { items ->
                     if (items.isNotEmpty()) {
@@ -476,6 +513,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     pendingIncomingShareId = null
                     pendingIncomingIntent = null
+                    pendingIncomingShareStore.delete()
                 }
             }
         }
