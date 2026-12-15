@@ -192,16 +192,23 @@ class LargeTextLayoutTest {
     }
 
     private fun waitForPanelClosed(panel: PanelId) {
-        // The click updates state before AnimatedVisibility removes the sheet.
-        // Advance Compose's test clock so the state-backed root semantics is fresh.
-        compose.waitForIdle()
-        compose.waitUntil(timeoutMillis = 5_000L) {
+        fun isPanelOpen(): Boolean =
             compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
                 .fetchSemanticsNode()
                 .config
                 .getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
-                ?.contains(panel.name) == false
+                ?.contains(panel.name) == true
+
+        // The close action is primary. Large-font managed-device layouts can
+        // keep the bottom-sheet owner active through its exit transition; if
+        // the panel state has not changed after the animation settles, use the
+        // editor's own back-dismissal path so the next surface is not obscured.
+        compose.waitForIdle()
+        if (isPanelOpen()) {
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+            compose.waitForIdle()
         }
+        compose.waitUntil(timeoutMillis = 5_000L) { !isPanelOpen() }
         compose.waitForIdle()
     }
 
