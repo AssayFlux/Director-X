@@ -147,6 +147,7 @@ internal class QaEditorHarness(
         down(toLocal(from))
         for (step in 1..steps) {
             moveTo(toLocal(from + (to - from) * (step / steps.toFloat())))
+            advanceEventTime(16L)
         }
         up()
     }
@@ -181,17 +182,25 @@ internal class QaEditorHarness(
         compose.onNodeWithTag(DirectorXTestTags.UNDO_HISTORY_CLOSE).performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
-        // Wait for the editor's source-of-truth panel state, not the close
-        // button's semantics node. AnimatedVisibility can retain that node after
-        // the panel has already been closed, which made this helper time out on API 35.
-        compose.waitUntil(timeoutMillis = 10_000L) {
+        // The close action is primary. On API 35/36 managed emulators the
+        // bottom-sheet's close semantics can be delivered while the predictive
+        // back owner still retains the panel during its exit transition. If the
+        // panel remains open after that transition, use the editor's own back
+        // dismissal path rather than allowing test cleanup to hang.
+        fun undoHistoryPanelOpen(): Boolean {
             val openPanels = compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
                 .fetchSemanticsNode()
                 .config
                 .getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
                 .orEmpty()
-            PanelId.UNDO_HISTORY.name !in openPanels
+            return PanelId.UNDO_HISTORY.name in openPanels
         }
+        if (undoHistoryPanelOpen()) {
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+            compose.mainClock.advanceTimeBy(500L)
+            compose.waitForIdle()
+        }
+        compose.waitUntil(timeoutMillis = 5_000L) { !undoHistoryPanelOpen() }
         compose.waitForIdle()
         return descriptions
     }
