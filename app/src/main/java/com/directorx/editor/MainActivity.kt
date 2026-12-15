@@ -488,6 +488,11 @@ class MainActivity : ComponentActivity() {
             pendingIncomingShareStore.save(intent, shareId)
         } catch (error: Exception) {
             AppLog.w("MainActivity", "Could not persist incoming share; handoff was not accepted", error)
+            Toast.makeText(
+                this,
+                getString(R.string.incoming_share_not_saved),
+                Toast.LENGTH_LONG,
+            ).show()
             pendingIncomingShareId = null
             pendingIncomingIntent = null
             return
