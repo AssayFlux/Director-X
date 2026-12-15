@@ -22,3 +22,35 @@ export function validDurationDays(value: unknown): value is number {
 export function validCodeCount(value: unknown): value is number {
   return value === 1;
 }
+
+export type PlayRtdnAction =
+  | { kind: "subscription"; purchaseToken: string }
+  | { kind: "voided"; purchaseToken: string }
+  | { kind: "ignore" };
+
+/**
+ * RTDN is a signal, not an entitlement source. Validate the app identity and
+ * distinguish voided purchases so a refund/revocation cannot be re-granted by
+ * a later, delayed subscription notification.
+ */
+export function parsePlayRtdnPayload(
+  payload: unknown,
+  expectedPackageName: string,
+): PlayRtdnAction {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return { kind: "ignore" };
+  const value = payload as {
+    packageName?: unknown;
+    subscriptionNotification?: { purchaseToken?: unknown } | null;
+    voidedPurchaseNotification?: { purchaseToken?: unknown } | null;
+  };
+  if (value.packageName !== expectedPackageName) return { kind: "ignore" };
+  const voidedToken = value.voidedPurchaseNotification?.purchaseToken;
+  if (typeof voidedToken === "string" && voidedToken.length >= 20 && voidedToken.length <= 4096) {
+    return { kind: "voided", purchaseToken: voidedToken };
+  }
+  const subscriptionToken = value.subscriptionNotification?.purchaseToken;
+  if (typeof subscriptionToken === "string" && subscriptionToken.length >= 20 && subscriptionToken.length <= 4096) {
+    return { kind: "subscription", purchaseToken: subscriptionToken };
+  }
+  return { kind: "ignore" };
+}
