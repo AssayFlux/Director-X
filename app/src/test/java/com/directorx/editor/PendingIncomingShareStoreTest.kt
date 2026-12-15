@@ -31,7 +31,8 @@ class PendingIncomingShareStoreTest {
         }
 
         store.save(intent, "stable-share-id")
-        // A fresh store instance simulates Activity/process reconstruction.\n        val restored = PendingIncomingShareStore(context).load()
+        // A fresh store instance simulates Activity/process reconstruction.
+        val restored = PendingIncomingShareStore(context).load()
 
         assertNotNull(restored)
         assertEquals("stable-share-id", restored!!.shareId)
