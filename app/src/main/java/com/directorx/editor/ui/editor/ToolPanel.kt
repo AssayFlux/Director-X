@@ -387,7 +387,9 @@ private fun BottomTabBar(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp, vertical = 3.dp)
         ) {
-            val fitAllTabs = tabs.size <= 6
+            // Preserve a real 48dp target for every tab. When six weighted tabs
+            // would be narrower than that, switch to the existing horizontal scroller.
+            val fitAllTabs = tabs.size <= 6 && maxWidth >= 322.dp
             val compactItem = maxWidth < 390.dp
 
             if (fitAllTabs) {
@@ -528,6 +530,7 @@ private fun BottomTabBarItem(
             .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + tab.id)
             .semantics { contentDescription = itemDescription }
             .defaultMinSize(minWidth = TouchTarget.minimum)
+            .requiredWidthIn(min = TouchTarget.minimum)
             .heightIn(min = itemHeight)
             .background(itemContainerColor)
             .border(BorderStroke(1.dp, itemBorderColor), itemShape)
