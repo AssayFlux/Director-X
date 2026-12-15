@@ -180,6 +180,7 @@ class QaTimelineGestureTest {
         openKeyframePanel(clip)
 
         val canvas = compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS)
+        canvas.performScrollTo()
         val size = canvas.fetchSemanticsNode().size
         val grab = Offset(size.width * 0.25f, size.height * 0.5f)
         canvas.performTouchInput { doubleClick(grab) }

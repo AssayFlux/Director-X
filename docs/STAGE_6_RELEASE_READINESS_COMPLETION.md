@@ -33,6 +33,8 @@ Stage 6 closes repository-controlled release engineering gaps after billing/secu
 - Hardened keyframe and undo-history QA dismissal to inspect the active editor root and use the editor's production back-dismissal path only if the close tap has not committed the closed state.
 - Extended the protected production AAB workflow with a SHA-256-pinned bundletool 1.18.3 download, AAB validation, device-specific APK-set generation for arm64-v8a and x86_64 API 37 profiles, per-split 16 KB ELF/ZIP alignment checks, and a per-device download-size report. The exact signed AAB remains the input to every check.
 
+- The FFmpeg promotion verifier now checks the actual upstream GitHub Actions run, exact upstream head SHA, successful completion, and retained AAR/POM bytes from that run's artifacts. Production signing runs this check before the secret-bearing signing step. The currently pinned upstream run `44905134014` returned HTTP 404, so the release gate correctly fails closed until a new retrievable upstream promotion record is supplied; no provenance was fabricated.
+
 ## Required automated verification
 
 - Full Android workflow: backend TypeScript policy tests, JVM tests, static/supply-chain checks, QA packaging, API 35 and API 36 instrumentation, API 37 managed-device acceptance.
