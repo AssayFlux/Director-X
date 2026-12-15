@@ -93,6 +93,41 @@ jobs:
           python3 scripts/verify_otio_exports.py --self-test
           python3 scripts/check_apk_size.py --self-test
           python3 scripts/check_16kb_alignment.py --self-test
+      # The official C2PA Android AAR is evaluated as a candidate only. It is
+      # not on the app runtime graph until this exact release passes alignment,
+      # API compatibility, licensing and certificate-enrollment review.
+      - name: Inspect official C2PA Android 0.0.17 native alignment candidate
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          aar="$RUNNER_TEMP/c2pa-android-0.0.17.aar"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://github.com/contentauth/c2pa-android/releases/download/0.0.17/c2pa-release.aar \
+            --output "$aar"
+          echo "00fb49538b7c09ae54e39b2f7aaf41eb1c0740df5694ca66cd27de53d5a4889f  $aar" | sha256sum --check
+          python3 - "$aar" "$RUNNER_TEMP/c2pa-android-native" <<'PY'
+          import pathlib
+          import sys
+          import zipfile
+
+          aar = pathlib.Path(sys.argv[1])
+          output = pathlib.Path(sys.argv[2])
+          copied = 0
+          with zipfile.ZipFile(aar) as archive:
+              for entry in archive.infolist():
+                  parts = pathlib.PurePosixPath(entry.filename).parts
+                  if len(parts) >= 3 and parts[0] == "jni" and entry.filename.endswith(".so"):
+                      abi = parts[1]
+                      target = output / "lib" / abi / pathlib.PurePosixPath(entry.filename).name
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(archive.read(entry))
+                      copied += 1
+          if copied == 0:
+              raise SystemExit("C2PA candidate AAR contains no jni/**/*.so libraries")
+          print(f"Extracted {copied} C2PA native libraries for 16 KB inspection")
+          PY
+          python3 scripts/check_16kb_alignment.py "$RUNNER_TEMP/c2pa-android-native"
       - name: Verify native SBOM and provenance
         run: bash scripts/run_gradle_with_retries.sh :app:generateNativeSbom
       - name: Verify resolved dependency advisory floors
