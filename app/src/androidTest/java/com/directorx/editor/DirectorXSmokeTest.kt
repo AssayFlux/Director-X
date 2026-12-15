@@ -36,6 +36,11 @@ class DirectorXSmokeTest {
     @Test
     fun projectEditorExportAndSettingsSurfacesOpen() {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SCREEN).assertIsDisplayed()
+        // The dashboard hero is vertically scrollable. Bring the paired action
+        // row fully into the viewport before running touch-target validation;
+        // partially clipped off-screen controls are not usable targets yet.
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_CREATE_PROJECT).performScrollTo()
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_IMPORT_TEMPLATE).performScrollTo()
         compose.assertAccessibilityChecksPass()
 
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_CREATE_PROJECT).performClick()
