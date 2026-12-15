@@ -878,7 +878,7 @@ fun EditorScreen(
                         Modifier
                     }
                 )
-        ) {
+            ) {
             val editConfidenceStatus = remember(
                 state.undoStack.size,
                 state.redoStack.size,
