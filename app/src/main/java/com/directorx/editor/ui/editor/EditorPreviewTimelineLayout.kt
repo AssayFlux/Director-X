@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredHeightIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -28,10 +29,7 @@ internal fun ColumnScope.editorPreviewModifier(
     else -> Modifier
         .fillMaxWidth()
         .weight(1f)
-        // The preview must keep enough height for its transport controls and
-        // large-text empty state. The editor's outer column scrolls when this
-        // minimum cannot fit; allowing an ancestor to squeeze it clips hit targets.
-        .requiredHeightIn(min = previewMinHeight)
+        .heightIn(min = previewMinHeight)
 }
 
 @Suppress("UNUSED_PARAMETER")
