@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.directorx.editor.R
 import com.directorx.editor.model.TimelineRange
 import com.directorx.editor.ui.DirectorXTestTags
+import com.directorx.editor.ui.theme.TouchTarget
 
 internal const val TIMELINE_TOOLBAR_MIN_ZOOM = 0.01f
 internal const val TIMELINE_TOOLBAR_MAX_ZOOM = 10f
