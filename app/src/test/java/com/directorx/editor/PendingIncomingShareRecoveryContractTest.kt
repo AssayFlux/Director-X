@@ -16,13 +16,21 @@ class PendingIncomingShareRecoveryContractTest {
     }
 
     @Test
-    fun mediaImportIsNotAcknowledgedUntilTheViewModelFinishes() {
+    fun failedMediaImportRemainsPendingAndCanBeRetried() {
         val screen = locate("app/src/main/java/com/directorx/editor/ui/projects/ProjectListScreen.kt").readText()
-        val effect = screen.substringAfter("LaunchedEffect(pendingImportItems, pendingImportId)")
+        val effect = screen.substringAfter("LaunchedEffect(pendingImportItems, pendingImportId, pendingImportRetryToken)")
             .substringBefore("LaunchedEffect(pendingDocumentItems)")
         assertTrue(effect.contains("viewModel.createProjectFromImports"))
-        assertTrue(effect.contains("onFinished = onPendingImportHandled"))
-        assertTrue(!effect.contains("onPendingImportHandled()"))
+        assertTrue(effect.contains("if (succeeded) onPendingImportHandled() else onPendingImportFailed()"))
+        assertTrue(screen.contains("onClick = onRetryPendingImport"))
+        assertTrue(screen.contains("pendingImportRetryToken"))
+
+        val viewModel = locate("app/src/main/java/com/directorx/editor/ui/projects/ProjectListViewModel.kt").readText()
+        val import = viewModel.substringAfter("fun createProjectFromImports(")
+            .substringBefore("private data class ImportedIncomingMedia")
+        assertTrue(import.contains("var importSucceeded = false"))
+        assertTrue(import.contains("onFinished(importSucceeded)"))
+        assertTrue(import.contains("if (!importSucceeded)"))
     }
 
     @Test
