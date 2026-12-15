@@ -245,6 +245,7 @@ export const createDeviceChallenge = onCall({ enforceAppCheck: true, maxInstance
     tx.set(rateRef, {
       challengeWindowStart: Timestamp.fromMillis(next.windowStartMs),
       challengeCount: next.count,
+      expiresAt: Timestamp.fromMillis(nowMs + 2 * 86_400_000),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
     tx.create(challengeRef, {
@@ -290,6 +291,7 @@ export const redeemSecretCode = onCall({ enforceAppCheck: true, maxInstances: 20
     tx.set(rateRef, {
       windowStart: withinWindow ? prior!.windowStart : Timestamp.fromMillis(nowMs),
       attempts: attempts + 1,
+      expiresAt: Timestamp.fromMillis(nowMs + 2 * 86_400_000),
       updatedAt: FieldValue.serverTimestamp(),
     });
   });
@@ -367,6 +369,7 @@ export const adminGenerateSecretCodes = onCall({ enforceAppCheck: true, maxInsta
     tx.set(adminRateRef, {
       adminWindowStart: Timestamp.fromMillis(next.windowStartMs),
       adminCount: next.count,
+      expiresAt: Timestamp.fromMillis(nowMs + 2 * 86_400_000),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
     for (const { ref } of codeRefs) {
