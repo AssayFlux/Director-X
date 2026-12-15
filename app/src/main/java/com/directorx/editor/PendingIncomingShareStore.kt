@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.AtomicFile
+import com.directorx.editor.engine.AppLog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
