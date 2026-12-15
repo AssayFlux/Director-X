@@ -4,6 +4,23 @@ import android.content.Context
 import android.net.Uri
 import com.directorx.editor.model.Caption
 import com.directorx.editor.model.CaptionStyle
+import com.directorx.editor.model.CaptionWord
+import com.directorx.editor.model.ColorCurves
+import com.directorx.editor.model.CurvePoint
+import com.directorx.editor.model.Effect
+import com.directorx.editor.model.EffectKeyframe
+import com.directorx.editor.model.EffectType
+import com.directorx.editor.model.Easing
+import com.directorx.editor.model.Keyframe
+import com.directorx.editor.model.KeyframeProperty
+import com.directorx.editor.model.Mask
+import com.directorx.editor.model.MaskPoint
+import com.directorx.editor.model.MaskType
+import com.directorx.editor.model.SpeedCurve
+import com.directorx.editor.model.SpeedPoint
+import com.directorx.editor.model.Transition
+import com.directorx.editor.model.TransitionEasing
+import com.directorx.editor.model.TransitionType
 import com.directorx.editor.model.Clip
 import com.directorx.editor.model.ColorGrade
 import com.directorx.editor.model.Project
@@ -105,6 +122,209 @@ class ProjectArchiveRoundTripTest {
         assertEquals("Archive title", restored.project.name)
         assertEquals("Keep metadata", restored.project.notes)
         assertEquals(600L, restored.state.playheadMs)
+    }
+
+    @Test
+    fun professionalTimelineEditsSurviveProjectArchiveRoundTrip() = runBlocking {
+        val context = RuntimeEnvironment.getApplication().applicationContext as Context
+        val media = temp.newFile("professional-source.mp4").apply {
+            writeBytes("professional-media".toByteArray())
+        }
+        val nested = Clip(
+            id = "nested-clip",
+            sourceUri = Uri.fromFile(media),
+            sourceDurationMs = 20_000L,
+            timelineStartMs = 0L,
+            trimStartMs = 500L,
+            trimEndMs = 18_000L,
+            effects = listOf(
+                Effect(
+                    type = EffectType.CONTRAST,
+                    params = mapOf("value" to 1.35f),
+                    enabled = true,
+                    keyframes = listOf(
+                        EffectKeyframe(
+                            timeOffsetMs = 750L,
+                            paramName = "value",
+                            value = 1.5f,
+                            easing = Easing.EASE_IN_OUT,
+                        )
+                    ),
+                )
+            ),
+            captions = listOf(
+                Caption(
+                    text = "Nested caption",
+                    startTimeMs = 250L,
+                    endTimeMs = 1_500L,
+                    words = listOf(CaptionWord("Nested", 250L, 700L, 0.97f)),
+                )
+            ),
+        )
+        val originalClip = Clip(
+            id = "professional-clip",
+            assetId = "asset-professional",
+            sourceUri = Uri.fromFile(media),
+            sourceDurationMs = 20_000L,
+            timelineStartMs = 1_200L,
+            audioSyncOffsetMs = -40L,
+            trimStartMs = 1_000L,
+            trimEndMs = 19_000L,
+            effects = listOf(
+                Effect(
+                    type = EffectType.BRIGHTNESS,
+                    params = mapOf("value" to 0.25f),
+                    keyframes = listOf(
+                        EffectKeyframe(1_000L, "value", 0.4f, Easing.EASE_OUT)
+                    ),
+                )
+            ),
+            headTransition = Transition(
+                type = TransitionType.DISSOLVE,
+                durationMs = 320L,
+                easing = TransitionEasing.EASE_IN_OUT,
+            ),
+            tailTransition = Transition(
+                type = TransitionType.FADE_BLACK,
+                durationMs = 480L,
+                easing = TransitionEasing.EASE_OUT,
+            ),
+            volume = 0.72f,
+            speed = 1.25f,
+            isReversed = false,
+            opacity = 0.88f,
+            rotation = 3.5f,
+            scaleX = 1.1f,
+            scaleY = 0.95f,
+            flipHorizontal = true,
+            positionX = 0.12f,
+            positionY = -0.08f,
+            fadeInMs = 220L,
+            fadeOutMs = 330L,
+            keyframes = listOf(
+                Keyframe(
+                    timeOffsetMs = 900L,
+                    property = KeyframeProperty.OPACITY,
+                    value = 0.65f,
+                    easing = Easing.EASE_IN,
+                )
+            ),
+            speedCurve = SpeedCurve(
+                points = listOf(SpeedPoint(0f, 0.75f), SpeedPoint(1f, 1.5f))
+            ),
+            colorGrade = ColorGrade(
+                gammaR = 1.12f,
+                gainB = 1.18f,
+                curves = ColorCurves(
+                    master = listOf(CurvePoint(0f, 0f), CurvePoint(0.5f, 0.62f), CurvePoint(1f, 1f))
+                ),
+            ),
+            masks = listOf(
+                Mask(
+                    type = MaskType.RECTANGLE,
+                    points = listOf(MaskPoint(0.1f, 0.2f), MaskPoint(0.8f, 0.9f)),
+                    feather = 0.12f,
+                    opacity = 0.7f,
+                    inverted = true,
+                )
+            ),
+            isCompound = true,
+            compoundClips = listOf(nested),
+            captions = listOf(
+                Caption(
+                    text = "Professional round trip",
+                    startTimeMs = 1_400L,
+                    endTimeMs = 3_200L,
+                    words = listOf(
+                        CaptionWord("Professional", 1_400L, 2_100L, 0.99f),
+                        CaptionWord("round", 2_100L, 2_500L, 0.98f),
+                        CaptionWord("trip", 2_500L, 3_200L, 0.98f),
+                    ),
+                    style = CaptionStyle(fontSize = 42f, outline = true, shadow = true),
+                )
+            ),
+            groupId = "group-professional",
+            name = "Professional clip",
+        )
+        val track = Track(
+            id = "professional-video-track",
+            type = TrackType.VIDEO,
+            index = 0,
+            clips = listOf(originalClip),
+            timelineOffsetMs = 80L,
+            isLocked = true,
+            isVisible = true,
+            volume = 0.9f,
+            pan = -0.2f,
+            opacity = 0.93f,
+        )
+        val document = ProjectDocumentApplicator.capture(
+            project = Project(
+                id = "professional-round-trip",
+                name = "Professional round trip",
+                notes = "Keep every edit field",
+                frameRate = 24,
+                frameRateNumerator = 24_000,
+                frameRateDenominator = 1_001,
+                createdAt = 21L,
+                updatedAt = 34L,
+            ),
+            state = AutoSaveState(
+                projectId = "professional-round-trip",
+                tracks = listOf(track),
+                playheadMs = 2_500L,
+            ),
+        )
+        val archive = File(temp.root, "professional.directorx")
+        assertTrue(ProjectArchive.exportArchive(context, document, archive))
+        registerStorageCapacity(context, temp.root)
+
+        val imported = ProjectArchive.importArchiveWithReport(
+            context = context,
+            archiveUri = Uri.fromFile(archive),
+            targetDir = File(temp.root, "professional-import"),
+        )
+        assertNull(imported.errorMessage)
+        val restored = requireNotNull(imported.document)
+        assertEquals(24_000, restored.project.frameRateNumerator)
+        assertEquals(1_001, restored.project.frameRateDenominator)
+        assertEquals("Keep every edit", restored.project.notes)
+        assertEquals(2_500L, restored.state.playheadMs)
+
+        val restoredTrack = restored.state.tracks.single()
+        assertEquals("professional-video-track", restoredTrack.id)
+        assertEquals(80L, restoredTrack.timelineOffsetMs)
+        assertTrue(restoredTrack.isLocked)
+        assertEquals(0.9f, restoredTrack.volume)
+        assertEquals(-0.2f, restoredTrack.pan)
+        val restoredClip = restoredTrack.clips.single()
+        assertEquals("professional-clip", restoredClip.id)
+        assertEquals("asset-professional", restoredClip.assetId)
+        assertEquals(-40L, restoredClip.audioSyncOffsetMs)
+        assertEquals(1_000L, restoredClip.trimStartMs)
+        assertEquals(19_000L, restoredClip.trimEndMs)
+        assertEquals(1.25f, restoredClip.speed)
+        assertEquals(0.72f, restoredClip.volume)
+        assertEquals(0.88f, restoredClip.opacity)
+        assertEquals(3.5f, restoredClip.rotation)
+        assertTrue(restoredClip.flipHorizontal)
+        assertEquals(220L, restoredClip.fadeInMs)
+        assertEquals(330L, restoredClip.fadeOutMs)
+        assertEquals(originalClip.effects, restoredClip.effects)
+        assertEquals(originalClip.headTransition, restoredClip.headTransition)
+        assertEquals(originalClip.tailTransition, restoredClip.tailTransition)
+        assertEquals(originalClip.keyframes, restoredClip.keyframes)
+        assertEquals(originalClip.speedCurve, restoredClip.speedCurve)
+        assertEquals(originalClip.colorGrade, restoredClip.colorGrade)
+        assertEquals(originalClip.masks, restoredClip.masks)
+        assertEquals(originalClip.captions, restoredClip.captions)
+        assertEquals("group-professional", restoredClip.groupId)
+        assertTrue(restoredClip.isCompound)
+        assertEquals(1, restoredClip.compoundClips.size)
+        val restoredNested = restoredClip.compoundClips.single()
+        assertEquals("nested-clip", restoredNested.id)
+        assertEquals(originalClip.compoundClips.single().effects, restoredNested.effects)
+        assertEquals(originalClip.compoundClips.single().captions, restoredNested.captions)
     }
 
     @Test
