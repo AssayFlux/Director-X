@@ -236,27 +236,16 @@ class C2paExportEngine @Inject constructor() {
                 addAll(assertion.data["actions"] as List<Map<String, Any?>>)
             }
         }
-        val assertions = buildList {
-            add(
-                Assertion(
-                    label = "c2pa.thumbnail.claim.jpeg",
-                    data = mapOf(
-                        "claimGeneratorInfo" to mapOf(
-                            "name" to "Director X",
-                            "version" to directorXVersionName,
-                            "operating_system" to "Android",
-                            "specVersion" to C2PA_SPEC_VERSION
-                        )
-                    )
-                )
+        // A thumbnail is a binary resource referenced by the manifest's
+        // thumbnail field, not a JSON assertion containing claim-generator data.
+        // Do not emit a malformed placeholder assertion when no thumbnail bytes
+        // have been supplied by the export pipeline.
+        val assertions = listOf(
+            Assertion(
+                label = ACTIONS_V2_LABEL,
+                data = mapOf("actions" to actions)
             )
-            add(
-                Assertion(
-                    label = ACTIONS_V2_LABEL,
-                    data = mapOf("actions" to actions)
-                )
-            )
-        }
+        )
         return C2paManifest(
             claimGenerator = "Director X/$directorXVersionName",
             claimGeneratorInfoVersion = directorXVersionName,
@@ -268,15 +257,20 @@ class C2paExportEngine @Inject constructor() {
 
     fun manifestDefinitionToJson(manifest: C2paManifest): JSONObject {
         return JSONObject().apply {
-            // C2PA 2.4 claim-map-v2 uses one generator-info-map object. The
-            // old array form is intentionally not emitted.
-            put("claim_generator_info", JSONObject().apply {
-                put("name", "Director X")
-                put("version", manifest.claimGeneratorInfoVersion)
-                put("operating_system", "Android")
-                put("specVersion", C2PA_SPEC_VERSION)
+            // The official C2PA Builder manifest-definition schema accepts
+            // claim_generator_info as a list and defaults claim_version to 2.
+            // Emit it explicitly so the definition is unambiguous and testable.
+            put("claim_version", 2)
+            put("claim_generator_info", JSONArray().apply {
+                put(JSONObject().apply {
+                    put("name", "Director X")
+                    put("version", manifest.claimGeneratorInfoVersion)
+                    put("operating_system", "Android")
+                    put("specVersion", C2PA_SPEC_VERSION)
+                })
             })
-            if (manifest.title != null) put("dc:title", manifest.title)
+            put("format", "video/mp4")
+            if (manifest.title != null) put("title", manifest.title)
             put("assertions", JSONArray().apply {
                 manifest.assertions.forEach { assertion ->
                     put(JSONObject().apply {
