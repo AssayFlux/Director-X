@@ -68,36 +68,99 @@ def validate_file(otio, path: Path) -> None:
     validate_structure(otio, timeline, root, path)
 
 
-def timeline_shape(timeline) -> list:
-    """The content a Director X export promises, reduced to comparable values.
+def _rational_time_shape(value) -> tuple | None:
+    if value is None:
+        return None
+    return (round(float(value.value), 9), round(float(value.rate), 9))
 
-    Deliberately not a JSON diff: the adapter is free to reorder keys, normalise
-    numbers and add defaults. What must survive is the edit itself — how many tracks,
-    what sits on each one, where it sits, at what rate, and what media it points at.
+
+def _time_range_shape(value) -> tuple | None:
+    if value is None:
+        return None
+    return (
+        _rational_time_shape(value.start_time),
+        _rational_time_shape(value.duration),
+    )
+
+
+def _metadata_shape(value) -> str:
+    metadata = getattr(value, "metadata", None) or {}
+    return json.dumps(metadata, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def _effect_shape(effect) -> tuple:
+    return (
+        type(effect).__name__,
+        getattr(effect, "name", None),
+        getattr(effect, "effect_name", None),
+        getattr(effect, "time_scalar", None),
+        _metadata_shape(effect),
+    )
+
+
+def _marker_shape(marker) -> tuple:
+    return (
+        type(marker).__name__,
+        getattr(marker, "name", None),
+        _time_range_shape(getattr(marker, "marked_range", None)),
+        str(getattr(marker, "color", None)),
+        _metadata_shape(marker),
+    )
+
+
+def _media_reference_shape(reference) -> tuple | None:
+    if reference is None:
+        return None
+    return (
+        type(reference).__name__,
+        getattr(reference, "name", None),
+        getattr(reference, "target_url", None),
+        _time_range_shape(getattr(reference, "available_range", None)),
+        _metadata_shape(reference),
+    )
+
+
+def _item_shape(child) -> tuple:
+    return (
+        type(child).__name__,
+        getattr(child, "name", None),
+        _time_range_shape(getattr(child, "source_range", None)),
+        tuple(_effect_shape(effect) for effect in (getattr(child, "effects", None) or [])),
+        tuple(_marker_shape(marker) for marker in (getattr(child, "markers", None) or [])),
+        _media_reference_shape(getattr(child, "media_reference", None)),
+        _rational_time_shape(getattr(child, "in_offset", None)),
+        _rational_time_shape(getattr(child, "out_offset", None)),
+        str(getattr(child, "transition_type", None)),
+        _metadata_shape(child),
+    )
+
+
+def timeline_shape(timeline) -> tuple:
+    """Capture the edit data that must survive an official-adapter round trip.
+
+    This deliberately includes more than track and clip counts: rational source
+    ranges, transition handles, effect parameters, markers, media references and
+    Director X metadata are all part of an editable timeline. Comparing only
+    duration/counts would allow a lossy adapter round trip to pass.
     """
-    shape = []
+    tracks = []
     for track in timeline.tracks:
-        children = []
-        for child in track:
-            source_range = getattr(child, "source_range", None)
-            timing = None
-            if source_range is not None:
-                timing = (
-                    source_range.start_time.value,
-                    source_range.duration.value,
-                    source_range.start_time.rate,
-                )
-            children.append(
-                (
-                    type(child).__name__,
-                    child.name,
-                    timing,
-                    len(getattr(child, "effects", []) or []),
-                    getattr(getattr(child, "media_reference", None), "target_url", None),
-                )
-            )
-        shape.append((track.name, track.kind, children))
-    return shape
+        tracks.append((
+            type(track).__name__,
+            track.name,
+            str(track.kind),
+            bool(getattr(track, "enabled", True)),
+            _time_range_shape(getattr(track, "source_range", None)),
+            tuple(_item_shape(child) for child in track),
+            tuple(_marker_shape(marker) for marker in (getattr(track, "markers", None) or [])),
+            _metadata_shape(track),
+        ))
+    return (
+        type(timeline).__name__,
+        timeline.name,
+        _metadata_shape(timeline),
+        tuple(tracks),
+    )
 
 
 def validate_structure(otio, timeline, root: dict, path: Path) -> None:
@@ -245,17 +308,42 @@ def self_test(otio) -> None:
         path.write_text(json.dumps(directorx_export_fixture(), indent=2), encoding="utf-8")
         validate_file(otio, path)
 
-        # Prove the round-trip comparison can actually fail. A gate that only ever
-        # sees matching input is indistinguishable from one that asserts nothing, so
-        # drop a track from the parsed side and require the shapes to disagree.
+        # Prove the comparison notices loss in edit-critical fields, not merely
+        # dropped tracks. Each mutation models a distinct class of adapter damage.
         timeline = otio.adapters.read_from_file(str(path), media_linker_name=None)
         intact = timeline_shape(timeline)
+
+        transition_timeline = otio.adapters.read_from_string(
+            otio.adapters.write_to_string(timeline, "otio_json"), "otio_json"
+        )
+        transition_timeline.tracks[0][2].in_offset = otio.opentime.RationalTime(6, 24)
+        if timeline_shape(transition_timeline) == intact:
+            raise AssertionError("timeline_shape did not notice changed transition handles")
+
+        effect_timeline = otio.adapters.read_from_string(
+            otio.adapters.write_to_string(timeline, "otio_json"), "otio_json"
+        )
+        effect_timeline.tracks[0][3].effects[0].time_scalar = 1.5
+        if timeline_shape(effect_timeline) == intact:
+            raise AssertionError("timeline_shape did not notice changed speed effect parameters")
+
+        media_timeline = otio.adapters.read_from_string(
+            otio.adapters.write_to_string(timeline, "otio_json"), "otio_json"
+        )
+        media_timeline.tracks[0][0].media_reference.target_url = "file:///different/source.mp4"
+        if timeline_shape(media_timeline) == intact:
+            raise AssertionError("timeline_shape did not notice a changed media reference")
+
+        metadata_timeline = otio.adapters.read_from_string(
+            otio.adapters.write_to_string(timeline, "otio_json"), "otio_json"
+        )
+        metadata_timeline.tracks[0].metadata["directorx_test"] = "lost"
+        if timeline_shape(metadata_timeline) == intact:
+            raise AssertionError("timeline_shape did not notice changed track metadata")
+
         del timeline.tracks[-1]
         if timeline_shape(timeline) == intact:
-            raise AssertionError(
-                "timeline_shape did not notice a dropped track, so the round-trip "
-                "comparison would accept adapter data loss"
-            )
+            raise AssertionError("timeline_shape did not notice a dropped track")
 
 
 def main() -> int:
