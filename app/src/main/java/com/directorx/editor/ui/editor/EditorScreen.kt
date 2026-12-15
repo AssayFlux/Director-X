@@ -869,9 +869,9 @@ fun EditorScreen(
                 .then(
                     if (
                         isTutorialOpen ||
-                        state.panels.panels.hasOpenPanel ||
-                        state.panels.selectedEffectId != null ||
-                        state.panels.editingTextOverlayId != null
+                        state.panel.panels.hasOpenPanel ||
+                        state.selectedEffectId != null ||
+                        state.editingTextOverlayId != null
                     ) {
                         // Bottom sheets are modal overlays. Keep the obscured editor
                         // out of the accessibility tree so clipped controls behind
