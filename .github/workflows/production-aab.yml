@@ -141,6 +141,10 @@ jobs:
           AAB="${bundles[0]}"
           test -s "$AAB"
 
+          # Validate the actual signed AAB, not only the QA APKs, for 16 KB
+          # native ELF LOAD-segment alignment before it can be published.
+          python3 scripts/check_16kb_alignment.py "$AAB"
+
           # Verify the bundle has a JAR signature and that its embedded signer
           # certificate is exactly the repository-pinned upload certificate.
           jarsigner -verify "$AAB"
