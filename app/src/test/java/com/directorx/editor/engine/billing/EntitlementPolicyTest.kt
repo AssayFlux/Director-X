@@ -120,7 +120,6 @@ class EntitlementPolicyTest {
     fun blankPlayProductIdIsRejected() {
         BillingProductConfig(" ")
     }
-}
 
     @Test fun persistedPlusAndProFeaturesReportTheirActualMinimumTier() {
         assertEquals(SubscriptionTier.PLUS, requiredSubscriptionTier(EntitlementFeature.PREMIUM_EFFECTS))
