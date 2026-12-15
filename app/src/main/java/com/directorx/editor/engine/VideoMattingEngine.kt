@@ -40,7 +40,12 @@ import javax.inject.Singleton
  *
  * ## License
  *
- * RVM code is MIT; the released model weights are redistributable.
+ * The upstream RVM repository is recorded as GPL-3.0 in docs/models.md.
+ * The ONNX weight artifact has a separate redistribution/licensing question;
+ * neither code nor weights may be activated or redistributed until the exact
+ * artifact terms and the app's commercial/F-Droid compatibility are approved.
+ * Keep this engine unavailable while that review and the model SHA-256 pin
+ * are outstanding. Do not infer the model's license from the source-code license.
  */
 @Singleton
 class VideoMattingEngine @Inject constructor(
