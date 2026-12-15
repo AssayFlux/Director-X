@@ -69,6 +69,7 @@ export async function deleteAccountDataForUid(uid: string, db: Firestore, auth: 
     codeUpdates.set(doc.id, {
       ref: doc.ref, redeemedByDeletedUser: prior?.redeemedByDeletedUser ?? false,
       createdByDeletedUser: prior?.createdByDeletedUser ?? false, revokedByDeletedUser: true,
+      entitlementId: prior?.entitlementId ?? (typeof doc.data().entitlementId === "string" ? doc.data().entitlementId : null),
     });
   }
   for (const doc of redeemedCodes.docs) {
@@ -77,6 +78,7 @@ export async function deleteAccountDataForUid(uid: string, db: Firestore, auth: 
       ref: doc.ref, redeemedByDeletedUser: true,
       createdByDeletedUser: prior?.createdByDeletedUser ?? false,
       revokedByDeletedUser: prior?.revokedByDeletedUser ?? false,
+      entitlementId: prior?.entitlementId ?? (typeof doc.data().entitlementId === "string" ? doc.data().entitlementId : null),
     });
   }
   const codeEntries = [...codeUpdates.values()];
