@@ -90,7 +90,6 @@ class ProjectEntitlementPolicyTest {
         )
         assertNull(ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.GAUSSIAN_BLUR))
     }
-}
 
     @Test
     fun importedColorGradesRequirePlusForExport() {
@@ -131,3 +130,4 @@ class ProjectEntitlementPolicyTest {
             ProjectEntitlementPolicy.firstUnavailableFeature(curved, SubscriptionTier.FREE),
         )
     }
+}
