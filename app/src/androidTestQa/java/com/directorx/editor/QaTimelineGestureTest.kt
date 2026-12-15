@@ -199,11 +199,35 @@ class QaTimelineGestureTest {
         val dragCanvas = compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS)
         dragCanvas.performScrollTo()
         val dragSize = dragCanvas.fetchSemanticsNode().size
-        val dragStart = Offset(dragSize.width * 0.25f, dragSize.height * 0.5f)
+        val propertyRange = when (added.property) {
+            com.directorx.editor.model.KeyframeProperty.POSITION_X,
+            com.directorx.editor.model.KeyframeProperty.POSITION_Y -> -1f to 1f
+            com.directorx.editor.model.KeyframeProperty.SCALE_X,
+            com.directorx.editor.model.KeyframeProperty.SCALE_Y -> 0.1f to 5f
+            com.directorx.editor.model.KeyframeProperty.ROTATION -> -360f to 360f
+            com.directorx.editor.model.KeyframeProperty.OPACITY,
+            com.directorx.editor.model.KeyframeProperty.VOLUME,
+            com.directorx.editor.model.KeyframeProperty.ANCHOR_X,
+            com.directorx.editor.model.KeyframeProperty.ANCHOR_Y,
+            com.directorx.editor.model.KeyframeProperty.MASK_FEATHER,
+            com.directorx.editor.model.KeyframeProperty.MASK_EXPANSION,
+            com.directorx.editor.model.KeyframeProperty.MASK_OPACITY -> 0f to 1f
+        }
+        // Grab the actual rendered handle rather than assuming its value is at
+        // the curve midpoint. Device defaults and the current clip transform
+        // can change the starting value while keeping the same keyframe time.
+        val dragStart = Offset(
+            dragSize.width * added.timeOffsetMs / clip.durationMs.toFloat(),
+            dragSize.height * (1f - (added.value - propertyRange.first) /
+                (propertyRange.second - propertyRange.first)),
+        )
         val drop = Offset(dragSize.width * 0.6f, dragSize.height * 0.25f)
         dragCanvas.performTouchInput {
             down(dragStart)
-            for (step in 1..16) moveTo(dragStart + (drop - dragStart) * (step / 16f))
+            for (step in 1..16) {
+                moveTo(dragStart + (drop - dragStart) * (step / 16f))
+                advanceEventTime(16L)
+            }
             up()
         }
         compose.waitForIdle()
