@@ -1,6 +1,7 @@
 package com.directorx.editor.engine
 
 import android.content.Context
+import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
 import java.io.FileOutputStream
@@ -52,7 +53,16 @@ internal object ProjectDatabaseIdentity {
     }
 
     private fun checkpointAndVerify(file: File) {
-        val database = SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READWRITE)
+        // Android's default corruption handler deletes a database it cannot open.
+        // A migration must never destroy the only legacy copy: leave corruption
+        // recovery to the caller and let this verifier fall back to the retained file.
+        val preserveOnCorruption = DatabaseErrorHandler { /* Intentionally do not delete recovery data. */ }
+        val database = SQLiteDatabase.openDatabase(
+            file.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READWRITE,
+            preserveOnCorruption,
+        )
         try {
             database.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
                 if (cursor.moveToFirst() && cursor.getInt(0) != 0) {
