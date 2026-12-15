@@ -7,7 +7,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
 import { google } from "googleapis";
-import { configuredTier, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
+import { configuredTier, isVoidedPurchaseToken, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
 
 initializeApp();
 const db = getFirestore();
@@ -88,7 +88,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     const boundUid = accountBinding.data()?.uid;
     // A terminal void tombstone wins over any delayed client restore or RTDN
     // refresh. Return a Free result without rebinding the token to a new UID.
-    if (voidedToken.exists || prior.data()?.voidedAt) {
+    if (isVoidedPurchaseToken(voidedToken.exists, prior.data()?.voidedAt)) {
       effectiveTier = null;
       effectiveExpiry = null;
       return;
