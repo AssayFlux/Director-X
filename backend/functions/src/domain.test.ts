@@ -28,3 +28,18 @@ test("code issuance limits are bounded", () => {
   assert.equal(validDurationDays(0),false); assert.equal(validDurationDays(3651),false);
   assert.equal(validCodeCount(1),true); assert.equal(validCodeCount(2),false);
 });
+
+test("RTDN rejects other packages and malformed notifications", async () => {
+  const { parsePlayRtdnPayload } = await import("./domain.js");
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "other.app", subscriptionNotification: { purchaseToken: "x".repeat(30) } }, "com.directorx.editor"), { kind: "ignore" });
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor" }, "com.directorx.editor"), { kind: "ignore" });
+  assert.deepEqual(parsePlayRtdnPayload(null, "com.directorx.editor"), { kind: "ignore" });
+});
+
+test("RTDN distinguishes voided purchases from subscription state refreshes", async () => {
+  const { parsePlayRtdnPayload } = await import("./domain.js");
+  const token = "p".repeat(30);
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor", subscriptionNotification: { purchaseToken: token } }, "com.directorx.editor"), { kind: "subscription", purchaseToken: token });
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor", voidedPurchaseNotification: { purchaseToken: token } }, "com.directorx.editor"), { kind: "voided", purchaseToken: token });
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor", voidedPurchaseNotification: { purchaseToken: "short" } }, "com.directorx.editor"), { kind: "ignore" });
+});
