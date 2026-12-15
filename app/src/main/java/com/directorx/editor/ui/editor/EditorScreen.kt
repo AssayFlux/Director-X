@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -831,13 +832,11 @@ fun EditorScreen(
             timelineMaxHeight +
             measuredBottomToolRailHeight +
             48.dp
-        // Configuration.screenHeightDp describes the physical display and can
-        // exceed the actual Compose window in split-screen, edge-to-edge and
-        // managed-device configurations. Use the root window's measured height
-        // so the editor enables scrolling before its preview/timeline children
-        // are squeezed and their accessible hit targets get clipped.
+        // Configuration.screenHeightDp may not reflect the actual root window
+        // height in split-screen and edge-to-edge configurations. Measure the
+        // attached decor root so scrolling engages before child hit targets clip.
         val measuredWindowHeightDp = with(LocalDensity.current) {
-            LocalWindowInfo.current.containerSize.height.toDp()
+            LocalView.current.rootView.height.toDp()
         }
         val availableEditorHeight = measuredWindowHeightDp.takeIf { it > 0.dp }
             ?: screenHeightDp.dp
