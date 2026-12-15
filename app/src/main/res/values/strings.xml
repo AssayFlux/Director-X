@@ -4,6 +4,7 @@
     <string name="incoming_share_not_saved">Director X could not save this shared item. Please share it again.</string>
     <string name="incoming_share_already_pending">Finish or dismiss the current shared-item import before sharing another item.</string>
     <string name="incoming_share_not_readable">Director X could not read the shared item. Check its access and share it again.</string>
+    <string name="incoming_share_retry_hint">The import was not committed. Share the same item again to retry safely.</string>
     <string name="brand_credit">Designed by</string>
     <string name="settings_author_section_heading">AUTHOR\'S SECTION</string>
     <string name="settings_author_section_description">AssayFlux — building thoughtful tools where creativity meets engineering.</string>
