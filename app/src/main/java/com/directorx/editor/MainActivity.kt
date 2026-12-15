@@ -514,11 +514,8 @@ class MainActivity : ComponentActivity() {
         // Persist before any provider metadata/read operation can suspend or the
         // Activity can be killed. A failed durable write rejects this handoff
         // rather than pretending the share is recoverable.
-        // Take persistable grants before provider metadata/read calls can
-        // suspend. If Android kills the process while parsing, the saved record
-        // can still reopen the original content URIs when the provider supports
-        // persistable permissions.
-        persistIncomingUriGrants(intent, incomingIntentUris(intent))
+        // Persist the small handoff record before making provider permission
+        // calls or starting any asynchronous metadata/read operation.
         try {
             pendingIncomingShareStore.save(intent, shareId)
         } catch (error: Exception) {
@@ -534,6 +531,9 @@ class MainActivity : ComponentActivity() {
             return
         }
         activeIncomingShareRecordId = shareId
+        // Take persistable grants before provider metadata/read calls can
+        // suspend. The durable URI record already exists if this process dies.
+        persistIncomingUriGrants(intent, incomingIntentUris(intent))
         launchIncomingIntentWork {
             val readableMediaItems = withContext(Dispatchers.IO) {
                 readableIncomingMediaItems(intent).also { items ->
