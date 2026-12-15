@@ -86,6 +86,13 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     const linkedPrior = linkedRef ? await tx.get(linkedRef) : null;
     const accountBinding = await tx.get(accountBindingRef);
     const boundUid = accountBinding.data()?.uid;
+    // A terminal void tombstone wins over any delayed client restore or RTDN
+    // refresh. Return a Free result without rebinding the token to a new UID.
+    if (voidedToken.exists || prior.data()?.voidedAt) {
+      effectiveTier = null;
+      effectiveExpiry = null;
+      return;
+    }
     if (returnedAccountId !== expectedAccountId) {
       if (!allowRestore || !accountBinding.exists || !(typeof boundUid === "string" || boundUid === null)) {
         throw new HttpsError("permission-denied", "This Play account binding cannot be restored to this anonymous identity.");
@@ -101,8 +108,8 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     }
     // Replaced and voided tokens are terminal. A delayed duplicate RTDN or
     // client restore must never revive a refunded/revoked subscription.
-    const tokenWasVoided = voidedToken.exists || Boolean(prior.data()?.voidedAt);
-    if (prior.data()?.supersededByTokenHash || tokenWasVoided) {
+    // A replaced token is terminal even if a delayed/duplicate RTDN arrives.
+    if (prior.data()?.supersededByTokenHash) {
       effectiveTier = null;
       effectiveExpiry = null;
     }
@@ -130,8 +137,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       productIds: eligible.map((x) => x.productId),basePlanIds: eligible.map((x) => x.basePlanId),
       subscriptionState: purchase.subscriptionState ?? "UNKNOWN",
       acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
-      status: tokenWasVoided ? "voided" : "active",
-      ...(tokenWasVoided ? { voidedAt: prior.data()?.voidedAt ?? FieldValue.serverTimestamp() } : {}),
+      status: "active",
       tier: effectiveTier ?? "FREE", expiresAt: effectiveExpiry,
       linkedPurchaseTokenHash: linkedHash,
       updatedAt: FieldValue.serverTimestamp(),
