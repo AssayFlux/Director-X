@@ -343,19 +343,36 @@ export const adminGenerateSecretCodes = onCall({ enforceAppCheck: true, maxInsta
     throw new HttpsError("invalid-argument", "Issue exactly one code per request; duration must be 1–3650 days and redemption window 1–365 days.");
   }
   const codes: string[] = [];
-  const batch = db.batch();
   const codeExpiresAt = Timestamp.fromMillis(Date.now() + redeemWithinDays * 86_400_000);
-  for (let i = 0; i < count; i++) {
-    const code = codeValue(); codes.push(code);
-    batch.create(db.collection("secretCodes").doc(hash(code)), {
-      tier, durationDays, status: "active", codeExpiresAt,
-      createdBy: issuer, createdAt: FieldValue.serverTimestamp(),
-    });
-  }
-  batch.create(db.collection("adminAuditLogs").doc(), {
-    action: "secret_codes_issued", issuer, tier, durationDays, count, createdAt: FieldValue.serverTimestamp(),
+  const codeRefs = Array.from({ length: count }, () => {
+    const code = codeValue();
+    codes.push(code);
+    return { code, ref: db.collection("secretCodes").doc(hash(code)) };
   });
-  await batch.commit();
+  const adminRateRef = db.collection("redemptionRateLimits").doc(issuer);
+  const nowMs = Date.now();
+  await db.runTransaction(async (tx) => {
+    const rate = await tx.get(adminRateRef);
+    const prior = rate.data();
+    const windowStart = prior?.adminWindowStart instanceof Timestamp
+      ? prior.adminWindowStart.toMillis() : null;
+    const next = nextRateLimitWindow(windowStart, Number(prior?.adminCount ?? 0), nowMs, 24 * 60 * 60_000, 20);
+    if (!next) throw new HttpsError("resource-exhausted", "Administrator code issuance limit reached. Try again tomorrow.");
+    tx.set(adminRateRef, {
+      adminWindowStart: Timestamp.fromMillis(next.windowStartMs),
+      adminCount: next.count,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    for (const { ref } of codeRefs) {
+      tx.create(ref, {
+        tier, durationDays, status: "active", codeExpiresAt,
+        createdBy: issuer, createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    tx.create(db.collection("adminAuditLogs").doc(), {
+      action: "secret_codes_issued", issuer, tier, durationDays, count, createdAt: FieldValue.serverTimestamp(),
+    });
+  });
   return { codes, tier, durationDays, redeemWithinDays };
 });
 
