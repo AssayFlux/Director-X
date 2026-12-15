@@ -10,7 +10,7 @@ import org.junit.Test
 class CloudBackupBudgetPolicyTest {
     @Test
     fun measuresAllIncludedDatabaseAutosaveAndProfileFilesButExcludesAutosaveTemps() {
-        val root = createTempDir(prefix = "directorx-backup-budget-")
+        val root = java.nio.file.Files.createTempDirectory("directorx-backup-budget-").toFile()
         try {
             val database = File(root, "databases").apply { mkdirs() }
             val autosave = File(root, "files/autosave").apply { mkdirs() }
@@ -37,7 +37,7 @@ class CloudBackupBudgetPolicyTest {
 
     @Test
     fun projectedReplacementAccountsForOtherProjectsAndPreservesSafeBudgetBoundary() {
-        val root = createTempDir(prefix = "directorx-backup-budget-boundary-")
+        val root = java.nio.file.Files.createTempDirectory("directorx-backup-budget-boundary-").toFile()
         try {
             val database = File(root, "databases").apply { mkdirs() }
             val autosave = File(root, "files/autosave").apply { mkdirs() }
