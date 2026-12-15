@@ -18,6 +18,7 @@ class ExportResumeCandidateTest {
         projectId: String = "project-a",
         projectFingerprint: String = "project-fingerprint",
         configFingerprint: String = exportConfigFingerprint(ExportConfig()),
+        partialPath: String? = null,
     ) = ExportHistoryEntry(
         id = "history-1",
         projectId = projectId,
@@ -33,7 +34,7 @@ class ExportResumeCandidateTest {
         resolutionLabel = "1080p",
         frameRate = 30,
         timelineDurationMs = 1_000L,
-        resumePartialPath = null,
+        resumePartialPath = partialPath,
         resumeProjectFingerprint = projectFingerprint,
         resumeConfigFingerprint = configFingerprint,
     )
@@ -44,22 +45,25 @@ class ExportResumeCandidateTest {
     )
 
     private fun evaluate(
-        history: ExportHistoryEntry = entry(),
+        history: ExportHistoryEntry? = null,
         file: File? = temp.newFile("partial.mp4").apply { writeBytes(byteArrayOf(1, 2, 3)) },
         composition: ExportResumePolicy.Decision? = eligibleComposition(),
         projectId: String = "project-a",
         projectFingerprint: String = "project-fingerprint",
         configFingerprint: String = exportConfigFingerprint(ExportConfig()),
         owned: (File) -> Boolean = { it.canonicalFile.parentFile == temp.root.canonicalFile },
-    ) = ExportResumeCandidate.evaluate(
-        entry = history,
-        currentProjectId = projectId,
-        currentProjectFingerprint = projectFingerprint,
-        currentConfigFingerprint = configFingerprint,
-        composition = composition,
-        partialFile = file,
-        isOwnedFile = owned,
-    )
+    ): ExportResumeCandidate.Decision {
+        val recordedEntry = history ?: entry(partialPath = file?.absolutePath)
+        return ExportResumeCandidate.evaluate(
+            entry = recordedEntry,
+            currentProjectId = projectId,
+            currentProjectFingerprint = projectFingerprint,
+            currentConfigFingerprint = configFingerprint,
+            composition = composition,
+            partialFile = file,
+            isOwnedFile = owned,
+        )
+    }
 
     @Test
     fun acceptsOnlyMatchingOwnedNonEmptyPartialAndSupportedComposition() {
@@ -97,6 +101,17 @@ class ExportResumeCandidateTest {
         val config = evaluate(configFingerprint = "new-config-fingerprint")
         assertEquals(ExportResumeCandidate.Rejection.PROJECT_CHANGED, project.rejection)
         assertEquals(ExportResumeCandidate.Rejection.CONFIGURATION_CHANGED, config.rejection)
+    }
+
+    @Test
+    fun rejectsPartialPathThatDiffersFromThePersistedHistoryPath() {
+        val recorded = temp.newFile("recorded.mp4").apply { writeBytes(byteArrayOf(1)) }
+        val different = temp.newFile("different.mp4").apply { writeBytes(byteArrayOf(2)) }
+        val result = evaluate(
+            history = entry(partialPath = recorded.absolutePath),
+            file = different,
+        )
+        assertEquals(ExportResumeCandidate.Rejection.PARTIAL_FILE_INVALID, result.rejection)
     }
 
     @Test
