@@ -1,7 +1,7 @@
 # Stage 7 — Editor Reliability, Accessibility and Lifecycle Recovery
 
 **Branch:** `stage-7/editor-reliability`
-**Base:** `stage-6/release-readiness` at `b600094039b20c412d302839ac902cd73725dc60`
+**Base:** `stage-6/release-readiness` at `60b0d3bf56430856c564337d7297905b32a52fdf`
 **Design constraint:** Preserve the current Director X UI, theme, layout language and workflows. Fix measured defects at their source; do not redesign or weaken acceptance thresholds.
 
 ## Objective
@@ -47,8 +47,8 @@ Close the repository-controlled editor reliability findings intentionally deferr
 - Keyframe and undo-history dismissal checks inspect the active editor root and use the editor's normal back-dismissal route only when a close tap has not committed the closed state.
 - The autosave writer retains its 25 MB UTF-8 per-file guard and now also measures Room database/WAL + all autosave/backup files + stabilization profiles before promotion. A 20 MB safety budget is enforced; an over-budget write fails before rotating the last-known-good file.
 - Stabilization-profile installation and export use the same aggregate budget check. The Privacy dashboard no longer promises that a scope selection alone guarantees staying below Android's 25 MB quota.
-- Export cancellation already fences UI state immediately and performs the blocking Media3 termination fence on \`Dispatchers.IO\`. Added a delayed fake-port test proving the UI call returns before termination completes.
-- Added an \`AtomicFile\`-backed pending incoming-share record in \`noBackupFilesDir\`, bounded to 64 KiB/64 URIs and restricted to URI-based VIEW/SEND/SEND_MULTIPLE actions. It stores a stable idempotency key and only supported intent fields.
+- Export cancellation already fences UI state immediately and performs the blocking Media3 termination fence on `Dispatchers.IO`. Added a delayed fake-port test proving the UI call returns before termination completes.
+- Added an `AtomicFile`-backed pending incoming-share record in `noBackupFilesDir`, bounded to 64 KiB/64 URIs and restricted to URI-based VIEW/SEND/SEND_MULTIPLE actions. It stores a stable idempotency key and only supported intent fields.
 - Incoming URI grants are attempted before provider parsing starts. The pending record is restored before launch-intent replay decisions, so a Recents relaunch after process death resumes the pending share instead of ignoring the original history intent.
 - Media import consumes the record only after the project transaction is committed (or an existing idempotent project is found). Document import consumes it only after a successful commit or explicit dismissal. Failed imports retain the record for recovery.
 - A second, different share cannot overwrite an active pending handoff: it is visibly rejected with an explanation. Re-sharing the same source retries the pending transaction with the same idempotency key. An unreadable share is reported rather than silently discarded.
@@ -62,6 +62,7 @@ Close the repository-controlled editor reliability findings intentionally deferr
 - Verify aggregate backup measurement against a real database/WAL, multi-project autosaves and profile directory on device; database growth can still exceed the quota independently, so monitor the report and preserve explicit warning behavior.
 - Complete delayed Transformer cancellation/output ownership with a real Media3 device run and physical-device codec timeout acceptance.
 - Run the Android accessibility suite at 200%/300%, RTL/pseudo-locales, high contrast, phone and desktop window modes on API 35/36/37.
+- The inherited Stage 6 production gate checks the upstream FFmpeg Actions run and exact AAR/POM artifact bytes. Its pinned run `44905134014` is 404, so production signing remains blocked until a retrievable promotion is supplied.
 
 ## CI contract
 
