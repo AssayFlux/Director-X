@@ -3,6 +3,7 @@ package com.directorx.editor.engine.billing
 import com.directorx.editor.model.Clip
 import com.directorx.editor.model.EffectType
 import com.directorx.editor.model.Track
+import com.directorx.editor.engine.isMasteringPresetEffectChain
 
 /**
  * Central gate for project effects whose execution is paid-tier functionality.
@@ -23,6 +24,11 @@ object ProjectEntitlementPolicy {
         tier: SubscriptionTier,
     ): EntitlementFeature? {
         val entitlements = EntitlementSnapshot()
+        if (tracks.any { isMasteringPresetEffectChain(it.audioEffects) } &&
+            !entitlements.allows(EntitlementFeature.PROFESSIONAL_AUDIO, tier)
+        ) {
+            return EntitlementFeature.PROFESSIONAL_AUDIO
+        }
         return tracks.asSequence()
             .flatMap { it.clips.asSequence() }
             .mapNotNull { firstUnavailableFeature(it, tier, entitlements) }
