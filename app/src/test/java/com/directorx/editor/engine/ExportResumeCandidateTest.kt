@@ -46,7 +46,7 @@ class ExportResumeCandidateTest {
 
     private fun evaluate(
         history: ExportHistoryEntry? = null,
-        file: File? = temp.newFile("partial.mp4").apply { writeBytes(byteArrayOf(1, 2, 3)) },
+        file: File? = temp.newFile().apply { writeBytes(byteArrayOf(1, 2, 3)) },
         composition: ExportResumePolicy.Decision? = eligibleComposition(),
         projectId: String = "project-a",
         projectFingerprint: String = "project-fingerprint",
