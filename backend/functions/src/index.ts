@@ -7,7 +7,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
 import { google } from "googleapis";
-import { configuredTier, maxTier, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
+import { configuredTier, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
 
 initializeApp();
 const db = getFirestore();
@@ -222,13 +222,29 @@ export const getMyEntitlements = onCall({ enforceAppCheck: true }, async (reques
   };
 });
 
-export const createDeviceChallenge = onCall({ enforceAppCheck: true }, async (request) => {
+export const createDeviceChallenge = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
+  const nowMs = Date.now();
   const challengeId = randomBytes(24).toString("base64url");
   const nonce = randomBytes(32).toString("base64url");
-  await db.collection("deviceChallenges").doc(hash(challengeId)).create({
-    uid, nonce, consumed: false, createdAt: FieldValue.serverTimestamp(),
-    expiresAt: Timestamp.fromMillis(Date.now() + 5 * 60_000),
+  const challengeRef = db.collection("deviceChallenges").doc(hash(challengeId));
+  const rateRef = db.collection("redemptionRateLimits").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const rate = await tx.get(rateRef);
+    const prior = rate.data();
+    const windowStart = prior?.challengeWindowStart instanceof Timestamp
+      ? prior.challengeWindowStart.toMillis() : null;
+    const next = nextRateLimitWindow(windowStart, Number(prior?.challengeCount ?? 0), nowMs, 5 * 60_000, 30);
+    if (!next) throw new HttpsError("resource-exhausted", "Too many device challenges. Try again in a few minutes.");
+    tx.set(rateRef, {
+      challengeWindowStart: Timestamp.fromMillis(next.windowStartMs),
+      challengeCount: next.count,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.create(challengeRef, {
+      uid, nonce, consumed: false, createdAt: FieldValue.serverTimestamp(),
+      expiresAt: Timestamp.fromMillis(nowMs + 5 * 60_000),
+    });
   });
   return { challengeId, nonce };
 });
