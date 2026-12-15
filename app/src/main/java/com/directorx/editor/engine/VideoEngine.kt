@@ -296,6 +296,8 @@ class VideoEngine @Inject constructor(
     // player's own REPEAT_MODE_ALL wraps straight into the dead compositor.
     private var previewGraphWatch: EndOfInputWatchingVideoGraphFactory? = null
     private val previewGraphSpent: Boolean get() = previewGraphWatch?.inputEnded == true
+    private val previewPlayerNeedsReplacement: Boolean
+        get() = shouldReplacePreviewPlayer(previewGraphSpent, player?.playerError != null)
     private var previewScrubbingEnabled = false
     private val _previewPlayerGeneration = MutableStateFlow(0)
 
@@ -509,7 +511,7 @@ class VideoEngine @Inject constructor(
     @androidx.annotation.OptIn(UnstableApi::class)
     private fun replaceSpentPreviewPlayer(): Boolean {
         val spent = player ?: return false
-        if (!previewGraphSpent) return false
+        if (!previewPlayerNeedsReplacement) return false
         // Release can time out on a busy device and reports that as a player
         // error. It belongs to an instance nobody watches any more, so it must not
         // reach the session and stop the replacement.
@@ -605,7 +607,7 @@ class VideoEngine @Inject constructor(
     /** Swaps a spent preview player for a fresh one prepared at [positionMs]. */
     @androidx.annotation.OptIn(UnstableApi::class)
     private fun renewSpentPreviewPlayer(positionMs: Long): Boolean {
-        if (!previewGraphSpent || player == null) return false
+        if (!previewPlayerNeedsReplacement || player == null) return false
         replaceSpentPreviewPlayer()
         prepareTimeline(
             tracks = previewTracks,
