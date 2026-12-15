@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -72,6 +73,9 @@ internal fun TimelineToolbarControls(
         // Keep the action hit regions fully visible even when the timeline is
         // measured inside a short compact-editor constraint.
         modifier = modifier
+            // A horizontal-scroll viewport narrower than one 48dp action clips
+            // the clickable semantics node even though each button is sized 48dp.
+            .requiredWidthIn(min = TouchTarget.minimum)
             // Reserve enough vertical room in the parent as well as the icon hitboxes.
             // Some API 35 accessibility snapshots clipped these actions to the 18dp
             // label-height portion of the timeline header row.
