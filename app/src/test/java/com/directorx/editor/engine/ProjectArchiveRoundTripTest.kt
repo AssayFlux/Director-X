@@ -288,7 +288,7 @@ class ProjectArchiveRoundTripTest {
         val restored = requireNotNull(imported.document)
         assertEquals(24_000, restored.project.frameRateNumerator)
         assertEquals(1_001, restored.project.frameRateDenominator)
-        assertEquals("Keep every edit", restored.project.notes)
+        assertEquals("Keep every edit field", restored.project.notes)
         assertEquals(2_500L, restored.state.playheadMs)
 
         val restoredTrack = restored.state.tracks.single()
