@@ -134,11 +134,46 @@ class TimelineExchangeEngineTest {
         val importedSecond = importedTrack.clips[1]
         // 5,000 ms is not an exact 23.976 frame boundary; compare within one
         // frame rather than demanding a wall-clock millisecond identity.
-        assertTrue(kotlin.math.abs(importedSecond.timelineStartMs - 5_000L) <= 42L)
+        assertEquals(5_000L, importedSecond.timelineStartMs)
         assertTrue(
             "overlay end=${imported.textOverlays.single().endTimeMs}",
             kotlin.math.abs(imported.textOverlays.single().endTimeMs - 3_250L) <= 4L
         )
+    }
+
+    @Test
+    fun otioTrailingTransitionWithoutDirectorXClipMetadataMapsToFinalClipTail() {
+        val source = clip(
+            id = "final-shot",
+            uri = "file:///media/final-shot.mp4",
+            durationMs = 2_000L,
+            tailTransition = Transition(TransitionType.DISSOLVE, durationMs = 400L),
+        )
+        val root = JSONObject(
+            engine.exportToOtio(
+                tracks = listOf(Track(type = TrackType.VIDEO, index = 0, clips = listOf(source))),
+                textOverlays = emptyList(),
+                projectName = "External adapter round trip",
+                timebase = TimelineTimebase(30),
+            )
+        )
+        // Remove Director X's private clip metadata to exercise the standard OTIO
+        // transition representation rather than relying on our metadata shortcut.
+        root.getJSONObject("tracks")
+            .getJSONArray("children")
+            .getJSONObject(0)
+            .getJSONArray("children")
+            .getJSONObject(0)
+            .remove("metadata")
+
+        val imported = engine.importFromOtio(root.toString(), ::testUri)
+
+        assertEquals(1, imported.tracks.single().clips.size)
+        assertEquals(
+            TransitionType.DISSOLVE,
+            imported.tracks.single().clips.single().tailTransition?.type,
+        )
+        assertEquals(400L, imported.tracks.single().clips.single().tailTransition?.durationMs)
     }
 
     @Test
