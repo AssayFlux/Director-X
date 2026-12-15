@@ -120,6 +120,7 @@ class TrackedFilesAuditTest {
             "docs/FIREBASE_BACKEND_SETUP.md",
             "docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md",
             "docs/SECRET_CODE_ADMIN_GUIDE.md",
+            "docs/ANDROID_UPLOAD_SIGNING_KEY_RECORD.md",
         )
         val trackedPrivateMarkdown = tracked.filter { path ->
             path.endsWith(".md") && path !in releaseContractMarkdown
@@ -220,10 +221,7 @@ class TrackedFilesAuditTest {
 
         private val APPROVED_AUTOMATION_FILES = setOf(
             ".github/workflows/android-full-ci.yml",
-            ".github/workflows/director-x-acceptance.yml",
-            ".github/workflows/android-api37.yml",
-            ".github/workflows/code-quality.yml",
-            ".github/workflows/android-release-aab.yml",
+            ".github/workflows/production-aab.yml",
         )
 
         private val REQUIRED_TRACKED = listOf(
