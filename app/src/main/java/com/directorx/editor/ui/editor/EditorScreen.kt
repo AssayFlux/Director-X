@@ -863,7 +863,21 @@ fun EditorScreen(
                         0.dp
                     }
                 )
-                .then(if (isTutorialOpen) Modifier.clearAndSetSemantics { } else Modifier)
+                .then(
+                    if (
+                        isTutorialOpen ||
+                        state.panels.panels.hasOpenPanel ||
+                        state.panels.selectedEffectId != null ||
+                        state.panels.editingTextOverlayId != null
+                    ) {
+                        // Bottom sheets are modal overlays. Keep the obscured editor
+                        // out of the accessibility tree so clipped controls behind
+                        // the sheet are not exposed as tiny touch targets.
+                        Modifier.clearAndSetSemantics { }
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             val editConfidenceStatus = remember(
                 state.undoStack.size,
