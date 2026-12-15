@@ -1,7 +1,7 @@
 # Stage 7 — Editor Reliability, Accessibility and Lifecycle Recovery
 
 **Branch:** `stage-7/editor-reliability`
-**Base:** `stage-6/release-readiness` at `f31733034238f6385e1be5239a6ffb7b93a63304`
+**Base:** `stage-6/release-readiness` at `b600094039b20c412d302839ac902cd73725dc60`
 **Design constraint:** Preserve the current Director X UI, theme, layout language and workflows. Fix measured defects at their source; do not redesign or weaken acceptance thresholds.
 
 ## Objective
@@ -51,6 +51,7 @@ Close the repository-controlled editor reliability findings intentionally deferr
 - Added an \`AtomicFile\`-backed pending incoming-share record in \`noBackupFilesDir\`, bounded to 64 KiB/64 URIs and restricted to URI-based VIEW/SEND/SEND_MULTIPLE actions. It stores a stable idempotency key and only supported intent fields.
 - Incoming URI grants are attempted before provider parsing starts. The pending record is restored before launch-intent replay decisions, so a Recents relaunch after process death resumes the pending share instead of ignoring the original history intent.
 - Media import consumes the record only after the project transaction is committed (or an existing idempotent project is found). Document import consumes it only after a successful commit or explicit dismissal. Failed imports retain the record for recovery.
+- A second, different share cannot overwrite an active pending handoff: it is visibly rejected with an explanation. Re-sharing the same source retries the pending transaction with the same idempotency key. An unreadable share is reported rather than silently discarded.
 - Added unit/source-contract tests for durable intent restoration, grant/commit ordering, aggregate backup budgeting, and delayed cancellation.
 
 ## Remaining implementation and acceptance
