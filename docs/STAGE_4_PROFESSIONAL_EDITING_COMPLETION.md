@@ -15,6 +15,7 @@ Existing implementation:
 - Rational timebase support, media references, speed effects, text overlays and Director X metadata.
 - Import preview is non-mutating; the caller reviews fidelity/media diagnostics before committing one canonical project document.
 - Import/export regression tests and a pinned official OpenTimelineIO adapter verification script are present.
+- Strengthened the official-adapter round-trip comparison to include track/clip metadata, rational source ranges, transition handles/types, effect parameters, markers and media-reference targets. Its self-test now deliberately mutates transition timing, speed parameters, media references and track metadata to prove that the validator detects loss.
 
 Remaining acceptance:
 - Run the official adapter against representative exports produced by the actual Android app.
@@ -54,8 +55,9 @@ Existing implementation:
 - Recovery reclassifies an in-progress batch item as interrupted and does not auto-run it.
 
 Stage 4 hardening:
-- Tightened `ExportResumePolicy`: a one-clip timeline is no longer considered resumable if the clip/track carries transitions, transforms, fades, keyframed/other automation, grades, masks, captions, tracking/stabilization, non-default blend/opacity/volume, or a track timeline offset.
-- Added regression coverage for transition, transform, fade and track-offset rejection. This prevents resuming a partial render as a plain source sequence after silently dropping edits.
+- Tightened `ExportResumePolicy`: a one-clip timeline is no longer considered resumable if the clip/track carries transitions, transforms, fades, keyframed/other automation, enabled visual effects, grades, masks, captions, tracking/stabilization, non-default blend/opacity/volume, or a track timeline offset.
+- Added regression coverage for transitions, transforms, fades, track offsets, active effects and effect keyframes. This prevents resuming a partial render as a plain source sequence after silently dropping edits.
+- Added a professional archive round-trip fixture covering rational project frame rate, nested compound clips, visual effects and effect keyframes, head/tail transitions, speed curves, color curves, masks, clip keyframes, captions/word timing, track controls and project metadata.
 
 Remaining acceptance:
 - Verify resume with real Media3 partial MP4s on API 35/36/37, including process kill and service interruption.
@@ -66,10 +68,11 @@ Remaining acceptance:
 
 Current implementation:
 - Builds C2PA 2.4 action assertions from the AI usage ledger.
+- Corrected the manifest definition to use claim version 2, the SDK-compatible `claim_generator_info` list, and the MP4 format; removed the invalid placeholder thumbnail assertion (a thumbnail must be a real embedded resource).
 - Writes an explicitly labelled unsigned `.c2pa-draft-manifest.json` sidecar when AI disclosure sidecars are requested.
 - Availability checks fail closed. The sidecar states that no embedded manifest store or hard binding exists and that it is not a verifiable Content Credential.
 
-**Not complete:** No C2PA signing library/signer bridge is bundled or wired. No certificate enrollment, Android Keystore/StrongBox signing, MP4 BMFF hard binding, or post-export C2PA verification is implemented. The draft sidecar must never be described as signed provenance or a Content Credential. This cannot safely be completed by fabricating signatures or metadata; it requires a vetted, licensed C2PA implementation, its Android/native integration and signing/certificate lifecycle.
+**Not complete:** No C2PA signing library/signer bridge is bundled or wired. The official Android SDK is a viable integration candidate, but its released AAR contains native binaries and must be inspected/rebuilt with verified 16 KB ELF alignment before it can enter this app's runtime dependency graph. No certificate enrollment, Android Keystore/StrongBox signing, MP4 BMFF hard binding, or post-export C2PA verification is implemented. A production-trusted signing certificate also requires an actual certificate authority/enrollment path; a locally generated self-signed certificate would not establish a trusted signer identity. The draft sidecar must never be described as signed provenance or a Content Credential.
 
 Required completion:
 - Select and pin an approved C2PA implementation after license and supply-chain review.
