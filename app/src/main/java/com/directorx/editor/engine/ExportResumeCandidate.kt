@@ -37,6 +37,14 @@ internal object ExportResumeCandidate {
             return Decision(false, Rejection.STATUS_NOT_RESUMABLE)
         }
         val file = partialFile ?: return Decision(false, Rejection.PARTIAL_FILE_MISSING)
+        val recordedPath = entry.resumePartialPath
+            ?.let { runCatching { File(it).canonicalFile }.getOrNull() }
+            ?: return Decision(false, Rejection.PARTIAL_FILE_MISSING)
+        val candidatePath = runCatching { file.canonicalFile }.getOrNull()
+            ?: return Decision(false, Rejection.PARTIAL_FILE_INVALID)
+        if (recordedPath != candidatePath) {
+            return Decision(false, Rejection.PARTIAL_FILE_INVALID)
+        }
         if (composition?.eligible != true) {
             return Decision(false, Rejection.COMPOSITION_UNSUPPORTED)
         }
