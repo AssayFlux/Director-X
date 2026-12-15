@@ -40,6 +40,19 @@ object ProjectEntitlementPolicy {
             .firstOrNull { !entitlements.allows(it, tier) }
         if (unavailable != null) return unavailable
 
+        // These edits are stored in the project document, not merely exposed
+        // by the Plus UI. Imported/legacy projects must not bypass their tier
+        // gates when sent directly to the export engine.
+        if (clip.colorGrade != null && !entitlements.allows(EntitlementFeature.PREMIUM_EFFECTS, tier)) {
+            return EntitlementFeature.PREMIUM_EFFECTS
+        }
+        if ((clip.keyframes.isNotEmpty() || clip.speedCurve != null ||
+                clip.effects.any { it.enabled && it.keyframes.isNotEmpty() }) &&
+            !entitlements.allows(EntitlementFeature.ADVANCED_KEYFRAMES, tier)
+        ) {
+            return EntitlementFeature.ADVANCED_KEYFRAMES
+        }
+
         return clip.compoundClips.asSequence()
             .mapNotNull { firstUnavailableFeature(it, tier, entitlements) }
             .firstOrNull()
