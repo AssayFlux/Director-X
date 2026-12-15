@@ -128,7 +128,7 @@ internal class PendingIncomingShareStore(context: Context) {
     private fun collectUris(intent: Intent): List<Uri> {
         val result = linkedSetOf<Uri>()
         intent.data?.let(result::add)
-        when (val stream = intent.getParcelableExtra<android.os.Parcelable>(Intent.EXTRA_STREAM)) {
+        when (val stream = intent.extras?.get(Intent.EXTRA_STREAM)) {
             is Uri -> result += stream
             is ArrayList<*> -> stream.filterIsInstance<Uri>().forEach(result::add)
         }
