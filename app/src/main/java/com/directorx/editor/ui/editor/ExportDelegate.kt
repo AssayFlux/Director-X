@@ -840,17 +840,19 @@ class ExportDelegate(
         }
         updateExport { it.prepareForExportAttempt() }
         val partialFile = entry.resumePartialPath?.let(::File)
-        val decision = partialFile?.let { resumeEligibility(currentState, outputExtension = it.extension) }
-        val fingerprintsMatch = entry.projectId == currentState.project.id &&
-            entry.resumeProjectFingerprint == projectFingerprint(currentState) &&
-            entry.resumeConfigFingerprint == exportConfigFingerprint(currentState.exportConfig)
-        val canResume = entry.status.keepsResumablePartial &&
-            partialFile != null &&
-            decision?.eligible == true &&
-            fingerprintsMatch &&
-            isOwnedResumeFile(partialFile) &&
-            partialFile.isFile &&
-            partialFile.length() > 0L
+        val composition = partialFile?.let {
+            resumeEligibility(currentState, outputExtension = it.extension)
+        }
+        val resumeDecision = ExportResumeCandidate.evaluate(
+            entry = entry,
+            currentProjectId = currentState.project.id,
+            currentProjectFingerprint = projectFingerprint(currentState),
+            currentConfigFingerprint = exportConfigFingerprint(currentState.exportConfig),
+            composition = composition,
+            partialFile = partialFile,
+            isOwnedFile = ::isOwnedResumeFile,
+        )
+        val canResume = resumeDecision.eligible
         if (!canResume) {
             deleteOwnedResumeFile(partialFile)
             val message = text(R.string.export_resume_unavailable)
