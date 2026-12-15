@@ -29,6 +29,11 @@ This document is an engineering gate record. A class, UI tile, model download, o
 
 The existing `AiToolRequirements` table correctly keeps all four targets unavailable and checksum-blocked. Existing `ModelDownloadManager` supports mandatory checksums and bounded downloads. The stage-two test suite now explicitly asserts that RVM, upscaling, interpolation, and style transfer remain fail-closed until the missing gates are satisfied.
 
+## Implementation progress on the Stage 2 branch
+
+- **Pencil Sketch (model-free style preset):** implemented a deterministic CPU bitmap transform using Sobel luminance gradients, grayscale graphite output, retained paper shading, and source-alpha preservation. The single-frame API now returns a transformed bitmap for this preset, rejects recycled/oversized inputs, and reports progress. Added JVM tests for grayscale/alpha behavior, visible edge strokes, and invalid dimensions.
+- **Scope boundary:** this does not implement AnimeGANv2 or Fast NST inference, and it does not implement style-transfer video export. The learned styles remain unavailable and checksum-blocked. Stage 2 as a whole remains IN PROGRESS.
+
 ## External artifact and license research update
 
 Research performed against upstream model/repository pages (15 December 2026):
