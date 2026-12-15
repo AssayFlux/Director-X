@@ -19,16 +19,21 @@ object ProjectEntitlementPolicy {
         else -> null
     }
 
+    fun firstUnavailableAudioFeature(
+        tracks: List<Track>,
+        tier: SubscriptionTier,
+    ): EntitlementFeature? {
+        return if (tracks.any { isMasteringPresetEffectChain(it.audioEffects) } &&
+            !EntitlementSnapshot().allows(EntitlementFeature.PROFESSIONAL_AUDIO, tier)
+        ) EntitlementFeature.PROFESSIONAL_AUDIO else null
+    }
+
     fun firstUnavailableFeature(
         tracks: List<Track>,
         tier: SubscriptionTier,
     ): EntitlementFeature? {
         val entitlements = EntitlementSnapshot()
-        if (tracks.any { isMasteringPresetEffectChain(it.audioEffects) } &&
-            !entitlements.allows(EntitlementFeature.PROFESSIONAL_AUDIO, tier)
-        ) {
-            return EntitlementFeature.PROFESSIONAL_AUDIO
-        }
+        firstUnavailableAudioFeature(tracks, tier)?.let { return it }
         return tracks.asSequence()
             .flatMap { it.clips.asSequence() }
             .mapNotNull { firstUnavailableFeature(it, tier, entitlements) }
