@@ -896,6 +896,7 @@ class ProjectListViewModel @Inject constructor(
                         )
                     }
                     onCreated(project.id)
+                    onCommitted()
                 } else {
                     copiedManagedUris.forEach { deleteManagedMediaUri(appContext, it) }
                     showToast(appContext.getString(R.string.project_create_failed))
