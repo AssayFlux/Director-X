@@ -112,7 +112,8 @@ object ExportResumePolicy {
             clip.motionTrackingData != null ||
             clip.stabilizationData != null ||
             clip.audioSyncOffsetMs != 0L ||
-            clip.volume != 1f
+            clip.volume != 1f ||
+            clip.effects.any { it.enabled }
         ) {
             return Decision(false, Reason.CLIP_OR_TRACK_PROCESSING)
         }
