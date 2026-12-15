@@ -259,7 +259,7 @@ fun EditorScreen(
 
     // Reset picker visibility when the user changes clip selection so a previously
     // open label picker doesn't reappear over a newly selected (or deselected) clip.
-    var showClipLabelPicker by remember(state.selectedClipId) { mutableStateOf(false) }
+    var showClipLabelPicker by remember(primarySelectedClipId) { mutableStateOf(false) }
 
     // Radial menu state
     var showRadialMenu by remember { mutableStateOf(false) }
@@ -276,7 +276,10 @@ fun EditorScreen(
     val hasOpenPanel = state.panels.hasOpenPanel || state.selectedEffectId != null || state.editingTextOverlayId != null || state.ai.cutAssistantReview != null
     val isTutorialOpen = state.panels.isOpen(PanelId.TUTORIAL)
     val hasClipSelection = state.selectedClipIds.isNotEmpty()
-    val isClipMode = state.selectedClipId != null
+    // A single-item multi-selection can be restored without a primary ID. Treat
+    // that single clip as the active clip so clip tools remain available.
+    val primarySelectedClipId = state.selectedClipId ?: state.selectedClipIds.singleOrNull()
+    val isClipMode = primarySelectedClipId != null
     val configuration = LocalConfiguration.current
     val adaptiveLayoutDecision = remember(
         configuration.screenWidthDp,
@@ -336,9 +339,9 @@ fun EditorScreen(
     val allClips by remember(state.tracks) {
         derivedStateOf { state.tracks.flatMap { it.clips } }
     }
-    val selectedClip by remember(allClips, state.selectedClipId) {
+    val selectedClip by remember(allClips, primarySelectedClipId) {
         derivedStateOf {
-            state.selectedClipId?.let { id -> allClips.find { it.id == id } }
+            primarySelectedClipId?.let { id -> allClips.find { it.id == id } }
         }
     }
     val allCaptions by remember(allClips) {
@@ -433,8 +436,8 @@ fun EditorScreen(
         focusRequester.requestFocus()
     }
 
-    LaunchedEffect(state.selectedClipId) {
-        if (state.selectedClipId == null) showClipLabelPicker = false
+    LaunchedEffect(primarySelectedClipId) {
+        if (primarySelectedClipId == null) showClipLabelPicker = false
     }
 
     // The requested project is not in the database. It used to be recreated blank under
@@ -515,7 +518,7 @@ fun EditorScreen(
     }
 
     fun nudgeSelectedClip(deltaMs: Long): Boolean {
-        val selectedClipId = state.selectedClipId ?: return false
+        val selectedClipId = primarySelectedClipId ?: return false
         viewModel.beginSlideEdit()
         viewModel.slideClip(selectedClipId, deltaMs)
         viewModel.endSlideEdit()
@@ -554,7 +557,7 @@ fun EditorScreen(
                     event.key == Key.Spacebar -> { viewModel.togglePlayPause(); true }
                     // Shift+Delete/Backspace = lift clip (remove, leave the gap)
                     (event.key == Key.Delete || event.key == Key.Backspace) && event.isShiftPressed -> {
-                        if (state.selectedClipId != null) {
+                        if (primarySelectedClipId != null) {
                             viewModel.liftSelectedClip()
                             true
                         } else false
@@ -574,10 +577,10 @@ fun EditorScreen(
                     (event.key == Key.Z && event.isCtrlPressed && event.isShiftPressed) ||
                     (event.key == Key.Y && event.isCtrlPressed) -> { viewModel.redo(); true }
                     // Shift+Arrow = nudge selected clip by 100 ms; Ctrl+Shift = 1 second.
-                    event.key == Key.DirectionLeft && event.isShiftPressed && state.selectedClipId != null -> {
+                    event.key == Key.DirectionLeft && event.isShiftPressed && primarySelectedClipId != null -> {
                         nudgeSelectedClip(if (event.isCtrlPressed) -1000L else -100L)
                     }
-                    event.key == Key.DirectionRight && event.isShiftPressed && state.selectedClipId != null -> {
+                    event.key == Key.DirectionRight && event.isShiftPressed && primarySelectedClipId != null -> {
                         nudgeSelectedClip(if (event.isCtrlPressed) 1000L else 100L)
                     }
                     // Left arrow = seek back 1s
@@ -696,7 +699,7 @@ fun EditorScreen(
                 "adjustment_layer" -> viewModel.addAdjustmentLayer()
                 "snapshot" -> viewModel.createSnapshot()
                 "captions" -> {
-                    if (state.selectedClipId != null) viewModel.showCaptionEditor()
+                    if (primarySelectedClipId != null) viewModel.showCaptionEditor()
                     else viewModel.showToast(selectClipCaptions)
                 }
                 "captions_disabled" -> viewModel.showToast(selectClipCaptions)
@@ -905,7 +908,7 @@ fun EditorScreen(
                     onRedo = viewModel::redo,
                     canUndo = state.undoStack.isNotEmpty(),
                     canRedo = state.redoStack.isNotEmpty(),
-                    selectedClipId = state.selectedClipId,
+                    selectedClipId = primarySelectedClipId,
                     onDelete = viewModel::deleteSelectedClip,
                     onDuplicateClip = viewModel::duplicateSelectedClip,
                     onSplitClip = viewModel::splitClipAtPlayhead,
