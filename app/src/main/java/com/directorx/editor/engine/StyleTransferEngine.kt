@@ -222,7 +222,7 @@ class StyleTransferEngine @Inject constructor(
         try {
             val pixels = IntArray(bitmap.width * bitmap.height)
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            val output = pencilSketchPixels(pixels, bitmap.width, bitmap.height)
+            val output = renderPencilSketchPixels(pixels, bitmap.width, bitmap.height)
             onProgress(0.9f)
             val result = Bitmap.createBitmap(output, bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
             onProgress(1f)
@@ -239,49 +239,6 @@ class StyleTransferEngine @Inject constructor(
         }
     }
 
-    /**
-     * Deterministic, model-free pencil rendering. Sobel luminance gradients form
-     * graphite strokes; low-frequency luminance is retained as paper shading.
-     * Kept pure so pixel behavior can be covered by local JVM tests.
-     */
-    internal fun pencilSketchPixels(source: IntArray, width: Int, height: Int): IntArray {
-        require(width > 0 && height > 0)
-        require(source.size == width * height)
-        val luminance = FloatArray(source.size) { index ->
-            val color = source[index]
-            val red = (color ushr 16) and 0xff
-            val green = (color ushr 8) and 0xff
-            val blue = color and 0xff
-            0.299f * red + 0.587f * green + 0.114f * blue
-        }
-        val output = IntArray(source.size)
-        for (y in 0 until height) {
-            for (x in 0 until width) {
-                val left = (x - 1).coerceAtLeast(0)
-                val right = (x + 1).coerceAtMost(width - 1)
-                val top = (y - 1).coerceAtLeast(0)
-                val bottom = (y + 1).coerceAtMost(height - 1)
-                val tl = luminance[top * width + left]
-                val tc = luminance[top * width + x]
-                val tr = luminance[top * width + right]
-                val ml = luminance[y * width + left]
-                val mr = luminance[y * width + right]
-                val bl = luminance[bottom * width + left]
-                val bc = luminance[bottom * width + x]
-                val br = luminance[bottom * width + right]
-                val gx = -tl - 2f * ml - bl + tr + 2f * mr + br
-                val gy = -tl - 2f * tc - tr + bl + 2f * bc + br
-                val edge = kotlin.math.sqrt(gx * gx + gy * gy).coerceAtMost(255f)
-                val shade = luminance[y * width + x]
-                val graphite = (255f - edge * 0.82f).coerceIn(0f, 255f)
-                val paperShade = 0.88f + (shade / 255f) * 0.12f
-                val value = (graphite * paperShade).toInt().coerceIn(0, 255)
-                val alpha = (source[y * width + x] ushr 24) and 0xff
-                output[y * width + x] = (alpha shl 24) or (value shl 16) or (value shl 8) or value
-            }
-        }
-        return output
-    }
 
     /**
      * Apply an artistic style to an entire video.
@@ -302,3 +259,48 @@ class StyleTransferEngine @Inject constructor(
         null
     }
 }
+
+/**
+ * Deterministic, model-free pencil rendering. Sobel luminance gradients form
+ * graphite strokes; low-frequency luminance is retained as paper shading.
+ * Kept pure so pixel behavior can be covered by local JVM tests.
+ */
+internal fun renderPencilSketchPixels(source: IntArray, width: Int, height: Int): IntArray {
+    require(width > 0 && height > 0)
+    require(source.size == width * height)
+    val luminance = FloatArray(source.size) { index ->
+        val color = source[index]
+        val red = (color ushr 16) and 0xff
+        val green = (color ushr 8) and 0xff
+        val blue = color and 0xff
+        0.299f * red + 0.587f * green + 0.114f * blue
+    }
+    val output = IntArray(source.size)
+    for (y in 0 until height) {
+        for (x in 0 until width) {
+            val left = (x - 1).coerceAtLeast(0)
+            val right = (x + 1).coerceAtMost(width - 1)
+            val top = (y - 1).coerceAtLeast(0)
+            val bottom = (y + 1).coerceAtMost(height - 1)
+            val tl = luminance[top * width + left]
+            val tc = luminance[top * width + x]
+            val tr = luminance[top * width + right]
+            val ml = luminance[y * width + left]
+            val mr = luminance[y * width + right]
+            val bl = luminance[bottom * width + left]
+            val bc = luminance[bottom * width + x]
+            val br = luminance[bottom * width + right]
+            val gx = -tl - 2f * ml - bl + tr + 2f * mr + br
+            val gy = -tl - 2f * tc - tr + bl + 2f * bc + br
+            val edge = kotlin.math.sqrt(gx * gx + gy * gy).coerceAtMost(255f)
+            val shade = luminance[y * width + x]
+            val graphite = (255f - edge * 0.82f).coerceIn(0f, 255f)
+            val paperShade = 0.88f + (shade / 255f) * 0.12f
+            val value = (graphite * paperShade).toInt().coerceIn(0, 255)
+            val alpha = (source[y * width + x] ushr 24) and 0xff
+            output[y * width + x] = (alpha shl 24) or (value shl 16) or (value shl 8) or value
+        }
+    }
+    return output
+}
+
