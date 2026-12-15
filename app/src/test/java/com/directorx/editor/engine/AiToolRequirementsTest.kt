@@ -110,8 +110,10 @@ class AiToolRequirementsTest {
     @Test
     fun futureModelsDoNotAdvertiseDownloadsBeforePinsAndRuntimeWiring() {
         val plannedOnlyTools = listOf(
+            "ai_background",
             "ai_style_transfer",
             "video_upscale",
+            "frame_interp",
             "tap_segment"
         )
 
@@ -128,6 +130,24 @@ class AiToolRequirementsTest {
                 req.runtimeChecksum
             )
             assertNull(req.modelRegistryId)
+        }
+    }
+
+    @Test
+    fun stageTwoEnginesRemainFailClosedUntilLegalPinsAndRuntimeAreVerified() {
+        val rvm = AiToolRequirements.requirementFor("ai_background")!!
+        assertEquals("GPL-3.0", rvm.license)
+        assertEquals(AiToolRequirements.FdroidPosture.REVIEW_REQUIRED, rvm.fdroidPosture)
+        assertEquals(AiToolRequirements.RuntimeChecksumBehavior.BLOCKED_UNTIL_PINNED, rvm.runtimeChecksum)
+        assertEquals(AiToolRequirements.Availability.DEPENDENCY_MISSING, rvm.availability)
+        assertFalse(rvm.isDownloadable)
+
+        for (toolId in listOf("video_upscale", "frame_interp", "ai_style_transfer")) {
+            val req = AiToolRequirements.requirementFor(toolId)!!
+            assertEquals(AiToolRequirements.Availability.DEPENDENCY_MISSING, req.availability)
+            assertEquals(AiToolRequirements.RuntimeChecksumBehavior.BLOCKED_UNTIL_PINNED, req.runtimeChecksum)
+            assertNull(req.modelRegistryId)
+            assertFalse(req.isDownloadable)
         }
     }
 
