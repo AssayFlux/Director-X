@@ -904,6 +904,12 @@ class ProjectListViewModel @Inject constructor(
                     showToast(appContext.getString(R.string.project_create_failed))
                 }
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) {
+                    if (!importSucceeded) {
+                        copiedManagedUris.forEach { deleteManagedMediaUri(appContext, it) }
+                    }
+                    throw e
+                }
                 AppLog.w("ProjectListVM", "Incoming media import failed", e)
                 if (!importSucceeded) {
                     copiedManagedUris.forEach { deleteManagedMediaUri(appContext, it) }
