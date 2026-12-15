@@ -419,6 +419,16 @@ class ProjectAutoSave @Inject constructor(
         try {
             tempFile.writeText(contents, Charsets.UTF_8)
             syncFileData(tempFile)
+            // Re-measure immediately before rotation so database/WAL growth
+            // during serialization cannot push the committed backup scope over
+            // the safety budget after the first preflight.
+            val commitSnapshot = CloudBackupBudgetPolicy.measure(context)
+            val commitProjection = CloudBackupBudgetPolicy.projectedBytesAfterReplacement(
+                snapshot = commitSnapshot,
+                replacedFiles = listOf(file, backupFile),
+                replacementBytes = candidateBytes,
+            )
+            CloudBackupBudgetPolicy.requireWithinSafeBudget(commitProjection, commitSnapshot)
             // Keep a backup of the previous save so a failed rename/copy doesn't lose data
             if (file.exists()) {
                 backupFile.delete()
