@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Auth } from "firebase-admin/auth";
 import { FieldValue, type DocumentReference, type Firestore } from "firebase-admin/firestore";
 
@@ -18,11 +19,23 @@ export async function deleteAccountDataForUid(uid: string, db: Firestore, auth: 
     ...entitlements.docs.map((doc) => doc.ref),
     ...events.docs.map((doc) => doc.ref),
     ...challenges.docs.map((doc) => doc.ref),
-    ...issuedAuditLogs.docs.map((doc) => doc.ref),
     ...redeemedAuditLogs.docs.map((doc) => doc.ref),
     db.collection("redemptionRateLimits").doc(uid),
     db.collection("customers").doc(uid),
   ];
+  // Preserve administrator abuse/audit evidence without retaining the
+  // deleted Firebase UID. The stable SHA-256 pseudonym is not reversible.
+  const issuerHash = createHash("sha256").update(uid).digest("hex");
+  for (let offset = 0; offset < issuedAuditLogs.docs.length; offset += 400) {
+    const batch = db.batch();
+    issuedAuditLogs.docs.slice(offset, offset + 400).forEach((doc) => batch.set(doc.ref, {
+      issuer: FieldValue.delete(),
+      issuerHash,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true }));
+    await batch.commit();
+  }
+
   const accountIds = new Set<string>();
   for (const purchase of purchases.docs) {
     const accountId = purchase.data().obfuscatedAccountId;
