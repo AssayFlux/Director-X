@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
     private var pendingIncomingDocuments by mutableStateOf<List<IncomingDocumentItem>>(emptyList())
     private var pendingIncomingShareId by mutableStateOf<String?>(null)
     private var pendingIncomingIntent: Intent? = null
+    private var activeIncomingShareRecordId: String? = null
     private val pendingIncomingShareStore by lazy(LazyThreadSafetyMode.NONE) {
         PendingIncomingShareStore(this)
     }
@@ -111,6 +112,7 @@ class MainActivity : ComponentActivity() {
         pendingIncomingShareStore.load()?.let { record ->
             pendingIncomingIntent = record.intent
             pendingIncomingShareId = record.shareId
+            activeIncomingShareRecordId = record.shareId
         }
         // R8.3 — remove the translucent scrim Android draws under the
         // three-button navigation bar when the app is edge-to-edge. We
@@ -124,9 +126,19 @@ class MainActivity : ComponentActivity() {
         // the process was killed, re-delivers the original SEND intent and
         // re-imports it into a DUPLICATE project (and duplicate managed-media
         // copies). onNewIntent still handles live re-delivery.
+        val processFreshLaunchIntent = shouldProcessLaunchIntent(savedInstanceState, intent)
         if (pendingIncomingIntent != null) {
-            handleIncomingIntent(pendingIncomingIntent, pendingIncomingShareId)
-        } else if (shouldProcessLaunchIntent(savedInstanceState, intent)) {
+            val restoredIntent = pendingIncomingIntent
+            handleIncomingIntent(restoredIntent, pendingIncomingShareId)
+            if (
+                processFreshLaunchIntent &&
+                isIncomingShareIntent(intent) &&
+                restoredIntent != null &&
+                !sameIncomingShare(intent, restoredIntent)
+            ) {
+                showIncomingShareAlreadyPending()
+            }
+        } else if (processFreshLaunchIntent) {
             handleIncomingIntent(intent)
         }
 
@@ -267,19 +279,16 @@ class MainActivity : ComponentActivity() {
                                     pendingIncomingIntent = null
                                 },
                                 onPendingImportCommitted = {
-                                    pendingIncomingShareStore.delete()
-                                    pendingIncomingIntent = null
+                                    consumeCurrentPendingShare()
                                 },
                                 pendingDocumentItems = pendingIncomingDocuments,
                                 onPendingDocumentImportHandled = { pendingIncomingDocuments = emptyList() },
                                 onPendingDocumentCommitted = {
-                                    pendingIncomingShareStore.delete()
-                                    pendingIncomingIntent = null
+                                    consumeCurrentPendingShare()
                                 },
                                 onPendingDocumentDismissed = {
-                                    pendingIncomingShareStore.delete()
                                     pendingIncomingDocuments = emptyList()
-                                    pendingIncomingIntent = null
+                                    consumeCurrentPendingShare()
                                 }
                             )
                         }
@@ -422,6 +431,20 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?, existingShareId: String? = null) {
         if (intent == null) return
+        if (isIncomingShareIntent(intent)) {
+            val requestedShareId = existingShareId ?: UUID.randomUUID().toString()
+            val activeRecord = pendingIncomingShareStore.load()
+            if (
+                activeIncomingShareRecordId != null &&
+                activeIncomingShareRecordId != requestedShareId
+            ) {
+                if (activeRecord != null && sameIncomingShare(intent, activeRecord.intent)) return
+                showIncomingShareAlreadyPending()
+                return
+            }
+            handleIncomingMediaIntent(intent, requestedShareId)
+            return
+        }
         when (projectShortcutRoute(intent.action)) {
             ProjectShortcutRoute.NEW_PROJECT -> {
                 pendingNewProjectShortcut = true
@@ -430,8 +453,6 @@ class MainActivity : ComponentActivity() {
                 openMostRecentProject()
             }
             ProjectShortcutRoute.NONE -> when (intent.action) {
-                Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE ->
-                    handleIncomingMediaIntent(intent, existingShareId)
                 ProjectShortcutPlanner.ACTION_RESUME_RECOVERED -> {
                     validateShortcutProject(intent, expectRecovery = true)
                 }
@@ -495,8 +516,10 @@ class MainActivity : ComponentActivity() {
             ).show()
             pendingIncomingShareId = null
             pendingIncomingIntent = null
+            activeIncomingShareRecordId = null
             return
         }
+        activeIncomingShareRecordId = shareId
         launchIncomingIntentWork {
             val readableMediaItems = withContext(Dispatchers.IO) {
                 readableIncomingMediaItems(intent).also { items ->
@@ -524,6 +547,12 @@ class MainActivity : ComponentActivity() {
                     pendingIncomingShareId = null
                     pendingIncomingIntent = null
                     pendingIncomingShareStore.delete()
+                    activeIncomingShareRecordId = null
+                    Toast.makeText(
+                        this,
+                        getString(R.string.incoming_share_not_readable),
+                        Toast.LENGTH_LONG,
+                    ).show()
                 }
             }
         }
@@ -551,6 +580,31 @@ class MainActivity : ComponentActivity() {
         incomingIntentJob = lifecycleScope.launch {
             work()
         }
+    }
+
+    private fun isIncomingShareIntent(intent: Intent?): Boolean =
+        intent?.action in setOf(Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)
+
+    private fun sameIncomingShare(first: Intent?, second: Intent?): Boolean {
+        if (first == null || second == null) return false
+        return first.action == second.action &&
+            first.type == second.type &&
+            incomingIntentUris(first).toSet() == incomingIntentUris(second).toSet()
+    }
+
+    private fun showIncomingShareAlreadyPending() {
+        Toast.makeText(
+            this,
+            getString(R.string.incoming_share_already_pending),
+            Toast.LENGTH_LONG,
+        ).show()
+    }
+
+    private fun consumeCurrentPendingShare() {
+        pendingIncomingShareStore.delete()
+        activeIncomingShareRecordId = null
+        pendingIncomingShareId = null
+        pendingIncomingIntent = null
     }
 
     private fun incomingIntentUris(intent: Intent): List<Uri> {
