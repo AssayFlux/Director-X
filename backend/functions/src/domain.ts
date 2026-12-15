@@ -64,8 +64,10 @@ export function nextRateLimitWindow(
 ): { windowStartMs: number; count: number } | null {
   if (![currentCount, nowMs, windowMs, limit].every(Number.isFinite) ||
       currentCount < 0 || windowMs <= 0 || limit < 1) return null;
+  // A backwards server-clock adjustment must not reset a live limiter.
+  if (currentStartMs !== null && Number.isFinite(currentStartMs) && nowMs < currentStartMs) return null;
   const active = currentStartMs !== null && Number.isFinite(currentStartMs) &&
-    nowMs >= currentStartMs && nowMs - currentStartMs < windowMs;
+    nowMs - currentStartMs < windowMs;
   const count = active ? currentCount + 1 : 1;
   if (count > limit) return null;
   return { windowStartMs: active ? currentStartMs! : nowMs, count };
