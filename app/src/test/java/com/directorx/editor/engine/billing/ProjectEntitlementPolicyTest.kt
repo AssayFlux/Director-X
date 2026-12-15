@@ -150,5 +150,10 @@ class ProjectEntitlementPolicyTest {
             ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS),
         )
         assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PRO))
+        assertEquals(
+            EntitlementFeature.PROFESSIONAL_AUDIO,
+            ProjectEntitlementPolicy.firstUnavailableAudioFeature(project, SubscriptionTier.FREE),
+        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableAudioFeature(project, SubscriptionTier.PRO))
     }
 }
