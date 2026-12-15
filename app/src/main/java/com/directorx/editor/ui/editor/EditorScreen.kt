@@ -837,12 +837,18 @@ fun EditorScreen(
         val compactMultiTrackViewport =
             configuration.screenWidthDp < 600 && state.tracks.size > 1
         val largeTextViewport = configuration.fontScale > 1f
-        val scrollEditorContent = !isImmersivePreview && (
-            screenHeightDp.dp < minimumEditorContentHeight ||
-                compactMultiTrackViewport ||
-                largeTextViewport
-            )
-        Column(
+        // LocalConfiguration can report the display's logical height while the
+        // editor is laid out inside a smaller edge-to-edge window after insets.
+        // Measure the actual slot so the timeline/tool rail are never compressed
+        // into the few pixels left by an overestimated screen height.
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val scrollEditorContent = !isImmersivePreview && (
+                maxHeight < minimumEditorContentHeight ||
+                    screenHeightDp.dp < minimumEditorContentHeight ||
+                    compactMultiTrackViewport ||
+                    largeTextViewport
+                )
+            Column(
             modifier = Modifier
                 .fillMaxSize()
                 // At large font scales or short window heights, keep the editor's
@@ -1277,6 +1283,7 @@ fun EditorScreen(
                     onAction = editorOnAction
                 )
                 }
+            }
             }
         }
 
