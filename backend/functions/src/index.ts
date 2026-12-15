@@ -13,6 +13,7 @@ initializeApp();
 const db = getFirestore();
 const packageName = defineString("PLAY_PACKAGE_NAME", { default: PACKAGE_NAME });
 const rtdnTopic = defineString("PLAY_RTDN_TOPIC", { default: "directorx-play-rtdn" });
+const FUNCTION_REGION = "us-central1";
 const PLAY_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 const hash = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
 function userUid(req: { auth?: { uid: string; token: Record<string, unknown> } | null }): string {
@@ -164,12 +165,12 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   return { tier: effectiveTier ?? "FREE", state: purchase.subscriptionState ?? "UNKNOWN", expiresAt: effectiveExpiry?.toDate().toISOString() ?? null };
 }
 
-export const verifyPlayPurchase = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+export const verifyPlayPurchase = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
   return verifyAndStorePurchase(requiredString(request.data?.purchaseToken, 4096), uid);
 });
 
-export const restorePlayPurchases = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+export const restorePlayPurchases = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
   const input = request.data?.purchaseTokens;
   if (!Array.isArray(input) || input.length > 20) throw new HttpsError("invalid-argument", "Invalid restore request.");
@@ -214,7 +215,7 @@ async function verifyDeviceProof(
   }
 }
 
-export const getMyEntitlements = onCall({ enforceAppCheck: true }, async (request) => {
+export const getMyEntitlements = onCall({ region: FUNCTION_REGION, enforceAppCheck: true }, async (request) => {
   const uid = userUid(request);
   const snapshot = await db.collection("entitlements").where("uid", "==", uid).get();
   const deviceKeyHash = await verifyDeviceProof(
@@ -238,7 +239,7 @@ export const getMyEntitlements = onCall({ enforceAppCheck: true }, async (reques
   };
 });
 
-export const createDeviceChallenge = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+export const createDeviceChallenge = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
   const nowMs = Date.now();
   const challengeId = randomBytes(24).toString("base64url");
@@ -266,7 +267,7 @@ export const createDeviceChallenge = onCall({ enforceAppCheck: true, maxInstance
   return { challengeId, nonce };
 });
 
-export const redeemSecretCode = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+export const redeemSecretCode = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
   const code = requiredString(request.data?.code, 128).replace(/\\s+/g, "").toUpperCase();
   const pem = requiredString(request.data?.devicePublicKeyPem, 4096);
@@ -350,7 +351,7 @@ export const redeemSecretCode = onCall({ enforceAppCheck: true, maxInstances: 20
   return result;
 });
 
-export const adminGenerateSecretCodes = onCall({ enforceAppCheck: true, maxInstances: 2 }, async (request) => {
+export const adminGenerateSecretCodes = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 2 }, async (request) => {
   const issuer = adminUid(request);
   const tier = request.data?.tier;
   const durationDays = request.data?.durationDays;
@@ -395,7 +396,7 @@ export const adminGenerateSecretCodes = onCall({ enforceAppCheck: true, maxInsta
   return { codes, tier, durationDays, redeemWithinDays };
 });
 
-export const adminRevokeSecretCode = onCall({ enforceAppCheck: true, maxInstances: 2 }, async (request) => {
+export const adminRevokeSecretCode = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 2 }, async (request) => {
   const issuer = adminUid(request);
   const code = requiredString(request.data?.code, 128).replace(/\\s+/g, "").toUpperCase();
   const ref = db.collection("secretCodes").doc(hash(code));
@@ -414,7 +415,7 @@ export const adminRevokeSecretCode = onCall({ enforceAppCheck: true, maxInstance
   return { revoked: true };
 });
 
-export const deleteMyAccountData = onCall({ enforceAppCheck: true, maxInstances: 5 }, async (request) => {
+export const deleteMyAccountData = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 5 }, async (request) => {
   const uid = userUid(request);
   return deleteAccountDataForUid(uid, db, getAuth());
 });
@@ -450,7 +451,7 @@ async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<voi
   });
 }
 
-export const playRtdn = onMessagePublished({ topic: rtdnTopic, retry: true, maxInstances: 20 }, async (event) => {
+export const playRtdn = onMessagePublished({ region: FUNCTION_REGION, topic: rtdnTopic, retry: true, maxInstances: 20 }, async (event) => {
   const encoded = event.data.message.data;
   if (!encoded) return;
   let payload: unknown;
