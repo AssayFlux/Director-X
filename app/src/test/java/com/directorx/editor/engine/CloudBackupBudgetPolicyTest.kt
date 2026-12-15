@@ -22,6 +22,7 @@ class CloudBackupBudgetPolicyTest {
             File(autosave, "project-c.tmp").writeBytes(ByteArray(50))
             File(profiles, "active.json").writeBytes(ByteArray(5))
             File(profiles, "lens-a.ncstabilization").writeBytes(ByteArray(6))
+            File(profiles, "active.json.tmp").writeBytes(ByteArray(50))
 
             val measured = CloudBackupBudgetPolicy.measure(database, autosave, profiles)
 
