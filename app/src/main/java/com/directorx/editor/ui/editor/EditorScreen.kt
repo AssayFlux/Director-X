@@ -830,9 +830,19 @@ fun EditorScreen(
             optionalEditorChromeSpacing +
             timelineMaxHeight +
             measuredBottomToolRailHeight +
-            96.dp
+            48.dp
+        // Configuration.screenHeightDp describes the physical display and can
+        // exceed the actual Compose window in split-screen, edge-to-edge and
+        // managed-device configurations. Use the root window's measured height
+        // so the editor enables scrolling before its preview/timeline children
+        // are squeezed and their accessible hit targets get clipped.
+        val measuredWindowHeightDp = with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.height.toDp()
+        }
+        val availableEditorHeight = measuredWindowHeightDp.takeIf { it > 0.dp }
+            ?: screenHeightDp.dp
         val scrollEditorContent = !isImmersivePreview &&
-            screenHeightDp.dp < minimumEditorContentHeight
+            availableEditorHeight < minimumEditorContentHeight
         Column(
             modifier = Modifier
                 .fillMaxSize()
