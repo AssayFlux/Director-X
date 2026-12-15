@@ -301,7 +301,13 @@ class PreviewCompositionPlayerTest {
                     .build()
             )
             .build()
-        return Composition.Builder(listOf(sequence)).build()
+        // Mirror the app's preview composition contract: an empty audio
+        // track keeps a clipped video sequence out of CompositionPlayer's
+        // video-only path on Android releases with decoder/runtime regressions.
+        val silentAudio = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+            .addGap((trimEndMs - trimStartMs).coerceAtLeast(1L) * 1_000L)
+            .build()
+        return Composition.Builder(listOf(sequence, silentAudio)).build()
     }
 
     private fun renderSurfaceColor(
