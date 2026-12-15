@@ -216,6 +216,12 @@ fun isMasteringPresetEffectChain(effects: List<AudioEffect>): Boolean {
     val engine = AudioMasteringEngine()
     val actualTypes = effects.map { it.type }
     return engine.getPresets().any { preset ->
-        engine.buildEffectChain(preset).map { it.type } == actualTypes
+        val requiredStages = engine.buildEffectChain(preset).map { it.type }
+        var matchedStages = 0
+        for (type in actualTypes) {
+            if (type == requiredStages.getOrNull(matchedStages)) matchedStages++
+            if (matchedStages == requiredStages.size) return@any true
+        }
+        false
     }
 }
