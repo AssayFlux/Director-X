@@ -106,7 +106,11 @@ class ProjectEntitlementPolicyTest {
     @Test
     fun importedKeyframesAndSpeedCurvesRequirePlusForExport() {
         val keyed = tracks(clip().copy(
-            keyframes = listOf(com.directorx.editor.model.Keyframe(timeMs = 100L, property = "positionX", value = 0.5f)),
+            keyframes = listOf(com.directorx.editor.model.Keyframe(
+                timeOffsetMs = 100L,
+                property = com.directorx.editor.model.KeyframeProperty.POSITION_X,
+                value = 0.5f,
+            )),
         ))
         assertEquals(
             EntitlementFeature.ADVANCED_KEYFRAMES,
