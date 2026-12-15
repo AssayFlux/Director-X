@@ -23,7 +23,7 @@ This document is an engineering gate record. A class, UI tile, model download, o
 | Engine | Existing source | Actual state on Alpha | Activation blocker |
 |---|---|---|---|
 | RVM AI Green Screen | `VideoMattingEngine.kt` | API-shaped stub; readiness always false; download/inference/video methods return unavailable | Upstream code is GPL-3.0 per the model registry; exact ONNX weight license and redistribution rights need separate review; no pinned model SHA-256 or recurrent-state implementation |
-| Real-ESRGAN | `UpscaleEngine.kt` | API-shaped stub; no model download or inference | No exact ONNX artifact URL/revision/hash; tensor preprocessing/output contract and tiling parity unverified; video decode/encode integration absent |
+| Real-ESRGAN | `UpscaleEngine.kt` | API-shaped stub; no model download or inference | A pinned FP32 ONNX export candidate is now recorded (Hugging Face commit `238b42ef61dcf2cd2c8b3632208ae29b847f194d`, published SHA-256 `bf63beab74f7be18123d07f47e686367ff44d4b937fb0555d561fce10f1c468d`, BSD-3-Clause metadata, 67.1 MB rounded size, `input`/`output` tensor contract); exact bytes still need independent download/re-hash and ONNX graph validation; inference, tiling parity, editor preview/export and video decode/encode integration remain absent |
 | RIFE v4.6 | `FrameInterpolationEngine.kt` | API-shaped stub; no NCNN model/native library | No built/pinned `librife.so`, no NDK build provenance or 16 KB verification, no exact model hashes; Vulkan-only/arm64 device constraints need an explicit supported-device policy |
 | AnimeGANv2 / Fast NST | `StyleTransferEngine.kt` | API-shaped stub; all learned styles unavailable | No individually pinned model artifacts/hashes; style-specific license/redistribution review outstanding; preprocessing, output range, and temporal consistency unverified |
 
@@ -42,7 +42,7 @@ The existing `AiToolRequirements` table correctly keeps all four targets unavail
 
 ### B. Real-ESRGAN video upscaling
 
-1. Select exact redistributable x4plus and/or general-x4v3 ONNX exports. Record source commit, conversion recipe, artifact URL, exact byte size, SHA-256, license, and notices for each variant separately.
+1. Candidate: FP32 `RealESRGAN_x4plus.onnx` from `thisismert/real-esrgan-onnx` at immutable commit `238b42ef61dcf2cd2c8b3632208ae29b847f194d`; published SHA-256 `bf63beab74f7be18123d07f47e686367ff44d4b937fb0555d561fce10f1c468d`; upstream card declares BSD-3-Clause and documents the `input` float32 NCHW RGB 0..1 / `output` float32 RGB 4x contract. This is a candidate pin, not an activated model: independently download and re-hash exact bytes, inspect graph metadata, verify conversion provenance and license notices, then record exact byte size before activation. Do not activate general-x4v3 until separately pinned.
 2. Inspect ONNX graph metadata and validate tensor names, layout, channel order, normalization, output scale, dynamic/fixed dimensions, and opset using the exact artifact.
 3. Implement checked dimension arithmetic and output-size limits before allocation. Tile with overlap and deterministic edge blending; avoid seams and prevent integer overflow/OOM on large sources.
 4. Add a bounded session lifecycle and CPU execution path first. Do not claim GPU/NPU acceleration without provider probing and device-specific correctness tests.
