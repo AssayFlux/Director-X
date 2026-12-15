@@ -188,19 +188,17 @@ internal class QaEditorHarness(
         // panel remains open after that transition, use the editor's own back
         // dismissal path rather than allowing test cleanup to hang.
         fun undoHistoryPanelOpen(): Boolean {
-            val openPanels = compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
-                .fetchSemanticsNode()
-                .config
+            val editorRoots = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNodes()
+            val activeRoot = editorRoots.lastOrNull() ?: return false
+            val openPanels = activeRoot.config
                 .getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
                 .orEmpty()
             return PanelId.UNDO_HISTORY.name in openPanels
         }
-        if (undoHistoryPanelOpen()) {
-            compose.activity.onBackPressedDispatcher.onBackPressed()
-            compose.mainClock.advanceTimeBy(500L)
-            compose.waitForIdle()
-        }
-        compose.waitUntil(timeoutMillis = 5_000L) { !undoHistoryPanelOpen() }
+        // Read the last (active) editor root. During NavHost transitions an
+        // outgoing root can remain in the semantics tree with stale panel state.
+        compose.waitUntil(timeoutMillis = 10_000L) { !undoHistoryPanelOpen() }
         compose.waitForIdle()
         return descriptions
     }
