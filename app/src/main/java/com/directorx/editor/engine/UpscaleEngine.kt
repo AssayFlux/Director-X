@@ -37,9 +37,10 @@ import javax.inject.Singleton
  *
  * ## License
  *
- * Real-ESRGAN is BSD-3-Clause for the code; the official x4plus model is
- * redistributable. AnimeGAN-derived weights have non-commercial clauses —
- * audit before pinning.
+ * Real-ESRGAN implementation code is BSD-3-Clause. Model exports and weights
+ * require independent provenance and redistribution review. The recorded
+ * x4plus ONNX candidate has no published ONNX SHA-256; do not activate it
+ * until the exact bytes are obtained, hashed, and graph-validated.
  */
 @Singleton
 class UpscaleEngine @Inject constructor(
