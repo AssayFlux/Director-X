@@ -57,6 +57,10 @@ class DirectorXSmokeTest {
                 .isEmpty()
         )
         dismissTutorialIfPresent()
+        // The editor is vertically scrollable on short/high-font configurations.
+        // Bring the timeline action rail fully into the viewport before running
+        // Android's touch-target validator; a partially clipped 48dp action is
+        // not an actionable target until the user scrolls it fully into view.
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_SPLIT).performScrollTo()
         compose.assertAccessibilityChecksPass()
 

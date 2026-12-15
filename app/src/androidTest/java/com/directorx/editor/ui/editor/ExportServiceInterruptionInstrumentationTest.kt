@@ -224,6 +224,9 @@ class ExportServiceInterruptionInstrumentationTest {
         assertEquals(0, pendingMediaStoreRows())
     }
 
+    // This exercises the same real AVC decode/encode path as the
+    // single-export timeout test above. Keep it on physical devices; managed
+    // emulator codecs can fail before the injected timeout is reached.
     @RequiresDevice
     @Test
     fun aServiceTimeoutStopsABatchAndKeepsThePartial() {

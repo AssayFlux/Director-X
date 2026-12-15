@@ -245,6 +245,10 @@ class QaTimelineGestureTest {
     }
 
     private fun openKeyframePanel(clip: Clip) {
+        // The fixture can be below the fold on API 35/36 managed devices.
+        // Scroll the clip fully into the viewport before selecting it; clicking a
+        // partially clipped lazy-layout item can be consumed by the scroll parent,
+        // leaving selectedClipId unset and the More tab absent.
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id)
             .performScrollTo()
             .performClick()
