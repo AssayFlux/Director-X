@@ -52,8 +52,6 @@ class UpscaleEngine @Inject constructor(
         const val TARGET_X4PLUS_BYTES = 17_000_000L
         const val TARGET_X4V3_FILENAME = "realesrgan-general-x4v3.onnx"
         const val TARGET_X4V3_BYTES = 5_000_000L
-        const val TARGET_GENERAL_X4V3_FILENAME = TARGET_X4V3_FILENAME
-        const val TARGET_GENERAL_X4V3_BYTES = TARGET_X4V3_BYTES
         const val TARGET_SOURCE_URL = "https://github.com/xinntao/Real-ESRGAN"
         /** Tile size in pixels for the tile-and-blend strategy. */
         const val DEFAULT_TILE_SIZE_PX = 256
@@ -81,7 +79,7 @@ class UpscaleEngine @Inject constructor(
             /** Best quality, slower. ~17MB model, ~72ms/frame. */
             X4PLUS("realesrgan-x4plus.onnx", 17_000_000L, "Best quality (17MB)"),
             /** General-purpose x4v3 model; exact artifact pin is still required before activation. */
-            GENERAL_X4V3(TARGET_GENERAL_X4V3_FILENAME, TARGET_GENERAL_X4V3_BYTES, "Fast preview (about 5MB)")
+            GENERAL_X4V3("realesrgan-general-x4v3.onnx", 5_000_000L, "Fast preview (about 5MB)")
         }
 
         enum class Quality {
