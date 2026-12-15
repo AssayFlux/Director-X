@@ -28,7 +28,10 @@ internal fun ColumnScope.editorPreviewModifier(
     else -> Modifier
         .fillMaxWidth()
         .weight(1f)
-        .heightIn(min = previewMinHeight)
+        // The preview must keep enough height for its transport controls and
+        // large-text empty state. The editor's outer column scrolls when this
+        // minimum cannot fit; allowing an ancestor to squeeze it clips hit targets.
+        .requiredHeightIn(min = previewMinHeight)
 }
 
 @Suppress("UNUSED_PARAMETER")
