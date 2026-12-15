@@ -41,8 +41,8 @@ class PredictiveBackContractTest {
         assertTrue(action.indexOf("isImmersivePreview ->") < action.indexOf("hasOpenPanel ->"))
         assertTrue(action.indexOf("hasOpenPanel ->") < action.indexOf("currentTool != EditorTool.NONE"))
         assertTrue(action.indexOf("currentTool != EditorTool.NONE") < action.indexOf("selectedClipIds.size > 1"))
-        assertTrue(action.indexOf("selectedClipIds.size > 1") < action.indexOf("selectedClipId != null"))
-        assertTrue(action.indexOf("selectedClipId != null") < action.indexOf("compoundNavDepth > 0"))
+        assertTrue(action.indexOf("selectedClipIds.size > 1") < action.indexOf("primarySelectedClipId != null"))
+        assertTrue(action.indexOf("primarySelectedClipId != null") < action.indexOf("compoundNavDepth > 0"))
         assertTrue(
             screen.indexOf(
                 "consumeEditorBack()",
