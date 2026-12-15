@@ -359,6 +359,7 @@ class ProjectListViewModel @Inject constructor(
                 }
                 if (created) {
                     onCreated(project.id)
+                    onCommitted()
                 } else {
                     showToast(appContext.getString(R.string.project_create_failed))
                 }
@@ -593,7 +594,7 @@ class ProjectListViewModel @Inject constructor(
         }
     }
 
-    fun importPreviewedDocument() {
+    fun importPreviewedDocument(onCommitted: () -> Unit = {}) {
         val preview = _documentImportPreview.value ?: return
         viewModelScope.launch {
             val operation = beginOperation(
@@ -607,6 +608,9 @@ class ProjectListViewModel @Inject constructor(
                 _documentImportPreview.value = imported
                 loadUserTemplates()
                 showToast(imported.title)
+                if (imported.status == IncomingDocumentImportStatus.IMPORTED) {
+                    onCommitted()
+                }
             } catch (e: Exception) {
                 AppLog.w("ProjectListVM", "Document import failed", e)
                 showToast(appContext.getString(R.string.project_document_import_failed))
@@ -814,6 +818,7 @@ class ProjectListViewModel @Inject constructor(
         onCreated: (String) -> Unit,
         idempotencyId: String? = null,
         onFinished: () -> Unit = {},
+        onCommitted: () -> Unit = {},
     ) {
         val incomingItems = items.ifEmpty { return }
         viewModelScope.launch {
@@ -829,6 +834,7 @@ class ProjectListViewModel @Inject constructor(
                 }
                 if (alreadyCreated != null) {
                     onCreated(alreadyCreated.id)
+                    onCommitted()
                     return@launch
                 }
                 val imported = withContext(Dispatchers.IO) {
