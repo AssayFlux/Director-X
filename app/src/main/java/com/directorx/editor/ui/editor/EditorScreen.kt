@@ -838,10 +838,22 @@ fun EditorScreen(
         val measuredWindowHeightDp = with(LocalDensity.current) {
             LocalView.current.rootView.height.toDp()
         }
-        val availableEditorHeight = measuredWindowHeightDp.takeIf { it > 0.dp }
-            ?: screenHeightDp.dp
-        val scrollEditorContent = !isImmersivePreview &&
-            availableEditorHeight < minimumEditorContentHeight
+        // Decor-root height can include system bars on edge-to-edge devices.
+        // Configuration height follows the actual resizable app window; use the
+        // smaller measurement so the weighted preview never steals the timeline's
+        // 48dp action row from a constrained content viewport.
+        val configurationWindowHeightDp = configuration.screenHeightDp.dp
+        val availableEditorHeight = if (measuredWindowHeightDp > 0.dp) {
+            minOf(measuredWindowHeightDp, configurationWindowHeightDp)
+        } else {
+            configurationWindowHeightDp
+        }
+        val scrollEditorContent = shouldScrollEditorContent(
+            immersivePreview = isImmersivePreview,
+            availableEditorHeight = availableEditorHeight,
+            minimumEditorContentHeight = minimumEditorContentHeight,
+            fontScale = configuration.fontScale,
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()

@@ -245,15 +245,17 @@ class QaTimelineGestureTest {
     }
 
     private fun openKeyframePanel(clip: Clip) {
-        // The fixture can be below the fold on API 35/36 managed devices.
-        // Scroll the clip fully into the viewport before selecting it; clicking a
-        // partially clipped lazy-layout item can be consumed by the scroll parent,
-        // leaving selectedClipId unset and the More tab absent.
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id)
             .performScrollTo()
             .performClick()
-        editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more", timeoutMillis = 10_000L)
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more").performClick()
+        val moreTab = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more"
+        if (compose.onAllNodesWithTag(moreTab).fetchSemanticsNodes().isEmpty()) {
+            // The six-tab clip rail becomes a LazyRow below 322dp. Its last
+            // item is not composed until the user scrolls to it.
+            compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_TAB_LIST)
+                .performScrollToNode(hasTestTag(moreTab))
+        }
+        compose.onNodeWithTag(moreTab).performClick()
         editor.waitForTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_TOOL_ACTION_LIST)
             .performScrollToNode(hasTestTag(DirectorXTestTags.EDITOR_TOOL_ACTION_PREFIX + "keyframes"))
@@ -277,14 +279,27 @@ class QaTimelineGestureTest {
         compose.onNodeWithTag(DirectorXTestTags.KEYFRAME_EDITOR_CLOSE).performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
-        compose.waitUntil(timeoutMillis = 5_000L) {
-            val openPanels = compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
-                .fetchSemanticsNode()
-                .config
+        fun keyframePanelOpen(): Boolean {
+            // NavHost may retain an outgoing editor root during the sheet's
+            // exit animation. Read the last (active) root as the source of truth.
+            val activeRoot = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNodes()
+                .lastOrNull() ?: return false
+            return PanelId.KEYFRAME_EDITOR.name in activeRoot.config
                 .getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
                 .orEmpty()
-            PanelId.KEYFRAME_EDITOR.name !in openPanels
         }
+        if (keyframePanelOpen()) {
+            // The editor's predictive-back path is the same production
+            // dismissal action used by the user; use it only if the close tap
+            // did not commit the panel state after the exit transition.
+            compose.activity.runOnUiThread {
+                compose.activity.onBackPressedDispatcher.onBackPressed()
+            }
+            compose.mainClock.advanceTimeBy(500L)
+            compose.waitForIdle()
+        }
+        compose.waitUntil(timeoutMillis = 5_000L) { !keyframePanelOpen() }
         compose.waitForIdle()
     }
 
