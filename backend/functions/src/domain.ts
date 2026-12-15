@@ -70,3 +70,10 @@ export function nextRateLimitWindow(
   if (count > limit) return null;
   return { windowStartMs: active ? currentStartMs! : nowMs, count };
 }
+
+export function isVoidedPurchaseToken(
+  tombstoneExists: boolean,
+  priorVoidedAt: unknown,
+): boolean {
+  return tombstoneExists || (priorVoidedAt !== null && priorVoidedAt !== undefined);
+}
