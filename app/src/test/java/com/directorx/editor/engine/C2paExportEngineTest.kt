@@ -30,7 +30,7 @@ class C2paExportEngineTest {
     )
 
     @Test
-    fun buildManifest_emitsC2pa24ActionsAndThumbnail() {
+    fun buildManifest_emitsC2pa24ActionsWithoutInventingThumbnail() {
         val m = engine.buildManifest(
             projectTitle = "My Project",
             directorXVersionName = "3.74.9",
