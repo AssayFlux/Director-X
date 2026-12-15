@@ -168,14 +168,20 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  managed-device-instrumentation:
-    # Enabled for normal CI after explicit owner authorization; emulator and Room migration failures are release blockers.
-    name: Android instrumentation & room migration tests
+  android-emulator-api-matrix:
+    # Exercise the same QA instrumentation suite across Android 13-16.
+    # API 17 / 37 is covered by the managed-device acceptance job below.
+    name: Android instrumentation API ${{ matrix.api-level }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 85
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        api-level: [33, 34, 35, 36]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-      - name: Enable KVM access for the API 35 emulator
+      - name: Enable KVM access for API ${{ matrix.api-level }} emulator
         run: |
           set -euo pipefail
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -202,10 +208,10 @@ jobs:
           echo "$RUNNER_TEMP/directorx-renderers/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/directorx-renderers/bin/python" -c "import cairosvg; from PIL import Image"
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
-      - name: Run QA instrumentation suite on API 35 emulator
+      - name: Run QA instrumentation suite on API ${{ matrix.api-level }} emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 35
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel on
@@ -215,12 +221,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         with:
-          name: android-instrumentation-reports-${{ github.sha }}
+          name: android-instrumentation-api-${{ matrix.api-level }}-${{ github.sha }}
           path: |
             app/build/reports/androidTests/connected/qa/**
             app/build/outputs/androidTest-results/connected/qa/**
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14
 
   api37-managed-device:
     # Enabled for normal CI after explicit owner authorization; API 37 acceptance is a required gate.
