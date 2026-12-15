@@ -2092,9 +2092,15 @@ class EditorViewModel @Inject constructor(
         }
     }
     fun hidePanel(panel: PanelId) {
-        _state.update {
-            it.copyPanel { panelState ->
-                panelState.copy(panels = panelState.panels.close(panel))
+        _state.update { current ->
+            // A delayed close callback from an exiting panel must not close a
+            // different panel that has since become active.
+            if (!current.panels.isOpen(panel)) {
+                current
+            } else {
+                current.copyPanel { panelState ->
+                    panelState.copy(panels = panelState.panels.closeAll())
+                }
             }
         }
     }
