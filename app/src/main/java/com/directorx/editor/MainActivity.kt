@@ -573,20 +573,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIncomingDocumentIntent(intent: Intent) {
-        launchIncomingIntentWork {
-            pendingIncomingIntent = Intent(intent)
-            val readableItems = withContext(Dispatchers.IO) {
-                readableIncomingDocumentItems(intent).also { items ->
-                    if (items.isNotEmpty()) {
-                        persistIncomingUriGrants(intent, items.map { it.uri })
-                    }
-                }
-            }
-            if (readableItems.isNotEmpty()) {
-                pendingIncomingDocuments = readableItems
-            }
-            pendingIncomingIntent = null
-        }
+        // Keep the legacy document entry point on the same durable, bounded
+        // handoff path as ACTION_VIEW/SEND/SEND_MULTIPLE.
+        handleIncomingMediaIntent(intent)
     }
 
     private fun launchIncomingIntentWork(work: suspend () -> Unit) {
