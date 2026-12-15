@@ -43,3 +43,12 @@ test("RTDN distinguishes voided purchases from subscription state refreshes", as
   assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor", voidedPurchaseNotification: { purchaseToken: token } }, "com.directorx.editor"), { kind: "voided", purchaseToken: token });
   assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor", voidedPurchaseNotification: { purchaseToken: "short" } }, "com.directorx.editor"), { kind: "ignore" });
 });
+
+test("device challenge rate-limit windows are bounded and reset after expiry", async () => {
+  const { nextRateLimitWindow } = await import("./domain.js");
+  assert.deepEqual(nextRateLimitWindow(null, 0, 1_000, 300_000, 30), { windowStartMs: 1_000, count: 1 });
+  assert.deepEqual(nextRateLimitWindow(1_000, 29, 2_000, 300_000, 30), { windowStartMs: 1_000, count: 30 });
+  assert.equal(nextRateLimitWindow(1_000, 30, 2_000, 300_000, 30), null);
+  assert.deepEqual(nextRateLimitWindow(1_000, 30, 301_000, 300_000, 30), { windowStartMs: 301_000, count: 1 });
+  assert.equal(nextRateLimitWindow(1_000, 0, 900, 300_000, 30), null);
+});
