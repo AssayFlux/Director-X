@@ -355,6 +355,18 @@ class AiToolsDelegate(
                     showToast(text(R.string.ai_clip_missing_toast))
                     return@launch
                 }
+                // Entitlements may expire or be revoked while this coroutine is
+                // waiting to start. Re-check at the actual dispatch boundary.
+                val dispatchEntitlement = requiredEntitlementForAiTool(toolId)
+                if (dispatchEntitlement != null &&
+                    !entitlementSnapshotProvider().allows(dispatchEntitlement)
+                ) {
+                    val tierName = if (dispatchEntitlement == EntitlementFeature.PRO_AI ||
+                        dispatchEntitlement == EntitlementFeature.BACKGROUND_REMOVAL
+                    ) "Pro" else "Plus or Pro"
+                    showToast(text(R.string.ai_tool_tier_required, tierName))
+                    return@launch
+                }
                 productHealthLedger?.record(HealthEvent.AI_TOOL_INVOKED)
                 when (toolId) {
                     "scene_detect" -> runSceneDetect(currentClip)
