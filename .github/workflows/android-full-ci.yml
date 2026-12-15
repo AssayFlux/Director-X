@@ -6,7 +6,7 @@ on:
   pull_request:
     # Each stage is reviewed against its immediate predecessor. Keep Alpha
     # protected and available only for owner-approved release PRs.
-    branches: [Alpha, stage-2/ai-engine-integration, stage-3/implementation, stage-4/professional-editing, stage-5/billing-security, stage-6/release-readiness]
+    branches: [Alpha, stage-2/ai-engine-integration, stage-3/implementation, stage-4/professional-editing, stage-5/billing-security, stage-6/release-readiness, stage-7/editor-reliability]
   workflow_dispatch:
 
 permissions:
@@ -141,6 +141,8 @@ jobs:
           manifest="$RUNNER_TEMP/native-build-provenance.json"
           python3 scripts/verify_ffmpeg_promotion_provenance.py --create --revision "$SOURCE_REVISION" --run-id "$NATIVE_RUN_ID" --built-at "CI self-test" --manifest "$manifest" --aar third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar --pom third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom
           python3 scripts/verify_ffmpeg_promotion_provenance.py --verify --revision "$SOURCE_REVISION" --run-id "$NATIVE_RUN_ID" --manifest "$manifest" --aar third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar --pom third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom
+      - name: Test upstream FFmpeg promotion verification
+        run: python3 -m unittest discover -s scripts -p 'test_verify_ffmpeg_promotion_provenance.py' -v
       - name: Verify published release APK trust sidecars
         env:
           DIRECTOR_X_GITHUB_REPO: ${{ github.repository }}

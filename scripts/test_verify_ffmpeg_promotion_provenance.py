@@ -76,6 +76,15 @@ class UpstreamFfmpegProvenanceTest(unittest.TestCase):
                     self.lock, "44905134014", self.aar, self.pom
                 )
 
+    def test_production_signing_is_gated_by_upstream_evidence_and_uploads_manifest(self):
+        workflow = (provenance.ROOT / ".github/workflows/production-aab.yml").read_text(encoding="utf-8")
+        verification = workflow.index("Verify upstream FFmpeg promotion evidence")
+        signing = workflow.index("Build signed release AAB and verify signing identity")
+        self.assertLess(verification, signing)
+        self.assertIn("--verify-upstream", workflow[verification:signing])
+        self.assertIn("NATIVE-BUILD-PROVENANCE.json", workflow)
+        self.assertIn("NATIVE-BUILD-PROVENANCE.json", workflow[workflow.index("Upload signed AAB"):])
+
     def test_wrong_upstream_head_sha_fails(self):
         run = {
             "head_repository": {"full_name": "arthenica/ffmpeg-kit-next"},
