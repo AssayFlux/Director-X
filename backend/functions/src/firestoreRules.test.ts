@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 
 // Static source guard only. Deployment acceptance must still evaluate these
 // rules in the Firebase Emulator and the production project.
-const rules = await readFile(resolve(process.cwd(), "../../firestore.rules"), "utf8");
+const rules = readFileSync(resolve(process.cwd(), "../../firestore.rules"), "utf8");
 
 test("Firestore rules deny all client writes to billing trust collections", () => {
   for (const collection of [
