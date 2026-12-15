@@ -74,6 +74,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   const expiryMs = eligible.length ? Math.max(...eligible.map((x) => x.expiryMs)) : 0;
   const expiresAt = expiryMs > 0 ? Timestamp.fromMillis(expiryMs) : null;
   const purchaseRef = db.collection("purchases").doc(tokenHash);
+  const voidedTokenRef = db.collection("voidedPurchaseTokens").doc(tokenHash);
   const accountBindingRef = db.collection("playAccountBindings").doc(returnedAccountId);
   const linkedHash = purchase.linkedPurchaseToken ? hash(purchase.linkedPurchaseToken) : null;
   const linkedRef = linkedHash ? db.collection("purchases").doc(linkedHash) : null;
@@ -81,6 +82,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   let effectiveExpiry = expiresAt;
   await db.runTransaction(async (tx) => {
     const prior = await tx.get(purchaseRef);
+    const voidedToken = await tx.get(voidedTokenRef);
     const linkedPrior = linkedRef ? await tx.get(linkedRef) : null;
     const accountBinding = await tx.get(accountBindingRef);
     const boundUid = accountBinding.data()?.uid;
@@ -99,7 +101,8 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     }
     // Replaced and voided tokens are terminal. A delayed duplicate RTDN or
     // client restore must never revive a refunded/revoked subscription.
-    if (prior.data()?.supersededByTokenHash || prior.data()?.voidedAt) {
+    const tokenWasVoided = voidedToken.exists || Boolean(prior.data()?.voidedAt);
+    if (prior.data()?.supersededByTokenHash || tokenWasVoided) {
       effectiveTier = null;
       effectiveExpiry = null;
     }
@@ -127,7 +130,8 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       productIds: eligible.map((x) => x.productId),basePlanIds: eligible.map((x) => x.basePlanId),
       subscriptionState: purchase.subscriptionState ?? "UNKNOWN",
       acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
-      status: prior.data()?.voidedAt ? "voided" : "active",
+      status: tokenWasVoided ? "voided" : "active",
+      ...(tokenWasVoided ? { voidedAt: prior.data()?.voidedAt ?? FieldValue.serverTimestamp() } : {}),
       tier: effectiveTier ?? "FREE", expiresAt: effectiveExpiry,
       linkedPurchaseTokenHash: linkedHash,
       updatedAt: FieldValue.serverTimestamp(),
@@ -416,6 +420,9 @@ async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<voi
     if (!purchase.exists || purchase.data()?.uid !== uid ||
         purchase.data()?.status === "account_deleted") return;
     const eventId = `${tokenHash}_VOIDED`;
+    tx.set(db.collection("voidedPurchaseTokens").doc(tokenHash), {
+      packageName: packageName.value(), voidedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
     tx.set(purchaseRef, {
       status: "voided",
       tier: "FREE",
@@ -446,13 +453,24 @@ export const playRtdn = onMessagePublished({ topic: rtdnTopic, retry: true, maxI
   const token = action.purchaseToken;
   const tokenHash = hash(token);
   const purchase = await db.collection("purchases").doc(tokenHash).get();
+  if (action.kind === "voided") {
+    const purchaseRecord = purchase.data();
+    if (!purchase.exists || purchaseRecord?.status === "account_deleted" ||
+        typeof purchaseRecord?.uid !== "string") {
+      // Keep a pseudonymous tombstone even when RTDN arrives before the first
+      // client verification or after account deletion. A later token replay
+      // must not be able to create a fresh entitlement.
+      await db.collection("voidedPurchaseTokens").doc(tokenHash).set({
+        packageName: packageName.value(), voidedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    } else {
+      await revokeVoidedPurchase(tokenHash, purchaseRecord.uid);
+    }
+    return;
+  }
   if (!purchase.exists) return;
   const purchaseRecord = purchase.data();
   if (purchaseRecord?.status === "account_deleted" || typeof purchaseRecord?.uid !== "string") return;
-  if (action.kind === "voided") {
-    await revokeVoidedPurchase(tokenHash, purchaseRecord.uid);
-    return;
-  }
   await verifyAndStorePurchase(token, purchaseRecord.uid, true);
 });
 
