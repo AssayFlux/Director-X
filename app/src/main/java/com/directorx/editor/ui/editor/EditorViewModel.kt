@@ -2226,7 +2226,33 @@ class EditorViewModel @Inject constructor(
     fun detectBeats() = audioMixerDelegate.detectBeats()
 
     // --- Keyframe Editor ---
-    fun showKeyframeEditor() = showPanel(PanelId.KEYFRAME_EDITOR)
+    fun showKeyframeEditor() {
+        if (!requireAdvancedKeyframes()) return
+        val selectedClipId = _state.value.selectedClipId ?: return
+        pauseIfPlaying()
+        _state.update { current ->
+            val clipStillExists = current.tracks.any { track ->
+                track.clips.any { clip -> clip.id == selectedClipId }
+            }
+            if (!clipStillExists) {
+                current
+            } else {
+                // Preserve the clip selection while switching to the clip-scoped editor.
+                current.copy(
+                    selectedClipId = selectedClipId,
+                    selectedClipIds = current.selectedClipIds.ifEmpty { setOf(selectedClipId) },
+                    selectedMaskId = null,
+                    isDrawingMode = false
+                ).copyPanel { panel ->
+                    panel.copy(
+                        panels = panel.panels.closeAll().open(PanelId.KEYFRAME_EDITOR),
+                        selectedEffectId = null,
+                        editingTextOverlayId = null
+                    )
+                }
+            }
+        }
+    }
     fun hideKeyframeEditor() = hidePanel(PanelId.KEYFRAME_EDITOR)
 
     fun toggleKeyframeProperty(property: KeyframeProperty) {
