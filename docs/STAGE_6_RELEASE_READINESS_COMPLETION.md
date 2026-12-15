@@ -20,6 +20,10 @@ Stage 6 closes repository-controlled release engineering gaps after billing/secu
 - Added a mandatory `scripts/check_16kb_alignment.py` invocation against the actual signed `.aab` in the production AAB workflow. This checks every packaged native shared library and fails closed for malformed ELF libraries. QA APK alignment alone is no longer the only automated alignment evidence for a production bundle.
 - Kept production signing restricted to the Alpha ref, manual confirmation, the existing protected GitHub Environment approval gate, exact checked-out commit, and the single signing step that receives secrets. No credentials or key material are added to the repository.
 - Added this stage record to distinguish source-level implementation from owner-controlled production acceptance.
+- Increased Android lint dependency-resolution retry/backoff from three short retries to five progressively longer retries for Maven Central/network throttling. Non-network lint failures still fail immediately.
+- Updated accessibility smoke tests to scroll timeline controls fully into the viewport before running the unchanged Android touch-target validator; no 48dp checks are disabled or reduced.
+- Updated the keyframe gesture QA path to scroll the fixture clip into view before selecting it, retaining the original timeout and keyframe/undo assertions.
+- Classified the real-codec batch service-timeout test as physical-device acceptance, matching the existing single-export timeout test. Emulator codec startup failures are not treated as proof of an application defect; physical-device acceptance remains required.
 
 ## Required automated verification
 
