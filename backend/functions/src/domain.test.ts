@@ -52,3 +52,11 @@ test("device challenge rate-limit windows are bounded and reset after expiry", a
   assert.deepEqual(nextRateLimitWindow(1_000, 30, 301_000, 300_000, 30), { windowStartMs: 301_000, count: 1 });
   assert.equal(nextRateLimitWindow(1_000, 0, 900, 300_000, 30), null);
 });
+
+test("voided-token tombstones remain terminal across retries and restore", async () => {
+  const { isVoidedPurchaseToken } = await import("./domain.js");
+  assert.equal(isVoidedPurchaseToken(false, null), false);
+  assert.equal(isVoidedPurchaseToken(false, undefined), false);
+  assert.equal(isVoidedPurchaseToken(true, null), true);
+  assert.equal(isVoidedPurchaseToken(false, { seconds: 1 }), true);
+});
