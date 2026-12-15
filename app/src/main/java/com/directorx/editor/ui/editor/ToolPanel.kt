@@ -255,6 +255,7 @@ fun BottomToolArea(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(
+                min = tabBarHeight,
                 max = if (compactLocked || subMenuItems == null) {
                     tabBarHeight
                 } else {
@@ -387,7 +388,11 @@ private fun BottomTabBar(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp, vertical = 3.dp)
         ) {
-            val fitAllTabs = tabs.size <= 6
+            // Never compress weighted tabs below the accessibility minimum.
+            // Narrow panes use a scrollable row even when there are six tabs or fewer.
+            val minimumAllTabsWidth =
+                TouchTarget.minimum * tabs.size.toFloat() + 4.dp * (tabs.size - 1).toFloat()
+            val fitAllTabs = tabs.size <= 6 && maxWidth >= minimumAllTabsWidth
             val compactItem = maxWidth < 390.dp
 
             if (fitAllTabs) {
@@ -519,6 +524,13 @@ private fun BottomTabBarItem(
 
     Column(
         modifier = modifier
+            // Establish the full touch target before adding selectable semantics.
+            // If selectable precedes these constraints, Compose can expose the
+            // intrinsic icon/label height as the clickable bounds.
+            .defaultMinSize(minWidth = TouchTarget.minimum)
+            .heightIn(min = maxOf(TouchTarget.minimum, itemHeight))
+            .background(itemContainerColor)
+            .border(BorderStroke(1.dp, itemBorderColor), itemShape)
             .clip(itemShape)
             .selectable(
                 selected = isActive,
@@ -527,10 +539,6 @@ private fun BottomTabBarItem(
             )
             .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + tab.id)
             .semantics { contentDescription = itemDescription }
-            .defaultMinSize(minWidth = TouchTarget.minimum)
-            .heightIn(min = itemHeight)
-            .background(itemContainerColor)
-            .border(BorderStroke(1.dp, itemBorderColor), itemShape)
             .padding(vertical = 2.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
