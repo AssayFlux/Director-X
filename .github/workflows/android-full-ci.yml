@@ -2,11 +2,11 @@ name: Android full verification
 
 on:
   push:
-    branches: [Alpha, stage-3/implementation]
+    branches: [Alpha, stage-3/implementation, stage-4/professional-editing]
   pull_request:
-    # Stage 3 is reviewed against its approved Stage 2 predecessor. Keep the
-    # normal Alpha acceptance workflow unchanged for owner-approved release PRs.
-    branches: [Alpha, stage-2/ai-engine-integration]
+    # Each stage is reviewed against its immediate predecessor. Keep Alpha
+    # protected and available only for owner-approved release PRs.
+    branches: [Alpha, stage-2/ai-engine-integration, stage-3/implementation]
   workflow_dispatch:
 
 permissions:
