@@ -204,3 +204,18 @@ class AudioMasteringEngine @Inject constructor() {
         )
     }
 }
+
+/**
+ * Imported project files do not retain which UI action produced a track's
+ * effect list. Identify the canonical preset chain by its ordered DSP stages;
+ * parameter edits remain covered, while arbitrary user-authored effect lists
+ * are not misclassified as a paid preset.
+ */
+fun isMasteringPresetEffectChain(effects: List<AudioEffect>): Boolean {
+    if (effects.isEmpty()) return false
+    val engine = AudioMasteringEngine()
+    val actualTypes = effects.map { it.type }
+    return engine.getPresets().any { preset ->
+        engine.buildEffectChain(preset).map { it.type } == actualTypes
+    }
+}
