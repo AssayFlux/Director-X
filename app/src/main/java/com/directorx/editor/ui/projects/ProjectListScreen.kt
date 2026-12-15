@@ -90,8 +90,11 @@ fun ProjectListScreen(
     pendingImportItems: List<IncomingMediaItem> = emptyList(),
     pendingImportId: String? = null,
     onPendingImportHandled: () -> Unit = {},
+    onPendingImportCommitted: () -> Unit = {},
     pendingDocumentItems: List<IncomingDocumentItem> = emptyList(),
     onPendingDocumentImportHandled: () -> Unit = {},
+    onPendingDocumentCommitted: () -> Unit = {},
+    onPendingDocumentDismissed: () -> Unit = {},
     viewModel: ProjectListViewModel = hiltViewModel()
 ) {
     val projects by viewModel.projects.collectAsStateWithLifecycle()
@@ -149,6 +152,7 @@ fun ProjectListScreen(
                 idempotencyId = pendingImportId,
                 onCreated = onProjectSelected,
                 onFinished = onPendingImportHandled,
+                onCommitted = onPendingImportCommitted,
             )
         }
     }
@@ -650,8 +654,11 @@ fun ProjectListScreen(
         documentImportPreview?.let { preview ->
             IncomingDocumentImportDialog(
                 preview = preview,
-                onConfirm = viewModel::importPreviewedDocument,
-                onDismiss = viewModel::dismissDocumentImportPreview
+                onConfirm = { viewModel.importPreviewedDocument(onPendingDocumentCommitted) },
+                onDismiss = {
+                    viewModel.dismissDocumentImportPreview()
+                    onPendingDocumentDismissed()
+                }
             )
         }
 
