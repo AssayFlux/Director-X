@@ -51,14 +51,13 @@ internal class PendingIncomingShareStore(context: Context) {
         val bytes = json.toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_RECORD_BYTES) { "Incoming share record exceeds size limit" }
 
-        var stream: java.io.FileOutputStream? = null
+        val stream = file.startWrite()
         try {
-            stream = file.startWrite()
             stream.write(bytes)
             stream.fd.sync()
             file.finishWrite(stream)
         } catch (error: Exception) {
-            stream?.let(file::failWrite)
+            file.failWrite(stream)
             throw IOException("Could not persist incoming share handoff", error)
         }
     }
