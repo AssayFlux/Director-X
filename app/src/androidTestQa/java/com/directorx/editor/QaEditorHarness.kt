@@ -196,6 +196,17 @@ internal class QaEditorHarness(
                 .orEmpty()
             return PanelId.UNDO_HISTORY.name in openPanels
         }
+        // A close tap can be consumed by the bottom-sheet exit transition on
+        // API 35/36 while the editor panel state remains open. Use the editor's
+        // own back-dismissal route as a deterministic fallback, then assert the
+        // source-of-truth panel state actually closes.
+        if (undoHistoryPanelOpen()) {
+            compose.activity.runOnUiThread {
+                compose.activity.onBackPressedDispatcher.onBackPressed()
+            }
+            compose.mainClock.advanceTimeBy(500L)
+            compose.waitForIdle()
+        }
         // Read the last (active) editor root. During NavHost transitions an
         // outgoing root can remain in the semantics tree with stale panel state.
         compose.waitUntil(timeoutMillis = 10_000L) { !undoHistoryPanelOpen() }
