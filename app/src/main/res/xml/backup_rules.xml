@@ -20,4 +20,5 @@
     <include domain="file" path="autosave" />
     <include domain="file" path="stabilization_profiles" />
     <exclude domain="file" path="autosave/*.tmp" />
+    <exclude domain="file" path="stabilization_profiles/*.tmp" />
 </full-backup-content>
