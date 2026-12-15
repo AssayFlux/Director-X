@@ -423,12 +423,14 @@ async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<voi
   const purchaseRef = db.collection("purchases").doc(tokenHash);
   await db.runTransaction(async (tx) => {
     const purchase = await tx.get(purchaseRef);
-    if (!purchase.exists || purchase.data()?.uid !== uid ||
-        purchase.data()?.status === "account_deleted") return;
     const eventId = `${tokenHash}_VOIDED`;
+    // Tombstone first, even if account deletion raced this transaction or the
+    // purchase record no longer belongs to the current customer UID.
     tx.set(db.collection("voidedPurchaseTokens").doc(tokenHash), {
       packageName: packageName.value(), voidedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
+    if (!purchase.exists || purchase.data()?.uid !== uid ||
+        purchase.data()?.status === "account_deleted") return;
     tx.set(purchaseRef, {
       status: "voided",
       tier: "FREE",
