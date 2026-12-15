@@ -689,7 +689,7 @@ class TimelineExchangeEngine @Inject constructor(
                         val previous = clips.last()
                         if (previous.tailTransition == null) {
                             clips[clips.lastIndex] = previous.copy(tailTransition = transition)
-                        } else {
+                        } else if (previous.tailTransition != transition) {
                             warnings.add("An additional trailing transition was ignored for '${previous.name ?: previous.id}'")
                         }
                         pendingTransition = null
