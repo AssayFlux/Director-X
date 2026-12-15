@@ -38,9 +38,11 @@ import javax.inject.Singleton
  *
  * ## License
  *
- * RIFE is MIT for the code; some model checkpoints carry research-only
- * clauses. Use the v4.6 weights distributed with the NCNN Vulkan build,
- * which are redistributable.
+ * The NCNN/Vulkan implementation source is MIT, but that does not
+ * establish redistribution rights for the separate RIFE checkpoint files.
+ * The exact v4.6 model pair, source revision, notices, byte sizes, and SHA-256
+ * values must be reviewed and pinned independently. Do not bundle, download,
+ * or activate model weights until those terms are approved.
  */
 @Singleton
 class FrameInterpolationEngine @Inject constructor(
