@@ -2234,7 +2234,10 @@ class EditorViewModel @Inject constructor(
     // --- Keyframe Editor ---
     fun showKeyframeEditor() {
         if (!requireAdvancedKeyframes()) return
-        val selectedClipId = _state.value.selectedClipId ?: return
+        val currentState = _state.value
+        val selectedClipId = currentState.selectedClipId
+            ?: currentState.selectedClipIds.singleOrNull()
+            ?: return
         pauseIfPlaying()
         _state.update { current ->
             val clipStillExists = current.tracks.any { track ->
