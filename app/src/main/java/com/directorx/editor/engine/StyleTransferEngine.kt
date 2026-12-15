@@ -226,12 +226,13 @@ class StyleTransferEngine @Inject constructor(
             val pixelCount = Math.multiplyExact(bitmap.width, bitmap.height)
             val pixels = IntArray(pixelCount)
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            val processingContext = coroutineContext
             val output = renderPencilSketchPixels(
                 source = pixels,
                 width = bitmap.width,
                 height = bitmap.height,
                 onRowCompleted = { rowsCompleted ->
-                    coroutineContext.ensureActive()
+                    processingContext.ensureActive()
                     onProgress(0.9f * rowsCompleted.toFloat() / bitmap.height.toFloat())
                 }
             )
