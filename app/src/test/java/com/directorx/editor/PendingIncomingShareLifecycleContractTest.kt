@@ -14,7 +14,9 @@ class PendingIncomingShareLifecycleContractTest {
         val async = source.indexOf("launchIncomingIntentWork {", save)
         assertTrue("durable record must load before launch-intent replay is decided", restore >= 0 && restore < launchDecision)
         assertTrue("share must be saved before provider parsing suspends", save >= 0 && async > save)
-        assertTrue("persistable URI grants must be attempted before asynchronous work", source.indexOf("persistIncomingUriGrants(intent, incomingIntentUris(intent))") in (save - 800)..save)
+        val grant = source.indexOf("persistIncomingUriGrants(intent, incomingIntentUris(intent))")
+        assertTrue("durable record must be committed before provider grants", grant > save)
+        assertTrue("persistable URI grants must be attempted before asynchronous work", grant < async)
     }
 
     @Test
