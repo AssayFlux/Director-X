@@ -24,6 +24,7 @@ import com.directorx.editor.engine.ExportHistoryStore
 import com.directorx.editor.engine.ExportIncidentBuilder
 import com.directorx.editor.engine.ExportIncidentStore
 import com.directorx.editor.engine.ExportOutputVerifier
+import com.directorx.editor.engine.ExportResumeCandidate
 import com.directorx.editor.engine.ExportVerificationException
 import com.directorx.editor.engine.deliveryStatus
 import com.directorx.editor.engine.expectedContainerForExtension
@@ -873,11 +874,12 @@ class ExportDelegate(
             showToast(message)
             return
         }
+        val resumeFile = requireNotNull(partialFile)
         showToast(text(R.string.export_resume_started))
         scope.launch {
             startExportAsync(
-                outputDir = requireNotNull(partialFile.parentFile),
-                preferredOutputName = partialFile.nameWithoutExtension,
+                outputDir = requireNotNull(resumeFile.parentFile),
+                preferredOutputName = resumeFile.nameWithoutExtension,
                 requestedState = currentState,
                 resumeCandidate = entry,
             )
