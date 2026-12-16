@@ -343,7 +343,6 @@
     <string name="ai_video_clip_required_toast">Select a video clip for this AI tool.</string>
     <string name="ai_visual_clip_required_toast">Select a photo or video clip for this AI tool.</string>
     <string name="ai_motion_tracking_failed_toast">Motion tracking failed. Try a clearer clip or a shorter range.</string>
-    <string name="ai_style_transfer_failed_toast">Style transfer failed. Try a different clip.</string>
     <string name="ai_face_tracking_failed_toast">Face tracking failed. Try a clip with a clearer face.</string>
     <string name="ai_smart_reframe_failed_toast">Smart reframe failed. Try a different clip.</string>
     <string name="ai_upscale_failed_toast">Upscale failed. Try a different clip or resolution.</string>
@@ -3792,7 +3791,6 @@
 
     <string name="ai_style_transfer_processing_toast">Applying Udnie neural style transfer…</string>
     <string name="ai_style_transfer_applied_toast">Udnie neural style transfer applied.</string>
-    <string name="ai_style_transfer_failed_toast">Neural style transfer could not complete for this media.</string>
 
 
     <string name="ai_tool_tap_segment">Tap to Segment</string>
