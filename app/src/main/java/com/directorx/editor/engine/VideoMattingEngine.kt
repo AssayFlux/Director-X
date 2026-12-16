@@ -46,8 +46,13 @@ class VideoMattingEngine @Inject constructor(
         private const val MIN_MODEL_BYTES = 6_000_000L
         private const val MAX_MODEL_BYTES = 7_000_000L
         private const val INPUT_SIZE = 512
+        // Bound per-frame working memory to 4K UHD so oversized 8K input fails closed.
+        private const val MAX_FRAME_PIXELS = 8_294_400L
         private const val INPUT_NAME = "input"
         private const val OUTPUT_NAME = "output"
+
+        internal fun isFrameWithinBudget(width: Int, height: Int): Boolean =
+            width > 0 && height > 0 && width.toLong() * height.toLong() <= MAX_FRAME_PIXELS
     }
 
     enum class Quality { PREVIEW, EXPORT }
@@ -152,7 +157,11 @@ class VideoMattingEngine @Inject constructor(
      */
     @Synchronized
     fun segment(bitmap: Bitmap): SegmentationResult? {
-        if (!isModelReady() || bitmap.width <= 0 || bitmap.height <= 0) return null
+        if (!isModelReady()) return null
+        if (!isFrameWithinBudget(bitmap.width, bitmap.height)) {
+            AppLog.w(TAG, "Skipping MODNet frame outside the 4K pixel budget: ${bitmap.width}x${bitmap.height}")
+            return null
+        }
         val startedAt = System.nanoTime()
         var scaled: Bitmap? = null
         var tensor: OnnxTensor? = null
