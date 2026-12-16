@@ -22,10 +22,10 @@ object AiToolRequirements {
         /** Whisper / Sherpa ASR → caption pipeline. */
         AUTO_CAPTIONS("auto_captions"),
 
-        /** MediaPipe selfie segmenter / future RVM. */
+        /** MediaPipe selfie segmenter for standard preview and free export. */
         REMOVE_BACKGROUND("remove_bg"),
 
-        /** AI Background — RVM full matting. */
+        /** AI Background — planned MODNet HD portrait matting. */
         AI_BACKGROUND("ai_background"),
 
         /** AI Stabilize — built-in offline motion analysis. */
@@ -204,10 +204,10 @@ object AiToolRequirements {
         ),
         Tool.AI_BACKGROUND to ToolRequirement(
             tool = Tool.AI_BACKGROUND,
-            modelDisplayName = "Robust Video Matting (ONNX)",
-            estimatedBytes = 15_000_000L,
-            license = "GPL-3.0",
-            sourceUrl = "https://github.com/PeterL1n/RobustVideoMatting",
+            modelDisplayName = "MODNet ONNX (license review required)",
+            estimatedBytes = 0L,
+            license = "Apache-2.0 in current README; conflicting maintainer non-commercial clarification — blocked",
+            sourceUrl = "https://github.com/ZHKKKe/MODNet",
             modelRegistryId = null,
             deliveryMode = DeliveryMode.DEPENDENCY_NOT_BUNDLED,
             fdroidPosture = FdroidPosture.REVIEW_REQUIRED,
