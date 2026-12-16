@@ -118,7 +118,7 @@ class FrameInterpolationEngine @Inject constructor(
         return verified
     }
 
-    fun isModelReady(): Boolean = hasVerifiedModel()
+    fun isModelReady(): Boolean = modelFile.isFile && modelFile.length() == TARGET_MODEL_FOOTPRINT_BYTES
 
     /**
      * Download the RIFE v4.6 NCNN model to device storage.
