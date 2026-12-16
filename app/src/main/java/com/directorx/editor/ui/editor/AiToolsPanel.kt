@@ -535,7 +535,7 @@ fun AiToolsPanel(
                 UpscaleModelState.NOT_DOWNLOADED -> "Real-ESRGAN x4 model · about 67 MB"
             },
             description = when (upscaleModelState) {
-                UpscaleModelState.READY -> "Verified model installed. Frame inference is available; full video export integration is still being completed."
+                UpscaleModelState.READY -> "Verified model installed. Video frame processing and audio re-mux export are wired; device validation is pending."
                 UpscaleModelState.DOWNLOADING -> "Downloading and verifying the optional upscaling model."
                 UpscaleModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
                 UpscaleModelState.NOT_DOWNLOADED -> "Optional on-device 4× frame enhancement model."
@@ -568,7 +568,7 @@ fun AiToolsPanel(
                 FrameInterpolationModelState.NOT_DOWNLOADED -> "RIFE 4.9 model · about 22 MB"
             },
             description = when (frameInterpolationModelState) {
-                FrameInterpolationModelState.READY -> "Verified model installed. Pair inference is available; full video export integration is still being completed."
+                FrameInterpolationModelState.READY -> "Verified model installed. RIFE frame generation and audio re-mux export are wired; device validation is pending."
                 FrameInterpolationModelState.DOWNLOADING -> "Downloading and verifying the optional interpolation model."
                 FrameInterpolationModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
                 FrameInterpolationModelState.NOT_DOWNLOADED -> "Optional on-device frame interpolation model."
