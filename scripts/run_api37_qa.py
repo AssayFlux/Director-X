@@ -112,6 +112,9 @@ EXCLUDED_TESTS = {
     ),
     "com.directorx.editor.engine.InpaintingDeviceAcceptanceTest.stillAndAudioVideoObjectRemovalProduceUsableOutputs": (
         "The test is annotated @RequiresDevice and is intentionally excluded from managed emulators."
+    ),
+    "com.directorx.editor.engine.PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames": (
+        "The test is annotated @RequiresDevice because the API 37 goldfish AVC decoder fails before the boundary-frame preview can render; physical-device acceptance remains required."
     )
 }
 
@@ -121,6 +124,9 @@ KNOWN_SKIPS = {
     ),
     "com.directorx.editor.engine.InpaintingDeviceAcceptanceTest.stillAndAudioVideoObjectRemovalProduceUsableOutputs": (
         "The test is annotated @RequiresDevice and is not expected to execute on managed emulators."
+    ),
+    "com.directorx.editor.engine.PreviewCompositionPlayerTest.trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames": (
+        "The test is annotated @RequiresDevice; run the AVC trim/extend preview acceptance check on a physical device."
     )
 }
 
