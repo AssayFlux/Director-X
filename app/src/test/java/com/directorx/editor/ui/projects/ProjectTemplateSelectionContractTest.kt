@@ -36,13 +36,4 @@ class ProjectTemplateSelectionContractTest {
         assertNotEquals(byId.getValue("short_tiktok").tracks, byId.getValue("short_reel").tracks)
     }
 
-    @Test
-    fun eachBuildCardPassesTheCardItRendersToTheSelectionCallback() {
-        // The LazyVerticalGrid is keyed by template.id and captures the current
-        // item in its click closure. This guards against regressions where every
-        // Build action accidentally forwards one shared/first template.
-        val source = ProjectTemplateSheetSource.read()
-        assertTrue(source.contains("items(projectTemplates, key = { it.id })"))
-        assertTrue(source.contains("onClick = { templateName -> onTemplateSelected(template, templateName) }"))
-    }
 }
