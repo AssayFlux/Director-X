@@ -181,10 +181,12 @@ class StyleTransferEngine @Inject constructor(
 
     suspend fun verifyStyleModel(): Boolean = withContext(Dispatchers.IO) {
         val verified = hasVerifiedUdnieModel()
-        _modelState.value = when {
-            verified -> StyleModelState.READY
-            udnieModelFile.exists() -> StyleModelState.ERROR
-            else -> StyleModelState.NOT_DOWNLOADED
+        if (_modelState.value != StyleModelState.DOWNLOADING) {
+            _modelState.value = when {
+                verified -> StyleModelState.READY
+                udnieModelFile.exists() -> StyleModelState.ERROR
+                else -> StyleModelState.NOT_DOWNLOADED
+            }
         }
         verified
     }
