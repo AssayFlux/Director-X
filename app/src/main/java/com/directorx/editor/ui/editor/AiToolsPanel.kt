@@ -535,7 +535,7 @@ fun AiToolsPanel(
                 UpscaleModelState.NOT_DOWNLOADED -> "Real-ESRGAN x4 model · about 67 MB"
             },
             description = when (upscaleModelState) {
-                UpscaleModelState.READY -> "BSD-3-Clause model. Video frame processing and audio re-mux export are wired; device validation is pending. Real-ESRGAN may synthesize plausible details."
+                UpscaleModelState.READY -> "BSD-3-Clause model. Video frame processing and audio-aware AAC export are wired; device validation is pending. Real-ESRGAN may synthesize plausible details."
                 UpscaleModelState.DOWNLOADING -> "Downloading and verifying the optional upscaling model."
                 UpscaleModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
                 UpscaleModelState.NOT_DOWNLOADED -> "Optional on-device 4× frame enhancement model."
