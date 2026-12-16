@@ -27,7 +27,7 @@ class TemporalMatteSmootherTest {
         assertArrayEquals(byteArrayOf(200.toByte()), seek.mask)
 
         val gap = smoother.smooth(SegmentationResult(byteArrayOf(20), 1, 1, 0f), 500_000L)
-        assertArrayEquals(byteArrayOf(20), gap.mask)
+        assertArrayEquals(byteArrayOf(20.toByte()), gap.mask)
     }
 
     @Test

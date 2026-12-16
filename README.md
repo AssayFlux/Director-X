@@ -6,6 +6,10 @@
   <img src="Assets/Director X Logo .png" alt="Director X — AssayFlux" width="420">
 </p>
 
+### Package identity and upgrade policy
+
+The Android application uses the stable package identity `com.directorx.editor`. Preserve this application ID for upgrades; package identity changes require an explicit migration and release-policy review.
+
 **Designed by AssayFlux** · Android-first non-linear video editor.
 
 - **Application ID:** `com.directorx.editor`
