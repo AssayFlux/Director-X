@@ -1,5 +1,8 @@
 # Agent Instructions — Director X
 
+> **Owner-authorized exception (16 December 2026):** The owner explicitly authorized a documentation-only audit refresh directly on `Alpha`. No source-code or workflow changes, branch creation, or merges are authorized by that exception.
+
+
 ## Project identity
 - Android-first, non-linear video editor maintained by AssayFlux.
 - Application ID / namespace: `com.directorx.editor`.
@@ -10,7 +13,7 @@
 
 ## Non-negotiable repository and design protection
 - This project is the hyphenated repository `AssayFlux/Director-X`. Never confuse it with the separate `AssayFlux/DirectorX` rewrite repository.
-- **Never modify, commit to, push to, reset, rebase, or otherwise touch `Alpha`.** Treat `Alpha` as read-only and protected by owner instruction, even if repository settings do not enforce protection.
+- Treat `Alpha` as read-only by default. Modify or commit to it only when the owner explicitly authorizes a specific Alpha operation. The 16 December 2026 owner authorization applies only to this documentation-only audit refresh; it does not authorize source-code changes, branch creation, rebasing, force-pushes, or merges.
 - All stage work must happen on its own clearly named branch (for example, `stage-3/implementation`, `stage-4/professional-editing`). Base a new stage branch on the latest explicitly approved predecessor-stage branch/commit, not on `Alpha`, unless the owner explicitly specifies a different base.
 - Keep each stage isolated. Do not fold unrelated stage work into another stage branch. Do not merge any stage branch or PR without explicit owner approval.
 - Keep the existing app design, visual language, layouts, theme, and navigation intact. **No major redesign or broad visual changes.** Prefer behavior, architecture, correctness, accessibility and reliability improvements without changing appearance. If a visual change is genuinely required, propose the smallest possible change, explain why, and wait for owner approval before implementing it.

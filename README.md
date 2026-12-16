@@ -15,45 +15,86 @@ Android-first, non-linear video editor.
 
 Director X provides a multi-track editing workflow with preview, project persistence, media management, effects, audio tools, proxy media, custom canvas dimensions, and export.
 
-## Capability status
+## Audited implementation inventory — 16 December 2026
 
-The lists below distinguish implementation status from release acceptance. **Implemented** means the corresponding source/engine path is present; it does not mean every device, input format, or release build has passed acceptance testing. **Partly implemented** means a meaningful component exists but an important integration, enforcement, interoperability, or verification step remains. **Planning** means the capability is not currently available as a complete integrated feature.
+This inventory is based on the Alpha source tree, runtime capability registry, build configuration, checked-in tests and currently visible GitHub Actions evidence. "Implemented in source" does not mean production-ready, available on every device, or accepted by end-to-end tests. Model-gated features require their model and runtime prerequisites. External services require deployment and owner-side configuration.
 
-### Implemented
+### Implemented in source
 
-| Capability | Current implementation / limitation |
-|---|---|
-| Auto Captions | ONNX Runtime Whisper tiny.en, English model path; multilingual Sherpa/Whisper path remains gated |
-| Object Removal | LaMa-Dilated inpainting for stills and motion clips, with rectangle, ellipse and freehand masks; explicit ~174 MB model download |
-| Stabilization | Offline motion analysis with bounded translation search and shared preview/export transforms |
-| Smart Reframe | MediaPipe BlazeFace detection, EMA-smoothed crop trajectory and stationary/pan/track strategies |
-| Scene Detection | Content-aware frame-difference analysis with auto-split |
-| Auto Color | Histogram-based brightness, contrast, saturation and temperature adjustments |
-| HDR Encoder Feature Gate | Detects platform HDR editing/HLG capability; this is a capability gate, not a claim that every HDR workflow is supported |
-| Motion Tracking | Template matching with position keyframe generation |
-| Audio Denoise | DeepFilterNet 3 with spectral-gate fallback |
-
-### Partly implemented
-
-| Capability / area | Implemented portion | Remaining work |
+| Area | What is present in Alpha | Qualification |
 |---|---|---|
-| Background Removal | MediaPipe Selfie Segmentation engine is integrated on-device | Complete Pro entitlement enforcement across actions, imported projects, effect application, preview, export and background jobs; complete acceptance testing |
-| Pro purchases and entitlements | Android Play Billing client, anonymous Firebase identity/App Check, server purchase verification/RTDN and administrator secret-code source integration | Firebase project deployment, Play Console product/RTDN setup, full entitlement-boundary audit and real license-tester lifecycle acceptance remain outstanding; not live for sale |
-| OpenTimelineIO | Pinned CI self-test is present | Validate real Director X project export/import interoperability using representative projects |
-| Privacy and Data Safety | Source-level disclosures and engineering worksheet are maintained | Device network capture, release merged-manifest/SDK reconciliation and completion of the Play Console declaration |
-| Android release verification | Static checks, JVM tests and QA APK packaging passed for the reviewed CI commit | Resolve failed API 35 instrumentation and API 37 managed-device acceptance; rerun and complete macrobenchmark |
+| Editing and timeline | Multi-track project timeline, clip editing, trimming, splitting, timing/speed controls, transitions, keyframes, undo/history, markers and timeline navigation | Runtime behavior still subject to API/device acceptance |
+| Projects and media | Room project database (schema v11), migration chain 1→11, project persistence/autosave/recovery, archive transfer, media asset manifests, relinking, import and proxy workflows | Migration instrumentation and real project restore must pass on the candidate |
+| Preview and rendering | Preview composition/player, Media3-based rendering paths, FFmpegKitNext integration, output verification, export history and interruption/recovery policy components | Do not infer all formats/codecs/devices or crash recovery are accepted |
+| Effects and visuals | Effect system, color grading/LUT support, transforms, masks, drawing, overlays, text/title templates, stickers/Lottie overlays and blend-mode policies | Individual effect parity and export fidelity require device/project tests |
+| Audio | Audio mixing/effects, voiceover recording, loudness/beat/silence analysis, pan/volume processing and DeepFilterNet noise-reduction path with fallback | Exact device performance and bundled native/model acceptance remain separate |
+| AI and analysis | Scene detection, auto color, motion tracking, smart reframe and stabilization; object removal through LaMa-Dilated | See model gates below; do not equate registry availability with every model already installed |
+| Privacy and diagnostics | Privacy dashboard, consent policy, diagnostic export, crash/process-exit records and redacted logging | Exact-release traffic and Data Safety declarations are not verified |
+| Backend source | Firebase Functions, Firestore rules, anonymous identity, purchase verification/RTDN source, account-deletion and secret-code flows | Source exists; deployment and live service acceptance are not established |
 
-### Planning / not yet integrated
+### AI capability registry
 
-| Capability | Planned work |
-|---|---|
-| AI Green Screen | Integrate RobustVideoMatting and its model lifecycle |
-| Video Upscaling | Planned — integrate Real-ESRGAN |
-| Frame Interpolation | Integrate RIFE v4.6 and the required NCNN dependency |
-| Style Transfer | Planned — integrate AnimeGANv2 and Fast NST |
-| Tap-to-Segment | Planned — integrate SAM 2.1 Hiera Tiny with a MobileSAM fallback |
-| Kokoro-82M Pro TTS | Integrate the model, adapter, voice/model lifecycle and device acceptance; current Plus TTS uses Android system TextToSpeech |
-| Moonshine v2 ASR | Future Sherpa-ONNX native ASR path; not the current captions implementation |
+The checked-in registry currently records these statuses:
+
+| Capability | Registry status | Actual qualification |
+|---|---|---|
+| Auto Captions | Available / model-gated | Whisper tiny.en English path; multilingual path remains gated |
+| Background Removal | Available / model-gated | MediaPipe Selfie Segmentation; paid entitlement and production acceptance remain separate gates |
+| Object Removal | Available / model-gated | LaMa-Dilated; explicit model download and runtime resource requirements |
+| Stabilization | Available | Offline motion analysis; shared preview/export transforms in source |
+| Smart Reframe | Available | BlazeFace detection and crop strategies |
+| Scene Detection | Available | Frame-difference analysis and auto-split path |
+| Auto Color | Available | Histogram-based adjustments |
+| HDR Encoder Feature Gate | Available | Capability detection only; not a claim of universal HDR editing/export |
+| Motion Tracking | Available | Template matching and position keyframe generation |
+| Audio Denoise | Available | DeepFilterNet path with spectral-gate fallback |
+| AI Green Screen | Planned | RVM integration and model/license gates unmet |
+| Video Upscaling | Planned | Real-ESRGAN inference integration not present |
+| Frame Interpolation | Planned | RIFE/NCNN integration not present |
+| Style Transfer | Planned | Learned AnimeGANv2/Fast NST models not integrated; Pencil Sketch is a separate model-free preset |
+| Tap-to-Segment | Planned | SAM 2.1/MobileSAM not integrated |
+
+### Partly implemented / not yet accepted
+
+| Capability or release area | Present | Remaining work |
+|---|---|---|
+| OTIO interchange | Kotlin adapter, supported schema objects, metadata and import/export paths | Representative real-project round trips, media relinking and external NLE/version validation |
+| Batch export and recovery | Batch plan, export persistence/resume and interruption-related components | End-to-end crash/process-death acceptance on representative projects and devices |
+| C2PA provenance | C2PA export engine/source | Validate manifests/signatures and verify provenance on exported artifacts; no release acceptance evidence |
+| Pro/Plus billing | BillingClient, Firebase backend source, token verification, acknowledgement, RTDN re-query and secret-code source | Firebase deployment, Play products/base plans, IAM/App Check/RTDN, license-tester lifecycle, all entitlement boundaries |
+| Background-removal entitlement | Dedicated policy and project/export checks in source | Verify every direct, imported-project, preview, export and background-job entry point in production configuration |
+| Privacy/Data Safety | Source disclosures, privacy dashboard and worksheet | Exact merged manifest/SDK review, network capture, provider review, approved published policy and completed Play declaration |
+| Android release | API 35/36 emulator and API 37 managed-device workflows, static/supply-chain and QA package gates | Current run completion, all failures resolved, production-signed AAB validation, install/upgrade and Play internal testing |
+
+### Planned or not integrated
+
+RVM AI Green Screen, Real-ESRGAN video upscaling, RIFE frame interpolation, learned style transfer, SAM/MobileSAM tap-to-segment, Kokoro Pro TTS, and Moonshine v2 ASR remain planned or unintegrated. Existing stubs, target dependency metadata, screenshots or UI affordances do not change that status.
+
+## Build and platform configuration
+
+- Application ID: `com.directorx.editor`
+- `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`
+- Version: `v0.1.0`, version code `1` (must be checked against Play Console history)
+- Required Android acceptance targets: API 35, API 36 and API 37; API 33/34 are not in the current required matrix.
+- Runtime dependencies and capability descriptions are generated from `scripts/capability_registry.json`; do not hand-edit generated README registry tables.
+
+## Release blockers and evidence boundary
+
+1. Alpha is not protected by GitHub branch protection; the repository instructions require protection, but the live branch endpoint reported `protected: false`.
+2. Current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is in progress. Firebase backend policy/type checks passed. The JVM, API 35, API 36, API 37, static/lint, and QA APK/native-alignment jobs had not completed at the time of this audit.
+3. No successful production-signed AAB tied to this Alpha SHA, AAB checksum, Play upload, or Play internal-track acceptance was evidenced.
+4. Root `LICENSE` still contains owner/legal placeholders. Do not invent legal identity, ownership schedule, jurisdiction or contact details.
+5. Firebase/Play Billing source is not equivalent to a deployed backend or live subscription service. Plus/Pro must not be represented as live for sale.
+6. Privacy and Data Safety remain engineering drafts pending exact-release observation and owner/legal approval.
+7. API 35/36/37 acceptance must be established on the exact candidate SHA; an in-progress run is not a pass.
+
+## Stage integration boundary
+
+Alpha currently includes the Stage 2 and Stage 3 integrations represented by PRs #41 and #42. It does not contain the complete seven-stage program. Stage 1 PR #40 and Stage 6 PR #47 were closed without merge; Stage 4 PR #43 was also closed without merge. Stage 5 and Stage 7 changes were integrated into other stage branches, not directly into Alpha. Do not infer their presence in Alpha from those branch-to-branch merges. The owner must explicitly authorize any future merge or source integration.
+
+## Audit method and limits
+
+Reviewed the complete Git tree (1,082 entries; not truncated), repository instructions, README, capability registry, build and dependency configuration, Android workflows, stage 2/3 engineering records, release/security/privacy/licensing documents, database migration source/test, and current Actions run/check/job metadata. Source/test file presence is not a substitute for executing tests. This was a GitHub source and metadata audit; no local Android emulator, physical device, Firebase project, Play Console, network capture, private signing keystore or production AAB was available for independent execution/inspection.
 
 
 ## Generated capability registry
