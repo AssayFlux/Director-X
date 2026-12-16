@@ -2,6 +2,7 @@ package com.directorx.editor
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasTestTag
@@ -230,9 +231,22 @@ class QaTimelineGestureTest {
             .assertIsEnabled()
             .performClick()
         editor.waitForTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS, timeoutMillis = 30_000L)
-        compose.onNodeWithTag(
+        val positionXProperty = compose.onNodeWithTag(
             DirectorXTestTags.KEYFRAME_PROPERTY_PREFIX + "position_x"
-        ).performScrollTo().performClick()
+        )
+        positionXProperty.performScrollTo()
+        // The selected property persists when the panel is closed and reopened.
+        // Toggle only when inactive; blindly clicking here disabled the curve
+        // after the first add-keyframe pass, so the subsequent drag had no hit target.
+        if (positionXProperty.fetchSemanticsNode().config
+                .getOrNull(SemanticsProperties.Selected) != true
+        ) {
+            positionXProperty.performClick()
+        }
+        compose.waitUntil(timeoutMillis = 5_000L) {
+            positionXProperty.fetchSemanticsNode().config
+                .getOrNull(SemanticsProperties.Selected) == true
+        }
         // The property selector and curve share a vertically scrolling sheet.
         // On shorter API 35 devices the selector can leave the curve clipped,
         // making a correctly injected double-tap land outside the visible canvas.
