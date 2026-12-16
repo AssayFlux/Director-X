@@ -6,6 +6,10 @@
   <img src="Assets/Director X Logo .png" alt="Director X — AssayFlux" width="420">
 </p>
 
+### Package identity and upgrade policy
+
+The Android application uses the stable package identity `com.directorx.editor`. Preserve this application ID for upgrades; package identity changes require an explicit migration and release-policy review.
+
 **Designed by AssayFlux** · Android-first non-linear video editor.
 
 - **Application ID:** `com.directorx.editor`
@@ -36,8 +40,8 @@ The following table is generated from `scripts/capability_registry.json`. “Ava
 | Tool | Engine | On-Device? |
 |------|--------|------------|
 | **Auto Captions** | ONNX Runtime Whisper tiny.en (English; multilingual Sherpa/Whisper path gated) | Yes |
-| **Background Removal** | MediaPipe Selfie Segmentation (~1-7MB, ~30fps) | Yes |
-| **AI Green Screen** | Planned: RobustVideoMatting requires model integration | Planned |
+| **Background Removal** | MediaPipe Selfie Segmentation (Free preview/export) + MODNet quantized ONNX (Pro portrait matting) | Yes |
+| **AI Background / HD Portrait Matting** | MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback | Yes |
 | **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
 | **Video Upscaling** | Real-ESRGAN x4plus ONNX tiled frame inference and audio-aware video export; device acceptance pending | Yes (explicit 67 MB model download; device validation pending) |
 | **Frame Interpolation** | RIFE v4.9 ONNX frame-pair inference and audio-aware video export; device acceptance pending | Yes (explicit 21 MB model download; device validation pending) |
@@ -54,7 +58,7 @@ The following table is generated from `scripts/capability_registry.json`. “Ava
 
 ### Additional AI work not yet integrated
 
-RVM video matting, additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
+MODNet HD matting, additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
 
 See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.md), and [licensing status](docs/LICENSING_STATUS.md).
 
@@ -79,7 +83,7 @@ This table is generated from the capability registry. “Target” entries are n
 <!-- capability-registry:dependencies:begin -->
 | Dependency | Version | Purpose |
 |-----------|---------|---------|
-| ONNX Runtime | 1.28.0 | Whisper ASR and LaMa inpainting |
+| ONNX Runtime | 1.28.0 | Whisper ASR, LaMa inpainting, and MODNet portrait matting |
 | MediaPipe | 1.0.0 | Selfie segmentation and smart reframe |
 | Lottie Compose | 6.7.1 | Animated title templates |
 | OkHttp | 5.5.0 | Model downloads and future opt-in provider calls |

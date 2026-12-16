@@ -83,6 +83,8 @@ class AiToolRequirementsTest {
         for (req in onDevice) {
             if (req.deliveryMode == AiToolRequirements.DeliveryMode.BUILT_IN) {
                 assertEquals(0L, req.estimatedBytes)
+            } else if (req.availability == AiToolRequirements.Availability.DEPENDENCY_MISSING) {
+                assertTrue("Unknown model sizes must not be negative", req.estimatedBytes >= 0L)
             } else {
                 assertTrue(
                     "On-device tool ${req.tool} must report a non-zero download estimate",
@@ -130,13 +132,16 @@ class AiToolRequirementsTest {
     }
 
     @Test
-    fun stageTwoEnginesRemainFailClosedUntilLegalPinsAndRuntimeAreVerified() {
-        val rvm = AiToolRequirements.requirementFor("ai_background")!!
-        assertEquals("GPL-3.0", rvm.license)
-        assertEquals(AiToolRequirements.FdroidPosture.REVIEW_REQUIRED, rvm.fdroidPosture)
-        assertEquals(AiToolRequirements.RuntimeChecksumBehavior.BLOCKED_UNTIL_PINNED, rvm.runtimeChecksum)
-        assertEquals(AiToolRequirements.Availability.DEPENDENCY_MISSING, rvm.availability)
-        assertFalse(rvm.isDownloadable)
+    fun modnetIsPinnedApacheLicensedAndAvailableForExplicitDownload() {
+        val modnet = AiToolRequirements.requirementFor("ai_background")!!
+        assertTrue(modnet.license.contains("Apache-2.0"))
+        assertTrue(modnet.sourceUrl.orEmpty().contains("Xenova/modnet"))
+        assertEquals(AiToolRequirements.FdroidPosture.REVIEW_REQUIRED, modnet.fdroidPosture)
+        assertEquals(AiToolRequirements.RuntimeChecksumBehavior.REQUIRED, modnet.runtimeChecksum)
+        assertEquals(AiToolRequirements.Availability.MODEL_DOWNLOAD_REQUIRED, modnet.availability)
+        assertEquals(AiToolRequirements.DeliveryMode.EXPLICIT_DOWNLOAD, modnet.deliveryMode)
+        assertEquals("modnet.portrait.quantized.onnx", modnet.modelRegistryId)
+        assertTrue(modnet.isDownloadable)
 
         for (toolId in listOf("video_upscale", "frame_interp", "ai_style_transfer", "tap_segment")) {
             val req = AiToolRequirements.requirementFor(toolId)!!
@@ -158,7 +163,8 @@ class AiToolRequirementsTest {
             "real_esrgan.x4plus_128.onnx",
             "rife.4.9.onnx",
             "fast_nst.udnie_9.onnx",
-            "sam2.1.hiera_tiny.encoder_decoder"
+            "sam2.1.hiera_tiny.encoder_decoder",
+            "modnet.portrait.quantized.onnx"
         )
 
         val runnableOrDownloadable = AiToolRequirements.Tool.entries.mapNotNull {

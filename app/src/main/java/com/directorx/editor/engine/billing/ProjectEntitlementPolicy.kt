@@ -7,15 +7,17 @@ import com.directorx.editor.engine.isMasteringPresetEffectChain
 
 /**
  * Central gate for project effects whose execution is paid-tier functionality.
- *
- * Preview intentionally omits BG_REMOVAL via PreviewRenderPolicy. Export must
- * still inspect the persisted project tree because an imported project can
- * contain the effect without going through the gated AI action.
+ * Standard MediaPipe BG_REMOVAL is available to every tier; any future premium
+ * matting quality must be gated separately at the export configuration boundary.
  */
 object ProjectEntitlementPolicy {
 
-    fun requiredFeatureForEffect(effectType: EffectType): EntitlementFeature? = when (effectType) {
-        EffectType.BG_REMOVAL -> EntitlementFeature.BACKGROUND_REMOVAL
+    fun requiredFeatureForEffect(
+        effectType: EffectType,
+        params: Map<String, Float> = emptyMap(),
+    ): EntitlementFeature? = when {
+        effectType == EffectType.BG_REMOVAL &&
+            (params["matting_model"] ?: 0f) >= 0.5f -> EntitlementFeature.PRO_AI
         else -> null
     }
 
@@ -47,7 +49,7 @@ object ProjectEntitlementPolicy {
     ): EntitlementFeature? {
         val unavailable = clip.effects.asSequence()
             .filter { it.enabled }
-            .mapNotNull { requiredFeatureForEffect(it.type) }
+            .mapNotNull { requiredFeatureForEffect(it.type, it.params) }
             .firstOrNull { !entitlements.allows(it, tier) }
         if (unavailable != null) return unavailable
 

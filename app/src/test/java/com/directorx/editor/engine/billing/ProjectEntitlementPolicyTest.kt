@@ -34,18 +34,35 @@ class ProjectEntitlementPolicyTest {
     )
 
     @Test
-    fun backgroundRemovalIsBlockedForFreeAndPlusButAllowedForPro() {
+    fun standardBackgroundRemovalIsAvailableForEveryTier() {
         val project = tracks(clip(effects = listOf(Effect(type = EffectType.BG_REMOVAL))))
 
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE))
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS))
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PRO))
+    }
+
+    @Test
+    fun modnetPortraitMattingRequiresProEvenWhenImportedIntoFreeProject() {
+        val modnetEffect = Effect(
+            type = EffectType.BG_REMOVAL,
+            params = mapOf("threshold" to 0.5f, "matting_model" to 1f),
+        )
+        val project = tracks(clip(effects = listOf(modnetEffect)))
+
         assertEquals(
-            EntitlementFeature.BACKGROUND_REMOVAL,
+            EntitlementFeature.PRO_AI,
             ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE),
         )
         assertEquals(
-            EntitlementFeature.BACKGROUND_REMOVAL,
+            EntitlementFeature.PRO_AI,
             ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS),
         )
         assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PRO))
+        assertEquals(
+            EntitlementFeature.PRO_AI,
+            ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.BG_REMOVAL, modnetEffect.params),
+        )
     }
 
     @Test
@@ -76,18 +93,12 @@ class ProjectEntitlementPolicyTest {
             ),
         )
 
-        assertEquals(
-            EntitlementFeature.BACKGROUND_REMOVAL,
-            ProjectEntitlementPolicy.firstUnavailableFeature(nestedProject, SubscriptionTier.PLUS),
-        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(nestedProject, SubscriptionTier.PLUS))
     }
 
     @Test
-    fun backgroundRemovalUsesItsSpecificEntitlement() {
-        assertEquals(
-            EntitlementFeature.BACKGROUND_REMOVAL,
-            ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.BG_REMOVAL),
-        )
+    fun standardBackgroundRemovalDoesNotRequirePaidEntitlement() {
+        assertNull(ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.BG_REMOVAL))
         assertNull(ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.GAUSSIAN_BLUR))
     }
 

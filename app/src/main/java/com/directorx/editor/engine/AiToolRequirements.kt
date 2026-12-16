@@ -22,10 +22,10 @@ object AiToolRequirements {
         /** Whisper / Sherpa ASR → caption pipeline. */
         AUTO_CAPTIONS("auto_captions"),
 
-        /** MediaPipe selfie segmenter / future RVM. */
+        /** MediaPipe selfie segmenter for standard preview and free export. */
         REMOVE_BACKGROUND("remove_bg"),
 
-        /** AI Background — RVM full matting. */
+        /** AI Background — planned MODNet HD portrait matting. */
         AI_BACKGROUND("ai_background"),
 
         /** AI Stabilize — built-in offline motion analysis. */
@@ -204,16 +204,16 @@ object AiToolRequirements {
         ),
         Tool.AI_BACKGROUND to ToolRequirement(
             tool = Tool.AI_BACKGROUND,
-            modelDisplayName = "Robust Video Matting (ONNX)",
-            estimatedBytes = 15_000_000L,
-            license = "GPL-3.0",
-            sourceUrl = "https://github.com/PeterL1n/RobustVideoMatting",
-            modelRegistryId = null,
-            deliveryMode = DeliveryMode.DEPENDENCY_NOT_BUNDLED,
+            modelDisplayName = "MODNet portrait matting (quantized ONNX)",
+            estimatedBytes = 6_950_000L,
+            license = "Apache-2.0 — preserve upstream MODNet and Xenova notices",
+            sourceUrl = "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model_quantized.onnx",
+            modelRegistryId = "modnet.portrait.quantized.onnx",
+            deliveryMode = DeliveryMode.EXPLICIT_DOWNLOAD,
             fdroidPosture = FdroidPosture.REVIEW_REQUIRED,
-            runtimeChecksum = RuntimeChecksumBehavior.BLOCKED_UNTIL_PINNED,
+            runtimeChecksum = RuntimeChecksumBehavior.REQUIRED,
             runtimeLocation = Runtime.ON_DEVICE,
-            availability = Availability.DEPENDENCY_MISSING,
+            availability = Availability.MODEL_DOWNLOAD_REQUIRED,
         ),
         Tool.AI_STABILIZE to ToolRequirement(
             tool = Tool.AI_STABILIZE,

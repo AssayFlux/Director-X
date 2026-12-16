@@ -74,6 +74,7 @@ import com.directorx.editor.ui.theme.DirectorXPrimaryButton
 import com.directorx.editor.ui.theme.DirectorXScreenBackground
 import com.directorx.editor.ui.theme.DirectorXSectionHeader
 import com.directorx.editor.ui.theme.DirectorXSecondaryButton
+import com.directorx.editor.ui.theme.AssayFluxLogo
 import com.directorx.editor.ui.theme.LocalDirectorXColors
 import com.directorx.editor.ui.theme.Radius
 import com.directorx.editor.ui.theme.Spacing
@@ -856,8 +857,13 @@ private fun ProjectHomeHero(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
+            AssayFluxLogo(
+                modifier = Modifier.size(width = 34.dp, height = 34.dp),
+                contentDescription = stringResource(R.string.projects_app_title)
+            )
             Text(
                 text = stringResource(R.string.projects_app_title),
                 color = LocalDirectorXColors.current.text,

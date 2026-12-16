@@ -161,6 +161,7 @@ fun BoxScope.EditorUtilityPanelHost(
                     "frame_interp" -> viewModel.downloadFrameInterpolationModel()
                     "ai_style_transfer" -> viewModel.downloadStyleTransferModel()
                     "tap_segment" -> viewModel.downloadTapSegmentModel()
+                    "ai_background" -> viewModel.downloadMattingModel()
                 }
             },
             onRun = { requirement ->

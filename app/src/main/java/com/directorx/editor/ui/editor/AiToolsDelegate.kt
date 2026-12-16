@@ -67,6 +67,7 @@ class AiToolsDelegate(
     private var frameInterpolationDownloadJob: Job? = null
     private var styleDownloadJob: Job? = null
     private var tapSegmentDownloadJob: Job? = null
+    private var mattingDownloadJob: Job? = null
 
     init {
         // Verify optional model files off the main thread before any tool is
@@ -76,6 +77,7 @@ class AiToolsDelegate(
             frameInterpolationEngine.verifyModel()
             styleTransferEngine.verifyStyleModel()
             tapToSegmentEngine.verifyModel()
+            videoMattingEngine.verifyModel()
         }
     }
 
@@ -144,6 +146,8 @@ class AiToolsDelegate(
     val styleDownloadProgress get() = styleTransferEngine.downloadProgress
     val tapSegmentModelState get() = tapToSegmentEngine.modelState
     val tapSegmentDownloadProgress get() = tapToSegmentEngine.downloadProgress
+    val mattingModelState get() = videoMattingEngine.modelState
+    val mattingDownloadProgress get() = videoMattingEngine.downloadProgress
 
     fun downloadUpscaleModel() {
         upscaleDownloadJob?.cancel()
@@ -240,6 +244,31 @@ class AiToolsDelegate(
             val removed = withContext(Dispatchers.IO) { styleTransferEngine.deleteStyleModel() }
             if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
         }
+    }
+
+    fun downloadMattingModel() {
+        mattingDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
+            try {
+                val success = videoMattingEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (mattingDownloadJob === job) mattingDownloadJob = null
+            }
+        }
+        mattingDownloadJob = job
+    }
+
+    fun cancelMattingModelDownload() {
+        mattingDownloadJob?.cancel()
+        mattingDownloadJob = null
     }
 
     fun downloadTapSegmentModel() {
@@ -1424,6 +1453,9 @@ class AiToolsDelegate(
             "tap_segment" -> if (tapToSegmentEngine.isModelReady()) {
                 AiToolRequirements.Availability.READY
             } else requirement.availability
+            "ai_background" -> if (videoMattingEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
             "object_remove" -> if (inpaintingEngine.isModelReady()) {
                 AiToolRequirements.Availability.READY
             } else {
@@ -1739,7 +1771,22 @@ class AiToolsDelegate(
     }
 
     private suspend fun applyAiBackground(clip: Clip) {
-        showAiRequirementPrompt(toolId = "ai_background")
+        if (!videoMattingEngine.isModelReady()) {
+            showAiRequirementPrompt(toolId = "ai_background")
+            return
+        }
+        saveUndoState("AI MODNet background removal")
+        val effect = Effect(
+            type = EffectType.BG_REMOVAL,
+            params = mapOf("threshold" to 0.5f, "matting_model" to 1f),
+        )
+        updateClipEffect(clip, effect, setOf(EffectType.BG_REMOVAL, EffectType.CHROMA_KEY))
+        recordAiUsageForClip(
+            clip = clip,
+            effectKind = AiUsageLedger.EffectKind.BACKGROUND_REMOVAL_LOCAL,
+            modelName = "MODNet portrait matting (ONNX)",
+        )
+        showToast(text(R.string.ai_background_removed_toast, 100f))
     }
 
     private suspend fun applyStabilization(clip: Clip) {

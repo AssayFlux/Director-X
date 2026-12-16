@@ -14,18 +14,18 @@ internal object CapabilityRegistryGenerated {
         CapabilityRecord(
             id = "background_removal",
             name = "Background Removal",
-            engine = "MediaPipe Selfie Segmentation (~1-7MB, ~30fps)",
+            engine = "MediaPipe Selfie Segmentation (Free preview/export) + MODNet quantized ONNX (Pro portrait matting)",
             onDevice = "Yes",
             status = "available",
             reachability = "model_gated",
         ),
         CapabilityRecord(
             id = "ai_green_screen",
-            name = "AI Green Screen",
-            engine = "Planned: RobustVideoMatting requires model integration",
-            onDevice = "Planned",
-            status = "planned",
-            reachability = "dependency_missing",
+            name = "AI Background / HD Portrait Matting",
+            engine = "MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback",
+            onDevice = "Yes",
+            status = "available",
+            reachability = "model_gated",
         ),
         CapabilityRecord(
             id = "object_removal",
@@ -132,7 +132,7 @@ internal object CapabilityRegistryGenerated {
             version = "1.28.0",
             coordinate = "com.microsoft.onnxruntime:onnxruntime-android",
             catalogKeys = listOf("onnxruntime"),
-            purpose = "Whisper ASR and LaMa inpainting",
+            purpose = "Whisper ASR, LaMa inpainting, and MODNet portrait matting",
             publicStatus = "bundled",
         ),
         PublicDependencyRecord(

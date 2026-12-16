@@ -89,22 +89,52 @@ internal object ExportWatermarkOverlay {
             "A Free-tier branded export requires valid output dimensions."
         }
         val bitmap = createBrandBitmap(context)
+        // Keep a consistent visual size while respecting both dimensions. The
+        // transparent master is 1920x336 (5.714:1), rendered at up to 18% of
+        // frame width and 12% of frame height for every aspect ratio.
         val targetWidth = (outputFrameWidth * 0.18f)
             .toInt()
             .coerceAtLeast(1)
-            .coerceAtMost((outputFrameHeight * 0.12f * 640f / 112f).toInt().coerceAtLeast(1))
-        val targetHeight = (112f * targetWidth / 640f).toInt().coerceAtLeast(1)
+            .coerceAtMost((outputFrameHeight * 0.12f * 1920f / 336f).toInt().coerceAtLeast(1))
+        val targetHeight = (336f * targetWidth / 1920f).toInt().coerceAtLeast(1)
         val scaled = if (targetWidth == bitmap.width && targetHeight == bitmap.height) {
             bitmap
         } else {
             Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true).also { bitmap.recycle() }
         }
+        val (anchorX, anchorY) = brandOverlayAnchor(
+            outputFrameWidth, outputFrameHeight, targetWidth, targetHeight
+        )
         val settings = StaticOverlaySettings.Builder()
             .setAlphaScale(0.78f)
             .setOverlayFrameAnchor(0f, 0f)
-            .setBackgroundFrameAnchor(0.84f, -0.84f)
+            .setBackgroundFrameAnchor(anchorX, anchorY)
             .build()
         return BitmapOverlay.createStaticBitmapOverlay(scaled, settings)
+    }
+
+
+    /**
+     * Centers the overlay inside a fixed 4% right/bottom safe margin. Anchors
+     * are computed from the actual scaled bitmap dimensions, not a hard-coded
+     * point, so the complete mark remains inside landscape, square and portrait
+     * frames without changing its corner placement.
+     */
+    internal fun brandOverlayAnchor(
+        frameWidth: Int,
+        frameHeight: Int,
+        overlayWidth: Int,
+        overlayHeight: Int,
+    ): Pair<Float, Float> {
+        require(frameWidth > 0 && frameHeight > 0 && overlayWidth > 0 && overlayHeight > 0)
+        val rightMargin = 0.04f
+        val bottomMargin = 0.04f
+        val widthFraction = overlayWidth.toFloat() / frameWidth
+        val heightFraction = overlayHeight.toFloat() / frameHeight
+        return Pair(
+            1f - 2f * rightMargin - widthFraction,
+            -1f + 2f * bottomMargin + heightFraction,
+        )
     }
 
     private fun loadBitmap(context: Context, uri: Uri): Bitmap? {

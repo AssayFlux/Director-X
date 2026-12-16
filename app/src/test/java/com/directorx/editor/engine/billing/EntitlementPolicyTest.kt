@@ -26,8 +26,8 @@ class EntitlementPolicyTest {
     @Test fun everyDispatchedAiToolHasAnExplicitTierPolicy() {
         val expected = setOf(
             "auto_captions", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
-            "remove_bg", "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
-            "scene_detect", "smart_crop", "auto_color", "stabilize", "denoise", "track_motion",
+            "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
+            "scene_detect", "smart_crop", "auto_color", "stabilize", "denoise", "track_motion", "remove_bg",
         )
         assertEquals(expected, AiToolEntitlementPolicy.supportedToolIds)
         expected.forEach { id ->
@@ -44,15 +44,10 @@ class EntitlementPolicyTest {
                     assertFalse("$id locked on Plus", active(SubscriptionTier.PLUS).allows(required))
                     assertTrue("$id unlocked on Pro", active(SubscriptionTier.PRO).allows(required))
                 }
-                EntitlementFeature.BACKGROUND_REMOVAL -> {
-                    assertFalse("$id locked on Free", active(SubscriptionTier.FREE).allows(required))
-                    assertFalse("$id locked on Plus", active(SubscriptionTier.PLUS).allows(required))
-                    assertTrue("$id unlocked on Pro", active(SubscriptionTier.PRO).allows(required))
-                }
                 else -> throw AssertionError("Unexpected AI entitlement $required for $id")
             }
         }
-        assertEquals(EntitlementFeature.BACKGROUND_REMOVAL, AiToolEntitlementPolicy.requiredEntitlement("remove_bg"))
+        assertEquals(null, AiToolEntitlementPolicy.requiredEntitlement("remove_bg"))
         assertTrue(AiToolEntitlementPolicy.isSupportedTool("scene_detect"))
         assertTrue(AiToolEntitlementPolicy.isSupportedTool("remove_bg"))
         assertFalse(AiToolEntitlementPolicy.isSupportedTool("unknown_tool"))
@@ -69,6 +64,7 @@ class EntitlementPolicyTest {
         assertFalse(entitlements.allows(EntitlementFeature.PREMIUM_EFFECTS))
         assertFalse(entitlements.allows(EntitlementFeature.ADVANCED_KEYFRAMES))
         assertFalse(entitlements.allows(EntitlementFeature.ADVANCED_EXPORT))
+        assertTrue(AiToolEntitlementPolicy.requiredEntitlement("remove_bg") == null)
     }
 
     @Test fun verifiedPlusUnlocksMiddleTierButNotPro() {

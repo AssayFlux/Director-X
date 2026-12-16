@@ -10,6 +10,7 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import com.directorx.editor.engine.RenderDegradationLedger
 import com.directorx.editor.engine.RenderDegradationType
+import com.directorx.editor.engine.VideoMattingEngine
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -24,9 +25,19 @@ class SegmentationGlEffect(
     private val threshold: Float = 0.5f,
     private val degradationLedger: RenderDegradationLedger? = null,
     private val effectName: String = "Background removal",
+    private val videoMattingEngine: VideoMattingEngine? = null,
+    private val useModNet: Boolean = false,
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
-        return SegmentationShaderProgram(engine, threshold, useHdr, degradationLedger, effectName)
+        return SegmentationShaderProgram(
+            engine = engine,
+            threshold = threshold,
+            useHdr = useHdr,
+            degradationLedger = degradationLedger,
+            effectName = effectName,
+            videoMattingEngine = videoMattingEngine,
+            useModNet = useModNet,
+        )
     }
 }
 
@@ -37,6 +48,8 @@ private class SegmentationShaderProgram(
     useHdr: Boolean,
     private val degradationLedger: RenderDegradationLedger?,
     private val effectName: String,
+    private val videoMattingEngine: VideoMattingEngine?,
+    private val useModNet: Boolean,
 ) : BaseGlShaderProgram(useHdr, 1) {
 
     private var glProgram = 0
@@ -49,6 +62,7 @@ private class SegmentationShaderProgram(
     private var width = 0
     private var height = 0
     private var pixelBuffer: ByteBuffer? = null
+    private val temporalMatteSmoother = TemporalMatteSmoother()
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         width = inputWidth
@@ -83,27 +97,35 @@ private class SegmentationShaderProgram(
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, savedFbo[0])
 
         if (bitmap != null) {
-            // Step 3: Run segmentation (downscale for speed)
-            val segScale = 256f / maxOf(bitmap.width, bitmap.height)
-            val segW = (bitmap.width * segScale).toInt().coerceAtLeast(1)
-            val segH = (bitmap.height * segScale).toInt().coerceAtLeast(1)
-            val segBitmap = Bitmap.createScaledBitmap(bitmap, segW, segH, true)
-            bitmap.recycle()
-
-            // Wrap in try/finally so a MediaPipe segmenter exception (bad-input frame, model
-            // tensor mismatch) can't leak segBitmap. This effect runs once per export frame,
-            // so a per-frame leak under sustained errors would exhaust GPU/native bitmap heap.
+            // Step 3: Run segmentation (downscale for speed). Always recycle the
+            // readback bitmap, including when scaling throws. createScaledBitmap may
+            // return the original instance when dimensions already match, so avoid
+            // recycling it twice or before inference.
             val result = try {
-                engine.segment(segBitmap)
+                val targetDimension = if (useModNet) 512f else 256f
+                val segScale = targetDimension / maxOf(bitmap.width, bitmap.height)
+                val segW = (bitmap.width * segScale).toInt().coerceAtLeast(1)
+                val segH = (bitmap.height * segScale).toInt().coerceAtLeast(1)
+                val segBitmap = Bitmap.createScaledBitmap(bitmap, segW, segH, true)
+                try {
+                    if (useModNet) videoMattingEngine?.segment(segBitmap) else engine.segment(segBitmap)
+                } finally {
+                    if (segBitmap !== bitmap) {
+                        try { segBitmap.recycle() } catch (_: Exception) { /* already recycled */ }
+                    }
+                }
             } catch (e: Exception) {
-                com.directorx.editor.engine.AppLog.w("SegmentationGlEffect", "segment() failed for export frame", e)
+                com.directorx.editor.engine.AppLog.w("SegmentationGlEffect", "person matting failed for render frame", e)
                 null
             } finally {
-                try { segBitmap.recycle() } catch (_: Exception) { /* already recycled */ }
+                try { bitmap.recycle() } catch (_: Exception) { /* already recycled */ }
             }
 
             if (result != null) {
-                uploadMaskTexture(result)
+                val displayMask = if (useModNet) {
+                    temporalMatteSmoother.smooth(result, presentationTimeUs)
+                } else result
+                uploadMaskTexture(displayMask)
             } else {
                 degradationLedger?.record(RenderDegradationType.SEGMENTATION_FRAME, effectName)
                 uploadFallbackMask()
@@ -223,6 +245,7 @@ private class SegmentationShaderProgram(
     }
 
     override fun release() {
+        temporalMatteSmoother.reset()
         super.release()
         if (glProgram != 0) { GLES30.glDeleteProgram(glProgram); glProgram = 0 }
         if (copyProgram != 0) { GLES30.glDeleteProgram(copyProgram); copyProgram = 0 }

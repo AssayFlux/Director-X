@@ -18,7 +18,7 @@ class EditorPlaybackBehaviorTest {
     fun livePreviewOmitsTransitionsButRetainsSupportedClipEffects() {
         assertFalse(PreviewRenderPolicy.includesTransitions(previewMode = true))
         assertTrue(PreviewRenderPolicy.includesTransitions(previewMode = false))
-        assertFalse(PreviewRenderPolicy.includesEffect(EffectType.BG_REMOVAL, previewMode = true))
+        assertTrue(PreviewRenderPolicy.includesEffect(EffectType.BG_REMOVAL, previewMode = true))
         assertTrue(PreviewRenderPolicy.includesEffect(EffectType.GAUSSIAN_BLUR, previewMode = true))
     }
 

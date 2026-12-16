@@ -8,7 +8,7 @@
 **Working branch:** `Alpha`  
 **Base:** `Alpha`  
 **Status:** IN PROGRESS — model downloads and inference/editor source paths have been added for Real-ESRGAN, RIFE v4.9, Udnie Fast NST, and SAM 2.1 image-mode point segmentation. End-to-end build/device acceptance is still pending.  
-**Scope:** RVM AI Green Screen, Real-ESRGAN video upscaling, RIFE v4.9 frame interpolation, Fast Neural Style Transfer (Udnie), and SAM 2.1 tap-to-segment.
+**Scope:** MODNet HD portrait matting, Real-ESRGAN video upscaling, RIFE v4.9 frame interpolation, Fast Neural Style Transfer (Udnie), and SAM 2.1 tap-to-segment.
 
 This document is an engineering gate record. A class, UI tile, model download, or successful Kotlin compile is not evidence of end-to-end correctness. In the public capability registry, `available` plus `model_gated` means the source/runtime path is wired and an optional model download is registered; it does not mean device acceptance or release approval. Stage 2 remains in progress until the exact model graph, license, inference contract, editor integration, and device acceptance evidence are recorded.
 
@@ -27,13 +27,13 @@ This document is an engineering gate record. A class, UI tile, model download, o
 
 | Engine | Existing source | Actual state on Alpha | Remaining acceptance gate |
 |---|---|---|---|
-| RVM AI Green Screen | `VideoMattingEngine.kt` | Still a stub; no model/inference/video path | GPL-3.0 source and separate weight-license review; recurrent-state implementation and end-to-end tests |
+| MODNet AI Background | `VideoMattingEngine.kt` + Media3 `SegmentationGlEffect` | Pinned quantized ONNX download, checksum verification, Kotlin ONNX inference, Pro effect dispatch and Media3 preview/export integration are wired; native C++/JNI and Rust refinement are not yet integrated | Verify ONNX/PyTorch parity, native optimization, temporal/edge refinement, audio/timing preservation and device acceptance |
 | Real-ESRGAN x4plus | `UpscaleEngine.kt` | Explicit model download with SHA-256; tiled frame inference; video frame extraction, orientation normalization, bounded image-sequence export, source-audio AAC encoding, editor clip replacement, progress and cancellation cleanup are wired | Validate exact graph on-device, export quality/metadata/audio, memory/thermal behavior, and editor round-trip on supported API/device targets |
 | RIFE v4.9 | `FrameInterpolationEngine.kt` | Explicit model download with SHA-256; pair inference; intermediate-frame generation, bounded processing resolution, output-FPS conversion, orientation normalization, audio-aware AAC export and editor clip replacement are wired | Validate graph/tensor parity, motion artifacts, source duration/audio sync, memory/thermal behavior and device export |
 | Fast NST Udnie | `StyleTransferEngine.kt` | Explicit Udnie model download with SHA-256; ONNX image inference and video-frame stylization/audio-aware AAC export is wired; other neural styles remain unavailable | Verify output against model reference images, resolve model-level SPDX/repository-license notices, and validate video quality/performance |
 | SAM 2.1 Hiera Tiny | `TapToSegmentEngine.kt` | Explicit encoder+decoder downloads with SHA-256; positive point prompts; image-mode mask generation; largest-component contour conversion to editor FREEHAND mask; preview tap and editor mask integration | Validate ONNX output parity, tap coordinate mapping, mask contours, editor undo/save/render, and device memory/performance; model has no video-memory propagation |
 
-The existing `AiToolRequirements` registry now exposes the four user-requested model downloads as `MODEL_DOWNLOAD_REQUIRED`, with exact model pins and mandatory checksums. The engines verify model checksums off the UI thread before their model states become READY. The capability registry and release claims must remain gated until the acceptance evidence above is complete. RVM remains unavailable.
+The existing `AiToolRequirements` registry now exposes the four user-requested model downloads as `MODEL_DOWNLOAD_REQUIRED`, with exact model pins and mandatory checksums. The engines verify model checksums off the UI thread before their model states become READY. The capability registry and release claims must remain gated until the acceptance evidence above is complete. MODNet ONNX inference and Pro-gated Media3 effect dispatch are integrated; native C++/JNI, Rust refinement, and device acceptance remain outstanding.
 
 ## Implementation progress on the Stage 2 branch
 
@@ -52,20 +52,23 @@ Artifact pins and license notes (16 December 2026):
 - **RIFE v4.9:** `edgetools/rife`, immutable revision `18dcfbe2c349d5922e353708153581d2039c576c`, `rife49.onnx`, 21,458,882 bytes, SHA-256 `76e4cef9ab42fa7dd4e8f6e4aba47462051e3faa969e4bca6479784fbab0ac6f`, MIT. This is an ONNX Runtime CPU path, not the previously considered NCNN/Vulkan native build.
 - **Fast NST Udnie:** `onnxmodelzoo/udnie-9`, immutable revision `ab74109f694dc8117f5e39a8571ac53bf83618f6`, `udnie-9.onnx`, 6,728,029 bytes, SHA-256 `8656b6ce7dec8f22ee13c2d557d6b67bd6f550dde88d0f2e7c9972aeb765cc0d`. The model README carries an SPDX BSD-3-Clause notice while Hugging Face repository metadata says Apache-2.0; preserve both notices and obtain owner/legal confirmation before commercial redistribution. Only Udnie is registered; other neural styles are not downloadable.
 - **SAM 2.1 Hiera Tiny:** `cstr/sam2.1-hiera-tiny-ONNX`, immutable revision `faf41b83f58802f81d241f941bc71490799871bc`, encoder 109,473,919 bytes and decoder 20,655,795 bytes, both SHA-256-pinned, Apache-2.0. The ONNX export is image-mode only; the app builds sampled mask keyframes by rerunning the image model at block-matched points. It does not include SAM2 video-memory propagation.
-- **AnimeGANv2 / RVM:** AnimeGANv2's upstream terms restrict use to non-commercial purposes unless separate written authorization is obtained. RVM's upstream code is GPL-3.0 and the separate weight terms require review. Neither is activated.
+- **AnimeGANv2 / MODNet:** AnimeGANv2's upstream terms restrict use to non-commercial purposes unless separate written authorization is obtained. MODNet's current repository LICENSE and README are Apache-2.0; the maintainer confirmed the licence change in issue #53 after the paper was accepted. The earlier 2020 non-commercial statement predates that change. Director X pins the Xenova quantized ONNX export and preserves notices.
 
 The pins and license metadata are recorded in [models.md](models.md). A verified checksum proves byte identity, not runtime correctness or legal clearance.
 
 ## Per-engine completion requirements
 
-### A. RVM AI Green Screen
+### A. MODNet HD portrait matting
 
-1. Obtain an owner/legal decision for the GPL-3.0 upstream implementation and the exact selected weight artifact. The source-code license does not establish the weight license. Do not ship a GPL implementation or weight until compatibility with the root custom license, commercial distribution, and F-Droid posture is approved.
-2. Pin a specific MobileNetV3 model artifact, exact source revision, input/output tensor names and shapes, recurrent-state tensor names/shapes, normalization, downsample behavior, and SHA-256.
-3. Implement recurrent state initialization/reset on seek, discontinuity, resolution change, clip boundary, and failed inference. Never carry hidden state between unrelated clips or projects.
-4. Implement alpha refinement/compositing with correct premultiplication and edge handling. Verify hair, motion blur, fine detail, transparent output, solid color, blur, and replacement-image modes.
-5. Connect the same frame processor to preview and export; preserve frame order and reset state at deterministic boundaries.
-6. Add model lifecycle, cancellation, corrupted-file, low-memory, thermal, and long-video tests. If licensing cannot be approved, retain MediaPipe Selfie Segmentation as the supported background-removal feature and keep RVM marked planned.
+1. **RVM is explicitly excluded**; do not add its code, models, weights, or dependencies.
+2. Use the current Apache-2.0 license for MODNet code and pretrained model; retain the license and attribution notices. The historical 2020 non-commercial statement predates the maintainer's 2022 confirmation that the license was changed after paper acceptance.
+3. Use the pinned Xenova/modnet quantized ONNX export recorded in docs/models.md; verify its downloaded SHA-256, size bounds, and provenance before session creation.
+4. Export from the official PyTorch checkpoint with the Python tooling kept outside the Android app. Compare ONNX outputs against PyTorch reference outputs before accepting the graph.
+5. Port the validated Kotlin ONNX Runtime inference path to the requested C++/JNI backend with the 512-pixel class, dimensions rounded to multiples of 32, `(x - 0.5) / 0.5` normalization, explicit tensor-name checks, bounded memory, and CPU fallback. Keep the Kotlin path as the reference/fallback until native parity passes.
+6. Port guided-filter refinement and temporal smoothing to Rust JNI with deterministic ownership, cancellation, and ABI coverage. The current bounded Kotlin temporal smoother is a reference implementation, not a substitute for the requested native path. Add feather/shrink controls only when refinement is active.
+7. Integrate HD export with Media3 Transformer while preserving audio, FPS, rotation, progress, cancellation, and cleanup. Keep premium export disabled until subscription verification and all device acceptance tests pass.
+
+If commercial rights cannot be cleared, retain MediaPipe Selfie Segmentation as the supported free preview/export engine and leave premium HD matting unavailable.
 
 ### B. Real-ESRGAN video upscaling
 
@@ -127,7 +130,7 @@ A target engine is not complete until all applicable checks pass on the same com
 
 ## Completion decision
 
-Stage 2 remains **in progress**. Keep the four wired engines marked `available` with `model_gated` reachability only to describe their source/runtime integration and explicit model-download path. This is not a claim of end-to-end correctness or release readiness. Real-ESRGAN, RIFE, Udnie Fast NST, and SAM 2.1 still require model-graph validation and device acceptance before release. Udnie's model/repository license notices need owner/legal confirmation. SAM 2.1 is image-mode only. RVM remains blocked on owner/legal approval and recurrent-state implementation.
+Stage 2 remains **in progress**. Keep the four wired engines marked `available` with `model_gated` reachability only to describe their source/runtime integration and explicit model-download path. This is not a claim of end-to-end correctness or release readiness. Real-ESRGAN, RIFE, Udnie Fast NST, and SAM 2.1 still require model-graph validation and device acceptance before release. Udnie's model/repository license notices need owner/legal confirmation. SAM 2.1 is image-mode only. MODNet's quantized ONNX artifact is pinned and Kotlin ONNX inference is integrated; native C++/JNI, Rust refinement, and physical-device acceptance remain outstanding.
 
 
 ## Geometry corrections (2026-12-16)

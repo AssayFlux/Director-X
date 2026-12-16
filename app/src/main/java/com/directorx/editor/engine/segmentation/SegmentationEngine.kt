@@ -104,7 +104,10 @@ class SegmentationEngine @Inject constructor(
         return state
     }
 
-    fun isReady(): Boolean = _modelState.value == SegmentationModelState.READY && hasVerifiedModelFile()
+    // The model checksum is verified before the segmenter is created and after download.
+    // Do not re-hash the model file on every video frame; that turns a small model
+    // integrity check into repeated disk I/O on the render hot path.
+    fun isReady(): Boolean = _modelState.value == SegmentationModelState.READY && hasDownloadedModelFile()
 
     /**
      * Download the selfie segmenter model (~256KB) from Google's model storage.
@@ -190,6 +193,7 @@ class SegmentationEngine @Inject constructor(
      * Run selfie segmentation on a Bitmap.
      * Returns a confidence mask (byte array, one byte per pixel, 0-255).
      */
+    @Synchronized
     fun segment(bitmap: Bitmap): SegmentationResult? {
         if (!isReady()) return null
         val seg = getOrCreateSegmenter() ?: return null
@@ -285,8 +289,17 @@ class SegmentationEngine @Inject constructor(
         threshold: Float = 0.5f,
         degradationLedger: com.directorx.editor.engine.RenderDegradationLedger? = null,
         effectName: String = "Background removal",
+        videoMattingEngine: com.directorx.editor.engine.VideoMattingEngine? = null,
+        useModNet: Boolean = false,
     ): SegmentationGlEffect {
-        return SegmentationGlEffect(this, threshold, degradationLedger, effectName)
+        return SegmentationGlEffect(
+            engine = this,
+            threshold = threshold,
+            degradationLedger = degradationLedger,
+            effectName = effectName,
+            videoMattingEngine = videoMattingEngine,
+            useModNet = useModNet,
+        )
     }
 
     @Synchronized

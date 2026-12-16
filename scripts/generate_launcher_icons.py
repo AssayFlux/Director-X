@@ -51,18 +51,21 @@ def render_watermark_png(source: Path) -> bytes:
     """Render the official SVG mark and Director X wordmark on transparency."""
     from PIL import Image
 
-    canvas = Image.new("RGBA", (640, 112), (0, 0, 0, 0))
-    logo = Image.open(BytesIO(render_png(source, 150, 88, fit_fraction=0.98))).convert("RGBA")
-    canvas.alpha_composite(logo, (12, 12))
+    # Render at 3x the former resource dimensions so 1080p/4K exports do not
+    # enlarge a small logo raster. Both the icon and lettering are rasterized
+    # from SVG at this master size, then downsampled only when required.
+    canvas = Image.new("RGBA", (1920, 336), (0, 0, 0, 0))
+    logo = Image.open(BytesIO(render_png(source, 450, 264, fit_fraction=0.98))).convert("RGBA")
+    canvas.alpha_composite(logo, (36, 36))
 
     # Build-time SVG text avoids platform-dependent Android Canvas.drawText rasterization.
-    wordmark_svg = b'''<svg xmlns="http://www.w3.org/2000/svg" width="450" height="112" viewBox="0 0 450 112">
-      <text x="0" y="78" fill="#ffffff" fill-opacity="0.92"
-            font-family="DejaVu Sans, sans-serif" font-size="64" font-weight="700">DIRECTOR X</text>
+    wordmark_svg = b'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="336" viewBox="0 0 1280 336">
+      <text x="0" y="234" fill="#ffffff" fill-opacity="0.92"
+            font-family="DejaVu Sans, sans-serif" font-size="180" font-weight="700">DIRECTOR X</text>
     </svg>'''
-    wordmark_png = cairosvg.svg2png(bytestring=wordmark_svg, output_width=450, output_height=112)
+    wordmark_png = cairosvg.svg2png(bytestring=wordmark_svg, output_width=1280, output_height=336)
     wordmark = Image.open(BytesIO(wordmark_png)).convert("RGBA")
-    canvas.alpha_composite(wordmark, (200, 0))
+    canvas.alpha_composite(wordmark, (600, 0))
 
     buffer = BytesIO()
     canvas.save(buffer, format="PNG", optimize=True)
