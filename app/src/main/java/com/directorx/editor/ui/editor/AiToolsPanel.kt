@@ -637,7 +637,7 @@ fun AiToolsPanel(
                 TapSegmentModelState.READY -> "Apache-2.0 SAM 2.1 image-mode model installed. Tap an object in the preview to create an editable single-frame mask; video propagation is not included."
                 TapSegmentModelState.DOWNLOADING -> "Downloading and verifying the SAM 2.1 encoder and decoder."
                 TapSegmentModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
-                TapSegmentModelState.NOT_DOWNLOADED -> "Optional point-prompt object segmentation. This image-mode model creates a mask for the selected frame; video propagation is not included."
+                TapSegmentModelState.NOT_DOWNLOADED -> "Optional point-prompt object segmentation. Video clips use sampled per-frame masks and lightweight motion tracking, not SAM2 video-memory propagation."
             },
             progress = if (tapSegmentModelState == TapSegmentModelState.DOWNLOADING) tapSegmentDownloadProgress else null,
             primaryActionLabel = if (tapSegmentModelState == TapSegmentModelState.NOT_DOWNLOADED || tapSegmentModelState == TapSegmentModelState.ERROR) stringResource(R.string.get) else null,
