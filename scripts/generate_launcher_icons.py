@@ -87,12 +87,13 @@ def main() -> None:
     output = parser.parse_args().output
     data = json.loads(CONFIG.read_text(encoding="utf-8"))
     launcher = ASSETS / data["launcher"]["asset"]
+    splash_logo = ASSETS / data["splash"]["sequence"][0]["asset"]
     signature = ASSETS / data["about"]["signatureAsset"]
-    for source in (launcher, signature):
+    for source in (launcher, splash_logo, signature):
         if not source.is_file() or source.stat().st_size == 0:
             raise SystemExit(f"Selected branding asset is missing or empty: {source}")
-    if launcher.suffix.lower() not in {".svg", ".png"}:
-        raise SystemExit("The launcher asset must be an SVG or PNG.")
+    if launcher.suffix.lower() != ".png":
+        raise SystemExit("The launcher icon asset must be a PNG.")
 
     texture_source = ASSETS / "UI Design Texture.svg"
     if not texture_source.is_file() or texture_source.stat().st_size == 0:
@@ -120,11 +121,11 @@ def main() -> None:
     splash_folder = output / "drawable-nodpi"
     splash_folder.mkdir(parents=True, exist_ok=True)
     (splash_folder / "directorx_splash_logo.png").write_bytes(
-        render_png(launcher, 432, fit_fraction=0.82))
+        render_png(splash_logo, 432, fit_fraction=0.82))
     compose_height = round(720 / 1.624)
     (splash_folder / "directorx_compose_logo.png").write_bytes(
-        render_png(launcher, 720, compose_height, fit_fraction=0.98))
-    (splash_folder / "directorx_watermark.png").write_bytes(render_watermark_png(launcher))
+        render_png(splash_logo, 720, compose_height, fit_fraction=0.98))
+    (splash_folder / "directorx_watermark.png").write_bytes(render_watermark_png(splash_logo))
 
     values = output / "values"
     values.mkdir(parents=True, exist_ok=True)
