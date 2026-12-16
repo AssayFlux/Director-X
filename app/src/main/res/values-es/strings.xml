@@ -326,7 +326,6 @@
     <string name="ai_video_clip_required_toast">Seleccione un clip de video para esta herramienta de IA.</string>
     <string name="ai_visual_clip_required_toast">Seleccione un clip de foto o video para esta herramienta de IA.</string>
     <string name="ai_motion_tracking_failed_toast">El seguimiento de movimiento falló. Pruebe un clip más claro o un rango más corto.</string>
-    <string name="ai_style_transfer_failed_toast">La transferencia de estilo falló. Pruebe otro clip.</string>
     <string name="ai_face_tracking_failed_toast">El seguimiento de rostro falló. Pruebe un clip con un rostro más claro.</string>
     <string name="ai_smart_reframe_failed_toast">El reencuadre inteligente falló. Pruebe otro clip.</string>
     <string name="ai_upscale_failed_toast">El escalado falló. Pruebe otro clip o resolución.</string>
@@ -3519,7 +3518,6 @@
 
     <string name="ai_style_transfer_processing_toast">Aplicando transferencia de estilo neuronal Udnie…</string>
     <string name="ai_style_transfer_applied_toast">Se aplicó la transferencia de estilo neuronal Udnie.</string>
-    <string name="ai_style_transfer_failed_toast">No se pudo completar la transferencia de estilo neuronal para este medio.</string>
 
 
     <string name="ai_tool_tap_segment">Segmentar al tocar</string>
