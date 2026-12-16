@@ -1,14 +1,15 @@
+import base64
 import hashlib
 import io
 import json
+import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_ffmpeg_promotion_provenance as provenance
 
 
@@ -22,6 +23,7 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         self.pom.write_bytes(b"<project><artifactId>ffmpeg-kit-next</artifactId><version>9.0.2</version></project>")
         self.run_id = "123456789"
         self.head = "a" * 40
+        self.built_at = "2026-12-16T00:00:00Z"
         self.lock = {
             "source": {
                 "repository": "https://github.com/AssayFlux/Director-X",
@@ -29,6 +31,7 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
                 "buildHeadSha": self.head,
                 "buildWorkflow": provenance.WORKFLOW_PATH,
                 "buildBranch": "fix/ffmpeg-native-provenance",
+                "builtAt": self.built_at,
             },
             "artifact": {
                 "buildRunId": self.run_id,
@@ -68,18 +71,19 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
             archive.writestr("native-build-metadata.json", json.dumps(metadata))
         return buffer.getvalue()
 
-    def api_responses(self, run=None, artifacts=None):
-        run = run or {
+    def api_responses(self):
+        run = {
             "repository": {"full_name": "AssayFlux/Director-X"},
             "head_sha": self.head,
             "head_branch": "fix/ffmpeg-native-provenance",
             "path": provenance.WORKFLOW_PATH,
             "event": "workflow_dispatch",
+            "created_at": self.built_at,
             "status": "completed",
             "conclusion": "success",
-            "html_url": "https://github.com/AssayFlux/Director-X/actions/runs/123456789",
+            "html_url": f"https://github.com/AssayFlux/Director-X/actions/runs/{self.run_id}",
         }
-        artifacts = artifacts or {"artifacts": [{
+        artifacts = {"artifacts": [{
             "id": 77,
             "name": provenance.ARTIFACT_NAME,
             "expired": False,
@@ -88,11 +92,18 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         }]}
         return run, artifacts
 
+    def fake_api(self, url, run, artifacts):
+        if url.endswith(f"/actions/runs/{self.run_id}"):
+            return run
+        if url.endswith(f"/actions/runs/{self.run_id}/artifacts?per_page=100"):
+            return artifacts
+        relative = url.split("/contents/", 1)[1].split("?ref=", 1)[0]
+        data = (provenance.ROOT / relative).read_bytes()
+        return {"content": base64.b64encode(data).decode("ascii"), "encoding": "base64"}
+
     def test_successful_directorx_run_and_exact_bytes_pass(self):
         run, artifacts = self.api_responses()
-        def fake_json(url):
-            return run if url.endswith(f"/actions/runs/{self.run_id}") else artifacts
-        with patch.object(provenance, "github_json", side_effect=fake_json), patch.object(
+        with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)), patch.object(
             provenance, "download_artifact", return_value=self.artifact_zip()
         ):
             evidence = provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
@@ -101,7 +112,7 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         self.assertEqual(evidence["repository"], "AssayFlux/Director-X")
 
     def test_wrong_repository_fails(self):
-        run, artifacts = self.api_responses()
+        run, _ = self.api_responses()
         run["repository"]["full_name"] = "attacker/Director-X"
         with patch.object(provenance, "github_json", return_value=run):
             with self.assertRaisesRegex(SystemExit, "different repository"):
@@ -122,6 +133,13 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
+    def test_wrong_run_timestamp_fails(self):
+        run, _ = self.api_responses()
+        run["created_at"] = "2026-12-15T00:00:00Z"
+        with patch.object(provenance, "github_json", return_value=run):
+            with self.assertRaisesRegex(SystemExit, "creation time"):
+                provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
+
     def test_failed_run_fails(self):
         run, _ = self.api_responses()
         run["conclusion"] = "failure"
@@ -132,27 +150,27 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
     def test_missing_or_expired_artifact_fails(self):
         run, artifacts = self.api_responses()
         artifacts["artifacts"] = []
-        with patch.object(provenance, "github_json", side_effect=[run, artifacts]):
+        fake = lambda url: self.fake_api(url, run, artifacts)
+        with patch.object(provenance, "github_json", side_effect=fake):
             with self.assertRaisesRegex(SystemExit, "exactly one"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
         run, artifacts = self.api_responses()
         artifacts["artifacts"][0]["expired"] = True
-        with patch.object(provenance, "github_json", side_effect=[run, artifacts]):
+        fake = lambda url: self.fake_api(url, run, artifacts)
+        with patch.object(provenance, "github_json", side_effect=fake):
             with self.assertRaisesRegex(SystemExit, "expired"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
-    def test_artifact_bytes_checksum_and_metadata_are_independently_checked(self):
+    def test_artifact_bytes_and_metadata_are_checked(self):
         run, artifacts = self.api_responses()
-        def fake_json(url):
-            return run if url.endswith(f"/actions/runs/{self.run_id}") else artifacts
-        with patch.object(provenance, "github_json", side_effect=fake_json), patch.object(
+        fake = lambda url: self.fake_api(url, run, artifacts)
+        with patch.object(provenance, "github_json", side_effect=fake), patch.object(
             provenance, "download_artifact", return_value=self.artifact_zip(aar=b"tampered")
         ):
             with self.assertRaisesRegex(SystemExit, "bytes do not match"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
-
         bad_metadata = dict(self.metadata, wrapperCommit="0" * 40)
-        with patch.object(provenance, "github_json", side_effect=fake_json), patch.object(
+        with patch.object(provenance, "github_json", side_effect=fake), patch.object(
             provenance, "download_artifact", return_value=self.artifact_zip(metadata=bad_metadata)
         ):
             with self.assertRaisesRegex(SystemExit, "metadata mismatch"):
