@@ -1,3 +1,5 @@
+> **Current status — 16 Dec 2026:** This is a licensing review register, not legal approval. Root `LICENSE` still contains owner/legal placeholders; do not invent or fill legal identity, jurisdiction or ownership terms. Model weights, native binaries and FFmpeg source-offer obligations require release-specific review. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+
 # Licensing and Attribution Status
 
 > **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. The current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; only Firebase backend policy/type checks have completed successfully so far. Historical results below remain historical and must not be read as results for this SHA.
