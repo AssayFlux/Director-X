@@ -2122,7 +2122,10 @@ class EditorViewModel @Inject constructor(
     fun showAudioPanel() = showPanel(PanelId.AUDIO)
     fun hideAudioPanel() = hidePanel(PanelId.AUDIO)
     fun showAiToolsPanel() = showPanel(PanelId.AI_TOOLS)
-    fun hideAiToolsPanel() = hidePanel(PanelId.AI_TOOLS)
+    fun hideAiToolsPanel() {
+        aiToolsDelegate.cancelTapToSegment()
+        hidePanel(PanelId.AI_TOOLS)
+    }
     fun showTransformPanel() = showPanel(PanelId.TRANSFORM)
     fun hideTransformPanel() = hidePanel(PanelId.TRANSFORM)
     fun showCropPanel() = showPanel(PanelId.CROP)
