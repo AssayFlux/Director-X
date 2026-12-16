@@ -72,6 +72,8 @@ def main() -> int:
     for key, value in expected_metadata.items():
         if metadata.get(key) != value:
             raise SystemExit(f"Native workflow evidence mismatch: {key}")
+    if metadata.get("aarSha256") != sha256(aar_source) or metadata.get("pomSha256") != sha256(pom_source):
+        raise SystemExit("Native workflow metadata hashes do not match the downloaded AAR/POM")
     pom_text = pom_source.read_text(encoding="utf-8")
     if "<version>9.0.2</version>" not in pom_text or "<artifactId>ffmpeg-kit-next</artifactId>" not in pom_text:
         raise SystemExit("Native POM does not identify the FFmpegKitNext 9.0.2 artifact")
