@@ -66,6 +66,7 @@ class EditorPlaybackCoordinator internal constructor(
         fun isPlaying(): Boolean
         fun getAbsolutePositionMs(): Long
         fun playFromTimelinePosition(positionMs: Long, restartSession: Boolean)
+        fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean)
         fun pause()
         fun isPlaybackRequested(): Boolean
         fun isPlaybackEnded(): Boolean
@@ -88,6 +89,10 @@ class EditorPlaybackCoordinator internal constructor(
 
                 override fun playFromTimelinePosition(positionMs: Long, restartSession: Boolean) {
                     videoEngine.playFromTimelinePosition(positionMs, restartSession)
+                }
+
+                override fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+                    videoEngine.recoverPreviewSession(positionMs, resumePlayback)
                 }
 
                 override fun pause() {
@@ -132,6 +137,7 @@ class EditorPlaybackCoordinator internal constructor(
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) decoderRecoveryAttempted = false
             if (playbackState != Player.STATE_ENDED) return
             cancelRecoveryJobs()
             if (looping && port.isPlaybackRequested()) {
@@ -262,7 +268,7 @@ class EditorPlaybackCoordinator internal constructor(
             "Preview runtime stalled; resetting the player without blaming the clip",
             error,
         )
-        if (!beforeFailure.isPlaybackRequested) return
+        if (!beforeFailure.isPlaybackRequested && !retryableDecoderFailure) return
 
         surfaceRecoveryJob = playbackScope?.launch {
             wait(surfaceRecoveryDelayMs)
@@ -273,8 +279,13 @@ class EditorPlaybackCoordinator internal constructor(
                 snapshot.totalDurationMs,
             )
             current.onSurfaceRecoveryPosition(recoveryPositionMs)
-            port.playFromTimelinePosition(recoveryPositionMs, restartSession = true)
-            armPlaybackStartRecovery(recoveryPositionMs)
+            if (retryableDecoderFailure) {
+                port.recoverPreviewSession(recoveryPositionMs, beforeFailure.isPlaybackRequested)
+                if (beforeFailure.isPlaybackRequested) armPlaybackStartRecovery(recoveryPositionMs)
+            } else {
+                port.playFromTimelinePosition(recoveryPositionMs, restartSession = true)
+                armPlaybackStartRecovery(recoveryPositionMs)
+            }
         }
     }
 
