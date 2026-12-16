@@ -568,7 +568,7 @@ fun AiToolsPanel(
                 FrameInterpolationModelState.NOT_DOWNLOADED -> "RIFE 4.9 model · about 22 MB"
             },
             description = when (frameInterpolationModelState) {
-                FrameInterpolationModelState.READY -> "MIT model. RIFE frame generation and audio re-mux export are wired; device validation is pending."
+                FrameInterpolationModelState.READY -> "MIT model. RIFE frame generation and audio-aware AAC export are wired; device validation is pending."
                 FrameInterpolationModelState.DOWNLOADING -> "Downloading and verifying the optional interpolation model."
                 FrameInterpolationModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
                 FrameInterpolationModelState.NOT_DOWNLOADED -> "Optional on-device frame interpolation model."
