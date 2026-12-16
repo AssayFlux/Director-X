@@ -210,7 +210,7 @@ class FrameInterpolationEngine @Inject constructor(
 
             val intervalUs = (1_000_000.0 / fps).toLong().coerceAtLeast(1L)
             val durationUs = durationMs * 1_000L
-            val estimatedFrames = durationUs / intervalUs + 1L
+            val estimatedFrames = kotlin.math.ceil(durationUs.toDouble() / intervalUs).toLong() + 1L
             if (estimatedFrames !in 2L..9_000L) {
                 AppLog.w(TAG, "RIFE export exceeds the 9,000-frame processing limit")
                 return@withContext null
