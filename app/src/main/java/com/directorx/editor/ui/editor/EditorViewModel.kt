@@ -271,6 +271,10 @@ data class EditorState(
         get() = ai.modelRequirement
     val aiProcessingTool: String? get() = ai.processingTool
     val aiProcessingProgress: Float get() = ai.processingProgress
+    val upscaleModelState get() = aiToolsDelegate.upscaleModelState
+    val upscaleDownloadProgress get() = aiToolsDelegate.upscaleDownloadProgress
+    val frameInterpolationModelState get() = aiToolsDelegate.frameInterpolationModelState
+    val frameInterpolationDownloadProgress get() = aiToolsDelegate.frameInterpolationDownloadProgress
     val stabilizationPreview: StabilizationPreview? get() = ai.stabilizationPreview
     val stabilizationProfileImportPreview: com.directorx.editor.engine.StabilizationProfileValidation?
         get() = ai.stabilizationProfileImportPreview
@@ -6488,6 +6492,10 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    fun downloadUpscaleModel() = aiToolsDelegate.downloadUpscaleModel()
+    fun deleteUpscaleModel() = aiToolsDelegate.deleteUpscaleModel()
+    fun downloadFrameInterpolationModel() = aiToolsDelegate.downloadFrameInterpolationModel()
+    fun deleteFrameInterpolationModel() = aiToolsDelegate.deleteFrameInterpolationModel()
     fun downloadSegmentationModel() = aiToolsDelegate.downloadSegmentationModel()
     fun deleteSegmentationModel() = aiToolsDelegate.deleteSegmentationModel()
     fun downloadInpaintingModel() = aiToolsDelegate.downloadInpaintingModel()
