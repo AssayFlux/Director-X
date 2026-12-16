@@ -516,7 +516,7 @@ class AiToolsDelegate(
                         listOf(TapToSegmentEngine.PointPrompt(promptX, promptY, isPositive = true))
                     )
                     maskBitmap = result?.maskBitmap
-                    val nextPolygon = maskBitmap?.let(SegmentationMaskVectorizer::toNormalizedPolygon)
+                    val nextPolygon = maskBitmap?.let { SegmentationMaskVectorizer.toNormalizedPolygon(it) }
                     if (nextPolygon != null) {
                         polygon = nextPolygon
                         region = trackingRegionFor(nextPolygon)
