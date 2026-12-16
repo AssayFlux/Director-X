@@ -35,7 +35,7 @@ class TapToSegmentEngine @Inject constructor(
         private const val ENCODER_BYTES = 109_473_919L
         private const val DECODER_BYTES = 20_655_795L
         private const val ENCODER_URL =
-            "https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX/resolve/faf41b8/encoder.onnx"
+            "https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX/resolve/faf41b83f58802f81d241f941bc71490799871bc/encoder.onnx"
         private const val DECODER_URL =
             "https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX/resolve/faf41b8/decoder.onnx"
         private const val ENCODER_SHA256 =
