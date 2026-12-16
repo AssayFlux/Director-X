@@ -161,9 +161,13 @@ class TapToSegmentEngine @Inject constructor(
         var labelsTensor: OnnxTensor? = null
         var decoderResult: ai.onnxruntime.OrtSession.Result? = null
         try {
-            resized = Bitmap.createScaledBitmap(bitmap, INPUT_SIZE, INPUT_SIZE, true)
+            val modelInput = if (bitmap.width == INPUT_SIZE && bitmap.height == INPUT_SIZE) {
+                bitmap
+            } else {
+                Bitmap.createScaledBitmap(bitmap, INPUT_SIZE, INPUT_SIZE, true).also { resized = it }
+            }
             val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
-            resized.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+            modelInput.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
             val values = FloatArray(3 * INPUT_SIZE * INPUT_SIZE)
             val plane = INPUT_SIZE * INPUT_SIZE
             val mean = floatArrayOf(0.485f, 0.456f, 0.406f)
@@ -282,6 +286,6 @@ class TapToSegmentEngine @Inject constructor(
         val decoderRemoved = modelDownloadManager.removeModel(decoderFile)
         _modelState.value = TapSegmentModelState.NOT_DOWNLOADED
         _downloadProgress.value = 0f
-        return encoderRemoved || decoderRemoved
+        return !encoderFile.exists() && !decoderFile.exists()
     }
 }
