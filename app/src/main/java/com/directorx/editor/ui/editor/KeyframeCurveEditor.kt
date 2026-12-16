@@ -725,40 +725,49 @@ internal fun CurveCanvas(
             .pointerInput(keyframeHitRadiusPx) {
                 var dragging = false
                 var grabbedIndex = -1
-                detectDragGestures(
-                    orientationLock = null,
-                    onDragStart = { down, _, _ ->
-                        val offset = down.position
-                        // Allow grabbing a handle directly without a prior tap.
-                        val hit = hitTestKeyframe(offset)
-                        hit?.let { currentOnKeyframeSelected(it) }
-                        // Follow the grabbed keyframe by its place in the list. The
-                        // selection only catches up on the next recomposition, and
-                        // move events can arrive before it does.
-                        grabbedIndex = (hit ?: currentSelectedKeyframe)?.let(currentKeyframes::indexOf) ?: -1
-                        dragging = grabbedIndex >= 0
-                        if (dragging) currentOnDragStarted()
-                    },
-                    onDrag = { change, _ ->
-                        val keyframe = currentKeyframes.getOrNull(grabbedIndex) ?: return@detectDragGestures
-                        val time = (change.position.x / size.width * clipDurationMs).toLong()
-                        val range = getPropertyRange(keyframe.property)
-                        val value = range.first + (1f - change.position.y / size.height) * (range.second - range.first)
-                        currentOnKeyframeMoved(keyframe, time, value.coerceIn(range.first, range.second))
-                    },
-                    onDragEnd = { _ ->
-                        if (dragging) currentOnDragEnded()
-                        dragging = false
-                        grabbedIndex = -1
-                    },
-                    onDragCancel = {
-                        // Commit what was applied — state already reflects the
-                        // partial drag and the undo entry restores pre-drag.
-                        if (dragging) currentOnDragEnded()
-                        dragging = false
-                        grabbedIndex = -1
-                    }
-                )
+                fun finishDrag() {
+                    if (!dragging) return
+                    // Clear ownership before invoking the callback so normal end,
+                    // cancellation, and coroutine disposal cannot close one undo
+                    // gesture more than once.
+                    dragging = false
+                    grabbedIndex = -1
+                    currentOnDragEnded()
+                }
+                try {
+                    detectDragGestures(
+                        orientationLock = null,
+                        onDragStart = { down, _, _ ->
+                            val offset = down.position
+                            // Allow grabbing a handle directly without a prior tap.
+                            val hit = hitTestKeyframe(offset)
+                            hit?.let { currentOnKeyframeSelected(it) }
+                            // Follow the grabbed keyframe by its place in the list. The
+                            // selection only catches up on the next recomposition, and
+                            // move events can arrive before it does.
+                            grabbedIndex = (hit ?: currentSelectedKeyframe)?.let(currentKeyframes::indexOf) ?: -1
+                            dragging = grabbedIndex >= 0
+                            if (dragging) currentOnDragStarted()
+                        },
+                        onDrag = { change, _ ->
+                            val keyframe = currentKeyframes.getOrNull(grabbedIndex) ?: return@detectDragGestures
+                            val time = (change.position.x / size.width * clipDurationMs).toLong()
+                            val range = getPropertyRange(keyframe.property)
+                            val value = range.first + (1f - change.position.y / size.height) * (range.second - range.first)
+                            currentOnKeyframeMoved(keyframe, time, value.coerceIn(range.first, range.second))
+                        },
+                        onDragEnd = { _ -> finishDrag() },
+                        onDragCancel = {
+                            // Commit what was applied — state already reflects the
+                            // partial drag and the undo entry restores pre-drag.
+                            finishDrag()
+                        }
+                    )
+                } finally {
+                    // pointerInput is cancelled when the curve leaves composition;
+                    // close any still-owned gesture if detector cancellation is skipped.
+                    finishDrag()
+                }
             }
             .semantics {
                 stateDescription = accessibilityState
