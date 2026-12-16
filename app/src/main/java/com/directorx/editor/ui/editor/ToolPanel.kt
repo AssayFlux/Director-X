@@ -521,6 +521,12 @@ private fun BottomTabBarItem(
     Column(
         modifier = modifier
             .clip(itemShape)
+            // Size the actual selectable node, not only its child layout. With
+            // these constraints after selectable(), Compose exposed the smaller
+            // intrinsic label bounds as the accessibility/touch target at large
+            // font scales and on narrow tool rails.
+            .defaultMinSize(minWidth = TouchTarget.minimum)
+            .heightIn(min = itemHeight)
             .selectable(
                 selected = isActive,
                 onClick = onClick,
@@ -528,8 +534,6 @@ private fun BottomTabBarItem(
             )
             .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + tab.id)
             .semantics { contentDescription = itemDescription }
-            .defaultMinSize(minWidth = TouchTarget.minimum)
-            .heightIn(min = itemHeight)
             .background(itemContainerColor)
             .border(BorderStroke(1.dp, itemBorderColor), itemShape)
             .padding(vertical = 2.dp, horizontal = 3.dp),
