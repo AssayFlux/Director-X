@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -193,6 +194,7 @@ fun PreviewPanel(
     onPreviewTransformStarted: () -> Unit = {},
     onPreviewTransformEnded: () -> Unit = {},
     onPreviewTransformChanged: (dx: Float, dy: Float, scaleChange: Float, rotationChange: Float) -> Unit = { _, _, _, _ -> },
+    onTapToSegment: ((Float, Float) -> Unit)? = null,
     showScopesButton: Boolean = false,
     onToggleScopes: () -> Unit = {},
     showCompositionGuides: Boolean = false,
@@ -323,9 +325,36 @@ fun PreviewPanel(
                                     }
                                 } else Modifier
                             )
+                            .then(
+                                if (onTapToSegment != null) Modifier.pointerInput(onTapToSegment) {
+                                    detectTapGestures { offset ->
+                                        val width = size.width.coerceAtLeast(1).toFloat()
+                                        val height = size.height.coerceAtLeast(1).toFloat()
+                                        onTapToSegment(
+                                            (offset.x / width).coerceIn(0f, 1f),
+                                            (offset.y / height).coerceIn(0f, 1f)
+                                        )
+                                    }
+                                } else Modifier
+                            )
                             .then(previewAccessibilityModifier),
                         contentAlignment = Alignment.Center
                     ) {
+                        if (onTapToSegment != null) {
+                            Surface(
+                                modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
+                                color = semanticColors.surface.copy(alpha = 0.94f),
+                                contentColor = semanticColors.text,
+                                shape = RoundedCornerShape(Radius.lg),
+                                tonalElevation = 4.dp
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.ai_tap_segment_mode_title),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
                         var isBuffering by remember { mutableStateOf(false) }
                         var hasPlaybackError by remember { mutableStateOf(false) }
                         // The engine replaces a player whose compositor has ended (issue #54),
