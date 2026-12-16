@@ -3794,4 +3794,13 @@
     <string name="ai_style_transfer_applied_toast">Udnie neural style transfer applied.</string>
     <string name="ai_style_transfer_failed_toast">Neural style transfer could not complete for this media.</string>
 
+
+    <string name="ai_tool_tap_segment">Tap to Segment</string>
+    <string name="ai_tool_tap_segment_desc">Select an object by tapping it in the preview and create an editable mask.</string>
+    <string name="ai_tap_segment_prompt_toast">Tap the object in the preview to create its selection mask.</string>
+    <string name="ai_tap_segment_failed_toast">Could not select that object. Try a clearer point inside it.</string>
+    <string name="ai_tap_segment_applied_toast">Object selection added as an editable freehand mask.</string>
+    <string name="ai_tap_segment_mode_title">Tap an object to select it</string>
+    <string name="ai_tap_segment_mode_description">Tap inside the object in the preview. SAM creates an editable mask for this frame. Video tracking is not included.</string>
+
 </resources>
