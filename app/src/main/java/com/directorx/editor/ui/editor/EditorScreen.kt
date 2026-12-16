@@ -122,6 +122,8 @@ fun EditorScreen(
     val upscaleProgress by viewModel.upscaleDownloadProgress.collectAsStateWithLifecycle()
     val frameInterpolationState by viewModel.frameInterpolationModelState.collectAsStateWithLifecycle()
     val frameInterpolationProgress by viewModel.frameInterpolationDownloadProgress.collectAsStateWithLifecycle()
+    val styleModelState by viewModel.styleModelState.collectAsStateWithLifecycle()
+    val styleDownloadProgress by viewModel.styleDownloadProgress.collectAsStateWithLifecycle()
     val networkAvailable by viewModel.networkAvailable.collectAsStateWithLifecycle()
     val scopeFrame by viewModel.scopeFrame.collectAsStateWithLifecycle()
     val showLutPicker by viewModel.showLutPicker.collectAsStateWithLifecycle()
@@ -1332,6 +1334,8 @@ fun EditorScreen(
             upscaleDownloadProgress = upscaleProgress,
             frameInterpolationModelState = frameInterpolationState,
             frameInterpolationDownloadProgress = frameInterpolationProgress,
+            styleModelState = styleModelState,
+            styleDownloadProgress = styleDownloadProgress,
             networkAvailable = networkAvailable,
         )
 
