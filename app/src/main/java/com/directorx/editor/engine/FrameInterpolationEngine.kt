@@ -236,16 +236,16 @@ class FrameInterpolationEngine @Inject constructor(
             outputFile = target
             target.parentFile?.mkdirs()
             target.delete()
-            tempDir = File(context.cacheDir, "rife-frames-${System.currentTimeMillis()}").also {
-                check(it.mkdirs()) { "Could not create RIFE frame workspace" }
-            }
+            val workspace = File(context.cacheDir, "rife-frames-${System.currentTimeMillis()}")
+            check(workspace.mkdirs()) { "Could not create RIFE frame workspace" }
+            tempDir = workspace
 
             val previewCap = if (config.quality == SlowMotionConfig.Quality.PREVIEW) {
                 config.resolutionCap.coerceIn(256, 2160)
             } else {
                 maxOf(sourceWidth, sourceHeight)
             }
-            val framePattern = File(tempDir, "frame_%05d.png")
+            val framePattern = File(workspace, "frame_%05d.png")
             var previous: Bitmap? = null
             var writtenFrames = 0
             var generatedFrames = 0
@@ -260,7 +260,7 @@ class FrameInterpolationEngine @Inject constructor(
                     try {
                         val prior = previous
                         if (prior == null) {
-                            File(tempDir, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
+                            File(workspace, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
                                 check(current.compress(Bitmap.CompressFormat.PNG, 100, stream))
                             }
                         } else {
@@ -314,7 +314,7 @@ class FrameInterpolationEngine @Inject constructor(
                 framePattern = framePattern.absolutePath,
                 fps = outputFps,
                 outputFile = target,
-                onProgress = { progress -> onProgress(0.9f + progress.coerceIn(0f, 1f) * 0.1f }
+                onProgress = { progress -> onProgress(0.9f + progress.coerceIn(0f, 1f) * 0.1f) }
             )
             if (!encoded || !target.isFile || target.length() <= 0L) {
                 target.delete()
