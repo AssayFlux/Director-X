@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -831,8 +832,21 @@ fun EditorScreen(
             timelineMaxHeight +
             measuredBottomToolRailHeight +
             48.dp
-        val scrollEditorContent = !isImmersivePreview &&
-            screenHeightDp.dp < minimumEditorContentHeight
+        val measuredWindowHeightDp = with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.height.toDp()
+        }
+        val availableEditorHeight = if (measuredWindowHeightDp > 0.dp) {
+            minOf(measuredWindowHeightDp, screenHeightDp.dp)
+        } else {
+            screenHeightDp.dp
+        }
+        val scrollEditorContent = shouldScrollEditorContent(
+            immersivePreview = isImmersivePreview,
+            availableEditorHeight = availableEditorHeight,
+            minimumEditorContentHeight = minimumEditorContentHeight,
+            fontScale = configuration.fontScale,
+            isPhoneWindow = configuration.screenWidthDp < 600,
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
