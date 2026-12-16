@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -136,4 +137,19 @@ class EditorPreviewLayoutContractTest {
         val timelineHeight = compose.onNodeWithTag("timeline").fetchSemanticsNode().boundsInRoot.height
         assertTrue("preview should receive the flexible remainder", previewHeight > timelineHeight)
     }
+
+    @Test
+    fun largeAccessibilityFontsAlwaysUseTheScrollableEditorSlot() {
+        assertTrue(shouldScrollEditorContent(false, 900.dp, 700.dp, 2f))
+        assertTrue(shouldScrollEditorContent(false, 900.dp, 700.dp, 3f))
+        assertFalse(shouldScrollEditorContent(true, 300.dp, 700.dp, 3f))
+    }
+
+    @Test
+    fun compactPhoneWindowScrollsBeforeTimelineTouchTargetsCanBeClipped() {
+        assertTrue(shouldScrollEditorContent(false, 920.dp, 760.dp, 1f, isPhoneWindow = true))
+        assertFalse(shouldScrollEditorContent(false, 1_020.dp, 760.dp, 1f, isPhoneWindow = true))
+        assertFalse(shouldScrollEditorContent(false, 920.dp, 760.dp, 1f, isPhoneWindow = false))
+    }
+
 }
