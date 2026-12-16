@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -839,20 +839,34 @@ fun EditorScreen(
             optionalEditorChromeSpacing +
             timelineMaxHeight +
             measuredBottomToolRailHeight +
-            48.dp
+            // The decor root can include system bars; reserve an additional
+            // inset margin so short API 35/36 windows switch to the scroll layout
+            // before clipping the 48dp timeline action row.
+            64.dp
+        // Configuration.screenHeightDp may not reflect the actual root window
+        // height in split-screen and edge-to-edge configurations. Measure the
+        // attached decor root so scrolling engages before child hit targets clip.
         val measuredWindowHeightDp = with(LocalDensity.current) {
-            LocalWindowInfo.current.containerSize.height.toDp()
+            LocalView.current.rootView.height.toDp()
         }
+        // Decor-root height can include system bars on edge-to-edge devices.
+        // Configuration height follows the actual resizable app window; use the
+        // smaller measurement so the weighted preview never steals the timeline's
+        // 48dp action row from a constrained content viewport.
+        val configurationWindowHeightDp = configuration.screenHeightDp.dp
         val availableEditorHeight = if (measuredWindowHeightDp > 0.dp) {
-            minOf(measuredWindowHeightDp, screenHeightDp.dp)
+            minOf(measuredWindowHeightDp, configurationWindowHeightDp)
         } else {
-            screenHeightDp.dp
+            configurationWindowHeightDp
         }
         val scrollEditorContent = shouldScrollEditorContent(
             immersivePreview = isImmersivePreview,
             availableEditorHeight = availableEditorHeight,
             minimumEditorContentHeight = minimumEditorContentHeight,
             fontScale = configuration.fontScale,
+            // Phone layouts have a short timeline action row at risk of being
+            // measured under a clipped ancestor even when the decor root looks
+            // tall enough. Keep the vertical scroll affordance on compact windows.
             isPhoneWindow = configuration.screenWidthDp < 600,
         )
         Column(

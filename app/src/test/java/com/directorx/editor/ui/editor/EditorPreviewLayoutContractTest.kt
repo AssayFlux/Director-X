@@ -139,19 +139,83 @@ class EditorPreviewLayoutContractTest {
         val timelineHeight = compose.onNodeWithTag("timeline").fetchSemanticsNode().boundsInRoot.height
         assertTrue("preview should receive the flexible remainder", previewHeight > timelineHeight)
     }
-
     @Test
     fun largeAccessibilityFontsAlwaysUseTheScrollableEditorSlot() {
-        assertTrue(shouldScrollEditorContent(false, 900.dp, 700.dp, 2f))
-        assertTrue(shouldScrollEditorContent(false, 900.dp, 700.dp, 3f))
-        assertFalse(shouldScrollEditorContent(true, 300.dp, 700.dp, 3f))
+        assertTrue(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 900.dp,
+                minimumEditorContentHeight = 700.dp,
+                fontScale = 2f,
+            )
+        )
+        assertTrue(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 900.dp,
+                minimumEditorContentHeight = 700.dp,
+                fontScale = 3f,
+            )
+        )
+        assertFalse(
+            shouldScrollEditorContent(
+                immersivePreview = true,
+                availableEditorHeight = 300.dp,
+                minimumEditorContentHeight = 700.dp,
+                fontScale = 3f,
+            )
+        )
     }
 
     @Test
     fun compactPhoneWindowScrollsBeforeTimelineTouchTargetsCanBeClipped() {
-        assertTrue(shouldScrollEditorContent(false, 920.dp, 760.dp, 1f, isPhoneWindow = true))
-        assertFalse(shouldScrollEditorContent(false, 1_020.dp, 760.dp, 1f, isPhoneWindow = true))
-        assertFalse(shouldScrollEditorContent(false, 920.dp, 760.dp, 1f, isPhoneWindow = false))
+        assertTrue(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 920.dp,
+                minimumEditorContentHeight = 760.dp,
+                fontScale = 1f,
+                isPhoneWindow = true,
+            )
+        )
+        assertFalse(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 1_020.dp,
+                minimumEditorContentHeight = 760.dp,
+                fontScale = 1f,
+                isPhoneWindow = true,
+            )
+        )
+        assertFalse(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 920.dp,
+                minimumEditorContentHeight = 760.dp,
+                fontScale = 1f,
+                isPhoneWindow = false,
+            )
+        )
+    }
+
+    @Test
+    fun appWindowHeightTriggersScrollingEvenWhenDecorRootIncludesInsets() {
+        assertTrue(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 680.dp,
+                minimumEditorContentHeight = 720.dp,
+                fontScale = 1f,
+            )
+        )
+        assertFalse(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 800.dp,
+                minimumEditorContentHeight = 720.dp,
+                fontScale = 1f,
+            )
+        )
     }
 
 }
