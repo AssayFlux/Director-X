@@ -3528,4 +3528,6 @@
     <string name="ai_tap_segment_mode_title">Toca un objeto para seleccionarlo</string>
     <string name="ai_tap_segment_mode_description">Toca dentro del objeto en la vista previa. SAM crea una máscara editable y fotogramas clave de seguimiento muestreados en el clip.</string>
 
+    <string name="ai_style_transfer_failed_toast">No se pudo aplicar la transferencia de estilo neuronal a este clip.</string>
+
 </resources>
