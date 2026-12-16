@@ -115,6 +115,14 @@ The required Android acceptance matrix is API 35 and API 36 emulators plus API 3
 - [Engineering status](docs/ENGINEERING_STATUS.md)
 - [Audit issue register](docs/AUDIT_ISSUE_REGISTER.md)
 
+## Manual deep code audit
+
+The **Manual Deep Code Audit** workflow is available under GitHub Actions. It is deliberately triggered only by an owner through `workflow_dispatch`; it does not run on pushes, pull requests, schedules or releases. Open [Manual Deep Code Audit](.github/workflows/manual-deep-code-audit.yml), choose the `Alpha` branch, and select **Run workflow**.
+
+The audit scans tracked source/configuration text line by line for unfinished markers, suppression directives, suspicious placeholder patterns, empty exception handlers and merge-conflict markers. It also runs Gitleaks, Semgrep, Trivy, actionlint and repository-specific validation scripts. An optional Android job runs `:app:lintQa` and `:app:testQaUnitTest`. Reports are uploaded as workflow artifacts.
+
+Pattern matches are leads for review, not automatically confirmed defects. Static analysis cannot guarantee discovery of every semantic bug, unreachable path or unrelated implementation. Review all reports and logs; a skipped or continue-on-error tool is not a pass. This workflow does not assemble APK/AAB release artifacts, publish or deploy.
+
 ## Release and service boundaries
 
 **Current release decision: NO-GO.** No production-signed AAB tied to the current Alpha SHA, successful Play internal-track installation, deployed Firebase project, or completed Play Console submission evidence was established in this audit.
