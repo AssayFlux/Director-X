@@ -22,11 +22,9 @@ class AiInferenceGeometryTest {
     @Test
     fun `upscale tile overlap is split evenly without a seam gap`() {
         val crop = AiInferenceGeometry.tileCropPixels(overlapSourcePixels = 16, scaleFactor = 4)
-        val strideOutput = (128 - 16) * 4
-        val firstTileEnd = 128 * 4 - crop
+        val firstTileEndExclusive = 128 * 4 - crop
         val nextTileStart = (128 - 16) * 4 + crop
-        assertEquals(strideOutput, firstTileEnd + crop)
-        assertEquals(firstTileEnd, nextTileStart)
+        assertEquals(firstTileEndExclusive, nextTileStart)
     }
 
     @Test
