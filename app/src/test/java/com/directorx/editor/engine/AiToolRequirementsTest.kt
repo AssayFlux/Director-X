@@ -111,16 +111,13 @@ class AiToolRequirementsTest {
     fun futureModelsDoNotAdvertiseDownloadsBeforePinsAndRuntimeWiring() {
         val plannedOnlyTools = listOf(
             "ai_background",
-            "ai_style_transfer",
-            "video_upscale",
-            "frame_interp",
             "tap_segment"
         )
 
         for (toolId in plannedOnlyTools) {
             val req = AiToolRequirements.requirementFor(toolId)!!
             assertEquals(
-                "$toolId must stay unavailable until docs/models.md records exact pins and runtime wiring",
+                "$toolId must stay unavailable until its model and runtime are integrated",
                 AiToolRequirements.Availability.DEPENDENCY_MISSING,
                 req.availability
             )
@@ -144,10 +141,11 @@ class AiToolRequirementsTest {
 
         for (toolId in listOf("video_upscale", "frame_interp", "ai_style_transfer")) {
             val req = AiToolRequirements.requirementFor(toolId)!!
-            assertEquals(AiToolRequirements.Availability.DEPENDENCY_MISSING, req.availability)
-            assertEquals(AiToolRequirements.RuntimeChecksumBehavior.BLOCKED_UNTIL_PINNED, req.runtimeChecksum)
-            assertNull(req.modelRegistryId)
-            assertFalse(req.isDownloadable)
+            assertEquals(AiToolRequirements.Availability.MODEL_DOWNLOAD_REQUIRED, req.availability)
+            assertEquals(AiToolRequirements.DeliveryMode.EXPLICIT_DOWNLOAD, req.deliveryMode)
+            assertEquals(AiToolRequirements.RuntimeChecksumBehavior.REQUIRED, req.runtimeChecksum)
+            assertNotNull(req.modelRegistryId)
+            assertTrue(req.isDownloadable)
         }
     }
 
@@ -157,7 +155,10 @@ class AiToolRequirementsTest {
             "whisper.tiny.en.onnx",
             "selfie_segmenter.tflite",
             "lama_dilated.onnx",
-            "deep_filter_mobile_model"
+            "deep_filter_mobile_model",
+            "real_esrgan.x4plus_128.onnx",
+            "rife.4.9.onnx",
+            "fast_nst.udnie_9.onnx"
         )
 
         val runnableOrDownloadable = AiToolRequirements.Tool.entries.mapNotNull {
