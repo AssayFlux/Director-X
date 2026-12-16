@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import com.directorx.editor.engine.InpaintingModelState
 import com.directorx.editor.engine.UpscaleModelState
 import com.directorx.editor.engine.FrameInterpolationModelState
+import com.directorx.editor.engine.StyleTransferEngine
 import com.directorx.editor.engine.segmentation.SegmentationModelState
 import com.directorx.editor.engine.whisper.WhisperModelState
 
@@ -26,6 +27,8 @@ fun BoxScope.EditorAiPanelHost(
     upscaleDownloadProgress: Float,
     frameInterpolationModelState: FrameInterpolationModelState,
     frameInterpolationDownloadProgress: Float,
+    styleModelState: StyleTransferEngine.StyleModelState,
+    styleDownloadProgress: Float,
     networkAvailable: Boolean,
 ) {
     val stabilizationProfileImportLauncher = rememberLauncherForActivityResult(
@@ -81,6 +84,10 @@ fun BoxScope.EditorAiPanelHost(
             frameInterpolationDownloadProgress = frameInterpolationDownloadProgress,
             onDownloadFrameInterpolation = viewModel::downloadFrameInterpolationModel,
             onDeleteFrameInterpolation = viewModel::deleteFrameInterpolationModel,
+            styleModelState = styleModelState,
+            styleDownloadProgress = styleDownloadProgress,
+            onDownloadStyleTransfer = viewModel::downloadStyleTransferModel,
+            onDeleteStyleTransfer = viewModel::deleteStyleTransferModel,
             networkAvailable = networkAvailable,
         )
     }
