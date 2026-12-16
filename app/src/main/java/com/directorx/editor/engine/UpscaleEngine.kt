@@ -362,14 +362,19 @@ class UpscaleEngine @Inject constructor(
             val fpsValue = retriever.extractMetadata(
                 android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE
             )?.toFloatOrNull()?.takeIf { it.isFinite() && it in 1f..120f } ?: 30f
-            val fps = fpsValue.toInt().coerceIn(1, 120)
+            val fps = fpsValue.roundToInt().coerceIn(1, 120)
             if (durationMs <= 0L || metadataWidth <= 0 || metadataHeight <= 0 ||
                 metadataWidth.toLong() * metadataHeight > 80_000_000L
             ) return@withContext null
 
             val intervalUs = (1_000_000.0 / fpsValue).toLong().coerceAtLeast(1L)
             val durationUs = durationMs * 1_000L
-            val totalFrames = ((durationUs / intervalUs) + 1L).coerceIn(1L, 9_000L).toInt()
+            val estimatedFrames = durationUs / intervalUs + 1L
+            if (estimatedFrames !in 1L..9_000L) {
+                AppLog.w(TAG, "Real-ESRGAN export exceeds the 9,000-frame processing limit")
+                return@withContext null
+            }
+            val totalFrames = estimatedFrames.toInt()
             val target = outputUri.path?.let(::File) ?: return@withContext null
             destination = target
             target.parentFile?.mkdirs()
