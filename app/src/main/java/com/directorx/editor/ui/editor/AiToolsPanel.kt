@@ -645,12 +645,12 @@ fun AiToolsPanel(
             networkAvailable = networkAvailable,
             secondaryActionLabel = when (tapSegmentModelState) {
                 TapSegmentModelState.DOWNLOADING -> stringResource(R.string.cancel)
-                TapSegmentModelState.READY -> if (processingTool == "tap_segment") null else stringResource(R.string.ai_model_remove_action)
+                TapSegmentModelState.READY -> if (tapSegmentMode || processingTool == "tap_segment") null else stringResource(R.string.ai_model_remove_action)
                 else -> null
             },
             onSecondaryAction = when (tapSegmentModelState) {
                 TapSegmentModelState.DOWNLOADING -> onCancelTapSegmentDownload
-                TapSegmentModelState.READY -> if (processingTool == "tap_segment") null else { { pendingModelRemoval = AiModelRemovalTarget.TAP_SEGMENT } }
+                TapSegmentModelState.READY -> if (tapSegmentMode || processingTool == "tap_segment") null else { { pendingModelRemoval = AiModelRemovalTarget.TAP_SEGMENT } }
                 else -> null
             }
         )
