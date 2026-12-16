@@ -707,6 +707,8 @@ internal fun CurveCanvas(
 
     androidx.compose.foundation.Canvas(
         modifier = modifier
+            .fillMaxWidth()
+            .height(180.dp)
             .testTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS)
             .pointerInput(keyframeHitRadiusPx) {
                 detectTapGestures(
