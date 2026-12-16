@@ -81,7 +81,8 @@ class AiToolRequirementsTest {
         }.filter { it.runtimeLocation == AiToolRequirements.Runtime.ON_DEVICE }
         assertFalse(onDevice.isEmpty())
         for (req in onDevice) {
-            if (req.deliveryMode == AiToolRequirements.DeliveryMode.BUILT_IN) {
+            if (req.deliveryMode == AiToolRequirements.DeliveryMode.BUILT_IN ||
+                req.availability == AiToolRequirements.Availability.DEPENDENCY_MISSING) {
                 assertEquals(0L, req.estimatedBytes)
             } else {
                 assertTrue(
@@ -131,12 +132,13 @@ class AiToolRequirementsTest {
 
     @Test
     fun stageTwoEnginesRemainFailClosedUntilLegalPinsAndRuntimeAreVerified() {
-        val rvm = AiToolRequirements.requirementFor("ai_background")!!
-        assertEquals("GPL-3.0", rvm.license)
-        assertEquals(AiToolRequirements.FdroidPosture.REVIEW_REQUIRED, rvm.fdroidPosture)
-        assertEquals(AiToolRequirements.RuntimeChecksumBehavior.BLOCKED_UNTIL_PINNED, rvm.runtimeChecksum)
-        assertEquals(AiToolRequirements.Availability.DEPENDENCY_MISSING, rvm.availability)
-        assertFalse(rvm.isDownloadable)
+        val modnet = AiToolRequirements.requirementFor("ai_background")!!
+        assertTrue(modnet.license.contains("conflicting maintainer non-commercial clarification"))
+        assertTrue(modnet.sourceUrl.orEmpty().contains("ZHKKKe/MODNet"))
+        assertEquals(AiToolRequirements.FdroidPosture.REVIEW_REQUIRED, modnet.fdroidPosture)
+        assertEquals(AiToolRequirements.RuntimeChecksumBehavior.BLOCKED_UNTIL_PINNED, modnet.runtimeChecksum)
+        assertEquals(AiToolRequirements.Availability.DEPENDENCY_MISSING, modnet.availability)
+        assertFalse(modnet.isDownloadable)
 
         for (toolId in listOf("video_upscale", "frame_interp", "ai_style_transfer", "tap_segment")) {
             val req = AiToolRequirements.requirementFor(toolId)!!
