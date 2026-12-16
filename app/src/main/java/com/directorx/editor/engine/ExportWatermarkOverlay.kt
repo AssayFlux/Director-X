@@ -90,12 +90,12 @@ internal object ExportWatermarkOverlay {
         }
         val bitmap = createBrandBitmap(context)
         // Keep a consistent visual size while respecting both dimensions. The
-        // transparent master is 1920x336 (5.714:1), rendered at up to 18% of
-        // frame width and 12% of frame height for every aspect ratio.
-        val targetWidth = (outputFrameWidth * 0.18f)
+        // transparent master is 1920x336 (5.714:1), rendered at up to 24% of
+        // frame width and 16% of frame height for every aspect ratio.
+        val targetWidth = (outputFrameWidth * 0.24f)
             .toInt()
             .coerceAtLeast(1)
-            .coerceAtMost((outputFrameHeight * 0.12f * 1920f / 336f).toInt().coerceAtLeast(1))
+            .coerceAtMost((outputFrameHeight * 0.16f * 1920f / 336f).toInt().coerceAtLeast(1))
         val targetHeight = (336f * targetWidth / 1920f).toInt().coerceAtLeast(1)
         val scaled = if (targetWidth == bitmap.width && targetHeight == bitmap.height) {
             bitmap
