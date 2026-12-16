@@ -231,7 +231,12 @@ class FrameInterpolationEngine @Inject constructor(
 
             val intervalUs = (1_000_000.0 / sourceFps).toLong().coerceAtLeast(1L)
             val durationUs = durationMs * 1_000L
-            val totalFrames = ((durationUs / intervalUs) + 1L).coerceIn(2L, 9_000L).toInt()
+            val estimatedFrames = durationUs / intervalUs + 1L
+            if (estimatedFrames !in 2L..9_000L) {
+                AppLog.w(TAG, "RIFE export exceeds the 9,000-frame processing limit")
+                return@withContext null
+            }
+            val totalFrames = estimatedFrames.toInt()
             val target = outputUri.path?.let(::File) ?: return@withContext null
             outputFile = target
             target.parentFile?.mkdirs()
@@ -240,12 +245,6 @@ class FrameInterpolationEngine @Inject constructor(
             check(workspace.mkdirs()) { "Could not create RIFE frame workspace" }
             tempDir = workspace
 
-            val estimatedFrames = durationUs / intervalUs + 1L
-            if (estimatedFrames !in 2L..9_000L) {
-                AppLog.w(TAG, "RIFE export exceeds the 9,000-frame processing limit")
-                return@withContext null
-            }
-            val totalFrames = estimatedFrames.toInt()
             val processingCap = if (config.quality == SlowMotionConfig.Quality.PREVIEW) {
                 config.resolutionCap.coerceIn(256, 2160)
             } else {
