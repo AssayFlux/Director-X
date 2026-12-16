@@ -32,19 +32,23 @@ internal fun ColumnScope.editorPreviewModifier(
         .heightIn(min = previewMinHeight)
 }
 
-@Suppress("UNUSED_PARAMETER")
 internal fun Modifier.editorTimelineModifier(
     timelineMinHeight: Dp,
     timelineMaxHeight: Dp,
     scrollable: Boolean = false,
 ): Modifier {
-    // Keep the minimum timeline height even when the parent is short. In
-    // whole-editor scroll mode the parent provides the scrolling viewport;
-    // allowing this row to shrink would clip the 48dp action targets.
-    return fillMaxWidth().requiredHeightIn(
-        min = timelineMinHeight,
-        max = timelineMaxHeight,
-    )
+    // In whole-editor scroll mode the parent owns vertical scrolling. Let the
+    // timeline grow to its full track content instead of clipping track headers
+    // at timelineMaxHeight; the 48dp controls must remain fully laid out.
+    val heightConstraint = if (scrollable) {
+        Modifier.heightIn(min = timelineMinHeight)
+    } else {
+        Modifier.requiredHeightIn(
+            min = timelineMinHeight,
+            max = timelineMaxHeight,
+        )
+    }
+    return fillMaxWidth().then(heightConstraint)
 }
 
 /**
