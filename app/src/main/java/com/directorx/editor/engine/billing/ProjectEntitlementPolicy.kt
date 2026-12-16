@@ -7,15 +7,12 @@ import com.directorx.editor.engine.isMasteringPresetEffectChain
 
 /**
  * Central gate for project effects whose execution is paid-tier functionality.
- *
- * Preview intentionally omits BG_REMOVAL via PreviewRenderPolicy. Export must
- * still inspect the persisted project tree because an imported project can
- * contain the effect without going through the gated AI action.
+ * Standard MediaPipe BG_REMOVAL is available to every tier; premium matting
+ * quality is gated separately at the export configuration boundary.
  */
 object ProjectEntitlementPolicy {
 
     fun requiredFeatureForEffect(effectType: EffectType): EntitlementFeature? = when (effectType) {
-        EffectType.BG_REMOVAL -> EntitlementFeature.BACKGROUND_REMOVAL
         else -> null
     }
 
