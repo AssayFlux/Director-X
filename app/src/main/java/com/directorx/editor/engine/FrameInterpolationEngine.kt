@@ -130,6 +130,7 @@ class FrameInterpolationEngine @Inject constructor(
      * @param onProgress Progress callback in [0.0, 1.0]
      */
     suspend fun downloadModel(
+        wifiOnly: Boolean = false,
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         _modelState.value = FrameInterpolationModelState.DOWNLOADING
@@ -142,6 +143,7 @@ class FrameInterpolationEngine @Inject constructor(
                     estimatedBytes = TARGET_MODEL_FOOTPRINT_BYTES, maxBytes = TARGET_MODEL_FOOTPRINT_BYTES,
                     displayName = "RIFE 4.9 frame interpolation", sha256 = MODEL_SHA256, checksumRequired = true
                 )), totalEstimateBytes = TARGET_MODEL_FOOTPRINT_BYTES,
+                wifiOnly = wifiOnly,
                 onProgress = { p -> _downloadProgress.value = p.coerceIn(0f, 1f); onProgress(_downloadProgress.value) }
             )
             val ready = hasVerifiedModel()
