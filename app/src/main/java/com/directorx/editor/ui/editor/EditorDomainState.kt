@@ -133,6 +133,7 @@ data class EditorAiState(
     val modelRequirement: AiToolRequirements.ToolRequirement? = null,
     val processingTool: String? = null,
     val processingProgress: Float = 0f,
+    val tapSegmentMode: Boolean = false,
     val stabilizationPreview: StabilizationPreview? = null,
     val stabilizationProfileImportPreview: StabilizationProfileValidation? = null,
     val suggestion: AiSuggestion? = null,
