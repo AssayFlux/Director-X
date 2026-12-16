@@ -340,6 +340,8 @@ class AiToolsDelegate(
                     ?: error("The selected object mask could not be converted to an editable contour")
                 initialMaskBitmap?.recycle()
                 initialMaskBitmap = null
+                source?.recycle()
+                source = null
 
                 val maskKeyframes = if (isVideo && clip.durationMs > 0L) {
                     val sampleIntervalMs = maxOf(
