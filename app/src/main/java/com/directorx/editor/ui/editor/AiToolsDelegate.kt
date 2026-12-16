@@ -66,6 +66,17 @@ class AiToolsDelegate(
     private var styleDownloadJob: Job? = null
     private var tapSegmentDownloadJob: Job? = null
 
+    init {
+        // Verify optional model files off the main thread before any tool is
+        // advertised as ready. File length alone is never a readiness signal.
+        scope.launch(Dispatchers.IO) {
+            upscaleEngine.verifyModel()
+            frameInterpolationEngine.verifyModel()
+            styleTransferEngine.verifyStyleModel()
+            tapToSegmentEngine.verifyModel()
+        }
+    }
+
     private data class ObjectRemovalOutput(
         val outputUri: Uri,
         val framesProcessed: Int
