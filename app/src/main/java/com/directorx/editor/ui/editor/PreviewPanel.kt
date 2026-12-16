@@ -366,6 +366,7 @@ fun PreviewPanel(
                         val previewPlayer = remember(engine, playerGeneration, totalDurationMs > 0L) {
                             if (totalDurationMs > 0L) engine.getPlayer() else null
                         }
+                        var transientDecoderFailureCount by remember(previewPlayer) { mutableIntStateOf(0) }
                         DisposableEffect(previewPlayer) {
                             // Capture the player reference once; reuse on dispose to avoid
                             // attaching/removing on different player instances if engine state changes.
@@ -374,12 +375,23 @@ fun PreviewPanel(
                             val listener = object : Player.Listener {
                                 override fun onPlaybackStateChanged(state: Int) {
                                     isBuffering = state == Player.STATE_BUFFERING
-                                    if (state == Player.STATE_READY) hasPlaybackError = false
+                                    if (state == Player.STATE_READY) {
+                                        hasPlaybackError = false
+                                        transientDecoderFailureCount = 0
+                                    }
                                 }
 
                                 override fun onPlayerError(error: PlaybackException) {
                                     isBuffering = false
-                                    hasPlaybackError = !isRecoverablePreviewRuntimeFailure(error)
+                                    if (isRetryablePreviewDecoderErrorCode(error.errorCode)) {
+                                        // The coordinator rebuilds the preview once. Avoid flashing
+                                        // the broken-media card for that first recoverable attempt;
+                                        // a second identical failure is shown as a real error.
+                                        hasPlaybackError = transientDecoderFailureCount > 0
+                                        transientDecoderFailureCount++
+                                    } else {
+                                        hasPlaybackError = !isRecoverablePreviewRuntimeFailure(error)
+                                    }
                                 }
                             }
                             capturedPlayer.addListener(listener)
