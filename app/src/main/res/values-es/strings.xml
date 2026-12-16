@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Director X</string>
+    <string name="incoming_share_not_saved">Director X no pudo guardar este elemento compartido. Vuelve a compartirlo.</string>
     <string name="brand_credit">Diseñado por AssayFlux</string>
     <string name="settings_author_section_heading">SECCIÓN DEL AUTOR</string>
     <string name="settings_author_section_description">AssayFlux — creando herramientas cuidadas donde la creatividad se une a la ingeniería.</string>

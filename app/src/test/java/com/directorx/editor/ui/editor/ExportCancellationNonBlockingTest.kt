@@ -26,6 +26,10 @@ class ExportCancellationNonBlockingTest {
     fun editorCancellationReturnsWhileTransformerTerminationIsStillBlocked() {
         val enteredTermination = CountDownLatch(1)
         val releaseTermination = CountDownLatch(1)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val ownedDir = File(context.cacheDir, "directorx-resume-cancel-test").apply { mkdirs() }
+        val outputFile = File(ownedDir, "resumed-output.partial").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val sourcePartial = File(ownedDir, "source-partial.mp4").apply { writeBytes(byteArrayOf(4, 5, 6)) }
         val port = Proxy.newProxyInstance(
             VideoExportPort::class.java.classLoader,
             arrayOf(VideoExportPort::class.java),
@@ -43,10 +47,6 @@ class ExportCancellationNonBlockingTest {
         } as VideoExportPort
         val state = MutableStateFlow(EditorState())
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val ownedDir = File(context.cacheDir, "directorx-resume-cancel-test").apply { mkdirs() }
-        val outputFile = File(ownedDir, "resumed-output.partial").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-        val sourcePartial = File(ownedDir, "source-partial.mp4").apply { writeBytes(byteArrayOf(4, 5, 6)) }
         val delegate = ExportDelegate(
             stateFlow = state,
             videoEngine = port,
