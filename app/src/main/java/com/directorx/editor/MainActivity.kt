@@ -253,6 +253,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // The editor consumes back while an in-editor surface is active
+                // (panels, tools, selections, compound nesting). At its root,
+                // explicitly pop to the dashboard instead of allowing the Activity
+                // to finish when the system back dispatcher reaches this host.
+                BackHandler(enabled = currentRoute?.startsWith("editor/") == true) {
+                    navController.popBackStack("projects", inclusive = false)
+                }
+
                 val splashAlpha by animateFloatAsState(
                     targetValue = if (splashStage == 1) 1f else 0f,
                     animationSpec = tween(durationMillis = 320),
