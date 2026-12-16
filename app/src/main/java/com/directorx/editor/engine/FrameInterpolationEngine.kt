@@ -20,38 +20,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Stub engine for AI frame interpolation. See ROADMAP.md Tier A.4 and R6 / R3.
+ * Optional RIFE v4.9 ONNX frame-interpolation engine.
  *
- * Target: RIFE v4.6 via NCNN + Vulkan, with the zero-copy AHardwareBuffer →
- * VkImage pipeline documented in
- * https://allenkuo.medium.com/building-a-high-performance-ai-frame-interpolation-pipeline-on-android-with-vulkan-ncnn-rife-8f279cef51cd
- * (~10 FPS @ 720p, ~4 FPS @ 1080p on Snapdragon 8 Gen 3 / Adreno 750).
- *
- * ## Activation path
- *
- *   1. Self-build `librife.so` from https://github.com/nihui/rife-ncnn-vulkan
- *      with NDK r28+ so the resulting binary is 16 KB page-size aligned
- *      (R6.1 Play Store gate). Drop into `app/src/main/jniLibs/arm64-v8a/`.
- *   2. Ship the RIFE v4.6 model pair (`flownet.param` + `flownet.bin`) under
- *      `assets/models/rife/` or fetch on first use via ModelDownloadManager.
- *      Either path requires the SHA-256 column in docs/models.md §1 to be
- *      filled in before activation (R5.9b).
- *   3. Add a thin JNI bridge `RifeNative.nativeInterpolate(prev: Bitmap,
- *      next: Bitmap, timestep: Float): Bitmap` and implement [interpolatePair]
- *      against it.
- *   4. Cap tile size to 256 on devices with < 6 GB RAM to avoid the Vulkan
- *      `VK_ERROR_OUT_OF_DEVICE_MEMORY` crash documented in
- *      https://github.com/nihui/rife-ncnn-vulkan/issues.
- *   5. Use one worker thread for inference — Adreno 750 has a single compute
- *      queue and additional workers don't increase throughput.
- *
- * ## License
- *
- * The NCNN/Vulkan implementation source is MIT, but that does not
- * establish redistribution rights for the separate RIFE checkpoint files.
- * The exact v4.6 model pair, source revision, notices, byte sizes, and SHA-256
- * values must be reviewed and pinned independently. Do not bundle, download,
- * or activate model weights until those terms are approved.
+ * The user explicitly downloads the checksum-pinned model. The video path
+ * synthesizes intermediate frames, increases the output frame rate while
+ * preserving the source playback duration, and re-muxes the original audio.
+ * Export is bounded by frame-count, resolution, and output-FPS limits.
  */
 enum class FrameInterpolationModelState { NOT_DOWNLOADED, DOWNLOADING, READY, ERROR }
 
