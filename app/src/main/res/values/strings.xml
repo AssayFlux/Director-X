@@ -3789,4 +3789,9 @@
     <string name="ai_video_upscale_applied_toast">Video upscaled to %1$dx%2$d.</string>
     <string name="ai_video_upscale_failed_toast">Video upscaling could not complete for this video.</string>
 
+
+    <string name="ai_style_transfer_processing_toast">Applying Udnie neural style transfer…</string>
+    <string name="ai_style_transfer_applied_toast">Udnie neural style transfer applied.</string>
+    <string name="ai_style_transfer_failed_toast">Neural style transfer could not complete for this media.</string>
+
 </resources>
