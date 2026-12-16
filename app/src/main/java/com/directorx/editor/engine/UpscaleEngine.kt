@@ -254,8 +254,11 @@ class UpscaleEngine @Inject constructor(
             // silently resize the full frame: tile it and stitch the 4x outputs.
             val outW = Math.multiplyExact(bitmap.width, 4)
             val outH = Math.multiplyExact(bitmap.height, 4)
+            require(outW.toLong() * outH.toLong() <= 16_000_000L) {
+                "Upscaled frame exceeds the safe output pixel budget"
+            }
             val outputPixels = IntArray(Math.multiplyExact(outW, outH))
-            val source = IntArray(bitmap.width * bitmap.height)
+            val source = IntArray(Math.multiplyExact(bitmap.width, bitmap.height))
             bitmap.getPixels(source, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
             val tile = MODEL_INPUT_SIZE
             val tileOutput = tile * 4
@@ -263,9 +266,6 @@ class UpscaleEngine @Inject constructor(
             val stride = tile - overlap
             val tileCountX = if (bitmap.width <= tile) 1 else ((bitmap.width - tile + stride - 1) / stride) + 1
             val tileCountY = if (bitmap.height <= tile) 1 else ((bitmap.height - tile + stride - 1) / stride) + 1
-            require(outW.toLong() * outH.toLong() <= 16_000_000L) {
-                "Upscaled frame exceeds the safe output pixel budget"
-            }
             var completed = 0
             for (ty in 0 until tileCountY) for (tx in 0 until tileCountX) {
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -392,7 +392,12 @@ class UpscaleEngine @Inject constructor(
                 var input = decoded
                 var upscaled: Bitmap? = null
                 try {
-                    val scale = minOf(1f, maxInputDimension.toFloat() / maxOf(decoded.width, decoded.height))
+                    val areaScale = kotlin.math.sqrt(1_000_000.0 / (decoded.width.toDouble() * decoded.height.toDouble())).toFloat()
+                    val scale = minOf(
+                        1f,
+                        maxInputDimension.toFloat() / maxOf(decoded.width, decoded.height),
+                        areaScale
+                    )
                     if (scale < 1f) {
                         input = Bitmap.createScaledBitmap(
                             decoded,
@@ -409,6 +414,10 @@ class UpscaleEngine @Inject constructor(
                     if (index == 0) {
                         outputWidth = result.upscaledWidth
                         outputHeight = result.upscaledHeight
+                    } else {
+                        check(result.upscaledWidth == outputWidth && result.upscaledHeight == outputHeight) {
+                            "Source video changed frame dimensions during upscaling"
+                        }
                     }
                     val frameFile = File(frameDir, "frame_%05d.png".format(index))
                     frameFile.outputStream().use { stream ->
