@@ -1,3 +1,5 @@
+> **Live repository baseline — 16 Dec 2026:** Alpha includes source integrations for Stages 1–7 (Stage 1 PR #53; Stage 2 #41; Stage 3 #42; Stage 4–7 PRs #50–#52). This does not mean all stages are accepted or release-complete. PR #53's exact CI failed at a Kotlin callback mismatch in `ProjectListScreen.kt`; the current follow-up work must pass JVM, QA APK, static/lint and API35/36/37 checks before it is considered stable. Use `docs/REPOSITORY_AUDIT_2026-12-16.md` as the current source-of-truth status. Do not rely on historical branch or PR closure state.
+
 # Agent Instructions — Director X
 
 > **Owner-authorized exception (16 December 2026):** The owner explicitly authorized a documentation-only audit refresh directly on `Alpha`. No source-code or workflow changes, branch creation, or merges are authorized by that exception.
