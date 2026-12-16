@@ -138,7 +138,7 @@ class AiToolRequirementsTest {
         assertEquals(AiToolRequirements.Availability.DEPENDENCY_MISSING, rvm.availability)
         assertFalse(rvm.isDownloadable)
 
-        for (toolId in listOf("video_upscale", "frame_interp", "ai_style_transfer")) {
+        for (toolId in listOf("video_upscale", "frame_interp", "ai_style_transfer", "tap_segment")) {
             val req = AiToolRequirements.requirementFor(toolId)!!
             assertEquals(AiToolRequirements.Availability.MODEL_DOWNLOAD_REQUIRED, req.availability)
             assertEquals(AiToolRequirements.DeliveryMode.EXPLICIT_DOWNLOAD, req.deliveryMode)
