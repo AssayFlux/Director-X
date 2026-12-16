@@ -1,20 +1,20 @@
-> **Current status — 16 Dec 2026:** Stage 2 source integration is present in Alpha through PR #41. The generated capability registry and `AiToolRequirements.kt` are authoritative for current tool reachability; model-gated source is not the same as a bundled/downloaded model or device acceptance. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md) and [model catalogue](models.md). Remaining model/license work is explicitly listed in the README.
+> **Current status — 16 Dec 2026:** This plan is being completed on `Beta`. MediaPipe + Kotlin + MODNet ONNX Runtime is the approved AI Green Screen architecture. C++/JNI and Rust/JNI are not requirements and must not be added unless later profiling demonstrates a specific bottleneck that cannot be solved in the existing stack. Source integration is not the same as device acceptance; see the model catalogue and current Beta CI before release decisions.
 
 # Stage 2 — AI engine integration and acceptance
 
-> **Historical audit snapshot — 16 December 2026:** [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md) records the earlier baseline at `71161c5cb45698595bf895e7152f29d02e129235`. The implementation notes below describe later Alpha source changes. They are not build or device acceptance evidence; always inspect the latest Alpha commit and its own CI run before release decisions.
+> **Historical baseline:** [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md) records an earlier repository snapshot. The notes below distinguish implemented source from verified behavior; inspect the latest Beta commit and its own CI run before release decisions.
 
 
-**Working branch:** `Alpha`  
-**Base:** `Alpha`  
-**Status:** IN PROGRESS — model downloads and inference/editor source paths have been added for Real-ESRGAN, RIFE v4.9, Udnie Fast NST, and SAM 2.1 image-mode point segmentation. End-to-end build/device acceptance is still pending.  
+**Working branch:** `Beta`  
+**Base:** `Alpha` (Beta-only changes; do not merge until acceptance is complete)  
+**Status:** IN PROGRESS — MediaPipe standard segmentation and MODNet HD ONNX matting are integrated at source level. Remaining work is Kotlin mask refinement/controls, preview/export correctness, licensing evidence, and automated plus physical-device acceptance.  
 **Scope:** MODNet HD portrait matting, Real-ESRGAN video upscaling, RIFE v4.9 frame interpolation, Fast Neural Style Transfer (Udnie), and SAM 2.1 tap-to-segment.
 
 This document is an engineering gate record. A class, UI tile, model download, or successful Kotlin compile is not evidence of end-to-end correctness. In the public capability registry, `available` plus `model_gated` means the source/runtime path is wired and an optional model download is registered; it does not mean device acceptance or release approval. Stage 2 remains in progress until the exact model graph, license, inference contract, editor integration, and device acceptance evidence are recorded.
 
 ## Repository and architecture constraints
 
-- This work belongs only to `AssayFlux/Director-X` (hyphenated repository). The separate `AssayFlux/DirectorX` Kotlin/C++/Rust rewrite is out of scope.
+- This work belongs only to `AssayFlux/Director-X` (hyphenated repository).
 - Reuse the existing ONNX Runtime 1.28.0 and `ModelDownloadManager` for ONNX-compatible engines; do not add a second inference runtime without a measured and documented reason.
 - All active model downloads must use HTTPS, bounded transfer sizes, exact SHA-256 verification, temporary files, atomic promotion, cancellation cleanup, and offline/metered-network handling.
 - No unpinned model may be downloaded or loaded. No engine may report ready based only on file existence or file length.
@@ -27,13 +27,13 @@ This document is an engineering gate record. A class, UI tile, model download, o
 
 | Engine | Existing source | Actual state on Alpha | Remaining acceptance gate |
 |---|---|---|---|
-| MODNet AI Background | `VideoMattingEngine.kt` + Media3 `SegmentationGlEffect` | Pinned quantized ONNX download, checksum verification, Kotlin ONNX inference, Pro effect dispatch and Media3 preview/export integration are wired; native C++/JNI and Rust refinement are not yet integrated | Verify ONNX/PyTorch parity, native optimization, temporal/edge refinement, audio/timing preservation and device acceptance |
+| MODNet AI Background | `VideoMattingEngine.kt` + Media3 `SegmentationGlEffect` | Pinned quantized ONNX download, checksum verification, Kotlin ONNX inference, Pro effect dispatch and Media3 preview/export integration are wired | Complete Kotlin mask refinement and feather/shrink controls; verify model output contract, temporal stability, audio/timing preservation, entitlement and device acceptance |
 | Real-ESRGAN x4plus | `UpscaleEngine.kt` | Explicit model download with SHA-256; tiled frame inference; video frame extraction, orientation normalization, bounded image-sequence export, source-audio AAC encoding, editor clip replacement, progress and cancellation cleanup are wired | Validate exact graph on-device, export quality/metadata/audio, memory/thermal behavior, and editor round-trip on supported API/device targets |
 | RIFE v4.9 | `FrameInterpolationEngine.kt` | Explicit model download with SHA-256; pair inference; intermediate-frame generation, bounded processing resolution, output-FPS conversion, orientation normalization, audio-aware AAC export and editor clip replacement are wired | Validate graph/tensor parity, motion artifacts, source duration/audio sync, memory/thermal behavior and device export |
 | Fast NST Udnie | `StyleTransferEngine.kt` | Explicit Udnie model download with SHA-256; ONNX image inference and video-frame stylization/audio-aware AAC export is wired; other neural styles remain unavailable | Verify output against model reference images, resolve model-level SPDX/repository-license notices, and validate video quality/performance |
 | SAM 2.1 Hiera Tiny | `TapToSegmentEngine.kt` | Explicit encoder+decoder downloads with SHA-256; positive point prompts; image-mode mask generation; largest-component contour conversion to editor FREEHAND mask; preview tap and editor mask integration | Validate ONNX output parity, tap coordinate mapping, mask contours, editor undo/save/render, and device memory/performance; model has no video-memory propagation |
 
-The existing `AiToolRequirements` registry now exposes the four user-requested model downloads as `MODEL_DOWNLOAD_REQUIRED`, with exact model pins and mandatory checksums. The engines verify model checksums off the UI thread before their model states become READY. The capability registry and release claims must remain gated until the acceptance evidence above is complete. MODNet ONNX inference and Pro-gated Media3 effect dispatch are integrated; native C++/JNI, Rust refinement, and device acceptance remain outstanding.
+The existing `AiToolRequirements` registry exposes model downloads as `MODEL_DOWNLOAD_REQUIRED`, with exact model pins and mandatory checksums. Model checksums are verified off the UI thread before model states become READY. The capability registry and release claims must remain gated until acceptance evidence is complete. MODNet ONNX inference and Pro-gated Media3 effect dispatch are integrated. Kotlin is the implementation and reference path; C++/JNI and Rust/JNI are explicitly out of scope for this plan.
 
 ## Implementation progress on the Stage 2 branch
 
@@ -64,9 +64,9 @@ The pins and license metadata are recorded in [models.md](models.md). A verified
 2. Use the current Apache-2.0 license for MODNet code and pretrained model; retain the license and attribution notices. The historical 2020 non-commercial statement predates the maintainer's 2022 confirmation that the license was changed after paper acceptance.
 3. Use the pinned Xenova/modnet quantized ONNX export recorded in docs/models.md; verify its downloaded SHA-256, size bounds, and provenance before session creation.
 4. Export from the official PyTorch checkpoint with the Python tooling kept outside the Android app. Compare ONNX outputs against PyTorch reference outputs before accepting the graph.
-5. Port the validated Kotlin ONNX Runtime inference path to the requested C++/JNI backend with the 512-pixel class, dimensions rounded to multiples of 32, `(x - 0.5) / 0.5` normalization, explicit tensor-name checks, bounded memory, and CPU fallback. Keep the Kotlin path as the reference/fallback until native parity passes.
-6. Port guided-filter refinement and temporal smoothing to Rust JNI with deterministic ownership, cancellation, and ABI coverage. The current bounded Kotlin temporal smoother is a reference implementation, not a substitute for the requested native path. Add feather/shrink controls only when refinement is active.
-7. Integrate HD export with Media3 Transformer while preserving audio, FPS, rotation, progress, cancellation, and cleanup. Keep premium export disabled until subscription verification and all device acceptance tests pass.
+5. Keep inference in Kotlin using the existing ONNX Runtime Android dependency and the current bounded preprocessing/inference path. Validate tensor names/shapes, normalization, output range, dimensions, memory bounds, CPU/XNNPACK provider behavior, and ONNX-vs-reference output parity for the exact pinned artifact.
+6. Complete Kotlin mask refinement: temporal smoothing with seek/dimension/gap resets, edge-aware refinement where it measurably improves hair/fine edges, and user-facing feather/shrink controls. Keep processing deterministic, cancellation-safe, allocation-bounded, and off the main thread. Add focused tests for edge preservation, flicker, seek resets, portrait/landscape geometry, and 4K limits.
+7. Verify preview/export parity and integrate HD export through the existing Media3 path while preserving audio, FPS, rotation, timestamps, progress, cancellation, and cleanup. Keep premium export disabled until subscription verification and all device acceptance tests pass.
 
 If commercial rights cannot be cleared, retain MediaPipe Selfie Segmentation as the supported free preview/export engine and leave premium HD matting unavailable.
 
@@ -118,19 +118,19 @@ A target engine is not complete until all applicable checks pass on the same com
 - [ ] Lint, JVM tests, instrumentation, static/security checks, and relevant performance/memory tests pass on the final candidate SHA.
 - [ ] README, generated capability registry, AI requirement registry, model registry, notices, and user-facing availability all agree.
 
-## Alpha implementation update
+## Beta implementation update
 
 - Added optional, checksum-pinned downloads and model status/progress/retry/remove controls for Real-ESRGAN, RIFE 4.9, Udnie Fast NST, and SAM 2.1. Downloads are user-initiated; no large AI weights are bundled or fetched automatically.
 - Added background checksum verification before model states become READY, plus cancellable download jobs and cleanup.
 - Connected Real-ESRGAN and RIFE video frame processing/export into the existing editor delegate and FFmpeg sequence/audio path.
 - Connected Udnie neural style inference for image and video clips.
 - Connected SAM 2.1 point prompts to the preview surface and converts the selected frame's largest mask component to an editable FREEHAND mask.
-- Added mask-vectorizer tests and updated model registry/requirement tests. These tests have not yet been run against the current Alpha head.
-- **Not accepted yet:** no claim of end-to-end correctness until current Alpha builds, model graph parity, video export, cancellation/recovery, memory, and supported API/device checks pass.
+- Added mask-vectorizer tests and updated model registry/requirement tests. These tests have not yet been run against the current Beta head.
+- **Not accepted yet:** no claim of end-to-end correctness until current Beta builds, model graph parity, video export, cancellation/recovery, memory, and supported API/device checks pass.
 
 ## Completion decision
 
-Stage 2 remains **in progress**. Keep the four wired engines marked `available` with `model_gated` reachability only to describe their source/runtime integration and explicit model-download path. This is not a claim of end-to-end correctness or release readiness. Real-ESRGAN, RIFE, Udnie Fast NST, and SAM 2.1 still require model-graph validation and device acceptance before release. Udnie's model/repository license notices need owner/legal confirmation. SAM 2.1 is image-mode only. MODNet's quantized ONNX artifact is pinned and Kotlin ONNX inference is integrated; native C++/JNI, Rust refinement, and physical-device acceptance remain outstanding.
+Stage 2 remains **in progress**. Keep model-gated reachability distinct from end-to-end acceptance. For AI Green Screen, MediaPipe remains the standard segmentation path and MODNet quantized ONNX via Kotlin/ONNX Runtime is the HD path. The required remaining work is Kotlin mask refinement and controls, preview/export parity, entitlement verification, model artifact/license evidence, and physical-device quality/performance acceptance. C++/JNI and Rust/JNI are not planned deliverables and must not block completion.
 
 
 ## Geometry corrections (2026-12-16)
