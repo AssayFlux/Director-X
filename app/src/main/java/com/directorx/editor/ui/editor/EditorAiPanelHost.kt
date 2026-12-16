@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.directorx.editor.engine.InpaintingModelState
+import com.directorx.editor.engine.UpscaleModelState
+import com.directorx.editor.engine.FrameInterpolationModelState
 import com.directorx.editor.engine.segmentation.SegmentationModelState
 import com.directorx.editor.engine.whisper.WhisperModelState
 
@@ -20,6 +22,10 @@ fun BoxScope.EditorAiPanelHost(
     segmentationDownloadProgress: Float,
     inpaintingModelState: InpaintingModelState,
     inpaintingDownloadProgress: Float,
+    upscaleModelState: UpscaleModelState,
+    upscaleDownloadProgress: Float,
+    frameInterpolationModelState: FrameInterpolationModelState,
+    frameInterpolationDownloadProgress: Float,
     networkAvailable: Boolean,
 ) {
     val stabilizationProfileImportLauncher = rememberLauncherForActivityResult(
@@ -67,6 +73,14 @@ fun BoxScope.EditorAiPanelHost(
             inpaintingDownloadProgress = inpaintingDownloadProgress,
             onDownloadInpainting = viewModel::downloadInpaintingModel,
             onDeleteInpainting = viewModel::deleteInpaintingModel,
+            upscaleModelState = upscaleModelState,
+            upscaleDownloadProgress = upscaleDownloadProgress,
+            onDownloadUpscale = viewModel::downloadUpscaleModel,
+            onDeleteUpscale = viewModel::deleteUpscaleModel,
+            frameInterpolationModelState = frameInterpolationModelState,
+            frameInterpolationDownloadProgress = frameInterpolationDownloadProgress,
+            onDownloadFrameInterpolation = viewModel::downloadFrameInterpolationModel,
+            onDeleteFrameInterpolation = viewModel::deleteFrameInterpolationModel,
             networkAvailable = networkAvailable,
         )
     }
