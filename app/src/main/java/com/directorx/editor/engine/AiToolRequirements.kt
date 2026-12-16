@@ -232,7 +232,7 @@ object AiToolRequirements {
             tool = Tool.AI_STYLE,
             modelDisplayName = "Fast Neural Style Transfer — Udnie (ONNX)",
             estimatedBytes = 6_728_029L,
-            license = "BSD-3-Clause (model weights)",
+            license = "BSD-3-Clause model-level SPDX; Apache-2.0 repository metadata — preserve both notices",
             sourceUrl = "https://huggingface.co/onnxmodelzoo/udnie-9/resolve/ab74109f694dc8117f5e39a8571ac53bf83618f6/udnie-9.onnx",
             modelRegistryId = "fast_nst.udnie_9.onnx",
             deliveryMode = DeliveryMode.EXPLICIT_DOWNLOAD,
