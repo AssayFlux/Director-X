@@ -7,9 +7,8 @@ internal object PreviewRenderPolicy {
     /** Single-input transitions are an export effect, not a live-preview effect. */
     fun includesTransitions(previewMode: Boolean): Boolean = !previewMode
 
-    /** Background removal is intentionally omitted from the interactive preview. */
-    fun includesEffect(effectType: EffectType, previewMode: Boolean): Boolean =
-        !previewMode || effectType != EffectType.BG_REMOVAL
+    /** MediaPipe background removal runs in both preview and export; only transitions are export-only. */
+    fun includesEffect(effectType: EffectType, previewMode: Boolean): Boolean = true
 }
 
 /** A preview player with a failed decoder is just as unusable as an ended compositor. */
