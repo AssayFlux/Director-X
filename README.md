@@ -1,6 +1,6 @@
 # Director X
 
-> **Release status — 12 December 2026:** NO-GO for Google Play publication. The latest Alpha acceptance run (`ac334ea02c2fea30d426940ae15043c61dba3143`) passed JVM, CodeQL, repository policy and QA APK alignment checks, but API 35 and API 37 instrumentation still have confirmed failures. The signed AAB job was skipped. See the [release readiness audit](docs/RELEASE_READINESS_AUDIT_2026-12-12.md) and [audit issue register](docs/AUDIT_ISSUE_REGISTER.md).
+> **Current release status — 16 December 2026:** NO-GO for Google Play publication. Alpha is `b26776e39624729450cf4b0400bee22a5585449e` (documentation refresh over audited source `71161c5c`). Full verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still running: Firebase backend policy/type checks passed; JVM, API 35, API 36, API 37, static/lint, and QA APK/native-alignment jobs are not yet complete. No result is inferred from an in-progress job. See [current repository audit](docs/REPOSITORY_AUDIT_2026-12-16.md), [engineering status](docs/ENGINEERING_STATUS.md), and [release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
 <p align="center">
   <img src="Assets/Director-X Logo.svg" alt="Director X — AssayFlux" width="400">
 </p>
