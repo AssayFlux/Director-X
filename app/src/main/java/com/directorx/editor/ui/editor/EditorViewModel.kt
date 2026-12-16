@@ -6502,12 +6502,16 @@ class EditorViewModel @Inject constructor(
     }
 
     fun downloadUpscaleModel() = aiToolsDelegate.downloadUpscaleModel()
+    fun cancelUpscaleModelDownload() = aiToolsDelegate.cancelUpscaleModelDownload()
     fun deleteUpscaleModel() = aiToolsDelegate.deleteUpscaleModel()
     fun downloadFrameInterpolationModel() = aiToolsDelegate.downloadFrameInterpolationModel()
+    fun cancelFrameInterpolationModelDownload() = aiToolsDelegate.cancelFrameInterpolationModelDownload()
     fun deleteFrameInterpolationModel() = aiToolsDelegate.deleteFrameInterpolationModel()
     fun downloadStyleTransferModel() = aiToolsDelegate.downloadStyleTransferModel()
+    fun cancelStyleTransferModelDownload() = aiToolsDelegate.cancelStyleTransferModelDownload()
     fun deleteStyleTransferModel() = aiToolsDelegate.deleteStyleTransferModel()
     fun downloadTapSegmentModel() = aiToolsDelegate.downloadTapSegmentModel()
+    fun cancelTapSegmentModelDownload() = aiToolsDelegate.cancelTapSegmentModelDownload()
     fun deleteTapSegmentModel() = aiToolsDelegate.deleteTapSegmentModel()
     fun completeTapToSegment(x: Float, y: Float) = aiToolsDelegate.completeTapToSegment(x, y)
     fun cancelTapToSegment() = aiToolsDelegate.cancelTapToSegment()
