@@ -1775,13 +1775,23 @@ class AiToolsDelegate(
                     }
                 ) != null
             } else {
-                val source = decodeBitmap(clip.sourceUri) ?: return
+                val source = decodeBitmap(clip.sourceUri)
+                if (source == null) {
+                    outputFile?.delete()
+                    showToast(text(R.string.ai_style_transfer_failed_toast))
+                    return
+                }
                 try {
                     val result = styleTransferEngine.applyStyle(source, style) { progress ->
                         stateFlow.update { state ->
                             state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
                         }
-                    } ?: return
+                    }
+                    if (result == null) {
+                        outputFile?.delete()
+                        showToast(text(R.string.ai_style_transfer_failed_toast))
+                        return
+                    }
                     try {
                         outputFile!!.outputStream().use { stream ->
                             check(result.outputBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
