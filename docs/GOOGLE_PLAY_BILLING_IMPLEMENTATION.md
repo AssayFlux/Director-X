@@ -55,7 +55,7 @@ Play subscription grants and secret-code grants are separate records. Highest ac
 
 - Firebase project creation, Gradle client configuration, App Check registration and backend deployment.
 - Publish the account-deletion page and enter its stable URL in Play Console; test the in-app deletion function and restore behavior after deletion.
-- Full audit of every paid-feature entry point: UI, direct engine APIs, imported projects, preview, export and background jobs.
+- Full audit of every paid-feature entry point: UI, direct engine APIs, imported projects, preview, export and background jobs. The Stage 5 branch adds explicit export checks for imported color grades, keyframes, speed curves, background removal and professional mastering chains.
 - Verify no QA-only entitlement path can unlock production features.
 - Physical-device and Play license-tester lifecycle tests; no live purchase has been run from this repository session.
 - Verify subscription management and payout settings in the owner's Play Console payments profile.
