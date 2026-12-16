@@ -84,7 +84,7 @@ val generateDirectorXLauncherIcons by tasks.registering(Exec::class) {
 }
 val copyAssayFluxBrandAssets by tasks.registering(Copy::class) {
     from(rootProject.file("Assets")) {
-        include("Director X Logo .svg", "Director X Launcher Icon.png", "UI Design Texture.svg")
+        include("Director X Logo .svg", "Director X Launcher Icon.png")
     }
     into(assayFluxBrandAssetsDir)
 }

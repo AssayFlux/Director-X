@@ -81,6 +81,37 @@ def render_cover_png(source: Path, width: int, height: int) -> bytes:
     return buffer.getvalue()
 
 
+def selected_texture_source(data: dict, assets_dir: Path = ASSETS) -> Path | None:
+    """Return the configured shared texture, or None when every placement disables it.
+
+    The current Compose artwork API exposes one shared texture drawable. Reject
+    conflicting per-screen selections rather than silently rendering the wrong
+    artwork for one of the screens.
+    """
+    placements = data.get("placements", {})
+    selected = {
+        placement.get("texture", "none")
+        for placement in placements.values()
+        if placement.get("texture", "none") != "none"
+    }
+    if not selected:
+        return None
+    if len(selected) != 1:
+        raise SystemExit(
+            "Brand texture selections must use one shared asset because "
+            "AssayFluxTexture currently exposes one drawable."
+        )
+    name = selected.pop()
+    if Path(name).name != name or name in ("", ".", ".."):
+        raise SystemExit(f"Invalid brand texture asset name: {name!r}")
+    source = assets_dir / name
+    if not source.is_file() or source.stat().st_size == 0:
+        raise SystemExit(f"Selected brand texture is missing or empty: {source}")
+    if source.suffix.lower() not in (".svg", ".png"):
+        raise SystemExit(f"Unsupported brand texture format: {source.suffix}")
+    return source
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
@@ -95,12 +126,17 @@ def main() -> None:
     if launcher.suffix.lower() != ".png":
         raise SystemExit("The launcher icon asset must be a PNG.")
 
-    texture_source = ASSETS / "UI Design Texture.svg"
-    if not texture_source.is_file() or texture_source.stat().st_size == 0:
-        raise SystemExit(f"UI texture asset is missing or empty: {texture_source}")
+    texture_source = selected_texture_source(data)
     texture_output = output / "drawable-nodpi" / "assayflux_ui_texture.png"
     texture_output.parent.mkdir(parents=True, exist_ok=True)
-    texture_output.write_bytes(render_cover_png(texture_source, 720, 720))
+    if texture_source is None:
+        # Keep the stable Compose drawable resource available while ensuring
+        # disabled branding placements render no artwork and need no source file.
+        Image.new("RGBA", (720, 720), (0, 0, 0, 0)).save(
+            texture_output, format="PNG", optimize=True
+        )
+    else:
+        texture_output.write_bytes(render_cover_png(texture_source, 720, 720))
 
     signature_output = output / "drawable-nodpi" / "assayflux_signature.png"
     signature_output.parent.mkdir(parents=True, exist_ok=True)
