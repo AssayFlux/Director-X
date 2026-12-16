@@ -25,7 +25,7 @@ This document is an engineering gate record. A class, UI tile, model download, o
 
 ## Current source audit
 
-| Engine | Existing source | Actual state on Alpha | Remaining acceptance gate |
+| Engine | Existing source | Actual state on Beta | Remaining acceptance gate |
 |---|---|---|---|
 | MODNet AI Background | `VideoMattingEngine.kt` + Media3 `SegmentationGlEffect` | Pinned quantized ONNX download, checksum verification, Kotlin ONNX inference, Pro effect dispatch and Media3 preview/export integration are wired | Complete Kotlin mask refinement and feather/shrink controls; verify model output contract, temporal stability, audio/timing preservation, entitlement and device acceptance |
 | Real-ESRGAN x4plus | `UpscaleEngine.kt` | Explicit model download with SHA-256; tiled frame inference; video frame extraction, orientation normalization, bounded image-sequence export, source-audio AAC encoding, editor clip replacement, progress and cancellation cleanup are wired | Validate exact graph on-device, export quality/metadata/audio, memory/thermal behavior, and editor round-trip on supported API/device targets |
