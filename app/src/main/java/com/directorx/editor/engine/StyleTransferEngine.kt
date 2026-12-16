@@ -6,6 +6,7 @@ import android.net.Uri
 import com.directorx.editor.engine.AppLog
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -227,6 +228,7 @@ class StyleTransferEngine @Inject constructor(
      */
     suspend fun downloadStyle(
         style: StylePreset,
+        wifiOnly: Boolean = false,
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         if (!style.requiresModel) return@withContext true
