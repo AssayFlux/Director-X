@@ -1,3 +1,5 @@
+> **Current status — 16 Dec 2026:** Stage 2 source integration is present in Alpha through PR #41. The generated capability registry and `AiToolRequirements.kt` are authoritative for current tool reachability; model-gated source is not the same as a bundled/downloaded model or device acceptance. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md) and [model catalogue](models.md). Remaining model/license work is explicitly listed in the README.
+
 # Stage 2 — AI engine integration and acceptance
 
 > **Historical audit snapshot — 16 December 2026:** [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md) records the earlier baseline at `71161c5cb45698595bf895e7152f29d02e129235`. The implementation notes below describe later Alpha source changes. They are not build or device acceptance evidence; always inspect the latest Alpha commit and its own CI run before release decisions.
