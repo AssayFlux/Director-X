@@ -1,0 +1,287 @@
+package com.directorx.editor.engine
+
+import android.content.Context
+import android.graphics.Bitmap
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.nio.FloatBuffer
+import java.nio.LongBuffer
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class TapSegmentModelState { NOT_DOWNLOADED, DOWNLOADING, READY, ERROR }
+
+/**
+ * Single-frame, point-prompt object segmentation using the Apache-2.0 SAM 2.1
+ * Hiera-Tiny image-mode ONNX export. This model does not include SAM2 video
+ * memory/propagation; callers must treat the returned mask as a frame mask.
+ */
+@Singleton
+class TapToSegmentEngine @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val modelDownloadManager: ModelDownloadManager,
+) {
+    companion object {
+        private const val TAG = "TapToSegmentEngine"
+        const val MODEL_BYTES = 130_129_714L
+        private const val ENCODER_BYTES = 109_473_919L
+        private const val DECODER_BYTES = 20_655_795L
+        private const val ENCODER_URL =
+            "https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX/resolve/faf41b8/encoder.onnx"
+        private const val DECODER_URL =
+            "https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX/resolve/faf41b8/decoder.onnx"
+        private const val ENCODER_SHA256 =
+            "4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5"
+        private const val DECODER_SHA256 =
+            "0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247"
+        private const val INPUT_SIZE = 1024
+        private const val MASK_SIZE = 256
+        private const val MAX_INPUT_PIXELS = 16_000_000L
+        private const val MAX_PROMPTS = 16
+    }
+
+    data class PointPrompt(
+        /** X coordinate in source bitmap pixels. */
+        val x: Float,
+        /** Y coordinate in source bitmap pixels. */
+        val y: Float,
+        /** Positive selects the object; negative excludes background/other objects. */
+        val isPositive: Boolean = true,
+    )
+
+    data class SegmentResult(
+        val maskBitmap: Bitmap,
+        val confidence: Float,
+        val processingTimeMs: Long,
+    )
+
+    private val encoderFile = File(context.filesDir, "models/sam2/encoder.onnx")
+    private val decoderFile = File(context.filesDir, "models/sam2/decoder.onnx")
+    private val _modelState = MutableStateFlow(
+        if (isModelReady()) TapSegmentModelState.READY else TapSegmentModelState.NOT_DOWNLOADED
+    )
+    val modelState: StateFlow<TapSegmentModelState> = _modelState.asStateFlow()
+    private val _downloadProgress = MutableStateFlow(0f)
+    val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
+
+    @Volatile private var encoderHandle: OnnxSessionFactory.SessionHandle? = null
+    @Volatile private var decoderHandle: OnnxSessionFactory.SessionHandle? = null
+
+    fun isModelReady(): Boolean =
+        ModelDownloadManager.verifyChecksumOrDelete(
+            encoderFile, ENCODER_BYTES, ENCODER_SHA256
+        ) && ModelDownloadManager.verifyChecksumOrDelete(
+            decoderFile, DECODER_BYTES, DECODER_SHA256
+        )
+
+    suspend fun downloadModel(
+        wifiOnly: Boolean = false,
+        onProgress: (Float) -> Unit = {},
+    ): Boolean = withContext(Dispatchers.IO) {
+        _modelState.value = TapSegmentModelState.DOWNLOADING
+        _downloadProgress.value = 0f
+        try {
+            encoderFile.parentFile?.mkdirs()
+            if (!isModelReady()) {
+                modelDownloadManager.downloadFiles(
+                    files = listOf(
+                        ModelDownloadManager.ModelFile(
+                            url = ENCODER_URL,
+                            targetFile = encoderFile,
+                            minimumBytes = ENCODER_BYTES,
+                            estimatedBytes = ENCODER_BYTES,
+                            maxBytes = ENCODER_BYTES,
+                            displayName = "SAM 2.1 Hiera Tiny encoder",
+                            sha256 = ENCODER_SHA256,
+                            checksumRequired = true,
+                        ),
+                        ModelDownloadManager.ModelFile(
+                            url = DECODER_URL,
+                            targetFile = decoderFile,
+                            minimumBytes = DECODER_BYTES,
+                            estimatedBytes = DECODER_BYTES,
+                            maxBytes = DECODER_BYTES,
+                            displayName = "SAM 2.1 Hiera Tiny decoder",
+                            sha256 = DECODER_SHA256,
+                            checksumRequired = true,
+                        ),
+                    ),
+                    totalEstimateBytes = MODEL_BYTES,
+                    wifiOnly = wifiOnly,
+                    onProgress = { progress ->
+                        _downloadProgress.value = progress.coerceIn(0f, 1f)
+                        onProgress(_downloadProgress.value)
+                    },
+                )
+            }
+            val ready = isModelReady()
+            _modelState.value = if (ready) TapSegmentModelState.READY else TapSegmentModelState.ERROR
+            if (ready) {
+                _downloadProgress.value = 1f
+                onProgress(1f)
+            }
+            ready
+        } catch (cancelled: CancellationException) {
+            _modelState.value = if (isModelReady()) TapSegmentModelState.READY else TapSegmentModelState.NOT_DOWNLOADED
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e(TAG, "SAM 2.1 model download failed", failure)
+            _modelState.value = if (isModelReady()) TapSegmentModelState.READY else TapSegmentModelState.ERROR
+            false
+        }
+    }
+
+    suspend fun segment(
+        bitmap: Bitmap,
+        prompts: List<PointPrompt>,
+    ): SegmentResult? = withContext(Dispatchers.Default) {
+        if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0 ||
+            bitmap.width.toLong() * bitmap.height > MAX_INPUT_PIXELS ||
+            prompts.isEmpty() || prompts.size > MAX_PROMPTS ||
+            prompts.any { !it.x.isFinite() || !it.y.isFinite() ||
+                it.x !in 0f..(bitmap.width - 1).toFloat() ||
+                it.y !in 0f..(bitmap.height - 1).toFloat() } ||
+            !isModelReady()
+        ) return@withContext null
+
+        val startedAt = System.currentTimeMillis()
+        val env = OrtEnvironment.getEnvironment()
+        var resized: Bitmap? = null
+        var imageTensor: OnnxTensor? = null
+        var encoderResult: ai.onnxruntime.OrtSession.Result? = null
+        var coordsTensor: OnnxTensor? = null
+        var labelsTensor: OnnxTensor? = null
+        var decoderResult: ai.onnxruntime.OrtSession.Result? = null
+        try {
+            resized = Bitmap.createScaledBitmap(bitmap, INPUT_SIZE, INPUT_SIZE, true)
+            val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
+            resized.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+            val values = FloatArray(3 * INPUT_SIZE * INPUT_SIZE)
+            val plane = INPUT_SIZE * INPUT_SIZE
+            val mean = floatArrayOf(0.485f, 0.456f, 0.406f)
+            val std = floatArrayOf(0.229f, 0.224f, 0.225f)
+            for (index in pixels.indices) {
+                val color = pixels[index]
+                values[index] = (((color ushr 16) and 255) / 255f - mean[0]) / std[0]
+                values[plane + index] = (((color ushr 8) and 255) / 255f - mean[1]) / std[1]
+                values[2 * plane + index] = ((color and 255) / 255f - mean[2]) / std[2]
+            }
+            imageTensor = OnnxTensor.createTensor(
+                env, FloatBuffer.wrap(values),
+                longArrayOf(1, 3, INPUT_SIZE.toLong(), INPUT_SIZE.toLong()),
+            )
+            val encoderSession = synchronized(this@TapToSegmentEngine) {
+                encoderHandle?.session ?: OnnxSessionFactory.createSession(
+                    env, encoderFile.absolutePath
+                ).also { encoderHandle = it }.session
+            }
+            encoderResult = encoderSession.run(mapOf("image" to imageTensor!!))
+
+            val coordinates = FloatArray(prompts.size * 2)
+            val labels = LongArray(prompts.size)
+            prompts.forEachIndexed { index, prompt ->
+                coordinates[index * 2] = prompt.x * INPUT_SIZE / bitmap.width
+                coordinates[index * 2 + 1] = prompt.y * INPUT_SIZE / bitmap.height
+                labels[index] = if (prompt.isPositive) 1L else 0L
+            }
+            coordsTensor = OnnxTensor.createTensor(
+                env, FloatBuffer.wrap(coordinates),
+                longArrayOf(1, prompts.size.toLong(), 2),
+            )
+            labelsTensor = OnnxTensor.createTensor(
+                env, LongBuffer.wrap(labels),
+                longArrayOf(1, prompts.size.toLong()),
+            )
+
+            val encoderOutputs = mapOf(
+                "image_embed" to encoderResult!!.get("image_embed").get() as OnnxTensor,
+                "high_res_0" to encoderResult!!.get("high_res_0").get() as OnnxTensor,
+                "high_res_1" to encoderResult!!.get("high_res_1").get() as OnnxTensor,
+                "point_coords" to coordsTensor!!,
+                "point_labels" to labelsTensor!!,
+            )
+            val decoderSession = synchronized(this@TapToSegmentEngine) {
+                decoderHandle?.session ?: OnnxSessionFactory.createSession(
+                    env, decoderFile.absolutePath
+                ).also { decoderHandle = it }.session
+            }
+            decoderResult = decoderSession.run(encoderOutputs)
+
+            @Suppress("UNCHECKED_CAST")
+            val maskBatch = (decoderResult!!.get("mask_logits").get() as OnnxTensor)
+                .value as Array<Array<Array<FloatArray>>>
+            @Suppress("UNCHECKED_CAST")
+            val iouBatch = (decoderResult!!.get("iou").get() as OnnxTensor)
+                .value as Array<FloatArray>
+            val masks = maskBatch[0]
+            val scores = iouBatch[0]
+            require(masks.size == 4 && scores.size == 4 &&
+                masks.all { it.size == MASK_SIZE && it.all { row -> row.size == MASK_SIZE } }) {
+                "Unexpected SAM 2.1 decoder output shape"
+            }
+            val bestIndex = scores.indices.maxByOrNull { scores[it] } ?: 0
+            val logits = masks[bestIndex]
+            val output = IntArray(Math.multiplyExact(bitmap.width, bitmap.height))
+            for (y in 0 until bitmap.height) {
+                val sourceY = (((y + 0.5f) * MASK_SIZE / bitmap.height) - 0.5f)
+                    .coerceIn(0f, (MASK_SIZE - 1).toFloat())
+                val y0 = sourceY.toInt()
+                val y1 = (y0 + 1).coerceAtMost(MASK_SIZE - 1)
+                val fy = sourceY - y0
+                for (x in 0 until bitmap.width) {
+                    val sourceX = (((x + 0.5f) * MASK_SIZE / bitmap.width) - 0.5f)
+                        .coerceIn(0f, (MASK_SIZE - 1).toFloat())
+                    val x0 = sourceX.toInt()
+                    val x1 = (x0 + 1).coerceAtMost(MASK_SIZE - 1)
+                    val fx = sourceX - x0
+                    val top = logits[y0][x0] * (1f - fx) + logits[y0][x1] * fx
+                    val bottom = logits[y1][x0] * (1f - fx) + logits[y1][x1] * fx
+                    val value = top * (1f - fy) + bottom * fy
+                    output[y * bitmap.width + x] = if (value > 0f) 0xffffffff.toInt() else 0xff000000.toInt()
+                }
+            }
+            SegmentResult(
+                maskBitmap = Bitmap.createBitmap(output, bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888),
+                confidence = scores[bestIndex].coerceIn(0f, 1f),
+                processingTimeMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L),
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e(TAG, "SAM 2.1 point-prompt segmentation failed", failure)
+            null
+        } finally {
+            decoderResult?.close()
+            labelsTensor?.close()
+            coordsTensor?.close()
+            encoderResult?.close()
+            imageTensor?.close()
+            resized?.recycle()
+        }
+    }
+
+    @Synchronized
+    fun release() {
+        decoderHandle?.close()
+        decoderHandle = null
+        encoderHandle?.close()
+        encoderHandle = null
+    }
+
+    fun deleteModel(): Boolean {
+        release()
+        val encoderRemoved = modelDownloadManager.removeModel(encoderFile)
+        val decoderRemoved = modelDownloadManager.removeModel(decoderFile)
+        _modelState.value = TapSegmentModelState.NOT_DOWNLOADED
+        _downloadProgress.value = 0f
+        return encoderRemoved || decoderRemoved
+    }
+}
