@@ -293,7 +293,7 @@ fun DirectorXFilterChip(
         selected = selected,
         enabled = enabled,
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum),
+        modifier = modifier.requiredHeightIn(min = TouchTarget.minimum),
         label = {
             // Keep the minimum inside FilterChip's clickable surface. Applying
             // it only to the outer modifier can enlarge layout without enlarging

@@ -601,7 +601,10 @@ fun PreviewPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp),
+                        .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp)
+                        // Apply the minimum after padding so the full 48dp target
+                        // remains inside the preview transport row at large text scales.
+                        .requiredHeightIn(min = TouchTarget.minimum),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DirectorXChromeIconButton(

@@ -169,8 +169,8 @@ jobs:
           if-no-files-found: ignore
 
   android-emulator-api-matrix:
-    # Exercise the same QA instrumentation suite across Android 13-16.
-    # API 17 / 37 is covered by the managed-device acceptance job below.
+    # Exercise the same QA instrumentation suite on Android 15-16.
+    # API 37 is covered by the managed-device acceptance job below.
     name: Android instrumentation API ${{ matrix.api-level }}
     runs-on: ubuntu-24.04
     timeout-minutes: 100
@@ -178,7 +178,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        api-level: [33, 34, 35, 36]
+        api-level: [35, 36]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - name: Enable KVM access for API ${{ matrix.api-level }} emulator

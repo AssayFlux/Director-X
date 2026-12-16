@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -31,21 +32,33 @@ internal fun ColumnScope.editorPreviewModifier(
         .heightIn(min = previewMinHeight)
 }
 
+@Suppress("UNUSED_PARAMETER")
 internal fun Modifier.editorTimelineModifier(
     timelineMinHeight: Dp,
     timelineMaxHeight: Dp,
     scrollable: Boolean = false,
-): Modifier = if (scrollable) {
-    // In large-text/short-window mode the outer editor column owns scrolling.
-    // Do not cap the timeline here: clipping its toolbar/track controls creates
-    // partially visible touch targets and makes them fail accessibility checks.
-    fillMaxWidth().heightIn(
-        min = timelineMinHeight,
-        max = timelineMaxHeight,
-    )
-} else {
-    fillMaxWidth().heightIn(
+): Modifier {
+    // Keep the minimum timeline height even when the parent is short. In
+    // whole-editor scroll mode the parent provides the scrolling viewport;
+    // allowing this row to shrink would clip the 48dp action targets.
+    return fillMaxWidth().requiredHeightIn(
         min = timelineMinHeight,
         max = timelineMaxHeight,
     )
 }
+
+/**
+ * Switch to a vertically scrollable editor slot before a short phone window
+ * can compress the timeline's 48dp interactive controls.
+ */
+internal fun shouldScrollEditorContent(
+    immersivePreview: Boolean,
+    availableEditorHeight: Dp,
+    minimumEditorContentHeight: Dp,
+    fontScale: Float,
+    isPhoneWindow: Boolean = false,
+): Boolean = !immersivePreview && (
+    fontScale >= 1.5f ||
+        availableEditorHeight < minimumEditorContentHeight ||
+        (isPhoneWindow && availableEditorHeight < 1_000.dp)
+)

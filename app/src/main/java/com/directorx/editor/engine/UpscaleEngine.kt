@@ -20,7 +20,7 @@ import javax.inject.Singleton
  *
  * ## Activation path
  *
- *   1. Host or mirror `realesrgan-x4plus.onnx` (~17 MB) and
+ *   1. Host or mirror the pinned FP32 ONNX export `RealESRGAN_x4plus.onnx` (~67.1 MB) and
  *      `realesrgan-x4-anime-6b.onnx` (~5 MB) on a stable URL; record the
  *      SHA-256 in [docs/models.md](../../../../../../docs/models.md) §1
  *      (required before activation per R5.9b).
@@ -37,9 +37,10 @@ import javax.inject.Singleton
  *
  * ## License
  *
- * Real-ESRGAN is BSD-3-Clause for the code; the official x4plus model is
- * redistributable. AnimeGAN-derived weights have non-commercial clauses —
- * audit before pinning.
+ * Real-ESRGAN implementation code is BSD-3-Clause. Model exports and weights
+ * require independent provenance and redistribution review. The recorded
+ * x4plus ONNX candidate has no published ONNX SHA-256; do not activate it
+ * until the exact bytes are obtained, hashed, and graph-validated.
  */
 @Singleton
 class UpscaleEngine @Inject constructor(
@@ -48,8 +49,8 @@ class UpscaleEngine @Inject constructor(
     companion object {
         private const val TAG = "UpscaleEngine"
         const val TARGET_MODEL_FAMILY = "real-esrgan"
-        const val TARGET_X4PLUS_FILENAME = "realesrgan-x4plus.onnx"
-        const val TARGET_X4PLUS_BYTES = 17_000_000L
+        const val TARGET_X4PLUS_FILENAME = "RealESRGAN_x4plus.onnx"
+        const val TARGET_X4PLUS_BYTES = 70_000_000L // rounded upstream export size; SHA-256 remains authoritative
         const val TARGET_X4V3_FILENAME = "realesrgan-general-x4v3.onnx"
         const val TARGET_X4V3_BYTES = 5_000_000L
         const val TARGET_SOURCE_URL = "https://github.com/xinntao/Real-ESRGAN"
@@ -77,9 +78,9 @@ class UpscaleEngine @Inject constructor(
 
         enum class ModelVariant(val filename: String, val sizeBytes: Long, val description: String) {
             /** Best quality, slower. ~17MB model, ~72ms/frame. */
-            X4PLUS("realesrgan-x4plus.onnx", 17_000_000L, "Best quality (17MB)"),
-            /** Good quality, faster. ~12MB model, ~45ms/frame. Good for preview. */
-            GENERAL_X4V3("realesrgan-x4v3.onnx", 12_000_000L, "Fast preview (12MB)")
+            X4PLUS("RealESRGAN_x4plus.onnx", 70_000_000L, "Best quality (about 67MB)"),
+            /** General-purpose x4v3 model; exact artifact pin is still required before activation. */
+            GENERAL_X4V3("realesrgan-general-x4v3.onnx", 5_000_000L, "Fast preview (about 5MB)")
         }
 
         enum class Quality {
