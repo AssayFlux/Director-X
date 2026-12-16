@@ -454,6 +454,7 @@ class ExportServiceInterruptionInstrumentationTest {
         return VideoEngine(
             context = context,
             segmentationEngine = segmentation,
+            videoMattingEngine = com.directorx.editor.engine.VideoMattingEngine(context, com.directorx.editor.engine.ModelDownloadManager(context)),
             streamCopyEngine = StreamCopyExportEngine(StreamCopyMuxer(context)),
             ffmpegEngine = FFmpegEngine(context),
             fontRegistry = FontRegistry(context),
