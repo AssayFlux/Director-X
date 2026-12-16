@@ -124,6 +124,8 @@ fun EditorScreen(
     val frameInterpolationProgress by viewModel.frameInterpolationDownloadProgress.collectAsStateWithLifecycle()
     val styleModelState by viewModel.styleModelState.collectAsStateWithLifecycle()
     val styleDownloadProgress by viewModel.styleDownloadProgress.collectAsStateWithLifecycle()
+    val tapSegmentModelState by viewModel.tapSegmentModelState.collectAsStateWithLifecycle()
+    val tapSegmentDownloadProgress by viewModel.tapSegmentDownloadProgress.collectAsStateWithLifecycle()
     val networkAvailable by viewModel.networkAvailable.collectAsStateWithLifecycle()
     val scopeFrame by viewModel.scopeFrame.collectAsStateWithLifecycle()
     val showLutPicker by viewModel.showLutPicker.collectAsStateWithLifecycle()
@@ -966,6 +968,7 @@ fun EditorScreen(
                     onJumpToContent = viewModel::seekTo,
                     onPreviewTransformStarted = { viewModel.beginTransformChange() },
                     onPreviewTransformEnded = { viewModel.endTransformChange() },
+                    onTapToSegment = if (state.ai.tapSegmentMode) viewModel::completeTapToSegment else null,
                     onPreviewTransformChanged = { dx, dy, scaleChange, rotationChange ->
                         val clip = selectedClip ?: return@PreviewPanel
                         viewModel.setClipTransform(
@@ -1336,6 +1339,9 @@ fun EditorScreen(
             frameInterpolationDownloadProgress = frameInterpolationProgress,
             styleModelState = styleModelState,
             styleDownloadProgress = styleDownloadProgress,
+            tapSegmentModelState = tapSegmentModelState,
+            tapSegmentDownloadProgress = tapSegmentDownloadProgress,
+            tapSegmentMode = state.ai.tapSegmentMode,
             networkAvailable = networkAvailable,
         )
 
