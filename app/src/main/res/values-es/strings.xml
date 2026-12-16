@@ -3526,6 +3526,6 @@
     <string name="ai_tap_segment_failed_toast">No se pudo seleccionar ese objeto. Prueba con un punto más claro dentro de él.</string>
     <string name="ai_tap_segment_applied_toast">La selección del objeto se añadió como máscara editable a mano alzada.</string>
     <string name="ai_tap_segment_mode_title">Toca un objeto para seleccionarlo</string>
-    <string name="ai_tap_segment_mode_description">Toca dentro del objeto en la vista previa. SAM crea una máscara editable para este fotograma. No incluye seguimiento de vídeo.</string>
+    <string name="ai_tap_segment_mode_description">Toca dentro del objeto en la vista previa. SAM crea una máscara editable y fotogramas clave de seguimiento muestreados en el clip.</string>
 
 </resources>
