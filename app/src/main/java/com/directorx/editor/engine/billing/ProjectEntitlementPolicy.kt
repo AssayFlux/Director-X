@@ -7,8 +7,8 @@ import com.directorx.editor.engine.isMasteringPresetEffectChain
 
 /**
  * Central gate for project effects whose execution is paid-tier functionality.
- * Standard MediaPipe BG_REMOVAL is available to every tier; premium matting
- * quality is gated separately at the export configuration boundary.
+ * Standard MediaPipe BG_REMOVAL is available to every tier; any future premium
+ * matting quality must be gated separately at the export configuration boundary.
  */
 object ProjectEntitlementPolicy {
 
