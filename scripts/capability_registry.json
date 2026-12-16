@@ -232,17 +232,18 @@
     },
     {
       "id": "ai_green_screen",
-      "name": "AI Green Screen",
-      "engine": "Planned: MODNet requires commercial license clarification and model/runtime integration",
-      "onDevice": "Planned",
-      "status": "planned",
-      "reachability": "dependency_missing",
+      "name": "AI Background / HD Portrait Matting",
+      "engine": "MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback",
+      "onDevice": "Yes",
+      "status": "available",
+      "reachability": "model_gated",
       "evidence": [
         {
-          "path": "app/src/main/java/com/directorx/editor/engine/AiToolRequirements.kt",
+          "path": "app/src/main/java/com/directorx/editor/engine/VideoMattingEngine.kt",
           "terms": [
-            "Tool.AI_BACKGROUND",
-            "Availability.DEPENDENCY_MISSING"
+            "TARGET_MODEL_SHA256",
+            "createSession",
+            "segment"
           ]
         }
       ]
@@ -527,24 +528,6 @@
           "terms": [
             "class NoiseReductionEngine",
             "DeepFilterNet 3"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "ai_background",
-      "name": "AI Background / HD Portrait Matting",
-      "engine": "MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback",
-      "onDevice": "Yes",
-      "status": "available",
-      "reachability": "model_gated",
-      "evidence": [
-        {
-          "path": "app/src/main/java/com/directorx/editor/engine/VideoMattingEngine.kt",
-          "terms": [
-            "TARGET_MODEL_SHA256",
-            "createSession",
-            "segment"
           ]
         }
       ]
