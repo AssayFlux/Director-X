@@ -3508,4 +3508,12 @@
     <string name="membership_delete_account_confirm">Eliminar cuenta</string>
     <string name="membership_cancel_delete">Conservar cuenta</string>
 
+
+    <string name="ai_frame_interpolation_processing_toast">Generando fotogramas intermedios suaves…</string>
+    <string name="ai_frame_interpolation_applied_toast">Interpolación aplicada. Se generaron %1$d fotogramas intermedios.</string>
+    <string name="ai_frame_interpolation_failed_toast">No se pudo completar la interpolación de este vídeo.</string>
+    <string name="ai_video_upscale_processing_toast">Ampliando fotogramas con Real-ESRGAN…</string>
+    <string name="ai_video_upscale_applied_toast">Vídeo ampliado a %1$dx%2$d.</string>
+    <string name="ai_video_upscale_failed_toast">No se pudo completar la ampliación de este vídeo.</string>
+
 </resources>
