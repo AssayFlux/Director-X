@@ -37,6 +37,12 @@ Director X does not bundle these model weights. Each model is downloaded only af
 - Scope: this ONNX export supports image-mode point prompts. Director X samples the clip and re-runs image-mode SAM at block-matched points to create mask keyframes; this is not SAM2's learned video-memory propagation.
 - Source: https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX
 
+## MODNet premium matting candidate — not active
+
+The official [ZHKKKe/MODNet repository](https://github.com/ZHKKKe/MODNet) currently describes its code and models as Apache-2.0. However, the repository maintainer's historical [license clarification](https://github.com/ZHKKKe/MODNet/issues/25) states that the repository's pretrained models were provided for non-commercial use under CC BY-NC-SA 4.0. These statements conflict. Director X does not download, bundle, or execute MODNet weights, and must not enable them for paid/commercial use until the maintainer provides written clarification. No MODNet ONNX artifact, checksum, or native runtime is currently approved.
+
+Robust Video Matting is explicitly excluded and must not be added.
+
 ## Important limitations
 
 - A checksum proves the downloaded bytes match the pinned artifact; it does not prove inference correctness, model suitability, or device performance.
