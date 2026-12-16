@@ -191,9 +191,8 @@ class StyleTransferEngine @Inject constructor(
     }
 
     /** Get list of all styles that need to be downloaded. */
-    fun getDownloadableStyles(): List<StylePreset> {
-        return StylePreset.entries.filter { it.requiresModel && !isStyleReady(it) }
-    }
+    fun getDownloadableStyles(): List<StylePreset> =
+        if (isStyleReady(StylePreset.UDNIE)) emptyList() else listOf(StylePreset.UDNIE)
 
     /**
      * Download the model for a specific style preset.
