@@ -284,18 +284,22 @@ fun AiToolsPanel(
     upscaleDownloadProgress: Float = 0f,
     onDownloadUpscale: () -> Unit = {},
     onDeleteUpscale: () -> Unit = {},
+    onCancelUpscaleDownload: () -> Unit = {},
     frameInterpolationModelState: FrameInterpolationModelState = FrameInterpolationModelState.NOT_DOWNLOADED,
     frameInterpolationDownloadProgress: Float = 0f,
     onDownloadFrameInterpolation: () -> Unit = {},
     onDeleteFrameInterpolation: () -> Unit = {},
+    onCancelFrameInterpolationDownload: () -> Unit = {},
     styleModelState: StyleTransferEngine.StyleModelState = StyleTransferEngine.StyleModelState.NOT_DOWNLOADED,
     styleDownloadProgress: Float = 0f,
     onDownloadStyleTransfer: () -> Unit = {},
     onDeleteStyleTransfer: () -> Unit = {},
+    onCancelStyleTransferDownload: () -> Unit = {},
     tapSegmentModelState: TapSegmentModelState = TapSegmentModelState.NOT_DOWNLOADED,
     tapSegmentDownloadProgress: Float = 0f,
     onDownloadTapSegment: () -> Unit = {},
     onDeleteTapSegment: () -> Unit = {},
+    onCancelTapSegmentDownload: () -> Unit = {},
     tapSegmentMode: Boolean = false,
     onCancelTapSegment: () -> Unit = {},
     networkAvailable: Boolean = true,
@@ -540,8 +544,16 @@ fun AiToolsPanel(
             primaryActionLabel = if (upscaleModelState == UpscaleModelState.NOT_DOWNLOADED || upscaleModelState == UpscaleModelState.ERROR) stringResource(R.string.get) else null,
             onPrimaryAction = if (upscaleModelState == UpscaleModelState.NOT_DOWNLOADED || upscaleModelState == UpscaleModelState.ERROR) onDownloadUpscale else null,
             networkAvailable = networkAvailable,
-            secondaryActionLabel = if (upscaleModelState == UpscaleModelState.READY) stringResource(R.string.ai_model_remove_action) else null,
-            onSecondaryAction = if (upscaleModelState == UpscaleModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.UPSCALE } } else null
+            secondaryActionLabel = when (upscaleModelState) {
+                UpscaleModelState.DOWNLOADING -> stringResource(R.string.cancel)
+                UpscaleModelState.READY -> stringResource(R.string.ai_model_remove_action)
+                else -> null
+            },
+            onSecondaryAction = when (upscaleModelState) {
+                UpscaleModelState.DOWNLOADING -> onCancelUpscaleDownload
+                UpscaleModelState.READY -> { { pendingModelRemoval = AiModelRemovalTarget.UPSCALE } }
+                else -> null
+            }
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -565,8 +577,16 @@ fun AiToolsPanel(
             primaryActionLabel = if (frameInterpolationModelState == FrameInterpolationModelState.NOT_DOWNLOADED || frameInterpolationModelState == FrameInterpolationModelState.ERROR) stringResource(R.string.get) else null,
             onPrimaryAction = if (frameInterpolationModelState == FrameInterpolationModelState.NOT_DOWNLOADED || frameInterpolationModelState == FrameInterpolationModelState.ERROR) onDownloadFrameInterpolation else null,
             networkAvailable = networkAvailable,
-            secondaryActionLabel = if (frameInterpolationModelState == FrameInterpolationModelState.READY) stringResource(R.string.ai_model_remove_action) else null,
-            onSecondaryAction = if (frameInterpolationModelState == FrameInterpolationModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.FRAME_INTERPOLATION } } else null
+            secondaryActionLabel = when (frameInterpolationModelState) {
+                FrameInterpolationModelState.DOWNLOADING -> stringResource(R.string.cancel)
+                FrameInterpolationModelState.READY -> stringResource(R.string.ai_model_remove_action)
+                else -> null
+            },
+            onSecondaryAction = when (frameInterpolationModelState) {
+                FrameInterpolationModelState.DOWNLOADING -> onCancelFrameInterpolationDownload
+                FrameInterpolationModelState.READY -> { { pendingModelRemoval = AiModelRemovalTarget.FRAME_INTERPOLATION } }
+                else -> null
+            }
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -590,8 +610,16 @@ fun AiToolsPanel(
             primaryActionLabel = if (styleModelState == StyleTransferEngine.StyleModelState.NOT_DOWNLOADED || styleModelState == StyleTransferEngine.StyleModelState.ERROR) stringResource(R.string.get) else null,
             onPrimaryAction = if (styleModelState == StyleTransferEngine.StyleModelState.NOT_DOWNLOADED || styleModelState == StyleTransferEngine.StyleModelState.ERROR) onDownloadStyleTransfer else null,
             networkAvailable = networkAvailable,
-            secondaryActionLabel = if (styleModelState == StyleTransferEngine.StyleModelState.READY) stringResource(R.string.ai_model_remove_action) else null,
-            onSecondaryAction = if (styleModelState == StyleTransferEngine.StyleModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.STYLE_TRANSFER } } else null
+            secondaryActionLabel = when (styleModelState) {
+                StyleTransferEngine.StyleModelState.DOWNLOADING -> stringResource(R.string.cancel)
+                StyleTransferEngine.StyleModelState.READY -> stringResource(R.string.ai_model_remove_action)
+                else -> null
+            },
+            onSecondaryAction = when (styleModelState) {
+                StyleTransferEngine.StyleModelState.DOWNLOADING -> onCancelStyleTransferDownload
+                StyleTransferEngine.StyleModelState.READY -> { { pendingModelRemoval = AiModelRemovalTarget.STYLE_TRANSFER } }
+                else -> null
+            }
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -615,8 +643,16 @@ fun AiToolsPanel(
             primaryActionLabel = if (tapSegmentModelState == TapSegmentModelState.NOT_DOWNLOADED || tapSegmentModelState == TapSegmentModelState.ERROR) stringResource(R.string.get) else null,
             onPrimaryAction = if (tapSegmentModelState == TapSegmentModelState.NOT_DOWNLOADED || tapSegmentModelState == TapSegmentModelState.ERROR) onDownloadTapSegment else null,
             networkAvailable = networkAvailable,
-            secondaryActionLabel = if (tapSegmentModelState == TapSegmentModelState.READY) stringResource(R.string.ai_model_remove_action) else null,
-            onSecondaryAction = if (tapSegmentModelState == TapSegmentModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.TAP_SEGMENT } } else null
+            secondaryActionLabel = when (tapSegmentModelState) {
+                TapSegmentModelState.DOWNLOADING -> stringResource(R.string.cancel)
+                TapSegmentModelState.READY -> stringResource(R.string.ai_model_remove_action)
+                else -> null
+            },
+            onSecondaryAction = when (tapSegmentModelState) {
+                TapSegmentModelState.DOWNLOADING -> onCancelTapSegmentDownload
+                TapSegmentModelState.READY -> { { pendingModelRemoval = AiModelRemovalTarget.TAP_SEGMENT } }
+                else -> null
+            }
         )
 
         if (tapSegmentMode) {
@@ -1137,7 +1173,7 @@ private fun ModelStatusCard(
             )
         }
 
-        if (progress == null && (hasPrimaryAction || hasSecondaryAction)) {
+        if (hasPrimaryAction || hasSecondaryAction) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
