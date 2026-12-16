@@ -114,6 +114,56 @@ class AiToolsDelegate(
     val segmentationDownloadProgress get() = aiFeatures.segmentationEngine.downloadProgress
     val inpaintingModelState get() = inpaintingEngine.modelState
     val inpaintingDownloadProgress get() = inpaintingEngine.downloadProgress
+    val upscaleModelState get() = upscaleEngine.modelState
+    val upscaleDownloadProgress get() = upscaleEngine.downloadProgress
+    val frameInterpolationModelState get() = frameInterpolationEngine.modelState
+    val frameInterpolationDownloadProgress get() = frameInterpolationEngine.downloadProgress
+
+    fun downloadUpscaleModel() {
+        scope.launch {
+            try {
+                val success = upscaleEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            }
+        }
+    }
+
+    fun deleteUpscaleModel() {
+        scope.launch(Dispatchers.IO) {
+            if (!upscaleEngine.deleteModel()) {
+                showToast(text(R.string.ai_model_remove_failed_toast))
+            }
+        }
+    }
+
+    fun downloadFrameInterpolationModel() {
+        scope.launch {
+            try {
+                val success = frameInterpolationEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            }
+        }
+    }
+
+    fun deleteFrameInterpolationModel() {
+        scope.launch(Dispatchers.IO) {
+            if (!frameInterpolationEngine.deleteModel()) {
+                showToast(text(R.string.ai_model_remove_failed_toast))
+            }
+        }
+    }
 
     fun downloadWhisperModel() {
         scope.launch {
