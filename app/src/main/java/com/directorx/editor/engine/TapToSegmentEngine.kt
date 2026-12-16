@@ -69,9 +69,7 @@ class TapToSegmentEngine @Inject constructor(
     @Volatile private var verifiedEncoderModified: Long = -1L
     @Volatile private var verifiedDecoderLength: Long = -1L
     @Volatile private var verifiedDecoderModified: Long = -1L
-    private val _modelState = MutableStateFlow(
-        if (isModelReady()) TapSegmentModelState.READY else TapSegmentModelState.NOT_DOWNLOADED
-    )
+    private val _modelState = MutableStateFlow(TapSegmentModelState.NOT_DOWNLOADED)
     val modelState: StateFlow<TapSegmentModelState> = _modelState.asStateFlow()
     private val _downloadProgress = MutableStateFlow(0f)
     val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
@@ -80,9 +78,17 @@ class TapToSegmentEngine @Inject constructor(
     @Volatile private var decoderHandle: OnnxSessionFactory.SessionHandle? = null
 
     /** Cheap UI/preflight check. Full SHA-256 verification is always done on the IO path before inference. */
-    fun isModelReady(): Boolean =
-        encoderFile.isFile && encoderFile.length() == ENCODER_BYTES &&
-            decoderFile.isFile && decoderFile.length() == DECODER_BYTES
+    fun isModelReady(): Boolean = _modelState.value == TapSegmentModelState.READY
+
+    suspend fun verifyModel(): Boolean = withContext(Dispatchers.IO) {
+        val verified = hasVerifiedModel()
+        _modelState.value = when {
+            verified -> TapSegmentModelState.READY
+            encoderFile.exists() || decoderFile.exists() -> TapSegmentModelState.ERROR
+            else -> TapSegmentModelState.NOT_DOWNLOADED
+        }
+        verified
+    }
 
     @Synchronized
     private fun hasVerifiedModel(): Boolean {
