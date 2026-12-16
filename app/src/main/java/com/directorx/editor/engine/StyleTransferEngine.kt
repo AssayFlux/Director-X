@@ -150,9 +150,7 @@ class StyleTransferEngine @Inject constructor(
     @Volatile private var cachedStyleSession: OnnxSessionFactory.SessionHandle? = null
     @Volatile private var verifiedUdnieLength: Long = -1L
     @Volatile private var verifiedUdnieModified: Long = -1L
-    private val _modelState = kotlinx.coroutines.flow.MutableStateFlow(
-        if (isStyleReady(StylePreset.UDNIE)) StyleModelState.READY else StyleModelState.NOT_DOWNLOADED
-    )
+    private val _modelState = kotlinx.coroutines.flow.MutableStateFlow(StyleModelState.NOT_DOWNLOADED)
     val modelState: kotlinx.coroutines.flow.StateFlow<StyleModelState> = _modelState
     private val _downloadProgress = kotlinx.coroutines.flow.MutableStateFlow(0f)
     val downloadProgress: kotlinx.coroutines.flow.StateFlow<Float> = _downloadProgress.asStateFlow()
@@ -182,7 +180,7 @@ class StyleTransferEngine @Inject constructor(
     /** Whether a given style's model is downloaded and ready. */
     fun isStyleReady(style: StylePreset): Boolean = when (style) {
         StylePreset.PENCIL_SKETCH -> true
-        StylePreset.UDNIE -> udnieModelFile.isFile && udnieModelFile.length() == UDNIE_MODEL_BYTES
+        StylePreset.UDNIE -> _modelState.value == StyleModelState.READY
         else -> false
     }
 
