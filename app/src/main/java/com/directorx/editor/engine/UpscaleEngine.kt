@@ -286,7 +286,7 @@ class UpscaleEngine @Inject constructor(
                 // Adjacent tiles overlap by exactly (tile - stride) source
                 // pixels. Split that overlap evenly between both tiles; cropping
                 // the full overlap from each side leaves uncovered output strips.
-                val crop = (overlap / 2) * 4
+                val crop = AiInferenceGeometry.tileCropPixels(overlap, scaleFactor = 4)
                 val cropLeft = if (tx == 0) 0 else crop
                 val cropTop = if (ty == 0) 0 else crop
                 val cropRight = if (tx == tileCountX - 1) tileOutput else tileOutput - crop
