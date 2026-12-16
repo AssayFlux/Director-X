@@ -65,7 +65,7 @@ class UpscaleEngine @Inject constructor(
         const val TARGET_X4PLUS_FILENAME = "real-esrgan-x4plus-128.onnx"
         const val TARGET_X4PLUS_BYTES = 67_160_311L
         private const val MODEL_INPUT_SIZE = 128
-        private const val MODEL_URL = "https://huggingface.co/latentdivergence/realesrgan-x4plus-onnx/resolve/d10b35d/real-esrgan-x4plus-128.onnx"
+        private const val MODEL_URL = "https://huggingface.co/bukuroo/RealESRGAN-ONNX/resolve/a1f365e2ef85ca5d4c66325e76bc7e26374c9642/real-esrgan-x4plus-128.onnx"
         private const val MODEL_SHA256 = "6a6f4a3d58553d40fdd443d9e5f4b2deb9b52bef1ec2947700fc2167ac876c7d"
         const val TARGET_X4V3_FILENAME = "realesrgan-general-x4v3.onnx"
         const val TARGET_X4V3_BYTES = 5_000_000L
