@@ -22,7 +22,7 @@ internal object CapabilityRegistryGenerated {
         CapabilityRecord(
             id = "ai_green_screen",
             name = "AI Green Screen",
-            engine = "Planned: RobustVideoMatting requires model integration",
+            engine = "Planned: MODNet requires commercial license clarification and model/runtime integration",
             onDevice = "Planned",
             status = "planned",
             reachability = "dependency_missing",
