@@ -246,7 +246,7 @@ object AiToolRequirements {
             modelDisplayName = "Real-ESRGAN x4plus 128-tile (ONNX)",
             estimatedBytes = 67_160_311L,
             license = "BSD-3-Clause",
-            sourceUrl = "https://huggingface.co/latentdivergence/realesrgan-x4plus-onnx/resolve/d10b35d/real-esrgan-x4plus-128.onnx",
+            sourceUrl = "https://huggingface.co/bukuroo/RealESRGAN-ONNX/resolve/a1f365e2ef85ca5d4c66325e76bc7e26374c9642/real-esrgan-x4plus-128.onnx",
             modelRegistryId = "real_esrgan.x4plus_128.onnx",
             deliveryMode = DeliveryMode.EXPLICIT_DOWNLOAD,
             fdroidPosture = FdroidPosture.OK,
