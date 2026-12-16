@@ -126,3 +126,10 @@ A target engine is not complete until all applicable checks pass on the same com
 ## Completion decision
 
 Stage 2 remains **in progress**. Keep the four wired engines marked `available` with `model_gated` reachability only to describe their source/runtime integration and explicit model-download path. This is not a claim of end-to-end correctness or release readiness. Real-ESRGAN, RIFE, Udnie Fast NST, and SAM 2.1 still require model-graph validation and device acceptance before release. Udnie's model/repository license notices need owner/legal confirmation. SAM 2.1 is image-mode only. RVM remains blocked on owner/legal approval and recurrent-state implementation.
+
+
+## Geometry corrections (2026-12-16)
+
+- Real-ESRGAN tile stitching now removes half of the shared source overlap from each neighboring tile. The previous implementation removed the full overlap on both sides and could leave uncovered output strips. The transform is centralized in `AiInferenceGeometry` and covered by host JVM tests.
+- SAM 2.1 preprocessing now preserves the source aspect ratio, resizes the longest side to 1024, pads the remaining right/bottom area with normalized zeros, and maps point prompts using the same resize scale. Decoder masks are cropped to the unpadded 256-space region before resampling to the editor mask aspect ratio. These transforms have host JVM regression coverage.
+- These corrections address deterministic image geometry only; they do not substitute for model-output parity tests or on-device editor/export acceptance.
