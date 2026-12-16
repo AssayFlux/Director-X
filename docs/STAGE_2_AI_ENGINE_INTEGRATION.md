@@ -88,6 +88,14 @@ The pins and license metadata are recorded in [models.md](models.md). A verified
 3. Validate image/video output quality, memory bounds, temporal flicker, cancellation, audio sync, rotation, and export cleanup on representative devices.
 4. Other neural style presets and AnimeGANv2 remain unavailable. Keep the model-free Pencil Sketch path distinct from learned AI styles.
 
+### E. SAM 2.1 tap-to-segment
+
+1. The selected image-mode export is `cstr/sam2.1-hiera-tiny-ONNX` revision `faf41b83f58802f81d241f941bc71490799871bc`, Apache-2.0. Download the encoder (109,473,919 bytes) and decoder (20,655,795 bytes) only after explicit user action; verify both SHA-256 values before session creation.
+2. Validate encoder preprocessing (RGB, 1024×1024, mean/std), decoder tensor names/shapes, point coordinate scaling, positive/negative labels, multimask selection, bilinear mask upsampling, and thresholding against the model's CPU reference.
+3. Validate preview coordinate mapping through clip transforms, source-time mapping for trimmed/speed-adjusted clips, rotation, flips, and mask persistence/undo.
+4. The current export is image-mode only. It does not include SAM2 video memory or mask propagation; do not imply that a still-frame selection tracks a moving object.
+5. Validate contour vectorization and editor FREEHAND mask rendering for thin, disconnected, concave, and small objects; fail safely if no usable contour is produced.
+
 ## Shared acceptance matrix
 
 A target engine is not complete until all applicable checks pass on the same commit:
@@ -105,13 +113,16 @@ A target engine is not complete until all applicable checks pass on the same com
 - [ ] Lint, JVM tests, instrumentation, static/security checks, and relevant performance/memory tests pass on the final candidate SHA.
 - [ ] README, generated capability registry, AI requirement registry, model registry, notices, and user-facing availability all agree.
 
-## Changes made on the Stage 2 branch so far
+## Alpha implementation update
 
-- Corrected the RVM stub's inaccurate MIT statement: the model registry records GPL-3.0 for the upstream code, and weight licensing is a separate unresolved question.
-- Corrected the Real-ESRGAN general-x4v3 variant metadata so its filename/size match the engine's declared target constants.
-- Expanded `AiToolRequirementsTest` to assert that all four Stage 2 engines remain unavailable, non-downloadable, and checksum-blocked until verified integration exists.
-- No model bytes, native libraries, or feature-availability claims have been added. This is intentional: the repository does not yet contain sufficient pinned artifacts or legal/runtime evidence to activate these engines safely.
+- Added optional, checksum-pinned downloads and model status/progress/retry/remove controls for Real-ESRGAN, RIFE 4.9, Udnie Fast NST, and SAM 2.1. Downloads are user-initiated; no large AI weights are bundled or fetched automatically.
+- Added background checksum verification before model states become READY, plus cancellable download jobs and cleanup.
+- Connected Real-ESRGAN and RIFE video frame processing/export into the existing editor delegate and FFmpeg sequence/audio path.
+- Connected Udnie neural style inference for image and video clips.
+- Connected SAM 2.1 point prompts to the preview surface and converts the selected frame's largest mask component to an editable FREEHAND mask.
+- Added mask-vectorizer tests and updated model registry/requirement tests. These tests have not yet been run against the current Alpha head.
+- **Not accepted yet:** no claim of end-to-end correctness until current Alpha builds, model graph parity, video export, cancellation/recovery, memory, and supported API/device checks pass.
 
 ## Completion decision
 
-Stage 2 remains **in progress**. Do not change the public capability registry from `planned` to `available` until the per-engine and shared acceptance gates above have passed. In particular, RVM is blocked on owner/legal approval; RIFE is blocked on a provenance-backed native build; Real-ESRGAN and style transfer are blocked on exact model artifacts and validated inference contracts.
+Stage 2 remains **in progress**. Do not change the public capability registry from `planned` to `available` until the per-engine and shared acceptance gates above have passed. Real-ESRGAN, RIFE, Udnie Fast NST, and SAM 2.1 now have source-level model download/inference/editor paths, but still require build and end-to-end device acceptance. Udnie's model/repository license notices need owner/legal confirmation. SAM 2.1 is image-mode only. RVM remains blocked on owner/legal approval and recurrent-state implementation.
