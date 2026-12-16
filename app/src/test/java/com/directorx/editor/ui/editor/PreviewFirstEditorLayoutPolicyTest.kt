@@ -30,6 +30,25 @@ class PreviewFirstEditorLayoutPolicyTest {
     }
 
     @Test
+    fun selectedTrimToolKeepsActionRailAvailableUntilGestureStarts() {
+        val decision = PreviewFirstEditorLayoutPolicy.decide(
+            paneMode = AdaptiveEditorLayoutPolicy.PaneMode.SINGLE_PANE,
+            screenHeightDp = 891,
+            compactEditorHeight = true,
+            clipSelected = true,
+            currentTool = EditorTool.TRIM,
+            openPanels = emptySet(),
+            selectedEffectActive = false,
+            bottomToolPanelExpanded = true,
+            timelineEditGestureActive = false
+        )
+
+        assertTrue(decision.previewCritical)
+        assertFalse(decision.lockBottomToolArea)
+        assertEquals(126, decision.bottomToolRailHeightDp)
+    }
+
+    @Test
     fun slideGestureIsPreviewCriticalEvenWithoutTrimTool() {
         val decision = PreviewFirstEditorLayoutPolicy.decide(
             paneMode = AdaptiveEditorLayoutPolicy.PaneMode.SINGLE_PANE,

@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.input.key.Key
@@ -205,8 +207,13 @@ class QaTimelineInstrumentationTest {
     }
 
     private fun selectClip(clip: Clip) {
-        compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id)
-            .performClick()
+        val tag = DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id
+        compose.onNodeWithTag(tag).performClick()
+        compose.waitUntil(timeoutMillis = 5_000L) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().any { node ->
+                node.config.getOrNull(SemanticsProperties.Selected) == true
+            }
+        }
     }
 
     private fun awaitProject(): Project {

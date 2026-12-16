@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -863,8 +864,15 @@ class ClipEditingDelegate(
         val finish = finishGestureUndo("Trim clip", commit)
         videoEngine.setScrubbingMode(false)
         if (finish.hadMutation) {
-            rebuildPlayerTimeline()
-            if (commit) lastTrimPreviewSeekMs?.let(seekPreviewTo)
+            // Commit the model and undo state before replacing the Media3 composition.
+            // Player replacement can wait for decoder teardown; yield after the pointer-up
+            // callback so Compose can publish the committed trim and keep history responsive.
+            val finalSeekMs = if (commit) lastTrimPreviewSeekMs else null
+            scope.launch {
+                yield()
+                rebuildPlayerTimeline()
+                finalSeekMs?.let(seekPreviewTo)
+            }
             saveProject()
         }
         lastTrimPreviewSeekMs = null
