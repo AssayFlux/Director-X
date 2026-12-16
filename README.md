@@ -109,6 +109,10 @@ Use the checked-in Gradle wrapper and JDK 17. The CI workflow is the authoritati
 
 The required Android acceptance matrix is API 35 and API 36 emulators plus API 37 managed-device acceptance. The full workflow also runs Firebase backend checks, static/supply-chain policy, repository regression checks, native alignment and QA APK packaging. A green Firebase-only job does not make the Android build green.
 
+### Android 17 audio hardening smoke test
+
+For the Target SDK 37 build, run the Android 17 audio hardening check with `adb shell cmd audio set-hardening throw`. Exercise TTS preview, voiceover, and export while monitoring `AudioHardening` logs. Confirm that visible TTS preview and voiceover request audio focus before starting, while background export does not start microphone or text-to-speech APIs.
+
 - [Android full verification workflow](.github/workflows/android-full-ci.yml)
 - [Production AAB workflow](.github/workflows/production-aab.yml)
 - [Repository audit](docs/REPOSITORY_AUDIT_2026-12-16.md)
