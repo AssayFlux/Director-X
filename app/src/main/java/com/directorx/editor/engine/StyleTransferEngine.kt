@@ -376,6 +376,8 @@ class StyleTransferEngine @Inject constructor(
                 ?.toIntOrNull() ?: return@withContext null
             val height = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
                 ?.toIntOrNull() ?: return@withContext null
+            val rotation = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                ?.toIntOrNull() ?: 0
             val fpsValue = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)
                 ?.toFloatOrNull()?.takeIf { it.isFinite() && it in 1f..120f } ?: 30f
             val fps = fpsValue.roundToInt().coerceIn(1, 120)
@@ -399,10 +401,11 @@ class StyleTransferEngine @Inject constructor(
             workspace = frameDir
             for (index in 0 until totalFrames) {
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                val frame = retriever.getFrameAtTime(
+                val decoded = retriever.getFrameAtTime(
                     (index.toLong() * intervalUs).coerceAtMost(durationUs),
                     android.media.MediaMetadataRetriever.OPTION_CLOSEST
                 ) ?: error("Could not decode style-transfer frame $index")
+                val frame = VideoFrameOrientation.normalize(decoded, rotation, width, height)
                 try {
                     val styled = applyStyle(frame, style) { progress ->
                         onProgress(((index + progress) / totalFrames.toFloat()) * 0.9f)
@@ -415,7 +418,8 @@ class StyleTransferEngine @Inject constructor(
                         styled.outputBitmap.recycle()
                     }
                 } finally {
-                    frame.recycle()
+                    if (frame !== decoded) frame.recycle()
+                    decoded.recycle()
                 }
             }
             val encoded = ffmpegEngine.encodeImageSequenceWithAudio(
