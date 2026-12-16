@@ -54,7 +54,7 @@ def main() -> int:
     pom_source = artifact_dir / "build-output" / "ffmpeg-kit-next-9.0.2.pom"
     if not aar_source.is_file() or not pom_source.is_file():
         raise SystemExit("Successful native workflow artifact is missing the 9.0.2 AAR or POM")
-    metadata_path = artifact_dir / "build-output" / "native-build-metadata.json"
+    metadata_path = output_dir / "native-build-metadata.json"
     if not metadata_path.is_file():
         raise SystemExit("Native evidence is missing native-build-metadata.json")
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
@@ -88,7 +88,7 @@ def main() -> int:
 
     aar_hash = sha256(aar_target)
     pom_hash = sha256(pom_target)
-    sums_path = artifact_dir / "build-output" / "SHA256SUMS"
+    sums_path = output_dir / "SHA256SUMS"
     if not sums_path.is_file():
         raise SystemExit("Native evidence is missing SHA256SUMS")
     sums = {}
