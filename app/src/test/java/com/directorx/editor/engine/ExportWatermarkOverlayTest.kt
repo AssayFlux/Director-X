@@ -27,8 +27,8 @@ class ExportWatermarkOverlayTest {
 
         aspectRatios.forEach { (width, height) ->
             val targetWidth = minOf(
-                (width * 0.18f).toInt(),
-                (height * 0.12f * 1920f / 336f).toInt(),
+                (width * 0.24f).toInt(),
+                (height * 0.16f * 1920f / 336f).toInt(),
             ).coerceAtLeast(1)
             val targetHeight = (336f * targetWidth / 1920f).toInt().coerceAtLeast(1)
             val (anchorX, anchorY) = ExportWatermarkOverlay.brandOverlayAnchor(
