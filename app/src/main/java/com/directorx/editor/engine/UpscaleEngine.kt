@@ -125,7 +125,7 @@ class UpscaleEngine @Inject constructor(
     )
 
     private val modelFile = File(context.filesDir, "models/upscale/$TARGET_X4PLUS_FILENAME")
-    private val _modelState = MutableStateFlow(if (isModelReady()) UpscaleModelState.READY else UpscaleModelState.NOT_DOWNLOADED)
+    private val _modelState = MutableStateFlow(UpscaleModelState.NOT_DOWNLOADED)
     val modelState: StateFlow<UpscaleModelState> = _modelState.asStateFlow()
     private val _downloadProgress = MutableStateFlow(0f)
     val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
@@ -156,7 +156,17 @@ class UpscaleEngine @Inject constructor(
 
     /** Whether the pinned x4plus model is present and checksum-valid. */
     fun isModelReady(variant: UpscaleConfig.ModelVariant = UpscaleConfig.ModelVariant.X4PLUS): Boolean =
-        variant == UpscaleConfig.ModelVariant.X4PLUS && hasVerifiedModel()
+        variant == UpscaleConfig.ModelVariant.X4PLUS && _modelState.value == UpscaleModelState.READY
+
+    suspend fun verifyModel(): Boolean = withContext(Dispatchers.IO) {
+        val verified = hasVerifiedModel()
+        _modelState.value = when {
+            verified -> UpscaleModelState.READY
+            modelFile.exists() -> UpscaleModelState.ERROR
+            else -> UpscaleModelState.NOT_DOWNLOADED
+        }
+        verified
+    }
 
     /**
      * Download a Real-ESRGAN model variant.
