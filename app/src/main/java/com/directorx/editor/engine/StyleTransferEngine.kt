@@ -323,7 +323,7 @@ class StyleTransferEngine @Inject constructor(
                 )
                 result = session.run(mapOf(session.inputNames.first() to tensor!!))
                 @Suppress("UNCHECKED_CAST")
-                val planes = (result!![session.outputNames.first()].value as Array<Array<Array<FloatArray>>>)[0]
+                val planes = (result!!.get(session.outputNames.first()).get().value as Array<Array<Array<FloatArray>>>)[0]
                 require(planes.size == 3 && planes.all { it.size == height && it.all { row -> row.size == width } }) {
                     "Unexpected Fast NST output tensor shape"
                 }
