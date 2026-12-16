@@ -61,8 +61,8 @@ The pins and license metadata are recorded in [models.md](models.md). A verified
 ### A. MODNet HD portrait matting
 
 1. **RVM is explicitly excluded**; do not add its code, models, weights, or dependencies.
-2. Resolve the conflict between the official MODNet README's Apache-2.0 statement and the maintainer's historical non-commercial clarification. Do not use pretrained weights in a paid product until written commercial-use permission/clarification is obtained.
-3. Select an official, revision-pinned ONNX artifact only after rights are cleared; record the exact byte size, SHA-256, model provenance, and license notices.
+2. Use the current Apache-2.0 license for MODNet code and pretrained model; retain the license and attribution notices. The historical 2020 non-commercial statement predates the maintainer's 2022 confirmation that the license was changed after paper acceptance.
+3. Use the pinned Xenova/modnet quantized ONNX export recorded in docs/models.md; verify its downloaded SHA-256, size bounds, and provenance before session creation.
 4. Export from the official PyTorch checkpoint with the Python tooling kept outside the Android app. Compare ONNX outputs against PyTorch reference outputs before accepting the graph.
 5. Implement C++/JNI ONNX Runtime inference with the specified 512-pixel class, dimensions rounded to multiples of 32, `(x - 0.5) / 0.5` normalization, explicit tensor-name checks, bounded memory, and CPU fallback.
 6. Implement Rust JNI guided-filter refinement and temporal smoothing with deterministic ownership, cancellation, and ABI coverage. Add feather/shrink controls only when the refinement path is active.
@@ -130,7 +130,7 @@ A target engine is not complete until all applicable checks pass on the same com
 
 ## Completion decision
 
-Stage 2 remains **in progress**. Keep the four wired engines marked `available` with `model_gated` reachability only to describe their source/runtime integration and explicit model-download path. This is not a claim of end-to-end correctness or release readiness. Real-ESRGAN, RIFE, Udnie Fast NST, and SAM 2.1 still require model-graph validation and device acceptance before release. Udnie's model/repository license notices need owner/legal confirmation. SAM 2.1 is image-mode only. MODNet remains blocked on written commercial-use clarification, exact artifact pinning, native inference, and device acceptance.
+Stage 2 remains **in progress**. Keep the four wired engines marked `available` with `model_gated` reachability only to describe their source/runtime integration and explicit model-download path. This is not a claim of end-to-end correctness or release readiness. Real-ESRGAN, RIFE, Udnie Fast NST, and SAM 2.1 still require model-graph validation and device acceptance before release. Udnie's model/repository license notices need owner/legal confirmation. SAM 2.1 is image-mode only. MODNet's quantized ONNX artifact is pinned and Kotlin ONNX inference is integrated; native C++/JNI, Rust refinement, and physical-device acceptance remain outstanding.
 
 
 ## Geometry corrections (2026-12-16)
