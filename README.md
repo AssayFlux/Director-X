@@ -37,7 +37,7 @@ The following table is generated from `scripts/capability_registry.json`. “Ava
 |------|--------|------------|
 | **Auto Captions** | ONNX Runtime Whisper tiny.en (English; multilingual Sherpa/Whisper path gated) | Yes |
 | **Background Removal** | MediaPipe Selfie Segmentation for live preview and free video export; device performance validation pending | Yes |
-| **AI Green Screen** | Planned: MODNet HD matting is blocked pending commercial license clarification | Planned |
+| **AI Green Screen** | MediaPipe free preview/export plus Pro MODNet quantized ONNX portrait matting; download and runtime integration available, device acceptance pending | On-device |
 | **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
 | **Video Upscaling** | Real-ESRGAN x4plus ONNX tiled frame inference and audio-aware video export; device acceptance pending | Yes (explicit 67 MB model download; device validation pending) |
 | **Frame Interpolation** | RIFE v4.9 ONNX frame-pair inference and audio-aware video export; device acceptance pending | Yes (explicit 21 MB model download; device validation pending) |
