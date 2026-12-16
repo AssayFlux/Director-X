@@ -7,12 +7,13 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
 import { google } from "googleapis";
-import { configuredTier, maxTier, PACKAGE_NAME, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
+import { configuredTier, isVoidedPurchaseToken, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
 
 initializeApp();
 const db = getFirestore();
 const packageName = defineString("PLAY_PACKAGE_NAME", { default: PACKAGE_NAME });
 const rtdnTopic = defineString("PLAY_RTDN_TOPIC", { default: "directorx-play-rtdn" });
+const FUNCTION_REGION = "us-central1";
 const PLAY_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 const hash = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
 function userUid(req: { auth?: { uid: string; token: Record<string, unknown> } | null }): string {
@@ -56,18 +57,25 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   const lineItems = purchase.lineItems ?? [];
   const deferredReplacement = lineItems.some((line) =>
     Boolean(line.deferredItemReplacement) || line.itemReplacement?.replacementMode === "DEFERRED");
-  const eligible = lineItems.flatMap((line) => {
+  const configuredItems = lineItems.flatMap((line) => {
     const tier = configuredTier(line.productId, line.offerDetails?.basePlanId);
     const expiry = line.expiryTime;
-    return tier && expiry && Number.isFinite(Date.parse(expiry)) && Date.parse(expiry) > Date.now()
-      ? [{ tier, productId: line.productId!, basePlanId: line.offerDetails!.basePlanId!, expiry }]
+    const expiryMs = expiry ? Date.parse(expiry) : Number.NaN;
+    return tier && typeof line.productId === "string" &&
+      typeof line.offerDetails?.basePlanId === "string" && Number.isFinite(expiryMs)
+      ? [{ tier, productId: line.productId, basePlanId: line.offerDetails.basePlanId, expiry, expiryMs }]
       : [];
   });
+  if (configuredItems.length === 0) {
+    throw new HttpsError("permission-denied", "This purchase does not contain a configured Director X subscription product and base plan.");
+  }
+  const eligible = configuredItems.filter((item) => item.expiryMs > Date.now());
   const tier: PaidTier | null = stateHasAccess(purchase.subscriptionState) && eligible.length
     ? (eligible.some((x) => x.tier === "PRO") ? "PRO" : "PLUS") : null;
-  const expiryMs = eligible.length ? Math.max(...eligible.map((x) => Date.parse(x.expiry))) : 0;
+  const expiryMs = eligible.length ? Math.max(...eligible.map((x) => x.expiryMs)) : 0;
   const expiresAt = expiryMs > 0 ? Timestamp.fromMillis(expiryMs) : null;
   const purchaseRef = db.collection("purchases").doc(tokenHash);
+  const voidedTokenRef = db.collection("voidedPurchaseTokens").doc(tokenHash);
   const accountBindingRef = db.collection("playAccountBindings").doc(returnedAccountId);
   const linkedHash = purchase.linkedPurchaseToken ? hash(purchase.linkedPurchaseToken) : null;
   const linkedRef = linkedHash ? db.collection("purchases").doc(linkedHash) : null;
@@ -75,9 +83,17 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   let effectiveExpiry = expiresAt;
   await db.runTransaction(async (tx) => {
     const prior = await tx.get(purchaseRef);
+    const voidedToken = await tx.get(voidedTokenRef);
     const linkedPrior = linkedRef ? await tx.get(linkedRef) : null;
     const accountBinding = await tx.get(accountBindingRef);
     const boundUid = accountBinding.data()?.uid;
+    // A terminal void tombstone wins over any delayed client restore or RTDN
+    // refresh. Return a Free result without rebinding the token to a new UID.
+    if (isVoidedPurchaseToken(voidedToken.exists, prior.data()?.voidedAt)) {
+      effectiveTier = null;
+      effectiveExpiry = null;
+      return;
+    }
     if (returnedAccountId !== expectedAccountId) {
       if (!allowRestore || !accountBinding.exists || !(typeof boundUid === "string" || boundUid === null)) {
         throw new HttpsError("permission-denied", "This Play account binding cannot be restored to this anonymous identity.");
@@ -91,7 +107,9 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
         throw new HttpsError("already-exists", "This purchase is already associated with another customer identity.");
       }
     }
-    // A replaced token must never regain access if a delayed/duplicate RTDN arrives.
+    // Replaced and voided tokens are terminal. A delayed duplicate RTDN or
+    // client restore must never revive a refunded/revoked subscription.
+    // A replaced token is terminal even if a delayed/duplicate RTDN arrives.
     if (prior.data()?.supersededByTokenHash) {
       effectiveTier = null;
       effectiveExpiry = null;
@@ -120,6 +138,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       productIds: eligible.map((x) => x.productId),basePlanIds: eligible.map((x) => x.basePlanId),
       subscriptionState: purchase.subscriptionState ?? "UNKNOWN",
       acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
+      status: "active",
       tier: effectiveTier ?? "FREE", expiresAt: effectiveExpiry,
       linkedPurchaseTokenHash: linkedHash,
       updatedAt: FieldValue.serverTimestamp(),
@@ -146,12 +165,12 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   return { tier: effectiveTier ?? "FREE", state: purchase.subscriptionState ?? "UNKNOWN", expiresAt: effectiveExpiry?.toDate().toISOString() ?? null };
 }
 
-export const verifyPlayPurchase = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+export const verifyPlayPurchase = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
   return verifyAndStorePurchase(requiredString(request.data?.purchaseToken, 4096), uid);
 });
 
-export const restorePlayPurchases = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+export const restorePlayPurchases = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
   const input = request.data?.purchaseTokens;
   if (!Array.isArray(input) || input.length > 20) throw new HttpsError("invalid-argument", "Invalid restore request.");
@@ -196,7 +215,7 @@ async function verifyDeviceProof(
   }
 }
 
-export const getMyEntitlements = onCall({ enforceAppCheck: true }, async (request) => {
+export const getMyEntitlements = onCall({ region: FUNCTION_REGION, enforceAppCheck: true }, async (request) => {
   const uid = userUid(request);
   const snapshot = await db.collection("entitlements").where("uid", "==", uid).get();
   const deviceKeyHash = await verifyDeviceProof(
@@ -220,18 +239,35 @@ export const getMyEntitlements = onCall({ enforceAppCheck: true }, async (reques
   };
 });
 
-export const createDeviceChallenge = onCall({ enforceAppCheck: true }, async (request) => {
+export const createDeviceChallenge = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
+  const nowMs = Date.now();
   const challengeId = randomBytes(24).toString("base64url");
   const nonce = randomBytes(32).toString("base64url");
-  await db.collection("deviceChallenges").doc(hash(challengeId)).create({
-    uid, nonce, consumed: false, createdAt: FieldValue.serverTimestamp(),
-    expiresAt: Timestamp.fromMillis(Date.now() + 5 * 60_000),
+  const challengeRef = db.collection("deviceChallenges").doc(hash(challengeId));
+  const rateRef = db.collection("redemptionRateLimits").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const rate = await tx.get(rateRef);
+    const prior = rate.data();
+    const windowStart = prior?.challengeWindowStart instanceof Timestamp
+      ? prior.challengeWindowStart.toMillis() : null;
+    const next = nextRateLimitWindow(windowStart, Number(prior?.challengeCount ?? 0), nowMs, 5 * 60_000, 30);
+    if (!next) throw new HttpsError("resource-exhausted", "Too many device challenges. Try again in a few minutes.");
+    tx.set(rateRef, {
+      challengeWindowStart: Timestamp.fromMillis(next.windowStartMs),
+      challengeCount: next.count,
+      expiresAt: Timestamp.fromMillis(nowMs + 2 * 86_400_000),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.create(challengeRef, {
+      uid, nonce, consumed: false, createdAt: FieldValue.serverTimestamp(),
+      expiresAt: Timestamp.fromMillis(nowMs + 5 * 60_000),
+    });
   });
   return { challengeId, nonce };
 });
 
-export const redeemSecretCode = onCall({ enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+export const redeemSecretCode = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
   const code = requiredString(request.data?.code, 128).replace(/\\s+/g, "").toUpperCase();
   const pem = requiredString(request.data?.devicePublicKeyPem, 4096);
@@ -266,6 +302,7 @@ export const redeemSecretCode = onCall({ enforceAppCheck: true, maxInstances: 20
     tx.set(rateRef, {
       windowStart: withinWindow ? prior!.windowStart : Timestamp.fromMillis(nowMs),
       attempts: attempts + 1,
+      expiresAt: Timestamp.fromMillis(nowMs + 2 * 86_400_000),
       updatedAt: FieldValue.serverTimestamp(),
     });
   });
@@ -314,7 +351,7 @@ export const redeemSecretCode = onCall({ enforceAppCheck: true, maxInstances: 20
   return result;
 });
 
-export const adminGenerateSecretCodes = onCall({ enforceAppCheck: true, maxInstances: 2 }, async (request) => {
+export const adminGenerateSecretCodes = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 2 }, async (request) => {
   const issuer = adminUid(request);
   const tier = request.data?.tier;
   const durationDays = request.data?.durationDays;
@@ -325,23 +362,41 @@ export const adminGenerateSecretCodes = onCall({ enforceAppCheck: true, maxInsta
     throw new HttpsError("invalid-argument", "Issue exactly one code per request; duration must be 1–3650 days and redemption window 1–365 days.");
   }
   const codes: string[] = [];
-  const batch = db.batch();
   const codeExpiresAt = Timestamp.fromMillis(Date.now() + redeemWithinDays * 86_400_000);
-  for (let i = 0; i < count; i++) {
-    const code = codeValue(); codes.push(code);
-    batch.create(db.collection("secretCodes").doc(hash(code)), {
-      tier, durationDays, status: "active", codeExpiresAt,
-      createdBy: issuer, createdAt: FieldValue.serverTimestamp(),
-    });
-  }
-  batch.create(db.collection("adminAuditLogs").doc(), {
-    action: "secret_codes_issued", issuer, tier, durationDays, count, createdAt: FieldValue.serverTimestamp(),
+  const codeRefs = Array.from({ length: count }, () => {
+    const code = codeValue();
+    codes.push(code);
+    return { code, ref: db.collection("secretCodes").doc(hash(code)) };
   });
-  await batch.commit();
+  const adminRateRef = db.collection("redemptionRateLimits").doc(issuer);
+  const nowMs = Date.now();
+  await db.runTransaction(async (tx) => {
+    const rate = await tx.get(adminRateRef);
+    const prior = rate.data();
+    const windowStart = prior?.adminWindowStart instanceof Timestamp
+      ? prior.adminWindowStart.toMillis() : null;
+    const next = nextRateLimitWindow(windowStart, Number(prior?.adminCount ?? 0), nowMs, 24 * 60 * 60_000, 20);
+    if (!next) throw new HttpsError("resource-exhausted", "Administrator code issuance limit reached. Try again tomorrow.");
+    tx.set(adminRateRef, {
+      adminWindowStart: Timestamp.fromMillis(next.windowStartMs),
+      adminCount: next.count,
+      expiresAt: Timestamp.fromMillis(nowMs + 2 * 86_400_000),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    for (const { ref } of codeRefs) {
+      tx.create(ref, {
+        tier, durationDays, status: "active", codeExpiresAt,
+        createdBy: issuer, createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    tx.create(db.collection("adminAuditLogs").doc(), {
+      action: "secret_codes_issued", issuer, tier, durationDays, count, createdAt: FieldValue.serverTimestamp(),
+    });
+  });
   return { codes, tier, durationDays, redeemWithinDays };
 });
 
-export const adminRevokeSecretCode = onCall({ enforceAppCheck: true, maxInstances: 2 }, async (request) => {
+export const adminRevokeSecretCode = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 2 }, async (request) => {
   const issuer = adminUid(request);
   const code = requiredString(request.data?.code, 128).replace(/\\s+/g, "").toUpperCase();
   const ref = db.collection("secretCodes").doc(hash(code));
@@ -360,21 +415,68 @@ export const adminRevokeSecretCode = onCall({ enforceAppCheck: true, maxInstance
   return { revoked: true };
 });
 
-export const deleteMyAccountData = onCall({ enforceAppCheck: true, maxInstances: 5 }, async (request) => {
+export const deleteMyAccountData = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 5 }, async (request) => {
   const uid = userUid(request);
   return deleteAccountDataForUid(uid, db, getAuth());
 });
 
-export const playRtdn = onMessagePublished({ topic: rtdnTopic, retry: true, maxInstances: 20 }, async (event) => {
+async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<void> {
+  const purchaseRef = db.collection("purchases").doc(tokenHash);
+  await db.runTransaction(async (tx) => {
+    const purchase = await tx.get(purchaseRef);
+    const eventId = `${tokenHash}_VOIDED`;
+    // Tombstone first, even if account deletion raced this transaction or the
+    // purchase record no longer belongs to the current customer UID.
+    tx.set(db.collection("voidedPurchaseTokens").doc(tokenHash), {
+      packageName: packageName.value(), voidedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    if (!purchase.exists || purchase.data()?.uid !== uid ||
+        purchase.data()?.status === "account_deleted") return;
+    tx.set(purchaseRef, {
+      status: "voided",
+      tier: "FREE",
+      expiresAt: null,
+      voidedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.set(db.collection("entitlements").doc(`play_${tokenHash}`), {
+      uid, tier: "FREE", source: "google_play", sourceId: tokenHash,
+      status: "revoked", expiresAt: null,
+      revokedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.set(db.collection("subscriptionEvents").doc(eventId), {
+      uid, tokenHash, state: "VOIDED", tier: "FREE",
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+}
+
+export const playRtdn = onMessagePublished({ region: FUNCTION_REGION, topic: rtdnTopic, retry: true, maxInstances: 20 }, async (event) => {
   const encoded = event.data.message.data;
   if (!encoded) return;
-  let payload: { subscriptionNotification?: { purchaseToken?: string }; voidedPurchaseNotification?: { purchaseToken?: string } };
+  let payload: unknown;
   try { payload = JSON.parse(Buffer.from(encoded, "base64").toString("utf8")); }
   catch { throw new Error("Invalid Play RTDN payload."); }
-  const token = payload.subscriptionNotification?.purchaseToken ?? payload.voidedPurchaseNotification?.purchaseToken;
-  if (!token) return;
+  const action = parsePlayRtdnPayload(payload, packageName.value());
+  if (action.kind === "ignore") return;
+  const token = action.purchaseToken;
   const tokenHash = hash(token);
   const purchase = await db.collection("purchases").doc(tokenHash).get();
+  if (action.kind === "voided") {
+    const purchaseRecord = purchase.data();
+    if (!purchase.exists || purchaseRecord?.status === "account_deleted" ||
+        typeof purchaseRecord?.uid !== "string") {
+      // Keep a pseudonymous tombstone even when RTDN arrives before the first
+      // client verification or after account deletion. A later token replay
+      // must not be able to create a fresh entitlement.
+      await db.collection("voidedPurchaseTokens").doc(tokenHash).set({
+        packageName: packageName.value(), voidedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    } else {
+      await revokeVoidedPurchase(tokenHash, purchaseRecord.uid);
+    }
+    return;
+  }
   if (!purchase.exists) return;
   const purchaseRecord = purchase.data();
   if (purchaseRecord?.status === "account_deleted" || typeof purchaseRecord?.uid !== "string") return;

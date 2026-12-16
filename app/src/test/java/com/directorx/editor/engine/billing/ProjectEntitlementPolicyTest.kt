@@ -90,4 +90,70 @@ class ProjectEntitlementPolicyTest {
         )
         assertNull(ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.GAUSSIAN_BLUR))
     }
+
+    @Test
+    fun importedColorGradesRequirePlusForExport() {
+        val project = tracks(clip().copy(colorGrade = com.directorx.editor.model.ColorGrade()))
+        assertEquals(
+            EntitlementFeature.PREMIUM_EFFECTS,
+            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE),
+        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS))
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PRO))
+    }
+
+    @Test
+    fun importedKeyframesAndSpeedCurvesRequirePlusForExport() {
+        val keyed = tracks(clip().copy(
+            keyframes = listOf(com.directorx.editor.model.Keyframe(
+                timeOffsetMs = 100L,
+                property = com.directorx.editor.model.KeyframeProperty.POSITION_X,
+                value = 0.5f,
+            )),
+        ))
+        assertEquals(
+            EntitlementFeature.ADVANCED_KEYFRAMES,
+            ProjectEntitlementPolicy.firstUnavailableFeature(keyed, SubscriptionTier.FREE),
+        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(keyed, SubscriptionTier.PLUS))
+
+        val curved = tracks(clip().copy(
+            speedCurve = com.directorx.editor.model.SpeedCurve(
+                listOf(
+                    com.directorx.editor.model.SpeedPoint(0f, 1f),
+                    com.directorx.editor.model.SpeedPoint(1f, 2f),
+                ),
+            ),
+        ))
+        assertEquals(
+            EntitlementFeature.ADVANCED_KEYFRAMES,
+            ProjectEntitlementPolicy.firstUnavailableFeature(curved, SubscriptionTier.FREE),
+        )
+    }
+
+    @Test
+    fun importedMasteringPresetChainsRequireProForVideoAndAudioExport() {
+        val engine = com.directorx.editor.engine.AudioMasteringEngine()
+        val mastered = Track(
+            type = TrackType.AUDIO,
+            index = 0,
+            clips = listOf(clip()),
+            audioEffects = engine.buildEffectChain(engine.getPreset("podcast_voice")!!),
+        )
+        val project = listOf(mastered)
+        assertEquals(
+            EntitlementFeature.PROFESSIONAL_AUDIO,
+            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE),
+        )
+        assertEquals(
+            EntitlementFeature.PROFESSIONAL_AUDIO,
+            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS),
+        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PRO))
+        assertEquals(
+            EntitlementFeature.PROFESSIONAL_AUDIO,
+            ProjectEntitlementPolicy.firstUnavailableAudioFeature(project, SubscriptionTier.FREE),
+        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableAudioFeature(project, SubscriptionTier.PRO))
+    }
 }

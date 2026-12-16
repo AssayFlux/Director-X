@@ -76,6 +76,7 @@ class PlayBillingRepository @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val connectionMutex = Mutex()
+    private val supportedProductIds = setOf("directorx_plus", "directorx_pro")
     private val state = MutableStateFlow(MembershipState(backendConfigured = backend.isConfigured))
     val membershipState: StateFlow<MembershipState> = state.asStateFlow()
 
@@ -201,7 +202,7 @@ class PlayBillingRepository @Inject constructor(
                 ?: error("This subscription plan is not currently available in Google Play.")
             val owned = queryOwnedPurchases().filter { purchase ->
                 purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    purchase.productsList.any { it.productId == "directorx_plus" || it.productId == "directorx_pro" }
+                    purchase.productsList.any { it.productId in supportedProductIds }
             }
             if (owned.size > 1) {
                 error("More than one Director X subscription is associated with this Play account. Manage existing subscriptions in Google Play before purchasing again.")
@@ -352,10 +353,13 @@ class PlayBillingRepository @Inject constructor(
     private suspend fun refreshPlayPurchases() {
         // Also recovers subscriptions after app reinstall: Play re-supplies the
         // token and the backend verifies it before rebinding the anonymous UID.
-        queryOwnedPurchases().forEach { processPurchase(it, allowAccountRestore = true) }
+        queryOwnedPurchases()
+            .filter { purchase -> purchase.productsList.any { it.productId in supportedProductIds } }
+            .forEach { processPurchase(it, allowAccountRestore = true) }
     }
 
     private suspend fun processPurchase(purchase: Purchase, allowAccountRestore: Boolean = false) {
+        if (purchase.productsList.none { it.productId in supportedProductIds }) return
         when (purchase.purchaseState) {
             Purchase.PurchaseState.PENDING -> {
                 state.value = state.value.copy(

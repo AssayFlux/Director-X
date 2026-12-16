@@ -39,6 +39,27 @@ data class SubscriptionSnapshot(
     val validUntilElapsedRealtimeMillis: Long? = null,
 )
 
+
+fun requiredSubscriptionTier(feature: EntitlementFeature): SubscriptionTier = when (feature) {
+    EntitlementFeature.WATERMARK_FREE_EXPORT,
+    EntitlementFeature.FULL_HD_EXPORT,
+    EntitlementFeature.PREMIUM_EFFECTS,
+    EntitlementFeature.ADVANCED_KEYFRAMES,
+    EntitlementFeature.SMART_AI -> SubscriptionTier.PLUS
+
+    EntitlementFeature.BACKGROUND_REMOVAL,
+    EntitlementFeature.ADVANCED_EXPORT,
+    EntitlementFeature.HDR_EXPORT,
+    EntitlementFeature.BATCH_EXPORT,
+    EntitlementFeature.PREMIUM_AI_MODELS,
+    EntitlementFeature.PROFESSIONAL_AUDIO,
+    EntitlementFeature.PRO_AI -> SubscriptionTier.PRO
+
+    EntitlementFeature.CORE_EDITING,
+    EntitlementFeature.PROJECT_MANAGEMENT,
+    EntitlementFeature.STANDARD_EXPORT -> SubscriptionTier.FREE
+}
+
 data class EntitlementSnapshot(
     val subscription: SubscriptionSnapshot = SubscriptionSnapshot(),
 ) {

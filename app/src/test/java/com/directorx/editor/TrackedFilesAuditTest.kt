@@ -90,6 +90,7 @@ class TrackedFilesAuditTest {
             "docs/STAGE_2_AI_ENGINE_INTEGRATION.md",
             "docs/STAGE_3_PARTLY_IMPLEMENTED_COMPLETION.md",
             "docs/STAGE_4_PROFESSIONAL_EDITING_COMPLETION.md",
+            "docs/STAGE_5_BILLING_SECURITY_COMPLETION.md",
             "docs/ENGINEERING_STATUS.md",
             "docs/privacy-policy.md",
             "docs/play-data-safety.md",

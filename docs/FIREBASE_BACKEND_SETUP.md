@@ -27,7 +27,7 @@ directorxFirebaseProjectId=YOUR_FIREBASE_PROJECT_ID
 directorxFirebaseFunctionsRegion=us-central1
 ```
 
-Equivalent environment variables are `DIRECTORX_FIREBASE_APP_ID`, `DIRECTORX_FIREBASE_API_KEY`, `DIRECTORX_FIREBASE_PROJECT_ID`, and `DIRECTORX_FIREBASE_FUNCTIONS_REGION`. These are public Firebase client configuration values, not service-account credentials. Restrict the API key to the Android package and signing certificates. Production release/build/bundle tasks fail when the required values are missing.
+Equivalent environment variables are `DIRECTORX_FIREBASE_APP_ID`, `DIRECTORX_FIREBASE_API_KEY`, `DIRECTORX_FIREBASE_PROJECT_ID`, and `DIRECTORX_FIREBASE_FUNCTIONS_REGION`. The checked-in callable and RTDN functions are pinned to `us-central1`; keep the client region set to `us-central1` unless the backend region is deliberately changed in the same reviewed deployment. These are public Firebase client configuration values, not service-account credentials. Restrict the API key to the Android package and signing certificates. Production release/build/bundle tasks fail when the required values are missing.
 
 ## 3. Google Play API and RTDN
 
@@ -45,7 +45,7 @@ Equivalent environment variables are `DIRECTORX_FIREBASE_APP_ID`, `DIRECTORX_FIR
 2. Select the project locally using `firebase use --add`; keep `.firebaserc` local unless the owner intentionally approves a public project ID.
 3. Run `cd backend/functions && npm ci && npm test`.
 4. From the repository root, run `firebase deploy --only firestore:rules,firestore:indexes,functions`.
-5. Confirm Functions are deployed in the configured region, App Check enforcement is active, Pub/Sub IAM is correct, and Firestore TTL is enabled for `deviceChallenges.expiresAt`.
+5. Confirm Functions are deployed in the configured region, App Check enforcement is active, Pub/Sub IAM is correct, and Firestore TTL is enabled for `deviceChallenges.expiresAt` and `redemptionRateLimits.expiresAt`.
 
 ## 5. Owner-only secret-code administrator
 

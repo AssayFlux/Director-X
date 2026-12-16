@@ -1,13 +1,7 @@
 pluginManagement {
-    resolutionStrategy {
-        eachPlugin {
-            if (requested.id.id == "org.jetbrains.kotlin.plugin.compose") {
-                // Resolve the Kotlin Compose plugin implementation directly from
-                // Maven Central. This avoids clean-runner marker lookup failures.
-                useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:${requested.version}")
-            }
-        }
-    }
+    // Resolve Compose Compiler through the official plugin marker published by
+    // the Kotlin team on the Gradle Plugin Portal. The implementation module is
+    // then resolved through its declared repositories.
     repositories {
         google {
             content {

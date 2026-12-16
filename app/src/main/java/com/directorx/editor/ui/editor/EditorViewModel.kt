@@ -615,7 +615,7 @@ class EditorViewModel @Inject constructor(
     )
 
     val exportDelegate = ExportDelegate(
-        stateFlow = _state, videoEngine = VideoEngineExportPort(videoEngine), appContext = appContext,
+        stateFlow = _state, videoEngine = VideoEngineExportPort(videoEngine) { entitlementStore.snapshot.value.tier }, appContext = appContext,
         scope = viewModelScope, showToast = ::showToast,
         pauseIfPlaying = ::pauseIfPlaying, dismissedPanelState = ::dismissedPanelState,
         showExportSheet = ::showExportSheet,
