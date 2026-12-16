@@ -479,6 +479,8 @@ class UpscaleEngine @Inject constructor(
     fun deleteModel(): Boolean {
         release()
         val deleted = modelDownloadManager.removeModel(modelFile)
+        verifiedModelLength = -1L
+        verifiedModelModified = -1L
         _modelState.value = UpscaleModelState.NOT_DOWNLOADED
         _downloadProgress.value = 0f
         return deleted
