@@ -211,7 +211,7 @@ object AiToolRequirements {
             modelRegistryId = "modnet.portrait.quantized.onnx",
             deliveryMode = DeliveryMode.EXPLICIT_DOWNLOAD,
             fdroidPosture = FdroidPosture.REVIEW_REQUIRED,
-            runtimeChecksum = RuntimeChecksumBehavior.VERIFY_SHA256,
+            runtimeChecksum = RuntimeChecksumBehavior.REQUIRED,
             runtimeLocation = Runtime.ON_DEVICE,
             availability = Availability.MODEL_DOWNLOAD_REQUIRED,
         ),
