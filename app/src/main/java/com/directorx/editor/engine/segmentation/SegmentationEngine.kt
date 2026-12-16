@@ -289,8 +289,17 @@ class SegmentationEngine @Inject constructor(
         threshold: Float = 0.5f,
         degradationLedger: com.directorx.editor.engine.RenderDegradationLedger? = null,
         effectName: String = "Background removal",
+        videoMattingEngine: com.directorx.editor.engine.VideoMattingEngine? = null,
+        useModNet: Boolean = false,
     ): SegmentationGlEffect {
-        return SegmentationGlEffect(this, threshold, degradationLedger, effectName)
+        return SegmentationGlEffect(
+            engine = this,
+            threshold = threshold,
+            degradationLedger = degradationLedger,
+            effectName = effectName,
+            videoMattingEngine = videoMattingEngine,
+            useModNet = useModNet,
+        )
     }
 
     @Synchronized
