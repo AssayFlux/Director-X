@@ -68,9 +68,9 @@ class LauncherForegroundSizingTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "source.png"
             Image.new("RGBA", (100, 100), (255, 255, 255, 255)).save(source)
-            rendered = Image.open(BytesIO(render_png(source, 108, fit_fraction=0.60)))
+            rendered = Image.open(BytesIO(render_png(source, 108, fit_fraction=0.61)))
             self.assertEqual(rendered.size, (108, 108))
-            self.assertEqual(rendered.getchannel("A").getbbox(), (21, 21, 86, 86))
+            self.assertEqual(rendered.getchannel("A").getbbox(), (21, 21, 87, 87))
 
 
 if __name__ == "__main__":
