@@ -313,7 +313,7 @@ internal object EffectBuilder {
                 val feather = effect.params.safeParam("feather", 0.10f, 0f, 0.25f)
                 val shrink = effect.params.safeParam("shrink", 0f, 0f, 6f)
                 val useModNet = effect.params.safeParam("matting_model", 0f, 0f, 1f) >= 0.5f
-                val modNetReady = !previewMode && useModNet && videoMattingEngine?.isModelReady() == true
+                val modNetReady = useModNet && videoMattingEngine?.isModelReady() == true
                 if (useModNet && !modNetReady && !previewMode) {
                     // A Pro HD Green Screen effect must never silently export with
                     // the lower-quality MediaPipe model. Fail the export explicitly
