@@ -65,6 +65,10 @@ class TapToSegmentEngine @Inject constructor(
 
     private val encoderFile = File(context.filesDir, "models/sam2/encoder.onnx")
     private val decoderFile = File(context.filesDir, "models/sam2/decoder.onnx")
+    @Volatile private var verifiedEncoderLength: Long = -1L
+    @Volatile private var verifiedEncoderModified: Long = -1L
+    @Volatile private var verifiedDecoderLength: Long = -1L
+    @Volatile private var verifiedDecoderModified: Long = -1L
     private val _modelState = MutableStateFlow(
         if (isModelReady()) TapSegmentModelState.READY else TapSegmentModelState.NOT_DOWNLOADED
     )
@@ -75,12 +79,40 @@ class TapToSegmentEngine @Inject constructor(
     @Volatile private var encoderHandle: OnnxSessionFactory.SessionHandle? = null
     @Volatile private var decoderHandle: OnnxSessionFactory.SessionHandle? = null
 
+    /** Cheap UI/preflight check. Full SHA-256 verification is always done on the IO path before inference. */
     fun isModelReady(): Boolean =
-        ModelDownloadManager.verifyChecksumOrDelete(
+        encoderFile.isFile && encoderFile.length() == ENCODER_BYTES &&
+            decoderFile.isFile && decoderFile.length() == DECODER_BYTES
+
+    @Synchronized
+    private fun hasVerifiedModel(): Boolean {
+        if (!isModelReady()) return false
+        val encoderLength = encoderFile.length()
+        val encoderModified = encoderFile.lastModified()
+        val decoderLength = decoderFile.length()
+        val decoderModified = decoderFile.lastModified()
+        if (encoderLength == verifiedEncoderLength && encoderModified == verifiedEncoderModified &&
+            decoderLength == verifiedDecoderLength && decoderModified == verifiedDecoderModified
+        ) return true
+        val verified = ModelDownloadManager.verifyChecksumOrDelete(
             encoderFile, ENCODER_BYTES, ENCODER_SHA256
         ) && ModelDownloadManager.verifyChecksumOrDelete(
             decoderFile, DECODER_BYTES, DECODER_SHA256
         )
+        if (verified) {
+            verifiedEncoderLength = encoderFile.length()
+            verifiedEncoderModified = encoderFile.lastModified()
+            verifiedDecoderLength = decoderFile.length()
+            verifiedDecoderModified = decoderFile.lastModified()
+        } else {
+            verifiedEncoderLength = -1L
+            verifiedEncoderModified = -1L
+            verifiedDecoderLength = -1L
+            verifiedDecoderModified = -1L
+            _modelState.value = TapSegmentModelState.ERROR
+        }
+        return verified
+    }
 
     suspend fun downloadModel(
         wifiOnly: Boolean = false,
@@ -149,7 +181,7 @@ class TapToSegmentEngine @Inject constructor(
             prompts.any { !it.x.isFinite() || !it.y.isFinite() ||
                 it.x !in 0f..(bitmap.width - 1).toFloat() ||
                 it.y !in 0f..(bitmap.height - 1).toFloat() } ||
-            !isModelReady()
+            !hasVerifiedModel()
         ) return@withContext null
 
         val startedAt = System.currentTimeMillis()
@@ -285,6 +317,10 @@ class TapToSegmentEngine @Inject constructor(
         release()
         val encoderRemoved = modelDownloadManager.removeModel(encoderFile)
         val decoderRemoved = modelDownloadManager.removeModel(decoderFile)
+        verifiedEncoderLength = -1L
+        verifiedEncoderModified = -1L
+        verifiedDecoderLength = -1L
+        verifiedDecoderModified = -1L
         _modelState.value = TapSegmentModelState.NOT_DOWNLOADED
         _downloadProgress.value = 0f
         return !encoderFile.exists() && !decoderFile.exists()
