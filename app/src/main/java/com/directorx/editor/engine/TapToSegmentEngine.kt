@@ -92,7 +92,9 @@ class TapToSegmentEngine @Inject constructor(
 
     @Synchronized
     private fun hasVerifiedModel(): Boolean {
-        if (!isModelReady()) return false
+        if (!encoderFile.isFile || encoderFile.length() != ENCODER_BYTES ||
+            !decoderFile.isFile || decoderFile.length() != DECODER_BYTES
+        ) return false
         val encoderLength = encoderFile.length()
         val encoderModified = encoderFile.lastModified()
         val decoderLength = decoderFile.length()
