@@ -17,9 +17,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    name: Explain and validate production AAB dispatch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      confirmed: ${{ steps.confirm.outputs.value }}
+    steps:
+      - name: Validate production build confirmation
+        id: confirm
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.ref }}" != "refs/heads/Alpha" ]]; then
+            echo "::error::Production AAB builds are allowed only from Alpha."
+            exit 1
+          fi
+          if [[ "${{ inputs.confirm_release_build }}" == "true" ]]; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Production AAB preflight"
+              echo "Confirmation received for commit $GITHUB_SHA."
+              echo "The signed build will wait for approval of the protected **Director-X Play AAB Production** environment, if reviewers are configured."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "value=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Production AAB not started"
+              echo "The confirmation checkbox was not selected. Re-run this workflow on Alpha and set **confirm_release_build** to true."
+              echo "No signing secrets were accessed and no AAB was built."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   production-aab:
+    needs: preflight
     name: Build and verify signed production AAB
-    if: github.ref == 'refs/heads/Alpha' && inputs.confirm_release_build == true
+    if: github.ref == 'refs/heads/Alpha' && needs.preflight.outputs.confirmed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     # Configure this GitHub Environment with required reviewers before adding secrets.
