@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Director X</string>
+    <string name="incoming_share_not_saved">Director X no pudo guardar este elemento compartido. Vuelve a compartirlo.</string>
+    <string name="incoming_share_already_pending">Termina o descarta la importación del elemento compartido actual antes de compartir otro elemento.</string>
+    <string name="incoming_share_not_readable">Director X no pudo leer el elemento compartido. Comprueba que tienes acceso y vuelve a compartirlo.</string>
+    <string name="incoming_share_retry_hint">La importación no se confirmó. Vuelve a compartir el mismo elemento para reintentarlo de forma segura.</string>
     <string name="brand_credit">Diseñado por AssayFlux</string>
     <string name="settings_author_section_heading">SECCIÓN DEL AUTOR</string>
     <string name="settings_author_section_description">AssayFlux — creando herramientas cuidadas donde la creatividad se une a la ingeniería.</string>

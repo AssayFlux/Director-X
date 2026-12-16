@@ -2,11 +2,11 @@ name: Android full verification
 
 on:
   push:
-    branches: [Alpha, stage-3/implementation, stage-4/professional-editing, stage-5/billing-security, stage-6/release-readiness]
+    branches: [Alpha, stage-3/implementation, stage-4/professional-editing, stage-5/billing-security, stage-6/release-readiness, stage-7/editor-reliability]
   pull_request:
     # Each stage is reviewed against its immediate predecessor. Keep Alpha
     # protected and available only for owner-approved release PRs.
-    branches: [Alpha, stage-2/ai-engine-integration, stage-3/implementation, stage-4/professional-editing, stage-5/billing-security, stage-6/release-readiness]
+    branches: [Alpha, stage-2/ai-engine-integration, stage-3/implementation, stage-4/professional-editing, stage-5/billing-security, stage-6/release-readiness, stage-7/editor-reliability]
   workflow_dispatch:
 
 permissions:

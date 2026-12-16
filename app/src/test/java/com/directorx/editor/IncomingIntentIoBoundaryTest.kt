@@ -24,8 +24,10 @@ class IncomingIntentIoBoundaryTest {
         assertTrue(mediaHandler.contains("withContext(Dispatchers.IO)"))
         assertTrue(mediaHandler.contains("readableIncomingMediaItems(intent)"))
         assertTrue(mediaHandler.contains("readableIncomingDocumentItems(intent)"))
-        assertTrue(documentHandler.contains("withContext(Dispatchers.IO)"))
-        assertTrue(documentHandler.contains("readableIncomingDocumentItems(intent)"))
+        assertTrue(mediaHandler.contains("pendingIncomingShareStore.save(intent, shareId)"))
+        assertTrue(mediaHandler.contains("withContext(Dispatchers.IO)"))
+        assertTrue(mediaHandler.contains("readableIncomingDocumentItems(intent)"))
+        assertTrue(documentHandler.contains("handleIncomingIntent(intent)"))
         assertFalse(mediaHandler.contains("contentResolver."))
         assertFalse(documentHandler.contains("contentResolver."))
     }

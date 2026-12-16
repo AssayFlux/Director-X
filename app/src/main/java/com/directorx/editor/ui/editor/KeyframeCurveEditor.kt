@@ -706,11 +706,8 @@ internal fun CurveCanvas(
     )
 
     androidx.compose.foundation.Canvas(
-        modifier = modifier.then(
-            Modifier
-                .fillMaxWidth()
-            // Canvas has no intrinsic height; an explicit drawing surface is
-            // required for pointer hit-testing and curve rendering.
+        modifier = modifier
+            .fillMaxWidth()
             .height(180.dp)
             .testTag(DirectorXTestTags.KEYFRAME_CURVE_CANVAS)
             .pointerInput(keyframeHitRadiusPx) {
@@ -770,16 +767,14 @@ internal fun CurveCanvas(
                     )
                 } finally {
                     // pointerInput is cancelled when the curve leaves composition;
-                    // the detector's cancellation callback is not guaranteed to run
-                    // when its coroutine is disposed. Close any still-owned gesture.
+                    // close any still-owned gesture if detector cancellation is skipped.
                     finishDrag()
                 }
             }
-                .semantics {
-                    stateDescription = accessibilityState
-                    customActions = accessibilityActions
-                }
-        )
+            .semantics {
+                stateDescription = accessibilityState
+                customActions = accessibilityActions
+            }
     ) {
         val width = size.width
         val height = size.height
