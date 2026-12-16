@@ -83,6 +83,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -2739,6 +2740,25 @@ class ExportDelegate(
                             BatchExportStatus.CANCELLED
                         }
                         else -> BatchExportStatus.FAILED
+                    }
+                    if (newStatus == BatchExportStatus.COMPLETED) {
+                        // recordExportHistory persists on IO before publishing the updated
+                        // history flow. Do not publish a completed batch row until its
+                        // durable history entry is visible; otherwise observers can see
+                        // every item completed while the final history write is still
+                        // racing in the background.
+                        val completedOutputPath = requireNotNull(stateFlow.value.lastExportedFilePath) {
+                            "A completed batch item has no final output path"
+                        }
+                        withTimeout(30_000L) {
+                            stateFlow.first { current ->
+                                current.export.history.any { entry ->
+                                    entry.projectId == item.projectId &&
+                                        entry.outputPath == completedOutputPath &&
+                                        entry.status == ExportHistoryStatus.COMPLETE
+                                }
+                            }
+                        }
                     }
                     // Normalize the per-item progress to 100% on success and 0% on failure /
                     // cancel. Without this, the queue UI would show "85% FAILED" on a job that
