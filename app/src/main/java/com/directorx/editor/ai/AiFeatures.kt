@@ -11,6 +11,7 @@ import android.net.Uri
 import com.directorx.editor.engine.AppLog
 import com.directorx.editor.engine.AudioDecodeBudget
 import com.directorx.editor.engine.CodecInstanceBudget
+import com.directorx.editor.engine.VideoFrameOrientation
 import com.directorx.editor.engine.AudioEffectsEngine
 import com.directorx.editor.engine.segmentation.SegmentationEngine
 import com.directorx.editor.engine.whisper.WhisperEngine
@@ -18,7 +19,9 @@ import com.directorx.editor.model.TextOverlay
 import com.directorx.editor.model.TextAlignment
 import com.directorx.editor.model.TextAnimation
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.nio.ByteOrder
@@ -791,29 +794,47 @@ class AiFeatures @Inject constructor(
         videoUri: Uri,
         initialRegion: TrackingRegion,
         startMs: Long,
-        endMs: Long
+        endMs: Long,
+        stepMs: Long = 100L
     ): List<TrackingResult> = withContext(Dispatchers.IO) {
         val retrieverLease = CodecInstanceBudget.acquireRetriever(context.contentResolver.getType(videoUri))
         val retriever = retrieverLease.resource
         try {
             retriever.setDataSource(context, videoUri)
             val results = mutableListOf<TrackingResult>()
-            val stepMs = 100L // 10fps tracking
+            require(stepMs > 0L) { "Tracking step must be positive" }
+            val direction = if (endMs >= startMs) 1L else -1L
+            val signedStepMs = stepMs * direction
+            val encodedWidth = retriever.extractMetadata(
+                MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+            )?.toIntOrNull() ?: 0
+            val encodedHeight = retriever.extractMetadata(
+                MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+            )?.toIntOrNull() ?: 0
+            val rotation = retriever.extractMetadata(
+                MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
+            )?.toIntOrNull() ?: 0
+            val displayWidth = if (rotation % 180 != 0) encodedHeight else encodedWidth
+            val displayHeight = if (rotation % 180 != 0) encodedWidth else encodedHeight
             val analysisW = 128
-            val analysisH = 72
+            val analysisH = (analysisW.toFloat() * displayHeight / displayWidth.coerceAtLeast(1))
+                .toInt().coerceIn(72, 128)
 
             var prevCenterX = initialRegion.centerX
             var prevCenterY = initialRegion.centerY
             var prevFrame: Bitmap? = null
             var currentMs = startMs
 
-            while (currentMs <= endMs) {
-                val frame = retriever.getFrameAtTime(
-                    currentMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+            while (if (direction > 0) currentMs <= endMs else currentMs >= endMs) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                val decoded = retriever.getFrameAtTime(
+                    currentMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST
                 )
-                if (frame != null) {
+                if (decoded != null) {
+                    val frame = VideoFrameOrientation.normalize(decoded, rotation, encodedWidth, encodedHeight)
                     val scaled = Bitmap.createScaledBitmap(frame, analysisW, analysisH, true)
                     if (scaled !== frame) frame.recycle()
+                    if (frame !== decoded) decoded.recycle()
 
                     if (prevFrame != null) {
                         // Estimate motion from previous frame
@@ -836,16 +857,21 @@ class AiFeatures @Inject constructor(
                             width = initialRegion.width,
                             height = initialRegion.height
                         ),
-                        confidence = 0.9f - (currentMs - startMs).toFloat() / (endMs - startMs).coerceAtLeast(1L) * 0.3f
+                        confidence = 0.9f - kotlin.math.abs(currentMs - startMs).toFloat() /
+                            kotlin.math.abs(endMs - startMs).coerceAtLeast(1L) * 0.3f
                     ))
                     prevFrame = scaled
                 }
-                currentMs += stepMs
+                val nextMs = currentMs + signedStepMs
+                currentMs = if (direction > 0) min(nextMs, endMs) else max(nextMs, endMs)
+                if (currentMs == endMs && results.lastOrNull()?.timestampMs == endMs) break
             }
             prevFrame?.recycle()
             results
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
-            AppLog.w(TAG, "Scene detection failed", e)
+            AppLog.w(TAG, "Motion tracking failed", e)
             emptyList()
         } finally {
             retrieverLease.close()
