@@ -283,10 +283,14 @@ class UpscaleEngine @Inject constructor(
                 require(planes.size == 3 && planes.all { it.size == tileOutput && it.all { row -> row.size == tileOutput } }) {
                     "Unexpected Real-ESRGAN output tensor shape"
                 }
-                val cropLeft = if (tx == 0) 0 else overlap * 4
-                val cropTop = if (ty == 0) 0 else overlap * 4
-                val cropRight = if (tx == tileCountX - 1) tileOutput else tileOutput - overlap * 4
-                val cropBottom = if (ty == tileCountY - 1) tileOutput else tileOutput - overlap * 4
+                // Adjacent tiles overlap by exactly (tile - stride) source
+                // pixels. Split that overlap evenly between both tiles; cropping
+                // the full overlap from each side leaves uncovered output strips.
+                val crop = (overlap / 2) * 4
+                val cropLeft = if (tx == 0) 0 else crop
+                val cropTop = if (ty == 0) 0 else crop
+                val cropRight = if (tx == tileCountX - 1) tileOutput else tileOutput - crop
+                val cropBottom = if (ty == tileCountY - 1) tileOutput else tileOutput - crop
                 for (oy in cropTop until cropBottom) for (ox in cropLeft until cropRight) {
                     val dx = x0 * 4 + ox
                     val dy = y0 * 4 + oy
