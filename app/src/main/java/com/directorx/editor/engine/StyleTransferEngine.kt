@@ -173,7 +173,8 @@ class StyleTransferEngine @Inject constructor(
         } else {
             verifiedUdnieLength = -1L
             verifiedUdnieModified = -1L
-            _modelState.value = if (udnieModelFile.exists()) StyleModelState.ERROR else StyleModelState.NOT_DOWNLOADED
+            // State transitions are owned by verify/download callers; do not
+            // overwrite a concurrent DOWNLOADING state here.
         }
         return verified
     }
