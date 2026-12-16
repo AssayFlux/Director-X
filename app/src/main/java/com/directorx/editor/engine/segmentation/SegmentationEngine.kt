@@ -104,7 +104,10 @@ class SegmentationEngine @Inject constructor(
         return state
     }
 
-    fun isReady(): Boolean = _modelState.value == SegmentationModelState.READY && hasVerifiedModelFile()
+    // The model checksum is verified before the segmenter is created and after download.
+    // Do not re-hash the model file on every video frame; that turns a small model
+    // integrity check into repeated disk I/O on the render hot path.
+    fun isReady(): Boolean = _modelState.value == SegmentationModelState.READY && hasDownloadedModelFile()
 
     /**
      * Download the selfie segmenter model (~256KB) from Google's model storage.
@@ -190,6 +193,7 @@ class SegmentationEngine @Inject constructor(
      * Run selfie segmentation on a Bitmap.
      * Returns a confidence mask (byte array, one byte per pixel, 0-255).
      */
+    @Synchronized
     fun segment(bitmap: Bitmap): SegmentationResult? {
         if (!isReady()) return null
         val seg = getOrCreateSegmenter() ?: return null
