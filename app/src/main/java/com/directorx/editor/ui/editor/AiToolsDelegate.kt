@@ -135,10 +135,9 @@ class AiToolsDelegate(
     }
 
     fun deleteUpscaleModel() {
-        scope.launch(Dispatchers.IO) {
-            if (!upscaleEngine.deleteModel()) {
-                showToast(text(R.string.ai_model_remove_failed_toast))
-            }
+        scope.launch {
+            val removed = withContext(Dispatchers.IO) { upscaleEngine.deleteModel() }
+            if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
         }
     }
 
@@ -158,10 +157,9 @@ class AiToolsDelegate(
     }
 
     fun deleteFrameInterpolationModel() {
-        scope.launch(Dispatchers.IO) {
-            if (!frameInterpolationEngine.deleteModel()) {
-                showToast(text(R.string.ai_model_remove_failed_toast))
-            }
+        scope.launch {
+            val removed = withContext(Dispatchers.IO) { frameInterpolationEngine.deleteModel() }
+            if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
         }
     }
 
