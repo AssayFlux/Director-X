@@ -149,7 +149,8 @@ class UpscaleEngine @Inject constructor(
         } else {
             verifiedModelLength = -1L
             verifiedModelModified = -1L
-            _modelState.value = if (modelFile.exists()) UpscaleModelState.ERROR else UpscaleModelState.NOT_DOWNLOADED
+            // State transitions are owned by verify/download callers; do not
+            // overwrite a concurrent DOWNLOADING state here.
         }
         return verified
     }
