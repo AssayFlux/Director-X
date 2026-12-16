@@ -46,7 +46,7 @@ jobs:
           git ls-files | wc -l | tee audit-reports/tracked-file-count.txt
 
       - name: Set up Go for Gitleaks
-        uses: actions/setup-go@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-go@v5
         with:
           go-version: "1.23"
 
