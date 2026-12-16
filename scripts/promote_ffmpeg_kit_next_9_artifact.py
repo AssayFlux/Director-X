@@ -50,8 +50,11 @@ def main() -> int:
     args = parser.parse_args()
 
     artifact_dir = Path(args.artifact_dir)
-    aar_source = artifact_dir / "build-output" / "ffmpeg-kit-next-9.0.2.aar"
-    pom_source = artifact_dir / "build-output" / "ffmpeg-kit-next-9.0.2.pom"
+    output_dir = artifact_dir / "build-output"
+    if not output_dir.is_dir():
+        output_dir = artifact_dir
+    aar_source = output_dir / "ffmpeg-kit-next-9.0.2.aar"
+    pom_source = output_dir / "ffmpeg-kit-next-9.0.2.pom"
     if not aar_source.is_file() or not pom_source.is_file():
         raise SystemExit("Successful native workflow artifact is missing the 9.0.2 AAR or POM")
     metadata_path = output_dir / "native-build-metadata.json"
