@@ -389,6 +389,7 @@ class MainActivity : ComponentActivity() {
         outState.putStringArrayList(KEY_PENDING_MEDIA_URIS, ArrayList(pendingIncomingMedia.map { it.uri.toString() }))
         outState.putStringArrayList(KEY_PENDING_MEDIA_KINDS, ArrayList(pendingIncomingMedia.map { it.kind.name }))
         outState.putString(KEY_PENDING_SHARE_ID, pendingIncomingShareId)
+        outState.putBoolean(KEY_PENDING_IMPORT_FAILED, pendingIncomingImportFailed)
         outState.putParcelable(KEY_PENDING_INTENT, pendingIncomingIntent)
         outState.putStringArrayList(KEY_PENDING_DOCUMENT_URIS, ArrayList(pendingIncomingDocuments.map { it.uri.toString() }))
         outState.putStringArrayList(KEY_PENDING_DOCUMENT_KINDS, ArrayList(pendingIncomingDocuments.map { it.kind.name }))
@@ -411,6 +412,7 @@ class MainActivity : ComponentActivity() {
         }
         pendingIncomingShareId = savedInstanceState.getString(KEY_PENDING_SHARE_ID)
             ?.takeIf { it.isNotBlank() }
+        pendingIncomingImportFailed = savedInstanceState.getBoolean(KEY_PENDING_IMPORT_FAILED)
         pendingIncomingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             savedInstanceState.getParcelable(KEY_PENDING_INTENT, Intent::class.java)
         } else {
@@ -718,6 +720,7 @@ class MainActivity : ComponentActivity() {
         private const val KEY_PENDING_MEDIA_URIS = "directorx.pending.media.uris"
         private const val KEY_PENDING_MEDIA_KINDS = "directorx.pending.media.kinds"
         private const val KEY_PENDING_SHARE_ID = "directorx.pending.share.id"
+        private const val KEY_PENDING_IMPORT_FAILED = "directorx.pending.import.failed"
         private const val KEY_PENDING_INTENT = "directorx.pending.intent"
         private const val KEY_PENDING_DOCUMENT_URIS = "directorx.pending.document.uris"
         private const val KEY_PENDING_DOCUMENT_KINDS = "directorx.pending.document.kinds"
