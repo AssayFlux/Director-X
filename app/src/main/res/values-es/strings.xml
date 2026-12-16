@@ -3516,4 +3516,9 @@
     <string name="ai_video_upscale_applied_toast">Vídeo ampliado a %1$dx%2$d.</string>
     <string name="ai_video_upscale_failed_toast">No se pudo completar la ampliación de este vídeo.</string>
 
+
+    <string name="ai_style_transfer_processing_toast">Aplicando transferencia de estilo neuronal Udnie…</string>
+    <string name="ai_style_transfer_applied_toast">Se aplicó la transferencia de estilo neuronal Udnie.</string>
+    <string name="ai_style_transfer_failed_toast">No se pudo completar la transferencia de estilo neuronal para este medio.</string>
+
 </resources>
