@@ -120,4 +120,11 @@ class EntitlementPolicyTest {
     fun blankPlayProductIdIsRejected() {
         BillingProductConfig(" ")
     }
+
+    @Test fun persistedPlusAndProFeaturesReportTheirActualMinimumTier() {
+        assertEquals(SubscriptionTier.PLUS, requiredSubscriptionTier(EntitlementFeature.PREMIUM_EFFECTS))
+        assertEquals(SubscriptionTier.PLUS, requiredSubscriptionTier(EntitlementFeature.ADVANCED_KEYFRAMES))
+        assertEquals(SubscriptionTier.PRO, requiredSubscriptionTier(EntitlementFeature.BACKGROUND_REMOVAL))
+        assertEquals(SubscriptionTier.PRO, requiredSubscriptionTier(EntitlementFeature.PROFESSIONAL_AUDIO))
+    }
 }

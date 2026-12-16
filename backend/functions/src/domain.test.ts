@@ -28,3 +28,35 @@ test("code issuance limits are bounded", () => {
   assert.equal(validDurationDays(0),false); assert.equal(validDurationDays(3651),false);
   assert.equal(validCodeCount(1),true); assert.equal(validCodeCount(2),false);
 });
+
+test("RTDN rejects other packages and malformed notifications", async () => {
+  const { parsePlayRtdnPayload } = await import("./domain.js");
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "other.app", subscriptionNotification: { purchaseToken: "x".repeat(30) } }, "com.directorx.editor"), { kind: "ignore" });
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor" }, "com.directorx.editor"), { kind: "ignore" });
+  assert.deepEqual(parsePlayRtdnPayload(null, "com.directorx.editor"), { kind: "ignore" });
+});
+
+test("RTDN distinguishes voided purchases from subscription state refreshes", async () => {
+  const { parsePlayRtdnPayload } = await import("./domain.js");
+  const token = "p".repeat(30);
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor", subscriptionNotification: { purchaseToken: token } }, "com.directorx.editor"), { kind: "subscription", purchaseToken: token });
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor", voidedPurchaseNotification: { purchaseToken: token } }, "com.directorx.editor"), { kind: "voided", purchaseToken: token });
+  assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor", voidedPurchaseNotification: { purchaseToken: "short" } }, "com.directorx.editor"), { kind: "ignore" });
+});
+
+test("device challenge rate-limit windows are bounded and reset after expiry", async () => {
+  const { nextRateLimitWindow } = await import("./domain.js");
+  assert.deepEqual(nextRateLimitWindow(null, 0, 1_000, 300_000, 30), { windowStartMs: 1_000, count: 1 });
+  assert.deepEqual(nextRateLimitWindow(1_000, 29, 2_000, 300_000, 30), { windowStartMs: 1_000, count: 30 });
+  assert.equal(nextRateLimitWindow(1_000, 30, 2_000, 300_000, 30), null);
+  assert.deepEqual(nextRateLimitWindow(1_000, 30, 301_000, 300_000, 30), { windowStartMs: 301_000, count: 1 });
+  assert.equal(nextRateLimitWindow(1_000, 0, 900, 300_000, 30), null);
+});
+
+test("voided-token tombstones remain terminal across retries and restore", async () => {
+  const { isVoidedPurchaseToken } = await import("./domain.js");
+  assert.equal(isVoidedPurchaseToken(false, null), false);
+  assert.equal(isVoidedPurchaseToken(false, undefined), false);
+  assert.equal(isVoidedPurchaseToken(true, null), true);
+  assert.equal(isVoidedPurchaseToken(false, { seconds: 1 }), true);
+});

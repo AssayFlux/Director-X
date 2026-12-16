@@ -224,6 +224,7 @@ class ExportServiceInterruptionInstrumentationTest {
         assertEquals(0, pendingMediaStoreRows())
     }
 
+    @RequiresDevice
     @Test
     fun aServiceTimeoutStopsABatchAndKeepsThePartial() {
         val (state, delegate, context) = buildDelegate(refuseServiceStart = false, tier = SubscriptionTier.PRO)

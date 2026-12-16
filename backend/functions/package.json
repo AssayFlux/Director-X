@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test lib/domain.test.js",
+    "test": "npm run build && node --test lib/*.test.js",
     "lint": "tsc --noEmit",
     "serve": "npm run build && firebase emulators:start --only auth,functions,firestore,pubsub",
     "deploy": "npm run build && firebase deploy --only functions,firestore:rules"

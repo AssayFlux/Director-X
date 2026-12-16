@@ -72,6 +72,14 @@ class CompactControlAccessibilityContractTest {
     }
 
     @Test
+    fun keyframeCurveCanvas_hasAnExplicitInteractiveDrawingHeight() {
+        val keyframes = locate("app/src/main/java/com/directorx/editor/ui/editor/KeyframeCurveEditor.kt").readText()
+        assertTrue(keyframes.contains(".fillMaxWidth()"))
+        assertTrue(keyframes.contains(".height(180.dp)"))
+        assertTrue(keyframes.contains("KEYFRAME_CURVE_CANVAS"))
+    }
+
+    @Test
     fun canvas_gesture_hit_regions_use_density_aware_24dp_radii() {
         val speed = locate("app/src/main/java/com/directorx/editor/ui/editor/SpeedCurveEditor.kt").readText()
         val mask = locate("app/src/main/java/com/directorx/editor/ui/editor/MaskEditorPanel.kt").readText()

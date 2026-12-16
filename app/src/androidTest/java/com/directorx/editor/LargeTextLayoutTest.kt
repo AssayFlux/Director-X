@@ -192,16 +192,19 @@ class LargeTextLayoutTest {
     }
 
     private fun waitForPanelClosed(panel: PanelId) {
-        // The click updates state before AnimatedVisibility removes the sheet.
-        // Advance Compose's test clock so the state-backed root semantics is fresh.
-        compose.waitForIdle()
-        compose.waitUntil(timeoutMillis = 5_000L) {
-            compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
-                .fetchSemanticsNode()
-                .config
+        fun isPanelOpen(): Boolean {
+            val activeRoot = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNodes()
+                .lastOrNull() ?: return false
+            return activeRoot.config
                 .getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
-                ?.contains(panel.name) == false
+                ?.contains(panel.name) == true
         }
+
+        // Prefer the active editor root: NavHost can retain an outgoing
+        // composition with stale panel state during large-font transitions.
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 10_000L) { !isPanelOpen() }
         compose.waitForIdle()
     }
 

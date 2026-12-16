@@ -36,6 +36,11 @@ class DirectorXSmokeTest {
     @Test
     fun projectEditorExportAndSettingsSurfacesOpen() {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SCREEN).assertIsDisplayed()
+        // The dashboard hero is vertically scrollable. Bring the paired action
+        // row fully into the viewport before running touch-target validation;
+        // partially clipped off-screen controls are not usable targets yet.
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_CREATE_PROJECT).performScrollTo()
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_IMPORT_TEMPLATE).performScrollTo()
         compose.assertAccessibilityChecksPass()
 
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_CREATE_PROJECT).performClick()
@@ -52,6 +57,7 @@ class DirectorXSmokeTest {
                 .isEmpty()
         )
         dismissTutorialIfPresent()
+        compose.onNodeWithTag(DirectorXTestTags.TIMELINE_SPLIT).performScrollTo()
         compose.assertAccessibilityChecksPass()
 
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA)
@@ -59,6 +65,7 @@ class DirectorXSmokeTest {
             .assertIsDisplayed()
             .performClick()
         compose.onNodeWithTag(DirectorXTestTags.MEDIA_PICKER_SHEET).assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.TIMELINE_SPLIT).performScrollTo()
         compose.assertAccessibilityChecksPass()
         compose.onNodeWithTag(DirectorXTestTags.MEDIA_PICKER_CLOSE).performClick()
 
@@ -67,6 +74,7 @@ class DirectorXSmokeTest {
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_EXCHANGE_IMPORT)
             .performScrollTo()
             .assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.TIMELINE_SPLIT).performScrollTo()
         compose.assertAccessibilityChecksPass()
         compose.onNodeWithTag(DirectorXTestTags.EXPORT_CLOSE).performClick()
 
@@ -126,6 +134,7 @@ class DirectorXSmokeTest {
             dismissTutorialIfPresent()
             compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT).performClick()
             compose.onNodeWithTag(DirectorXTestTags.EXPORT_SHEET).assertIsDisplayed()
+            compose.onNodeWithTag(DirectorXTestTags.TIMELINE_SPLIT).performScrollTo()
             compose.assertAccessibilityChecksPass()
             assertTrue(compose.onRoot().captureToImage().width > 0)
 
@@ -155,6 +164,7 @@ class DirectorXSmokeTest {
                 .performClick()
             compose.waitUntilAtLeastOneExists(DirectorXTestTags.EDITOR_SCREEN)
             dismissTutorialIfPresent()
+            compose.onNodeWithTag(DirectorXTestTags.TIMELINE_SPLIT).performScrollTo()
             compose.assertAccessibilityChecksPass()
             assertTrue(compose.onRoot().captureToImage().width > 0)
 

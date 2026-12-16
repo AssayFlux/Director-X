@@ -404,9 +404,31 @@ class ProjectAutoSave @Inject constructor(
         val file = getAutoSaveFile(projectId)
         val tempFile = getTempFile(projectId)
         val backupFile = getBackupFile(projectId)
+        // Project database/WAL, every project's autosave/backup, and all
+        // stabilization profiles share Android's 25 MB cloud-backup quota.
+        // Check the projected committed payload before touching the last-good
+        // file; .tmp is excluded by both backup rule sets.
+        val snapshot = CloudBackupBudgetPolicy.measure(context)
+        val candidateBytes = contents.toByteArray(Charsets.UTF_8).size.toLong()
+        val projectedBackupBytes = CloudBackupBudgetPolicy.projectedBytesAfterReplacement(
+            snapshot = snapshot,
+            replacedFiles = listOf(file, backupFile),
+            replacementBytes = candidateBytes,
+        )
+        CloudBackupBudgetPolicy.requireWithinSafeBudget(projectedBackupBytes, snapshot)
         try {
             tempFile.writeText(contents, Charsets.UTF_8)
             syncFileData(tempFile)
+            // Re-measure immediately before rotation so database/WAL growth
+            // during serialization cannot push the committed backup scope over
+            // the safety budget after the first preflight.
+            val commitSnapshot = CloudBackupBudgetPolicy.measure(context)
+            val commitProjection = CloudBackupBudgetPolicy.projectedBytesAfterReplacement(
+                snapshot = commitSnapshot,
+                replacedFiles = listOf(file, backupFile),
+                replacementBytes = candidateBytes,
+            )
+            CloudBackupBudgetPolicy.requireWithinSafeBudget(commitProjection, commitSnapshot)
             // Keep a backup of the previous save so a failed rename/copy doesn't lose data
             if (file.exists()) {
                 backupFile.delete()

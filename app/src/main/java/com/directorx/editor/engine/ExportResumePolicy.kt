@@ -23,6 +23,7 @@ object ExportResumePolicy {
         OVERLAYS_OR_AUTOMATION,
         SPEED_CHANGE,
         UNSUPPORTED_AUDIO_CODEC,
+        CLIP_OR_TRACK_PROCESSING,
     }
 
     data class Decision(
@@ -78,10 +79,50 @@ object ExportResumePolicy {
         ) {
             return Decision(false, Reason.OVERLAYS_OR_AUTOMATION)
         }
+        // Media3 resume is only safe when the composition can be rebuilt byte-for-byte.
+        // A single clip can still carry transforms, transitions, grades, masks, or
+        // automation that change the generated sequence; never resume it as a plain
+        // source item and silently lose those edits.
+        if (
+            track.timelineOffsetMs != 0L ||
+            track.opacity != 1f ||
+            track.blendMode != com.directorx.editor.model.BlendMode.NORMAL ||
+            !track.isVisible ||
+            track.isMuted ||
+            track.volume != 1f ||
+            clip.headTransition != null ||
+            clip.tailTransition != null ||
+            clip.opacity != 1f ||
+            clip.rotation != 0f ||
+            clip.scaleX != 1f ||
+            clip.scaleY != 1f ||
+            clip.flipHorizontal ||
+            clip.flipVertical ||
+            clip.positionX != 0f ||
+            clip.positionY != 0f ||
+            clip.anchorX != 0.5f ||
+            clip.anchorY != 0.5f ||
+            clip.fadeInMs != 0L ||
+            clip.fadeOutMs != 0L ||
+            clip.keyframes.isNotEmpty() ||
+            clip.blendMode != com.directorx.editor.model.BlendMode.NORMAL ||
+            clip.colorGrade != null ||
+            clip.masks.isNotEmpty() ||
+            clip.captions.isNotEmpty() ||
+            clip.motionTrackingData != null ||
+            clip.stabilizationData != null ||
+            clip.audioSyncOffsetMs != 0L ||
+            clip.volume != 1f
+        ) {
+            return Decision(false, Reason.CLIP_OR_TRACK_PROCESSING)
+        }
         if (clip.speed != 1f || clip.speedCurve != null || clip.isReversed ||
             clip.effects.any { it.enabled && it.type in setOf(EffectType.SPEED, EffectType.REVERSE) }
         ) {
             return Decision(false, Reason.SPEED_CHANGE)
+        }
+        if (clip.effects.any { it.enabled }) {
+            return Decision(false, Reason.CLIP_OR_TRACK_PROCESSING)
         }
         return Decision(true, Reason.ELIGIBLE)
     }
