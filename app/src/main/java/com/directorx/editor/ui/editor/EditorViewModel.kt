@@ -78,6 +78,7 @@ import com.directorx.editor.engine.VideoMattingEngine
 import com.directorx.editor.engine.StabilizationEngine
 import com.directorx.editor.engine.StabilizationProfileManager
 import com.directorx.editor.engine.StyleTransferEngine
+import com.directorx.editor.engine.TapToSegmentEngine
 import com.directorx.editor.engine.SmartReframeEngine
 import com.directorx.editor.engine.TimelineExportCoordinator
 import com.directorx.editor.engine.TrackBlendModeCapability
