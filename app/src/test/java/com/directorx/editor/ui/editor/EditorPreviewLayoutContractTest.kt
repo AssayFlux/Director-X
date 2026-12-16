@@ -166,6 +166,37 @@ class EditorPreviewLayoutContractTest {
     }
 
     @Test
+    fun compactPhoneWindowScrollsBeforeTimelineTouchTargetsCanBeClipped() {
+        assertTrue(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 920.dp,
+                minimumEditorContentHeight = 760.dp,
+                fontScale = 1f,
+                isPhoneWindow = true,
+            )
+        )
+        assertFalse(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 1_020.dp,
+                minimumEditorContentHeight = 760.dp,
+                fontScale = 1f,
+                isPhoneWindow = true,
+            )
+        )
+        assertFalse(
+            shouldScrollEditorContent(
+                immersivePreview = false,
+                availableEditorHeight = 920.dp,
+                minimumEditorContentHeight = 760.dp,
+                fontScale = 1f,
+                isPhoneWindow = false,
+            )
+        )
+    }
+
+    @Test
     fun appWindowHeightTriggersScrollingEvenWhenDecorRootIncludesInsets() {
         assertTrue(
             shouldScrollEditorContent(

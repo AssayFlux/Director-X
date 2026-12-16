@@ -64,6 +64,9 @@ internal fun shouldScrollEditorContent(
     availableEditorHeight: Dp,
     minimumEditorContentHeight: Dp,
     fontScale: Float,
+    isPhoneWindow: Boolean = false,
 ): Boolean = !immersivePreview && (
-    fontScale >= 1.5f || availableEditorHeight < minimumEditorContentHeight
+    fontScale >= 1.5f ||
+        availableEditorHeight < minimumEditorContentHeight ||
+        (isPhoneWindow && availableEditorHeight < 1_000.dp)
 )
