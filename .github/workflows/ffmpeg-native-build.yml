@@ -132,6 +132,21 @@ jobs:
             --output-dir build-output
           python3 -m unittest scripts/test_merge_ffmpeg_kit_next_9_aar.py
           python3 scripts/verify_native_supply_chain.py --self-test
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("build-output/native-build-metadata.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          data.update({
+              "wrapperCommit": "9f04bf1e3c97def70b98e198cb80a57b43ef5b45",
+              "ffmpegCommit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+              "runId": "${{ github.run_id }}",
+              "headSha": "${{ github.sha }}",
+              "branch": "${{ github.ref_name }}",
+              "workflowPath": ".github/workflows/ffmpeg-native-build.yml",
+          })
+          path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+          PY
 
       - name: Upload complete five-ABI promotion artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
