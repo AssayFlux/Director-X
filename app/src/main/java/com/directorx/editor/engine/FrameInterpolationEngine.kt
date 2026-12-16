@@ -92,7 +92,7 @@ class FrameInterpolationEngine @Inject constructor(
     )
 
     private val modelFile = File(context.filesDir, "models/rife/$TARGET_MODEL_FILENAME")
-    private val _modelState = MutableStateFlow(if (isModelReady()) FrameInterpolationModelState.READY else FrameInterpolationModelState.NOT_DOWNLOADED)
+    private val _modelState = MutableStateFlow(FrameInterpolationModelState.NOT_DOWNLOADED)
     val modelState: StateFlow<FrameInterpolationModelState> = _modelState.asStateFlow()
     private val _downloadProgress = MutableStateFlow(0f)
     val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
@@ -119,7 +119,17 @@ class FrameInterpolationEngine @Inject constructor(
         return verified
     }
 
-    fun isModelReady(): Boolean = modelFile.isFile && modelFile.length() == TARGET_MODEL_FOOTPRINT_BYTES
+    fun isModelReady(): Boolean = _modelState.value == FrameInterpolationModelState.READY
+
+    suspend fun verifyModel(): Boolean = withContext(Dispatchers.IO) {
+        val verified = hasVerifiedModel()
+        _modelState.value = when {
+            verified -> FrameInterpolationModelState.READY
+            modelFile.exists() -> FrameInterpolationModelState.ERROR
+            else -> FrameInterpolationModelState.NOT_DOWNLOADED
+        }
+        verified
+    }
 
     /**
      * Download the RIFE v4.6 NCNN model to device storage.
