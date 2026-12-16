@@ -12,7 +12,12 @@ import com.directorx.editor.engine.isMasteringPresetEffectChain
  */
 object ProjectEntitlementPolicy {
 
-    fun requiredFeatureForEffect(effectType: EffectType): EntitlementFeature? = when (effectType) {
+    fun requiredFeatureForEffect(
+        effectType: EffectType,
+        params: Map<String, Float> = emptyMap(),
+    ): EntitlementFeature? = when {
+        effectType == EffectType.BG_REMOVAL &&
+            (params["matting_model"] ?: 0f) >= 0.5f -> EntitlementFeature.PRO_AI
         else -> null
     }
 
@@ -44,7 +49,7 @@ object ProjectEntitlementPolicy {
     ): EntitlementFeature? {
         val unavailable = clip.effects.asSequence()
             .filter { it.enabled }
-            .mapNotNull { requiredFeatureForEffect(it.type) }
+            .mapNotNull { requiredFeatureForEffect(it.type, it.params) }
             .firstOrNull { !entitlements.allows(it, tier) }
         if (unavailable != null) return unavailable
 
