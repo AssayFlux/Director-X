@@ -18,41 +18,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Stub engine for AI style transfer. See ROADMAP.md Tier A.11.
- *
- * Targets two model families:
- *  - **AnimeGANv2** for cartoon / anime stylization
- *    (https://github.com/TachibanaYoshino/AnimeGANv2). ~9 MB per variant.
- *  - **Fast Neural Style Transfer** (Johnson 2016) for painterly transfers
- *    (https://github.com/yakhyo/fast-neural-style-transfer). 6-7 MB per style.
- *
- * Both run through the ONNX Runtime that already ships with ClearCut. Each
- * style is an opt-in download via `ModelDownloadManager`; users tap a style
- * card → "Download ~9 MB?" sheet → model is fetched and the engine is
- * activated for that style only.
- *
- * ## Activation path
- *
- *   1. Host each model on a stable URL (or use the upstream Hugging Face
- *      mirrors); record SHA-256 in [docs/models.md](../../../../../../docs/models.md) §1.
- *   2. Wire `prepareStyle(StylePreset)` to download via
- *      `ModelDownloadManager`, with the size cost surfaced to the user
- *      ahead of the download.
- *   3. Implement [stylizeBitmap] with `OrtSession.run(...)` — input tensor
- *      `image` (NCHW, BGR normalized to model-specific mean / std), read
- *      back the stylized tensor, denormalize.
- *   4. AnimeGAN expects 256×256 fixed input; tile-and-blend for larger
- *      frames, identical pattern to InpaintingEngine.
- *   5. Add a clip-level "Style Transfer" effect entry so the export pipeline
- *      reuses the same ONNX session across frames in a clip range.
- *
- * ## License
- *
- * - AnimeGANv2 upstream terms restrict use to non-commercial purposes
- *   unless separate written authorization is obtained. Do not ship it in a
- *   commercial build without documented approval; weight terms are separate.
- * - Fast Neural Style Transfer implementation source: MIT. Each individual
- *   weight file still needs its own provenance, license, and SHA-256 review.
+ * Neural style-transfer engine backed by the optional, checksum-pinned
+ * Fast Neural Style Transfer Udnie ONNX model. The deterministic pencil-sketch
+ * effect remains model-free; other neural presets stay unavailable until
+ * their own artifacts and licences are verified.
  */
 @Singleton
 class StyleTransferEngine @Inject constructor(
