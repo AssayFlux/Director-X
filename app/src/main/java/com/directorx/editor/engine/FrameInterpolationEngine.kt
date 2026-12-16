@@ -132,7 +132,7 @@ class FrameInterpolationEngine @Inject constructor(
     }
 
     /**
-     * Download the RIFE v4.6 NCNN model to device storage.
+     * Download the RIFE v4.9 ONNX model to device storage.
      *
      * @param onProgress Progress callback in [0.0, 1.0]
      */
