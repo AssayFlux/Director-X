@@ -227,7 +227,7 @@ class FrameInterpolationEngine @Inject constructor(
             val processingCap = if (config.quality == SlowMotionConfig.Quality.PREVIEW) {
                 config.resolutionCap.coerceIn(256, 2160)
             } else {
-                1920 // Bound export inference memory; generated frames are scaled back to source size.
+                1280 // Bound mobile inference memory; generated frames are scaled back to source size.
             }
             val framePattern = File(workspace, "frame_%05d.png")
             var previousProcessed: Bitmap? = null
