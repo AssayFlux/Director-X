@@ -123,6 +123,7 @@ Content Credentials are a **draft/unsigned** provenance path; they are not curre
 
 ## Engineering and release documents
 
+- [Documentation index](docs/README.md)
 - [Stage 1 — Core reliability](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md)
 - [Stage 2 — AI engine integration](docs/STAGE_2_AI_ENGINE_INTEGRATION.md)
 - [Stage 3 — Partly implemented capabilities](docs/STAGE_3_PARTLY_IMPLEMENTED_COMPLETION.md)
