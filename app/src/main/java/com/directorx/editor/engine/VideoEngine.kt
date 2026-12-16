@@ -245,6 +245,7 @@ internal fun coalesceAdjacentPreviewCuts(clips: List<Clip>): List<Clip> {
 class VideoEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val segmentationEngine: SegmentationEngine,
+    private val videoMattingEngine: VideoMattingEngine,
     private val streamCopyEngine: StreamCopyExportEngine,
     private val ffmpegEngine: FFmpegEngine,
     private val fontRegistry: FontRegistry,
@@ -2138,6 +2139,7 @@ class VideoEngine @Inject constructor(
                 EffectBuilder.buildVideoEffect(
                     effect = effect,
                     segmentationEngine = segmentationEngine,
+                    videoMattingEngine = videoMattingEngine,
                     trackedObjects = clipTrackedObjects,
                     sourceTimeOffsetMs = clip.trimStartMs,
                     degradationLedger = degradationLedger,
