@@ -40,9 +40,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --disable-pip-version-check --user CairoSVG Pillow
-          python3 -m pip install --disable-pip-version-check --user -r scripts/requirements.txt
-          python3 -c "import cairosvg; from PIL import Image; import opentimelineio"
+          python3 -m venv "$RUNNER_TEMP/directorx-renderers"
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -m pip install --disable-pip-version-check -r scripts/requirements.txt
+          echo "$RUNNER_TEMP/directorx-renderers/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -c "import cairosvg; from PIL import Image; import opentimelineio"
 
       - name: Record audited revision and tracked-file inventory
         shell: bash
@@ -202,9 +204,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --disable-pip-version-check --user CairoSVG Pillow
-          python3 -m pip install --disable-pip-version-check --user -r scripts/requirements.txt
-          python3 -c "import cairosvg; from PIL import Image; import opentimelineio"
+          python3 -m venv "$RUNNER_TEMP/directorx-renderers"
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -m pip install --disable-pip-version-check -r scripts/requirements.txt
+          echo "$RUNNER_TEMP/directorx-renderers/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/directorx-renderers/bin/python" -c "import cairosvg; from PIL import Image; import opentimelineio"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
