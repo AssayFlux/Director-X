@@ -50,6 +50,7 @@ private class SegmentationShaderProgram(
     private var width = 0
     private var height = 0
     private var pixelBuffer: ByteBuffer? = null
+    private val temporalMatteSmoother = TemporalMatteSmoother()
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         width = inputWidth
@@ -89,7 +90,8 @@ private class SegmentationShaderProgram(
             // return the original instance when dimensions already match, so avoid
             // recycling it twice or before inference.
             val result = try {
-                val segScale = 256f / maxOf(bitmap.width, bitmap.height)
+                val targetDimension = if (useModNet) 512f else 256f
+                val segScale = targetDimension / maxOf(bitmap.width, bitmap.height)
                 val segW = (bitmap.width * segScale).toInt().coerceAtLeast(1)
                 val segH = (bitmap.height * segScale).toInt().coerceAtLeast(1)
                 val segBitmap = Bitmap.createScaledBitmap(bitmap, segW, segH, true)
@@ -108,7 +110,10 @@ private class SegmentationShaderProgram(
             }
 
             if (result != null) {
-                uploadMaskTexture(result)
+                val displayMask = if (useModNet) {
+                    temporalMatteSmoother.smooth(result, presentationTimeUs)
+                } else result
+                uploadMaskTexture(displayMask)
             } else {
                 degradationLedger?.record(RenderDegradationType.SEGMENTATION_FRAME, effectName)
                 uploadFallbackMask()
@@ -228,6 +233,7 @@ private class SegmentationShaderProgram(
     }
 
     override fun release() {
+        temporalMatteSmoother.reset()
         super.release()
         if (glProgram != 0) { GLES30.glDeleteProgram(glProgram); glProgram = 0 }
         if (copyProgram != 0) { GLES30.glDeleteProgram(copyProgram); copyProgram = 0 }
