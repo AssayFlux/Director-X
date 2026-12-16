@@ -24,7 +24,6 @@ import com.directorx.editor.engine.ExportHistoryStore
 import com.directorx.editor.engine.ExportIncidentBuilder
 import com.directorx.editor.engine.ExportIncidentStore
 import com.directorx.editor.engine.ExportOutputVerifier
-import com.directorx.editor.engine.ExportResumeCandidate
 import com.directorx.editor.engine.ExportVerificationException
 import com.directorx.editor.engine.deliveryStatus
 import com.directorx.editor.engine.expectedContainerForExtension
@@ -84,6 +83,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -841,19 +841,17 @@ class ExportDelegate(
         }
         updateExport { it.prepareForExportAttempt() }
         val partialFile = entry.resumePartialPath?.let(::File)
-        val composition = partialFile?.let {
-            resumeEligibility(currentState, outputExtension = it.extension)
-        }
-        val resumeDecision = ExportResumeCandidate.evaluate(
-            entry = entry,
-            currentProjectId = currentState.project.id,
-            currentProjectFingerprint = projectFingerprint(currentState),
-            currentConfigFingerprint = exportConfigFingerprint(currentState.exportConfig),
-            composition = composition,
-            partialFile = partialFile,
-            isOwnedFile = ::isOwnedResumeFile,
-        )
-        val canResume = resumeDecision.eligible
+        val decision = partialFile?.let { resumeEligibility(currentState, outputExtension = it.extension) }
+        val fingerprintsMatch = entry.projectId == currentState.project.id &&
+            entry.resumeProjectFingerprint == projectFingerprint(currentState) &&
+            entry.resumeConfigFingerprint == exportConfigFingerprint(currentState.exportConfig)
+        val canResume = entry.status.keepsResumablePartial &&
+            partialFile != null &&
+            decision?.eligible == true &&
+            fingerprintsMatch &&
+            isOwnedResumeFile(partialFile) &&
+            partialFile.isFile &&
+            partialFile.length() > 0L
         if (!canResume) {
             deleteOwnedResumeFile(partialFile)
             val message = text(R.string.export_resume_unavailable)
@@ -874,12 +872,11 @@ class ExportDelegate(
             showToast(message)
             return
         }
-        val resumeFile = requireNotNull(partialFile)
         showToast(text(R.string.export_resume_started))
         scope.launch {
             startExportAsync(
-                outputDir = requireNotNull(resumeFile.parentFile),
-                preferredOutputName = resumeFile.nameWithoutExtension,
+                outputDir = requireNotNull(partialFile.parentFile),
+                preferredOutputName = partialFile.nameWithoutExtension,
                 requestedState = currentState,
                 resumeCandidate = entry,
             )
@@ -2743,6 +2740,25 @@ class ExportDelegate(
                             BatchExportStatus.CANCELLED
                         }
                         else -> BatchExportStatus.FAILED
+                    }
+                    if (newStatus == BatchExportStatus.COMPLETED) {
+                        // recordExportHistory persists on IO before publishing the updated
+                        // history flow. Do not publish a completed batch row until its
+                        // durable history entry is visible; otherwise observers can see
+                        // every item completed while the final history write is still
+                        // racing in the background.
+                        val completedOutputPath = requireNotNull(stateFlow.value.lastExportedFilePath) {
+                            "A completed batch item has no final output path"
+                        }
+                        withTimeout(30_000L) {
+                            stateFlow.first { current ->
+                                current.export.history.any { entry ->
+                                    entry.projectId == item.projectId &&
+                                        entry.outputPath == completedOutputPath &&
+                                        entry.status == ExportHistoryStatus.COMPLETE
+                                }
+                            }
+                        }
                     }
                     // Normalize the per-item progress to 100% on success and 0% on failure /
                     // cancel. Without this, the queue UI would show "85% FAILED" on a job that
