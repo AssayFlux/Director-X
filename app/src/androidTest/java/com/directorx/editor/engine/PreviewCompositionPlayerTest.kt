@@ -43,7 +43,6 @@ class PreviewCompositionPlayerTest {
     // Keep this real AVC boundary-frame acceptance check on physical devices.
     @RequiresDevice
     @Test
-    @RequiresDevice
     fun trimmedAndExtendedCompositionsDecodeTheirBoundaryFrames() {
         // The API 37 goldfish emulator's Codec2 decoder rejects valid AVC CSD
         // buffers (queueCSDInputBuffer error 14). This test exercises real video
