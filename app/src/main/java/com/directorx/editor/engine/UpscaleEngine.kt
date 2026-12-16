@@ -25,7 +25,7 @@ import javax.inject.Singleton
  *
  * The user explicitly downloads the checksum-pinned model. Frames are
  * processed in overlapping 128px tiles, with bounded source/output dimensions,
- * then encoded as a video sequence with the original audio stream re-muxed.
+ * then encoded as a video sequence with source audio retained via AAC re-encoding.
  * Export remains subject to device validation and memory limits.
  */
 enum class UpscaleModelState { NOT_DOWNLOADED, DOWNLOADING, READY, ERROR }
