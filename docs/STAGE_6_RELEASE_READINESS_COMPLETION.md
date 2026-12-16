@@ -1,3 +1,5 @@
+> **Current status — 16 Dec 2026:** Stage 6 source/workflow integration is present in Alpha through PRs #50–#52. The exact current Alpha candidate is not CI-green; signed AAB, branch protection, 16 KB split validation, privacy/legal review and Play Console evidence remain release gates. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+
 # Stage 6 — Release Readiness, Privacy and Security Verification
 
 **Branch:** `stage-6/release-readiness`

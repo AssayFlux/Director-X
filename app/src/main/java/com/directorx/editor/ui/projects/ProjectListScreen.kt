@@ -89,7 +89,11 @@ fun ProjectListScreen(
     onNewProjectOpened: () -> Unit = {},
     pendingImportItems: List<IncomingMediaItem> = emptyList(),
     pendingImportId: String? = null,
+    pendingImportRetryToken: Int = 0,
+    pendingImportFailed: Boolean = false,
     onPendingImportHandled: () -> Unit = {},
+    onPendingImportFailed: () -> Unit = {},
+    onRetryPendingImport: () -> Unit = {},
     onPendingImportCommitted: () -> Unit = {},
     pendingDocumentItems: List<IncomingDocumentItem> = emptyList(),
     onPendingDocumentImportHandled: () -> Unit = {},
@@ -144,14 +148,16 @@ fun ProjectListScreen(
         }
     }
 
-    LaunchedEffect(pendingImportItems, pendingImportId) {
+    LaunchedEffect(pendingImportItems, pendingImportId, pendingImportRetryToken) {
         if (pendingImportItems.isNotEmpty()) {
             val items = pendingImportItems
             viewModel.createProjectFromImports(
                 items = items,
                 idempotencyId = pendingImportId,
                 onCreated = onProjectSelected,
-                onFinished = onPendingImportHandled,
+                onFinished = { succeeded ->
+                    if (succeeded) onPendingImportHandled() else onPendingImportFailed()
+                },
                 onCommitted = onPendingImportCommitted,
             )
         }
@@ -184,6 +190,33 @@ fun ProjectListScreen(
                 // the accessibility tree while the picker owns interaction.
                 .then(if (showTemplateSheet) Modifier.clearAndSetSemantics { } else Modifier)
         ) {
+            if (pendingImportFailed && pendingImportItems.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    shape = RoundedCornerShape(Radius.md),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.project_import_invalid_media),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = onRetryPendingImport) {
+                            Text(stringResource(R.string.retry))
+                        }
+                    }
+                }
+            }
             ProjectHomeHero(
                 searchQuery = searchQuery,
                 sortMode = sortMode,

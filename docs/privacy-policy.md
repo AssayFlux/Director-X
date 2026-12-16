@@ -1,3 +1,5 @@
+> **Publication status — draft:** This repository copy is not evidence that a public privacy-policy URL is live or that the policy has been reconciled against the exact release build and observed network traffic. Obtain owner/legal approval and verify the deployed URL before Play submission. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+
 # Director X Privacy Notice
 
 > **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. Full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; Firebase backend policy/type checks passed, while the other six jobs remain in progress. Historical statements below remain historical and are not results for this SHA.

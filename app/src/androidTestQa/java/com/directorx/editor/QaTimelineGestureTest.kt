@@ -250,6 +250,8 @@ class QaTimelineGestureTest {
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id)
             .performScrollTo()
             .performClick()
+        // Wait for the selected semantics state before opening clip-scoped tools.
+        editor.waitForSelectedClip(clip.id)
         val moreTab = DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + "more"
         if (compose.onAllNodesWithTag(moreTab).fetchSemanticsNodes().isEmpty()) {
             // The six-tab clip rail becomes a LazyRow below 322dp. Its last

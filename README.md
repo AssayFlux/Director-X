@@ -1,105 +1,36 @@
 # Director X
 
-> **Current release status — 16 December 2026:** NO-GO for Google Play publication. Alpha has a documentation-only refresh after audited application-source baseline `71161c5c`. Source verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still running: Firebase backend policy/type checks passed; JVM, API 35, API 36, API 37, static/lint, and QA APK/native-alignment jobs are not yet complete. The documentation-only commit triggered a separate pending workflow [49720287218](https://github.com/AssayFlux/Director-X/actions/runs/49720287218); it is not counted as a test pass. No result is inferred from an in-progress or pending job. See [current repository audit](docs/REPOSITORY_AUDIT_2026-12-16.md), [engineering status](docs/ENGINEERING_STATUS.md), and [release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
+> **Engineering status — 16 December 2026:** Alpha is an active integration branch, not a release candidate. The current head is `9b04a99fc38375be723f95819b815a94ca1dcada`. The latest completed Alpha verification for the Stage 1 merge, [run #1229](https://github.com/AssayFlux/Director-X/actions/runs/49776477407), failed because `ProjectListScreen.kt` passed a zero-argument callback where the import API requires a Boolean result callback. Firebase checks passed; JVM, QA APK, static/lint, API 35, API 36 and API 37 jobs failed before full acceptance. A follow-up run [#1230](https://github.com/AssayFlux/Director-X/actions/runs/49777480089) was pending when this snapshot was prepared. Do not interpret a pending run as a pass. See [the current repository audit](docs/REPOSITORY_AUDIT_2026-12-16.md) and [engineering status](docs/ENGINEERING_STATUS.md).
+
 <p align="center">
-  <img src="Assets/Director X Logo .png" alt="Director X — AssayFlux" width="500">
+  <img src="Assets/Director X Logo .png" alt="Director X — AssayFlux" width="420">
 </p>
 
-**Designed by AssayFlux**  
-Android-first, non-linear video editor.
+**Designed by AssayFlux** · Android-first non-linear video editor.
 
-- Application ID: `com.directorx.editor`
-- Release version: `v0.1.0`
-- Android version code: `001`
-- Primary development branch: `Alpha`
+- **Application ID:** `com.directorx.editor`
+- **Development branch:** `Alpha`
+- **Version configuration:** `v0.1.0` / version code `1` (verify Play Console history before any upload)
+- **Minimum Android:** API 26
+- **Compile / target SDK:** 37 / 37
 
-Director X provides a multi-track editing workflow with preview, project persistence, media management, effects, audio tools, proxy media, custom canvas dimensions, and export.
+Director X is a multi-track video editor with project persistence, media management, preview, effects, audio processing, AI-assisted tools, timeline interchange and export. Capability labels below describe checked-in source and explicit runtime gates; they are not a promise that every model is installed or every device path has passed acceptance.
 
-## Audited implementation inventory — 16 December 2026
+## Current implementation overview
 
-This inventory is based on the Alpha source tree, runtime capability registry, build configuration, checked-in tests and currently visible GitHub Actions evidence. "Implemented in source" does not mean production-ready, available on every device, or accepted by end-to-end tests. Model-gated features require their model and runtime prerequisites. External services require deployment and owner-side configuration.
-
-### Implemented in source
-
-| Area | What is present in Alpha | Qualification |
+| Area | Source status | Important boundary |
 |---|---|---|
-| Editing and timeline | Multi-track project timeline, clip editing, trimming, splitting, timing/speed controls, transitions, keyframes, undo/history, markers and timeline navigation | Runtime behavior still subject to API/device acceptance |
-| Projects and media | Room project database (schema v11), migration chain 1→11, project persistence/autosave/recovery, archive transfer, media asset manifests, relinking, import and proxy workflows | Migration instrumentation and real project restore must pass on the candidate |
-| Preview and rendering | Preview composition/player, Media3-based rendering paths, FFmpegKitNext integration, output verification, export history and interruption/recovery policy components | Do not infer all formats/codecs/devices or crash recovery are accepted |
-| Effects and visuals | Effect system, color grading/LUT support, transforms, masks, drawing, overlays, text/title templates, stickers/Lottie overlays and blend-mode policies | Individual effect parity and export fidelity require device/project tests |
-| Audio | Audio mixing/effects, voiceover recording, loudness/beat/silence analysis, pan/volume processing and DeepFilterNet noise-reduction path with fallback | Exact device performance and bundled native/model acceptance remain separate |
-| AI and analysis | Scene detection, auto color, motion tracking, smart reframe and stabilization; object removal through LaMa-Dilated | See model gates below; do not equate registry availability with every model already installed |
-| Privacy and diagnostics | Privacy dashboard, consent policy, diagnostic export, crash/process-exit records and redacted logging | Exact-release traffic and Data Safety declarations are not verified |
-| Backend source | Firebase Functions, Firestore rules, anonymous identity, purchase verification/RTDN source, account-deletion and secret-code flows | Source exists; deployment and live service acceptance are not established |
+| Timeline and editing | Multi-track timeline, clip trim/split, speed, transitions, keyframes, markers, undo/history and editor navigation | Exact-device accessibility, lifecycle and editing acceptance remain CI gates |
+| Projects and media | Room persistence, schema v11 migrations, autosave/recovery, archive transfer, media manifests, relinking, proxy and import flows | Process-death, migration and round-trip evidence must pass on the candidate |
+| Preview and export | Media3 preview/render paths, FFmpegKitNext, export verification/history, batch-plan and recovery components | Codec/device coverage, process-death recovery and output parity are not fully accepted |
+| Visual and audio tools | Effects, LUT/color, transforms, masks, drawing, text/stickers, audio mix/effects, voiceover and denoise | Performance and output fidelity require device testing |
+| AI tools | Capability registry with model-download and dependency gates | See the generated registry and model notices below |
+| Backend and monetization | Firebase Functions/Firestore rules, anonymous identity, purchase verification and entitlement source | Source is not deployed production service; Play products, IAM, RTDN and license-tester evidence remain external gates |
+| Interchange and provenance | OTIO adapter, batch export/recovery and C2PA draft source | OTIO round-trip validation and independently verifiable signed C2PA output are not complete |
 
-### AI capability registry
+## AI capability registry
 
-The checked-in registry currently records these statuses:
-
-| Capability | Registry status | Actual qualification |
-|---|---|---|
-| Auto Captions | Available / model-gated | Whisper tiny.en English path; multilingual path remains gated |
-| Background Removal | Available / model-gated | MediaPipe Selfie Segmentation; paid entitlement and production acceptance remain separate gates |
-| Object Removal | Available / model-gated | LaMa-Dilated; explicit model download and runtime resource requirements |
-| Stabilization | Available | Offline motion analysis; shared preview/export transforms in source |
-| Smart Reframe | Available | BlazeFace detection and crop strategies |
-| Scene Detection | Available | Frame-difference analysis and auto-split path |
-| Auto Color | Available | Histogram-based adjustments |
-| HDR Encoder Feature Gate | Available | Capability detection only; not a claim of universal HDR editing/export |
-| Motion Tracking | Available | Template matching and position keyframe generation |
-| Audio Denoise | Available | DeepFilterNet path with spectral-gate fallback |
-| AI Green Screen | Planned | RVM integration and model/license gates unmet |
-| Video Upscaling | Planned | Real-ESRGAN inference integration not present |
-| Frame Interpolation | Planned | RIFE/NCNN integration not present |
-| Style Transfer | Planned | Learned AnimeGANv2/Fast NST models not integrated; Pencil Sketch is a separate model-free preset |
-| Tap-to-Segment | Planned | SAM 2.1/MobileSAM not integrated |
-
-### Partly implemented / not yet accepted
-
-| Capability or release area | Present | Remaining work |
-|---|---|---|
-| OTIO interchange | Kotlin adapter, supported schema objects, metadata and import/export paths | Representative real-project round trips, media relinking and external NLE/version validation |
-| Batch export and recovery | Batch plan, export persistence/resume and interruption-related components | End-to-end crash/process-death acceptance on representative projects and devices |
-| C2PA provenance | C2PA export engine/source | Validate manifests/signatures and verify provenance on exported artifacts; no release acceptance evidence |
-| Pro/Plus billing | BillingClient, Firebase backend source, token verification, acknowledgement, RTDN re-query and secret-code source | Firebase deployment, Play products/base plans, IAM/App Check/RTDN, license-tester lifecycle, all entitlement boundaries |
-| Background-removal entitlement | Dedicated policy and project/export checks in source | Verify every direct, imported-project, preview, export and background-job entry point in production configuration |
-| Privacy/Data Safety | Source disclosures, privacy dashboard and worksheet | Exact merged manifest/SDK review, network capture, provider review, approved published policy and completed Play declaration |
-| Android release | API 35/36 emulator and API 37 managed-device workflows, static/supply-chain and QA package gates | Current run completion, all failures resolved, production-signed AAB validation, install/upgrade and Play internal testing |
-
-### Planned or not integrated
-
-RVM AI Green Screen, Real-ESRGAN video upscaling, RIFE frame interpolation, learned style transfer, SAM/MobileSAM tap-to-segment, Kokoro Pro TTS, and Moonshine v2 ASR remain planned or unintegrated. Existing stubs, target dependency metadata, screenshots or UI affordances do not change that status.
-
-## Build and platform configuration
-
-- Application ID: `com.directorx.editor`
-- `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`
-- Version: `v0.1.0`, version code `1` (must be checked against Play Console history)
-- Required Android acceptance targets: API 35, API 36 and API 37; API 33/34 are not in the current required matrix.
-- Runtime dependencies and capability descriptions are generated from `scripts/capability_registry.json`; do not hand-edit generated README registry tables.
-
-## Release blockers and evidence boundary
-
-1. Alpha is not protected by GitHub branch protection; the repository instructions require protection, but the live branch endpoint reported `protected: false`.
-2. Current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is in progress. Firebase backend policy/type checks passed. The JVM, API 35, API 36, API 37, static/lint, and QA APK/native-alignment jobs had not completed at the time of this audit.
-3. No successful production-signed AAB tied to this Alpha SHA, AAB checksum, Play upload, or Play internal-track acceptance was evidenced.
-4. Root `LICENSE` still contains owner/legal placeholders. Do not invent legal identity, ownership schedule, jurisdiction or contact details.
-5. Firebase/Play Billing source is not equivalent to a deployed backend or live subscription service. Plus/Pro must not be represented as live for sale.
-6. Privacy and Data Safety remain engineering drafts pending exact-release observation and owner/legal approval.
-7. API 35/36/37 acceptance must be established on the exact candidate SHA; an in-progress run is not a pass.
-
-## Stage integration boundary
-
-Alpha currently includes the Stage 2 and Stage 3 integrations represented by PRs #41 and #42. It does not contain the complete seven-stage program. Stage 1 PR #40 and Stage 6 PR #47 were closed without merge; Stage 4 PR #43 was also closed without merge. Stage 5 and Stage 7 changes were integrated into other stage branches, not directly into Alpha. Do not infer their presence in Alpha from those branch-to-branch merges. The owner must explicitly authorize any future merge or source integration.
-
-## Audit method and limits
-
-Reviewed the complete Git tree (1,082 entries; not truncated), repository instructions, README, capability registry, build and dependency configuration, Android workflows, stage 2/3 engineering records, release/security/privacy/licensing documents, database migration source/test, and current Actions run/check/job metadata. Source/test file presence is not a substitute for executing tests. This was a GitHub source and metadata audit; no local Android emulator, physical device, Firebase project, Play Console, network capture, private signing keystore or production AAB was available for independent execution/inspection.
-
-
-## Generated capability registry
-
-This machine-checked table is generated from `scripts/capability_registry.json` and is validated against the runtime capability registry.
+The following table is generated from `scripts/capability_registry.json`. “Available” means the capability has a source implementation and its stated runtime reachability; model-gated features still require explicit model download and device acceptance. Planned/dependency-missing tools are not shipped capabilities.
 
 <!-- capability-registry:ai-tools:begin -->
 | Tool | Engine | On-Device? |
@@ -121,7 +52,29 @@ This machine-checked table is generated from `scripts/capability_registry.json` 
 | **Audio Denoise** | DeepFilterNet 3 with spectral-gate fallback | Yes |
 <!-- capability-registry:ai-tools:end -->
 
+### Additional AI work not yet integrated
+
+RVM video matting, additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
+
+See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.md), and [licensing status](docs/LICENSING_STATUS.md).
+
+## Stage integration status
+
+| Stage | Current Alpha source status | Remaining work |
+|---|---|---|
+| 1 — Core reliability | PR #53 merged non-overlapping changes; some overlap-sensitive reliability work was not imported. The follow-up retry fix is on a review branch. | Fix compile regression, complete remaining overlap audit, pass JVM/API35/API36/API37 and QA APK gates |
+| 2 — AI engine integration | PR #41 integrated; registry-driven capability/model gates and several on-device engines are present | Complete remaining models/features, license review, model-download validation and device performance/quality acceptance |
+| 3 — Partly implemented capabilities | PR #42 integrated; capability paths and runtime wiring expanded | Verify feature completeness and acceptance for every exposed tool |
+| 4 — Professional editing | Stage 4 source integrated through PRs #50–#52 | OTIO external round trips, batch process-death recovery and signed/independently verified C2PA |
+| 5 — Billing and security | Billing/Firebase source integrated through PRs #50–#51 | Deploy/configure Firebase and Play Console; run full purchase, restore, renewal, refund and revocation lifecycle tests |
+| 6 — Release readiness | Workflow, release artifact and policy safeguards integrated | Branch protection, exact signed AAB, 16 KB split validation, provenance, Data Safety, licensing and Play Console evidence |
+| 7 — Editor reliability | Editor lifecycle/accessibility/recovery source integrated through PRs #50–#52 | Resolve current CI compile failure and pass full exact-SHA Android acceptance |
+
+**No stage is declared release-complete solely because its PR merged.** See [Stage 1 status](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md) and the [stage reports](#engineering-and-release-documents).
+
 ## Runtime dependencies
+
+This table is generated from the capability registry. “Target” entries are not necessarily packaged in the application.
 
 <!-- capability-registry:dependencies:begin -->
 | Dependency | Version | Purpose |
@@ -140,100 +93,60 @@ This machine-checked table is generated from `scripts/capability_registry.json` 
 | SAM 2.1 ONNX | Targeted | Future tracked-mask path; MobileSAM fallback (target) |
 <!-- capability-registry:dependencies:end -->
 
-## Tech Stack
-
-| Area | Version / implementation |
-|---|---|
-| Language | Kotlin 2.4.10 |
-| Video | Media3 1.11.1 |
-| Speech-to-Text | ONNX Runtime 1.28.0 |
-| Noise Reduction | Android DeepFilterNet 0.0.8 |
-| Segmentation | MediaPipe Tasks Vision 1.0.0 |
-| Animated Titles | Lottie Compose 6.7.1 |
-| Startup performance | AndroidX Benchmark 1.5.0-beta01 |
-| Database | Room 3.0.1 |
-
-## Architecture
-
-The following is a representative source map, not an exhaustive API or feature-availability promise. Entries are checked-in Kotlin source paths under `app/src/main/java/com/directorx/editor`.
-
-```text
-├── engine/AiDisclosurePolicy.kt
-├── engine/AiThumbnailEngine.kt
-├── engine/AiToolRequirements.kt
-├── engine/AiUsageLedger.kt
-├── engine/Android15MediaPolicy.kt
-├── engine/AndroidProjectDependencyProbe.kt
-├── engine/AppLog.kt
-├── engine/AppModule.kt
-├── engine/AppVersion.kt
-├── engine/AtomicFiles.kt
-├── engine/AudioDecodeBudget.kt
-├── engine/AudioDescriptionEngine.kt
-├── engine/AudioEffectsAudioProcessor.kt
-├── engine/AudioEffectsEngine.kt
-├── engine/AudioEngine.kt
-├── engine/AudioFocusPolicy.kt
-├── engine/AudioMasteringEngine.kt
-├── engine/AutoChapterEngine.kt
-├── engine/BatchExportPlanStore.kt
-├── engine/BeatDetectionEngine.kt
-├── engine/BidiTextPolicy.kt
-├── engine/BoundedIo.kt
-├── engine/C2paExportEngine.kt
-├── engine/CapabilityRegistry.kt
-├── engine/CapabilityRegistryGenerated.kt
-├── engine/CaptionFontFallbackPolicy.kt
-├── engine/CaptionImportEngine.kt
-├── engine/CaptionTextLayoutPolicy.kt
-├── engine/CaptionTranslationEngine.kt
-├── engine/CodecInstanceBudget.kt
-├── engine/ColorBlindGlEffect.kt
-└── engine/ColorBlindPreviewEngine.kt
-```
-
-## Archive Transfer
-
-Projects can be moved between devices using an explicit local archive export/import flow. This is a local file-based transfer flow, not an online backup or synchronization service. The archive includes app-managed source media and project dependencies. Android automatic cloud backup is separate and intentionally excludes imported/generated media, custom fonts, and LUTs to stay within its per-app size limit; use the archive export or device-to-device transfer when those files must move with the project.
-
-## Project status and release readiness
-
-The current privacy disclosure is [docs/privacy-policy.md](docs/privacy-policy.md). The Android and server-side billing/secret-code source integration is documented in [Google Play Billing Implementation](docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md), [Firebase Backend Setup](docs/FIREBASE_BACKEND_SETUP.md), and [Secret-Code Administration](docs/SECRET_CODE_ADMIN_GUIDE.md). The integration is not live until the owner deploys Firebase, configures the Play subscription group/products/RTDN, publishes the account-deletion URL, and completes end-to-end license-tester and deletion acceptance. The [Stage 2 AI engine integration record](docs/STAGE_2_AI_ENGINE_INTEGRATION.md) tracks the RVM, Real-ESRGAN, RIFE, and style-transfer activation gates. The [model registry](docs/models.md) records model pins and integration gates; the [Play Data Safety worksheet](docs/play-data-safety.md) is an engineering reference, not a submitted declaration. [Deferred Play Console, billing, security and privacy work](docs/DEFERRED_RELEASE_WORK.md) is intentionally outside the current first-version engineering phase and remains a prerequisite to public Play release. [Licensing placeholders and third-party attribution gates](docs/LICENSING_STATUS.md) are tracked separately. Current release blockers and verification evidence are tracked in [Engineering Status](docs/ENGINEERING_STATUS.md) and the [Google Play Release Master Checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md). Build and verification workflows are maintained in `.github/workflows/`.
-
-**Latest Alpha release status (11 December 2026, source commit `0cbe4b1448162e781354c694e4c55e2feb7dbaf3`): NOT RELEASE-READY.** Missing timeline toolbar icon imports were corrected and the custom-canvas validation helper message now matches the implemented 1:10–10:1 bounds. Android full verification [run 48788433323](https://github.com/AssayFlux/Director-X/actions/runs/48788433323) and CodeQL [run 48788433304](https://github.com/AssayFlux/Director-X/actions/runs/48788433304) were pending at the audit snapshot. The product owner explicitly deferred JVM unit tests, API 35 instrumentation/Room migration tests and API 37 managed-device acceptance for this phase; these jobs are skipped, not passed. The AAB workflow is manual-dispatch-only, so push-created zero-job runs did not build a bundle. No signed AAB/checksum, upload-key verification, final privacy/Data Safety evidence or legal clearance has been established. See [Engineering Status](docs/ENGINEERING_STATUS.md), [Release Master Checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md), [AAB workflow guide](docs/PLAY_STORE_AAB_RELEASE.md), and [Deferred Release Work](docs/DEFERRED_RELEASE_WORK.md).
-
-Do not infer feature acceptance from the presence of a UI control or implementation class. Automated verification and physical-device acceptance are separate gates. App version name and version code are maintained in Gradle; this README intentionally does not duplicate them.
-
-## Android 17 audio hardening smoke check
-
-- Target SDK: 37 (Android 17).
-- Android 17 audio hardening: on a supported test device, run `adb shell cmd audio set-hardening throw`.
-- Exercise TTS preview, voiceover, and export while observing `AudioHardening` diagnostics. The export foreground service must remain a media-processing service and must not request microphone or media-playback foreground-service types.
-
 ## Build and verification
 
-The `android-full-ci.yml` workflow runs Android lint, JVM tests, managed-device instrumentation, native supply-chain checks, and QA APK packaging. The `code-quality.yml` workflow runs code-quality and security analysis. QA APKs are temporary validation artifacts, not production releases. Production release signing remains a controlled maintainer operation.
+Use the checked-in Gradle wrapper and JDK 17. The CI workflow is the authoritative list of build variants and acceptance tasks.
 
-## Branding and assets
+```bash
+./gradlew --no-daemon :app:testQaUnitTest
+./gradlew --no-daemon :app:lintQa
+./gradlew --no-daemon :app:assembleQa
+```
 
-The supplied files in `Assets/` are the approved design sources:
-- `Assets/Director X Launcher Icon.png` — Android launcher and Play listing icon source.
-- `Assets/Director X Logo .svg` — splash screen, Compose logo, and export watermark source.
-- `Assets/Director X Logo .png` — raster logo master retained for compatible placements.
-- `Assets/Author's Signature.svg` — About-screen signature.
+The required Android acceptance matrix is API 35 and API 36 emulators plus API 37 managed-device acceptance. The full workflow also runs Firebase backend checks, static/supply-chain policy, repository regression checks, native alignment and QA APK packaging. A green Firebase-only job does not make the Android build green.
 
-Android adaptive/legacy launcher resources are generated from the selected PNG; splash and in-app brand artwork are rasterized from the SVG at build time.
+- [Android full verification workflow](.github/workflows/android-full-ci.yml)
+- [Production AAB workflow](.github/workflows/production-aab.yml)
+- [Repository audit](docs/REPOSITORY_AUDIT_2026-12-16.md)
+- [Engineering status](docs/ENGINEERING_STATUS.md)
+- [Audit issue register](docs/AUDIT_ISSUE_REGISTER.md)
 
-The dashboard and Settings surfaces may use the approved texture. The editing workspace is outside the current UI redesign scope. Preserve the existing theme choices and icon language.
+## Release and service boundaries
 
-## Compatibility and notices
+**Current release decision: NO-GO.** No production-signed AAB tied to the current Alpha SHA, successful Play internal-track installation, deployed Firebase project, or completed Play Console submission evidence was established in this audit.
 
-The application identity is Director X. Required third-party licences, copyright notices, upstream attribution, and compatibility metadata remain intact where legally or technically required. These are not product branding.
+Before release, the owner must supply/configure the private upload keystore securely, confirm the registered upload certificate, configure Firebase/App Check/Functions/Firestore/RTDN and Play products if paid features are offered, complete privacy/Data Safety and licensing review, validate the exact signed AAB and all device splits, and complete Play Console testing/declarations. The root `LICENSE` contains owner/legal placeholders and must not be guessed or silently replaced.
 
-### Package identity and upgrade policy
+Core editing works offline. Network use is explicit for optional model downloads, provider-backed assets, cloud-capable tools, remote signing, LAN streaming, and user-directed share/export handoff.
 
-The application ID is `com.directorx.editor`. Changing the package identity requires a **new install with an explicit export/import path**; it is not an in-place rename. The signing certificate and project/archive compatibility contracts must be preserved.
+Content Credentials are a **draft/unsigned** provenance path; they are not currently an independently verifiable signed MP4 claim. Publishing integrations provide platform presets/share handoff, not direct API upload.
 
-## Maintenance
+## Engineering and release documents
 
-Changes must preserve project/archive compatibility, database migrations, original-media export, and explicit device capability checks. Do not claim 5.3K, 8K, HDR, or device acceptance without reproducible evidence.
+- [Documentation index](docs/README.md)
+- [Stage 1 — Core reliability](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md)
+- [Stage 2 — AI engine integration](docs/STAGE_2_AI_ENGINE_INTEGRATION.md)
+- [Stage 3 — Partly implemented capabilities](docs/STAGE_3_PARTLY_IMPLEMENTED_COMPLETION.md)
+- [Stage 4 — Professional editing and interoperability](docs/STAGE_4_PROFESSIONAL_EDITING_COMPLETION.md)
+- [Stage 5 — Billing and security](docs/STAGE_5_BILLING_SECURITY_COMPLETION.md)
+- [Stage 6 — Release readiness](docs/STAGE_6_RELEASE_READINESS_COMPLETION.md)
+- [Stage 7 — Editor reliability](docs/STAGE_7_EDITOR_RELIABILITY_COMPLETION.md)
+- [Google Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
+- [Firebase backend setup](docs/FIREBASE_BACKEND_SETUP.md)
+- [Google Play Billing implementation](docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md)
+- [Privacy policy draft](docs/privacy-policy.md)
+- [Play Data Safety worksheet](docs/play-data-safety.md)
+- [Signing key record](docs/ANDROID_UPLOAD_SIGNING_KEY_RECORD.md)
+- [Upstream/native CI baseline](docs/UPSTREAM_CLEARCUT_CI_BASELINE.md)
+
+## Branding, licensing and acknowledgments
+
+The app branding assets live in `Assets/`, `branding/` and Android resources. Use the checked-in branding validation/generation scripts when changing icons or logos; do not restore obsolete texture or logo references. Third-party notices and upstream attribution are recorded in [NOTICE](NOTICE), [ACKNOWLEDGMENTS](ACKNOWLEDGMENTS.md), [MIT upstream license](UPSTREAM-LICENSE-MIT.txt) and [licensing status](docs/LICENSING_STATUS.md).
+
+## Repository maintenance
+
+- Keep secrets, private signing material, purchase tokens and personal account data out of Git.
+- Update the capability registry first, then run `python3 scripts/generate_capability_registry.py` to refresh generated surfaces.
+- Never weaken, skip or delete a failing acceptance gate to obtain a green workflow.
+- Treat historical dated audits as historical evidence; use the current repository audit for live status.
+- Keep PRs focused, reviewable and based on the latest Alpha head.

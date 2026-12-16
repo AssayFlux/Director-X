@@ -1,3 +1,5 @@
+> **Current status — 16 Dec 2026:** Stage 5 source is integrated into Alpha through PRs #50–#51. Firebase deployment, Play Console products/base plans, IAM/App Check/RTDN and full Play license-tester lifecycle acceptance remain outstanding. Source integration does not mean live billing. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+
 # Stage 5 — Billing and Security
 
 **Branch:** `stage-5/billing-security`  

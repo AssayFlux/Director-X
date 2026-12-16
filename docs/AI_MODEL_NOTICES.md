@@ -1,3 +1,5 @@
+> **Current status — 16 Dec 2026:** Model availability is controlled by `scripts/capability_registry.json` and runtime requirements. A model notice is not proof that a weight is bundled, licensed for commercial redistribution, or validated on-device. Do not add model files or change availability without provenance, checksum, runtime and license review. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+
 # AI model notices and attribution
 
 Director X does not bundle these model weights. Each model is downloaded only after the user chooses Download in the AI tools panel. The application verifies the pinned SHA-256 before creating an ONNX session.

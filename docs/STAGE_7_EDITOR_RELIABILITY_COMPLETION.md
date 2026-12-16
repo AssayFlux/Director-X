@@ -1,3 +1,5 @@
+> **Current status — 16 Dec 2026:** Stage 7 editor reliability source is integrated in Alpha through PRs #50–#52. Current Alpha verification is blocked by a Stage 1 Kotlin callback compile regression; exact-SHA JVM/API35/API36/API37 acceptance remains outstanding. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+
 # Stage 7 — Editor Reliability, Accessibility and Lifecycle Recovery
 
 **Branch:** `stage-7/editor-reliability`

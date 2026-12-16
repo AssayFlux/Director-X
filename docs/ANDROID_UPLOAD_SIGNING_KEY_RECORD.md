@@ -1,3 +1,5 @@
+> **Current status — 16 Dec 2026:** This record is operational guidance, not proof of possession or validity of the private upload keystore. Do not commit private keystores/passwords. The upload certificate must be compared with the certificate registered in Play Console by the owner. No signed AAB tied to current Alpha SHA has been evidenced. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+
 # Director X Android upload-signing key record
 
 > **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. The current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; only Firebase backend policy/type checks have completed successfully so far. Historical results below remain historical and must not be read as results for this SHA.
