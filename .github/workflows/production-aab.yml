@@ -135,7 +135,7 @@ jobs:
             --pom third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom
           python3 scripts/verify_ffmpeg_promotion_provenance.py \
             --verify \
-            --verify-upstream \
+            --verify-directorx \
             --revision "$GITHUB_SHA" \
             --run-id "$NATIVE_RUN_ID" \
             --manifest "$MANIFEST" \
