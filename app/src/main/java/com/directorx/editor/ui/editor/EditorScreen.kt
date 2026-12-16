@@ -70,6 +70,7 @@ import com.directorx.editor.ui.theme.Spacing
 import com.directorx.editor.ui.theme.TouchTarget
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -436,6 +437,13 @@ fun EditorScreen(
         } finally {
             predictiveBackProgress = 0f
         }
+    }
+
+    // When no editor-local surface has priority, system back exits this project
+    // to the dashboard. Keep this separate from predictive in-editor back so
+    // panels, tools, clip selection and compound nesting still unwind first.
+    BackHandler(enabled = !canConsumeEditorBack) {
+        onBack()
     }
 
     ImmersivePreviewSystemUi(isImmersive = isImmersivePreview)
