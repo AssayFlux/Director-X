@@ -129,19 +129,19 @@ class VideoMattingEngine @Inject constructor(
     }
 
     /**
-     * Download the RVM MobileNetV3 ONNX model.
+     * Download the MODNet MobileNetV3 ONNX model.
      *
      * @param onProgress Progress callback in [0.0, 1.0]
      */
     suspend fun downloadModel(
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
-        AppLog.d(TAG, "downloadModel: stub — requires RVM ONNX model")
+        AppLog.d(TAG, "downloadModel: stub — requires MODNet ONNX model")
         false
     }
 
     /**
-     * Process a single frame through RVM to extract an alpha matte.
+     * Process a single frame through MODNet to extract an alpha matte.
      *
      * @param bitmap Input frame
      * @param config Matting configuration
@@ -151,12 +151,12 @@ class VideoMattingEngine @Inject constructor(
         bitmap: Bitmap,
         config: MattingConfig = MattingConfig()
     ): MattingResult? = withContext(Dispatchers.IO) {
-        AppLog.d(TAG, "processFrame: stub — requires RVM ONNX model")
+        AppLog.d(TAG, "processFrame: stub — requires MODNet ONNX model")
         null
     }
 
     /**
-     * Process a full video through RVM with background replacement.
+     * Process a full video through MODNet with background replacement.
      *
      * @param uri Source video URI
      * @param outputUri Destination URI for the matted video
@@ -170,7 +170,7 @@ class VideoMattingEngine @Inject constructor(
         config: MattingConfig = MattingConfig(),
         onProgress: (Float) -> Unit = {}
     ): VideoMattingResult? = withContext(Dispatchers.IO) {
-        AppLog.d(TAG, "processVideo: stub — requires RVM ONNX model")
+        AppLog.d(TAG, "processVideo: stub — requires MODNet ONNX model")
         null
     }
 }
