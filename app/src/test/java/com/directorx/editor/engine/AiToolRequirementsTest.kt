@@ -132,14 +132,16 @@ class AiToolRequirementsTest {
     }
 
     @Test
-    fun stageTwoEnginesRemainFailClosedUntilLegalPinsAndRuntimeAreVerified() {
+    fun modnetIsPinnedApacheLicensedAndAvailableForExplicitDownload() {
         val modnet = AiToolRequirements.requirementFor("ai_background")!!
-        assertTrue(modnet.license.contains("conflicting maintainer non-commercial clarification"))
-        assertTrue(modnet.sourceUrl.orEmpty().contains("ZHKKKe/MODNet"))
+        assertTrue(modnet.license.contains("Apache-2.0"))
+        assertTrue(modnet.sourceUrl.orEmpty().contains("Xenova/modnet"))
         assertEquals(AiToolRequirements.FdroidPosture.REVIEW_REQUIRED, modnet.fdroidPosture)
-        assertEquals(AiToolRequirements.RuntimeChecksumBehavior.BLOCKED_UNTIL_PINNED, modnet.runtimeChecksum)
-        assertEquals(AiToolRequirements.Availability.DEPENDENCY_MISSING, modnet.availability)
-        assertFalse(modnet.isDownloadable)
+        assertEquals(AiToolRequirements.RuntimeChecksumBehavior.REQUIRED, modnet.runtimeChecksum)
+        assertEquals(AiToolRequirements.Availability.MODEL_DOWNLOAD_REQUIRED, modnet.availability)
+        assertEquals(AiToolRequirements.DeliveryMode.EXPLICIT_DOWNLOAD, modnet.deliveryMode)
+        assertEquals("modnet.portrait.quantized.onnx", modnet.modelRegistryId)
+        assertTrue(modnet.isDownloadable)
 
         for (toolId in listOf("video_upscale", "frame_interp", "ai_style_transfer", "tap_segment")) {
             val req = AiToolRequirements.requirementFor(toolId)!!
@@ -161,7 +163,8 @@ class AiToolRequirementsTest {
             "real_esrgan.x4plus_128.onnx",
             "rife.4.9.onnx",
             "fast_nst.udnie_9.onnx",
-            "sam2.1.hiera_tiny.encoder_decoder"
+            "sam2.1.hiera_tiny.encoder_decoder",
+            "modnet.portrait.quantized.onnx"
         )
 
         val runnableOrDownloadable = AiToolRequirements.Tool.entries.mapNotNull {
