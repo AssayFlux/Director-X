@@ -117,6 +117,7 @@ class TrackedFilesAuditTest {
             "docs/P2_PRODUCT_QUALITY_AUDIT_2026-11-24.md",
             "docs/ANDROID_TEST_FAILURE_AUDIT_2026-11-24.md",
             "docs/AUDIT_ISSUE_REGISTER.md",
+            "docs/REPOSITORY_AUDIT_2026-12-16.md",
             "docs/RELEASE_READINESS_AUDIT_2026-12-12.md",
             "docs/RELEASE_READINESS_2026-12-13.md",
             "docs/FIREBASE_BACKEND_SETUP.md",
