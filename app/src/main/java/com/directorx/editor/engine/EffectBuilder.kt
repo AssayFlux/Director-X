@@ -312,10 +312,15 @@ internal object EffectBuilder {
                 val threshold = effect.params.safeParam("threshold", 0.5f, 0.1f, 0.9f)
                 val useModNet = effect.params.safeParam("matting_model", 0f, 0f, 1f) >= 0.5f
                 val modNetReady = !previewMode && useModNet && videoMattingEngine?.isModelReady() == true
-                if (useModNet && !modNetReady) {
-                    AppLog.w("EffectBuilder", "MODNet is unavailable for this render; using the MediaPipe preview mask")
+                if (useModNet && !modNetReady && !previewMode) {
+                    // A Pro HD Green Screen effect must never silently export with
+                    // the lower-quality MediaPipe model. Fail the export explicitly
+                    // so the user can download/repair MODNet and retry.
+                    throw IllegalStateException(
+                        "MODNet is required for this AI Green Screen export. Download or verify the MODNet model, then retry."
+                    )
                 }
-                if (modNetReady || segmentationEngine.isReady() || degradationLedger != null) {
+                if (modNetReady || (!useModNet && segmentationEngine.isReady()) || degradationLedger != null) {
                     segmentationEngine.createExportEffect(
                         threshold = threshold,
                         degradationLedger = degradationLedger,
