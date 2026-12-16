@@ -10,6 +10,7 @@ import com.directorx.editor.engine.InpaintingModelState
 import com.directorx.editor.engine.UpscaleModelState
 import com.directorx.editor.engine.FrameInterpolationModelState
 import com.directorx.editor.engine.StyleTransferEngine
+import com.directorx.editor.engine.TapSegmentModelState
 import com.directorx.editor.engine.segmentation.SegmentationModelState
 import com.directorx.editor.engine.whisper.WhisperModelState
 
@@ -29,6 +30,9 @@ fun BoxScope.EditorAiPanelHost(
     frameInterpolationDownloadProgress: Float,
     styleModelState: StyleTransferEngine.StyleModelState,
     styleDownloadProgress: Float,
+    tapSegmentModelState: TapSegmentModelState,
+    tapSegmentDownloadProgress: Float,
+    tapSegmentMode: Boolean,
     networkAvailable: Boolean,
 ) {
     val stabilizationProfileImportLauncher = rememberLauncherForActivityResult(
@@ -88,6 +92,12 @@ fun BoxScope.EditorAiPanelHost(
             styleDownloadProgress = styleDownloadProgress,
             onDownloadStyleTransfer = viewModel::downloadStyleTransferModel,
             onDeleteStyleTransfer = viewModel::deleteStyleTransferModel,
+            tapSegmentModelState = tapSegmentModelState,
+            tapSegmentDownloadProgress = tapSegmentDownloadProgress,
+            onDownloadTapSegment = viewModel::downloadTapSegmentModel,
+            onDeleteTapSegment = viewModel::deleteTapSegmentModel,
+            tapSegmentMode = tapSegmentMode,
+            onCancelTapSegment = viewModel::cancelTapToSegment,
             networkAvailable = networkAvailable,
         )
     }
