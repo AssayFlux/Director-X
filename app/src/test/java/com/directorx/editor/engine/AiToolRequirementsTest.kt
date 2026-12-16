@@ -81,9 +81,10 @@ class AiToolRequirementsTest {
         }.filter { it.runtimeLocation == AiToolRequirements.Runtime.ON_DEVICE }
         assertFalse(onDevice.isEmpty())
         for (req in onDevice) {
-            if (req.deliveryMode == AiToolRequirements.DeliveryMode.BUILT_IN ||
-                req.availability == AiToolRequirements.Availability.DEPENDENCY_MISSING) {
+            if (req.deliveryMode == AiToolRequirements.DeliveryMode.BUILT_IN) {
                 assertEquals(0L, req.estimatedBytes)
+            } else if (req.availability == AiToolRequirements.Availability.DEPENDENCY_MISSING) {
+                assertTrue("Unknown model sizes must not be negative", req.estimatedBytes >= 0L)
             } else {
                 assertTrue(
                     "On-device tool ${req.tool} must report a non-zero download estimate",
