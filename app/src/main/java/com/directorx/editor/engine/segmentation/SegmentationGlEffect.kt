@@ -83,23 +83,27 @@ private class SegmentationShaderProgram(
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, savedFbo[0])
 
         if (bitmap != null) {
-            // Step 3: Run segmentation (downscale for speed)
-            val segScale = 256f / maxOf(bitmap.width, bitmap.height)
-            val segW = (bitmap.width * segScale).toInt().coerceAtLeast(1)
-            val segH = (bitmap.height * segScale).toInt().coerceAtLeast(1)
-            val segBitmap = Bitmap.createScaledBitmap(bitmap, segW, segH, true)
-            bitmap.recycle()
-
-            // Wrap in try/finally so a MediaPipe segmenter exception (bad-input frame, model
-            // tensor mismatch) can't leak segBitmap. This effect runs once per export frame,
-            // so a per-frame leak under sustained errors would exhaust GPU/native bitmap heap.
+            // Step 3: Run segmentation (downscale for speed). Always recycle the
+            // readback bitmap, including when scaling throws. createScaledBitmap may
+            // return the original instance when dimensions already match, so avoid
+            // recycling it twice or before inference.
             val result = try {
-                engine.segment(segBitmap)
+                val segScale = 256f / maxOf(bitmap.width, bitmap.height)
+                val segW = (bitmap.width * segScale).toInt().coerceAtLeast(1)
+                val segH = (bitmap.height * segScale).toInt().coerceAtLeast(1)
+                val segBitmap = Bitmap.createScaledBitmap(bitmap, segW, segH, true)
+                try {
+                    engine.segment(segBitmap)
+                } finally {
+                    if (segBitmap !== bitmap) {
+                        try { segBitmap.recycle() } catch (_: Exception) { /* already recycled */ }
+                    }
+                }
             } catch (e: Exception) {
-                com.directorx.editor.engine.AppLog.w("SegmentationGlEffect", "segment() failed for export frame", e)
+                com.directorx.editor.engine.AppLog.w("SegmentationGlEffect", "segment() failed for render frame", e)
                 null
             } finally {
-                try { segBitmap.recycle() } catch (_: Exception) { /* already recycled */ }
+                try { bitmap.recycle() } catch (_: Exception) { /* already recycled */ }
             }
 
             if (result != null) {
