@@ -81,6 +81,25 @@ def main() -> int:
     if "<version>9.0.2</version>" not in pom_text or "<artifactId>ffmpeg-kit-next</artifactId>" not in pom_text:
         raise SystemExit("Native POM does not identify the FFmpegKitNext 9.0.2 artifact")
 
+    # Validate every source byte and checksum before mutating the checkout.
+    aar_hash = sha256(aar_source)
+    pom_hash = sha256(pom_source)
+    sums_path = output_dir / "SHA256SUMS"
+    if not sums_path.is_file():
+        raise SystemExit("Native evidence is missing SHA256SUMS")
+    sums = {}
+    for line in sums_path.read_text(encoding="utf-8").splitlines():
+        parts = line.split(maxsplit=1)
+        if len(parts) != 2:
+            raise SystemExit("Native evidence SHA256SUMS is malformed")
+        sums[Path(parts[1].strip().lstrip("*")).name] = parts[0]
+    if sums.get(aar_source.name) != aar_hash or sums.get(pom_source.name) != pom_hash:
+        raise SystemExit("Promoted AAR/POM hashes do not match the native workflow SHA256SUMS")
+    aar_size = aar_source.stat().st_size
+    pom_size = pom_source.stat().st_size
+    if aar_hash == OLD_AAR_SHA:
+        raise SystemExit("Promoted AAR unexpectedly has the previous 8.1.0 checksum")
+
     aar_target = ROOT / NEW_AAR
     pom_target = ROOT / NEW_POM
     aar_target.parent.mkdir(parents=True, exist_ok=True)
@@ -90,20 +109,6 @@ def main() -> int:
         old_path = ROOT / old
         if old_path.exists():
             old_path.unlink()
-
-    aar_hash = sha256(aar_target)
-    pom_hash = sha256(pom_target)
-    sums_path = output_dir / "SHA256SUMS"
-    if not sums_path.is_file():
-        raise SystemExit("Native evidence is missing SHA256SUMS")
-    sums = {}
-    for line in sums_path.read_text(encoding="utf-8").splitlines():
-        digest, filename = line.split(maxsplit=1)
-        sums[Path(filename.strip().lstrip("*")).name] = digest
-    if sums.get(aar_source.name) != aar_hash or sums.get(pom_source.name) != pom_hash:
-        raise SystemExit("Promoted AAR/POM hashes do not match the native workflow SHA256SUMS")
-    aar_size = aar_target.stat().st_size
-    pom_size = pom_target.stat().st_size
     if aar_hash == OLD_AAR_SHA:
         raise SystemExit("Promoted AAR unexpectedly has the previous 8.1.0 checksum")
 
