@@ -193,6 +193,9 @@ class FrameInterpolationEngine @Inject constructor(
             val sourceHeight = retriever.extractMetadata(
                 android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
             )?.toIntOrNull() ?: return@withContext null
+            val rotation = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
+            )?.toIntOrNull() ?: 0
             val sourceFps = retriever.extractMetadata(
                 android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE
             )?.toFloatOrNull()?.takeIf { it.isFinite() && it in 1f..120f } ?: 30f
@@ -236,10 +239,11 @@ class FrameInterpolationEngine @Inject constructor(
                 for (index in 0 until totalFrames) {
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     val timeUs = (index.toLong() * intervalUs).coerceAtMost(durationUs)
-                    val current = retriever.getFrameAtTime(
+                    val decoded = retriever.getFrameAtTime(
                         timeUs,
                         android.media.MediaMetadataRetriever.OPTION_CLOSEST
                     ) ?: error("Could not decode source frame $index")
+                    val current = VideoFrameOrientation.normalize(decoded, rotation, sourceWidth, sourceHeight)
                     var processed: Bitmap? = null
                     try {
                         if (index == 0) {
@@ -290,7 +294,8 @@ class FrameInterpolationEngine @Inject constructor(
                         previousProcessed = Bitmap.createBitmap(processed)
                     } finally {
                         if (processed != null && processed !== current) processed.recycle()
-                        current.recycle()
+                        if (current !== decoded) current.recycle()
+                        decoded.recycle()
                     }
                     onProgress((index + 1).toFloat() / totalFrames * 0.9f)
                 }
