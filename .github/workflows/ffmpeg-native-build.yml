@@ -42,7 +42,6 @@ jobs:
           install_url: https://releases.nixos.org/nix/nix-2.28.3/install
           extra_nix_config: |
             experimental-features = nix-command flakes
-            accept-flake-config = true
 
       - name: Check out exact FFmpegKitNext source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -52,6 +51,9 @@ jobs:
           path: ffmpeg-kit-next
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Verify pinned native supply-chain inputs
+        run: python3 scripts/verify_native_supply_chain.py --self-test
 
       - name: Verify source and apply Director X hardening
         shell: bash
@@ -128,6 +130,7 @@ jobs:
           python3 scripts/merge_ffmpeg_kit_next_9_aar.py \
             --input-root abi-artifacts \
             --output-dir build-output
+          python3 -m unittest scripts/test_merge_ffmpeg_kit_next_9_aar.py
           python3 scripts/verify_native_supply_chain.py --self-test
 
       - name: Upload complete five-ABI promotion artifact
