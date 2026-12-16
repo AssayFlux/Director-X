@@ -1018,7 +1018,12 @@ class AiToolsDelegate(
             // A downloaded model is not sufficient: the editor's complete
             // video decode/inference/encode path must be operational before
             // these tools can pass preflight.
-            "frame_interp", "video_upscale" -> requirement.availability
+            "frame_interp" -> if (frameInterpolationEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
+            "video_upscale" -> if (upscaleEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
             "object_remove" -> if (inpaintingEngine.isModelReady()) {
                 AiToolRequirements.Availability.READY
             } else {
@@ -1084,7 +1089,69 @@ class AiToolsDelegate(
     // --- Tier 3: ML Engine Wrapper Methods ---
 
     private suspend fun applyFrameInterpolation(clip: Clip) {
-        showAiRequirementPrompt(toolId = "frame_interp")
+        if (!frameInterpolationEngine.isModelReady()) {
+            showAiRequirementPrompt(toolId = "frame_interp")
+            return
+        }
+        if (!withContext(Dispatchers.IO) { videoEngine.isMotionVideo(clip.sourceUri) }) {
+            showToast(text(R.string.ai_frame_interpolation_failed_toast))
+            return
+        }
+
+        var outputFile: File? = null
+        try {
+            showToast(text(R.string.ai_frame_interpolation_processing_toast))
+            val output = withContext(Dispatchers.IO) {
+                val directory = managedMediaDir(appContext).also { it.mkdirs() }
+                outputFile = File.createTempFile("directorx-rife-", ".mp4", directory)
+                frameInterpolationEngine.interpolateFrames(
+                    inputUri = clip.sourceUri,
+                    outputUri = Uri.fromFile(requireNotNull(outputFile)),
+                    config = FrameInterpolationEngine.SlowMotionConfig(
+                        multiplier = 2,
+                        quality = FrameInterpolationEngine.SlowMotionConfig.Quality.EXPORT
+                    ),
+                    onProgress = { progress ->
+                        stateFlow.update { state ->
+                            state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
+                        }
+                    }
+                )
+            }
+            if (output == null) {
+                outputFile?.delete()
+                showToast(text(R.string.ai_frame_interpolation_failed_toast))
+                return
+            }
+            saveUndoState("AI frame interpolation")
+            stateFlow.update { state ->
+                state.copy(
+                    tracks = state.tracks.map { track ->
+                        track.copy(clips = track.clips.map { current ->
+                            if (current.id == clip.id) current.copy(sourceUri = output.outputUri, proxyUri = null)
+                            else current
+                        })
+                    }
+                )
+            }
+            rebuildPlayerTimeline()
+            saveProject()
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.FRAME_INTERPOLATION_LOCAL,
+                modelName = "RIFE 4.9"
+            )
+            showToast(text(R.string.ai_frame_interpolation_applied_toast, output.interpolatedFrameCount))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            outputFile?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e("AiToolsDelegate", "Frame interpolation failed", failure)
+            outputFile?.delete()
+            showToast(text(R.string.ai_frame_interpolation_failed_toast))
+        } finally {
+            stateFlow.update { state -> state.copyAi { ai -> ai.copy(processingProgress = 0f) } }
+        }
     }
 
     private suspend fun applyObjectRemoval(clip: Clip) {
@@ -1205,7 +1272,70 @@ class AiToolsDelegate(
     }
 
     private suspend fun applyVideoUpscale(clip: Clip) {
-        showAiRequirementPrompt(toolId = "video_upscale")
+        if (!upscaleEngine.isModelReady()) {
+            showAiRequirementPrompt(toolId = "video_upscale")
+            return
+        }
+        if (!withContext(Dispatchers.IO) { videoEngine.isMotionVideo(clip.sourceUri) }) {
+            showToast(text(R.string.ai_video_upscale_failed_toast))
+            return
+        }
+
+        var outputFile: File? = null
+        try {
+            showToast(text(R.string.ai_video_upscale_processing_toast))
+            val output = withContext(Dispatchers.IO) {
+                val directory = managedMediaDir(appContext).also { it.mkdirs() }
+                outputFile = File.createTempFile("directorx-realesrgan-", ".mp4", directory)
+                upscaleEngine.upscaleVideo(
+                    uri = clip.sourceUri,
+                    config = UpscaleEngine.UpscaleConfig(
+                        scaleFactor = 4,
+                        modelVariant = UpscaleEngine.UpscaleConfig.ModelVariant.X4PLUS,
+                        quality = UpscaleEngine.UpscaleConfig.Quality.HIGH
+                    ),
+                    outputUri = Uri.fromFile(requireNotNull(outputFile)),
+                    onProgress = { progress ->
+                        stateFlow.update { state ->
+                            state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
+                        }
+                    }
+                )
+            }
+            if (output == null) {
+                outputFile?.delete()
+                showToast(text(R.string.ai_video_upscale_failed_toast))
+                return
+            }
+            saveUndoState("AI video upscale")
+            stateFlow.update { state ->
+                state.copy(
+                    tracks = state.tracks.map { track ->
+                        track.copy(clips = track.clips.map { current ->
+                            if (current.id == clip.id) current.copy(sourceUri = output.outputUri, proxyUri = null)
+                            else current
+                        })
+                    }
+                )
+            }
+            rebuildPlayerTimeline()
+            saveProject()
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.UPSCALING_LOCAL,
+                modelName = "Real-ESRGAN x4plus"
+            )
+            showToast(text(R.string.ai_video_upscale_applied_toast, output.outputWidth, output.outputHeight))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            outputFile?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e("AiToolsDelegate", "Video upscale failed", failure)
+            outputFile?.delete()
+            showToast(text(R.string.ai_video_upscale_failed_toast))
+        } finally {
+            stateFlow.update { state -> state.copyAi { ai -> ai.copy(processingProgress = 0f) } }
+        }
     }
 
     private suspend fun applyAiBackground(clip: Clip) {
