@@ -1,42 +1,42 @@
 # Stage 1 — Core Reliability and Android Acceptance
 
-**Current status:** Partially integrated into Alpha; not yet CI-verified.  
-**Alpha merge:** PR #53, merge commit `9b04a99fc38375be723f95819b815a94ca1dcada`.  
-**Current follow-up:** `fix/stage1-import-retry-and-docs` (review branch; not merged).
+**Current status:** PR #53/#54 source integration is merged; exact-SHA acceptance is **pending / blocked by current CI findings**.  
+**Current Alpha:** `58c2a4643ca67d58848874231c112f057fab9566`  
+**Integration:** PRs [#53](https://github.com/AssayFlux/Director-X/pull/53) and [#54](https://github.com/AssayFlux/Director-X/pull/54), merged 16 December 2026.
 
-## Integrated through PR #53
+## What PR #54 corrected
 
-- Ten clean Stage 1 files/policies/tests.
-- Nine source/test/workflow files reconciled where edits did not overlap.
-- Historical assets and stale branding material excluded.
-- Seven overlap-sensitive files were retained from the then-current Alpha rather than copied wholesale: MainActivity, QaTimelineGestureTest, EditorPreviewTimelineLayout, EditorScreen, ToolPanel, ProjectListScreen and EditorPreviewLayoutContractTest.
+- Forwarded the Boolean completion result from `createProjectFromImports`, matching the ViewModel's `(Boolean) -> Unit` contract.
+- Restored retryable incoming-share failure state, visible retry affordance and a monotonically incremented retry token.
+- Preserved stable share/project identity so retry after a successful commit opens the existing project rather than creating a duplicate.
+- Preserved Alpha's durable pending-share record and existing document-import preview, commit and dismiss flows.
+- Restored primary-clip behavior when a single-item multi-selection has no primary ID.
+- Kept minimum accessibility hit targets for tool tabs and switches to a scrollable tab row when the pane cannot fit them.
+- Corrected timeline keyframe gesture test synchronization to wait for actual clip selection.
+- Reconciled overlap-sensitive source against newer Alpha behavior rather than copying historical Stage 1 files wholesale.
 
-## Newly confirmed regression
+## Current exact-SHA verification
 
-PR #53's exact workflow run [49776477407](https://github.com/AssayFlux/Director-X/actions/runs/49776477407) failed because `ProjectListScreen.kt` passed a zero-argument callback to `createProjectFromImports`, whose `onFinished` contract is `(Boolean) -> Unit`. The ViewModel's Boolean distinguishes a committed import from a retryable failure. The screen also lacked the failure banner/retry-token flow expected by the integrated contract test.
+Alpha push run [49780454667](https://github.com/AssayFlux/Director-X/actions/runs/49780454667) targets the current SHA. At the latest audit:
+- Firebase backend policy/type checks passed.
+- The static job's repository/Python/release-metadata regression step failed; the precise diagnostic still needs inspection.
+- JVM, QA APK, API 35, API 36 and API 37 jobs were in progress and their acceptance steps had not completed.
 
-The follow-up branch restores:
-- Boolean-aware completion handling.
-- In-memory retry state and monotonically incremented retry token.
-- A visible retry affordance for failed incoming media imports.
-- Stable share/project identity so retry after a commit can open the already-created project rather than duplicate it.
-- Alpha's durable pending-share store and existing document-import preview/commit/dismiss paths.
+The callback compile failure in run [49776477407](https://github.com/AssayFlux/Director-X/actions/runs/49776477407) is historical and was addressed by PR #54. Do not report it as an open source defect unless a new exact-SHA log reproduces it.
 
-This fix is not yet merged and must pass the complete workflow on its exact candidate SHA.
+## Remaining Stage 1 review and acceptance
 
-## Remaining Stage 1 review
+- [ ] Inspect and fix the exact failing static repository-regression assertion on current Alpha.
+- [ ] Complete JVM QA unit suite on the current exact SHA.
+- [ ] Complete QA APK assembly and packaged native alignment.
+- [ ] Complete static, supply-chain and lint checks.
+- [ ] Complete API 35 instrumentation.
+- [ ] Complete API 36 instrumentation.
+- [ ] Complete API 37 managed-device acceptance and macrobenchmark gates.
+- [ ] Verify incoming-share retry and exactly-once behavior across Activity recreation and process death.
+- [ ] Verify editor/player lifecycle, accessibility targets, preview recovery and constrained-layout behavior on supported devices.
+- [ ] Re-audit the seven overlap-sensitive files against current integrated source and record remaining deltas with tests.
 
-The seven overlap-sensitive files still need a three-way semantic review. Do not replace current Alpha files wholesale with the historical Stage 1 versions. Port only changes that remain necessary and compatible with newer preview, navigation, project-import, accessibility and document-import code.
+## Completion rule
 
-## Acceptance gates
-
-- [ ] JVM suite.
-- [ ] QA APK assembly and native alignment.
-- [ ] Static analysis, lint, repository and supply-chain checks.
-- [ ] API 35 instrumentation.
-- [ ] API 36 instrumentation.
-- [ ] API 37 managed-device acceptance.
-- [ ] Process-death and retry tests for incoming shares.
-- [ ] Editor lifecycle, touch target and preview recovery acceptance.
-
-The previous Stage 1 run did not execute the complete test suites because compilation failed. No stage completion claim is made here.
+Stage 1 is not accepted until all required exact-SHA CI lanes pass and relevant lifecycle/device evidence is recorded. PR merge and source-level tests do not replace Android runtime acceptance. Do not weaken tests, disable gates or label a blocked suite as passed.

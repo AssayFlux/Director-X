@@ -1,5 +1,3 @@
-> **Current status — 16 Dec 2026:** No production-signed AAB tied to current Alpha SHA `9b04a99fc38375be723f95819b815a94ca1dcada` was evidenced. The current CI candidate is not verified green. This guide describes release procedure only; it is not evidence of a produced/signed artifact or Play upload. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
-
 # Google Play AAB release workflow
 
 > **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. The current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; only Firebase backend policy/type checks have completed successfully so far. Historical results below remain historical and must not be read as results for this SHA.
