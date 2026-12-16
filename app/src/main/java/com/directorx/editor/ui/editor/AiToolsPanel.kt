@@ -62,6 +62,7 @@ import com.directorx.editor.engine.InpaintingModelState
 import com.directorx.editor.engine.UpscaleModelState
 import com.directorx.editor.engine.FrameInterpolationModelState
 import com.directorx.editor.engine.StyleTransferEngine
+import com.directorx.editor.engine.TapToSegmentEngine
 import com.directorx.editor.engine.StabilizationProfileValidation
 import com.directorx.editor.engine.segmentation.SegmentationModelState
 import com.directorx.editor.engine.whisper.WhisperModelState
@@ -223,6 +224,16 @@ val aiTools = listOf(
         readinessResId = R.string.ai_tool_status_model_gated,
         readinessHintResId = R.string.ai_tool_hint_model_required,
         readinessAccentRole = DirectorXAccentRole.PEACH
+    ),
+    AiToolConfig(
+        "tap_segment",
+        R.string.ai_tool_tap_segment,
+        R.string.ai_tool_tap_segment_desc,
+        Icons.Default.TouchApp,
+        DirectorXAccentRole.TEAL,
+        readinessResId = R.string.ai_tool_status_model_gated,
+        readinessHintResId = R.string.ai_tool_hint_model_required,
+        readinessAccentRole = DirectorXAccentRole.PEACH
     )
 )
 
@@ -232,7 +243,8 @@ private enum class AiModelRemovalTarget {
     INPAINTING,
     UPSCALE,
     FRAME_INTERPOLATION,
-    STYLE_TRANSFER
+    STYLE_TRANSFER,
+    TAP_SEGMENT
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -278,6 +290,12 @@ fun AiToolsPanel(
     styleDownloadProgress: Float = 0f,
     onDownloadStyleTransfer: () -> Unit = {},
     onDeleteStyleTransfer: () -> Unit = {},
+    tapSegmentModelState: TapSegmentModelState = TapSegmentModelState.NOT_DOWNLOADED,
+    tapSegmentDownloadProgress: Float = 0f,
+    onDownloadTapSegment: () -> Unit = {},
+    onDeleteTapSegment: () -> Unit = {},
+    tapSegmentMode: Boolean = false,
+    onCancelTapSegment: () -> Unit = {},
     networkAvailable: Boolean = true,
 ) {
     val semanticColors = LocalDirectorXColors.current
@@ -574,6 +592,47 @@ fun AiToolsPanel(
             onSecondaryAction = if (styleModelState == StyleTransferEngine.StyleModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.STYLE_TRANSFER } } else null
         )
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        ModelStatusCard(
+            accent = DirectorXAccentRole.TEAL.resolveColor(),
+            icon = Icons.Default.TouchApp,
+            title = when (tapSegmentModelState) {
+                TapSegmentModelState.READY -> "SAM 2.1 object selection ready"
+                TapSegmentModelState.DOWNLOADING -> stringResource(R.string.ai_downloading_model)
+                TapSegmentModelState.ERROR -> stringResource(R.string.ai_download_failed)
+                TapSegmentModelState.NOT_DOWNLOADED -> "SAM 2.1 object selection · about 124 MB"
+            },
+            description = when (tapSegmentModelState) {
+                TapSegmentModelState.READY -> "Verified image-mode model installed. Tap an object in the preview to create an editable mask."
+                TapSegmentModelState.DOWNLOADING -> "Downloading and verifying the SAM 2.1 encoder and decoder."
+                TapSegmentModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
+                TapSegmentModelState.NOT_DOWNLOADED -> "Optional point-prompt object segmentation. This image-mode model creates a mask for the selected frame; video propagation is not included."
+            },
+            progress = if (tapSegmentModelState == TapSegmentModelState.DOWNLOADING) tapSegmentDownloadProgress else null,
+            primaryActionLabel = if (tapSegmentModelState == TapSegmentModelState.NOT_DOWNLOADED || tapSegmentModelState == TapSegmentModelState.ERROR) stringResource(R.string.get) else null,
+            onPrimaryAction = if (tapSegmentModelState == TapSegmentModelState.NOT_DOWNLOADED || tapSegmentModelState == TapSegmentModelState.ERROR) onDownloadTapSegment else null,
+            networkAvailable = networkAvailable,
+            secondaryActionLabel = if (tapSegmentModelState == TapSegmentModelState.READY) stringResource(R.string.ai_model_remove_action) else null,
+            onSecondaryAction = if (tapSegmentModelState == TapSegmentModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.TAP_SEGMENT } } else null
+        )
+
+        if (tapSegmentMode) {
+            Spacer(modifier = Modifier.height(8.dp))
+            ModelStatusCard(
+                accent = DirectorXAccentRole.TEAL.resolveColor(),
+                icon = Icons.Default.TouchApp,
+                title = stringResource(R.string.ai_tap_segment_mode_title),
+                description = stringResource(R.string.ai_tap_segment_mode_description),
+                progress = null,
+                primaryActionLabel = stringResource(R.string.cancel),
+                onPrimaryAction = onCancelTapSegment,
+                secondaryActionLabel = null,
+                onSecondaryAction = null,
+                networkAvailable = networkAvailable
+            )
+        }
+
         if (processingTool != null) {
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -689,6 +748,7 @@ fun AiToolsPanel(
                     AiModelRemovalTarget.UPSCALE -> onDeleteUpscale()
                     AiModelRemovalTarget.FRAME_INTERPOLATION -> onDeleteFrameInterpolation()
                     AiModelRemovalTarget.STYLE_TRANSFER -> onDeleteStyleTransfer()
+                    AiModelRemovalTarget.TAP_SEGMENT -> onDeleteTapSegment()
                 }
                 pendingModelRemoval = null
             }
@@ -924,6 +984,7 @@ private fun AiModelRemovalConfirmDialog(
         AiModelRemovalTarget.UPSCALE -> "Remove upscaling model?"
         AiModelRemovalTarget.FRAME_INTERPOLATION -> "Remove frame interpolation model?"
         AiModelRemovalTarget.STYLE_TRANSFER -> "Remove neural style model?"
+        AiModelRemovalTarget.TAP_SEGMENT -> "Remove SAM 2.1 object-selection model?"
     }
     val body = when (target) {
         AiModelRemovalTarget.WHISPER -> stringResource(R.string.ai_remove_whisper_message)
@@ -932,6 +993,7 @@ private fun AiModelRemovalConfirmDialog(
         AiModelRemovalTarget.UPSCALE -> "The Real-ESRGAN model will be deleted from this device. You can download it again later."
         AiModelRemovalTarget.FRAME_INTERPOLATION -> "The RIFE model will be deleted from this device. You can download it again later."
         AiModelRemovalTarget.STYLE_TRANSFER -> "The Udnie neural style model will be deleted from this device. You can download it again later."
+        AiModelRemovalTarget.TAP_SEGMENT -> "The SAM 2.1 encoder and decoder will be deleted from this device. You can download them again later."
     }
 
     AlertDialog(
