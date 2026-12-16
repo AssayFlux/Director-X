@@ -342,6 +342,7 @@ class AiFeatures @Inject constructor(
     ): ColorCorrection = withContext(Dispatchers.IO) {
         val retrieverLease = CodecInstanceBudget.acquireRetriever(context.contentResolver.getType(videoUri))
         val retriever = retrieverLease.resource
+        var prevFrame: Bitmap? = null
         try {
             retriever.setDataSource(context, videoUri)
             val rawDurationMs = retriever.extractMetadata(
@@ -822,7 +823,6 @@ class AiFeatures @Inject constructor(
 
             var prevCenterX = initialRegion.centerX
             var prevCenterY = initialRegion.centerY
-            var prevFrame: Bitmap? = null
             var currentMs = startMs
 
             while (if (direction > 0) currentMs <= endMs else currentMs >= endMs) {
@@ -862,11 +862,10 @@ class AiFeatures @Inject constructor(
                     ))
                     prevFrame = scaled
                 }
+                if (currentMs == endMs) break
                 val nextMs = currentMs + signedStepMs
                 currentMs = if (direction > 0) min(nextMs, endMs) else max(nextMs, endMs)
-                if (currentMs == endMs && results.lastOrNull()?.timestampMs == endMs) break
             }
-            prevFrame?.recycle()
             results
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -874,6 +873,7 @@ class AiFeatures @Inject constructor(
             AppLog.w(TAG, "Motion tracking failed", e)
             emptyList()
         } finally {
+            prevFrame?.recycle()
             retrieverLease.close()
         }
     }
