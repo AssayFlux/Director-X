@@ -329,13 +329,13 @@
         {
           "path": "app/src/main/java/com/directorx/editor/engine/FrameInterpolationEngine.kt",
           "terms": [
-            "suspend fun interpolateVideo"
+            "suspend fun interpolateFrames"
           ]
         },
         {
           "path": "app/src/main/java/com/directorx/editor/ui/editor/AiToolsDelegate.kt",
           "terms": [
-            "frameInterpolationEngine.interpolateVideo"
+            "frameInterpolationEngine.interpolateFrames"
           ]
         }
       ]
