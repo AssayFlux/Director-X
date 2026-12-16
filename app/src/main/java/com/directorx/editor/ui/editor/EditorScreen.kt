@@ -838,10 +838,18 @@ fun EditorScreen(
         val measuredWindowHeightDp = with(LocalDensity.current) {
             LocalView.current.rootView.height.toDp()
         }
-        val availableEditorHeight = measuredWindowHeightDp.takeIf { it > 0.dp }
-            ?: screenHeightDp.dp
-        val scrollEditorContent = !isImmersivePreview &&
-            availableEditorHeight < minimumEditorContentHeight
+        val availableEditorHeight = if (measuredWindowHeightDp > 0.dp) {
+            minOf(measuredWindowHeightDp, screenHeightDp.dp)
+        } else {
+            screenHeightDp.dp
+        }
+        val scrollEditorContent = shouldScrollEditorContent(
+            immersivePreview = isImmersivePreview,
+            availableEditorHeight = availableEditorHeight,
+            minimumEditorContentHeight = minimumEditorContentHeight,
+            fontScale = configuration.fontScale,
+            isPhoneWindow = configuration.screenWidthDp < 600,
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
