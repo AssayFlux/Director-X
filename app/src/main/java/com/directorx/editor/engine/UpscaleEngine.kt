@@ -337,6 +337,9 @@ class UpscaleEngine @Inject constructor(
             val metadataHeight = retriever.extractMetadata(
                 android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
             )?.toIntOrNull() ?: return@withContext null
+            val rotation = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
+            )?.toIntOrNull() ?: 0
             val fpsValue = retriever.extractMetadata(
                 android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE
             )?.toFloatOrNull()?.takeIf { it.isFinite() && it in 1f..120f } ?: 30f
@@ -372,20 +375,21 @@ class UpscaleEngine @Inject constructor(
                     timeUs,
                     android.media.MediaMetadataRetriever.OPTION_CLOSEST
                 ) ?: error("Could not decode source frame $index")
-                var input = decoded
+                val oriented = VideoFrameOrientation.normalize(decoded, rotation, metadataWidth, metadataHeight)
+                var input = oriented
                 var upscaled: Bitmap? = null
                 try {
-                    val areaScale = kotlin.math.sqrt(1_000_000.0 / (decoded.width.toDouble() * decoded.height.toDouble())).toFloat()
+                    val areaScale = kotlin.math.sqrt(1_000_000.0 / (oriented.width.toDouble() * oriented.height.toDouble())).toFloat()
                     val scale = minOf(
                         1f,
-                        maxInputDimension.toFloat() / maxOf(decoded.width, decoded.height),
+                        maxInputDimension.toFloat() / maxOf(oriented.width, oriented.height),
                         areaScale
                     )
                     if (scale < 1f) {
                         input = Bitmap.createScaledBitmap(
-                            decoded,
-                            (decoded.width * scale).toInt().coerceAtLeast(1),
-                            (decoded.height * scale).toInt().coerceAtLeast(1),
+                            oriented,
+                            (oriented.width * scale).toInt().coerceAtLeast(1),
+                            (oriented.height * scale).toInt().coerceAtLeast(1),
                             true
                         )
                     }
@@ -410,7 +414,8 @@ class UpscaleEngine @Inject constructor(
                     }
                 } finally {
                     upscaled?.recycle()
-                    if (input !== decoded) input.recycle()
+                    if (input !== oriented) input.recycle()
+                    if (oriented !== decoded) oriented.recycle()
                     decoded.recycle()
                 }
             }
