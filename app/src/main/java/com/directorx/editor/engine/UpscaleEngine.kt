@@ -348,7 +348,7 @@ class UpscaleEngine @Inject constructor(
                 metadataWidth.toLong() * metadataHeight > 80_000_000L
             ) return@withContext null
 
-            val intervalUs = (1_000_000.0 / fpsValue).toLong().coerceAtLeast(1L)
+            val intervalUs = (1_000_000.0 / fps).toLong().coerceAtLeast(1L)
             val durationUs = durationMs * 1_000L
             val estimatedFrames = durationUs / intervalUs + 1L
             if (estimatedFrames !in 1L..9_000L) {
