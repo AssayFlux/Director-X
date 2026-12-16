@@ -100,6 +100,34 @@ jobs:
             --enable-lib-openh264 \
             --jobs=8
 
+      - name: Print FFmpegKitNext build diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          set +e
+          echo "=== FFmpegKitNext build.log (last 500 lines) ==="
+          if [[ -f ffmpeg-kit-next/build.log ]]; then
+            tail -n 500 ffmpeg-kit-next/build.log
+          else
+            echo "build.log was not created"
+          fi
+          echo "=== Gradle reports and archive outputs ==="
+          find ffmpeg-kit-next/android -type f \\( -path '*/build/reports/*' -o -path '*/build/test-results/*' -o -path '*/build/outputs/aar/*' \\) -print 2>/dev/null | sort | tail -n 200
+          echo "=== NDK build outputs ==="
+          find ffmpeg-kit-next/android -type f \\( -name '*.so' -o -name '*.a' \\) -print 2>/dev/null | sort | tail -n 100
+
+      - name: Upload FFmpegKitNext diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ffmpeg-diagnostics-${{ matrix.abi }}
+          path: |
+            ffmpeg-kit-next/build.log
+            ffmpeg-kit-next/android/ffmpeg-kit-next-android-lib/build/reports/
+            ffmpeg-kit-next/android/ffmpeg-kit-next-android-lib/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Collect ABI-specific Maven archive
         shell: bash
         env:
