@@ -61,6 +61,10 @@ class AiToolsDelegate(
     private val entitlementSnapshotProvider: () -> EntitlementSnapshot = { EntitlementSnapshot() },
 ) {
     private var aiJob: Job? = null
+    private var upscaleDownloadJob: Job? = null
+    private var frameInterpolationDownloadJob: Job? = null
+    private var styleDownloadJob: Job? = null
+    private var tapSegmentDownloadJob: Job? = null
 
     private data class ObjectRemovalOutput(
         val outputUri: Uri,
@@ -129,7 +133,9 @@ class AiToolsDelegate(
     val tapSegmentDownloadProgress get() = tapToSegmentEngine.downloadProgress
 
     fun downloadUpscaleModel() {
-        scope.launch {
+        upscaleDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
             try {
                 val success = upscaleEngine.downloadModel(
                     wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
@@ -139,8 +145,16 @@ class AiToolsDelegate(
                 showToast(text(R.string.settings_model_offline))
             } catch (_: ModelDownloadManager.MeteredNetworkException) {
                 showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (upscaleDownloadJob === job) upscaleDownloadJob = null
             }
         }
+        upscaleDownloadJob = job
+    }
+
+    fun cancelUpscaleModelDownload() {
+        upscaleDownloadJob?.cancel()
+        upscaleDownloadJob = null
     }
 
     fun deleteUpscaleModel() {
@@ -151,7 +165,9 @@ class AiToolsDelegate(
     }
 
     fun downloadFrameInterpolationModel() {
-        scope.launch {
+        frameInterpolationDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
             try {
                 val success = frameInterpolationEngine.downloadModel(
                     wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
@@ -161,8 +177,16 @@ class AiToolsDelegate(
                 showToast(text(R.string.settings_model_offline))
             } catch (_: ModelDownloadManager.MeteredNetworkException) {
                 showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (frameInterpolationDownloadJob === job) frameInterpolationDownloadJob = null
             }
         }
+        frameInterpolationDownloadJob = job
+    }
+
+    fun cancelFrameInterpolationModelDownload() {
+        frameInterpolationDownloadJob?.cancel()
+        frameInterpolationDownloadJob = null
     }
 
     fun deleteFrameInterpolationModel() {
@@ -173,7 +197,9 @@ class AiToolsDelegate(
     }
 
     fun downloadStyleTransferModel() {
-        scope.launch {
+        styleDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
             try {
                 val success = styleTransferEngine.downloadStyle(
                     style = StyleTransferEngine.StylePreset.UDNIE,
@@ -184,8 +210,16 @@ class AiToolsDelegate(
                 showToast(text(R.string.settings_model_offline))
             } catch (_: ModelDownloadManager.MeteredNetworkException) {
                 showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (styleDownloadJob === job) styleDownloadJob = null
             }
         }
+        styleDownloadJob = job
+    }
+
+    fun cancelStyleTransferModelDownload() {
+        styleDownloadJob?.cancel()
+        styleDownloadJob = null
     }
 
     fun deleteStyleTransferModel() {
@@ -196,7 +230,9 @@ class AiToolsDelegate(
     }
 
     fun downloadTapSegmentModel() {
-        scope.launch {
+        tapSegmentDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
             try {
                 val success = tapToSegmentEngine.downloadModel(
                     wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
@@ -206,8 +242,16 @@ class AiToolsDelegate(
                 showToast(text(R.string.settings_model_offline))
             } catch (_: ModelDownloadManager.MeteredNetworkException) {
                 showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (tapSegmentDownloadJob === job) tapSegmentDownloadJob = null
             }
         }
+        tapSegmentDownloadJob = job
+    }
+
+    fun cancelTapSegmentModelDownload() {
+        tapSegmentDownloadJob?.cancel()
+        tapSegmentDownloadJob = null
     }
 
     fun deleteTapSegmentModel() {
