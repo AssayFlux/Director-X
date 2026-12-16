@@ -149,7 +149,7 @@ def main() -> None:
         folder = output / f"mipmap-{density}"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "ic_launcher_foreground.png").write_bytes(
-            render_png(launcher, foreground_size, fit_fraction=0.46))
+            render_png(launcher, foreground_size, fit_fraction=0.60))
         (folder / "ic_launcher.png").write_bytes(
             render_png(launcher, legacy_size, fit_fraction=0.82))
 
