@@ -272,14 +272,6 @@ data class EditorState(
         get() = ai.modelRequirement
     val aiProcessingTool: String? get() = ai.processingTool
     val aiProcessingProgress: Float get() = ai.processingProgress
-    val upscaleModelState get() = aiToolsDelegate.upscaleModelState
-    val upscaleDownloadProgress get() = aiToolsDelegate.upscaleDownloadProgress
-    val frameInterpolationModelState get() = aiToolsDelegate.frameInterpolationModelState
-    val frameInterpolationDownloadProgress get() = aiToolsDelegate.frameInterpolationDownloadProgress
-    val styleModelState get() = aiToolsDelegate.styleModelState
-    val styleDownloadProgress get() = aiToolsDelegate.styleDownloadProgress
-    val tapSegmentModelState get() = aiToolsDelegate.tapSegmentModelState
-    val tapSegmentDownloadProgress get() = aiToolsDelegate.tapSegmentDownloadProgress
     val stabilizationPreview: StabilizationPreview? get() = ai.stabilizationPreview
     val stabilizationProfileImportPreview: com.directorx.editor.engine.StabilizationProfileValidation?
         get() = ai.stabilizationProfileImportPreview
@@ -571,6 +563,15 @@ class EditorViewModel @Inject constructor(
 
     /** Live internet state used to gate model downloads and caption translation controls. */
     val networkAvailable: StateFlow<Boolean> = connectivityObserver.isOnline
+    val upscaleModelState get() = aiToolsDelegate.upscaleModelState
+    val upscaleDownloadProgress get() = aiToolsDelegate.upscaleDownloadProgress
+    val frameInterpolationModelState get() = aiToolsDelegate.frameInterpolationModelState
+    val frameInterpolationDownloadProgress get() = aiToolsDelegate.frameInterpolationDownloadProgress
+    val styleModelState get() = aiToolsDelegate.styleModelState
+    val styleDownloadProgress get() = aiToolsDelegate.styleDownloadProgress
+    val tapSegmentModelState get() = aiToolsDelegate.tapSegmentModelState
+    val tapSegmentDownloadProgress get() = aiToolsDelegate.tapSegmentDownloadProgress
+
 
     private val captionTranslationCoordinator by lazy(LazyThreadSafetyMode.NONE) {
         CaptionTranslationCoordinator(
