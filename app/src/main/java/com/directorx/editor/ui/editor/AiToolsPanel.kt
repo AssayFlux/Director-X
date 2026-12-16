@@ -61,6 +61,7 @@ import com.directorx.editor.R
 import com.directorx.editor.engine.InpaintingModelState
 import com.directorx.editor.engine.UpscaleModelState
 import com.directorx.editor.engine.FrameInterpolationModelState
+import com.directorx.editor.engine.StyleTransferEngine
 import com.directorx.editor.engine.StabilizationProfileValidation
 import com.directorx.editor.engine.segmentation.SegmentationModelState
 import com.directorx.editor.engine.whisper.WhisperModelState
@@ -230,7 +231,8 @@ private enum class AiModelRemovalTarget {
     SEGMENTATION,
     INPAINTING,
     UPSCALE,
-    FRAME_INTERPOLATION
+    FRAME_INTERPOLATION,
+    STYLE_TRANSFER
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -272,6 +274,10 @@ fun AiToolsPanel(
     frameInterpolationDownloadProgress: Float = 0f,
     onDownloadFrameInterpolation: () -> Unit = {},
     onDeleteFrameInterpolation: () -> Unit = {},
+    styleModelState: StyleTransferEngine.StyleModelState = StyleTransferEngine.StyleModelState.NOT_DOWNLOADED,
+    styleDownloadProgress: Float = 0f,
+    onDownloadStyleTransfer: () -> Unit = {},
+    onDeleteStyleTransfer: () -> Unit = {},
     networkAvailable: Boolean = true,
 ) {
     val semanticColors = LocalDirectorXColors.current
@@ -543,6 +549,31 @@ fun AiToolsPanel(
             onSecondaryAction = if (frameInterpolationModelState == FrameInterpolationModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.FRAME_INTERPOLATION } } else null
         )
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        ModelStatusCard(
+            accent = DirectorXAccentRole.MAROON.resolveColor(),
+            icon = Icons.Default.Style,
+            title = when (styleModelState) {
+                StyleTransferEngine.StyleModelState.READY -> "Udnie neural style model ready"
+                StyleTransferEngine.StyleModelState.DOWNLOADING -> stringResource(R.string.ai_downloading_model)
+                StyleTransferEngine.StyleModelState.ERROR -> stringResource(R.string.ai_download_failed)
+                StyleTransferEngine.StyleModelState.NOT_DOWNLOADED -> "Udnie neural style model · about 7 MB"
+            },
+            description = when (styleModelState) {
+                StyleTransferEngine.StyleModelState.READY -> "Verified Fast Neural Style model installed for on-device image and video stylization."
+                StyleTransferEngine.StyleModelState.DOWNLOADING -> "Downloading and verifying the optional Udnie style model."
+                StyleTransferEngine.StyleModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
+                StyleTransferEngine.StyleModelState.NOT_DOWNLOADED -> "Optional Fast Neural Style Transfer model. Other neural styles remain unavailable until separately verified."
+            },
+            progress = if (styleModelState == StyleTransferEngine.StyleModelState.DOWNLOADING) styleDownloadProgress else null,
+            primaryActionLabel = if (styleModelState == StyleTransferEngine.StyleModelState.NOT_DOWNLOADED || styleModelState == StyleTransferEngine.StyleModelState.ERROR) stringResource(R.string.get) else null,
+            onPrimaryAction = if (styleModelState == StyleTransferEngine.StyleModelState.NOT_DOWNLOADED || styleModelState == StyleTransferEngine.StyleModelState.ERROR) onDownloadStyleTransfer else null,
+            networkAvailable = networkAvailable,
+            secondaryActionLabel = if (styleModelState == StyleTransferEngine.StyleModelState.READY) stringResource(R.string.ai_model_remove_action) else null,
+            onSecondaryAction = if (styleModelState == StyleTransferEngine.StyleModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.STYLE_TRANSFER } } else null
+        )
+
         if (processingTool != null) {
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -657,6 +688,7 @@ fun AiToolsPanel(
                     AiModelRemovalTarget.INPAINTING -> onDeleteInpainting()
                     AiModelRemovalTarget.UPSCALE -> onDeleteUpscale()
                     AiModelRemovalTarget.FRAME_INTERPOLATION -> onDeleteFrameInterpolation()
+                    AiModelRemovalTarget.STYLE_TRANSFER -> onDeleteStyleTransfer()
                 }
                 pendingModelRemoval = null
             }
@@ -891,6 +923,7 @@ private fun AiModelRemovalConfirmDialog(
         AiModelRemovalTarget.INPAINTING -> stringResource(R.string.ai_remove_inpainting_title)
         AiModelRemovalTarget.UPSCALE -> "Remove upscaling model?"
         AiModelRemovalTarget.FRAME_INTERPOLATION -> "Remove frame interpolation model?"
+        AiModelRemovalTarget.STYLE_TRANSFER -> "Remove neural style model?"
     }
     val body = when (target) {
         AiModelRemovalTarget.WHISPER -> stringResource(R.string.ai_remove_whisper_message)
@@ -898,6 +931,7 @@ private fun AiModelRemovalConfirmDialog(
         AiModelRemovalTarget.INPAINTING -> stringResource(R.string.ai_remove_inpainting_message)
         AiModelRemovalTarget.UPSCALE -> "The Real-ESRGAN model will be deleted from this device. You can download it again later."
         AiModelRemovalTarget.FRAME_INTERPOLATION -> "The RIFE model will be deleted from this device. You can download it again later."
+        AiModelRemovalTarget.STYLE_TRANSFER -> "The Udnie neural style model will be deleted from this device. You can download it again later."
     }
 
     AlertDialog(
