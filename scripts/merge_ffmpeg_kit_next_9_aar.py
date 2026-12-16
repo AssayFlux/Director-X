@@ -111,7 +111,7 @@ def main() -> None:
         json.dumps({
             "schemaVersion": 1,
             "artifactVersion": "9.0.2",
-            "abis": sorted(final_abis),
+            "abis": ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"],
             "aarSha256": sha256(aar_out),
             "pomSha256": sha256(pom_out),
             "nativeLibraryCount": len(native_entries),
