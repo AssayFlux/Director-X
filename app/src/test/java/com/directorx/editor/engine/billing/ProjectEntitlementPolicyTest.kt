@@ -43,6 +43,29 @@ class ProjectEntitlementPolicyTest {
     }
 
     @Test
+    fun modnetPortraitMattingRequiresProEvenWhenImportedIntoFreeProject() {
+        val modnetEffect = Effect(
+            type = EffectType.BG_REMOVAL,
+            params = mapOf("threshold" to 0.5f, "matting_model" to 1f),
+        )
+        val project = tracks(clip(effects = listOf(modnetEffect)))
+
+        assertEquals(
+            EntitlementFeature.PRO_AI,
+            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE),
+        )
+        assertEquals(
+            EntitlementFeature.PRO_AI,
+            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS),
+        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PRO))
+        assertEquals(
+            EntitlementFeature.PRO_AI,
+            ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.BG_REMOVAL, modnetEffect.params),
+        )
+    }
+
+    @Test
     fun disabledAndUnrelatedEffectsDoNotBlockExport() {
         val project = tracks(
             clip(
