@@ -117,7 +117,8 @@ class TapToSegmentEngine @Inject constructor(
             verifiedEncoderModified = -1L
             verifiedDecoderLength = -1L
             verifiedDecoderModified = -1L
-            _modelState.value = TapSegmentModelState.ERROR
+            // State transitions are owned by verify/download callers; do not
+            // overwrite a concurrent DOWNLOADING state here.
         }
         return verified
     }
