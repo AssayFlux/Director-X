@@ -6,6 +6,7 @@ import android.net.Uri
 import com.directorx.editor.engine.AppLog
 import com.directorx.editor.R
 import com.directorx.editor.ai.AiFeatures
+import com.directorx.editor.ai.TrackingRegion
 import com.directorx.editor.ai.CaptionEntry
 import com.directorx.editor.ai.CaptionOutcome
 import com.directorx.editor.ai.CaptionSource
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -293,45 +295,23 @@ class AiToolsDelegate(
             showToast(text(R.string.ai_clip_missing_toast))
             return
         }
+        val isVideo = videoEngine.isMotionVideo(clip.sourceUri)
+        val selectedOffset = (getPlayheadMs() - clip.timelineStartMs)
+            .coerceIn(0L, clip.durationMs.coerceAtLeast(0L))
+        val selectedSourceTime = clip.timelineOffsetToSourceMs(selectedOffset)
         stateFlow.update {
-            it.copyAi { ai -> ai.copy(tapSegmentMode = false, processingTool = "tap_segment", processingProgress = 0f) }
+            it.copyAi { ai ->
+                ai.copy(tapSegmentMode = false, processingTool = "tap_segment", processingProgress = 0f)
+            }
         }
         aiJob?.cancel()
         lateinit var thisJob: Job
         thisJob = scope.launch {
             var source: android.graphics.Bitmap? = null
-            var mask: android.graphics.Bitmap? = null
+            var initialMaskBitmap: android.graphics.Bitmap? = null
             try {
-                source = withContext(Dispatchers.IO) {
-                    if (videoEngine.isMotionVideo(clip.sourceUri)) {
-                        val retriever = android.media.MediaMetadataRetriever()
-                        try {
-                            retriever.setDataSource(appContext, clip.sourceUri)
-                            val encodedWidth = retriever.extractMetadata(
-                                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
-                            )?.toIntOrNull() ?: 0
-                            val encodedHeight = retriever.extractMetadata(
-                                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
-                            )?.toIntOrNull() ?: 0
-                            val rotation = retriever.extractMetadata(
-                                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
-                            )?.toIntOrNull() ?: 0
-                            val timelineOffset = (getPlayheadMs() - clip.timelineStartMs)
-                                .coerceIn(0L, clip.durationMs.coerceAtLeast(0L))
-                            val sourceTimeMs = clip.timelineOffsetToSourceMs(timelineOffset)
-                            val decoded = retriever.getFrameAtTime(
-                                sourceTimeMs.coerceAtLeast(0L) * 1_000L,
-                                android.media.MediaMetadataRetriever.OPTION_CLOSEST
-                            ) ?: return@withContext null
-                            VideoFrameOrientation.normalize(decoded, rotation, encodedWidth, encodedHeight)
-                                .also { if (it !== decoded) decoded.recycle() }
-                        } finally {
-                            retriever.release()
-                        }
-                    } else {
-                        decodeBitmap(clip.sourceUri)
-                    }
-                } ?: error("Could not decode the selected preview frame")
+                source = decodeTapFrame(clip, selectedSourceTime)
+                    ?: error("Could not decode the selected preview frame")
 
                 // Undo the clip's display transform so the prompt is expressed in
                 // source-frame coordinates rather than timeline-canvas coordinates.
@@ -351,14 +331,64 @@ class AiToolsDelegate(
                 val sourceX = sourceNormalizedX * (source!!.width - 1)
                 val sourceY = sourceNormalizedY * (source!!.height - 1)
 
-                val result = tapToSegmentEngine.segment(
+                val initialResult = tapToSegmentEngine.segment(
                     source!!,
                     listOf(TapToSegmentEngine.PointPrompt(sourceX, sourceY, isPositive = true))
                 ) ?: error("SAM 2.1 could not segment the selected object")
-                mask = result.maskBitmap
-                val polygon = SegmentationMaskVectorizer.toNormalizedPolygon(mask!!)
+                initialMaskBitmap = initialResult.maskBitmap
+                val initialPolygon = SegmentationMaskVectorizer.toNormalizedPolygon(initialMaskBitmap!!)
                     ?: error("The selected object mask could not be converted to an editable contour")
-                val generatedMask = Mask(type = MaskType.FREEHAND, points = polygon)
+                initialMaskBitmap?.recycle()
+                initialMaskBitmap = null
+
+                val maskKeyframes = if (isVideo && clip.durationMs > 0L) {
+                    val sampleIntervalMs = maxOf(
+                        500L,
+                        kotlin.math.ceil(clip.durationMs.toDouble() / 58.0).toLong()
+                    )
+                    val offsets = buildList {
+                        add(0L)
+                        var offset = sampleIntervalMs
+                        while (offset < clip.durationMs) {
+                            add(offset)
+                            offset += sampleIntervalMs
+                        }
+                        add(clip.durationMs)
+                    }.distinct().sorted()
+                    val before = offsets.filter { it < selectedOffset }.sortedDescending()
+                    val after = offsets.filter { it > selectedOffset }.sorted()
+                    val initialRegion = trackingRegionFor(initialPolygon)
+                    val backward = collectTapSegmentKeyframes(
+                        clip = clip,
+                        initialRegion = initialRegion,
+                        initialPolygon = initialPolygon,
+                        initialSourceTimeMs = selectedSourceTime,
+                        targetOffsets = before,
+                        progressStart = 0.08f,
+                        progressEnd = if (after.isEmpty()) 0.9f else 0.48f
+                    )
+                    val forward = collectTapSegmentKeyframes(
+                        clip = clip,
+                        initialRegion = initialRegion,
+                        initialPolygon = initialPolygon,
+                        initialSourceTimeMs = selectedSourceTime,
+                        targetOffsets = after,
+                        progressStart = 0.5f,
+                        progressEnd = 0.9f
+                    )
+                    (backward + listOf(MaskKeyframe(selectedOffset, initialPolygon, Easing.LINEAR)) + forward)
+                        .distinctBy { it.timeOffsetMs }
+                        .sortedBy { it.timeOffsetMs }
+                } else {
+                    emptyList()
+                }
+
+                val generatedMask = Mask(
+                    type = MaskType.FREEHAND,
+                    points = initialPolygon,
+                    keyframes = maskKeyframes,
+                    trackToMotion = isVideo && maskKeyframes.isNotEmpty()
+                )
                 saveUndoState("Tap to segment object")
                 val latestClip = stateFlow.value.tracks.asSequence()
                     .flatMap { it.clips.asSequence() }
@@ -384,7 +414,7 @@ class AiToolsDelegate(
                 AppLog.e("AiToolsDelegate", "Tap-to-segment failed", failure)
                 showToast(text(R.string.ai_tap_segment_failed_toast))
             } finally {
-                mask?.recycle()
+                initialMaskBitmap?.recycle()
                 source?.recycle()
                 if (aiJob === thisJob) {
                     stateFlow.update { it.copyAi { ai -> ai.copy(processingTool = null, processingProgress = 0f) } }
@@ -395,6 +425,130 @@ class AiToolsDelegate(
         aiJob = thisJob
     }
 
+    private suspend fun decodeTapFrame(clip: Clip, sourceTimeMs: Long): android.graphics.Bitmap? =
+        withContext(Dispatchers.IO) {
+            if (!videoEngine.isMotionVideo(clip.sourceUri)) {
+                return@withContext decodeBitmap(clip.sourceUri)
+            }
+            val lease = CodecInstanceBudget.acquireRetriever(appContext.contentResolver.getType(clip.sourceUri))
+            val retriever = lease.resource
+            try {
+                retriever.setDataSource(appContext, clip.sourceUri)
+                val encodedWidth = retriever.extractMetadata(
+                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+                )?.toIntOrNull() ?: 0
+                val encodedHeight = retriever.extractMetadata(
+                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+                )?.toIntOrNull() ?: 0
+                val rotation = retriever.extractMetadata(
+                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
+                )?.toIntOrNull() ?: 0
+                val decoded = retriever.getFrameAtTime(
+                    sourceTimeMs.coerceAtLeast(0L) * 1_000L,
+                    android.media.MediaMetadataRetriever.OPTION_CLOSEST
+                ) ?: return@withContext null
+                try {
+                    VideoFrameOrientation.normalize(decoded, rotation, encodedWidth, encodedHeight)
+                        .also { if (it !== decoded) decoded.recycle() }
+                } catch (failure: Exception) {
+                    decoded.recycle()
+                    throw failure
+                }
+            } finally {
+                lease.close()
+            }
+        }
+
+    private fun trackingRegionFor(points: List<MaskPoint>): TrackingRegion {
+        val minX = points.minOf { it.x }
+        val maxX = points.maxOf { it.x }
+        val minY = points.minOf { it.y }
+        val maxY = points.maxOf { it.y }
+        return TrackingRegion(
+            centerX = ((minX + maxX) / 2f).coerceIn(0f, 1f),
+            centerY = ((minY + maxY) / 2f).coerceIn(0f, 1f),
+            width = (maxX - minX).coerceIn(0.04f, 0.95f),
+            height = (maxY - minY).coerceIn(0.04f, 0.95f)
+        )
+    }
+
+    private suspend fun collectTapSegmentKeyframes(
+        clip: Clip,
+        initialRegion: TrackingRegion,
+        initialPolygon: List<MaskPoint>,
+        initialSourceTimeMs: Long,
+        targetOffsets: List<Long>,
+        progressStart: Float,
+        progressEnd: Float
+    ): List<MaskKeyframe> {
+        if (targetOffsets.isEmpty()) return emptyList()
+        val keyframes = ArrayList<MaskKeyframe>(targetOffsets.size)
+        var region = initialRegion
+        var polygon = initialPolygon
+        var currentSourceTimeMs = initialSourceTimeMs
+
+        targetOffsets.forEachIndexed { index, targetOffset ->
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            val targetSourceTimeMs = clip.timelineOffsetToSourceMs(targetOffset)
+            val trackedRegion = if (targetSourceTimeMs == currentSourceTimeMs) {
+                region
+            } else {
+                aiFeatures.trackMotion(
+                    videoUri = clip.sourceUri,
+                    initialRegion = region,
+                    startMs = currentSourceTimeMs,
+                    endMs = targetSourceTimeMs,
+                    stepMs = 100L
+                ).lastOrNull()?.region ?: region
+            }
+            val deltaX = trackedRegion.centerX - region.centerX
+            val deltaY = trackedRegion.centerY - region.centerY
+            val frame = decodeTapFrame(clip, targetSourceTimeMs)
+            if (frame != null) {
+                var maskBitmap: android.graphics.Bitmap? = null
+                try {
+                    val promptX = trackedRegion.centerX.coerceIn(0f, 1f) * (frame.width - 1)
+                    val promptY = trackedRegion.centerY.coerceIn(0f, 1f) * (frame.height - 1)
+                    val result = tapToSegmentEngine.segment(
+                        frame,
+                        listOf(TapToSegmentEngine.PointPrompt(promptX, promptY, isPositive = true))
+                    )
+                    maskBitmap = result?.maskBitmap
+                    val nextPolygon = maskBitmap?.let(SegmentationMaskVectorizer::toNormalizedPolygon)
+                    if (nextPolygon != null) {
+                        polygon = nextPolygon
+                        region = trackingRegionFor(nextPolygon)
+                    } else {
+                        polygon = polygon.map { point ->
+                            point.copy(
+                                x = (point.x + deltaX).coerceIn(0f, 1f),
+                                y = (point.y + deltaY).coerceIn(0f, 1f)
+                            )
+                        }
+                        region = trackedRegion
+                    }
+                    keyframes += MaskKeyframe(targetOffset, polygon, Easing.LINEAR)
+                } finally {
+                    maskBitmap?.recycle()
+                    frame.recycle()
+                }
+            } else {
+                polygon = polygon.map { point ->
+                    point.copy(
+                        x = (point.x + deltaX).coerceIn(0f, 1f),
+                        y = (point.y + deltaY).coerceIn(0f, 1f)
+                    )
+                }
+                region = trackedRegion
+                keyframes += MaskKeyframe(targetOffset, polygon, Easing.LINEAR)
+            }
+            currentSourceTimeMs = targetSourceTimeMs
+            val fraction = (index + 1).toFloat() / targetOffsets.size
+            val progress = progressStart + (progressEnd - progressStart) * fraction
+            stateFlow.update { it.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) } }
+        }
+        return keyframes
+    }
     fun downloadWhisperModel() {
         scope.launch {
             showToast(text(R.string.ai_whisper_downloading_toast))
