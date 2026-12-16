@@ -1,171 +1,185 @@
 #!/usr/bin/env python3
-"""Create/verify local FFmpeg promotion binding and upstream Actions evidence."""
+"""Bind the vendored FFmpegKitNext AAR to a successful Director X native build."""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
-import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+REPOSITORY = "AssayFlux/Director-X"
+WORKFLOW_PATH = ".github/workflows/ffmpeg-native-build.yml"
+ARTIFACT_NAME = "ffmpeg-kit-next-9.0.2-native-promotion"
+WRAPPER_COMMIT = "9f04bf1e3c97def70b98e198cb80a57b43ef5b45"
+FFMPEG_COMMIT = "946fcce07b6dcd0331c8cc609192aeff5e1924f8"
+ABIS = ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"]
 FILES = [
     "third_party/ffmpeg-kit-next/directorx-security.patch",
     "scripts/prepare_ffmpeg_kit_next_9_source.sh",
+    "scripts/merge_ffmpeg_kit_next_9_aar.py",
+    WORKFLOW_PATH,
 ]
-MAX_UPSTREAM_ARTIFACT_BYTES = 300 * 1024 * 1024
-USER_AGENT = "Director-X-FFmpeg-Provenance/1.0"
+MAX_ARTIFACT_BYTES = 300 * 1024 * 1024
+USER_AGENT = "Director-X-FFmpeg-Provenance/2.0"
 
 
-def digest(data: bytes) -> str:
-    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def lock_digest(lock: dict) -> str:
-    encoded = json.dumps(
-        lock, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+    return sha256(json.dumps(lock, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode())
 
 
 def show(revision: str, path: str) -> bytes:
     try:
-        return subprocess.check_output(
-            ["git", "show", f"{revision}:{path}"],
-            cwd=ROOT,
-            stderr=subprocess.PIPE,
-        )
+        return subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=ROOT, stderr=subprocess.PIPE)
     except subprocess.CalledProcessError as exc:
         detail = exc.stderr.decode("utf-8", errors="replace").strip()
-        raise SystemExit(
-            f"required provenance input {path!r} is unavailable at revision {revision}: {detail}"
-        ) from None
+        raise SystemExit(f"required provenance input {path!r} is unavailable at {revision}: {detail}") from None
 
 
 def github_json(url: str) -> dict:
-    request = urllib.request.Request(
-        url,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "User-Agent": USER_AGENT,
-            "X-GitHub-Api-Version": "2022-11-28",
-        },
-    )
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": USER_AGENT,
+               "X-GitHub-Api-Version": "2022-11-28"}
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=45) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            raise SystemExit(
-                f"upstream FFmpeg promotion run is not retrievable (404): {url}; "
-                "regenerate the promotion record from a retained successful upstream run"
-            ) from None
-        raise SystemExit(
-            f"could not verify upstream FFmpeg run ({exc.code}): {url}"
-        ) from None
+        raise SystemExit(f"could not verify Director X native build evidence ({exc.code}): {url}") from None
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        raise SystemExit(f"could not verify upstream FFmpeg run: {exc}") from None
+        raise SystemExit(f"could not verify Director X native build evidence: {exc}") from None
 
 
-def verify_upstream_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathlib.Path) -> dict:
-    source = lock["source"]
-    artifact_lock = lock["artifact"]
-    if str(source.get("buildRunId", "")) != run_id:
-        raise SystemExit("requested upstream run ID does not match native-lock source.buildRunId")
-    if str(artifact_lock.get("buildRunId", "")) != run_id:
-        raise SystemExit("requested upstream run ID does not match native-lock artifact.buildRunId")
+def download_artifact(url: str) -> bytes:
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            chunks, total = [], 0
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_ARTIFACT_BYTES:
+                    raise SystemExit("native build artifact exceeds the verification size limit")
+                chunks.append(chunk)
+            return b"".join(chunks)
+    except urllib.error.HTTPError as exc:
+        raise SystemExit(f"could not download Director X native build artifact ({exc.code})") from None
+    except urllib.error.URLError as exc:
+        raise SystemExit(f"could not download Director X native build artifact: {exc}") from None
 
-    parsed = urllib.parse.urlsplit(source["repository"])
-    if parsed.scheme != "https" or parsed.netloc.lower() != "github.com":
-        raise SystemExit("native-lock upstream repository must be an HTTPS github.com URL")
-    repository = parsed.path.strip("/")
-    if len(repository.split("/")) != 2:
-        raise SystemExit("native-lock upstream repository URL is invalid")
 
-    api_root = f"https://api.github.com/repos/{repository}"
-    run_url = f"{api_root}/actions/runs/{run_id}"
+def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathlib.Path) -> dict:
+    source, artifact_lock = lock["source"], lock["artifact"]
+    if str(source.get("buildRunId", "")) != run_id or str(artifact_lock.get("buildRunId", "")) != run_id:
+        raise SystemExit("requested native run ID does not match native-lock.json")
+    if source.get("repository", "").rstrip("/") != f"https://github.com/{REPOSITORY}":
+        raise SystemExit("native lock must identify the Director X repository as build provenance")
+    if source.get("buildWorkflow") != WORKFLOW_PATH or artifact_lock.get("buildArtifactName") != ARTIFACT_NAME:
+        raise SystemExit("native lock workflow/artifact identity is missing or incorrect")
+    expected_head = source.get("buildHeadSha", "")
+    if len(expected_head) != 40 or any(c not in "0123456789abcdef" for c in expected_head):
+        raise SystemExit("native lock buildHeadSha is invalid")
+
+    api = f"https://api.github.com/repos/{REPOSITORY}"
+    run_url = f"{api}/actions/runs/{run_id}"
     run = github_json(run_url)
-    actual_repository = (
-        (run.get("head_repository") or {}).get("full_name")
-        or (run.get("repository") or {}).get("full_name")
-        or ""
-    )
-    if actual_repository.lower() != repository.lower():
-        raise SystemExit("upstream workflow run belongs to a different repository")
-    if run.get("head_sha") != source.get("buildHeadSha"):
-        raise SystemExit("upstream workflow head SHA does not match native-lock buildHeadSha")
+    repo = (run.get("repository") or {}).get("full_name", "")
+    if repo.lower() != REPOSITORY.lower():
+        raise SystemExit("native workflow run belongs to a different repository")
+    if run.get("head_sha") != expected_head:
+        raise SystemExit("Director X native workflow head SHA does not match native-lock buildHeadSha")
+    if run.get("path") != WORKFLOW_PATH:
+        raise SystemExit("native workflow run did not execute the pinned FFmpeg build workflow")
+    if run.get("event") != "workflow_dispatch":
+        raise SystemExit("native build must be explicitly workflow_dispatch-triggered")
     if run.get("status") != "completed" or run.get("conclusion") != "success":
-        raise SystemExit("upstream native build workflow has not completed successfully")
+        raise SystemExit("Director X native build workflow has not completed successfully")
+    if run.get("head_branch") != source.get("buildBranch"):
+        raise SystemExit("native workflow branch does not match native-lock buildBranch")
 
-    artifacts_url = f"{api_root}/actions/runs/{run_id}/artifacts?per_page=100"
-    artifacts = github_json(artifacts_url).get("artifacts", [])
-    aar_name = aar.name
-    pom_name = pom.name
-    for artifact in artifacts:
-        if artifact.get("expired") or not artifact.get("archive_download_url"):
-            continue
-        size = int(artifact.get("size_in_bytes") or 0)
-        if size <= 0 or size > MAX_UPSTREAM_ARTIFACT_BYTES:
-            continue
-        request = urllib.request.Request(
-            artifact["archive_download_url"],
-            headers={"User-Agent": USER_AGENT},
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=90) as response, tempfile.TemporaryFile() as archive:
-                total = 0
-                while True:
-                    chunk = response.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    total += len(chunk)
-                    if total > MAX_UPSTREAM_ARTIFACT_BYTES:
-                        raise SystemExit("upstream artifact exceeds the verification size limit")
-                    archive.write(chunk)
-                archive.seek(0)
-                try:
-                    with zipfile.ZipFile(archive) as bundle:
-                        names = {entry.filename.rsplit("/", 1)[-1]: entry for entry in bundle.infolist()}
-                        if aar_name not in names or pom_name not in names:
-                            continue
-                        aar_hash = hashlib.sha256(bundle.read(names[aar_name])).hexdigest()
-                        pom_hash = hashlib.sha256(bundle.read(names[pom_name])).hexdigest()
-                except zipfile.BadZipFile:
+    artifacts = github_json(f"{api}/actions/runs/{run_id}/artifacts?per_page=100").get("artifacts", [])
+    matches = [item for item in artifacts if item.get("name") == ARTIFACT_NAME]
+    if len(matches) != 1:
+        raise SystemExit("native run must contain exactly one complete five-ABI promotion artifact")
+    item = matches[0]
+    if item.get("expired") or not item.get("archive_download_url"):
+        raise SystemExit("Director X native promotion artifact is expired or unavailable")
+    size = int(item.get("size_in_bytes") or 0)
+    if size <= 0 or size > MAX_ARTIFACT_BYTES:
+        raise SystemExit("Director X native promotion artifact has an invalid size")
+    payload = download_artifact(item["archive_download_url"])
+    if len(payload) > MAX_ARTIFACT_BYTES:
+        raise SystemExit("Director X native promotion artifact exceeds the size limit")
+
+    import io
+    try:
+        with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+            entries = {}
+            for info in bundle.infolist():
+                if info.is_dir():
                     continue
-        except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403, 404):
-                continue
-            raise SystemExit(f"could not download upstream artifact ({exc.code})") from None
-        except urllib.error.URLError as exc:
-            raise SystemExit(f"could not download upstream artifact: {exc}") from None
+                name = info.filename.rsplit("/", 1)[-1]
+                if name in entries:
+                    raise SystemExit(f"duplicate file in native promotion artifact: {name}")
+                entries[name] = bundle.read(info)
+    except zipfile.BadZipFile:
+        raise SystemExit("Director X native promotion artifact is not a valid ZIP archive") from None
 
-        if (
-            aar_hash == hashlib.sha256(aar.read_bytes()).hexdigest()
-            and pom_hash == hashlib.sha256(pom.read_bytes()).hexdigest()
-        ):
-            return {
-                "runUrl": run.get("html_url", run_url),
-                "headSha": run["head_sha"],
-                "artifactId": artifact.get("id"),
-                "artifactName": artifact.get("name"),
-            }
+    required = {"ffmpeg-kit-next-9.0.2.aar", "ffmpeg-kit-next-9.0.2.pom", "SHA256SUMS", "native-build-metadata.json"}
+    if not required.issubset(entries):
+        raise SystemExit("Director X native promotion artifact is missing required promotion files")
+    aar_bytes, pom_bytes = entries["ffmpeg-kit-next-9.0.2.aar"], entries["ffmpeg-kit-next-9.0.2.pom"]
+    if aar_bytes != aar.read_bytes() or pom_bytes != pom.read_bytes():
+        raise SystemExit("vendored AAR/POM bytes do not match the retained Director X native build artifact")
 
-    raise SystemExit(
-        "no retained artifact from the upstream run contains AAR and POM bytes "
-        "matching the checked-in promotion artifacts"
-    )
+    checksums = {}
+    for line in entries["SHA256SUMS"].decode("utf-8").splitlines():
+        parts = line.split(maxsplit=1)
+        if len(parts) != 2:
+            raise SystemExit("malformed native promotion SHA256SUMS")
+        checksums[pathlib.PurePosixPath(parts[1].lstrip("*")).name] = parts[0]
+    if checksums.get("ffmpeg-kit-next-9.0.2.aar") != sha256(aar_bytes) or checksums.get("ffmpeg-kit-next-9.0.2.pom") != sha256(pom_bytes):
+        raise SystemExit("native promotion artifact SHA256SUMS does not match its AAR/POM")
+
+    metadata = json.loads(entries["native-build-metadata.json"].decode("utf-8"))
+    expected_metadata = {
+        "schemaVersion": 1, "artifactVersion": "9.0.2", "abis": ABIS,
+        "aarSha256": sha256(aar_bytes), "pomSha256": sha256(pom_bytes),
+        "wrapperCommit": WRAPPER_COMMIT, "ffmpegCommit": FFMPEG_COMMIT,
+        "runId": run_id, "headSha": expected_head, "branch": source["buildBranch"],
+        "workflowPath": WORKFLOW_PATH,
+    }
+    for key, value in expected_metadata.items():
+        if metadata.get(key) != value:
+            raise SystemExit(f"native build artifact metadata mismatch: {key}")
+    return {"runUrl": run.get("html_url", run_url), "headSha": expected_head,
+            "artifactId": item.get("id"), "artifactName": item.get("name"),
+            "workflowPath": WORKFLOW_PATH, "repository": REPOSITORY}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--create", action="store_true")
     parser.add_argument("--verify", action="store_true")
-    parser.add_argument("--verify-upstream", action="store_true")
+    parser.add_argument("--verify-directorx", action="store_true")
     parser.add_argument("--revision", required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--built-at", default="")
@@ -173,102 +187,59 @@ def main() -> None:
     parser.add_argument("--aar")
     parser.add_argument("--pom")
     args = parser.parse_args()
-
     if args.create == args.verify:
         raise SystemExit("choose exactly one of --create or --verify")
-    if len(args.revision) != 40 or any(char not in "0123456789abcdef" for char in args.revision):
-        raise SystemExit("invalid source revision")
+    if len(args.revision) != 40 or any(c not in "0123456789abcdef" for c in args.revision):
+        raise SystemExit("invalid release source revision")
     if not args.run_id.isdigit():
         raise SystemExit("invalid native workflow run ID")
 
-    entries = {}
-    for relative_path in FILES:
-        committed = show(args.revision, relative_path)
-        working_path = ROOT / relative_path
-        if not working_path.is_file():
-            raise SystemExit(f"required provenance input is missing from the working tree: {relative_path}")
-        working = working_path.read_bytes()
-        if digest(committed) != digest(working):
-            raise SystemExit(f"source checkout mismatch for {relative_path}")
-        entries[relative_path] = digest(committed)
-
-    lock = json.loads(
-        (ROOT / "third_party/ffmpeg-kit-next/native-lock.json").read_text(encoding="utf-8")
-    )
-    if (
-        lock["source"]["commit"] != "9f04bf1e3c97def70b98e198cb80a57b43ef5b45"
-        or lock["source"]["ffmpegRevision"] != "946fcce07b6dcd0331c8cc609192aeff5e1924f8"
-    ):
-        raise SystemExit("current native lock does not pin the promoted FFmpeg 9.0.2 sources")
-    if lock["source"]["securityPatchSha256"] != entries["third_party/ffmpeg-kit-next/directorx-security.patch"]:
+    lock = json.loads((ROOT / "third_party/ffmpeg-kit-next/native-lock.json").read_text(encoding="utf-8"))
+    for relative in FILES:
+        committed = show(args.revision, relative)
+        working_path = ROOT / relative
+        if not working_path.is_file() or sha256(committed.replace(b"\r\n", b"\n")) != sha256(working_path.read_bytes().replace(b"\r\n", b"\n")):
+            raise SystemExit(f"source checkout mismatch for provenance input {relative}")
+    if lock["source"]["commit"] != WRAPPER_COMMIT or lock["source"]["ffmpegRevision"] != FFMPEG_COMMIT:
+        raise SystemExit("native lock does not pin the reviewed FFmpegKitNext/FFmpeg source revisions")
+    if lock["source"]["securityPatchSha256"] != sha256((ROOT / lock["source"]["securityPatch"]).read_bytes().replace(b"\r\n", b"\n")):
         raise SystemExit("native lock security patch digest mismatch")
-    if lock["build"]["abis"] != ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"]:
+    if lock["build"]["abis"] != ABIS:
         raise SystemExit("native lock ABI inventory mismatch")
 
-    native_lock_sha = lock_digest(lock)
     manifest_path = pathlib.Path(args.manifest)
     aar = pathlib.Path(args.aar) if args.aar else manifest_path.parent / "ffmpeg-kit-next-9.0.2.aar"
     pom = pathlib.Path(args.pom) if args.pom else manifest_path.parent / "ffmpeg-kit-next-9.0.2.pom"
     if not aar.is_file() or not pom.is_file():
         raise SystemExit("assembled AAR/POM missing for provenance binding")
-    artifact_hashes = {
-        "aarSha256": hashlib.sha256(aar.read_bytes()).hexdigest(),
-        "pomSha256": hashlib.sha256(pom.read_bytes()).hexdigest(),
-    }
-    if (
-        artifact_hashes["aarSha256"] != lock["artifact"]["sha256"]
-        or artifact_hashes["pomSha256"] != lock["artifact"]["pomSha256"]
-    ):
-        raise SystemExit("assembled AAR/POM does not match the fully reviewed native lock")
+    hashes = {"aarSha256": sha256(aar.read_bytes()), "pomSha256": sha256(pom.read_bytes())}
+    if hashes["aarSha256"] != lock["artifact"]["sha256"] or hashes["pomSha256"] != lock["artifact"]["pomSha256"]:
+        raise SystemExit("assembled AAR/POM does not match native-lock.json")
 
+    native_lock_sha = lock_digest(lock)
     if args.create:
-        data = {
-            "schemaVersion": 1,
-            "runId": args.run_id,
-            "headSha": args.revision,
-            "builtAt": args.built_at,
-            "files": entries,
-            "wrapperCommit": "9f04bf1e3c97def70b98e198cb80a57b43ef5b45",
-            "ffmpegCommit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
-            "nativeLockSha256": native_lock_sha,
-            **artifact_hashes,
-        }
+        if args.built_at != lock["source"].get("builtAt"):
+            raise SystemExit("requested builtAt does not match native-lock source record")
+        data = {"schemaVersion": 2, "runId": args.run_id, "releaseRevision": args.revision,
+                "builtAt": args.built_at, "nativeLockSha256": native_lock_sha, **hashes}
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        print("Created local FFmpeg promotion binding; upstream build evidence is a separate release gate")
+        print("Created local FFmpeg binding; Director X Actions evidence remains a separate mandatory gate")
         return
 
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    expected = {
-        "schemaVersion": 1,
-        "runId": args.run_id,
-        "headSha": args.revision,
-        "files": entries,
-        "wrapperCommit": "9f04bf1e3c97def70b98e198cb80a57b43ef5b45",
-        "ffmpegCommit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
-        "nativeLockSha256": native_lock_sha,
-        **artifact_hashes,
-    }
+    expected = {"schemaVersion": 2, "runId": args.run_id, "releaseRevision": args.revision,
+                "builtAt": lock["source"]["builtAt"], "nativeLockSha256": native_lock_sha, **hashes}
     for key, value in expected.items():
         if data.get(key) != value:
             raise SystemExit(f"native provenance mismatch: {key}")
-    if not data.get("builtAt"):
-        raise SystemExit("native provenance missing builtAt")
-    if args.verify_upstream:
-        if data.get("builtAt") != lock["source"].get("builtAt"):
-            raise SystemExit("native provenance builtAt does not match native-lock promotion record")
-        upstream = verify_upstream_run(lock, args.run_id, aar, pom)
-        data["upstream"] = upstream
+    if args.verify_directorx:
+        evidence = verify_directorx_run(lock, args.run_id, aar, pom)
+        data["directorxBuild"] = evidence
         manifest_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        print(
-            "Verified upstream FFmpeg Actions run, source head SHA, retained AAR/POM artifact bytes, "
-            "native lock, security patch, build recipe and vendored artifacts"
-        )
+        print("Verified successful Director X native workflow, exact run head, retained five-ABI artifact bytes, checksums, source pins and security recipe")
     else:
-        print(
-            "Verified local native source revision, complete native-lock digest, advisories, wrapper/FFmpeg pins, "
-            "security patch, build recipe and AAR/POM; upstream workflow evidence was not queried"
-        )
+        print("Verified local native lock, pinned sources, security patch, build recipe and vendored AAR/POM")
 
 
 if __name__ == "__main__":
