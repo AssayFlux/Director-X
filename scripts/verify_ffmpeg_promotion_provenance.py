@@ -8,8 +8,8 @@ import json
 import os
 import pathlib
 import subprocess
-import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
