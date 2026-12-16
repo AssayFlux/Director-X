@@ -150,9 +150,18 @@ fun BoxScope.EditorUtilityPanelHost(
         AiModelRequirementSheet(
             requirement = req,
             onDismiss = viewModel::dismissAiModelRequirement,
-            onDownload = {
+            onDownload = { requirement ->
                 viewModel.dismissAiModelRequirement()
                 viewModel.showAiToolsPanel()
+                when (requirement.tool.toolId) {
+                    "auto_captions" -> viewModel.downloadWhisperModel()
+                    "remove_bg" -> viewModel.downloadSegmentationModel()
+                    "object_remove" -> viewModel.downloadInpaintingModel()
+                    "video_upscale" -> viewModel.downloadUpscaleModel()
+                    "frame_interp" -> viewModel.downloadFrameInterpolationModel()
+                    "ai_style_transfer" -> viewModel.downloadStyleTransferModel()
+                    "tap_segment" -> viewModel.downloadTapSegmentModel()
+                }
             },
             onRun = { requirement ->
                 viewModel.dismissAiModelRequirement()
