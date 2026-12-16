@@ -117,12 +117,29 @@ fun ProjectListScreen(
     val crashReportSaving by viewModel.crashReportSaving.collectAsStateWithLifecycle()
     val actionsEnabled = operationState == null
     val currentLocale = LocalConfiguration.current.locales[0]
+    val context = LocalContext.current
     val hasAnyProjects = projectTotalCount > 0
     var showTemplateSheet by remember { mutableStateOf(false) }
     var showCustomCanvasDialog by remember { mutableStateOf(false) }
     var customCanvasWidthText by remember { mutableStateOf("1920") }
     var customCanvasHeightText by remember { mutableStateOf("1080") }
     var customCanvasProjectName by remember { mutableStateOf("") }
+    // Dashboard shortcuts represent a specific template, so build that exact
+    // project directly instead of opening the full template library again.
+    val createDashboardTemplate: (ProjectTemplateUI) -> Unit = { template ->
+        val templateName = context.getString(template.nameResId)
+        if (template.aspectRatio == AspectRatio.CUSTOM) {
+            customCanvasProjectName = templateName
+            showCustomCanvasDialog = true
+        } else {
+            viewModel.createProject(
+                name = if (template.id == "blank") context.getString(R.string.project_untitled) else templateName,
+                aspectRatio = template.aspectRatio,
+                templateId = template.id,
+                trackTypes = template.tracks
+            ) { id -> onProjectSelected(id) }
+        }
+    }
     var pendingCrashReportNotice by remember { mutableStateOf<CrashReportNotice?>(null) }
     val templateImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -354,6 +371,7 @@ fun ProjectListScreen(
                         searchQuery = searchQuery,
                         filterMode = filterMode,
                         onCreateProject = { showTemplateSheet = true },
+                        onTemplateSelected = createDashboardTemplate,
                         onShowAllProjects = {
                             viewModel.setSearchQuery("")
                             viewModel.setFilterMode(ProjectFilterMode.ALL)
@@ -426,6 +444,7 @@ fun ProjectListScreen(
                                 searchQuery = searchQuery,
                                 filterMode = filterMode,
                                 onCreateProject = { showTemplateSheet = true },
+                                onTemplateSelected = createDashboardTemplate,
                                 onShowAllProjects = {
                                     viewModel.setSearchQuery("")
                                     viewModel.setFilterMode(ProjectFilterMode.ALL)
@@ -1177,6 +1196,7 @@ private fun ProjectEmptyState(
     searchQuery: String,
     filterMode: ProjectFilterMode,
     onCreateProject: () -> Unit,
+    onTemplateSelected: (ProjectTemplateUI) -> Unit,
     onShowAllProjects: () -> Unit,
     actionsEnabled: Boolean,
     showTemplateShortcuts: Boolean = true,
@@ -1245,7 +1265,7 @@ private fun ProjectEmptyState(
                         ProjectTemplateShortcut(
                             template = template,
                             enabled = actionsEnabled,
-                            onClick = onCreateProject,
+                            onClick = { onTemplateSelected(template) },
                             modifier = Modifier.weight(1f)
                         )
                     }
