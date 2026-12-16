@@ -257,7 +257,7 @@ object AiToolRequirements {
         Tool.FRAME_INTERP to ToolRequirement(
             tool = Tool.FRAME_INTERP,
             modelDisplayName = "RIFE v4.9 (ONNX Runtime)",
-            estimatedBytes = 22_500_000L,
+            estimatedBytes = 21_458_882L,
             license = "MIT (model export)",
             sourceUrl = "https://huggingface.co/edgetools/rife/resolve/18dcfbe2c349d5922e353708153581d2039c576c/rife49.onnx",
             modelRegistryId = "rife.4.9.onnx",
