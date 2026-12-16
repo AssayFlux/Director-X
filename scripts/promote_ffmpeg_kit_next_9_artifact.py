@@ -46,6 +46,7 @@ def main() -> int:
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--head-sha", required=True)
     parser.add_argument("--built-at", required=True)
+    parser.add_argument("--branch", required=True)
     args = parser.parse_args()
 
     artifact_dir = Path(args.artifact_dir)
@@ -53,6 +54,24 @@ def main() -> int:
     pom_source = artifact_dir / "build-output" / "ffmpeg-kit-next-9.0.2.pom"
     if not aar_source.is_file() or not pom_source.is_file():
         raise SystemExit("Successful native workflow artifact is missing the 9.0.2 AAR or POM")
+    metadata_path = artifact_dir / "build-output" / "native-build-metadata.json"
+    if not metadata_path.is_file():
+        raise SystemExit("Native evidence is missing native-build-metadata.json")
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    expected_metadata = {
+        "schemaVersion": 1,
+        "artifactVersion": "9.0.2",
+        "abis": ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"],
+        "wrapperCommit": WRAPPER_COMMIT,
+        "ffmpegCommit": FFMPEG_COMMIT,
+        "runId": str(args.run_id),
+        "headSha": args.head_sha,
+        "branch": args.branch,
+        "workflowPath": ".github/workflows/ffmpeg-native-build.yml",
+    }
+    for key, value in expected_metadata.items():
+        if metadata.get(key) != value:
+            raise SystemExit(f"Native workflow evidence mismatch: {key}")
     pom_text = pom_source.read_text(encoding="utf-8")
     if "<version>9.0.2</version>" not in pom_text or "<artifactId>ffmpeg-kit-next</artifactId>" not in pom_text:
         raise SystemExit("Native POM does not identify the FFmpegKitNext 9.0.2 artifact")
@@ -86,6 +105,7 @@ def main() -> int:
     lock_path = ROOT / "third_party/ffmpeg-kit-next/native-lock.json"
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
     lock["artifact"].update({
+        "buildArtifactName": "ffmpeg-kit-next-9.0.2-native-promotion",
         "path": NEW_AAR,
         "size": aar_size,
         "sha256": aar_hash,
@@ -95,6 +115,9 @@ def main() -> int:
         "buildRunId": str(args.run_id),
     })
     lock["source"].update({
+        "repository": "https://github.com/AssayFlux/Director-X",
+        "buildWorkflow": ".github/workflows/ffmpeg-native-build.yml",
+        "buildBranch": args.branch,
         "commit": WRAPPER_COMMIT,
         "ffmpegRevision": FFMPEG_COMMIT,
         "ffmpegVersion": "9.0.2",
