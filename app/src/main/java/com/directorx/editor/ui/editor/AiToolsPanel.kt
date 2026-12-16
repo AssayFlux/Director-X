@@ -535,7 +535,7 @@ fun AiToolsPanel(
                 UpscaleModelState.NOT_DOWNLOADED -> "Real-ESRGAN x4 model · about 67 MB"
             },
             description = when (upscaleModelState) {
-                UpscaleModelState.READY -> "Verified model installed. Video frame processing and audio re-mux export are wired; device validation is pending."
+                UpscaleModelState.READY -> "BSD-3-Clause model. Video frame processing and audio re-mux export are wired; device validation is pending. Real-ESRGAN may synthesize plausible details."
                 UpscaleModelState.DOWNLOADING -> "Downloading and verifying the optional upscaling model."
                 UpscaleModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
                 UpscaleModelState.NOT_DOWNLOADED -> "Optional on-device 4× frame enhancement model."
@@ -568,7 +568,7 @@ fun AiToolsPanel(
                 FrameInterpolationModelState.NOT_DOWNLOADED -> "RIFE 4.9 model · about 22 MB"
             },
             description = when (frameInterpolationModelState) {
-                FrameInterpolationModelState.READY -> "Verified model installed. RIFE frame generation and audio re-mux export are wired; device validation is pending."
+                FrameInterpolationModelState.READY -> "MIT model. RIFE frame generation and audio re-mux export are wired; device validation is pending."
                 FrameInterpolationModelState.DOWNLOADING -> "Downloading and verifying the optional interpolation model."
                 FrameInterpolationModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
                 FrameInterpolationModelState.NOT_DOWNLOADED -> "Optional on-device frame interpolation model."
@@ -601,7 +601,7 @@ fun AiToolsPanel(
                 StyleTransferEngine.StyleModelState.NOT_DOWNLOADED -> "Udnie neural style model · about 7 MB"
             },
             description = when (styleModelState) {
-                StyleTransferEngine.StyleModelState.READY -> "Verified Fast Neural Style model installed for on-device image and video stylization."
+                StyleTransferEngine.StyleModelState.READY -> "Udnie Fast NST model installed. Model README carries BSD-3-Clause; repository metadata says Apache-2.0. Preserve both notices."
                 StyleTransferEngine.StyleModelState.DOWNLOADING -> "Downloading and verifying the optional Udnie style model."
                 StyleTransferEngine.StyleModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
                 StyleTransferEngine.StyleModelState.NOT_DOWNLOADED -> "Optional Fast Neural Style Transfer model. Other neural styles remain unavailable until separately verified."
@@ -634,7 +634,7 @@ fun AiToolsPanel(
                 TapSegmentModelState.NOT_DOWNLOADED -> "SAM 2.1 object selection · about 124 MB"
             },
             description = when (tapSegmentModelState) {
-                TapSegmentModelState.READY -> "Verified image-mode model installed. Tap an object in the preview to create an editable single-frame mask; video propagation is not included."
+                TapSegmentModelState.READY -> "Apache-2.0 SAM 2.1 image-mode model installed. Tap an object in the preview to create an editable single-frame mask; video propagation is not included."
                 TapSegmentModelState.DOWNLOADING -> "Downloading and verifying the SAM 2.1 encoder and decoder."
                 TapSegmentModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
                 TapSegmentModelState.NOT_DOWNLOADED -> "Optional point-prompt object segmentation. This image-mode model creates a mask for the selected frame; video propagation is not included."
