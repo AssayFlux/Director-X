@@ -5,6 +5,8 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from unittest.mock import patch
 
 import verify_ffmpeg_promotion_provenance as provenance
