@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import java.io.File
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
@@ -277,15 +278,20 @@ class TapToSegmentEngine @Inject constructor(
             val candidateIndices = if (prompts.size == 1 && prompts[0].isPositive) 1..3 else 0..0
             val bestIndex = candidateIndices.maxByOrNull { scores[it] } ?: 0
             val logits = masks[bestIndex]
-            val output = IntArray(Math.multiplyExact(bitmap.width, bitmap.height))
-            for (y in 0 until bitmap.height) {
-                val sourceY = (((y + 0.5f) * MASK_SIZE / bitmap.height) - 0.5f)
+            // The editor stores a vector contour, so a bounded mask bitmap is
+            // sufficient and avoids allocating a full-resolution 4K mask.
+            val outputScale = minOf(1f, 512f / maxOf(bitmap.width, bitmap.height))
+            val outputWidth = (bitmap.width * outputScale).roundToInt().coerceAtLeast(2)
+            val outputHeight = (bitmap.height * outputScale).roundToInt().coerceAtLeast(2)
+            val output = IntArray(Math.multiplyExact(outputWidth, outputHeight))
+            for (y in 0 until outputHeight) {
+                val sourceY = (((y + 0.5f) * MASK_SIZE / outputHeight) - 0.5f)
                     .coerceIn(0f, (MASK_SIZE - 1).toFloat())
                 val y0 = sourceY.toInt()
                 val y1 = (y0 + 1).coerceAtMost(MASK_SIZE - 1)
                 val fy = sourceY - y0
-                for (x in 0 until bitmap.width) {
-                    val sourceX = (((x + 0.5f) * MASK_SIZE / bitmap.width) - 0.5f)
+                for (x in 0 until outputWidth) {
+                    val sourceX = (((x + 0.5f) * MASK_SIZE / outputWidth) - 0.5f)
                         .coerceIn(0f, (MASK_SIZE - 1).toFloat())
                     val x0 = sourceX.toInt()
                     val x1 = (x0 + 1).coerceAtMost(MASK_SIZE - 1)
@@ -293,11 +299,11 @@ class TapToSegmentEngine @Inject constructor(
                     val top = logits[y0][x0] * (1f - fx) + logits[y0][x1] * fx
                     val bottom = logits[y1][x0] * (1f - fx) + logits[y1][x1] * fx
                     val value = top * (1f - fy) + bottom * fy
-                    output[y * bitmap.width + x] = if (value > 0f) 0xffffffff.toInt() else 0xff000000.toInt()
+                    output[y * outputWidth + x] = if (value > 0f) 0xffffffff.toInt() else 0xff000000.toInt()
                 }
             }
             SegmentResult(
-                maskBitmap = Bitmap.createBitmap(output, bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888),
+                maskBitmap = Bitmap.createBitmap(output, outputWidth, outputHeight, Bitmap.Config.ARGB_8888),
                 confidence = scores[bestIndex].coerceIn(0f, 1f),
                 processingTimeMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L),
             )
