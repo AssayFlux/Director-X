@@ -49,7 +49,9 @@ import javax.inject.Singleton
  */
 @Singleton
 class StyleTransferEngine @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val modelDownloadManager: ModelDownloadManager,
+    private val ffmpegEngine: FFmpegEngine
 ) {
     companion object {
         private const val TAG = "StyleTransferEngine"
@@ -57,6 +59,10 @@ class StyleTransferEngine @Inject constructor(
         const val TARGET_FAST_NST_SOURCE_URL = "https://github.com/yakhyo/fast-neural-style-transfer"
         const val ANIMEGAN_INPUT_SIZE_PX = 256
         const val FAST_NST_INPUT_SIZE_PX = 480
+        private const val UDNIE_MODEL_URL = "https://huggingface.co/onnxmodelzoo/udnie-9/resolve/ab74109/udnie-9.onnx"
+        private const val UDNIE_MODEL_SHA256 = "8656b6ce7dec8f22ee13c2d557d6b67bd6f550dde88d0f2e7c9972aeb765cc0d"
+        private const val UDNIE_MODEL_BYTES = 6_728_029L
+        private const val MAX_STYLE_INPUT_DIMENSION = 1280
     }
 
     /**
@@ -107,7 +113,7 @@ class StyleTransferEngine @Inject constructor(
         ),
         /** Udnie — cubist abstract (Francis Picabia). */
         UDNIE(
-            "Udnie", "fast_nst_udnie.onnx", 7_000_000L,
+            "Udnie", "udnie-9.onnx", UDNIE_MODEL_BYTES,
             ModelFamily.FAST_NST, "Cubist abstract art style"
         ),
         /** Rain Princess — impressionist rain scene. */
@@ -164,11 +170,43 @@ class StyleTransferEngine @Inject constructor(
         val averageFps: Float
     )
 
+    private val udnieModelFile = File(context.filesDir, "models/style-transfer/${StylePreset.UDNIE.modelFilename}")
+    @Volatile private var cachedStyleSession: OnnxSessionFactory.SessionHandle? = null
+    @Volatile private var verifiedUdnieLength: Long = -1L
+    @Volatile private var verifiedUdnieModified: Long = -1L
+    private val _modelState = kotlinx.coroutines.flow.MutableStateFlow(
+        if (isStyleReady(StylePreset.UDNIE)) StyleModelState.READY else StyleModelState.NOT_DOWNLOADED
+    )
+    val modelState: kotlinx.coroutines.flow.StateFlow<StyleModelState> = _modelState
+    private val _downloadProgress = kotlinx.coroutines.flow.MutableStateFlow(0f)
+    val downloadProgress: kotlinx.coroutines.flow.StateFlow<Float> = _downloadProgress.asStateFlow()
+
+    enum class StyleModelState { NOT_DOWNLOADED, DOWNLOADING, READY, ERROR }
+
+    @Synchronized
+    private fun hasVerifiedUdnieModel(): Boolean {
+        if (!udnieModelFile.isFile) return false
+        val length = udnieModelFile.length()
+        val modified = udnieModelFile.lastModified()
+        if (length == verifiedUdnieLength && modified == verifiedUdnieModified) return true
+        val verified = ModelDownloadManager.verifyChecksumOrDelete(
+            udnieModelFile, UDNIE_MODEL_BYTES, UDNIE_MODEL_SHA256
+        )
+        if (verified) {
+            verifiedUdnieLength = udnieModelFile.length()
+            verifiedUdnieModified = udnieModelFile.lastModified()
+        } else {
+            verifiedUdnieLength = -1L
+            verifiedUdnieModified = -1L
+        }
+        return verified
+    }
+
     /** Whether a given style's model is downloaded and ready. */
-    fun isStyleReady(style: StylePreset): Boolean {
-        if (!style.requiresModel) return true
-        AppLog.d(TAG, "isStyleReady: stub — per-style model not yet pinned")
-        return false
+    fun isStyleReady(style: StylePreset): Boolean = when (style) {
+        StylePreset.PENCIL_SKETCH -> true
+        StylePreset.UDNIE -> hasVerifiedUdnieModel()
+        else -> false
     }
 
     /** Get list of all styles that are ready to use (downloaded or model-free). */
@@ -192,8 +230,48 @@ class StyleTransferEngine @Inject constructor(
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         if (!style.requiresModel) return@withContext true
-        AppLog.d(TAG, "downloadStyle: stub — per-style model not yet pinned")
-        false
+        if (style != StylePreset.UDNIE) return@withContext false
+        _modelState.value = StyleModelState.DOWNLOADING
+        _downloadProgress.value = 0f
+        try {
+            udnieModelFile.parentFile?.mkdirs()
+            if (!hasVerifiedUdnieModel()) {
+                modelDownloadManager.downloadFiles(
+                    files = listOf(
+                        ModelDownloadManager.ModelFile(
+                            url = UDNIE_MODEL_URL,
+                            targetFile = udnieModelFile,
+                            minimumBytes = UDNIE_MODEL_BYTES,
+                            estimatedBytes = UDNIE_MODEL_BYTES,
+                            maxBytes = UDNIE_MODEL_BYTES,
+                            displayName = "Fast Neural Style Transfer — Udnie",
+                            sha256 = UDNIE_MODEL_SHA256,
+                            checksumRequired = true
+                        )
+                    ),
+                    totalEstimateBytes = UDNIE_MODEL_BYTES,
+                    wifiOnly = wifiOnly,
+                    onProgress = { progress ->
+                        _downloadProgress.value = progress.coerceIn(0f, 1f)
+                        onProgress(_downloadProgress.value)
+                    }
+                )
+            }
+            val ready = hasVerifiedUdnieModel()
+            _modelState.value = if (ready) StyleModelState.READY else StyleModelState.ERROR
+            if (ready) {
+                _downloadProgress.value = 1f
+                onProgress(1f)
+            }
+            ready
+        } catch (cancelled: CancellationException) {
+            _modelState.value = if (hasVerifiedUdnieModel()) StyleModelState.READY else StyleModelState.NOT_DOWNLOADED
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e(TAG, "Udnie style model download failed", failure)
+            _modelState.value = if (hasVerifiedUdnieModel()) StyleModelState.READY else StyleModelState.ERROR
+            false
+        }
     }
 
     /**
@@ -214,28 +292,80 @@ class StyleTransferEngine @Inject constructor(
             AppLog.w(TAG, "applyStyle: input bitmap exceeds native processing limit")
             return@withContext null
         }
-        if (style != StylePreset.PENCIL_SKETCH) {
-            AppLog.w(TAG, "applyStyle: model-backed preset is unavailable until its artifact is verified")
-            return@withContext null
-        }
-
         val startedAt = System.currentTimeMillis()
         try {
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            val output = renderPencilSketchPixels(pixels, bitmap.width, bitmap.height)
-            onProgress(0.9f)
-            val result = Bitmap.createBitmap(output, bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-            onProgress(1f)
-            StyleResult(
-                outputBitmap = result,
-                style = style,
-                processingTimeMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L)
-            )
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            if (style == StylePreset.PENCIL_SKETCH) {
+                val pixels = IntArray(Math.multiplyExact(bitmap.width, bitmap.height))
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                val output = renderPencilSketchPixels(pixels, bitmap.width, bitmap.height)
+                onProgress(0.9f)
+                val rendered = Bitmap.createBitmap(output, bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+                onProgress(1f)
+                return@withContext StyleResult(rendered, style, (System.currentTimeMillis() - startedAt).coerceAtLeast(0L))
+            }
+            if (style != StylePreset.UDNIE || !hasVerifiedUdnieModel()) return@withContext null
+
+            val scale = minOf(1f, MAX_STYLE_INPUT_DIMENSION.toFloat() / maxOf(bitmap.width, bitmap.height))
+            val input = if (scale < 1f) Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * scale).toInt().coerceAtLeast(1),
+                (bitmap.height * scale).toInt().coerceAtLeast(1),
+                true
+            ) else bitmap
+            var tensor: OnnxTensor? = null
+            var result: ai.onnxruntime.OrtSession.Result? = null
+            try {
+                val width = input.width
+                val height = input.height
+                val source = IntArray(Math.multiplyExact(width, height))
+                input.getPixels(source, 0, width, 0, 0, width, height)
+                val values = FloatArray(Math.multiplyExact(3, source.size))
+                val planeSize = source.size
+                for (index in source.indices) {
+                    val color = source[index]
+                    values[index] = ((color ushr 16) and 255).toFloat()
+                    values[planeSize + index] = ((color ushr 8) and 255).toFloat()
+                    values[2 * planeSize + index] = (color and 255).toFloat()
+                }
+                val session = synchronized(this@StyleTransferEngine) {
+                    cachedStyleSession?.session ?: OnnxSessionFactory.createSession(
+                        OrtEnvironment.getEnvironment(), udnieModelFile.absolutePath
+                    ).also { cachedStyleSession = it }.session
+                }
+                tensor = OnnxTensor.createTensor(
+                    OrtEnvironment.getEnvironment(), FloatBuffer.wrap(values),
+                    longArrayOf(1, 3, height.toLong(), width.toLong())
+                )
+                result = session.run(mapOf(session.inputNames.first() to tensor!!))
+                @Suppress("UNCHECKED_CAST")
+                val planes = (result!![session.outputNames.first()].value as Array<Array<Array<FloatArray>>>)[0]
+                require(planes.size == 3 && planes.all { it.size == height && it.all { row -> row.size == width } }) {
+                    "Unexpected Fast NST output tensor shape"
+                }
+                val outputPixels = IntArray(source.size)
+                for (y in 0 until height) for (x in 0 until width) {
+                    val index = y * width + x
+                    val red = planes[0][y][x].coerceIn(0f, 255f).toInt()
+                    val green = planes[1][y][x].coerceIn(0f, 255f).toInt()
+                    val blue = planes[2][y][x].coerceIn(0f, 255f).toInt()
+                    outputPixels[index] = (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+                }
+                onProgress(0.9f)
+                val processed = Bitmap.createBitmap(outputPixels, width, height, Bitmap.Config.ARGB_8888)
+                val outputBitmap = if (processed.width != bitmap.width || processed.height != bitmap.height) {
+                    Bitmap.createScaledBitmap(processed, bitmap.width, bitmap.height, true).also { processed.recycle() }
+                } else processed
+                onProgress(1f)
+                StyleResult(outputBitmap, style, (System.currentTimeMillis() - startedAt).coerceAtLeast(0L))
+            } finally {
+                result?.close()
+                tensor?.close()
+                if (input !== bitmap) input.recycle()
+            }
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            AppLog.e(TAG, "Pencil sketch processing failed", failure)
+            AppLog.e(TAG, "Neural style transfer failed", failure)
             null
         }
     }
@@ -256,8 +386,102 @@ class StyleTransferEngine @Inject constructor(
         outputUri: Uri,
         onProgress: (Float) -> Unit = {}
     ): VideoStyleResult? = withContext(Dispatchers.IO) {
-        AppLog.d(TAG, "applyStyleToVideo: stub — per-style model not yet pinned")
-        null
+        val startedAt = System.currentTimeMillis()
+        if (!isStyleReady(style)) return@withContext null
+        val retriever = android.media.MediaMetadataRetriever()
+        var workspace: File? = null
+        var destination: File? = null
+        try {
+            retriever.setDataSource(context, uri)
+            val durationMs = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull() ?: return@withContext null
+            val width = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                ?.toIntOrNull() ?: return@withContext null
+            val height = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                ?.toIntOrNull() ?: return@withContext null
+            val fpsValue = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)
+                ?.toFloatOrNull()?.takeIf { it.isFinite() && it in 1f..120f } ?: 30f
+            val fps = fpsValue.toInt().coerceIn(1, 120)
+            if (durationMs <= 0L || width <= 0 || height <= 0 || width.toLong() * height > 40_000_000L) {
+                return@withContext null
+            }
+            val intervalUs = (1_000_000.0 / fpsValue).toLong().coerceAtLeast(1L)
+            val durationUs = durationMs * 1_000L
+            val totalFrames = ((durationUs / intervalUs) + 1L).coerceIn(1L, 9_000L).toInt()
+            val target = outputUri.path?.let(::File) ?: return@withContext null
+            destination = target
+            target.parentFile?.mkdirs()
+            target.delete()
+            val frameDir = File(context.cacheDir, "style-frames-${System.currentTimeMillis()}")
+            check(frameDir.mkdirs()) { "Could not create style-transfer workspace" }
+            workspace = frameDir
+            for (index in 0 until totalFrames) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                val frame = retriever.getFrameAtTime(
+                    (index.toLong() * intervalUs).coerceAtMost(durationUs),
+                    android.media.MediaMetadataRetriever.OPTION_CLOSEST
+                ) ?: error("Could not decode style-transfer frame $index")
+                try {
+                    val styled = applyStyle(frame, style) { progress ->
+                        onProgress(((index + progress) / totalFrames.toFloat()) * 0.9f)
+                    } ?: error("Style inference failed for frame $index")
+                    try {
+                        File(frameDir, "frame_%05d.png".format(index)).outputStream().use { stream ->
+                            check(styled.outputBitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))
+                        }
+                    } finally {
+                        styled.outputBitmap.recycle()
+                    }
+                } finally {
+                    frame.recycle()
+                }
+            }
+            val encoded = ffmpegEngine.encodeImageSequenceWithAudio(
+                inputUri = uri,
+                framePattern = File(frameDir, "frame_%05d.png").absolutePath,
+                fps = fps,
+                outputFile = target,
+                onProgress = { progress -> onProgress(0.9f + progress.coerceIn(0f, 1f) * 0.1f) }
+            )
+            if (!encoded || !target.isFile || target.length() <= 0L) {
+                target.delete()
+                return@withContext null
+            }
+            onProgress(1f)
+            VideoStyleResult(
+                outputUri = outputUri,
+                style = style,
+                framesProcessed = totalFrames,
+                totalProcessingTimeMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L),
+                averageFps = totalFrames / ((System.currentTimeMillis() - startedAt).coerceAtLeast(1L) / 1000f)
+            )
+        } catch (cancelled: CancellationException) {
+            destination?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e(TAG, "Style-transfer video processing failed", failure)
+            destination?.delete()
+            null
+        } finally {
+            runCatching { retriever.release() }
+            workspace?.deleteRecursively()
+        }
+    }
+
+    @Synchronized
+    fun release() {
+        cachedStyleSession?.close()
+        cachedStyleSession = null
+    }
+
+    fun deleteStyleModel(): Boolean {
+        release()
+        val deleted = modelDownloadManager.removeModel(udnieModelFile)
+        verifiedUdnieLength = -1L
+        verifiedUdnieModified = -1L
+        _modelState.value = StyleModelState.NOT_DOWNLOADED
+        _downloadProgress.value = 0f
+        return deleted
     }
 }
 
