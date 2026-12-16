@@ -58,7 +58,7 @@ The following table is generated from `scripts/capability_registry.json`. “Ava
 
 ### Additional AI work not yet integrated
 
-MODNet HD matting, additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
+MODNet HD matting is integrated through Kotlin and ONNX Runtime but still requires end-to-end model/output validation, mask-refinement controls, subscription verification, and physical-device acceptance. Additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
 
 See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.md), and [licensing status](docs/LICENSING_STATUS.md).
 
