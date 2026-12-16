@@ -110,8 +110,7 @@ class AiToolRequirementsTest {
     @Test
     fun futureModelsDoNotAdvertiseDownloadsBeforePinsAndRuntimeWiring() {
         val plannedOnlyTools = listOf(
-            "ai_background",
-            "tap_segment"
+            "ai_background"
         )
 
         for (toolId in plannedOnlyTools) {
@@ -158,7 +157,8 @@ class AiToolRequirementsTest {
             "deep_filter_mobile_model",
             "real_esrgan.x4plus_128.onnx",
             "rife.4.9.onnx",
-            "fast_nst.udnie_9.onnx"
+            "fast_nst.udnie_9.onnx",
+            "sam2.1.hiera_tiny.encoder_decoder"
         )
 
         val runnableOrDownloadable = AiToolRequirements.Tool.entries.mapNotNull {
