@@ -564,8 +564,8 @@
     <string name="ai_tool_ai_upscale">IA de lujo</string>
     <string name="ai_tool_ai_upscale_desc">Vídeo exclusivo con Real-ESRGAN</string>
     <string name="ai_tool_frame_interp_desc">Generar fotogramas intermedios para un movimiento más fluido</string>
-    <string name="ai_tool_ai_background">Antecedentes de la IA</string>
-    <string name="ai_tool_ai_background_desc">Matting de retrato HD Pro con MODNet (requiere descarga)</string>
+    <string name="ai_tool_ai_background">Pantalla verde con IA</string>
+    <string name="ai_tool_ai_background_desc">Recorte HD Pro de personas con MODNet (requiere descarga)</string>
     <string name="ai_tool_bg_replace_desc">Reemplazar el fondo con una imagen personalizada</string>
     <string name="ai_tool_ai_stabilize">Estabilización de IA</string>
     <string name="ai_tool_ai_stabilize_desc">Estabilización de flujo óptico OpenCV</string>
