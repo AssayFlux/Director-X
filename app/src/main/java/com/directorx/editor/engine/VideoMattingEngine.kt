@@ -176,9 +176,7 @@ class VideoMattingEngine @Inject constructor(
                 longArrayOf(1, 3, INPUT_SIZE.toLong(), INPUT_SIZE.toLong()),
             )
             result = session.run(mapOf(INPUT_NAME to tensor))
-            val raw = result[OUTPUT_NAME].orElseThrow {
-                IllegalStateException("MODNet output tensor '$OUTPUT_NAME' is missing")
-            }.value
+            val raw = result[0].value
             @Suppress("UNCHECKED_CAST")
             val output = raw as? Array<Array<Array<FloatArray>>>
                 ?: throw IllegalStateException("Unexpected MODNet output tensor type")
@@ -229,6 +227,9 @@ class VideoMattingEngine @Inject constructor(
         bitmap: Bitmap,
         config: MattingConfig = MattingConfig(),
     ): MattingResult? = withContext(Dispatchers.Default) {
+        @Suppress("UNUSED_VARIABLE")
+        val selectedConfig = config
+        val startedAt = System.nanoTime()
         val result = segment(bitmap) ?: return@withContext null
         val pixels = IntArray(result.mask.size) { index ->
             val alpha = result.mask[index].toInt() and 0xFF
@@ -236,7 +237,7 @@ class VideoMattingEngine @Inject constructor(
         }
         MattingResult(
             alphaMatte = Bitmap.createBitmap(pixels, result.width, result.height, Bitmap.Config.ARGB_8888),
-            processingTimeMs = 0L,
+            processingTimeMs = (System.nanoTime() - startedAt) / 1_000_000L,
         )
     }
 
