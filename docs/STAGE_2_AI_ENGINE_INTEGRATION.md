@@ -1,4 +1,4 @@
-> **Current status — 16 Dec 2026:** This plan is being completed on `Beta`. MediaPipe + Kotlin + MODNet ONNX Runtime is the approved AI Green Screen architecture. C++/JNI and Rust/JNI are not requirements and must not be added unless later profiling demonstrates a specific bottleneck that cannot be solved in the existing stack. Source integration is not the same as device acceptance; see the model catalogue and current Beta CI before release decisions.
+> **Current status — 16 Dec 2026:** Live implementation and CI evidence are tracked in [Beta completion status](BETA_COMPLETION_STATUS_2026-12-16.md). This plan is being completed on `Beta`. MediaPipe + Kotlin + MODNet ONNX Runtime is the approved AI Green Screen architecture. C++/JNI and Rust/JNI are not requirements and must not be added unless later profiling demonstrates a specific bottleneck that cannot be solved in the existing stack. Source integration is not the same as device acceptance; see the model catalogue and current Beta CI before release decisions.
 
 # Stage 2 — AI engine integration and acceptance
 
@@ -60,13 +60,14 @@ The pins and license metadata are recorded in [models.md](models.md). A verified
 
 ### A. MODNet HD portrait matting
 
-1. **RVM is explicitly excluded**; do not add its code, models, weights, or dependencies.
+1. **Architecture:** MediaPipe + Kotlin is the standard/free path; MODNet ONNX Runtime + Kotlin is the HD path. Custom C++/JNI and Rust/JNI are out of scope unless profiling demonstrates a specific need.
+2. **RVM is explicitly excluded**; do not add its code, models, weights, or dependencies.
 2. Use the current Apache-2.0 license for MODNet code and pretrained model; retain the license and attribution notices. The historical 2020 non-commercial statement predates the maintainer's 2022 confirmation that the license was changed after paper acceptance.
 3. Use the pinned Xenova/modnet quantized ONNX export recorded in docs/models.md; verify its downloaded SHA-256, size bounds, and provenance before session creation.
-4. Export from the official PyTorch checkpoint with the Python tooling kept outside the Android app. Compare ONNX outputs against PyTorch reference outputs before accepting the graph.
+4. Keep any reference/export tooling outside the Android app. Compare the exact pinned ONNX outputs against a trusted MODNet reference before accepting the graph.
 5. Keep inference in Kotlin using the existing ONNX Runtime Android dependency and the current bounded preprocessing/inference path. Validate tensor names/shapes, normalization, output range, dimensions, memory bounds, CPU/XNNPACK provider behavior, and ONNX-vs-reference output parity for the exact pinned artifact. Preserve source aspect ratio through preprocessing and mask reconstruction; do not stretch portrait or landscape frames to a square. If the pinned graph requires fixed square input, use a validated pad/crop transform and test its inverse mapping.
 6. Complete Kotlin mask refinement: temporal smoothing with seek/dimension/gap resets, edge-aware refinement where it measurably improves hair/fine edges, and user-facing feather/shrink controls wired into saved effect parameters. Keep processing deterministic, cancellation-safe, allocation-bounded, and off the main thread. Add focused tests for edge preservation, flicker, seek resets, portrait/landscape geometry, aspect-ratio round trips, and 4K limits.
-7. Verify preview/export parity and integrate HD export through the existing Media3 path while preserving audio, FPS, rotation, timestamps, progress, cancellation, and cleanup. Keep premium export disabled until subscription verification and all device acceptance tests pass.
+7. Verify preview/export parity using the selected MODNet model in both paths and integrate HD export through the existing Media3 path while preserving audio, FPS, rotation, timestamps, progress, cancellation, and cleanup. Keep premium export disabled until subscription verification and all device acceptance tests pass.
 
 If commercial rights cannot be cleared, retain MediaPipe Selfie Segmentation as the supported free preview/export engine and leave premium HD matting unavailable.
 
@@ -114,7 +115,7 @@ A target engine is not complete until all applicable checks pass on the same com
 - [ ] Editor UI dispatch, entitlement checks, undo/redo, project save/reopen, preview, and export are integrated.
 - [ ] Video round-trip tests preserve duration, timestamps/frame rate, audio sync, rotation, color metadata, and source media.
 - [ ] API 26 minimum-supported path and representative current API/device/ABI matrix pass.
-- [ ] Native engines pass 16 KB ELF and package alignment checks for every shipped ABI.
+- [ ] Every third-party native AAR shipped in the app passes 16 KB ELF and package alignment checks for every shipped ABI. This does not imply a custom C++/JNI or Rust/JNI implementation is required.
 - [ ] Lint, JVM tests, instrumentation, static/security checks, and relevant performance/memory tests pass on the final candidate SHA.
 - [ ] README, generated capability registry, AI requirement registry, model registry, notices, and user-facing availability all agree.
 
@@ -126,7 +127,7 @@ A target engine is not complete until all applicable checks pass on the same com
 - Connected Udnie neural style inference for image and video clips.
 - Connected SAM 2.1 point prompts to the preview surface and converts the selected frame's largest mask component to an editable FREEHAND mask.
 - Added mask-vectorizer tests and updated model registry/requirement tests. These tests have not yet been run against the current Beta head.
-- **Not accepted yet:** no claim of end-to-end correctness until current Beta builds, model graph parity, video export, cancellation/recovery, memory, and supported API/device checks pass.
+- **Not accepted yet:** no claim of end-to-end correctness until current Beta builds, model graph parity, video export, cancellation/recovery, memory, and supported API/device checks pass. See [Beta completion status](BETA_COMPLETION_STATUS_2026-12-16.md) for the latest exact-SHA evidence.
 
 ## Completion decision
 
