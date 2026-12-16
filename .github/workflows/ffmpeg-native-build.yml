@@ -35,6 +35,10 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
+      # Limit simultaneous Gradle/Maven Central resolution across ABI jobs.
+      # This avoids a five-runner dependency-download burst that can trigger
+      # Maven Central HTTP 429 responses for the same Robolectric artifacts.
+      max-parallel: 2
       matrix:
         include:
           - abi: armeabi-v7a
@@ -91,14 +95,46 @@ jobs:
           ABI_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          nix develop .#android-r27d -c ./android.sh \
-            --arch="$ABI_ARCH" \
-            --enable-lib-libass \
-            --enable-lib-libjxl \
-            --enable-lib-android-media-codec \
-            --enable-lib-android-zlib \
-            --enable-lib-openh264 \
-            --jobs=8
+
+          # Retry only transient Maven/HTTP throttling and server failures.
+          # Compilation, test, source, checksum, and other failures remain
+          # fail-fast; tests and the five-ABI promotion gate are never skipped.
+          max_attempts=3
+          for attempt in $(seq 1 "$max_attempts"); do
+            attempt_log="$RUNNER_TEMP/ffmpeg-${ABI_ARCH}-attempt-${attempt}.log"
+            set +e
+            nix develop .#android-r27d -c ./android.sh \
+              --arch="$ABI_ARCH" \
+              --enable-lib-libass \
+              --enable-lib-libjxl \
+              --enable-lib-android-media-codec \
+              --enable-lib-android-zlib \
+              --enable-lib-openh264 \
+              --jobs=8 2>&1 | tee "$attempt_log"
+            build_status=${PIPESTATUS[0]}
+            set -e
+
+            if [[ "$build_status" -eq 0 ]]; then
+              echo "FFmpegKitNext ABI build and release unit tests passed on attempt $attempt."
+              exit 0
+            fi
+
+            if ! grep -Eiq \
+              'HTTP[^[:cntrl:]]*(429|5[0-9][0-9])|status code: (429|5[0-9][0-9])|Too Many Requests|\b(429|500|502|503|504)\b' \
+              "$attempt_log" build.log 2>/dev/null; then
+              echo "Build failed for a non-transient reason; refusing to retry or mask it."
+              exit "$build_status"
+            fi
+
+            if [[ "$attempt" -eq "$max_attempts" ]]; then
+              echo "Maven/HTTP transient failure persisted after $max_attempts attempts."
+              exit "$build_status"
+            fi
+
+            delay=$((30 * attempt))
+            echo "Detected transient Maven/HTTP throttling. Retrying complete verified build in ${delay}s (attempt $((attempt + 1))/$max_attempts)."
+            sleep "$delay"
+          done
 
       - name: Print FFmpegKitNext build diagnostics on failure
         if: failure()
