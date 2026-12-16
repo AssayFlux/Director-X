@@ -62,7 +62,7 @@ jobs:
 
       - name: Install Gitleaks
         shell: bash
-        run: go install github.com/gitleaks/gitleaks/v8@v8.24.2
+        run: go install github.com/zricethezav/gitleaks/v8@v8.24.2
 
       - name: Scan working tree and available Git history for secrets
         shell: bash
