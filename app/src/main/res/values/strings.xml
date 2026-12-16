@@ -3781,4 +3781,12 @@
     <string name="membership_delete_account_confirm">Delete account</string>
     <string name="membership_cancel_delete">Keep account</string>
 
+
+    <string name="ai_frame_interpolation_processing_toast">Generating smooth intermediate frames…</string>
+    <string name="ai_frame_interpolation_applied_toast">Frame interpolation applied. Generated %1$d intermediate frames.</string>
+    <string name="ai_frame_interpolation_failed_toast">Frame interpolation could not complete for this video.</string>
+    <string name="ai_video_upscale_processing_toast">Upscaling video frames with Real-ESRGAN…</string>
+    <string name="ai_video_upscale_applied_toast">Video upscaled to %1$dx%2$d.</string>
+    <string name="ai_video_upscale_failed_toast">Video upscaling could not complete for this video.</string>
+
 </resources>
