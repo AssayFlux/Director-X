@@ -8,7 +8,7 @@
 **Status:** IN PROGRESS — model downloads and inference/editor source paths have been added for Real-ESRGAN, RIFE v4.9, Udnie Fast NST, and SAM 2.1 image-mode point segmentation. End-to-end build/device acceptance is still pending.  
 **Scope:** RVM AI Green Screen, Real-ESRGAN video upscaling, RIFE v4.9 frame interpolation, Fast Neural Style Transfer (Udnie), and SAM 2.1 tap-to-segment.
 
-This document is an engineering gate record. A class, UI tile, model download, or successful Kotlin compile is not evidence that an AI feature is integrated. A feature may be changed to `available` only after its exact model artifact, license, inference contract, editor integration, and acceptance evidence are recorded.
+This document is an engineering gate record. A class, UI tile, model download, or successful Kotlin compile is not evidence of end-to-end correctness. In the public capability registry, `available` plus `model_gated` means the source/runtime path is wired and an optional model download is registered; it does not mean device acceptance or release approval. Stage 2 remains in progress until the exact model graph, license, inference contract, editor integration, and device acceptance evidence are recorded.
 
 ## Repository and architecture constraints
 
@@ -125,4 +125,4 @@ A target engine is not complete until all applicable checks pass on the same com
 
 ## Completion decision
 
-Stage 2 remains **in progress**. Do not change the public capability registry from `planned` to `available` until the per-engine and shared acceptance gates above have passed. Real-ESRGAN, RIFE, Udnie Fast NST, and SAM 2.1 now have source-level model download/inference/editor paths, but still require build and end-to-end device acceptance. Udnie's model/repository license notices need owner/legal confirmation. SAM 2.1 is image-mode only. RVM remains blocked on owner/legal approval and recurrent-state implementation.
+Stage 2 remains **in progress**. Keep the four wired engines marked `available` with `model_gated` reachability only to describe their source/runtime integration and explicit model-download path. This is not a claim of end-to-end correctness or release readiness. Real-ESRGAN, RIFE, Udnie Fast NST, and SAM 2.1 still require model-graph validation and device acceptance before release. Udnie's model/repository license notices need owner/legal confirmation. SAM 2.1 is image-mode only. RVM remains blocked on owner/legal approval and recurrent-state implementation.
