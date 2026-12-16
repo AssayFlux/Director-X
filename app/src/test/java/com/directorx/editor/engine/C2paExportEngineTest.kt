@@ -30,7 +30,7 @@ class C2paExportEngineTest {
     )
 
     @Test
-    fun buildManifest_emitsC2pa24ActionsAndThumbnail() {
+    fun buildManifest_emitsC2pa24ActionsWithoutInventingThumbnail() {
         val m = engine.buildManifest(
             projectTitle = "My Project",
             directorXVersionName = "3.74.9",
@@ -39,7 +39,7 @@ class C2paExportEngineTest {
             exporterCreationTimeMs = 1_700_000_000_000L
         )
         val labels = m.assertions.map { it.label }
-        assertEquals(listOf("c2pa.thumbnail.claim.jpeg", "c2pa.actions.v2"), labels)
+        assertEquals(listOf("c2pa.actions.v2"), labels)
         assertFalse("cawg.training-mining" in labels)
         assertFalse("c2pa.actions.created" in labels)
 
@@ -255,13 +255,17 @@ class C2paExportEngineTest {
             .getJSONObject("data")
             .getJSONArray("actions")
 
-        val generatorInfo = json.getJSONObject("claim_generator_info")
         assertFalse(json.has("claim_generator"))
+        assertEquals(2, json.getInt("claim_version"))
+        assertEquals("video/mp4", json.getString("format"))
+        val generatorInfo = json.getJSONArray("claim_generator_info").getJSONObject(0)
         assertEquals("Director X", generatorInfo.getString("name"))
         assertEquals("3.74.9", generatorInfo.getString("version"))
         assertEquals("Android", generatorInfo.getString("operating_system"))
         assertEquals("2.4.0", generatorInfo.getString("specVersion"))
-        assertEquals("Project", json.getString("dc:title"))
+        assertEquals("Project", json.getString("title"))
+        assertFalse(json.has("dc:title"))
+        assertFalse(json.toString().contains("c2pa.thumbnail.claim.jpeg"))
         assertEquals("c2pa.created", aiActions.getJSONObject(0).getString("action"))
         assertEquals("c2pa.edited", aiActions.getJSONObject(1).getString("action"))
         assertEquals(
@@ -280,7 +284,9 @@ class C2paExportEngineTest {
             exporterCreationTimeMs = 1_700_000_000_000L
         )
 
-        assertFalse(engine.manifestDefinitionToJson(manifest).has("dc:title"))
+        val json = engine.manifestDefinitionToJson(manifest)
+        assertFalse(json.has("title"))
+        assertFalse(json.has("dc:title"))
     }
 
     @Test
@@ -313,7 +319,8 @@ class C2paExportEngineTest {
         assertEquals(
             "2.4.0",
             json.getJSONObject("manifestDefinition")
-                .getJSONObject("claim_generator_info")
+                .getJSONArray("claim_generator_info")
+                .getJSONObject(0)
                 .getString("specVersion")
         )
     }

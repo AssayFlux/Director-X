@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import android.graphics.drawable.ColorDrawable
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
@@ -93,6 +94,10 @@ class MainActivity : ComponentActivity() {
     private var pendingIncomingDocuments by mutableStateOf<List<IncomingDocumentItem>>(emptyList())
     private var pendingIncomingShareId by mutableStateOf<String?>(null)
     private var pendingIncomingIntent: Intent? = null
+    private var activeIncomingShareRecordId: String? = null
+    private val pendingIncomingShareStore by lazy(LazyThreadSafetyMode.NONE) {
+        PendingIncomingShareStore(this)
+    }
     private var pendingEditorOpen by mutableStateOf<PendingEditorOpen?>(null)
     private var pendingNewProjectShortcut by mutableStateOf(false)
     private var shortcutValidationJob: Job? = null
@@ -102,6 +107,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         restorePendingLaunchState(savedInstanceState)
+        // A saved Activity Bundle is transient and may be absent when Android
+        // recreates a task after process death. Prefer the atomic on-disk share
+        // handoff, which remains until the import transaction commits/dismisses.
+        pendingIncomingShareStore.load()?.let { record ->
+            pendingIncomingIntent = record.intent
+            pendingIncomingShareId = record.shareId
+            activeIncomingShareRecordId = record.shareId
+        }
         // R8.3 — remove the translucent scrim Android draws under the
         // three-button navigation bar when the app is edge-to-edge. We
         // already render full-bleed under that bar, so the scrim adds
@@ -114,9 +127,19 @@ class MainActivity : ComponentActivity() {
         // the process was killed, re-delivers the original SEND intent and
         // re-imports it into a DUPLICATE project (and duplicate managed-media
         // copies). onNewIntent still handles live re-delivery.
-        if (savedInstanceState != null) {
-            pendingIncomingIntent?.let(::handleIncomingIntent)
-        } else if (shouldProcessLaunchIntent(savedInstanceState, intent)) {
+        val processFreshLaunchIntent = shouldProcessLaunchIntent(savedInstanceState, intent)
+        if (pendingIncomingIntent != null) {
+            val restoredIntent = pendingIncomingIntent
+            handleIncomingIntent(restoredIntent, pendingIncomingShareId)
+            if (
+                processFreshLaunchIntent &&
+                isIncomingShareIntent(intent) &&
+                restoredIntent != null &&
+                !sameIncomingShare(intent, restoredIntent)
+            ) {
+                showIncomingShareAlreadyPending()
+            }
+        } else if (processFreshLaunchIntent) {
             handleIncomingIntent(intent)
         }
 
@@ -252,11 +275,30 @@ class MainActivity : ComponentActivity() {
                                 pendingImportItems = pendingIncomingMedia,
                                 pendingImportId = pendingIncomingShareId,
                                 onPendingImportHandled = {
+                                    val retryPending = pendingIncomingShareStore.load() != null
                                     pendingIncomingMedia = emptyList()
                                     pendingIncomingShareId = null
+                                    pendingIncomingIntent = null
+                                    if (retryPending) {
+                                        Toast.makeText(
+                                            this@MainActivity,
+                                            getString(R.string.incoming_share_retry_hint),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+                                },
+                                onPendingImportCommitted = {
+                                    consumeCurrentPendingShare()
                                 },
                                 pendingDocumentItems = pendingIncomingDocuments,
-                                onPendingDocumentImportHandled = { pendingIncomingDocuments = emptyList() }
+                                onPendingDocumentImportHandled = { pendingIncomingDocuments = emptyList() },
+                                onPendingDocumentCommitted = {
+                                    consumeCurrentPendingShare()
+                                },
+                                onPendingDocumentDismissed = {
+                                    pendingIncomingDocuments = emptyList()
+                                    consumeCurrentPendingShare()
+                                }
                             )
                         }
                         composable("settings") {
@@ -396,8 +438,27 @@ class MainActivity : ComponentActivity() {
     private fun shouldProcessLaunchIntent(savedInstanceState: Bundle?, intent: Intent?): Boolean =
         shouldProcessLaunchIntent(savedInstanceState != null, intent?.flags ?: 0)
 
-    private fun handleIncomingIntent(intent: Intent?) {
+    private fun handleIncomingIntent(intent: Intent?, existingShareId: String? = null) {
         if (intent == null) return
+        if (isIncomingShareIntent(intent)) {
+            val requestedShareId = existingShareId ?: UUID.randomUUID().toString()
+            val activeRecord = pendingIncomingShareStore.load()
+            if (
+                activeIncomingShareRecordId != null &&
+                activeIncomingShareRecordId != requestedShareId
+            ) {
+                if (activeRecord != null && sameIncomingShare(intent, activeRecord.intent)) {
+                    // Re-sharing the same source is an explicit retry of the
+                    // pending transaction; reuse its idempotency key.
+                    handleIncomingMediaIntent(intent, activeIncomingShareRecordId)
+                    return
+                }
+                showIncomingShareAlreadyPending()
+                return
+            }
+            handleIncomingMediaIntent(intent, requestedShareId)
+            return
+        }
         when (projectShortcutRoute(intent.action)) {
             ProjectShortcutRoute.NEW_PROJECT -> {
                 pendingNewProjectShortcut = true
@@ -406,7 +467,6 @@ class MainActivity : ComponentActivity() {
                 openMostRecentProject()
             }
             ProjectShortcutRoute.NONE -> when (intent.action) {
-                Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> handleIncomingMediaIntent(intent)
                 ProjectShortcutPlanner.ACTION_RESUME_RECOVERED -> {
                     validateShortcutProject(intent, expectRecovery = true)
                 }
@@ -447,10 +507,34 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun handleIncomingMediaIntent(intent: Intent) {
+    private fun handleIncomingMediaIntent(intent: Intent, existingShareId: String? = null) {
+        val shareId = existingShareId ?: UUID.randomUUID().toString()
+        pendingIncomingShareId = shareId
+        pendingIncomingIntent = Intent(intent)
+        // Persist before any provider metadata/read operation can suspend or the
+        // Activity can be killed. A failed durable write rejects this handoff
+        // rather than pretending the share is recoverable.
+        // Persist the small handoff record before making provider permission
+        // calls or starting any asynchronous metadata/read operation.
+        try {
+            pendingIncomingShareStore.save(intent, shareId)
+        } catch (error: Exception) {
+            AppLog.w("MainActivity", "Could not persist incoming share; handoff was not accepted", error)
+            Toast.makeText(
+                this,
+                getString(R.string.incoming_share_not_saved),
+                Toast.LENGTH_LONG,
+            ).show()
+            pendingIncomingShareId = null
+            pendingIncomingIntent = null
+            activeIncomingShareRecordId = null
+            return
+        }
+        activeIncomingShareRecordId = shareId
+        // Take persistable grants before provider metadata/read calls can
+        // suspend. The durable URI record already exists if this process dies.
+        persistIncomingUriGrants(intent, incomingIntentUris(intent))
         launchIncomingIntentWork {
-            pendingIncomingShareId = UUID.randomUUID().toString()
-            pendingIncomingIntent = Intent(intent)
             val readableMediaItems = withContext(Dispatchers.IO) {
                 readableIncomingMediaItems(intent).also { items ->
                     if (items.isNotEmpty()) {
@@ -476,26 +560,22 @@ class MainActivity : ComponentActivity() {
                 } else {
                     pendingIncomingShareId = null
                     pendingIncomingIntent = null
+                    pendingIncomingShareStore.delete()
+                    activeIncomingShareRecordId = null
+                    Toast.makeText(
+                        this,
+                        getString(R.string.incoming_share_not_readable),
+                        Toast.LENGTH_LONG,
+                    ).show()
                 }
             }
         }
     }
 
     private fun handleIncomingDocumentIntent(intent: Intent) {
-        launchIncomingIntentWork {
-            pendingIncomingIntent = Intent(intent)
-            val readableItems = withContext(Dispatchers.IO) {
-                readableIncomingDocumentItems(intent).also { items ->
-                    if (items.isNotEmpty()) {
-                        persistIncomingUriGrants(intent, items.map { it.uri })
-                    }
-                }
-            }
-            if (readableItems.isNotEmpty()) {
-                pendingIncomingDocuments = readableItems
-            }
-            pendingIncomingIntent = null
-        }
+        // Keep the legacy document entry point on the same durable, bounded
+        // handoff path as ACTION_VIEW/SEND/SEND_MULTIPLE.
+        handleIncomingIntent(intent)
     }
 
     private fun launchIncomingIntentWork(work: suspend () -> Unit) {
@@ -503,6 +583,46 @@ class MainActivity : ComponentActivity() {
         incomingIntentJob = lifecycleScope.launch {
             work()
         }
+    }
+
+    private fun isIncomingShareIntent(intent: Intent?): Boolean =
+        intent?.action in setOf(Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)
+
+    private fun sameIncomingShare(first: Intent?, second: Intent?): Boolean {
+        if (first == null || second == null) return false
+        return first.action == second.action &&
+            first.type == second.type &&
+            incomingIntentUris(first).toSet() == incomingIntentUris(second).toSet()
+    }
+
+    private fun showIncomingShareAlreadyPending() {
+        Toast.makeText(
+            this,
+            getString(R.string.incoming_share_already_pending),
+            Toast.LENGTH_LONG,
+        ).show()
+    }
+
+    private fun consumeCurrentPendingShare() {
+        pendingIncomingShareStore.delete()
+        activeIncomingShareRecordId = null
+        pendingIncomingShareId = null
+        pendingIncomingIntent = null
+    }
+
+    private fun incomingIntentUris(intent: Intent): List<Uri> {
+        val uris = linkedSetOf<Uri>()
+        intent.data?.let(uris::add)
+        when (val stream = intent.extras?.get(Intent.EXTRA_STREAM)) {
+            is Uri -> uris += stream
+            is ArrayList<*> -> stream.filterIsInstance<Uri>().forEach(uris::add)
+        }
+        intent.clipData?.let { clip ->
+            for (index in 0 until clip.itemCount) {
+                clip.getItemAt(index).uri?.let(uris::add)
+            }
+        }
+        return uris.toList()
     }
 
     private fun persistIncomingUriGrants(intent: Intent, uris: List<Uri>) {

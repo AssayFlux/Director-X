@@ -147,6 +147,7 @@ internal class QaEditorHarness(
         down(toLocal(from))
         for (step in 1..steps) {
             moveTo(toLocal(from + (to - from) * (step / steps.toFloat())))
+            advanceEventTime(16L)
         }
         up()
     }
@@ -181,17 +182,34 @@ internal class QaEditorHarness(
         compose.onNodeWithTag(DirectorXTestTags.UNDO_HISTORY_CLOSE).performClick()
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
-        // Wait for the editor's source-of-truth panel state, not the close
-        // button's semantics node. AnimatedVisibility can retain that node after
-        // the panel has already been closed, which made this helper time out on API 35.
-        compose.waitUntil(timeoutMillis = 10_000L) {
-            val openPanels = compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
-                .fetchSemanticsNode()
-                .config
+        // The close action is primary. On API 35/36 managed emulators the
+        // bottom-sheet's close semantics can be delivered while the predictive
+        // back owner still retains the panel during its exit transition. If the
+        // panel remains open after that transition, use the editor's own back
+        // dismissal path rather than allowing test cleanup to hang.
+        fun undoHistoryPanelOpen(): Boolean {
+            val editorRoots = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNodes()
+            val activeRoot = editorRoots.lastOrNull() ?: return false
+            val openPanels = activeRoot.config
                 .getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
                 .orEmpty()
-            PanelId.UNDO_HISTORY.name !in openPanels
+            return PanelId.UNDO_HISTORY.name in openPanels
         }
+        // A close tap can be consumed by the bottom-sheet exit transition on
+        // API 35/36 while the editor panel state remains open. Use the editor's
+        // own back-dismissal route as a deterministic fallback, then assert the
+        // source-of-truth panel state actually closes.
+        if (undoHistoryPanelOpen()) {
+            compose.activity.runOnUiThread {
+                compose.activity.onBackPressedDispatcher.onBackPressed()
+            }
+            compose.mainClock.advanceTimeBy(500L)
+            compose.waitForIdle()
+        }
+        // Read the last (active) editor root. During NavHost transitions an
+        // outgoing root can remain in the semantics tree with stale panel state.
+        compose.waitUntil(timeoutMillis = 10_000L) { !undoHistoryPanelOpen() }
         compose.waitForIdle()
         return descriptions
     }

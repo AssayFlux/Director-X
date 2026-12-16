@@ -4,6 +4,7 @@ import com.directorx.editor.engine.billing.SubscriptionTier
 import com.directorx.editor.engine.billing.EntitlementFeature
 import com.directorx.editor.engine.billing.ExportTierPolicy
 import com.directorx.editor.engine.billing.ProjectEntitlementPolicy
+import com.directorx.editor.engine.billing.requiredSubscriptionTier
 
 import android.app.ActivityManager
 import android.content.Context
@@ -795,7 +796,7 @@ class VideoEngine @Inject constructor(
         val effectiveConfig = ExportTierPolicy.enforce(config, tier)
         val unavailableProjectFeature = ProjectEntitlementPolicy.firstUnavailableFeature(tracks, tier)
         if (unavailableProjectFeature != null) {
-            onError(ExportEntitlementException(unavailableProjectFeature, SubscriptionTier.PRO))
+            onError(ExportEntitlementException(unavailableProjectFeature, requiredSubscriptionTier(unavailableProjectFeature)))
             return
         }
         if (!AudioCodec.isSupportedForExport(effectiveConfig.audioCodec)) {
@@ -983,7 +984,12 @@ class VideoEngine @Inject constructor(
         onComplete: () -> Unit = {},
         onError: (Exception) -> Unit = {},
         onFallbackApplied: (String) -> Unit = {},
+        tier: SubscriptionTier = SubscriptionTier.FREE,
     ) {
+        ProjectEntitlementPolicy.firstUnavailableAudioFeature(tracks, tier)?.let { feature ->
+            onError(ExportEntitlementException(feature, requiredSubscriptionTier(feature)))
+            return
+        }
         if (config.audioCodec != AudioCodec.AAC) {
             onError(UnsupportedAudioExportException(config.audioCodec))
             return
@@ -1048,7 +1054,12 @@ class VideoEngine @Inject constructor(
         onComplete: (List<File>) -> Unit = {},
         onError: (Exception) -> Unit = {},
         onFallbackApplied: (String) -> Unit = {},
+        tier: SubscriptionTier = SubscriptionTier.FREE,
     ) {
+        ProjectEntitlementPolicy.firstUnavailableAudioFeature(tracks, tier)?.let { feature ->
+            onError(ExportEntitlementException(feature, requiredSubscriptionTier(feature)))
+            return
+        }
         if (config.audioCodec != AudioCodec.AAC) {
             onError(UnsupportedAudioExportException(config.audioCodec))
             return
@@ -1366,8 +1377,14 @@ class VideoEngine @Inject constructor(
         // Mixed rendering has no Director X brand-overlay stage. Free must
         // fall back to the standard Transformer path, which enforces watermark.
         if (tier == SubscriptionTier.FREE) return false
+        val effectiveConfig = ExportTierPolicy.enforce(config, tier)
+        val unavailableProjectFeature = ProjectEntitlementPolicy.firstUnavailableFeature(tracks, tier)
+        if (unavailableProjectFeature != null) {
+            onError(ExportEntitlementException(unavailableProjectFeature, requiredSubscriptionTier(unavailableProjectFeature)))
+            return true
+        }
         if (plan.benefit != MixedRenderComposer.Benefit.Mixed || !plan.needsConcat) return false
-        if (config.forceConstantFrameRate) {
+        if (effectiveConfig.forceConstantFrameRate) {
             AppLog.d(TAG, "Mixed export skipped: constant frame rate requires one rendered cadence")
             return false
         }
@@ -1386,7 +1403,7 @@ class VideoEngine @Inject constructor(
             return false
         }
 
-        preflightMixedStreamCopyRuns(plan, tracks, config)?.let { reason ->
+        preflightMixedStreamCopyRuns(plan, tracks, effectiveConfig)?.let { reason ->
             AppLog.d(TAG, "Mixed export skipped: $reason")
             return false
         }
@@ -1396,7 +1413,7 @@ class VideoEngine @Inject constructor(
                 durationMs = tracks.maxOfOrNull { track ->
                     track.clips.maxOfOrNull { clip -> track.effectiveTimelineEndMs(clip) } ?: 0L
                 }?.coerceAtLeast(0L) ?: 0L,
-                config = config,
+                config = effectiveConfig,
                 tracks = tracks,
                 mixedRender = true,
                 sourceSizeBytes = { clip -> querySourceSize(context, clip.sourceUri).takeIf { it > 0L } },
@@ -1450,7 +1467,7 @@ class VideoEngine @Inject constructor(
         return try {
             withContext(Dispatchers.IO) { tempDir.mkdirs() }
             val outputsByName = mutableMapOf<String, File>()
-            val sourceMetadataEntries = sourceMetadataEntries(tracks, config)
+            val sourceMetadataEntries = sourceMetadataEntries(tracks, effectiveConfig)
 
             for (execution in plan.runs.sortedBy { it.index }) {
                 ensureExportActive("mixed run ${execution.index}")
@@ -1463,7 +1480,7 @@ class VideoEngine @Inject constructor(
                             run = execution.run,
                             normaliseTimelineStart = false
                         )
-                        val eligibility = streamCopyEngine.analyze(runTracks, hasEffectsOrOverlays = false, colorPolicy = config.colorPolicy)
+                        val eligibility = streamCopyEngine.analyze(runTracks, hasEffectsOrOverlays = false, colorPolicy = effectiveConfig.colorPolicy)
                         if (!eligibility.eligible) {
                             throw IllegalStateException(
                                 "Mixed stream-copy run ${execution.index} is not eligible: ${eligibility.reason}"
@@ -1472,7 +1489,7 @@ class VideoEngine @Inject constructor(
                         requireStorageImmediatelyBeforeOutput(
                             request = ExportStoragePolicy.request(
                                 durationMs = execution.run.durationMs,
-                                config = config,
+                                config = effectiveConfig,
                                 tracks = runTracks,
                                 sourceSizeBytes = { clip -> querySourceSize(context, clip.sourceUri).takeIf { it > 0L } },
                             ),
@@ -1497,7 +1514,7 @@ class VideoEngine @Inject constructor(
                         )
                         val transformerPlan = buildTransformerExportPlan(
                             tracks = runTracks,
-                            config = config,
+                            config = effectiveConfig,
                             textOverlays = emptyList(),
                             imageOverlays = emptyList(),
                             lottieOverlays = emptyList(),
@@ -1508,11 +1525,11 @@ class VideoEngine @Inject constructor(
                         startTransformerWithPolling(
                             composition = transformerPlan.composition,
                             mimeType = transformerPlan.mimeType,
-                            config = config,
+                            config = effectiveConfig,
                             outputFile = runOutput,
                             storageRequest = ExportStoragePolicy.request(
                                 durationMs = execution.run.durationMs,
-                                config = config,
+                                config = effectiveConfig,
                                 tracks = runTracks,
                                 sourceSizeBytes = { clip -> querySourceSize(context, clip.sourceUri).takeIf { it > 0L } },
                             ),
@@ -1536,7 +1553,7 @@ class VideoEngine @Inject constructor(
                     outputFile = runOutput,
                     label = "Mixed run ${execution.index}",
                     expectedDurationMs = execution.run.durationMs,
-                    config = config,
+                    config = effectiveConfig,
                 )
                 outputsByName[execution.outputFileName] = runOutput
                 completedWeight += stepWeight
@@ -1553,7 +1570,7 @@ class VideoEngine @Inject constructor(
                     durationMs = tracks.maxOfOrNull { track ->
                         track.clips.maxOfOrNull { clip -> track.effectiveTimelineEndMs(clip) } ?: 0L
                     }?.coerceAtLeast(0L) ?: 0L,
-                    config = config,
+                    config = effectiveConfig,
                     tracks = tracks.map { track ->
                         track.copy(clips = track.clips.map { it.copy(isReversed = false) })
                     },
@@ -1580,7 +1597,7 @@ class VideoEngine @Inject constructor(
                 expectedDurationMs = tracks.maxOfOrNull { track ->
                     track.clips.maxOfOrNull { clip -> track.effectiveTimelineEndMs(clip) } ?: 0L
                 }?.coerceAtLeast(0L) ?: 0L,
-                config = config,
+                config = effectiveConfig,
             )
 
             synchronized(this) {

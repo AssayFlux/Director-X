@@ -91,6 +91,7 @@ interface VideoExportPort {
 /** Production adapter that keeps the existing VideoEngine behaviour unchanged. */
 internal class VideoEngineExportPort(
     private val engine: VideoEngine,
+    private val subscriptionTierProvider: () -> SubscriptionTier = { SubscriptionTier.FREE },
 ) : VideoExportPort {
     override val exportFailureCause: StateFlow<ExportFailureCause?>
         get() = engine.exportFailureCause
@@ -142,7 +143,7 @@ internal class VideoEngineExportPort(
         onFallbackApplied: (String) -> Unit,
     ) = engine.exportAudio(
         tracks, config, outputFile, timelineDurationMsOverride,
-        onProgress, onComplete, onError, onFallbackApplied,
+        onProgress, onComplete, onError, onFallbackApplied, subscriptionTierProvider(),
     )
 
     override suspend fun exportAudioStems(
@@ -156,7 +157,7 @@ internal class VideoEngineExportPort(
         onFallbackApplied: (String) -> Unit,
     ) = engine.exportAudioStems(
         tracks, config, outputFileFor, timelineDurationMsOverride,
-        onProgress, onComplete, onError, onFallbackApplied,
+        onProgress, onComplete, onError, onFallbackApplied, subscriptionTierProvider(),
     )
 
     override suspend fun exportMixed(

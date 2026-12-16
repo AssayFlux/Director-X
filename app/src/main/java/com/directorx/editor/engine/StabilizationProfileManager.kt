@@ -94,7 +94,9 @@ class StabilizationProfileManager @Inject constructor(
                 maxLength = 64,
             )
             val file = File(profileDir, "$safeName.$FILE_EXTENSION")
-            writeUtf8TextAtomically(file, encode(profile).toString(2))
+            val contents = encode(profile).toString(2)
+            requireWithinCloudBackupBudget(file, contents)
+            writeUtf8TextAtomically(file, contents)
             file
         }.onFailure { AppLog.w(TAG, "Could not export stabilization profile", it) }.getOrNull()
     }
@@ -182,7 +184,9 @@ class StabilizationProfileManager @Inject constructor(
     fun install(validation: StabilizationProfileValidation): StabilizationProfileValidation {
         val profile = validation.profile ?: return validation
         return try {
-            writeUtf8TextAtomically(activeFile, encode(profile).toString(2))
+            val contents = encode(profile).toString(2)
+            requireWithinCloudBackupBudget(activeFile, contents)
+            writeUtf8TextAtomically(activeFile, contents)
             cachedProfile = profile
             validation
         } catch (error: Exception) {
@@ -194,6 +198,17 @@ class StabilizationProfileManager @Inject constructor(
                 reasonCode = "PROFILE_INSTALL_FAILED",
             )
         }
+    }
+
+
+    private fun requireWithinCloudBackupBudget(target: File, contents: String) {
+        val snapshot = CloudBackupBudgetPolicy.measure(context)
+        val projectedBytes = CloudBackupBudgetPolicy.projectedBytesAfterReplacement(
+            snapshot = snapshot,
+            replacedFiles = listOf(target),
+            replacementBytes = contents.toByteArray(Charsets.UTF_8).size.toLong(),
+        )
+        CloudBackupBudgetPolicy.requireWithinSafeBudget(projectedBytes, snapshot)
     }
 
     fun encode(profile: StabilizationProfile): JSONObject = JSONObject().apply {

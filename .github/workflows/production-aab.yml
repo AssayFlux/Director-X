@@ -85,6 +85,30 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
 
+      - name: Verify upstream FFmpeg promotion evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          NATIVE_RUN_ID="$(python3 -c 'import json; print(json.load(open("third_party/ffmpeg-kit-next/native-lock.json"))["source"]["buildRunId"])')"
+          NATIVE_BUILT_AT="$(python3 -c 'import json; print(json.load(open("third_party/ffmpeg-kit-next/native-lock.json"))["source"]["builtAt"])')"
+          MANIFEST="$RUNNER_TEMP/directorx-native-promotion.json"
+          python3 scripts/verify_ffmpeg_promotion_provenance.py \
+            --create \
+            --revision "$GITHUB_SHA" \
+            --run-id "$NATIVE_RUN_ID" \
+            --built-at "$NATIVE_BUILT_AT" \
+            --manifest "$MANIFEST" \
+            --aar third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar \
+            --pom third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom
+          python3 scripts/verify_ffmpeg_promotion_provenance.py \
+            --verify \
+            --verify-upstream \
+            --revision "$GITHUB_SHA" \
+            --run-id "$NATIVE_RUN_ID" \
+            --manifest "$MANIFEST" \
+            --aar third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar \
+            --pom third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom
+
       # Signing secrets are deliberately scoped to this one step, not the job.
       # Gradle executes repository build logic, so this step must run only after
       # approval of the protected GitHub Environment above.
@@ -141,6 +165,73 @@ jobs:
           AAB="${bundles[0]}"
           test -s "$AAB"
 
+          # Validate the actual signed AAB, not only the QA APKs, for 16 KB
+          # native ELF LOAD-segment alignment before it can be published.
+          python3 scripts/check_16kb_alignment.py "$AAB"
+
+          # Validate the exact signed bundle and derive device-specific APK sets.
+          # bundletool is pinned by release tag and SHA-256; never execute an
+          # unverified downloaded build tool in the signing job.
+          BUNDLETOOL="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" \
+            --output "$BUNDLETOOL"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $BUNDLETOOL" | sha256sum --check
+          java -jar "$BUNDLETOOL" validate --bundle="$AAB"
+          java -jar "$BUNDLETOOL" dump config --bundle="$AAB" \
+            > app/build/outputs/bundle/release/BUNDLE-CONFIG.txt
+
+          mkdir -p "$RUNNER_TEMP/directorx-device-specs"
+          cat > "$RUNNER_TEMP/directorx-device-specs/arm64-api37.json" <<'EOF'
+          {
+            "sdkVersion": 37,
+            "supportedAbis": ["arm64-v8a"],
+            "supportedLocales": ["en-US"],
+            "screenDensity": 420,
+            "screenWidth": 1080,
+            "screenHeight": 2400
+          }
+          EOF
+          cat > "$RUNNER_TEMP/directorx-device-specs/x86_64-api37.json" <<'EOF'
+          {
+            "sdkVersion": 37,
+            "supportedAbis": ["x86_64"],
+            "supportedLocales": ["en-US"],
+            "screenDensity": 420,
+            "screenWidth": 1080,
+            "screenHeight": 2400
+          }
+          EOF
+
+          SIZE_REPORT="app/build/outputs/bundle/release/DEVICE-DOWNLOAD-SIZES.txt"
+          : > "$SIZE_REPORT"
+          for spec in "$RUNNER_TEMP"/directorx-device-specs/*.json; do
+            profile="$(basename "$spec" .json)"
+            apks="$RUNNER_TEMP/directorx-$profile.apks"
+            extracted="$RUNNER_TEMP/directorx-$profile-apks"
+            java -jar "$BUNDLETOOL" build-apks \
+              --bundle="$AAB" \
+              --output="$apks" \
+              --mode=default \
+              --device-spec="$spec" \
+              --ks="$KEYSTORE_PATH" \
+              --ks-pass="pass:$DIRECTORX_STORE_PASSWORD" \
+              --ks-key-alias="$DIRECTORX_KEY_ALIAS" \
+              --key-pass="pass:$DIRECTORX_KEY_PASSWORD" \
+              --overwrite
+            java -jar "$BUNDLETOOL" get-size total \
+              --apks="$apks" \
+              --device-spec="$spec" >> "$SIZE_REPORT"
+            mkdir -p "$extracted"
+            unzip -q "$apks" -d "$extracted"
+            while IFS= read -r apk; do
+              python3 scripts/check_16kb_alignment.py "$apk"
+              "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 "$apk"
+            done < <(find "$extracted" -type f -name '*.apk' -print | sort)
+            printf '\nprofile=%s\n' "$profile" >> "$SIZE_REPORT"
+            cat "$spec" >> "$SIZE_REPORT"
+          done
+
           # Verify the bundle has a JAR signature and that its embedded signer
           # certificate is exactly the repository-pinned upload certificate.
           jarsigner -verify "$AAB"
@@ -167,6 +258,8 @@ jobs:
           PY
 
           mkdir -p app/build/outputs/bundle/release
+          cp "$RUNNER_TEMP/directorx-native-promotion.json" \
+            app/build/outputs/bundle/release/NATIVE-BUILD-PROVENANCE.json
           sha256sum "$AAB" | tee app/build/outputs/bundle/release/SHA256SUMS
           cat > app/build/outputs/bundle/release/BUILD-METADATA.txt <<EOF
           repository=${GITHUB_REPOSITORY}
@@ -189,5 +282,8 @@ jobs:
             app/build/outputs/bundle/release/*.aab
             app/build/outputs/bundle/release/SHA256SUMS
             app/build/outputs/bundle/release/BUILD-METADATA.txt
+            app/build/outputs/bundle/release/BUNDLE-CONFIG.txt
+            app/build/outputs/bundle/release/DEVICE-DOWNLOAD-SIZES.txt
+            app/build/outputs/bundle/release/NATIVE-BUILD-PROVENANCE.json
           if-no-files-found: error
           retention-days: 14
