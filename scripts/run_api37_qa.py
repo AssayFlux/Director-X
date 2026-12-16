@@ -183,7 +183,8 @@ def evaluate(
     known_skips: dict[str, str] = KNOWN_SKIPS,
 ) -> dict[str, object]:
     observed = {result.test_id for result in results}
-    missing = sorted(expected_tests - observed)
+    # Device-only acceptance tests are intentionally absent from managed-emulator results.
+    missing = sorted(expected_tests - observed - EXCLUDED_TESTS.keys())
     duplicate_ids = sorted(
         test_id
         for test_id in observed
