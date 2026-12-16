@@ -37,6 +37,7 @@ class AiToolsDelegate(
     private val templateManager: TemplateManager,
     private val frameInterpolationEngine: FrameInterpolationEngine,
     private val styleTransferEngine: StyleTransferEngine,
+    private val tapToSegmentEngine: TapToSegmentEngine,
     private val inpaintingEngine: InpaintingEngine,
     private val upscaleEngine: UpscaleEngine,
     private val videoMattingEngine: VideoMattingEngine,
@@ -47,6 +48,7 @@ class AiToolsDelegate(
     private val saveUndoState: (String) -> Unit,
     private val showToast: (String) -> Unit,
     private val getSelectedClip: () -> Clip?,
+    private val getPlayheadMs: () -> Long,
     private val getSelectedMask: () -> Mask?,
     private val setClipTransform: (String, Float?, Float?, Float?, Float?, Float?) -> Unit,
     private val rebuildPlayerTimeline: () -> Unit,
@@ -97,7 +99,8 @@ class AiToolsDelegate(
         "ai_background",
         "ai_stabilize",
         "ai_style_transfer",
-        "bg_replace"
+        "bg_replace",
+        "tap_segment"
     )
 
     private val strictRequirementTools = setOf(
@@ -105,7 +108,8 @@ class AiToolsDelegate(
         "object_remove",
         "video_upscale",
         "ai_background",
-        "ai_style_transfer"
+        "ai_style_transfer",
+        "tap_segment"
     )
 
     // Whisper model state (exposed for UI binding)
@@ -121,6 +125,8 @@ class AiToolsDelegate(
     val frameInterpolationDownloadProgress get() = frameInterpolationEngine.downloadProgress
     val styleModelState get() = styleTransferEngine.modelState
     val styleDownloadProgress get() = styleTransferEngine.downloadProgress
+    val tapSegmentModelState get() = tapToSegmentEngine.modelState
+    val tapSegmentDownloadProgress get() = tapToSegmentEngine.downloadProgress
 
     fun downloadUpscaleModel() {
         scope.launch {
@@ -187,6 +193,131 @@ class AiToolsDelegate(
             val removed = withContext(Dispatchers.IO) { styleTransferEngine.deleteStyleModel() }
             if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
         }
+    }
+
+    fun downloadTapSegmentModel() {
+        scope.launch {
+            try {
+                val success = tapToSegmentEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            }
+        }
+    }
+
+    fun deleteTapSegmentModel() {
+        scope.launch {
+            val removed = withContext(Dispatchers.IO) { tapToSegmentEngine.deleteModel() }
+            if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
+        }
+    }
+
+    private fun beginTapToSegment() {
+        if (!tapToSegmentEngine.isModelReady()) {
+            showAiRequirementPrompt("tap_segment")
+            return
+        }
+        stateFlow.update { it.copyAi { ai -> ai.copy(tapSegmentMode = true) } }
+        showToast(text(R.string.ai_tap_segment_prompt_toast))
+    }
+
+    fun cancelTapToSegment() {
+        stateFlow.update { it.copyAi { ai -> ai.copy(tapSegmentMode = false) } }
+    }
+
+    fun completeTapToSegment(normalizedX: Float, normalizedY: Float) {
+        if (!stateFlow.value.ai.tapSegmentMode) return
+        val clip = getSelectedClip()
+        if (clip == null || !normalizedX.isFinite() || !normalizedY.isFinite()) {
+            cancelTapToSegment()
+            showToast(text(R.string.ai_clip_missing_toast))
+            return
+        }
+        stateFlow.update {
+            it.copyAi { ai -> ai.copy(tapSegmentMode = false, processingTool = "tap_segment", processingProgress = 0f) }
+        }
+        aiJob?.cancel()
+        lateinit var thisJob: Job
+        thisJob = scope.launch {
+            var source: android.graphics.Bitmap? = null
+            var mask: android.graphics.Bitmap? = null
+            try {
+                source = withContext(Dispatchers.IO) {
+                    if (videoEngine.isMotionVideo(clip.sourceUri)) {
+                        val retriever = android.media.MediaMetadataRetriever()
+                        try {
+                            retriever.setDataSource(appContext, clip.sourceUri)
+                            retriever.getFrameAtTime(
+                                getPlayheadMs().coerceAtLeast(0L) * 1_000L,
+                                android.media.MediaMetadataRetriever.OPTION_CLOSEST
+                            )
+                        } finally {
+                            retriever.release()
+                        }
+                    } else {
+                        decodeBitmap(clip.sourceUri)
+                    }
+                } ?: error("Could not decode the selected preview frame")
+
+                // Undo the clip's display transform so the prompt is expressed in
+                // source-frame coordinates rather than timeline-canvas coordinates.
+                val scaleX = clip.scaleX.takeIf { it.isFinite() && kotlin.math.abs(it) > 0.001f } ?: 1f
+                val scaleY = clip.scaleY.takeIf { it.isFinite() && kotlin.math.abs(it) > 0.001f } ?: 1f
+                val dx = (normalizedX - 0.5f - clip.positionX) / scaleX
+                val dy = (normalizedY - 0.5f - clip.positionY) / scaleY
+                val radians = Math.toRadians((-clip.rotation).toDouble())
+                val sourceX = (dx * kotlin.math.cos(radians) - dy * kotlin.math.sin(radians) + 0.5)
+                    .toFloat().coerceIn(0f, 1f) * (source!!.width - 1)
+                val sourceY = (dx * kotlin.math.sin(radians) + dy * kotlin.math.cos(radians) + 0.5)
+                    .toFloat().coerceIn(0f, 1f) * (source!!.height - 1)
+
+                val result = tapToSegmentEngine.segment(
+                    source!!,
+                    listOf(TapToSegmentEngine.PointPrompt(sourceX, sourceY, isPositive = true))
+                ) ?: error("SAM 2.1 could not segment the selected object")
+                mask = result.maskBitmap
+                val polygon = SegmentationMaskVectorizer.toNormalizedPolygon(mask!!)
+                    ?: error("The selected object mask could not be converted to an editable contour")
+                val generatedMask = Mask(type = MaskType.FREEHAND, points = polygon)
+                saveUndoState("Tap to segment object")
+                val latestClip = stateFlow.value.tracks.asSequence()
+                    .flatMap { it.clips.asSequence() }
+                    .firstOrNull { it.id == clip.id }
+                    ?: error("The selected clip no longer exists")
+                stateFlow.update { state ->
+                    state.copy(
+                        selectedMaskId = generatedMask.id,
+                        tracks = state.tracks.map { track ->
+                            track.copy(clips = track.clips.map { current ->
+                                if (current.id == latestClip.id) current.copy(masks = current.masks + generatedMask)
+                                else current
+                            })
+                        }
+                    )
+                }
+                rebuildPlayerTimeline()
+                saveProject()
+                showToast(text(R.string.ai_tap_segment_applied_toast))
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                AppLog.e("AiToolsDelegate", "Tap-to-segment failed", failure)
+                showToast(text(R.string.ai_tap_segment_failed_toast))
+            } finally {
+                mask?.recycle()
+                source?.recycle()
+                if (aiJob === thisJob) {
+                    stateFlow.update { it.copyAi { ai -> ai.copy(processingTool = null, processingProgress = 0f) } }
+                    aiJob = null
+                }
+            }
+        }
+        aiJob = thisJob
     }
 
     fun downloadWhisperModel() {
@@ -464,6 +595,7 @@ class AiToolsDelegate(
                     "ai_background" -> applyAiBackground(currentClip)
                     "ai_stabilize" -> applyStabilization(currentClip)
                     "ai_style_transfer" -> applyStyleTransfer(currentClip)
+                    "tap_segment" -> beginTapToSegment()
                     "bg_replace" -> runBgReplace(currentClip)
                     else -> showToast(text(R.string.ai_unknown_tool_toast))
                 }
@@ -1051,6 +1183,9 @@ class AiToolsDelegate(
                 AiToolRequirements.Availability.READY
             } else requirement.availability
             "ai_style_transfer" -> if (styleTransferEngine.isStyleReady(StyleTransferEngine.StylePreset.UDNIE)) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
+            "tap_segment" -> if (tapToSegmentEngine.isModelReady()) {
                 AiToolRequirements.Availability.READY
             } else requirement.availability
             "object_remove" -> if (inpaintingEngine.isModelReady()) {
