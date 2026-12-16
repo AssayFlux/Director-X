@@ -10,6 +10,7 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import com.directorx.editor.engine.RenderDegradationLedger
 import com.directorx.editor.engine.RenderDegradationType
+import com.directorx.editor.engine.VideoMattingEngine
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -93,14 +94,14 @@ private class SegmentationShaderProgram(
                 val segH = (bitmap.height * segScale).toInt().coerceAtLeast(1)
                 val segBitmap = Bitmap.createScaledBitmap(bitmap, segW, segH, true)
                 try {
-                    engine.segment(segBitmap)
+                    if (useModNet) videoMattingEngine?.segment(segBitmap) else engine.segment(segBitmap)
                 } finally {
                     if (segBitmap !== bitmap) {
                         try { segBitmap.recycle() } catch (_: Exception) { /* already recycled */ }
                     }
                 }
             } catch (e: Exception) {
-                com.directorx.editor.engine.AppLog.w("SegmentationGlEffect", "segment() failed for render frame", e)
+                com.directorx.editor.engine.AppLog.w("SegmentationGlEffect", "person matting failed for render frame", e)
                 null
             } finally {
                 try { bitmap.recycle() } catch (_: Exception) { /* already recycled */ }
