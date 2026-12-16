@@ -67,7 +67,7 @@ class FrameInterpolationEngine @Inject constructor(
         const val TARGET_MODEL_FOOTPRINT_BYTES = 22_500_000L
         const val TARGET_MODEL_FILENAME = "rife49.onnx"
         private const val MODEL_MIN_BYTES = 21_000_000L
-        private const val MODEL_URL = "https://huggingface.co/edgetools/rife/resolve/18dcfbe/rife49.onnx"
+        private const val MODEL_URL = "https://huggingface.co/edgetools/rife/resolve/18dcfbe2c349d5922e353708153581d2039c576c/rife49.onnx"
         private const val MODEL_SHA256 = "76e4cef9ab42fa7dd4e8f6e4aba47462051e3faa969e4bca6479784fbab0ac6f"
         /** Devices with less than this RAM should run with reduced tile size (256). */
         const val LOW_VRAM_RAM_MB = 6_144
