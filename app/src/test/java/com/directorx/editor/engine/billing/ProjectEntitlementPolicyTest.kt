@@ -34,17 +34,11 @@ class ProjectEntitlementPolicyTest {
     )
 
     @Test
-    fun backgroundRemovalIsBlockedForFreeAndPlusButAllowedForPro() {
+    fun standardBackgroundRemovalIsAvailableForEveryTier() {
         val project = tracks(clip(effects = listOf(Effect(type = EffectType.BG_REMOVAL))))
 
-        assertEquals(
-            EntitlementFeature.BACKGROUND_REMOVAL,
-            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE),
-        )
-        assertEquals(
-            EntitlementFeature.BACKGROUND_REMOVAL,
-            ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS),
-        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.FREE))
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PLUS))
         assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(project, SubscriptionTier.PRO))
     }
 
@@ -76,18 +70,12 @@ class ProjectEntitlementPolicyTest {
             ),
         )
 
-        assertEquals(
-            EntitlementFeature.BACKGROUND_REMOVAL,
-            ProjectEntitlementPolicy.firstUnavailableFeature(nestedProject, SubscriptionTier.PLUS),
-        )
+        assertNull(ProjectEntitlementPolicy.firstUnavailableFeature(nestedProject, SubscriptionTier.PLUS))
     }
 
     @Test
     fun backgroundRemovalUsesItsSpecificEntitlement() {
-        assertEquals(
-            EntitlementFeature.BACKGROUND_REMOVAL,
-            ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.BG_REMOVAL),
-        )
+        assertNull(ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.BG_REMOVAL))
         assertNull(ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.GAUSSIAN_BLUR))
     }
 
