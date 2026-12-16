@@ -817,7 +817,7 @@ class ProjectListViewModel @Inject constructor(
         items: List<IncomingMediaItem>,
         onCreated: (String) -> Unit,
         idempotencyId: String? = null,
-        onFinished: () -> Unit = {},
+        onFinished: (Boolean) -> Unit = {},
         onCommitted: () -> Unit = {},
     ) {
         val incomingItems = items.ifEmpty { return }
@@ -827,12 +827,17 @@ class ProjectListViewModel @Inject constructor(
                 description = appContext.getString(R.string.projects_operation_media_import_body)
             )
             val copiedManagedUris = mutableListOf<Uri>()
+            var importSucceeded = false
             try {
                 val stableProjectId = idempotencyId?.takeIf { it.isNotBlank() }
                 val alreadyCreated = stableProjectId?.let { id ->
                     withContext(Dispatchers.IO) { projectDao.getProject(id) }
                 }
                 if (alreadyCreated != null) {
+                    // The database commit may have completed before the previous
+                    // Activity was able to acknowledge the pending share. Stable
+                    // project identity makes this retry idempotent.
+                    importSucceeded = true
                     onCreated(alreadyCreated.id)
                     onCommitted()
                     return@launch
@@ -886,6 +891,10 @@ class ProjectListViewModel @Inject constructor(
                     )
                 }
                 if (created) {
+                    // The project and its initial editor state are committed.
+                    // A navigation callback failure must not delete the managed
+                    // media now referenced by that project.
+                    importSucceeded = true
                     if (imported.size < incomingItems.size) {
                         showToast(
                             appContext.getString(
@@ -902,12 +911,20 @@ class ProjectListViewModel @Inject constructor(
                     showToast(appContext.getString(R.string.project_create_failed))
                 }
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) {
+                    if (!importSucceeded) {
+                        copiedManagedUris.forEach { deleteManagedMediaUri(appContext, it) }
+                    }
+                    throw e
+                }
                 AppLog.w("ProjectListVM", "Incoming media import failed", e)
-                copiedManagedUris.forEach { deleteManagedMediaUri(appContext, it) }
-                showToast(appContext.getString(R.string.project_import_invalid_media))
+                if (!importSucceeded) {
+                    copiedManagedUris.forEach { deleteManagedMediaUri(appContext, it) }
+                    showToast(appContext.getString(R.string.project_import_invalid_media))
+                }
             } finally {
                 endOperation(operation)
-                onFinished()
+                onFinished(importSucceeded)
             }
         }
     }

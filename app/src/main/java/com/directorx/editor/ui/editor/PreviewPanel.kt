@@ -397,6 +397,10 @@ fun PreviewPanel(
                                 factory = { ctx ->
                                     PlayerView(ctx).apply {
                                         useController = false
+                                        // PlayerView's SurfaceView can escape Compose AndroidView
+                                        // clipping on Android 14+ unless this Media3 workaround
+                                        // synchronizes its surface bounds with the Compose host.
+                                        setEnableComposeSurfaceSyncWorkaround(true)
                                         setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                                         onPlayerViewReady(this)
                                     }

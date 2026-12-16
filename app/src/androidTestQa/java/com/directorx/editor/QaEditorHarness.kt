@@ -124,6 +124,15 @@ internal class QaEditorHarness(
         .filter { it.type == TrackType.VIDEO }
         .flatMap { it.clips }
 
+    fun waitForSelectedClip(clipId: String) {
+        val tag = DirectorXTestTags.TIMELINE_CLIP_PREFIX + clipId
+        compose.waitUntil(timeoutMillis = 5_000L) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().any { node ->
+                node.config.getOrNull(SemanticsProperties.Selected) == true
+            }
+        }
+    }
+
     fun clipNode(clip: Clip): SemanticsNode =
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + clip.id).fetchSemanticsNode()
 
