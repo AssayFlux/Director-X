@@ -25,9 +25,19 @@ class SegmentationGlEffect(
     private val threshold: Float = 0.5f,
     private val degradationLedger: RenderDegradationLedger? = null,
     private val effectName: String = "Background removal",
+    private val videoMattingEngine: VideoMattingEngine? = null,
+    private val useModNet: Boolean = false,
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
-        return SegmentationShaderProgram(engine, threshold, useHdr, degradationLedger, effectName)
+        return SegmentationShaderProgram(
+            engine = engine,
+            threshold = threshold,
+            useHdr = useHdr,
+            degradationLedger = degradationLedger,
+            effectName = effectName,
+            videoMattingEngine = videoMattingEngine,
+            useModNet = useModNet,
+        )
     }
 }
 
@@ -38,6 +48,8 @@ private class SegmentationShaderProgram(
     useHdr: Boolean,
     private val degradationLedger: RenderDegradationLedger?,
     private val effectName: String,
+    private val videoMattingEngine: VideoMattingEngine?,
+    private val useModNet: Boolean,
 ) : BaseGlShaderProgram(useHdr, 1) {
 
     private var glProgram = 0
