@@ -285,7 +285,7 @@ object AiToolRequirements {
             modelDisplayName = "SAM 2.1 Hiera Tiny image encoder + decoder (ONNX)",
             estimatedBytes = 130_129_714L,
             license = "Apache-2.0 (converted SAM 2.1 model weights)",
-            sourceUrl = "https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX",
+            sourceUrl = "https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX/commit/faf41b83f58802f81d241f941bc71490799871bc",
             modelRegistryId = "sam2.1.hiera_tiny.encoder_decoder",
             deliveryMode = DeliveryMode.EXPLICIT_DOWNLOAD,
             fdroidPosture = FdroidPosture.OK,
