@@ -70,6 +70,17 @@ class PreviewSurfaceRecoveryTest {
         assertFalse(source.contains("else -> {\n                                AndroidView("))
     }
 
+    @Test
+    fun transientDecoderFailuresAreRetryableButUnsupportedMediaIsNot() {
+        assertTrue(isRetryablePreviewDecoderErrorCode(4001))
+        assertTrue(isRetryablePreviewDecoderErrorCode(4002))
+        assertTrue(isRetryablePreviewDecoderErrorCode(4003))
+        assertTrue(isRetryablePreviewDecoderErrorCode(4006))
+        assertFalse(isRetryablePreviewDecoderErrorCode(4004))
+        assertFalse(isRetryablePreviewDecoderErrorCode(4005))
+        assertFalse(isRetryablePreviewDecoderErrorCode(3001))
+    }
+
     private fun locate(relativePath: String): File =
         listOf(File(relativePath), File("../$relativePath"))
             .firstOrNull(File::exists)
