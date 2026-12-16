@@ -74,7 +74,7 @@ class ProjectEntitlementPolicyTest {
     }
 
     @Test
-    fun backgroundRemovalUsesItsSpecificEntitlement() {
+    fun standardBackgroundRemovalDoesNotRequirePaidEntitlement() {
         assertNull(ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.BG_REMOVAL))
         assertNull(ProjectEntitlementPolicy.requiredFeatureForEffect(EffectType.GAUSSIAN_BLUR))
     }
