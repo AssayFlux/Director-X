@@ -146,15 +146,15 @@ def main() -> None:
     signature_output.write_bytes(render_png(signature, 720, 360, fit_fraction=0.90))
 
     # Android adaptive icons use a 108dp foreground canvas. Keep the supplied
-    # square artwork within the centered 66dp safe circle so circle and squircle
+    # square artwork within the centered 66dp safe circle (61.1% of the 108dp canvas) so circle and squircle
     # masks do not clip important details.
     for density, (foreground_size, legacy_size) in DENSITIES.items():
         folder = output / f"mipmap-{density}"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "ic_launcher_foreground.png").write_bytes(
-            render_png(launcher, foreground_size, fit_fraction=0.60))
+            render_png(launcher, foreground_size, fit_fraction=0.61))
         (folder / "ic_launcher.png").write_bytes(
-            render_png(launcher, legacy_size, fit_fraction=0.82))
+            render_png(launcher, legacy_size, fit_fraction=0.94))
 
     splash_folder = output / "drawable-nodpi"
     splash_folder.mkdir(parents=True, exist_ok=True)
