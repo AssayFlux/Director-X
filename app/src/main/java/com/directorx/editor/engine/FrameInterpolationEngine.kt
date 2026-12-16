@@ -57,7 +57,8 @@ enum class FrameInterpolationModelState { NOT_DOWNLOADED, DOWNLOADING, READY, ER
 @Singleton
 class FrameInterpolationEngine @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val modelDownloadManager: ModelDownloadManager
+    private val modelDownloadManager: ModelDownloadManager,
+    private val ffmpegEngine: FFmpegEngine
 ) {
     companion object {
         private const val TAG = "FrameInterpEngine"
@@ -121,7 +122,27 @@ class FrameInterpolationEngine @Inject constructor(
     private val _downloadProgress = MutableStateFlow(0f)
     val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
     @Volatile private var cachedSession: OnnxSessionFactory.SessionHandle? = null
-    private fun hasVerifiedModel(): Boolean = ModelDownloadManager.verifyChecksumOrDelete(modelFile, MODEL_MIN_BYTES, MODEL_SHA256)
+    @Volatile private var verifiedModelLength: Long = -1L
+    @Volatile private var verifiedModelModified: Long = -1L
+
+    /** Hash the model once per immutable on-disk version, not once per generated frame. */
+    @Synchronized
+    private fun hasVerifiedModel(): Boolean {
+        if (!modelFile.isFile) return false
+        val length = modelFile.length()
+        val modified = modelFile.lastModified()
+        if (length == verifiedModelLength && modified == verifiedModelModified) return true
+        val verified = ModelDownloadManager.verifyChecksumOrDelete(modelFile, MODEL_MIN_BYTES, MODEL_SHA256)
+        if (verified) {
+            verifiedModelLength = modelFile.length()
+            verifiedModelModified = modelFile.lastModified()
+        } else {
+            verifiedModelLength = -1L
+            verifiedModelModified = -1L
+        }
+        return verified
+    }
+
     fun isModelReady(): Boolean = hasVerifiedModel()
 
     /**
@@ -176,8 +197,148 @@ class FrameInterpolationEngine @Inject constructor(
         config: SlowMotionConfig = SlowMotionConfig(),
         onProgress: (Float) -> Unit = {}
     ): InterpolationResult? = withContext(Dispatchers.IO) {
-        AppLog.d(TAG, "interpolateFrames: stub — requires RIFE NCNN model")
-        null
+        val startedAt = System.currentTimeMillis()
+        if (!hasVerifiedModel()) {
+            AppLog.w(TAG, "RIFE model is not downloaded or failed checksum verification")
+            return@withContext null
+        }
+        val outputFpsLimit = 120
+        val retriever = android.media.MediaMetadataRetriever()
+        var tempDir: File? = null
+        var outputFile: File? = null
+        try {
+            retriever.setDataSource(context, inputUri)
+            val durationMs = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
+            )?.toLongOrNull() ?: return@withContext null
+            val sourceWidth = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+            )?.toIntOrNull() ?: return@withContext null
+            val sourceHeight = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+            )?.toIntOrNull() ?: return@withContext null
+            val sourceFps = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE
+            )?.toFloatOrNull()?.takeIf { it.isFinite() && it in 1f..120f } ?: 30f
+            val fps = sourceFps.toInt().coerceIn(1, 120)
+            val outputFps = fps * config.multiplier
+            if (durationMs <= 0L || sourceWidth <= 0 || sourceHeight <= 0 ||
+                outputFps > outputFpsLimit || sourceWidth.toLong() * sourceHeight > 16_000_000L
+            ) {
+                AppLog.w(TAG, "RIFE export dimensions, duration, or output frame rate exceed supported limits")
+                return@withContext null
+            }
+
+            val intervalUs = (1_000_000.0 / sourceFps).toLong().coerceAtLeast(1L)
+            val durationUs = durationMs * 1_000L
+            val totalFrames = ((durationUs / intervalUs) + 1L).coerceIn(2L, 9_000L).toInt()
+            val target = outputUri.path?.let(::File) ?: return@withContext null
+            outputFile = target
+            target.parentFile?.mkdirs()
+            target.delete()
+            tempDir = File(context.cacheDir, "rife-frames-${System.currentTimeMillis()}").also {
+                check(it.mkdirs()) { "Could not create RIFE frame workspace" }
+            }
+
+            val previewCap = if (config.quality == SlowMotionConfig.Quality.PREVIEW) {
+                config.resolutionCap.coerceIn(256, 2160)
+            } else {
+                maxOf(sourceWidth, sourceHeight)
+            }
+            val framePattern = File(tempDir, "frame_%05d.png")
+            var previous: Bitmap? = null
+            var writtenFrames = 0
+            var generatedFrames = 0
+            try {
+                for (index in 0 until totalFrames) {
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    val timeUs = (index.toLong() * intervalUs).coerceAtMost(durationUs)
+                    val current = retriever.getFrameAtTime(
+                        timeUs,
+                        android.media.MediaMetadataRetriever.OPTION_CLOSEST
+                    ) ?: error("Could not decode source frame $index")
+                    try {
+                        val prior = previous
+                        if (prior == null) {
+                            File(tempDir, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
+                                check(current.compress(Bitmap.CompressFormat.PNG, 100, stream))
+                            }
+                        } else {
+                            val scale = minOf(1f, previewCap.toFloat() / maxOf(sourceWidth, sourceHeight))
+                            val processWidth = (sourceWidth * scale).toInt().coerceAtLeast(32)
+                            val processHeight = (sourceHeight * scale).toInt().coerceAtLeast(32)
+                            val scaledPrior = if (processWidth != prior.width || processHeight != prior.height)
+                                Bitmap.createScaledBitmap(prior, processWidth, processHeight, true) else prior
+                            val scaledCurrent = if (processWidth != current.width || processHeight != current.height)
+                                Bitmap.createScaledBitmap(current, processWidth, processHeight, true) else current
+                            try {
+                                for (step in 1 until config.multiplier) {
+                                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                                    val small = interpolatePair(
+                                        scaledPrior, scaledCurrent,
+                                        step.toFloat() / config.multiplier
+                                    ) ?: error("RIFE inference failed for frame pair $index")
+                                    val output = if (small.width != sourceWidth || small.height != sourceHeight)
+                                        Bitmap.createScaledBitmap(small, sourceWidth, sourceHeight, true) else small
+                                    try {
+                                        File(tempDir, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
+                                            check(output.compress(Bitmap.CompressFormat.PNG, 100, stream))
+                                        }
+                                    } finally {
+                                        if (output !== small) output.recycle()
+                                        small.recycle()
+                                    }
+                                    generatedFrames++
+                                }
+                            } finally {
+                                if (scaledPrior !== prior) scaledPrior.recycle()
+                                if (scaledCurrent !== current) scaledCurrent.recycle()
+                            }
+                            File(tempDir, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
+                                check(current.compress(Bitmap.CompressFormat.PNG, 100, stream))
+                            }
+                        }
+                    } finally {
+                        previous?.recycle()
+                        previous = Bitmap.createBitmap(current)
+                        current.recycle()
+                    }
+                    onProgress((index + 1).toFloat() / totalFrames * 0.9f)
+                }
+            } finally {
+                previous?.recycle()
+            }
+
+            val encoded = ffmpegEngine.encodeImageSequenceWithAudio(
+                inputUri = inputUri,
+                framePattern = framePattern.absolutePath,
+                fps = outputFps,
+                outputFile = target,
+                onProgress = { progress -> onProgress(0.9f + progress.coerceIn(0f, 1f) * 0.1f }
+            )
+            if (!encoded || !target.isFile || target.length() <= 0L) {
+                target.delete()
+                return@withContext null
+            }
+            onProgress(1f)
+            InterpolationResult(
+                outputUri = outputUri,
+                originalFrameCount = totalFrames,
+                interpolatedFrameCount = generatedFrames,
+                processingTimeMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L),
+                usedMlModel = true
+            )
+        } catch (cancelled: CancellationException) {
+            outputFile?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e(TAG, "RIFE video interpolation failed", failure)
+            outputFile?.delete()
+            null
+        } finally {
+            runCatching { retriever.release() }
+            tempDir?.deleteRecursively()
+        }
     }
 
     /**
