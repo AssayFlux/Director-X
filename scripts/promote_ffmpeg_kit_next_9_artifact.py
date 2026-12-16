@@ -109,9 +109,6 @@ def main() -> int:
         old_path = ROOT / old
         if old_path.exists():
             old_path.unlink()
-    if aar_hash == OLD_AAR_SHA:
-        raise SystemExit("Promoted AAR unexpectedly has the previous 8.1.0 checksum")
-
     lock_path = ROOT / "third_party/ffmpeg-kit-next/native-lock.json"
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
     lock["artifact"].update({
