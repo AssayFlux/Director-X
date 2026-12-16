@@ -706,8 +706,9 @@ internal fun CurveCanvas(
     )
 
     androidx.compose.foundation.Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier.then(
+            Modifier
+                .fillMaxWidth()
             // Canvas has no intrinsic height; an explicit drawing surface is
             // required for pointer hit-testing and curve rendering.
             .height(180.dp)
@@ -774,10 +775,11 @@ internal fun CurveCanvas(
                     finishDrag()
                 }
             }
-            .semantics {
-                stateDescription = accessibilityState
-                customActions = accessibilityActions
-            }
+                .semantics {
+                    stateDescription = accessibilityState
+                    customActions = accessibilityActions
+                }
+        )
     ) {
         val width = size.width
         val height = size.height
