@@ -571,6 +571,8 @@ class EditorViewModel @Inject constructor(
     val styleDownloadProgress get() = aiToolsDelegate.styleDownloadProgress
     val tapSegmentModelState get() = aiToolsDelegate.tapSegmentModelState
     val tapSegmentDownloadProgress get() = aiToolsDelegate.tapSegmentDownloadProgress
+    val mattingModelState get() = aiToolsDelegate.mattingModelState
+    val mattingDownloadProgress get() = aiToolsDelegate.mattingDownloadProgress
 
 
     private val captionTranslationCoordinator by lazy(LazyThreadSafetyMode.NONE) {
@@ -6580,6 +6582,8 @@ class EditorViewModel @Inject constructor(
     fun cancelStyleTransferModelDownload() = aiToolsDelegate.cancelStyleTransferModelDownload()
     fun deleteStyleTransferModel() = aiToolsDelegate.deleteStyleTransferModel()
     fun downloadTapSegmentModel() = aiToolsDelegate.downloadTapSegmentModel()
+    fun downloadMattingModel() = aiToolsDelegate.downloadMattingModel()
+    fun cancelMattingModelDownload() = aiToolsDelegate.cancelMattingModelDownload()
     fun cancelTapSegmentModelDownload() = aiToolsDelegate.cancelTapSegmentModelDownload()
     fun deleteTapSegmentModel() = aiToolsDelegate.deleteTapSegmentModel()
     fun completeTapToSegment(x: Float, y: Float) = aiToolsDelegate.completeTapToSegment(x, y)
