@@ -29,6 +29,22 @@ import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/**
+ * Returns null only for a successful Play query. A failed query must never be
+ * interpreted as an empty owned-purchase list: doing so could start a second
+ * subscription while the customer's existing ownership is unknown.
+ */
+internal fun billingQueryFailureMessage(
+    responseCode: Int,
+    okResponseCode: Int,
+    debugMessage: String,
+): String? = if (responseCode == okResponseCode) {
+    null
+} else {
+    debugMessage.ifBlank { "Google Play could not verify existing subscriptions (response $responseCode)." }
+}
 
 data class BillingOffer(
     val productId: String,
@@ -318,8 +334,16 @@ class PlayBillingRepository @Inject constructor(
         return suspendCancellableCoroutine { continuation ->
             billingClient.queryPurchasesAsync(params) { result, items ->
                 if (continuation.isActive) {
-                    if (result.responseCode == BillingClient.BillingResponseCode.OK) continuation.resume(items)
-                    else continuation.resume(emptyList())
+                    val failure = billingQueryFailureMessage(
+                        responseCode = result.responseCode,
+                        okResponseCode = BillingClient.BillingResponseCode.OK,
+                        debugMessage = result.debugMessage,
+                    )
+                    if (failure == null) {
+                        continuation.resume(items)
+                    } else {
+                        continuation.resumeWithException(IllegalStateException(failure))
+                    }
                 }
             }
         }

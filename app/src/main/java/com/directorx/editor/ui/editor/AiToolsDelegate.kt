@@ -305,7 +305,10 @@ class AiToolsDelegate(
         }
         val requiredEntitlement = requiredEntitlementForAiTool(toolId)
         if (requiredEntitlement != null && !entitlementSnapshotProvider().allows(requiredEntitlement)) {
-            val tierName = if (requiredEntitlement == EntitlementFeature.PRO_AI) "Pro" else "Plus or Pro"
+            val tierName = if (
+                requiredEntitlement == EntitlementFeature.PRO_AI ||
+                requiredEntitlement == EntitlementFeature.BACKGROUND_REMOVAL
+            ) "Pro" else "Plus or Pro"
             showToast(text(R.string.ai_tool_tier_required, tierName))
             return
         }
@@ -353,6 +356,18 @@ class AiToolsDelegate(
                 val currentClip = stateFlow.value.tracks.flatMap { it.clips }.firstOrNull { it.id == clipId }
                 if (currentClip == null) {
                     showToast(text(R.string.ai_clip_missing_toast))
+                    return@launch
+                }
+                // Entitlements may expire or be revoked while this coroutine is
+                // waiting to start. Re-check at the actual dispatch boundary.
+                val dispatchEntitlement = requiredEntitlementForAiTool(toolId)
+                if (dispatchEntitlement != null &&
+                    !entitlementSnapshotProvider().allows(dispatchEntitlement)
+                ) {
+                    val tierName = if (dispatchEntitlement == EntitlementFeature.PRO_AI ||
+                        dispatchEntitlement == EntitlementFeature.BACKGROUND_REMOVAL
+                    ) "Pro" else "Plus or Pro"
+                    showToast(text(R.string.ai_tool_tier_required, tierName))
                     return@launch
                 }
                 productHealthLedger?.record(HealthEvent.AI_TOOL_INVOKED)

@@ -604,7 +604,7 @@ fun PreviewPanel(
                         .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp)
                         // Apply the minimum after padding so the full 48dp target
                         // remains inside the preview transport row at large text scales.
-                        .requiredHeightIn(min = TouchTarget.minimum),
+                        .requiredHeight(TouchTarget.minimum),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DirectorXChromeIconButton(

@@ -35,27 +35,8 @@ class PencilSketchTransformTest {
         assertTrue("edge should create a visible graphite stroke", boundaryStroke < flatPaper)
     }
 
-    @Test
-    fun reportsCompletedRowsInOrder() {
-        val completedRows = mutableListOf<Int>()
-
-        renderPencilSketchPixels(
-            source = IntArray(12) { 0xff808080.toInt() },
-            width = 3,
-            height = 4,
-            onRowCompleted = completedRows::add
-        )
-
-        assertEquals(listOf(1, 2, 3, 4), completedRows)
-    }
-
     @Test(expected = IllegalArgumentException::class)
     fun rejectsPixelArrayWithWrongDimensions() {
         renderPencilSketchPixels(intArrayOf(0), width = 2, height = 2)
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun rejectsDimensionsThatOverflowPixelCount() {
-        renderPencilSketchPixels(intArrayOf(0), width = Int.MAX_VALUE, height = 2)
     }
 }

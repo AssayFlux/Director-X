@@ -2,9 +2,11 @@ name: Android full verification
 
 on:
   push:
-    branches: [Alpha]
+    branches: [Alpha, stage-3/implementation]
   pull_request:
-    branches: [Alpha]
+    # Stage 3 is reviewed against its approved Stage 2 predecessor. Keep the
+    # normal Alpha acceptance workflow unchanged for owner-approved release PRs.
+    branches: [Alpha, stage-2/ai-engine-integration]
   workflow_dispatch:
 
 permissions:
@@ -309,7 +311,7 @@ jobs:
           "$RUNNER_TEMP/directorx-renderers/bin/python" -c "import cairosvg; from PIL import Image"
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
       - name: Verify FFmpegKitNext and assemble QA APKs
-        run: bash ./gradlew --no-daemon :app:verifyFfmpegKitAar :app:assembleQa
+        run: bash scripts/run_gradle_with_retries.sh :app:verifyFfmpegKitAar :app:assembleQa
       - name: Verify packaged native libraries and create checksums
         run: |
           set -euo pipefail
