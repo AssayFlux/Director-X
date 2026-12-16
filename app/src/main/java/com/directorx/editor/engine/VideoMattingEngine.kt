@@ -12,40 +12,33 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Stub engine for true alpha-matte video matting. See ROADMAP.md Tier A.6.
+ * Placeholder for the premium MODNet alpha-matting backend. The runtime remains disabled until the official pretrained weights' commercial-use terms are clarified and a pinned ONNX artifact plus native inference implementation are reviewed.
  *
- * Target: RobustVideoMatting (RVM, https://github.com/PeterL1n/RobustVideoMatting)
- * via the ONNX Runtime that already ships with ClearCut. Replaces the binary
- * MediaPipe selfie segmentation mask with a true alpha matte that preserves
- * hair detail and is temporally coherent across frames (RVM threads a
- * recurrent state through the per-frame inference, so adjacent outputs don't
- * flicker the way frame-independent matting does).
+ * Target: official MODNet (https://github.com/ZHKKKe/MODNet)
+ * via the ONNX Runtime already shipped with Director X, with a C++/JNI execution
+ * path planned for premium HD export. Standard MediaPipe segmentation remains
+ * the supported free preview/export path. MODNet does not provide recurrent
+ * temporal state; temporal stabilization must be implemented and validated
+ * separately.
  *
  * ## Activation path
  *
- *   1. Host `rvm_mobilenetv3_fp32.onnx` (~15 MB) or the int8-quantized
- *      variant (~5 MB) on a stable URL; record the SHA-256 in
- *      [docs/models.md](../../../../../../docs/models.md) §1.
- *   2. Wire model download via `ModelDownloadManager`. The mobilenet variant
- *      is the right default for mobile; the resnet50 variant is too heavy
- *      for on-device.
- *   3. Implement [extractAlphaMatte] with the recurrent state pattern: pass
- *      previous-frame recurrent tensors r1, r2, r3, r4 alongside the current
- *      frame so the model can de-flicker. Initialise on the first frame with
- *      zero-shaped tensors.
- *   4. Default downsample ratio 0.5 for preview, 1.0 for export — same
- *      pattern as the FrameInterpolationEngine quality enum.
- *   5. Add a tap-to-refine path that bridges to a segmentation engine (R6.4) so
- *      a user can correct a misclassified region.
+ *   1. Resolve the conflicting upstream license statements in writing before
+ *      using the pretrained weights in a commercial subscription product.
+ *   2. Select an official, revision-pinned ONNX export; record its exact byte
+ *      size and SHA-256 in docs/models.md.
+ *   3. Verify model input/output names, tensor layout, normalization and
+ *      numerical parity against the official PyTorch implementation.
+ *   4. Implement the native C++/JNI ONNX Runtime path with CPU fallback.
+ *   5. Add Rust JNI mask refinement and temporal smoothing only after parity,
+ *      ownership, cancellation and ABI tests pass.
  *
  * ## License
  *
- * The upstream RVM repository is recorded as GPL-3.0 in docs/models.md.
- * The ONNX weight artifact has a separate redistribution/licensing question;
- * neither code nor weights may be activated or redistributed until the exact
- * artifact terms and the app's commercial/F-Droid compatibility are approved.
- * Keep this engine unavailable while that review and the model SHA-256 pin
- * are outstanding. Do not infer the model's license from the source-code license.
+ * The current MODNet README says Apache-2.0, while a historical response from
+ * the repository maintainer says the pretrained models were non-commercial
+ * under CC BY-NC-SA 4.0. These statements conflict. Do not enable or ship the
+ * weights in a paid app until the maintainer provides written clarification.
  */
 @Singleton
 class VideoMattingEngine @Inject constructor(
@@ -53,11 +46,11 @@ class VideoMattingEngine @Inject constructor(
 ) {
     companion object {
         private const val TAG = "VideoMattingEngine"
-        const val TARGET_MODEL_FAMILY = "robust-video-matting"
-        const val TARGET_MOBILENET_FILENAME = "rvm_mobilenetv3_fp32.onnx"
-        const val TARGET_MOBILENET_BYTES = 15_000_000L
-        const val TARGET_MOBILENET_INT8_BYTES = 5_000_000L
-        const val TARGET_SOURCE_URL = "https://github.com/PeterL1n/RobustVideoMatting"
+        const val TARGET_MODEL_FAMILY = "modnet"
+        const val TARGET_MOBILENET_FILENAME = "modnet_photographic.onnx"
+        const val TARGET_MOBILENET_BYTES = 0L // exact official ONNX artifact is not selected
+        const val TARGET_MOBILENET_INT8_BYTES = 0L // no quantized artifact is approved
+        const val TARGET_SOURCE_URL = "https://github.com/ZHKKKe/MODNet"
         /** Preview-mode downsample ratio (faster). */
         const val PREVIEW_DOWNSAMPLE_RATIO = 0.5f
         /** Export-mode downsample ratio (full resolution). */
@@ -102,7 +95,7 @@ class VideoMattingEngine @Inject constructor(
     }
 
     /**
-     * Result of processing a single frame through RVM.
+     * Result of processing a single frame through MODNet.
      *
      * @param alphaMatte Grayscale bitmap where white = foreground, black = background.
      * @param compositedFrame The frame with background replaced according to config.
@@ -115,7 +108,7 @@ class VideoMattingEngine @Inject constructor(
     )
 
     /**
-     * Result of processing a full video through RVM.
+     * Result of processing a full video through MODNet.
      *
      * @param outputUri URI to the output video
      * @param framesProcessed Total frames processed
@@ -129,9 +122,9 @@ class VideoMattingEngine @Inject constructor(
         val averageFps: Float
     )
 
-    /** Whether the RVM model is downloaded and ready for inference. */
+    /** Whether the MODNet model is downloaded and ready for inference. */
     fun isModelReady(): Boolean {
-        AppLog.d(TAG, "isModelReady: stub — requires RVM ONNX model")
+        AppLog.d(TAG, "isModelReady: stub — requires approved MODNet ONNX model")
         return false
     }
 
