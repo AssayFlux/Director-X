@@ -546,12 +546,12 @@ fun AiToolsPanel(
             networkAvailable = networkAvailable,
             secondaryActionLabel = when (upscaleModelState) {
                 UpscaleModelState.DOWNLOADING -> stringResource(R.string.cancel)
-                UpscaleModelState.READY -> stringResource(R.string.ai_model_remove_action)
+                UpscaleModelState.READY -> if (processingTool == "video_upscale" || processingTool == "upscale") null else stringResource(R.string.ai_model_remove_action)
                 else -> null
             },
             onSecondaryAction = when (upscaleModelState) {
                 UpscaleModelState.DOWNLOADING -> onCancelUpscaleDownload
-                UpscaleModelState.READY -> { { pendingModelRemoval = AiModelRemovalTarget.UPSCALE } }
+                UpscaleModelState.READY -> if (processingTool == "video_upscale" || processingTool == "upscale") null else { { pendingModelRemoval = AiModelRemovalTarget.UPSCALE } }
                 else -> null
             }
         )
@@ -579,12 +579,12 @@ fun AiToolsPanel(
             networkAvailable = networkAvailable,
             secondaryActionLabel = when (frameInterpolationModelState) {
                 FrameInterpolationModelState.DOWNLOADING -> stringResource(R.string.cancel)
-                FrameInterpolationModelState.READY -> stringResource(R.string.ai_model_remove_action)
+                FrameInterpolationModelState.READY -> if (processingTool == "frame_interp") null else stringResource(R.string.ai_model_remove_action)
                 else -> null
             },
             onSecondaryAction = when (frameInterpolationModelState) {
                 FrameInterpolationModelState.DOWNLOADING -> onCancelFrameInterpolationDownload
-                FrameInterpolationModelState.READY -> { { pendingModelRemoval = AiModelRemovalTarget.FRAME_INTERPOLATION } }
+                FrameInterpolationModelState.READY -> if (processingTool == "frame_interp") null else { { pendingModelRemoval = AiModelRemovalTarget.FRAME_INTERPOLATION } }
                 else -> null
             }
         )
@@ -612,12 +612,12 @@ fun AiToolsPanel(
             networkAvailable = networkAvailable,
             secondaryActionLabel = when (styleModelState) {
                 StyleTransferEngine.StyleModelState.DOWNLOADING -> stringResource(R.string.cancel)
-                StyleTransferEngine.StyleModelState.READY -> stringResource(R.string.ai_model_remove_action)
+                StyleTransferEngine.StyleModelState.READY -> if (processingTool == "ai_style_transfer") null else stringResource(R.string.ai_model_remove_action)
                 else -> null
             },
             onSecondaryAction = when (styleModelState) {
                 StyleTransferEngine.StyleModelState.DOWNLOADING -> onCancelStyleTransferDownload
-                StyleTransferEngine.StyleModelState.READY -> { { pendingModelRemoval = AiModelRemovalTarget.STYLE_TRANSFER } }
+                StyleTransferEngine.StyleModelState.READY -> if (processingTool == "ai_style_transfer") null else { { pendingModelRemoval = AiModelRemovalTarget.STYLE_TRANSFER } }
                 else -> null
             }
         )
@@ -645,12 +645,12 @@ fun AiToolsPanel(
             networkAvailable = networkAvailable,
             secondaryActionLabel = when (tapSegmentModelState) {
                 TapSegmentModelState.DOWNLOADING -> stringResource(R.string.cancel)
-                TapSegmentModelState.READY -> stringResource(R.string.ai_model_remove_action)
+                TapSegmentModelState.READY -> if (processingTool == "tap_segment") null else stringResource(R.string.ai_model_remove_action)
                 else -> null
             },
             onSecondaryAction = when (tapSegmentModelState) {
                 TapSegmentModelState.DOWNLOADING -> onCancelTapSegmentDownload
-                TapSegmentModelState.READY -> { { pendingModelRemoval = AiModelRemovalTarget.TAP_SEGMENT } }
+                TapSegmentModelState.READY -> if (processingTool == "tap_segment") null else { { pendingModelRemoval = AiModelRemovalTarget.TAP_SEGMENT } }
                 else -> null
             }
         )
