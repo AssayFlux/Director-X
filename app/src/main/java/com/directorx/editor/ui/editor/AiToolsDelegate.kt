@@ -336,6 +336,9 @@ class AiToolsDelegate(
                     listOf(TapToSegmentEngine.PointPrompt(sourceX, sourceY, isPositive = true))
                 ) ?: error("SAM 2.1 could not segment the selected object")
                 initialMaskBitmap = initialResult.maskBitmap
+                if (initialResult.confidence < 0.12f) {
+                    error("SAM confidence was too low at the selected point")
+                }
                 val initialPolygon = SegmentationMaskVectorizer.toNormalizedPolygon(initialMaskBitmap!!)
                     ?: error("The selected object mask could not be converted to an editable contour")
                 initialMaskBitmap?.recycle()
@@ -516,7 +519,9 @@ class AiToolsDelegate(
                         listOf(TapToSegmentEngine.PointPrompt(promptX, promptY, isPositive = true))
                     )
                     maskBitmap = result?.maskBitmap
-                    val nextPolygon = maskBitmap?.let { SegmentationMaskVectorizer.toNormalizedPolygon(it) }
+                    val nextPolygon = if (result != null && result.confidence >= 0.12f) {
+                        maskBitmap?.let { SegmentationMaskVectorizer.toNormalizedPolygon(it) }
+                    } else null
                     if (nextPolygon != null) {
                         polygon = nextPolygon
                         region = trackingRegionFor(nextPolygon)
