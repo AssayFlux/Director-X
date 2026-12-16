@@ -33,6 +33,10 @@
 - [Privacy policy draft](privacy-policy.md)
 - [Upstream/native CI baseline](UPSTREAM_CLEARCUT_CI_BASELINE.md)
 
+## Manual quality and security audit
+
+- [Manual Deep Code Audit workflow](../.github/workflows/manual-deep-code-audit.yml) — owner-triggered repository-wide source-pattern, secret, static-analysis, dependency/configuration and optional Android lint/JVM test checks. Reports are uploaded as workflow artifacts; findings require human review.
+
 ## Historical evidence
 
 - [12 December release-readiness audit](RELEASE_READINESS_AUDIT_2026-12-12.md) — historical snapshot; not current status.
