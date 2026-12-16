@@ -3791,6 +3791,7 @@
 
     <string name="ai_style_transfer_processing_toast">Applying Udnie neural style transfer…</string>
     <string name="ai_style_transfer_applied_toast">Udnie neural style transfer applied.</string>
+    <string name="ai_style_transfer_failed_toast">Neural style transfer could not be applied to this clip.</string>
 
 
     <string name="ai_tool_tap_segment">Tap to Segment</string>
