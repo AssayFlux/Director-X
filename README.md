@@ -62,7 +62,7 @@ See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.
 
 | Stage | Current Alpha source status | Remaining work |
 |---|---|---|
-| 1 — Core reliability | PR #53 merged non-overlapping changes; some overlap-sensitive reliability work was not imported. The follow-up retry fix is on a review branch. | Fix compile regression, complete remaining overlap audit, pass JVM/API35/API36/API37 and QA APK gates |
+| 1 — Core reliability | PRs #53 and #54 merged; PR #54 fixes the import callback/retry regression and reconciles selected overlap-sensitive changes. | Fix current static repository-regression failure; complete exact-SHA JVM/QA/API35/API36/API37 acceptance and remaining overlap/device review |
 | 2 — AI engine integration | PR #41 integrated; registry-driven capability/model gates and several on-device engines are present | Complete remaining models/features, license review, model-download validation and device performance/quality acceptance |
 | 3 — Partly implemented capabilities | PR #42 integrated; capability paths and runtime wiring expanded | Verify feature completeness and acceptance for every exposed tool |
 | 4 — Professional editing | Stage 4 source integrated through PRs #50–#52 | OTIO external round trips, batch process-death recovery and signed/independently verified C2PA |
