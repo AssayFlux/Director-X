@@ -21,36 +21,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Stub engine for video upscaling. See ROADMAP.md Tier A.5.
+ * Optional Real-ESRGAN x4plus ONNX engine.
  *
- * Target: Real-ESRGAN x4plus and general-x4v3 via the ONNX Runtime that
- * already ships with ClearCut. The architecture is identical to
- * InpaintingEngine — same `OrtEnvironment` / `OrtSession` setup, same
- * tile-and-blend strategy for inputs larger than the model's expected size.
- *
- * ## Activation path
- *
- *   1. Host or mirror the pinned FP32 ONNX export `RealESRGAN_x4plus.onnx` (~67.1 MB) and
- *      `realesrgan-x4-anime-6b.onnx` (~5 MB) on a stable URL; record the
- *      SHA-256 in [docs/models.md](../../../../../../docs/models.md) §1
- *      (required before activation per R5.9b).
- *   2. Wire model download via `ModelDownloadManager` keyed by the
- *      [ModelVariant] enum.
- *   3. Implement [upscaleBitmap] using `OrtSession.run(...)` with input
- *      tensor `image` (NCHW, normalized to 0..1) and read back the upscaled
- *      tensor. Tile inputs into 256×256 chunks with 16-pixel overlap to
- *      avoid `VK_ERROR_OUT_OF_DEVICE_MEMORY` on mid-range Adreno GPUs.
- *   4. Same EP policy as InpaintingEngine (R6.2): default CPU EP, with
- *      per-EP probing for QNN / CoreML when the LiteRT migration lands.
- *   5. Surface model size in MB to the AI Tools panel so users see the
- *      download cost before tapping.
- *
- * ## License
- *
- * Real-ESRGAN implementation code is BSD-3-Clause. Model exports and weights
- * require independent provenance and redistribution review. The recorded
- * x4plus ONNX candidate has no published ONNX SHA-256; do not activate it
- * until the exact bytes are obtained, hashed, and graph-validated.
+ * The user explicitly downloads the checksum-pinned model. Frames are
+ * processed in overlapping 128px tiles, with bounded source/output dimensions,
+ * then encoded as a video sequence with the original audio stream re-muxed.
+ * Export remains subject to device validation and memory limits.
  */
 enum class UpscaleModelState { NOT_DOWNLOADED, DOWNLOADING, READY, ERROR }
 
