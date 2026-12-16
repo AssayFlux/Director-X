@@ -47,3 +47,19 @@ internal fun Modifier.editorTimelineModifier(
         max = timelineMaxHeight,
     )
 }
+
+/**
+ * Switch to a vertically scrollable editor slot before a short phone window
+ * can compress the timeline's 48dp interactive controls.
+ */
+internal fun shouldScrollEditorContent(
+    immersivePreview: Boolean,
+    availableEditorHeight: Dp,
+    minimumEditorContentHeight: Dp,
+    fontScale: Float,
+    isPhoneWindow: Boolean = false,
+): Boolean = !immersivePreview && (
+    fontScale >= 1.5f ||
+        availableEditorHeight < minimumEditorContentHeight ||
+        (isPhoneWindow && availableEditorHeight < 1_000.dp)
+)

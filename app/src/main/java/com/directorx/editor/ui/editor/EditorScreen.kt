@@ -845,12 +845,13 @@ fun EditorScreen(
         // Measure the actual slot so the timeline/tool rail are never compressed
         // into the few pixels left by an overestimated screen height.
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val scrollEditorContent = !isImmersivePreview && (
-                maxHeight < minimumEditorContentHeight ||
-                    screenHeightDp.dp < minimumEditorContentHeight ||
-                    compactMultiTrackViewport ||
-                    largeTextViewport
-                )
+            val scrollEditorContent = shouldScrollEditorContent(
+                immersivePreview = isImmersivePreview,
+                availableEditorHeight = minOf(maxHeight, screenHeightDp.dp),
+                minimumEditorContentHeight = minimumEditorContentHeight,
+                fontScale = configuration.fontScale,
+                isPhoneWindow = configuration.screenWidthDp < 600,
+            ) || compactMultiTrackViewport || largeTextViewport
             Column(
             modifier = Modifier
                 .fillMaxSize()
