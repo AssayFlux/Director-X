@@ -21,6 +21,62 @@ The Android application uses the stable package identity `com.directorx.editor`.
 
 Director X is a multi-track video editor with project persistence, media management, preview, effects, audio processing, AI-assisted tools, timeline interchange and export. Capability labels below describe checked-in source and explicit runtime gates; they are not a promise that every model is installed or every device path has passed acceptance.
 
+## Tech Stack
+
+| Area | Technology |
+|---|---|
+| Language | Kotlin 2.4.10 |
+| Video | AndroidX Media3 1.11.1 |
+| Speech-to-Text | ONNX Runtime 1.28.0 |
+| Noise Reduction | DeepFilterNet Android 0.0.8 |
+| Segmentation | MediaPipe Tasks Vision 1.0.0 |
+| Animated Titles | Lottie Compose 6.7.1 |
+| Startup performance | AndroidX Benchmark 1.5.0-beta01 |
+| Database | Room 3.0.1 |
+
+## Architecture
+
+The editor keeps UI, project state and media processing in separate layers. The following paths are representative entry points, not a complete source-tree inventory.
+
+```text
+app/src/main/java/com/directorx/editor/
+├── engine/
+│   ├── VideoEngine.kt
+│   ├── CompositionBuilder.kt
+│   ├── EffectBuilder.kt
+│   ├── VideoMattingEngine.kt
+│   ├── MattingInputGeometry.kt
+│   ├── ModelDownloadManager.kt
+│   ├── SegmentationMaskVectorizer.kt
+│   ├── UpscaleEngine.kt
+│   ├── FrameInterpolationEngine.kt
+│   ├── StyleTransferEngine.kt
+│   ├── TapToSegmentEngine.kt
+│   ├── ProjectArchive.kt
+│   ├── ProjectAutoSave.kt
+│   ├── TimelineExchangeEngine.kt
+│   ├── ExportWatermarkOverlay.kt
+│   ├── AudioEngine.kt
+│   └── C2paExportEngine.kt
+├── model/
+│   ├── Effect.kt
+│   ├── Project.kt
+│   └── Timeline.kt
+└── ui/
+    ├── editor/
+    │   ├── EditorScreen.kt
+    │   ├── EditorViewModel.kt
+    │   ├── PreviewPanel.kt
+    │   └── Timeline.kt
+    └── projects/
+        ├── ProjectListScreen.kt
+        └── ProjectListViewModel.kt
+```
+
+## Project archive and backup boundaries
+
+**Archive Transfer** creates a portable local project archive; it is not a cloud-sync service. Android automatic cloud backup is separate and excludes imported/generated media. Users remain responsible for retaining source media and exported archives.
+
 ## Current implementation overview
 
 | Area | Source status | Important boundary |
