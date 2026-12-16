@@ -296,8 +296,11 @@ class AiToolsDelegate(
                         val retriever = android.media.MediaMetadataRetriever()
                         try {
                             retriever.setDataSource(appContext, clip.sourceUri)
+                            val timelineOffset = (getPlayheadMs() - clip.timelineStartMs)
+                                .coerceIn(0L, clip.durationMs.coerceAtLeast(0L))
+                            val sourceTimeMs = clip.timelineOffsetToSourceMs(timelineOffset)
                             retriever.getFrameAtTime(
-                                getPlayheadMs().coerceAtLeast(0L) * 1_000L,
+                                sourceTimeMs.coerceAtLeast(0L) * 1_000L,
                                 android.media.MediaMetadataRetriever.OPTION_CLOSEST
                             )
                         } finally {
@@ -312,13 +315,19 @@ class AiToolsDelegate(
                 // source-frame coordinates rather than timeline-canvas coordinates.
                 val scaleX = clip.scaleX.takeIf { it.isFinite() && kotlin.math.abs(it) > 0.001f } ?: 1f
                 val scaleY = clip.scaleY.takeIf { it.isFinite() && kotlin.math.abs(it) > 0.001f } ?: 1f
-                val dx = (normalizedX - 0.5f - clip.positionX) / scaleX
-                val dy = (normalizedY - 0.5f - clip.positionY) / scaleY
+                val anchorX = clip.anchorX
+                val anchorY = clip.anchorY
+                val dx = (normalizedX - anchorX - clip.positionX) / scaleX
+                val dy = (normalizedY - anchorY - clip.positionY) / scaleY
                 val radians = Math.toRadians((-clip.rotation).toDouble())
-                val sourceX = (dx * kotlin.math.cos(radians) - dy * kotlin.math.sin(radians) + 0.5)
-                    .toFloat().coerceIn(0f, 1f) * (source!!.width - 1)
-                val sourceY = (dx * kotlin.math.sin(radians) + dy * kotlin.math.cos(radians) + 0.5)
-                    .toFloat().coerceIn(0f, 1f) * (source!!.height - 1)
+                var sourceNormalizedX = (dx * kotlin.math.cos(radians) - dy * kotlin.math.sin(radians) + anchorX)
+                    .toFloat().coerceIn(0f, 1f)
+                var sourceNormalizedY = (dx * kotlin.math.sin(radians) + dy * kotlin.math.cos(radians) + anchorY)
+                    .toFloat().coerceIn(0f, 1f)
+                if (clip.flipHorizontal) sourceNormalizedX = 1f - sourceNormalizedX
+                if (clip.flipVertical) sourceNormalizedY = 1f - sourceNormalizedY
+                val sourceX = sourceNormalizedX * (source!!.width - 1)
+                val sourceY = sourceNormalizedY * (source!!.height - 1)
 
                 val result = tapToSegmentEngine.segment(
                     source!!,
