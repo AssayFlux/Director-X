@@ -93,6 +93,8 @@ class MainActivity : ComponentActivity() {
     private var pendingIncomingMedia by mutableStateOf<List<IncomingMediaItem>>(emptyList())
     private var pendingIncomingDocuments by mutableStateOf<List<IncomingDocumentItem>>(emptyList())
     private var pendingIncomingShareId by mutableStateOf<String?>(null)
+    private var pendingIncomingImportRetryToken by mutableIntStateOf(0)
+    private var pendingIncomingImportFailed by mutableStateOf(false)
     private var pendingIncomingIntent: Intent? = null
     private var activeIncomingShareRecordId: String? = null
     private val pendingIncomingShareStore by lazy(LazyThreadSafetyMode.NONE) {
@@ -274,7 +276,10 @@ class MainActivity : ComponentActivity() {
                                 onNewProjectOpened = { pendingNewProjectShortcut = false },
                                 pendingImportItems = pendingIncomingMedia,
                                 pendingImportId = pendingIncomingShareId,
+                                pendingImportRetryToken = pendingIncomingImportRetryToken,
+                                pendingImportFailed = pendingIncomingImportFailed,
                                 onPendingImportHandled = {
+                                    pendingIncomingImportFailed = false
                                     val retryPending = pendingIncomingShareStore.load() != null
                                     pendingIncomingMedia = emptyList()
                                     pendingIncomingShareId = null
@@ -286,6 +291,13 @@ class MainActivity : ComponentActivity() {
                                             Toast.LENGTH_LONG,
                                         ).show()
                                     }
+                                },
+                                onPendingImportFailed = {
+                                    pendingIncomingImportFailed = true
+                                },
+                                onRetryPendingImport = {
+                                    pendingIncomingImportFailed = false
+                                    pendingIncomingImportRetryToken++
                                 },
                                 onPendingImportCommitted = {
                                     consumeCurrentPendingShare()
@@ -510,6 +522,8 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingMediaIntent(intent: Intent, existingShareId: String? = null) {
         val shareId = existingShareId ?: UUID.randomUUID().toString()
         pendingIncomingShareId = shareId
+        pendingIncomingImportFailed = false
+        pendingIncomingImportRetryToken = 0
         pendingIncomingIntent = Intent(intent)
         // Persist before any provider metadata/read operation can suspend or the
         // Activity can be killed. A failed durable write rejects this handoff
