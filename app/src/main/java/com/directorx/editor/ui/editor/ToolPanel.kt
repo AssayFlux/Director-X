@@ -254,7 +254,8 @@ fun BottomToolArea(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(
+            .requiredHeightIn(
+                min = tabBarHeight,
                 max = if (compactLocked || subMenuItems == null) {
                     tabBarHeight
                 } else {
