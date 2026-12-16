@@ -8,7 +8,7 @@
 
 ### Package identity and upgrade policy
 
-The Android application uses the stable package identity `com.directorx.editor`. Preserve this application ID for upgrades; package identity changes require an explicit migration and release-policy review.
+The Android application uses the stable package identity `com.directorx.editor`. Preserve this application ID for upgrades; package identity changes require an explicit migration and release-policy review. Installing with a different application ID is a **new install with an explicit export/import path**, not an in-place upgrade.
 
 **Designed by AssayFlux** · Android-first non-linear video editor.
 
