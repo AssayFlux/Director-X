@@ -169,6 +169,7 @@ class UpscaleEngine @Inject constructor(
      */
     suspend fun downloadModel(
         variant: UpscaleConfig.ModelVariant = UpscaleConfig.ModelVariant.X4PLUS,
+        wifiOnly: Boolean = false,
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         if (variant != UpscaleConfig.ModelVariant.X4PLUS) return@withContext false
@@ -185,6 +186,7 @@ class UpscaleEngine @Inject constructor(
                         sha256 = MODEL_SHA256, checksumRequired = true
                     )),
                     totalEstimateBytes = TARGET_X4PLUS_BYTES,
+                    wifiOnly = wifiOnly,
                     onProgress = { p -> _downloadProgress.value = p.coerceIn(0f, 1f); onProgress(_downloadProgress.value) }
                 )
             }
