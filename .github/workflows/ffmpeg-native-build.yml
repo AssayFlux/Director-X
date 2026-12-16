@@ -1,0 +1,143 @@
+name: FFmpegKitNext 9.0.2 native build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directorx-ffmpeg-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-abi:
+    name: Build ${{ matrix.abi }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: armeabi-v7a
+            arch: arm-v7a
+          - abi: armeabi-v7a-neon
+            arch: arm-v7a-neon
+          - abi: arm64-v8a
+            arch: arm64-v8a
+          - abi: x86
+            arch: x86
+          - abi: x86_64
+            arch: x86-64
+    steps:
+      - name: Check out Director X build recipe
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Install pinned Nix
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+        with:
+          install_url: https://releases.nixos.org/nix/nix-2.28.3/install
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            accept-flake-config = true
+
+      - name: Check out exact FFmpegKitNext source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: arthenica/ffmpeg-kit-next
+          ref: 9f04bf1e3c97def70b98e198cb80a57b43ef5b45
+          path: ffmpeg-kit-next
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify source and apply Director X hardening
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C ffmpeg-kit-next rev-parse HEAD)" = "9f04bf1e3c97def70b98e198cb80a57b43ef5b45"
+          bash scripts/prepare_ffmpeg_kit_next_9_source.sh ffmpeg-kit-next/scripts/source.sh
+          git -C ffmpeg-kit-next apply "$GITHUB_WORKSPACE/third_party/ffmpeg-kit-next/directorx-security.patch"
+          git -C ffmpeg-kit-next diff --check
+          grep -F -- '--disable-demuxer=vobsub' ffmpeg-kit-next/scripts/android/ffmpeg.sh
+          grep -F -- '--disable-decoder=zlib' ffmpeg-kit-next/scripts/android/ffmpeg.sh
+
+      - name: Build one ABI using the pinned Nix Android r27d toolchain
+        working-directory: ffmpeg-kit-next
+        shell: bash
+        env:
+          ABI_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          nix develop .#android-r27d -c ./android.sh \
+            --arch="$ABI_ARCH" \
+            --enable-lib-libass \
+            --enable-lib-libjxl \
+            --enable-lib-android-media-codec \
+            --enable-lib-android-zlib \
+            --enable-lib-openh264 \
+            --jobs=8
+
+      - name: Collect ABI-specific Maven archive
+        shell: bash
+        env:
+          ABI: ${{ matrix.abi }}
+        run: |
+          set -euo pipefail
+          mapfile -t aars < <(find ffmpeg-kit-next/prebuilt -type f -path '*/com/arthenica/ffmpeg-kit-next/9.0.2/ffmpeg-kit-next-9.0.2.aar')
+          mapfile -t poms < <(find ffmpeg-kit-next/prebuilt -type f -path '*/com/arthenica/ffmpeg-kit-next/9.0.2/ffmpeg-kit-next-9.0.2.pom')
+          test "${#aars[@]}" -eq 1
+          test "${#poms[@]}" -eq 1
+          mkdir -p "build-output/$ABI"
+          cp "${aars[0]}" "build-output/$ABI/ffmpeg-kit-next-9.0.2.aar"
+          cp "${poms[0]}" "build-output/$ABI/ffmpeg-kit-next-9.0.2.pom"
+          test -s "build-output/$ABI/ffmpeg-kit-next-9.0.2.aar"
+          test -s "build-output/$ABI/ffmpeg-kit-next-9.0.2.pom"
+
+      - name: Upload ABI build output
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ffmpeg-abi-${{ matrix.abi }}
+          path: build-output/${{ matrix.abi }}/
+          if-no-files-found: error
+          retention-days: 30
+
+  assemble:
+    name: Assemble and verify five-ABI AAR
+    needs: build-abi
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Director X build recipe
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download all ABI outputs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ffmpeg-abi-*
+          path: abi-artifacts
+          merge-multiple: false
+
+      - name: Merge and verify native payloads
+        run: |
+          set -euo pipefail
+          python3 scripts/merge_ffmpeg_kit_next_9_aar.py \
+            --input-root abi-artifacts \
+            --output-dir build-output
+          python3 scripts/verify_native_supply_chain.py --self-test
+
+      - name: Upload complete five-ABI promotion artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ffmpeg-kit-next-9.0.2-native-promotion
+          path: |
+            build-output/ffmpeg-kit-next-9.0.2.aar
+            build-output/ffmpeg-kit-next-9.0.2.pom
+            build-output/SHA256SUMS
+            build-output/native-build-metadata.json
+          if-no-files-found: error
+          retention-days: 90
