@@ -37,9 +37,13 @@ Director X does not bundle these model weights. Each model is downloaded only af
 - Scope: this ONNX export supports image-mode point prompts. Director X samples the clip and re-runs image-mode SAM at block-matched points to create mask keyframes; this is not SAM2's learned video-memory propagation.
 - Source: https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX
 
-## MODNet premium matting candidate — not active
+## MODNet portrait matting — Apache-2.0 candidate
 
-The official [ZHKKKe/MODNet repository](https://github.com/ZHKKKe/MODNet) currently describes its code and models as Apache-2.0. However, the repository maintainer's historical [license clarification](https://github.com/ZHKKKe/MODNet/issues/25) states that the repository's pretrained models were provided for non-commercial use under CC BY-NC-SA 4.0. These statements conflict. Director X does not download, bundle, or execute MODNet weights, and must not enable them for paid/commercial use until the maintainer provides written clarification. No MODNet ONNX artifact, checksum, or native runtime is currently approved.
+- Upstream implementation and pretrained model licence: Apache-2.0. The maintainer's 2020 clarification described the then-current repository as CC BY-NC-SA 4.0, but the maintainer later confirmed the licence was changed after the paper was accepted; the current repository README and LICENSE are Apache-2.0. See [license history issue #25](https://github.com/ZHKKKe/MODNet/issues/25), [licence change discussion #53](https://github.com/ZHKKKe/MODNet/issues/53), and the current [LICENSE](https://github.com/ZHKKKe/MODNet/blob/master/LICENSE).
+- ONNX conversion candidate: [Xenova/modnet](https://huggingface.co/Xenova/modnet), pinned repository revision `fa2fa546052fba4c08921230a26cc69a333fca12`.
+- Candidate file: `onnx/model_quantized.onnx`; SHA-256 `92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a`; approximate size 6.63 MiB. The file must be re-downloaded and independently verified before activation.
+- The exported ONNX graph and conversion recipe must be validated against the official PyTorch reference, including input/output names, normalization, spatial dimensions, and output-mask parity. A source repository licence does not replace this artefact verification.
+- The model is not bundled. Download is explicit, checksum-pinned, on-device, and gated to Pro HD matting.
 
 Robust Video Matting is explicitly excluded and must not be added.
 
