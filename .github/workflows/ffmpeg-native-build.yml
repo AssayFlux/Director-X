@@ -2,6 +2,8 @@ name: FFmpegKitNext 9.0.2 native build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [Alpha]
 
 permissions:
   contents: read
@@ -11,7 +13,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Validate native build scripts and provenance gate
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Run native provenance and AAR assembly tests
+        run: |
+          python3 -m unittest scripts/test_merge_ffmpeg_kit_next_9_aar.py scripts/test_verify_ffmpeg_promotion_provenance.py
+          python3 scripts/verify_native_supply_chain.py --self-test
+
   build-abi:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch'
     name: Build ${{ matrix.abi }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -108,7 +126,8 @@ jobs:
 
   assemble:
     name: Assemble and verify five-ABI AAR
-    needs: build-abi
+    needs: [validate, build-abi]
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out Director X build recipe
