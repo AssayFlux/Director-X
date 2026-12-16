@@ -101,6 +101,7 @@ class Media3TrimOptimizationInstrumentationTest {
         return VideoEngine(
             context = context,
             segmentationEngine = segmentation,
+            videoMattingEngine = VideoMattingEngine(context, ModelDownloadManager(context)),
             streamCopyEngine = StreamCopyExportEngine(StreamCopyMuxer(context)),
             ffmpegEngine = FFmpegEngine(context),
             fontRegistry = FontRegistry(context),

@@ -62,12 +62,25 @@ class PreviewSurfaceRecoveryTest {
         assertTrue("PlayerView must exist before transient overlay branches", playerViewIndex in 0 until overlayStateIndex)
         assertTrue(source.contains("if (playerView.player !== previewPlayer) playerView.player = previewPlayer"))
         assertTrue(source.contains("setEnableComposeSurfaceSyncWorkaround(true)"))
+        assertTrue(source.contains("isRetryablePreviewDecoderErrorCode(error.errorCode)"))
+        assertTrue(source.contains("transientDecoderFailureCount > 0"))
         // Issue #54: the engine swaps out a player whose compositor has ended, and
         // the view has to follow it rather than keep rendering the released one.
         assertTrue(source.contains("remember(engine, playerGeneration, totalDurationMs > 0L)"))
         assertTrue(source.contains("if (totalDurationMs > 0L) engine.getPlayer() else null"))
         assertTrue(source.contains("if (totalDurationMs > 0L && previewPlayer != null)"))
         assertFalse(source.contains("else -> {\n                                AndroidView("))
+    }
+
+    @Test
+    fun transientDecoderFailuresAreRetryableButUnsupportedMediaIsNot() {
+        assertTrue(isRetryablePreviewDecoderErrorCode(4001))
+        assertTrue(isRetryablePreviewDecoderErrorCode(4002))
+        assertTrue(isRetryablePreviewDecoderErrorCode(4003))
+        assertTrue(isRetryablePreviewDecoderErrorCode(4006))
+        assertFalse(isRetryablePreviewDecoderErrorCode(4004))
+        assertFalse(isRetryablePreviewDecoderErrorCode(4005))
+        assertFalse(isRetryablePreviewDecoderErrorCode(3001))
     }
 
     private fun locate(relativePath: String): File =

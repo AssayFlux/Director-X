@@ -8,17 +8,74 @@
 
 ### Package identity and upgrade policy
 
-The Android application uses the stable package identity `com.directorx.editor`. Preserve this application ID for upgrades; package identity changes require an explicit migration and release-policy review.
+The Android application uses the stable package identity `com.directorx.editor`. Preserve this application ID for upgrades; package identity changes require an explicit migration and release-policy review. Installing with a different application ID is a **new install with an explicit export/import path**, not an in-place upgrade.
 
 **Designed by AssayFlux** · Android-first non-linear video editor.
 
 - **Application ID:** `com.directorx.editor`
-- **Development branch:** `Alpha`
+- **Integration branch:** `Alpha` (not modified by this task)
+- **Current work branch:** `Beta`
 - **Version configuration:** `v0.1.0` / version code `1` (verify Play Console history before any upload)
 - **Minimum Android:** API 26
 - **Compile / target SDK:** 37 / 37
 
 Director X is a multi-track video editor with project persistence, media management, preview, effects, audio processing, AI-assisted tools, timeline interchange and export. Capability labels below describe checked-in source and explicit runtime gates; they are not a promise that every model is installed or every device path has passed acceptance.
+
+## Tech Stack
+
+| Area | Technology |
+|---|---|
+| Language | Kotlin 2.4.10 |
+| Video | AndroidX Media3 1.11.1 |
+| Speech-to-Text | ONNX Runtime 1.28.0 |
+| Noise Reduction | DeepFilterNet Android 0.0.8 |
+| Segmentation | MediaPipe Tasks Vision 1.0.0 |
+| Animated Titles | Lottie Compose 6.7.1 |
+| Startup performance | AndroidX Benchmark 1.5.0-beta01 |
+| Database | Room 3.0.1 |
+
+## Architecture
+
+The editor keeps UI, project state and media processing in separate layers. The following paths are representative entry points, not a complete source-tree inventory.
+
+```text
+app/src/main/java/com/directorx/editor/
+├── engine/
+│   ├── VideoEngine.kt
+│   ├── CompositionBuilder.kt
+│   ├── EffectBuilder.kt
+│   ├── VideoMattingEngine.kt
+│   ├── MattingInputGeometry.kt
+│   ├── ModelDownloadManager.kt
+│   ├── SegmentationMaskVectorizer.kt
+│   ├── UpscaleEngine.kt
+│   ├── FrameInterpolationEngine.kt
+│   ├── StyleTransferEngine.kt
+│   ├── TapToSegmentEngine.kt
+│   ├── ProjectArchive.kt
+│   ├── ProjectAutoSave.kt
+│   ├── TimelineExchangeEngine.kt
+│   ├── ExportWatermarkOverlay.kt
+│   ├── AudioEngine.kt
+│   └── C2paExportEngine.kt
+├── model/
+│   ├── Effect.kt
+│   ├── Project.kt
+│   └── Timeline.kt
+└── ui/
+    ├── editor/
+    │   ├── EditorScreen.kt
+    │   ├── EditorViewModel.kt
+    │   ├── PreviewPanel.kt
+    │   └── Timeline.kt
+    └── projects/
+        ├── ProjectListScreen.kt
+        └── ProjectListViewModel.kt
+```
+
+## Project archive and backup boundaries
+
+**Archive Transfer** creates a portable local project archive; it is not a cloud-sync service. Android automatic cloud backup is separate and excludes imported/generated media. Users remain responsible for retaining source media and exported archives.
 
 ## Current implementation overview
 
@@ -58,13 +115,13 @@ The following table is generated from `scripts/capability_registry.json`. “Ava
 
 ### Additional AI work not yet integrated
 
-MODNet HD matting, additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
+MODNet HD matting is integrated through Kotlin and ONNX Runtime. Beta now includes aspect-preserving preprocessing, temporal smoothing, saved feather/shrink controls, and a shared selected-model preview/export path. Exact graph parity, Pro entitlement, commercial artifact review and physical-device acceptance remain open. Additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
 
 See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.md), and [licensing status](docs/LICENSING_STATUS.md).
 
 ## Stage integration status
 
-| Stage | Current Alpha source status | Remaining work |
+| Stage | Integration/source status | Remaining work |
 |---|---|---|
 | 1 — Core reliability | PRs #53 and #54 merged; PR #54 fixes the import callback/retry regression and reconciles selected overlap-sensitive changes. | Fix current static repository-regression failure; complete exact-SHA JVM/QA/API35/API36/API37 acceptance and remaining overlap/device review |
 | 2 — AI engine integration | PR #41 integrated; registry-driven capability/model gates and several on-device engines are present | Complete remaining models/features, license review, model-download validation and device performance/quality acceptance |
@@ -74,7 +131,7 @@ See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.
 | 6 — Release readiness | Workflow, release artifact and policy safeguards integrated | Branch protection, exact signed AAB, 16 KB split validation, provenance, Data Safety, licensing and Play Console evidence |
 | 7 — Editor reliability | Editor lifecycle/accessibility/recovery source integrated through PRs #50–#52 | Resolve current CI compile failure and pass full exact-SHA Android acceptance |
 
-**No stage is declared release-complete solely because its PR merged.** See [Stage 1 status](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md) and the [stage reports](#engineering-and-release-documents).
+**No stage is declared release-complete solely because its PR merged.** Beta-only work remains unmerged; see the [live Beta status](docs/BETA_COMPLETION_STATUS_2026-12-16.md). See [Stage 1 status](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md) and the [stage reports](#engineering-and-release-documents).
 
 ## Runtime dependencies
 
@@ -109,6 +166,10 @@ Use the checked-in Gradle wrapper and JDK 17. The CI workflow is the authoritati
 
 The required Android acceptance matrix is API 35 and API 36 emulators plus API 37 managed-device acceptance. The full workflow also runs Firebase backend checks, static/supply-chain policy, repository regression checks, native alignment and QA APK packaging. A green Firebase-only job does not make the Android build green.
 
+### Android 17 audio hardening smoke test
+
+For the Target SDK 37 build, run the Android 17 audio hardening check with `adb shell cmd audio set-hardening throw`. Exercise TTS preview, voiceover, and export while monitoring `AudioHardening` logs. Confirm that visible TTS preview and voiceover request audio focus before starting, while background export does not start microphone or text-to-speech APIs.
+
 - [Android full verification workflow](.github/workflows/android-full-ci.yml)
 - [Production AAB workflow](.github/workflows/production-aab.yml)
 - [Repository audit](docs/REPOSITORY_AUDIT_2026-12-16.md)
@@ -125,7 +186,7 @@ Pattern matches are leads for review, not automatically confirmed defects. Stati
 
 ## Release and service boundaries
 
-**Current release decision: NO-GO.** No production-signed AAB tied to the current Alpha SHA, successful Play internal-track installation, deployed Firebase project, or completed Play Console submission evidence was established in this audit.
+**Current release decision: NO-GO.** Beta feature work is not release acceptance. No production-signed AAB tied to the current candidate, successful Play internal-track installation, deployed Firebase project, or completed Play Console submission evidence is established.
 
 Before release, the owner must supply/configure the private upload keystore securely, confirm the registered upload certificate, configure Firebase/App Check/Functions/Firestore/RTDN and Play products if paid features are offered, complete privacy/Data Safety and licensing review, validate the exact signed AAB and all device splits, and complete Play Console testing/declarations. The root `LICENSE` contains owner/legal placeholders and must not be guessed or silently replaced.
 

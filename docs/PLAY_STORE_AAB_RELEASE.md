@@ -1,6 +1,6 @@
 # Google Play AAB release workflow
 
-> **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. The current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; only Firebase backend policy/type checks have completed successfully so far. Historical results below remain historical and must not be read as results for this SHA.
+> **Live status — 16 December 2026:** This guide describes the production AAB workflow. Current Beta engineering and verification state is tracked in [Beta completion status](BETA_COMPLETION_STATUS_2026-12-16.md). The production workflow remains owner-controlled and must not be dispatched as proof of Beta feature acceptance.
 
 
 The dedicated manual workflow is `.github/workflows/production-aab.yml`. It builds and signs one production Android App Bundle from the `Alpha` branch, verifies the upload-certificate fingerprint against `app/release-signing-identity.json`, and uploads the AAB plus SHA-256/build metadata as a GitHub Actions artifact.

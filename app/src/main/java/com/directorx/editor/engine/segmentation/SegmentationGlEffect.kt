@@ -23,6 +23,8 @@ import java.nio.ByteOrder
 class SegmentationGlEffect(
     private val engine: SegmentationEngine,
     private val threshold: Float = 0.5f,
+    private val feather: Float = 0.10f,
+    private val shrink: Float = 0f,
     private val degradationLedger: RenderDegradationLedger? = null,
     private val effectName: String = "Background removal",
     private val videoMattingEngine: VideoMattingEngine? = null,
@@ -32,6 +34,8 @@ class SegmentationGlEffect(
         return SegmentationShaderProgram(
             engine = engine,
             threshold = threshold,
+            feather = feather,
+            shrink = shrink,
             useHdr = useHdr,
             degradationLedger = degradationLedger,
             effectName = effectName,
@@ -45,6 +49,8 @@ class SegmentationGlEffect(
 private class SegmentationShaderProgram(
     private val engine: SegmentationEngine,
     private val threshold: Float,
+    private val feather: Float,
+    private val shrink: Float,
     useHdr: Boolean,
     private val degradationLedger: RenderDegradationLedger?,
     private val effectName: String,
@@ -144,6 +150,8 @@ private class SegmentationShaderProgram(
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, maskTexture)
         uniform1i("uMaskSampler", 1)
         uniform1f("uThreshold", threshold)
+        uniform1f("uFeather", feather.coerceIn(0f, 0.25f))
+        uniform1f("uShrink", shrink.coerceIn(0f, 6f))
         GLES30.glBindVertexArray(vao)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glBindVertexArray(0)
@@ -376,12 +384,27 @@ precision mediump float;
 uniform sampler2D uTexSampler;
 uniform sampler2D uMaskSampler;
 uniform float uThreshold;
+uniform float uFeather;
+uniform float uShrink;
 in vec2 vTexCoord;
 out vec4 outColor;
 void main() {
     vec4 color = texture(uTexSampler, vTexCoord);
+    vec2 texel = 1.0 / vec2(textureSize(uMaskSampler, 0));
+    vec2 offset = texel * uShrink;
     float mask = texture(uMaskSampler, vTexCoord).r;
-    float alpha = smoothstep(uThreshold - 0.1, uThreshold + 0.1, mask);
+    if (uShrink > 0.0) {
+        mask = min(mask, texture(uMaskSampler, vTexCoord + vec2(offset.x, 0.0)).r);
+        mask = min(mask, texture(uMaskSampler, vTexCoord - vec2(offset.x, 0.0)).r);
+        mask = min(mask, texture(uMaskSampler, vTexCoord + vec2(0.0, offset.y)).r);
+        mask = min(mask, texture(uMaskSampler, vTexCoord - vec2(0.0, offset.y)).r);
+        mask = min(mask, texture(uMaskSampler, vTexCoord + offset).r);
+        mask = min(mask, texture(uMaskSampler, vTexCoord - offset).r);
+        mask = min(mask, texture(uMaskSampler, vTexCoord + vec2(offset.x, -offset.y)).r);
+        mask = min(mask, texture(uMaskSampler, vTexCoord + vec2(-offset.x, offset.y)).r);
+    }
+    float featherWidth = max(uFeather, 0.001);
+    float alpha = smoothstep(uThreshold - featherWidth, uThreshold + featherWidth, mask);
     outColor = vec4(color.rgb * alpha, alpha);
 }"""
     }

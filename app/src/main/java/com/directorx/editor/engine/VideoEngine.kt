@@ -588,6 +588,23 @@ class VideoEngine @Inject constructor(
         if (resumePlayback) p.play()
     }
 
+    /**
+     * Rebuilds the current preview composition after a transient decoder failure.
+     * Unlike the play command, this preserves a paused editor state while still
+     * replacing a player whose codec/compositor session has failed.
+     */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+        prepareTimeline(
+            tracks = previewTracks,
+            missingClipIds = previewMissingClipIds,
+            startPositionMs = positionMs,
+            config = previewConfig,
+            trackedObjects = previewTrackedObjects,
+        )
+        if (resumePlayback) player?.play()
+    }
+
     fun seekTo(positionMs: Long) {
         val clampedPositionMs = positionMs.coerceIn(0L, previewCompositionPlan.durationMs)
         if (!canSeekPreviewPlayer(previewCompositionPrepared)) {

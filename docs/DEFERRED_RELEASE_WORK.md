@@ -1,24 +1,23 @@
 # Deferred Release Work — Current Gates
 
 **Updated:** 16 December 2026  
-**Current Alpha SHA:** `9b04a99fc38375be723f95819b815a94ca1dcada`  
+**Current work branch:** `Beta` (Alpha remains unchanged)  
+**Live status:** [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md)  
 **Decision:** **NO-GO**
 
 This document is the current owner/deployment checklist. Historical details and earlier run outcomes are retained in the dated readiness reports and must not be interpreted as current results. See [the current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
 
 ## 1. CI and source acceptance
 
-- [ ] Fix the Stage 1 import completion callback mismatch at `ProjectListScreen.kt:154`.
-- [ ] Restore retryable incoming-share failure state without clearing the durable pending-share record.
-- [ ] Run JVM tests, QA APK/native alignment, static/supply-chain/lint, API35, API36 and API37 on one exact Alpha candidate SHA.
+- [ ] Complete exact-head JVM tests, QA APK/native alignment, static/supply-chain/lint, API 35, API 36 and API 37 on Beta.
 - [ ] Resolve every failure without disabling, filtering or weakening the acceptance suite.
-- [ ] Complete the remaining Stage 1 overlap audit against current Alpha source.
+- [ ] Complete the remaining Stage 1 overlap audit and physical-device media/preview acceptance.
 
-The Stage 1 PR #53 run [49776477407](https://github.com/AssayFlux/Director-X/actions/runs/49776477407) failed in all Android verification lanes due to the Kotlin compile error; Firebase backend checks passed. Alpha push run [49777480089](https://github.com/AssayFlux/Director-X/actions/runs/49777480089) was pending at this document's update time.
+Beta run [#1302](https://github.com/AssayFlux/Director-X/actions/runs/49797390823) exposed six missing `videoMattingEngine` arguments in Android instrumentation fixtures and missing Android 17 audio-hardening README wording. The six fixtures and README wording were corrected in subsequent Beta commits. The latest run for each new exact head must be checked before claiming success.
 
 ## 2. AI and model completion
 
-Source-integrated, model-gated capabilities are listed in the generated README registry and `scripts/capability_registry.json`. Remaining AI work includes RVM video matting, additional learned styles, SAM video propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation/voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation.
+Source-integrated, model-gated capabilities are listed in the generated README registry and `scripts/capability_registry.json`. For AI Green Screen, the approved stack is MediaPipe + Kotlin and MODNet ONNX Runtime + Kotlin. C++/JNI and Rust/JNI are not requirements. Remaining AI Green Screen work includes exact graph/reference parity, edge-quality tuning, preview/export parity, Pro entitlement verification, commercial artifact review, and physical-device 1080p/4K performance/thermal acceptance. RVM remains excluded. Additional learned styles, SAM video propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation/voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned/incomplete.
 
 For every model: verify upstream origin, exact revision, license/weight terms, commercial rights, redistribution constraints, checksum, architecture/runtime compatibility, download size, memory/performance, offline behavior, cancellation, integrity validation and user consent. Never invent a URL/checksum or commit restricted weights.
 

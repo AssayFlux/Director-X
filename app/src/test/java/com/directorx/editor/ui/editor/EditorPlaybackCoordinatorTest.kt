@@ -1,6 +1,8 @@
 package com.directorx.editor.ui.editor
 
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -104,6 +106,24 @@ class EditorPlaybackCoordinatorTest {
         assertEquals(listOf("playing:false", "requested:false", "start-failed"), events)
     }
 
+    @OptIn(UnstableApi::class)
+    @Test
+    fun pausedPreviewDecoderInitFailureRebuildsWithoutStartingPlayback() = runBlocking {
+        val port = FakePlaybackPort()
+        val events = mutableListOf<String>()
+        val coordinator = coordinator(port)
+        coordinator.start(this, callbacks(
+            events = events,
+            snapshot = { snapshot(isPlaybackRequested = false) },
+        ))
+        port.emitError(PlaybackException("decoder init failed", null, 4001))
+        yield()
+        coordinator.stop()
+        assertEquals(1, port.recoveryRequests)
+        assertFalse(port.lastRecoveryResumed)
+        assertEquals(0, port.playRequests)
+        assertTrue(events.contains("requested:false"))
+    }
     @Test
     fun frameSyncCalculatesSmoothScrollAndStopsWithTheSession() = runBlocking {
         val port = FakePlaybackPort().apply {
@@ -194,6 +214,8 @@ class EditorPlaybackCoordinatorTest {
         var pauseCount = 0
         var scrubbing = false
         var lastRestartSession = false
+        var recoveryRequests = 0
+        var lastRecoveryResumed = false
         private var listener: Player.Listener? = null
 
         override fun setPlayerListener(listener: Player.Listener) {
@@ -216,6 +238,14 @@ class EditorPlaybackCoordinatorTest {
             ended = false
             lastRestartSession = restartSession
             playRequests++
+        }
+
+        override fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+            positionMs.let { this.positionMs = it }
+            recoveryRequests++
+            lastRecoveryResumed = resumePlayback
+            requested = resumePlayback
+            playing = false
         }
 
         override fun pause() {
@@ -244,6 +274,10 @@ class EditorPlaybackCoordinatorTest {
         fun emitPlayWhenReady(requested: Boolean) {
             this.requested = requested
             listener?.onPlayWhenReadyChanged(requested, 0)
+        }
+
+        fun emitError(error: PlaybackException) {
+            listener?.onPlayerError(error)
         }
 
         fun emitEnded() {

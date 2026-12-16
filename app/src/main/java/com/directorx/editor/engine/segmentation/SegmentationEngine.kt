@@ -287,6 +287,8 @@ class SegmentationEngine @Inject constructor(
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun createExportEffect(
         threshold: Float = 0.5f,
+        feather: Float = 0.10f,
+        shrink: Float = 0f,
         degradationLedger: com.directorx.editor.engine.RenderDegradationLedger? = null,
         effectName: String = "Background removal",
         videoMattingEngine: com.directorx.editor.engine.VideoMattingEngine? = null,
@@ -295,6 +297,8 @@ class SegmentationEngine @Inject constructor(
         return SegmentationGlEffect(
             engine = this,
             threshold = threshold,
+            feather = feather,
+            shrink = shrink,
             degradationLedger = degradationLedger,
             effectName = effectName,
             videoMattingEngine = videoMattingEngine,

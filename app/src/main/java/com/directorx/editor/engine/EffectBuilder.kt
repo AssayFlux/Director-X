@@ -310,8 +310,10 @@ internal object EffectBuilder {
             }
             EffectType.BG_REMOVAL -> {
                 val threshold = effect.params.safeParam("threshold", 0.5f, 0.1f, 0.9f)
+                val feather = effect.params.safeParam("feather", 0.10f, 0f, 0.25f)
+                val shrink = effect.params.safeParam("shrink", 0f, 0f, 6f)
                 val useModNet = effect.params.safeParam("matting_model", 0f, 0f, 1f) >= 0.5f
-                val modNetReady = !previewMode && useModNet && videoMattingEngine?.isModelReady() == true
+                val modNetReady = useModNet && videoMattingEngine?.isModelReady() == true
                 if (useModNet && !modNetReady && !previewMode) {
                     // A Pro HD Green Screen effect must never silently export with
                     // the lower-quality MediaPipe model. Fail the export explicitly
@@ -323,6 +325,8 @@ internal object EffectBuilder {
                 if (modNetReady || (!useModNet && segmentationEngine.isReady()) || degradationLedger != null) {
                     segmentationEngine.createExportEffect(
                         threshold = threshold,
+                        feather = feather,
+                        shrink = shrink,
                         degradationLedger = degradationLedger,
                         effectName = effect.type.name,
                         videoMattingEngine = videoMattingEngine,

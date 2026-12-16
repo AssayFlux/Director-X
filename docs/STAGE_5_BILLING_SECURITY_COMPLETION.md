@@ -1,3 +1,5 @@
+> **Live status — 16 December 2026:** This document preserves its original stage/release evidence and is not a current Beta acceptance report. The active implementation branch is `Beta`; see [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md) and [engineering status](ENGINEERING_STATUS.md) for current work and CI. Alpha remains unchanged by the current task.
+
 > **Current status — 16 Dec 2026:** Stage 5 source is integrated into Alpha through PRs #50–#51. Firebase deployment, Play Console products/base plans, IAM/App Check/RTDN and full Play license-tester lifecycle acceptance remain outstanding. Source integration does not mean live billing. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
 
 # Stage 5 — Billing and Security

@@ -1,4 +1,4 @@
-> **Live repository baseline — 16 Dec 2026, 11:02 UTC:** Alpha is `58c2a4643ca67d58848874231c112f057fab9566`; PR #54 is merged and corrects the Stage 1 import callback/retry flow. Current exact-SHA run [49780454667](https://github.com/AssayFlux/Director-X/actions/runs/49780454667) is not green: Firebase passed, the static repository/Python/release-metadata regression step failed, and JVM/QA/API35/API36/API37 jobs have not completed. Alpha branch protection is disabled. Use `docs/REPOSITORY_AUDIT_2026-12-16.md` as the current source of truth; never report a pending or partially passing run as success.
+> **Live task baseline — 16 Dec 2026:** The owner requested completion on `Beta`; `Alpha` is read-only for this task. The approved AI Green Screen stack is MediaPipe + Kotlin + MODNet ONNX Runtime. C++/JNI and Rust/JNI are explicitly out of scope unless later profiling proves a concrete need. Read [Beta completion status](docs/BETA_COMPLETION_STATUS_2026-12-16.md) before work; never report pending or partial CI as success.
 
 # Agent Instructions — Director X
 
@@ -63,6 +63,8 @@ The owner has authorized completion and Alpha integration of all outstanding sta
 - JVM and API 35/36/37 acceptance.
 
 ### Stage 2 — AI engine integration
+- For AI Green Screen, use MediaPipe + Kotlin for standard segmentation and MODNet ONNX Runtime + Kotlin for HD portrait matting.
+- C++/JNI and Rust/JNI are not planned deliverables or completion requirements; only reconsider after measured profiling.
 - Wire supported AI engines through the app's existing capability registry, model manager and dependency-injection architecture.
 - Keep unavailable models fail-closed; verify source, weights, checksum, runtime, license and device resource limits.
 - Complete video upscaling, frame interpolation, style transfer and tap-to-segment acceptance; do not claim planned engines as implemented.

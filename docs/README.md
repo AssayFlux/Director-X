@@ -1,10 +1,12 @@
 # Documentation index
 
-**Current source of truth:** [Repository audit — 16 December 2026](REPOSITORY_AUDIT_2026-12-16.md).  
+**Current source of truth for this task:** [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md). Historical Alpha audit: [Repository audit — 16 December 2026](REPOSITORY_AUDIT_2026-12-16.md).  
 **Live engineering summary:** [Engineering status](ENGINEERING_STATUS.md).  
 **Release decision:** NO-GO until the current exact-SHA CI and owner-controlled release gates pass.
 
 ## Current engineering records
+
+- [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md) — live Beta architecture, implementation, CI evidence and remaining acceptance gates.
 
 - [Repository audit](REPOSITORY_AUDIT_2026-12-16.md) — source tree, PR integration, CI logs, feature status and release blockers.
 - [Engineering status](ENGINEERING_STATUS.md) — concise live status.

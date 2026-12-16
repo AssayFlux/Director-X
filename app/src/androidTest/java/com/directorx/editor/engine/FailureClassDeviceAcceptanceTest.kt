@@ -326,6 +326,7 @@ class FailureClassDeviceAcceptanceTest {
         return VideoEngine(
             context = context,
             segmentationEngine = segmentation,
+            videoMattingEngine = VideoMattingEngine(context, ModelDownloadManager(context)),
             streamCopyEngine = StreamCopyExportEngine(StreamCopyMuxer(context)),
             ffmpegEngine = ffmpegEngine(context),
             fontRegistry = FontRegistry(context),

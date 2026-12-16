@@ -37,13 +37,13 @@ Director X does not bundle these model weights. Each model is downloaded only af
 - Scope: this ONNX export supports image-mode point prompts. Director X samples the clip and re-runs image-mode SAM at block-matched points to create mask keyframes; this is not SAM2's learned video-memory propagation.
 - Source: https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX
 
-## MODNet portrait matting — Apache-2.0 candidate
+## MODNet portrait matting — upstream Apache-2.0; converted artifact review pending
 
 - Upstream implementation and pretrained model licence: Apache-2.0. The maintainer's 2020 clarification described the then-current repository as CC BY-NC-SA 4.0, but the maintainer later confirmed the licence was changed after the paper was accepted; the current repository README and LICENSE are Apache-2.0. See [license history issue #25](https://github.com/ZHKKKe/MODNet/issues/25), [licence change discussion #53](https://github.com/ZHKKKe/MODNet/issues/53), and the current [LICENSE](https://github.com/ZHKKKe/MODNet/blob/master/LICENSE).
 - ONNX conversion candidate: [Xenova/modnet](https://huggingface.co/Xenova/modnet), pinned repository revision `fa2fa546052fba4c08921230a26cc69a333fca12`.
 - Candidate file: `onnx/model_quantized.onnx`; SHA-256 `92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a`; approximate size 6.63 MiB. The file must be re-downloaded and independently verified before activation.
-- The exported ONNX graph and conversion recipe must be validated against the official PyTorch reference, including input/output names, normalization, spatial dimensions, and output-mask parity. A source repository licence does not replace this artefact verification.
-- The model is not bundled. Download is explicit, checksum-pinned, on-device, and gated to Pro HD matting.
+- The exported ONNX graph and conversion recipe must be validated against a trusted MODNet reference, including input/output names, normalization, spatial dimensions, aspect-preserving padding/mapping, and output-mask parity. A source repository licence does not automatically establish the converted artifact's provenance or commercial redistribution rights.
+- The model is not bundled. Download is explicit, checksum-pinned, on-device, and gated to Pro HD matting. Beta uses Kotlin + ONNX Runtime; C++/JNI and Rust/JNI are not required. Commercial availability remains blocked on owner/legal confirmation for the exact converted artifact.
 
 Robust Video Matting is explicitly excluded and must not be added.
 
@@ -52,4 +52,4 @@ Robust Video Matting is explicitly excluded and must not be added.
 - A checksum proves the downloaded bytes match the pinned artifact; it does not prove inference correctness, model suitability, or device performance.
 - Real-ESRGAN is generative super-resolution and may synthesize plausible details that were not present in the source.
 - Model output may vary by device/runtime/provider. Director X currently uses its existing ONNX Runtime CPU/XNNPACK architecture; no NPU/GPU acceleration is claimed by these integrations.
-- Do not mark any feature as release-ready until the current Alpha build, reference-output parity, editor round-trip, cancellation/recovery, memory/thermal, and supported API/device acceptance checks pass.
+- Do not mark any feature as release-ready until the current Beta build, reference-output parity, editor round-trip, cancellation/recovery, memory/thermal, and supported API/device acceptance checks pass.

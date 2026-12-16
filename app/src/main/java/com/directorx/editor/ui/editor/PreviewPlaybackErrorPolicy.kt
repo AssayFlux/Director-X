@@ -1,5 +1,6 @@
 package com.directorx.editor.ui.editor
 
+import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoTimeoutException
 import kotlin.math.abs
 
@@ -47,3 +48,12 @@ internal fun isAtPreviewTimelineEnd(positionMs: Long, totalDurationMs: Long): Bo
 
 internal fun hasPreviewPlaybackAdvanced(startPositionMs: Long, currentPositionMs: Long): Boolean =
     abs(currentPositionMs - startPositionMs) >= 250L
+/**
+ * Transient OEM decoder startup/query/decode/resource failures get one fresh-session retry.
+ * Unsupported formats and malformed containers remain visible as real media errors.
+ */
+internal fun isRetryablePreviewDecoderErrorCode(errorCode: Int): Boolean =
+    errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+        errorCode == PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED ||
+        errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
+        errorCode == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED

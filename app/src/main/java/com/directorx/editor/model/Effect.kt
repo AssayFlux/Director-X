@@ -104,7 +104,7 @@ enum class EffectType(val displayName: String, val category: EffectCategory) {
                 "keyG" to 1f,
                 "keyB" to 0f,
             )
-            BG_REMOVAL -> mapOf("threshold" to 0.5f)
+            BG_REMOVAL -> mapOf("threshold" to 0.5f, "feather" to 0.10f, "shrink" to 0f)
             TILT_SHIFT -> mapOf("blur" to 0.01f, "focusY" to 0.5f, "width" to 0.1f)
             CYBERPUNK, NOIR, VINTAGE -> mapOf("intensity" to 0.7f)
             COOL_TONE, WARM_TONE -> mapOf("intensity" to 0.5f)
@@ -131,7 +131,8 @@ enum class EffectType(val displayName: String, val category: EffectCategory) {
             "smoothness" to ParamRange("Smoothness", 0f, 0.5f),
             "spill" to ParamRange("Spill", 0f, 1f),
             "threshold" to ParamRange("Threshold", 0.1f, 0.9f),
-            "feather" to ParamRange("Feather", 0f, 0.15f),
+            "feather" to ParamRange("Feather", 0f, 0.25f),
+            "shrink" to ParamRange("Shrink", 0f, 6f),
             "padding" to ParamRange("Padding", 0f, 0.2f),
             "blur" to ParamRange("Blur", 0f, 0.05f),
             "focusY" to ParamRange("Focus Y", 0f, 1f),

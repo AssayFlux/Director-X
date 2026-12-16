@@ -1778,7 +1778,7 @@ class AiToolsDelegate(
         saveUndoState("AI MODNet background removal")
         val effect = Effect(
             type = EffectType.BG_REMOVAL,
-            params = mapOf("threshold" to 0.5f, "matting_model" to 1f),
+            params = mapOf("threshold" to 0.5f, "feather" to 0.10f, "shrink" to 0f, "matting_model" to 1f),
         )
         updateClipEffect(clip, effect, setOf(EffectType.BG_REMOVAL, EffectType.CHROMA_KEY))
         recordAiUsageForClip(

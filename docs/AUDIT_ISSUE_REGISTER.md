@@ -1,15 +1,20 @@
 # Director X — Audit Issue Register
 
 **Updated:** 16 December 2026  
-**Current Alpha:** `9b04a99fc38375be723f95819b815a94ca1dcada`  
+**Current work branch:** `Beta` (Alpha unchanged)  
+**Live task status:** [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md)  
 **Status:** Active engineering/release register. The current source and CI audit is [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md).
+
+## Historical Stage 1 blocker — corrected in Alpha
+
+The incoming-media callback mismatch was corrected by PR #54 on Alpha. Do not track it as a current open compile failure. The current Beta CI issue is separate: run #1302 found six instrumentation fixtures missing the new `videoMattingEngine` constructor argument; those fixtures have been updated on Beta. See the live Beta status for exact-head rerun evidence.
 
 ## Newly confirmed integration blocker
 
 | Finding | Evidence | Required correction |
 |---|---|---|
-| Stage 1 incoming-media completion callback does not match ViewModel contract | Run [49776477407](https://github.com/AssayFlux/Director-X/actions/runs/49776477407) reports `ProjectListScreen.kt:154`: `() -> Unit` supplied, `(Boolean) -> Unit` expected | Forward the Boolean success result; preserve failed pending share; show retry affordance and retry using stable share/project identity |
-| All Android verification lanes blocked by this compile failure | JVM, QA APK, static/lint, API 35/36/37 failed before test acceptance; Firebase checks passed | Re-run the entire workflow on the corrected exact SHA; do not count blocked instrumentation as a device failure or pass |
+| Beta instrumentation fixtures omitted the new matting engine dependency | Run [#1302](https://github.com/AssayFlux/Director-X/actions/runs/49797390823) identified six `No value passed for parameter 'videoMattingEngine'` compile errors | Six affected fixtures were updated on Beta; verify the next exact-head run before closure |
+| README omitted Android 17 audio hardening smoke-test terms | Static/supply-chain log for run #1302 listed missing README terms | Required smoke-test section added; verify the next exact-head static check |
 
 ## Open engineering findings
 

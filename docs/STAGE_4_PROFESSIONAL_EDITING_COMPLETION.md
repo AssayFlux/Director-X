@@ -1,3 +1,5 @@
+> **Live status — 16 December 2026:** This document preserves its original stage/release evidence and is not a current Beta acceptance report. The active implementation branch is `Beta`; see [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md) and [engineering status](ENGINEERING_STATUS.md) for current work and CI. Alpha remains unchanged by the current task.
+
 > **Current status — 16 Dec 2026:** Stage 4 source is integrated into Alpha through PRs #50–#52. OTIO external-editor round trips, batch process-death recovery, and a genuinely signed/independently verifiable C2PA MP4 remain acceptance gates. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
 
 # Stage 4 — Professional Editing and Interoperability

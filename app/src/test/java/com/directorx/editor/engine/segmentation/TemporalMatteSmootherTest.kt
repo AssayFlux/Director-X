@@ -23,7 +23,7 @@ class TemporalMatteSmootherTest {
     fun resetsAfterSeekOrLargeTimestampGap() {
         val smoother = TemporalMatteSmoother()
         smoother.smooth(SegmentationResult(byteArrayOf(0), 1, 1, 0f), 100_000L)
-        val seek = smoother.smooth(SegmentationResult(byteArrayOf(200), 1, 1, 1f), 50_000L)
+        val seek = smoother.smooth(SegmentationResult(byteArrayOf(200.toByte()), 1, 1, 1f), 50_000L)
         assertArrayEquals(byteArrayOf(200.toByte()), seek.mask)
 
         val gap = smoother.smooth(SegmentationResult(byteArrayOf(20), 1, 1, 0f), 500_000L)
@@ -34,7 +34,7 @@ class TemporalMatteSmootherTest {
     fun dimensionChangesResetHistory() {
         val smoother = TemporalMatteSmoother()
         smoother.smooth(SegmentationResult(byteArrayOf(0), 1, 1, 0f), 0L)
-        val output = smoother.smooth(SegmentationResult(byteArrayOf(220, 220), 2, 1, 1f), 33_000L)
+        val output = smoother.smooth(SegmentationResult(byteArrayOf(220.toByte(), 220.toByte()), 2, 1, 1f), 33_000L)
         assertArrayEquals(byteArrayOf(220.toByte(), 220.toByte()), output.mask)
     }
 }

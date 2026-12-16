@@ -66,6 +66,7 @@ class EditorPlaybackCoordinator internal constructor(
         fun isPlaying(): Boolean
         fun getAbsolutePositionMs(): Long
         fun playFromTimelinePosition(positionMs: Long, restartSession: Boolean)
+        fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean)
         fun pause()
         fun isPlaybackRequested(): Boolean
         fun isPlaybackEnded(): Boolean
@@ -88,6 +89,10 @@ class EditorPlaybackCoordinator internal constructor(
 
                 override fun playFromTimelinePosition(positionMs: Long, restartSession: Boolean) {
                     videoEngine.playFromTimelinePosition(positionMs, restartSession)
+                }
+
+                override fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+                    videoEngine.recoverPreviewSession(positionMs, resumePlayback)
                 }
 
                 override fun pause() {
@@ -116,11 +121,15 @@ class EditorPlaybackCoordinator internal constructor(
     private var surfaceRecoveryJob: Job? = null
     private var loopRestartJob: Job? = null
     private var looping = false
+    private var decoderRecoveryAttempted = false
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(playing: Boolean) {
             callbacks?.onPlayingChanged?.invoke(playing)
-            if (playing) playbackStartRecoveryJob?.cancel()
+            if (playing) {
+                playbackStartRecoveryJob?.cancel()
+                decoderRecoveryAttempted = false
+            }
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -128,6 +137,7 @@ class EditorPlaybackCoordinator internal constructor(
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) decoderRecoveryAttempted = false
             if (playbackState != Player.STATE_ENDED) return
             cancelRecoveryJobs()
             if (looping && port.isPlaybackRequested()) {
@@ -225,9 +235,20 @@ class EditorPlaybackCoordinator internal constructor(
         active.onPlayingChanged(false)
         active.onPlaybackRequestedChanged(false)
 
-        if (!isRecoverablePreviewRuntimeFailure(error)) {
+        val retryableDecoderFailure = isRetryablePreviewDecoderErrorCode(error.errorCode)
+        if (!isRecoverablePreviewRuntimeFailure(error) &&
+            (!retryableDecoderFailure || decoderRecoveryAttempted)
+        ) {
             active.onUnrecoverableError(error)
             return
+        }
+        if (retryableDecoderFailure) {
+            decoderRecoveryAttempted = true
+            AppLog.w(
+                "EditorPlaybackCoordinator",
+                "Retrying a transient decoder failure once with a fresh preview session (code=${error.errorCode})",
+                error,
+            )
         }
 
         val currentPositionMs = beforeFailure.playheadMs
@@ -247,7 +268,7 @@ class EditorPlaybackCoordinator internal constructor(
             "Preview runtime stalled; resetting the player without blaming the clip",
             error,
         )
-        if (!beforeFailure.isPlaybackRequested) return
+        if (!beforeFailure.isPlaybackRequested && !retryableDecoderFailure) return
 
         surfaceRecoveryJob = playbackScope?.launch {
             wait(surfaceRecoveryDelayMs)
@@ -258,8 +279,13 @@ class EditorPlaybackCoordinator internal constructor(
                 snapshot.totalDurationMs,
             )
             current.onSurfaceRecoveryPosition(recoveryPositionMs)
-            port.playFromTimelinePosition(recoveryPositionMs, restartSession = true)
-            armPlaybackStartRecovery(recoveryPositionMs)
+            if (retryableDecoderFailure) {
+                port.recoverPreviewSession(recoveryPositionMs, beforeFailure.isPlaybackRequested)
+                if (beforeFailure.isPlaybackRequested) armPlaybackStartRecovery(recoveryPositionMs)
+            } else {
+                port.playFromTimelinePosition(recoveryPositionMs, restartSession = true)
+                armPlaybackStartRecovery(recoveryPositionMs)
+            }
         }
     }
 

@@ -1,3 +1,5 @@
+> **Live status — 16 December 2026:** This document preserves its original stage/release evidence and is not a current Beta acceptance report. The active implementation branch is `Beta`; see [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md) and [engineering status](ENGINEERING_STATUS.md) for current work and CI. Alpha remains unchanged by the current task.
+
 > **Current status — 16 Dec 2026:** Stage 7 editor reliability source is integrated in Alpha through PRs #50–#52. Current Alpha verification is blocked by a Stage 1 Kotlin callback compile regression; exact-SHA JVM/API35/API36/API37 acceptance remains outstanding. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
 
 # Stage 7 — Editor Reliability, Accessibility and Lifecycle Recovery
