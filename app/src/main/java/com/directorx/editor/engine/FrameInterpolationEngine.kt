@@ -220,7 +220,7 @@ class FrameInterpolationEngine @Inject constructor(
             val sourceFps = retriever.extractMetadata(
                 android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE
             )?.toFloatOrNull()?.takeIf { it.isFinite() && it in 1f..120f } ?: 30f
-            val fps = sourceFps.toInt().coerceIn(1, 120)
+            val fps = sourceFps.roundToInt().coerceIn(1, 120)
             val outputFps = fps * config.multiplier
             if (durationMs <= 0L || sourceWidth <= 0 || sourceHeight <= 0 ||
                 outputFps > outputFpsLimit || sourceWidth.toLong() * sourceHeight > 16_000_000L
@@ -240,15 +240,23 @@ class FrameInterpolationEngine @Inject constructor(
             check(workspace.mkdirs()) { "Could not create RIFE frame workspace" }
             tempDir = workspace
 
-            val previewCap = if (config.quality == SlowMotionConfig.Quality.PREVIEW) {
+            val estimatedFrames = durationUs / intervalUs + 1L
+            if (estimatedFrames !in 2L..9_000L) {
+                AppLog.w(TAG, "RIFE export exceeds the 9,000-frame processing limit")
+                return@withContext null
+            }
+            val totalFrames = estimatedFrames.toInt()
+            val processingCap = if (config.quality == SlowMotionConfig.Quality.PREVIEW) {
                 config.resolutionCap.coerceIn(256, 2160)
             } else {
-                maxOf(sourceWidth, sourceHeight)
+                1920 // Bound export inference memory; generated frames are scaled back to source size.
             }
             val framePattern = File(workspace, "frame_%05d.png")
-            var previous: Bitmap? = null
+            var previousProcessed: Bitmap? = null
             var writtenFrames = 0
             var generatedFrames = 0
+            var expectedWidth = 0
+            var expectedHeight = 0
             try {
                 for (index in 0 until totalFrames) {
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -257,56 +265,62 @@ class FrameInterpolationEngine @Inject constructor(
                         timeUs,
                         android.media.MediaMetadataRetriever.OPTION_CLOSEST
                     ) ?: error("Could not decode source frame $index")
+                    var processed: Bitmap? = null
                     try {
-                        val prior = previous
+                        if (index == 0) {
+                            expectedWidth = current.width
+                            expectedHeight = current.height
+                        } else {
+                            check(current.width == expectedWidth && current.height == expectedHeight) {
+                                "Source video changed frame dimensions during interpolation"
+                            }
+                        }
+                        val scale = minOf(1f, processingCap.toFloat() / maxOf(current.width, current.height))
+                        val processWidth = (current.width * scale).roundToInt().coerceAtLeast(32)
+                        val processHeight = (current.height * scale).roundToInt().coerceAtLeast(32)
+                        processed = if (processWidth != current.width || processHeight != current.height) {
+                            Bitmap.createScaledBitmap(current, processWidth, processHeight, true)
+                        } else current
+
+                        val prior = previousProcessed
                         if (prior == null) {
                             File(workspace, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
                                 check(current.compress(Bitmap.CompressFormat.PNG, 100, stream))
                             }
                         } else {
-                            val scale = minOf(1f, previewCap.toFloat() / maxOf(sourceWidth, sourceHeight))
-                            val processWidth = (sourceWidth * scale).toInt().coerceAtLeast(32)
-                            val processHeight = (sourceHeight * scale).toInt().coerceAtLeast(32)
-                            val scaledPrior = if (processWidth != prior.width || processHeight != prior.height)
-                                Bitmap.createScaledBitmap(prior, processWidth, processHeight, true) else prior
-                            val scaledCurrent = if (processWidth != current.width || processHeight != current.height)
-                                Bitmap.createScaledBitmap(current, processWidth, processHeight, true) else current
-                            try {
-                                for (step in 1 until config.multiplier) {
-                                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                                    val small = interpolatePair(
-                                        scaledPrior, scaledCurrent,
-                                        step.toFloat() / config.multiplier
-                                    ) ?: error("RIFE inference failed for frame pair $index")
-                                    val output = if (small.width != sourceWidth || small.height != sourceHeight)
-                                        Bitmap.createScaledBitmap(small, sourceWidth, sourceHeight, true) else small
-                                    try {
-                                        File(tempDir, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
-                                            check(output.compress(Bitmap.CompressFormat.PNG, 100, stream))
-                                        }
-                                    } finally {
-                                        if (output !== small) output.recycle()
-                                        small.recycle()
+                            for (step in 1 until config.multiplier) {
+                                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                                val small = interpolatePair(
+                                    prior, processed,
+                                    step.toFloat() / config.multiplier
+                                ) ?: error("RIFE inference failed for frame pair $index")
+                                val output = if (small.width != current.width || small.height != current.height) {
+                                    Bitmap.createScaledBitmap(small, current.width, current.height, true)
+                                } else small
+                                try {
+                                    File(workspace, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
+                                        check(output.compress(Bitmap.CompressFormat.PNG, 100, stream))
                                     }
-                                    generatedFrames++
+                                } finally {
+                                    if (output !== small) output.recycle()
+                                    small.recycle()
                                 }
-                            } finally {
-                                if (scaledPrior !== prior) scaledPrior.recycle()
-                                if (scaledCurrent !== current) scaledCurrent.recycle()
+                                generatedFrames++
                             }
-                            File(tempDir, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
+                            File(workspace, "frame_%05d.png".format(writtenFrames++)).outputStream().use { stream ->
                                 check(current.compress(Bitmap.CompressFormat.PNG, 100, stream))
                             }
                         }
+                        previousProcessed?.recycle()
+                        previousProcessed = Bitmap.createBitmap(processed)
                     } finally {
-                        previous?.recycle()
-                        previous = Bitmap.createBitmap(current)
+                        if (processed != null && processed !== current) processed.recycle()
                         current.recycle()
                     }
                     onProgress((index + 1).toFloat() / totalFrames * 0.9f)
                 }
             } finally {
-                previous?.recycle()
+                previousProcessed?.recycle()
             }
 
             val encoded = ffmpegEngine.encodeImageSequenceWithAudio(
