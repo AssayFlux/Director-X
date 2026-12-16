@@ -13,7 +13,8 @@ The Android application uses the stable package identity `com.directorx.editor`.
 **Designed by AssayFlux** · Android-first non-linear video editor.
 
 - **Application ID:** `com.directorx.editor`
-- **Development branch:** `Alpha`
+- **Integration branch:** `Alpha` (not modified by this task)
+- **Current work branch:** `Beta`
 - **Version configuration:** `v0.1.0` / version code `1` (verify Play Console history before any upload)
 - **Minimum Android:** API 26
 - **Compile / target SDK:** 37 / 37
@@ -58,13 +59,13 @@ The following table is generated from `scripts/capability_registry.json`. “Ava
 
 ### Additional AI work not yet integrated
 
-MODNet HD matting is integrated through Kotlin and ONNX Runtime but still requires end-to-end model/output validation, mask-refinement controls, subscription verification, and physical-device acceptance. Additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
+MODNet HD matting is integrated through Kotlin and ONNX Runtime. Beta now includes aspect-preserving preprocessing, temporal smoothing, saved feather/shrink controls, and a shared selected-model preview/export path. Exact graph parity, Pro entitlement, commercial artifact review and physical-device acceptance remain open. Additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
 
 See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.md), and [licensing status](docs/LICENSING_STATUS.md).
 
 ## Stage integration status
 
-| Stage | Current Alpha source status | Remaining work |
+| Stage | Integration/source status | Remaining work |
 |---|---|---|
 | 1 — Core reliability | PRs #53 and #54 merged; PR #54 fixes the import callback/retry regression and reconciles selected overlap-sensitive changes. | Fix current static repository-regression failure; complete exact-SHA JVM/QA/API35/API36/API37 acceptance and remaining overlap/device review |
 | 2 — AI engine integration | PR #41 integrated; registry-driven capability/model gates and several on-device engines are present | Complete remaining models/features, license review, model-download validation and device performance/quality acceptance |
@@ -74,7 +75,7 @@ See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.
 | 6 — Release readiness | Workflow, release artifact and policy safeguards integrated | Branch protection, exact signed AAB, 16 KB split validation, provenance, Data Safety, licensing and Play Console evidence |
 | 7 — Editor reliability | Editor lifecycle/accessibility/recovery source integrated through PRs #50–#52 | Resolve current CI compile failure and pass full exact-SHA Android acceptance |
 
-**No stage is declared release-complete solely because its PR merged.** See [Stage 1 status](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md) and the [stage reports](#engineering-and-release-documents).
+**No stage is declared release-complete solely because its PR merged.** Beta-only work remains unmerged; see the [live Beta status](docs/BETA_COMPLETION_STATUS_2026-12-16.md). See [Stage 1 status](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md) and the [stage reports](#engineering-and-release-documents).
 
 ## Runtime dependencies
 
@@ -121,7 +122,7 @@ For the Target SDK 37 build, run the Android 17 audio hardening check with `adb 
 
 ## Release and service boundaries
 
-**Current release decision: NO-GO.** No production-signed AAB tied to the current Alpha SHA, successful Play internal-track installation, deployed Firebase project, or completed Play Console submission evidence was established in this audit.
+**Current release decision: NO-GO.** Beta feature work is not release acceptance. No production-signed AAB tied to the current candidate, successful Play internal-track installation, deployed Firebase project, or completed Play Console submission evidence is established.
 
 Before release, the owner must supply/configure the private upload keystore securely, confirm the registered upload certificate, configure Firebase/App Check/Functions/Firestore/RTDN and Play products if paid features are offered, complete privacy/Data Safety and licensing review, validate the exact signed AAB and all device splits, and complete Play Console testing/declarations. The root `LICENSE` contains owner/legal placeholders and must not be guessed or silently replaced.
 
