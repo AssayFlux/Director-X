@@ -275,6 +275,8 @@ data class EditorState(
     val upscaleDownloadProgress get() = aiToolsDelegate.upscaleDownloadProgress
     val frameInterpolationModelState get() = aiToolsDelegate.frameInterpolationModelState
     val frameInterpolationDownloadProgress get() = aiToolsDelegate.frameInterpolationDownloadProgress
+    val styleModelState get() = aiToolsDelegate.styleModelState
+    val styleDownloadProgress get() = aiToolsDelegate.styleDownloadProgress
     val stabilizationPreview: StabilizationPreview? get() = ai.stabilizationPreview
     val stabilizationProfileImportPreview: com.directorx.editor.engine.StabilizationProfileValidation?
         get() = ai.stabilizationProfileImportPreview
@@ -481,6 +483,7 @@ class EditorViewModel @Inject constructor(
     private val loudnessEngine: LoudnessEngine,
     private val audioMasteringEngine: com.directorx.editor.engine.AudioMasteringEngine,
     private val frameInterpolationEngine: FrameInterpolationEngine,
+    private val styleTransferEngine: StyleTransferEngine,
     private val inpaintingEngine: InpaintingEngine,
     private val upscaleEngine: UpscaleEngine,
     private val videoMattingEngine: VideoMattingEngine,
@@ -653,7 +656,8 @@ class EditorViewModel @Inject constructor(
 
     val aiToolsDelegate = AiToolsDelegate(
         stateFlow = _state, aiFeatures = aiFeatures, templateManager = templateManager,
-        frameInterpolationEngine = frameInterpolationEngine, inpaintingEngine = inpaintingEngine,
+        frameInterpolationEngine = frameInterpolationEngine, styleTransferEngine = styleTransferEngine,
+        inpaintingEngine = inpaintingEngine,
         upscaleEngine = upscaleEngine, videoMattingEngine = videoMattingEngine,
         stabilizationEngine = stabilizationEngine,
         stabilizationProfileManager = stabilizationProfileManager,
@@ -6496,6 +6500,8 @@ class EditorViewModel @Inject constructor(
     fun deleteUpscaleModel() = aiToolsDelegate.deleteUpscaleModel()
     fun downloadFrameInterpolationModel() = aiToolsDelegate.downloadFrameInterpolationModel()
     fun deleteFrameInterpolationModel() = aiToolsDelegate.deleteFrameInterpolationModel()
+    fun downloadStyleTransferModel() = aiToolsDelegate.downloadStyleTransferModel()
+    fun deleteStyleTransferModel() = aiToolsDelegate.deleteStyleTransferModel()
     fun downloadSegmentationModel() = aiToolsDelegate.downloadSegmentationModel()
     fun deleteSegmentationModel() = aiToolsDelegate.deleteSegmentationModel()
     fun downloadInpaintingModel() = aiToolsDelegate.downloadInpaintingModel()
