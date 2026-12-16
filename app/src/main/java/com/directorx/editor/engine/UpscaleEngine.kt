@@ -161,10 +161,12 @@ class UpscaleEngine @Inject constructor(
 
     suspend fun verifyModel(): Boolean = withContext(Dispatchers.IO) {
         val verified = hasVerifiedModel()
-        _modelState.value = when {
-            verified -> UpscaleModelState.READY
-            modelFile.exists() -> UpscaleModelState.ERROR
-            else -> UpscaleModelState.NOT_DOWNLOADED
+        if (_modelState.value != UpscaleModelState.DOWNLOADING) {
+            _modelState.value = when {
+                verified -> UpscaleModelState.READY
+                modelFile.exists() -> UpscaleModelState.ERROR
+                else -> UpscaleModelState.NOT_DOWNLOADED
+            }
         }
         verified
     }
