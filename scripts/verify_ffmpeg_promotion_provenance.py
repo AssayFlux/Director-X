@@ -129,8 +129,6 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
     if len(payload) > MAX_ARTIFACT_BYTES:
         raise SystemExit("Director X native promotion artifact exceeds the size limit")
 
-    with zipfile.ZipFile(tempfile.SpooledTemporaryFile()) as _unused:
-        pass
     import io
     try:
         with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
