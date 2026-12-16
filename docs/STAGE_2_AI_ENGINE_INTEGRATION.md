@@ -1,9 +1,9 @@
 # Stage 2 — AI engine integration and acceptance
 
-> **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. The current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; only Firebase backend policy/type checks have completed successfully so far. Historical results below remain historical and must not be read as results for this SHA.
+> **Historical audit snapshot — 16 December 2026:** [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md) records the earlier baseline at `71161c5cb45698595bf895e7152f29d02e129235`. The implementation notes below describe later Alpha source changes. They are not build or device acceptance evidence; always inspect the latest Alpha commit and its own CI run before release decisions.
 
 
-**Working branch:** `stage-2/ai-engine-integration`  
+**Working branch:** `Alpha`  
 **Base:** `Alpha`  
 **Status:** IN PROGRESS — model downloads and inference/editor source paths have been added for Real-ESRGAN, RIFE v4.9, Udnie Fast NST, and SAM 2.1 image-mode point segmentation. End-to-end build/device acceptance is still pending.  
 **Scope:** RVM AI Green Screen, Real-ESRGAN video upscaling, RIFE v4.9 frame interpolation, Fast Neural Style Transfer (Udnie), and SAM 2.1 tap-to-segment.
@@ -44,15 +44,15 @@ The existing `AiToolRequirements` registry now exposes the four user-requested m
 
 ## External artifact and license research update
 
-Research performed against upstream model/repository pages (15 December 2026):
+Artifact pins and license notes (16 December 2026):
 
-- **Real-ESRGAN:** a candidate FP32 ONNX export is available at immutable Hugging Face commit `238b42ef61dcf2cd2c8b3632208ae29b847f194d`. The hosting model card declares BSD-3-Clause and reports a rounded size of 67.1 MB. Its documented graph contract is input `input`, float32 NCHW RGB in 0..1, output `output`, float32 RGB at 4x. The model card's published SHA-256 values refer to source `.pth` weights, **not** this ONNX export; no verified ONNX SHA-256 is currently available. This candidate is not activated until the exact ONNX bytes are independently obtained, hashed, size-checked, and graph-validated.
-- **AnimeGANv2:** the upstream repository's terms restrict use to non-commercial purposes unless separate written commercial authorization is obtained. Its source and pretrained weights must not be described as generally Apache/MIT-licensed or shipped in a commercial build without documented authorization.
-- **Fast Neural Style Transfer:** the candidate implementation repository `yakhyo/fast-neural-style-transfer` declares MIT and includes ONNX weights, but individual weight files still need immutable source revisions, SHA-256/size verification, and provenance review before any style is registered as downloadable.
-- **RIFE NCNN/Vulkan:** the `nihui/rife-ncnn-vulkan` implementation repository declares MIT. This does not by itself settle the separate RIFE model checkpoint terms or provide an Android NDK build. The upstream README lists v4.6 among model versions; native Android packaging and 16 KB ELF validation remain outstanding.
-- **RVM:** the official repository identifies GPL-3.0. The source-code license does not establish the separate rights for the pretrained ONNX weights. Do not ship it until both the code-license compatibility and exact weight terms are approved.
+- **Real-ESRGAN x4plus:** `bukuroo/RealESRGAN-ONNX`, immutable revision `a1f365e2ef85ca5d4c66325e76bc7e26374c9642`, file `real-esrgan-x4plus-128.onnx`, 67,160,311 bytes, SHA-256 `6a6f4a3d58553d40fdd443d9e5f4b2deb9b52bef1ec2947700fc2167ac876c7d`, BSD-3-Clause. The re-host's model card identifies it as byte-identical to the pinned upstream artifact.
+- **RIFE v4.9:** `edgetools/rife`, immutable revision `18dcfbe2c349d5922e353708153581d2039c576c`, `rife49.onnx`, 21,458,882 bytes, SHA-256 `76e4cef9ab42fa7dd4e8f6e4aba47462051e3faa969e4bca6479784fbab0ac6f`, MIT. This is an ONNX Runtime CPU path, not the previously considered NCNN/Vulkan native build.
+- **Fast NST Udnie:** `onnxmodelzoo/udnie-9`, immutable revision `ab74109f694dc8117f5e39a8571ac53bf83618f6`, `udnie-9.onnx`, 6,728,029 bytes, SHA-256 `8656b6ce7dec8f22ee13c2d557d6b67bd6f550dde88d0f2e7c9972aeb765cc0d`. The model README carries an SPDX BSD-3-Clause notice while Hugging Face repository metadata says Apache-2.0; preserve both notices and obtain owner/legal confirmation before commercial redistribution. Only Udnie is registered; other neural styles are not downloadable.
+- **SAM 2.1 Hiera Tiny:** `cstr/sam2.1-hiera-tiny-ONNX`, immutable revision `faf41b83f58802f81d241f941bc71490799871bc`, encoder 109,473,919 bytes and decoder 20,655,795 bytes, both SHA-256-pinned, Apache-2.0. The ONNX export is image-mode only; it does not include video-memory propagation.
+- **AnimeGANv2 / RVM:** AnimeGANv2's upstream terms restrict use to non-commercial purposes unless separate written authorization is obtained. RVM's upstream code is GPL-3.0 and the separate weight terms require review. Neither is activated.
 
-These findings narrow candidate selection; they do not replace artifact verification, legal review, implementation, or acceptance testing.
+The pins and license metadata are recorded in [models.md](models.md). A verified checksum proves byte identity, not runtime correctness or legal clearance.
 
 ## Per-engine completion requirements
 
@@ -67,7 +67,7 @@ These findings narrow candidate selection; they do not replace artifact verifica
 
 ### B. Real-ESRGAN video upscaling
 
-1. Candidate: FP32 `RealESRGAN_x4plus.onnx` from `thisismert/real-esrgan-onnx` at immutable commit `238b42ef61dcf2cd2c8b3632208ae29b847f194d`; no published ONNX SHA-256 (the model card's listed hashes refer to source `.pth` weights, not this ONNX export); upstream card declares BSD-3-Clause and documents the `input` float32 NCHW RGB 0..1 / `output` float32 RGB 4x contract. This is a candidate pin, not an activated model: independently download and calculate a new SHA-256 for the exact ONNX bytes, inspect graph metadata, verify conversion provenance and license notices, then record exact byte size before activation. Do not activate general-x4v3 until separately pinned.
+1. Active optional artifact: `bukuroo/RealESRGAN-ONNX` revision `a1f365e2ef85ca5d4c66325e76bc7e26374c9642`, `real-esrgan-x4plus-128.onnx`, 67,160,311 bytes, SHA-256 `6a6f4a3d58553d40fdd443d9e5f4b2deb9b52bef1ec2947700fc2167ac876c7d`, BSD-3-Clause. The selected export is 128px-tile x4plus. Its exact Android graph contract must still be validated against the file on-device; no GPU/NPU provider is claimed.
 2. Inspect ONNX graph metadata and validate tensor names, layout, channel order, normalization, output scale, dynamic/fixed dimensions, and opset using the exact artifact.
 3. Implement checked dimension arithmetic and output-size limits before allocation. Tile with overlap and deterministic edge blending; avoid seams and prevent integer overflow/OOM on large sources.
 4. Add a bounded session lifecycle and CPU execution path first. Do not claim GPU/NPU acceleration without provider probing and device-specific correctness tests.
@@ -76,22 +76,17 @@ These findings narrow candidate selection; they do not replace artifact verifica
 
 ### C. RIFE v4.9 frame interpolation
 
-1. Pin the exact RIFE v4.6 model pair and its redistribution terms; record source revision, build recipe, byte sizes, and SHA-256.
-2. Build the native bridge from reviewed source using the repository's pinned NDK/toolchain. Record compiler flags, source hashes, ABI coverage, and reproducible build evidence.
-3. Verify every packaged `librife.so` ELF LOAD segment is 16 KB aligned and the exact APK/AAB packaging passes the repository alignment checks. Do not add a prebuilt binary without provenance.
-4. Explicitly gate unsupported devices/ABIs and Vulkan capability. Provide a truthful unsupported-device state; do not silently duplicate frames while reporting that RIFE ran.
-5. Implement deterministic 2x/4x/8x timestamp generation, scene-cut/discontinuity handling, state/resource cleanup, bounded tile/VRAM use, and cancellation.
-6. Integrate audio time-stretch or pitch-preserving policy as an explicit user-visible choice. Preserve audio duration and sync; frame multiplication alone must not desynchronize the soundtrack.
-7. Test known synthetic motion, scene cuts, repeated frames, variable frame rate, rotation, audio sync, low-memory failure, and device capability fallback.
+1. The selected artifact is `edgetools/rife/rife49.onnx`, revision `18dcfbe2c349d5922e353708153581d2039c576c`, 21,458,882 bytes, SHA-256 `76e4cef9ab42fa7dd4e8f6e4aba47462051e3faa969e4bca6479784fbab0ac6f`, MIT. This implementation uses ONNX Runtime CPU; no NCNN/Vulkan library is shipped.
+2. Validate the exact ONNX graph names, tensor layout, normalization, padding, output range, and numeric parity against reference frames.
+3. Validate 2x/4x/8x output frame rates, source-duration/audio synchronization, rotation normalization, memory limits, cancellation, and recovery on representative devices.
+4. Test scene cuts, repeated frames, variable-frame-rate sources, odd dimensions, and unsupported output frame rates. The current export rejects unsupported frame-rate combinations rather than silently changing timing.
 
 ### D. AnimeGANv2 and Fast NST style transfer
 
-1. Treat every style as a separate artifact with its own exact URL/revision, SHA-256, size, model graph, input/output contract, license, and attribution. Do not assume all weights in a model family share a license.
-2. Exclude any research-only/non-commercial style weights from commercial builds unless the owner obtains appropriate rights. Do not use Studio/artist names in marketing claims without a separate trademark/endorsement review.
-3. Validate normalization, RGB/BGR order, tensor shape, output range, color conversion, fixed input size, and edge/tile blending against golden images.
-4. Implement per-style download/delete/recovery, one bounded inference session, memory-aware image tiling, cancellation, and deterministic cleanup.
-5. Connect style selection to the editor's effect model, undo/redo, preview, and export. Ensure frame-to-frame stability; test temporal flicker and color pumping on motion clips.
-6. Keep the model-free Pencil Sketch path distinct from learned AI styles and do not describe it as an AnimeGAN/Fast NST model.
+1. The only active neural style is Udnie: `onnxmodelzoo/udnie-9` revision `ab74109f694dc8117f5e39a8571ac53bf83618f6`, 6,728,029 bytes, SHA-256 `8656b6ce7dec8f22ee13c2d557d6b67bd6f550dde88d0f2e7c9972aeb765cc0d`. Preserve the README's BSD-3-Clause model-level notice and the repository's Apache-2.0 metadata; resolve the license interpretation before commercial redistribution.
+2. Image and video inference are wired with RGB NCHW 0..255 input and clipped RGB output 0..255. Validate these contracts against the exact model graph and reference images.
+3. Validate image/video output quality, memory bounds, temporal flicker, cancellation, audio sync, rotation, and export cleanup on representative devices.
+4. Other neural style presets and AnimeGANv2 remain unavailable. Keep the model-free Pencil Sketch path distinct from learned AI styles.
 
 ## Shared acceptance matrix
 
