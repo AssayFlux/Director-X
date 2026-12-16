@@ -181,7 +181,7 @@ class StyleTransferEngine @Inject constructor(
     /** Whether a given style's model is downloaded and ready. */
     fun isStyleReady(style: StylePreset): Boolean = when (style) {
         StylePreset.PENCIL_SKETCH -> true
-        StylePreset.UDNIE -> hasVerifiedUdnieModel()
+        StylePreset.UDNIE -> udnieModelFile.isFile && udnieModelFile.length() == UDNIE_MODEL_BYTES
         else -> false
     }
 
