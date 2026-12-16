@@ -1,3 +1,5 @@
+> **Current status — 16 Dec 2026:** Stage 3 source integration is present in Alpha through PR #42. This report describes implementation scope, not a claim that every capability has passed end-to-end/device acceptance. Use [current repository audit](REPOSITORY_AUDIT_2026-12-16.md) for the live CI and remaining work.
+
 # Stage 3 — Partly Implemented Capability Completion
 
 > **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. The current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; only Firebase backend policy/type checks have completed successfully so far. Historical results below remain historical and must not be read as results for this SHA.
