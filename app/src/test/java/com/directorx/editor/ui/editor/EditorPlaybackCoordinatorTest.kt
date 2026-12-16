@@ -194,6 +194,8 @@ class EditorPlaybackCoordinatorTest {
         var pauseCount = 0
         var scrubbing = false
         var lastRestartSession = false
+        var recoveryRequests = 0
+        var lastRecoveryResumed = false
         private var listener: Player.Listener? = null
 
         override fun setPlayerListener(listener: Player.Listener) {
@@ -216,6 +218,14 @@ class EditorPlaybackCoordinatorTest {
             ended = false
             lastRestartSession = restartSession
             playRequests++
+        }
+
+        override fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+            positionMs.let { this.positionMs = it }
+            recoveryRequests++
+            lastRecoveryResumed = resumePlayback
+            requested = resumePlayback
+            playing = false
         }
 
         override fun pause() {
