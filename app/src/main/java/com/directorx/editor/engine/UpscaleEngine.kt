@@ -56,7 +56,8 @@ enum class UpscaleModelState { NOT_DOWNLOADED, DOWNLOADING, READY, ERROR }
 @Singleton
 class UpscaleEngine @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val modelDownloadManager: ModelDownloadManager
+    private val modelDownloadManager: ModelDownloadManager,
+    private val ffmpegEngine: FFmpegEngine
 ) {
     companion object {
         private const val TAG = "UpscaleEngine"
@@ -152,10 +153,28 @@ class UpscaleEngine @Inject constructor(
     private val _downloadProgress = MutableStateFlow(0f)
     val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
     @Volatile private var cachedSession: OnnxSessionFactory.SessionHandle? = null
+    @Volatile private var verifiedModelLength: Long = -1L
+    @Volatile private var verifiedModelModified: Long = -1L
 
-    private fun hasVerifiedModel(): Boolean = ModelDownloadManager.verifyChecksumOrDelete(
-        file = modelFile, minimumBytes = TARGET_X4PLUS_BYTES, expectedSha256 = MODEL_SHA256
-    )
+    /** Avoid hashing a 67 MB model for every frame after the immutable file is verified. */
+    @Synchronized
+    private fun hasVerifiedModel(): Boolean {
+        if (!modelFile.isFile) return false
+        val length = modelFile.length()
+        val modified = modelFile.lastModified()
+        if (length == verifiedModelLength && modified == verifiedModelModified) return true
+        val verified = ModelDownloadManager.verifyChecksumOrDelete(
+            file = modelFile, minimumBytes = TARGET_X4PLUS_BYTES, expectedSha256 = MODEL_SHA256
+        )
+        if (verified) {
+            verifiedModelLength = modelFile.length()
+            verifiedModelModified = modelFile.lastModified()
+        } else {
+            verifiedModelLength = -1L
+            verifiedModelModified = -1L
+        }
+        return verified
+    }
 
     /** Whether the pinned x4plus model is present and checksum-valid. */
     fun isModelReady(variant: UpscaleConfig.ModelVariant = UpscaleConfig.ModelVariant.X4PLUS): Boolean =
@@ -240,13 +259,18 @@ class UpscaleEngine @Inject constructor(
             bitmap.getPixels(source, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
             val tile = MODEL_INPUT_SIZE
             val tileOutput = tile * 4
-            val tileCountX = (bitmap.width + tile - 1) / tile
-            val tileCountY = (bitmap.height + tile - 1) / tile
+            val overlap = 16
+            val stride = tile - overlap
+            val tileCountX = if (bitmap.width <= tile) 1 else ((bitmap.width - tile + stride - 1) / stride) + 1
+            val tileCountY = if (bitmap.height <= tile) 1 else ((bitmap.height - tile + stride - 1) / stride) + 1
+            require(outW.toLong() * outH.toLong() <= 16_000_000L) {
+                "Upscaled frame exceeds the safe output pixel budget"
+            }
             var completed = 0
             for (ty in 0 until tileCountY) for (tx in 0 until tileCountX) {
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                val x0 = tx * tile
-                val y0 = ty * tile
+                val x0 = tx * stride
+                val y0 = ty * stride
                 val pixels = FloatArray(3 * tile * tile)
                 for (y in 0 until tile) for (x in 0 until tile) {
                     val sx = (x0 + x).coerceAtMost(bitmap.width - 1)
@@ -268,7 +292,11 @@ class UpscaleEngine @Inject constructor(
                 require(planes.size == 3 && planes.all { it.size == tileOutput && it.all { row -> row.size == tileOutput } }) {
                     "Unexpected Real-ESRGAN output tensor shape"
                 }
-                for (oy in 0 until tileOutput) for (ox in 0 until tileOutput) {
+                val cropLeft = if (tx == 0) 0 else overlap * 4
+                val cropTop = if (ty == 0) 0 else overlap * 4
+                val cropRight = if (tx == tileCountX - 1) tileOutput else tileOutput - overlap * 4
+                val cropBottom = if (ty == tileCountY - 1) tileOutput else tileOutput - overlap * 4
+                for (oy in cropTop until cropBottom) for (ox in cropLeft until cropRight) {
                     val dx = x0 * 4 + ox
                     val dy = y0 * 4 + oy
                     if (dx >= outW || dy >= outH) continue
@@ -312,11 +340,120 @@ class UpscaleEngine @Inject constructor(
         outputUri: Uri,
         onProgress: (Float) -> Unit = {}
     ): VideoUpscaleResult? = withContext(Dispatchers.IO) {
-        // Video export is intentionally not reported as available until the
-        // decoder/encoder path can preserve timestamps, rotation, audio and
-        // cancellation transactionally. Bitmap inference is the validated unit.
-        AppLog.w(TAG, "Video upscale export path is not integrated yet")
-        null
+        val startedAt = System.currentTimeMillis()
+        if (!hasVerifiedModel() || config.modelVariant != UpscaleConfig.ModelVariant.X4PLUS ||
+            config.scaleFactor != 4
+        ) return@withContext null
+
+        val retriever = android.media.MediaMetadataRetriever()
+        var workspace: File? = null
+        var destination: File? = null
+        try {
+            retriever.setDataSource(context, uri)
+            val durationMs = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
+            )?.toLongOrNull() ?: return@withContext null
+            val metadataWidth = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+            )?.toIntOrNull() ?: return@withContext null
+            val metadataHeight = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+            )?.toIntOrNull() ?: return@withContext null
+            val fpsValue = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE
+            )?.toFloatOrNull()?.takeIf { it.isFinite() && it in 1f..120f } ?: 30f
+            val fps = fpsValue.toInt().coerceIn(1, 120)
+            if (durationMs <= 0L || metadataWidth <= 0 || metadataHeight <= 0 ||
+                metadataWidth.toLong() * metadataHeight > 80_000_000L
+            ) return@withContext null
+
+            val intervalUs = (1_000_000.0 / fpsValue).toLong().coerceAtLeast(1L)
+            val durationUs = durationMs * 1_000L
+            val totalFrames = ((durationUs / intervalUs) + 1L).coerceIn(1L, 9_000L).toInt()
+            val target = outputUri.path?.let(::File) ?: return@withContext null
+            destination = target
+            target.parentFile?.mkdirs()
+            target.delete()
+            val frameDir = File(context.cacheDir, "upscale-frames-${System.currentTimeMillis()}")
+            check(frameDir.mkdirs()) { "Could not create upscale frame workspace" }
+            workspace = frameDir
+
+            var outputWidth = 0
+            var outputHeight = 0
+            var totalInferenceMs = 0L
+            val maxInputDimension = 1280
+            for (index in 0 until totalFrames) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                val timeUs = (index.toLong() * intervalUs).coerceAtMost(durationUs)
+                val decoded = retriever.getFrameAtTime(
+                    timeUs,
+                    android.media.MediaMetadataRetriever.OPTION_CLOSEST
+                ) ?: error("Could not decode source frame $index")
+                var input = decoded
+                var upscaled: Bitmap? = null
+                try {
+                    val scale = minOf(1f, maxInputDimension.toFloat() / maxOf(decoded.width, decoded.height))
+                    if (scale < 1f) {
+                        input = Bitmap.createScaledBitmap(
+                            decoded,
+                            (decoded.width * scale).toInt().coerceAtLeast(1),
+                            (decoded.height * scale).toInt().coerceAtLeast(1),
+                            true
+                        )
+                    }
+                    val result = upscaleFrame(input, config) { tileProgress ->
+                        onProgress(((index + tileProgress) / totalFrames.toFloat()) * 0.9f)
+                    } ?: error("Real-ESRGAN inference failed for frame $index")
+                    upscaled = result.outputBitmap
+                    totalInferenceMs += result.processingTimeMs
+                    if (index == 0) {
+                        outputWidth = result.upscaledWidth
+                        outputHeight = result.upscaledHeight
+                    }
+                    val frameFile = File(frameDir, "frame_%05d.png".format(index))
+                    frameFile.outputStream().use { stream ->
+                        check(result.outputBitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                            "Could not encode upscaled frame $index"
+                        }
+                    }
+                } finally {
+                    upscaled?.recycle()
+                    if (input !== decoded) input.recycle()
+                    decoded.recycle()
+                }
+            }
+
+            val encoded = ffmpegEngine.encodeImageSequenceWithAudio(
+                inputUri = uri,
+                framePattern = File(frameDir, "frame_%05d.png").absolutePath,
+                fps = fps,
+                outputFile = target,
+                onProgress = { progress -> onProgress(0.9f + progress.coerceIn(0f, 1f) * 0.1f) }
+            )
+            if (!encoded || !target.isFile || target.length() <= 0L) {
+                target.delete()
+                return@withContext null
+            }
+            onProgress(1f)
+            VideoUpscaleResult(
+                outputUri = outputUri,
+                framesProcessed = totalFrames,
+                totalProcessingTimeMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L),
+                averageFrameTimeMs = if (totalFrames > 0) totalInferenceMs / totalFrames else 0L,
+                outputWidth = outputWidth,
+                outputHeight = outputHeight
+            )
+        } catch (cancelled: CancellationException) {
+            destination?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e(TAG, "Real-ESRGAN video upscale failed", failure)
+            destination?.delete()
+            null
+        } finally {
+            runCatching { retriever.release() }
+            workspace?.deleteRecursively()
+        }
     }
 
     @Synchronized
