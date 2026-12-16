@@ -582,7 +582,7 @@
     <string name="ai_tool_ai_upscale_desc">Upscale video with Real-ESRGAN</string>
     <string name="ai_tool_frame_interp_desc">Generate intermediate frames for smoother motion</string>
     <string name="ai_tool_ai_background">AI Background</string>
-    <string name="ai_tool_ai_background_desc">Premium HD portrait matting (MODNet; unavailable pending license review)</string>
+    <string name="ai_tool_ai_background_desc">Pro HD portrait matting with MODNet (download required)</string>
     <string name="ai_tool_bg_replace_desc">Replace the background with a custom image</string>
     <string name="ai_tool_ai_stabilize">AI Stabilize</string>
     <string name="ai_tool_ai_stabilize_desc">OpenCV optical flow stabilization</string>
