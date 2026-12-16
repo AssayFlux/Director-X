@@ -634,7 +634,7 @@ fun AiToolsPanel(
                 TapSegmentModelState.NOT_DOWNLOADED -> "SAM 2.1 object selection · about 124 MB"
             },
             description = when (tapSegmentModelState) {
-                TapSegmentModelState.READY -> "Verified image-mode model installed. Tap an object in the preview to create an editable mask."
+                TapSegmentModelState.READY -> "Verified image-mode model installed. Tap an object in the preview to create an editable single-frame mask; video propagation is not included."
                 TapSegmentModelState.DOWNLOADING -> "Downloading and verifying the SAM 2.1 encoder and decoder."
                 TapSegmentModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
                 TapSegmentModelState.NOT_DOWNLOADED -> "Optional point-prompt object segmentation. This image-mode model creates a mask for the selected frame; video propagation is not included."
