@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.ZoomIn
@@ -63,6 +64,7 @@ import com.directorx.editor.engine.UpscaleModelState
 import com.directorx.editor.engine.FrameInterpolationModelState
 import com.directorx.editor.engine.StyleTransferEngine
 import com.directorx.editor.engine.TapToSegmentEngine
+import com.directorx.editor.engine.TapSegmentModelState
 import com.directorx.editor.engine.StabilizationProfileValidation
 import com.directorx.editor.engine.segmentation.SegmentationModelState
 import com.directorx.editor.engine.whisper.WhisperModelState
