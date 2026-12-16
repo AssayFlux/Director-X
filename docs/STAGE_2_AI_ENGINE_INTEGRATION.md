@@ -5,8 +5,8 @@
 
 **Working branch:** `stage-2/ai-engine-integration`  
 **Base:** `Alpha`  
-**Status:** IN PROGRESS — the four target engines remain unavailable until the activation gates below are met.  
-**Scope:** RVM AI Green Screen, Real-ESRGAN video upscaling, RIFE v4.6 frame interpolation, and AnimeGANv2/Fast NST style transfer.
+**Status:** IN PROGRESS — model downloads and inference/editor source paths have been added for Real-ESRGAN, RIFE v4.9, Udnie Fast NST, and SAM 2.1 image-mode point segmentation. End-to-end build/device acceptance is still pending.  
+**Scope:** RVM AI Green Screen, Real-ESRGAN video upscaling, RIFE v4.9 frame interpolation, Fast Neural Style Transfer (Udnie), and SAM 2.1 tap-to-segment.
 
 This document is an engineering gate record. A class, UI tile, model download, or successful Kotlin compile is not evidence that an AI feature is integrated. A feature may be changed to `available` only after its exact model artifact, license, inference contract, editor integration, and acceptance evidence are recorded.
 
@@ -23,19 +23,24 @@ This document is an engineering gate record. A class, UI tile, model download, o
 
 ## Current source audit
 
-| Engine | Existing source | Actual state on Alpha | Activation blocker |
+| Engine | Existing source | Actual state on Alpha | Remaining acceptance gate |
 |---|---|---|---|
-| RVM AI Green Screen | `VideoMattingEngine.kt` | API-shaped stub; readiness always false; download/inference/video methods return unavailable | Upstream code is GPL-3.0 per the model registry; exact ONNX weight license and redistribution rights need separate review; no pinned model SHA-256 or recurrent-state implementation |
-| Real-ESRGAN | `UpscaleEngine.kt` | API-shaped stub; no model download or inference | A pinned FP32 ONNX export candidate is now recorded (Hugging Face commit `238b42ef61dcf2cd2c8b3632208ae29b847f194d`, no published ONNX SHA-256 (the model card lists hashes for source `.pth` weights, not this ONNX export), BSD-3-Clause metadata, 67.1 MB rounded size, `input`/`output` tensor contract); exact bytes still need independent download/re-hash and ONNX graph validation; inference, tiling parity, editor preview/export and video decode/encode integration remain absent |
-| RIFE v4.6 | `FrameInterpolationEngine.kt` | API-shaped stub; no NCNN model/native library | No built/pinned `librife.so`, no NDK build provenance or 16 KB verification, no exact model hashes; Vulkan-only/arm64 device constraints need an explicit supported-device policy |
-| AnimeGANv2 / Fast NST | `StyleTransferEngine.kt` | API-shaped stub; all learned styles unavailable | No individually pinned model artifacts/hashes; style-specific license/redistribution review outstanding; preprocessing, output range, and temporal consistency unverified |
+| RVM AI Green Screen | `VideoMattingEngine.kt` | Still a stub; no model/inference/video path | GPL-3.0 source and separate weight-license review; recurrent-state implementation and end-to-end tests |
+| Real-ESRGAN x4plus | `UpscaleEngine.kt` | Explicit model download with SHA-256; tiled frame inference; video frame extraction, orientation normalization, bounded image-sequence export, audio re-mux, editor clip replacement, progress and cancellation cleanup are wired | Validate exact graph on-device, export quality/metadata/audio, memory/thermal behavior, and editor round-trip on supported API/device targets |
+| RIFE v4.9 | `FrameInterpolationEngine.kt` | Explicit model download with SHA-256; pair inference; intermediate-frame generation, bounded processing resolution, output-FPS conversion, orientation normalization, audio re-mux and editor clip replacement are wired | Validate graph/tensor parity, motion artifacts, source duration/audio sync, memory/thermal behavior and device export |
+| Fast NST Udnie | `StyleTransferEngine.kt` | Explicit Udnie model download with SHA-256; ONNX image inference and video-frame stylization/audio re-mux are wired; other neural styles remain unavailable | Verify output against model reference images, resolve model-level SPDX/repository-license notices, and validate video quality/performance |
+| SAM 2.1 Hiera Tiny | `TapToSegmentEngine.kt` | Explicit encoder+decoder downloads with SHA-256; positive point prompts; image-mode mask generation; largest-component contour conversion to editor FREEHAND mask; preview tap and editor mask integration | Validate ONNX output parity, tap coordinate mapping, mask contours, editor undo/save/render, and device memory/performance; model has no video-memory propagation |
 
-The existing `AiToolRequirements` table correctly keeps all four targets unavailable and checksum-blocked. Existing `ModelDownloadManager` supports mandatory checksums and bounded downloads. The stage-two test suite now explicitly asserts that RVM, upscaling, interpolation, and style transfer remain fail-closed until the missing gates are satisfied.
+The existing `AiToolRequirements` registry now exposes the four user-requested model downloads as `MODEL_DOWNLOAD_REQUIRED`, with exact model pins and mandatory checksums. The engines verify model checksums off the UI thread before their model states become READY. The capability registry and release claims must remain gated until the acceptance evidence above is complete. RVM remains unavailable.
 
 ## Implementation progress on the Stage 2 branch
 
-- **Pencil Sketch (model-free style preset):** implemented a deterministic CPU bitmap transform using Sobel luminance gradients, grayscale graphite output, retained paper shading, and source-alpha preservation. The single-frame API now returns a transformed bitmap for this preset, rejects recycled/oversized inputs, and reports progress. Added JVM tests for grayscale/alpha behavior, visible edge strokes, and invalid dimensions.
-- **Scope boundary:** this does not implement AnimeGANv2 or Fast NST inference, and it does not implement style-transfer video export. The learned styles remain unavailable and checksum-blocked. Stage 2 as a whole remains IN PROGRESS.
+- **Video upscaling:** optional Real-ESRGAN x4plus ONNX download, mandatory SHA-256 verification, overlapping 128px tiles with overlap cropping, bounded per-frame output allocation, video frame processing, audio re-mux, and editor clip replacement are implemented in source.
+- **Frame interpolation:** optional RIFE v4.9 ONNX download, mandatory SHA-256 verification, RIFE pair inference, bounded-resolution frame generation, output frame-rate conversion, audio re-mux, and editor clip replacement are implemented in source.
+- **Style transfer:** optional Udnie Fast NST ONNX download and inference are wired for images and video; model-free Pencil Sketch remains available. Other neural presets remain unavailable.
+- **Tap-to-segment:** optional SAM 2.1 Hiera Tiny encoder/decoder downloads, point-prompt inference, mask upsampling, contour vectorization, preview tap mode, and editable FREEHAND mask insertion are wired. This export is image-mode only; it does not include SAM2 video propagation.
+- **Model lifecycle:** the four model cards expose explicit download, progress, cancellation, retry, checksum verification, and removal. No large model is bundled in the APK or downloaded automatically.
+- **Acceptance boundary:** these are source-level implementation claims, not build/device test results. End-to-end export, model graph parity, memory, thermal, cancellation/recovery, and API-level validation remain outstanding. Stage 2 remains IN PROGRESS.
 
 ## External artifact and license research update
 
@@ -69,7 +74,7 @@ These findings narrow candidate selection; they do not replace artifact verifica
 5. Integrate video frame extraction and encoding while preserving timestamps, frame rate, rotation, audio, color metadata, and cancellation-safe output cleanup.
 6. Verify identity/known-image goldens, tiled-vs-untiled parity, 2x/4x dimensions, odd frame sizes, alpha behavior, and representative device memory/thermal behavior.
 
-### C. RIFE v4.6 frame interpolation
+### C. RIFE v4.9 frame interpolation
 
 1. Pin the exact RIFE v4.6 model pair and its redistribution terms; record source revision, build recipe, byte sizes, and SHA-256.
 2. Build the native bridge from reviewed source using the repository's pinned NDK/toolchain. Record compiler flags, source hashes, ABI coverage, and reproducible build evidence.
