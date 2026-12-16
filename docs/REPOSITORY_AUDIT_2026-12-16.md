@@ -1,113 +1,100 @@
 # Director X — Repository audit and implementation register
 
-**Audit timestamp:** 16 December 2026, 10:41 UTC  
-**Repository:** `AssayFlux/Director-X`  
-**Branch:** `Alpha`  
-**Audited source SHA:** `9b04a99fc38375be723f95819b815a94ca1dcada`  
+**Audit timestamp:** 16 December 2026, 11:05 UTC  
+**Repository:** `AssayFlux/Director-X` · **Branch:** `Alpha`  
+**Audited source SHA:** `58c2a4643ca67d58848874231c112f057fab9566`  
 **Release decision:** **NO-GO**  
-**Scope:** Git tree, source, tests, capability registry, build configuration, workflows, PR integration state and CI logs. This is not a local device or production-service acceptance.
+**Scope:** Recursive Git tree, documentation, stage reports, source/registry claims, branch metadata, merged PR state and Actions run/job metadata. This is not local build, emulator/device, Firebase deployment, Play Console or legal acceptance.
 
 ## Executive result
 
-Alpha now contains the Stage 1 non-overlapping integration from PR #53 and the Stage 4–7 source integrations from PRs #50–#52, in addition to Stage 2 and Stage 3 integrations from PRs #41–#42. This corrects the older audit snapshot that described PR #53 and Stage 4–7 work as not integrated.
+The previous live documents became stale after PR #54 merged. They still described Alpha at `9b04a99f`, treated the callback mismatch as open, and referred to earlier CI runs as current. Alpha is now at `58c2a464`.
 
-The merge state must not be confused with successful verification. PR #53's exact PR run failed because `ProjectListScreen.kt:154` wired a `() -> Unit` callback to `ProjectListViewModel.createProjectFromImports(onFinished: (Boolean) -> Unit)`. That single Kotlin compilation failure prevented the JVM suite, QA APK build and API 35/36/37 instrumentation from reaching their tests. Static analysis also failed at the Kotlin compile/lint step. Firebase backend checks passed.
+PR [#54](https://github.com/AssayFlux/Director-X/pull/54) is merged and:
+- Forwards the Boolean import-completion result expected by `createProjectFromImports`.
+- Restores retryable incoming-share failure state, retry affordance and stable retry identity.
+- Preserves the durable pending-share store and document-import preview/commit/dismiss paths.
+- Reconciles selected Stage 1 overlap-sensitive changes without wholesale replacement of newer Alpha implementations.
+- Refreshes README, audit/status records, stage reports, docs index and agent guidance.
 
-A follow-up fix is being prepared on branch `fix/stage1-import-retry-and-docs`; it restores the missing failed-import state, retry token and retry affordance from the Stage 1 design while preserving Alpha's durable share store and document-import path. This branch is not yet merged or verified.
+The previously documented Stage 1 callback regression is corrected in source. **Acceptance is not established:** the current exact-Alpha CI run is still in progress and its static repository-regression step has failed.
 
-## Repository inventory
+## Repository and branch evidence
 
-| Item | Count / observation |
-|---|---:|
-| Tracked Git blobs | 974 |
-| Markdown files under `docs/` | 24 |
-| JVM Kotlin test files | 335 |
-| Android instrumentation Kotlin test files | 29 |
-| QA instrumentation Kotlin test files | 3 |
-| Backend test/spec files | 3 |
-| Capability registry entries | 15 |
-| Dependency registry entries | 11 |
-| Room schema | Version 11; migrations 1→11 |
+- Recursive Alpha tree: 1,095 entries; GitHub returned `truncated=false`.
+- Current branding assets include `Assets/Director X Launcher Icon.png`, `Assets/Director X Logo .png` and `Assets/Director X Logo .svg`.
+- Default branch: `Alpha`; audited head: `58c2a4643ca67d58848874231c112f057fab9566`.
+- PR #54 merge commit is the audited Alpha head.
+- GitHub branch metadata reports `protected=false`; no required status checks are configured on Alpha.
 
-Counts are tracked-file inventory only, not executed test counts. The complete recursive tree was returned without truncation.
+## Exact-SHA CI evidence
 
-## Current Alpha CI evidence
+Current Alpha push run [49780454667](https://github.com/AssayFlux/Director-X/actions/runs/49780454667) targets the audited SHA.
 
-- Alpha SHA: `9b04a99fc38375be723f95819b815a94ca1dcada`.
-- PR #53 run [49776477407 / run #1229](https://github.com/AssayFlux/Director-X/actions/runs/49776477407): completed **failure**.
-- Alpha push run [49777480089 / run #1230](https://github.com/AssayFlux/Director-X/actions/runs/49777480089): **pending** at audit time. No result is inferred from pending.
-- Firebase backend policy/type checks in run #1229: **passed**.
-- JVM, QA APK/native alignment, static/lint, API 35, API 36 and API 37: **failed before complete acceptance**.
+| Job | Observed state at audit |
+|---|---|
+| Firebase backend policy/type checks | **Passed** |
+| Static analysis & supply chain | **In progress**; repository/Python/release-metadata regression step **failed**; later checks skipped |
+| JVM unit tests | In progress; test step not complete |
+| QA APK/native alignment | In progress; assembly step running |
+| API 35 instrumentation | In progress; test step pending |
+| API 36 instrumentation | In progress; test step pending |
+| API 37 managed-device acceptance | In progress; test step pending |
 
-### Root cause from CI logs
+The overall run is not successful. The exact failing repository-regression diagnostic was not captured in this audit; inspect that job's log and fix the specific assertion rather than guessing.
 
-The repeated compile diagnostic in JVM, QA APK, API 35 and API 36 jobs was:
+Production AAB workflow [49780986996](https://github.com/AssayFlux/Director-X/actions/runs/49780986996) is waiting. Dispatch [49780951011](https://github.com/AssayFlux/Director-X/actions/runs/49780951011) was skipped. No successful signed AAB, artifact checksum, certificate match or split-validation evidence is established.
 
-```text
-ProjectListScreen.kt:154:30
-Argument type mismatch: actual type is '() -> Unit',
-but '(Boolean) -> Unit' was expected.
-Task :app:compileQaKotlin FAILED
-```
+Earlier history: Alpha run [49779528518](https://github.com/AssayFlux/Director-X/actions/runs/49779528518) failed on the preceding head. Stage 1 run [49776477407](https://github.com/AssayFlux/Director-X/actions/runs/49776477407) records the earlier callback compile regression before PR #54; it is historical, not the current head's result.
 
-The ViewModel calls `onFinished(importSucceeded)` from its `finally` block and uses the Boolean to distinguish a successful commit from a retryable failure. The current Alpha screen passed `onPendingImportHandled` directly, losing the result. API instrumentation did not establish functional failures in this run; it was blocked by compile failure. API 37's managed-device job also ended in failure before its test baseline could be accepted. The static job's native/branding/repository regression checks completed before the compile/lint failure.
+## Stage integration ledger
 
-## Stage and PR integration ledger
-
-| Stage | Integration state on Alpha | Source / acceptance boundary |
+| Stage | Alpha source integration | Remaining acceptance |
 |---|---|---|
-| 1 — Core reliability | PR #53 merged at `9b04a99`; 10 clean files and 9 reconciled edits were included | Seven overlap-sensitive files were deliberately not fully ported; current retry callback compile defect and missing retry UX are under repair |
-| 2 — AI engine integration | PR #41 merged | Several engines are source-integrated and model-gated; additional planned engines and model/license reviews remain |
-| 3 — Partly implemented capabilities | PR #42 merged | Source wiring expanded; per-feature runtime/device acceptance remains |
-| 4 — Professional editing | Stage 4 source integrated via PRs #50–#52 | OTIO external round-trip, batch process-death recovery and verifiable signed C2PA remain |
-| 5 — Billing and security | Stage 5 source integrated via PRs #50–#51 | Firebase deployment, Play Console configuration and real purchase lifecycle acceptance remain |
-| 6 — Release readiness | Stage 6 source/workflow integration included via PRs #50–#52 | Branch protection, signed AAB, provenance and owner-side release evidence remain |
-| 7 — Editor reliability | Stage 7 source integration included via PRs #50–#52 | CI compile fix and exact-SHA API/device acceptance remain |
+| 1 — Core reliability | PRs #53 and #54 merged; callback/retry correction integrated | Current full CI, remaining overlap review, incoming-share process-death and editor lifecycle acceptance |
+| 2 — AI engine integration | PR #41 merged | Model/license review, runtime/download integrity and device quality/performance |
+| 3 — Capability completion | PR #42 merged | Feature-by-feature end-to-end, cancellation, failure and recovery acceptance |
+| 4 — Professional editing | PRs #50–#52 integrated | External-NLE OTIO round trips, batch process-death recovery, signed/verified C2PA |
+| 5 — Billing and security | PRs #50–#51 integrated | Firebase deployment, Play products/IAM/App Check/RTDN and real purchase lifecycle |
+| 6 — Release readiness | PRs #50–#52 integrated | Branch protection, signed AAB, per-split 16 KB checks, provenance, privacy/legal/store evidence |
+| 7 — Editor reliability | PRs #50–#52 integrated | Exact-SHA CI/device acceptance and production release gates |
 
-PR #53's merge did not resolve all Stage 1 overlap-sensitive changes. The next audit must compare the remaining Stage 1 branch deltas against the current Alpha implementations rather than blindly copying old files.
+A merged PR or completion document is not proof that the stage passed its acceptance criteria.
 
-## Feature implementation status
+## Feature implementation boundaries
 
-### Editing, media and project lifecycle
+### Editing, projects and media
+Source includes multi-track editing, project persistence and Room schema/migrations, autosave/recovery, archive transfer, media import/relink/proxy, preview, export, audio and visual effects. These are source-presence observations, not proof of migration correctness, media round-trip fidelity, codec compatibility, process-death recovery or export parity on devices.
 
-Source includes multi-track editing, trim/split/speed, transitions, keyframes, history/undo, project persistence, Room schema v11 and migrations, autosave/recovery, archive transfer, media import/relink/proxy, preview and export components. This confirms source presence only. Migration on-device, media lifecycle, preview/export parity and process-death recovery still require successful candidate tests.
+### AI capabilities
+`scripts/capability_registry.json` and the generated README table remain authoritative for capability status and declared dependencies. Model-gated paths include Whisper tiny.en captions, MediaPipe segmentation, LaMa inpainting, Real-ESRGAN x4plus upscaling, RIFE v4.9 interpolation, Udnie style transfer and SAM 2.1 image-mode point segmentation. Model-gated does not mean bundled, downloaded, commercially redistributable or device-accepted.
 
-### AI capability state
+Source paths also include stabilization, smart reframe, scene detection, auto color, HDR capability probing, motion tracking and audio denoise. RVM, SAM video propagation, Moonshine v2, speech synthesis/voice cloning, Demucs, cloud generative video, lip synchronization and offline translation remain planned/incomplete. Verify the registry before changing user-facing claims.
 
-The checked-in `scripts/capability_registry.json` is authoritative for the generated capability inventory. It currently contains 15 capabilities and 11 dependency records.
+### Stages 4–7
+- OTIO adapters exist; real Android-project round trips through external NLEs and media relinking are not evidenced.
+- Batch export/recovery structures exist; crash/process-death, storage-loss and resume behavior need device acceptance.
+- C2PA emits an explicitly unsigned draft sidecar. No embedded hard binding, trusted signer or independent MP4 verification is claimed.
+- BillingClient/Firebase source exists; production deployment, Play products/base plans, IAM, App Check, RTDN and real license-tester evidence are not established.
+- Privacy/Data Safety documents remain engineering worksheets/drafts until reconciled with the exact release manifest, SDK graph, observed network traffic and Play Console.
+- Release workflows exist; no successful production-signed AAB tied to this SHA is evidenced.
 
-- Model-gated source paths: Auto Captions (Whisper tiny.en English), Background Removal (MediaPipe), Object Removal (LaMa-Dilated), Video Upscaling (Real-ESRGAN x4plus), Frame Interpolation (RIFE v4.9), Style Transfer (Udnie Fast Neural Style), Tap-to-Segment (SAM 2.1 image mode).
-- Reachable source paths: Stabilization, Smart Reframe, Scene Detection, Auto Color, HDR encoder capability probe, Motion Tracking and Audio Denoise.
-- Planned/unintegrated examples: RVM AI Green Screen, additional learned style models, SAM video propagation, Moonshine v2, Kokoro/Piper/XTTS, Demucs, cloud generative video, lip synchronization and offline translation.
+## Documentation findings
 
-A registry status of `available` with `model_gated` does not mean a model is bundled or downloaded. Do not add weights with unclear commercial licenses or fabricated checksums/URLs.
-
-### Stage 4–7 implementation boundaries
-
-- OTIO import/export adapters exist; representative cross-editor project round trips and relinking remain unaccepted.
-- Batch export and recovery structures exist; process-kill/crash resume needs device acceptance.
-- C2PA source is a draft/unsigned path; real manifest signing, MP4 binding and independent verification are not complete.
-- BillingClient and Firebase Functions source exists; live project deployment, Play products/base plans, IAM/App Check/RTDN and full lifecycle tests remain.
-- Privacy dashboards/worksheet and deletion source exist; exact-release merged manifest, SDK graph, network capture and Play Data Safety declarations remain owner/release gates.
-- Release workflows exist; no exact-commit production-signed AAB and Play internal-track evidence is recorded here.
+Several live status files still referred to the pre-PR #54 head and old callback failure. The Play release master checklist, AAB guide and licensing register also contained duplicate stale audit banners pointing to an older Alpha SHA/run. This refresh synchronizes the live status records and removes misleading current-status banners while preserving historical readiness reports. Legal, privacy, signing and model-license documents are not converted into approvals without external evidence.
 
 ## Release and governance blockers
 
-1. **CI is not green.** The exact PR #53 run failed and Alpha run #1230 was pending at this audit.
-2. **Branch protection:** prior live GitHub branch metadata reported `Alpha protected=false`; owner/admin configuration and required checks are outstanding.
-3. **Production artifact:** no signed AAB, checksum and certificate match tied to this Alpha SHA were evidenced.
-4. **Firebase/Play Billing:** source integration is not deployed/accepted against live Firebase and Play Console.
-5. **Privacy/Data Safety:** worksheet and policy copy remain drafts pending exact-release evidence and owner/legal approval.
-6. **Licensing:** root `LICENSE` contains legal placeholders; legal identity/ownership/jurisdiction must be supplied by the owner/legal reviewer.
-7. **Native provenance:** upstream FFmpeg promotion provenance must be independently verified; local self-test manifests are not upstream attestations.
-8. **Play Console:** listing, testing, declarations, account verification and rollout are owner-controlled.
-
-## Documentation quality findings
-
-The prior README and several live status documents still pointed to audited SHA `71161c5`, described Stage 1 and Stage 4–7 as absent from Alpha, and mixed old CI status with current source claims. Those statements are superseded by this audit. Historical reports dated 12/13 December are retained as historical records, not rewritten as if their original observations occurred on 16 December.
-
-The README has been reduced to a current product/engineering overview and links to the active source-of-truth documents. The generated capability and dependency tables remain bounded by their required markers and must be refreshed with `scripts/generate_capability_registry.py`.
+1. Exact Alpha CI is not green; the current static repository-regression step failed and other required jobs have not completed.
+2. Alpha branch protection is disabled.
+3. No successful production-signed AAB tied to this SHA, signer match, checksum and per-device split validation is recorded.
+4. Firebase deployment and Play Console subscription configuration/lifecycle testing are outstanding.
+5. Privacy/Data Safety needs exact-release SDK/manifest/network evidence and owner approval.
+6. Root LICENSE legal placeholders and third-party/native/model redistribution terms require owner/legal review.
+7. FFmpeg upstream promotion provenance is not independently verified; the Stage 6 report records its pinned upstream run as unavailable.
+8. C2PA signing, binding and independent verification are not implemented.
+9. Play listing, account testing, content rating, declarations and rollout remain owner-controlled.
 
 ## Audit limits
 
-This audit used GitHub source/tree/PR/Actions metadata and downloaded CI logs. It did not run Gradle locally, launch an emulator or physical device, deploy Firebase, access Play Console, inspect private signing material, capture device network traffic or validate a production AAB. A source file, test file, PR merge or pending workflow is not acceptance evidence.
+This audit did not run Gradle locally, launch an emulator or physical device, inspect local uncommitted files, deploy Firebase, access Play Console, inspect private signing material, capture device network traffic, perform legal review or validate a production AAB. A source file, passing backend job, merged PR, skipped job or pending workflow is not device or release acceptance.
