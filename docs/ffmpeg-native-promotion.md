@@ -4,8 +4,8 @@ Director X vendors FFmpegKitNext 9.0.2 as a local AAR. The checked-in binary is 
 
 ## Build
 
-1. Open **Actions → FFmpegKitNext 9.0.2 native build**.
-2. Select the reviewed build branch and run **workflow_dispatch**.
+1. Merge the reviewed workflow/tooling PR into Alpha after its validation checks pass.
+2. Open **Actions → FFmpegKitNext 9.0.2 native build** on **Alpha** and run **workflow_dispatch**.
 3. Wait for all five ABI jobs and the final assembly job to succeed:
    - armeabi-v7a
    - armeabi-v7a-neon
@@ -18,7 +18,7 @@ The workflow checks out the wrapper at `9f04bf1e3c97def70b98e198cb80a57b43ef5b45
 
 ## Promote a successful run
 
-Extract the complete promotion artifact into a directory, then run the promotion script from a checkout of the same build branch. Use the run's exact **head SHA**, **created_at** timestamp and **head_branch** from the GitHub Actions run page/API:
+Extract the complete promotion artifact into a directory, then create a promotion branch from the exact Alpha commit used by that successful run. Run the promotion script from that checkout. Use the run's exact **head SHA**, **created_at** timestamp and **head_branch** from the GitHub Actions run page/API (the expected branch is Alpha):
 
 ```bash
 python3 scripts/promote_ffmpeg_kit_next_9_artifact.py \
@@ -26,7 +26,7 @@ python3 scripts/promote_ffmpeg_kit_next_9_artifact.py \
   --run-id 123456789 \
   --head-sha 0123456789abcdef0123456789abcdef01234567 \
   --built-at 2026-12-16T00:00:00Z \
-  --branch fix/ffmpeg-native-provenance
+  --branch Alpha
 ```
 
 The script checks the artifact metadata and SHA256SUMS before updating the vendored AAR/POM, Gradle checksum, native lock, source offer, notices, registry and model documentation. It does not invent run IDs or timestamps.
@@ -38,7 +38,7 @@ python3 -m unittest scripts/test_merge_ffmpeg_kit_next_9_aar.py scripts/test_ver
 python3 scripts/verify_native_supply_chain.py --self-test
 ```
 
-Review and commit the promoted binary and metadata on the build branch, then merge that reviewed change into Alpha.
+Review and commit the promoted binary and metadata on the promotion branch, then merge that reviewed change into Alpha.
 
 ## Production signing gate
 
