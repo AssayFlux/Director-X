@@ -118,6 +118,10 @@ fun EditorScreen(
     val segmentationProgress by viewModel.segmentationDownloadProgress.collectAsStateWithLifecycle()
     val inpaintingState by viewModel.inpaintingModelState.collectAsStateWithLifecycle()
     val inpaintingProgress by viewModel.inpaintingDownloadProgress.collectAsStateWithLifecycle()
+    val upscaleState by viewModel.upscaleModelState.collectAsStateWithLifecycle()
+    val upscaleProgress by viewModel.upscaleDownloadProgress.collectAsStateWithLifecycle()
+    val frameInterpolationState by viewModel.frameInterpolationModelState.collectAsStateWithLifecycle()
+    val frameInterpolationProgress by viewModel.frameInterpolationDownloadProgress.collectAsStateWithLifecycle()
     val networkAvailable by viewModel.networkAvailable.collectAsStateWithLifecycle()
     val scopeFrame by viewModel.scopeFrame.collectAsStateWithLifecycle()
     val showLutPicker by viewModel.showLutPicker.collectAsStateWithLifecycle()
@@ -1324,6 +1328,10 @@ fun EditorScreen(
             segmentationDownloadProgress = segmentationProgress,
             inpaintingModelState = inpaintingState,
             inpaintingDownloadProgress = inpaintingProgress,
+            upscaleModelState = upscaleState,
+            upscaleDownloadProgress = upscaleProgress,
+            frameInterpolationModelState = frameInterpolationState,
+            frameInterpolationDownloadProgress = frameInterpolationProgress,
             networkAvailable = networkAvailable,
         )
 
