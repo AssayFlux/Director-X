@@ -424,6 +424,8 @@ class FrameInterpolationEngine @Inject constructor(
     fun deleteModel(): Boolean {
         release()
         val removed = modelDownloadManager.removeModel(modelFile)
+        verifiedModelLength = -1L
+        verifiedModelModified = -1L
         _modelState.value = FrameInterpolationModelState.NOT_DOWNLOADED
         _downloadProgress.value = 0f
         return removed
