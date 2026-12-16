@@ -388,7 +388,11 @@ private fun BottomTabBar(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp, vertical = 3.dp)
         ) {
-            val fitAllTabs = tabs.size <= 6
+            // Never shrink weighted tabs below the accessibility touch width.
+            // Switch to the horizontal scroller when a narrow pane cannot fit them.
+            val minimumAllTabsWidth =
+                TouchTarget.minimum * tabs.size.toFloat() + 4.dp * (tabs.size - 1).toFloat()
+            val fitAllTabs = tabs.size <= 6 && maxWidth >= minimumAllTabsWidth
             val compactItem = maxWidth < 390.dp
 
             if (fitAllTabs) {
@@ -520,13 +524,13 @@ private fun BottomTabBarItem(
 
     Column(
         modifier = modifier
-            .clip(itemShape)
-            // Size the actual selectable node, not only its child layout. With
-            // these constraints after selectable(), Compose exposed the smaller
-            // intrinsic label bounds as the accessibility/touch target at large
-            // font scales and on narrow tool rails.
+            // Apply minimum hit bounds before selectable semantics so the
+            // accessible/clickable node includes the full 48dp target.
             .defaultMinSize(minWidth = TouchTarget.minimum)
-            .heightIn(min = itemHeight)
+            .heightIn(min = maxOf(TouchTarget.minimum, itemHeight))
+            .background(itemContainerColor)
+            .border(BorderStroke(1.dp, itemBorderColor), itemShape)
+            .clip(itemShape)
             .selectable(
                 selected = isActive,
                 onClick = onClick,
@@ -534,8 +538,6 @@ private fun BottomTabBarItem(
             )
             .testTag(DirectorXTestTags.EDITOR_TOOL_TAB_PREFIX + tab.id)
             .semantics { contentDescription = itemDescription }
-            .background(itemContainerColor)
-            .border(BorderStroke(1.dp, itemBorderColor), itemShape)
             .padding(vertical = 2.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
