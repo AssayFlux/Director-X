@@ -82,10 +82,12 @@ class TapToSegmentEngine @Inject constructor(
 
     suspend fun verifyModel(): Boolean = withContext(Dispatchers.IO) {
         val verified = hasVerifiedModel()
-        _modelState.value = when {
-            verified -> TapSegmentModelState.READY
-            encoderFile.exists() || decoderFile.exists() -> TapSegmentModelState.ERROR
-            else -> TapSegmentModelState.NOT_DOWNLOADED
+        if (_modelState.value != TapSegmentModelState.DOWNLOADING) {
+            _modelState.value = when {
+                verified -> TapSegmentModelState.READY
+                encoderFile.exists() || decoderFile.exists() -> TapSegmentModelState.ERROR
+                else -> TapSegmentModelState.NOT_DOWNLOADED
+            }
         }
         verified
     }
