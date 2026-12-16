@@ -44,7 +44,7 @@ class TapToSegmentEngine @Inject constructor(
             "0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247"
         private const val INPUT_SIZE = 1024
         private const val MASK_SIZE = 256
-        private const val MAX_INPUT_PIXELS = 16_000_000L
+        private const val MAX_INPUT_PIXELS = 8_000_000L
         private const val MAX_PROMPTS = 16
     }
 
@@ -231,7 +231,8 @@ class TapToSegmentEngine @Inject constructor(
                 masks.all { it.size == MASK_SIZE && it.all { row -> row.size == MASK_SIZE } }) {
                 "Unexpected SAM 2.1 decoder output shape"
             }
-            val bestIndex = scores.indices.maxByOrNull { scores[it] } ?: 0
+            val candidateIndices = if (prompts.size == 1 && prompts[0].isPositive) 1..3 else 0..0
+            val bestIndex = candidateIndices.maxByOrNull { scores[it] } ?: 0
             val logits = masks[bestIndex]
             val output = IntArray(Math.multiplyExact(bitmap.width, bitmap.height))
             for (y in 0 until bitmap.height) {
