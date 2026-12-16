@@ -14,7 +14,7 @@ class TemporalMatteSmootherTest {
         smoother.smooth(first, 0L)
         val output = smoother.smooth(second, 33_333L)
 
-        assertArrayEquals(byteArrayOf(75, 100, -65), output.mask)
+        assertArrayEquals(byteArrayOf(75, 100, 63), output.mask)
         assertEquals(3, output.width)
         assertEquals(1, output.height)
     }

@@ -2140,6 +2140,7 @@ class VideoEngine @Inject constructor(
                     effect = effect,
                     segmentationEngine = segmentationEngine,
                     videoMattingEngine = videoMattingEngine,
+                    previewMode = previewMode,
                     trackedObjects = clipTrackedObjects,
                     sourceTimeOffsetMs = clip.trimStartMs,
                     degradationLedger = degradationLedger,

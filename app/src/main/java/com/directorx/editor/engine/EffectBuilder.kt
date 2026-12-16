@@ -36,6 +36,7 @@ internal object EffectBuilder {
         effect: Effect,
         segmentationEngine: SegmentationEngine,
         videoMattingEngine: VideoMattingEngine? = null,
+        previewMode: Boolean = false,
         trackedObjects: List<TrackedObject> = emptyList(),
         sourceTimeOffsetMs: Long = 0L,
         degradationLedger: RenderDegradationLedger? = null,
@@ -310,14 +311,17 @@ internal object EffectBuilder {
             EffectType.BG_REMOVAL -> {
                 val threshold = effect.params.safeParam("threshold", 0.5f, 0.1f, 0.9f)
                 val useModNet = effect.params.safeParam("matting_model", 0f, 0f, 1f) >= 0.5f
-                val modNetReady = useModNet && videoMattingEngine?.isModelReady() == true
+                val modNetReady = !previewMode && useModNet && videoMattingEngine?.isModelReady() == true
+                if (useModNet && !modNetReady) {
+                    AppLog.w("EffectBuilder", "MODNet is unavailable for this render; using the MediaPipe preview mask")
+                }
                 if (modNetReady || segmentationEngine.isReady() || degradationLedger != null) {
                     segmentationEngine.createExportEffect(
                         threshold = threshold,
                         degradationLedger = degradationLedger,
                         effectName = effect.type.name,
                         videoMattingEngine = videoMattingEngine,
-                        useModNet = useModNet,
+                        useModNet = modNetReady,
                     )
                 } else null
             }

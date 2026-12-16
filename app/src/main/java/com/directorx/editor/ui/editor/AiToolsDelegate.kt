@@ -1786,7 +1786,7 @@ class AiToolsDelegate(
             effectKind = AiUsageLedger.EffectKind.BACKGROUND_REMOVAL_LOCAL,
             modelName = "MODNet portrait matting (ONNX)",
         )
-        showToast(text(R.string.ai_background_removed_toast, 100))
+        showToast(text(R.string.ai_background_removed_toast, 100f))
     }
 
     private suspend fun applyStabilization(clip: Clip) {

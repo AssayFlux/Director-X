@@ -218,17 +218,17 @@ class VideoMattingEngine @Inject constructor(
         } finally {
             try { result?.close() } catch (_: Exception) {}
             try { tensor?.close() } catch (_: Exception) {}
-            try { scaled?.recycle() } catch (_: Exception) {}
+            if (scaled !== bitmap) {
+                try { scaled?.recycle() } catch (_: Exception) {}
+            }
             AppLog.d(TAG, "MODNet frame processed in ${(System.nanoTime() - startedAt) / 1_000_000} ms")
         }
     }
 
     suspend fun processFrame(
         bitmap: Bitmap,
-        config: MattingConfig = MattingConfig(),
+        @Suppress("UNUSED_PARAMETER") config: MattingConfig = MattingConfig(),
     ): MattingResult? = withContext(Dispatchers.Default) {
-        @Suppress("UNUSED_VARIABLE")
-        val selectedConfig = config
         val startedAt = System.nanoTime()
         val result = segment(bitmap) ?: return@withContext null
         val pixels = IntArray(result.mask.size) { index ->
