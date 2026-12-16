@@ -52,7 +52,7 @@ Latest evidence:
 - [ ] Validate supported media formats, codecs, frame rates, resolutions, HDR paths and device/ABI matrix.
 - [ ] Run performance, startup, memory, battery, thermal and export-duration benchmarks on representative physical devices.
 
-Known capability boundary: the current project documentation marks AI green screen/RVM, Real-ESRGAN upscaling, RIFE interpolation, style transfer, SAM/MobileSAM tap-to-segment, future Moonshine/Sherpa ASR and Kokoro Pro TTS as planned/not integrated. Do not advertise them as available.
+Known capability boundary: the current project documentation marks AI green screen/MODNet HD matting, Real-ESRGAN upscaling, RIFE interpolation, style transfer, SAM/MobileSAM tap-to-segment, future Moonshine/Sherpa ASR and Kokoro Pro TTS as planned/not integrated. Do not advertise them as available.
 
 ## 3. Build, package and Android policy
 
