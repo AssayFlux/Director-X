@@ -277,6 +277,8 @@ data class EditorState(
     val frameInterpolationDownloadProgress get() = aiToolsDelegate.frameInterpolationDownloadProgress
     val styleModelState get() = aiToolsDelegate.styleModelState
     val styleDownloadProgress get() = aiToolsDelegate.styleDownloadProgress
+    val tapSegmentModelState get() = aiToolsDelegate.tapSegmentModelState
+    val tapSegmentDownloadProgress get() = aiToolsDelegate.tapSegmentDownloadProgress
     val stabilizationPreview: StabilizationPreview? get() = ai.stabilizationPreview
     val stabilizationProfileImportPreview: com.directorx.editor.engine.StabilizationProfileValidation?
         get() = ai.stabilizationProfileImportPreview
@@ -484,6 +486,7 @@ class EditorViewModel @Inject constructor(
     private val audioMasteringEngine: com.directorx.editor.engine.AudioMasteringEngine,
     private val frameInterpolationEngine: FrameInterpolationEngine,
     private val styleTransferEngine: StyleTransferEngine,
+    private val tapToSegmentEngine: TapToSegmentEngine,
     private val inpaintingEngine: InpaintingEngine,
     private val upscaleEngine: UpscaleEngine,
     private val videoMattingEngine: VideoMattingEngine,
@@ -657,13 +660,14 @@ class EditorViewModel @Inject constructor(
     val aiToolsDelegate = AiToolsDelegate(
         stateFlow = _state, aiFeatures = aiFeatures, templateManager = templateManager,
         frameInterpolationEngine = frameInterpolationEngine, styleTransferEngine = styleTransferEngine,
-        inpaintingEngine = inpaintingEngine,
+        tapToSegmentEngine = tapToSegmentEngine, inpaintingEngine = inpaintingEngine,
         upscaleEngine = upscaleEngine, videoMattingEngine = videoMattingEngine,
         stabilizationEngine = stabilizationEngine,
         stabilizationProfileManager = stabilizationProfileManager,
         appContext = appContext, scope = viewModelScope,
         saveUndoState = ::saveUndoState, showToast = ::showToast,
         getSelectedClip = ::getSelectedClip,
+        getPlayheadMs = { _playheadMs.value },
         getSelectedMask = {
             val selectedMaskId = _state.value.selectedMaskId
             getSelectedClip()?.let { clip ->
@@ -6502,6 +6506,10 @@ class EditorViewModel @Inject constructor(
     fun deleteFrameInterpolationModel() = aiToolsDelegate.deleteFrameInterpolationModel()
     fun downloadStyleTransferModel() = aiToolsDelegate.downloadStyleTransferModel()
     fun deleteStyleTransferModel() = aiToolsDelegate.deleteStyleTransferModel()
+    fun downloadTapSegmentModel() = aiToolsDelegate.downloadTapSegmentModel()
+    fun deleteTapSegmentModel() = aiToolsDelegate.deleteTapSegmentModel()
+    fun completeTapToSegment(x: Float, y: Float) = aiToolsDelegate.completeTapToSegment(x, y)
+    fun cancelTapToSegment() = aiToolsDelegate.cancelTapToSegment()
     fun downloadSegmentationModel() = aiToolsDelegate.downloadSegmentationModel()
     fun deleteSegmentationModel() = aiToolsDelegate.deleteSegmentationModel()
     fun downloadInpaintingModel() = aiToolsDelegate.downloadInpaintingModel()
