@@ -114,6 +114,7 @@ class FrameInterpolationEngine @Inject constructor(
         } else {
             verifiedModelLength = -1L
             verifiedModelModified = -1L
+            _modelState.value = if (modelFile.exists()) FrameInterpolationModelState.ERROR else FrameInterpolationModelState.NOT_DOWNLOADED
         }
         return verified
     }
