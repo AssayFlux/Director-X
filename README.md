@@ -2,7 +2,7 @@
 
 > **Current release status — 16 December 2026:** NO-GO for Google Play publication. Alpha has a documentation-only refresh after audited application-source baseline `71161c5c`. Source verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still running: Firebase backend policy/type checks passed; JVM, API 35, API 36, API 37, static/lint, and QA APK/native-alignment jobs are not yet complete. The documentation-only commit triggered a separate pending workflow [49720287218](https://github.com/AssayFlux/Director-X/actions/runs/49720287218); it is not counted as a test pass. No result is inferred from an in-progress or pending job. See [current repository audit](docs/REPOSITORY_AUDIT_2026-12-16.md), [engineering status](docs/ENGINEERING_STATUS.md), and [release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
 <p align="center">
-  <img src="Assets/Director-X Logo.svg" alt="Director X — AssayFlux" width="400">
+  <img src="Assets/Director X Logo .svg" alt="Director X — AssayFlux" width="400">
 </p>
 
 **Designed by AssayFlux**  
@@ -217,8 +217,12 @@ The `android-full-ci.yml` workflow runs Android lint, JVM tests, managed-device 
 ## Branding and assets
 
 The supplied files in `Assets/` are the approved design sources:
-- `Assets/Director-X Logo.svg`
-- `Assets/UI Design Texture.svg`
+- `Assets/Director X Launcher Icon.png` — Android launcher and Play listing icon source.
+- `Assets/Director X Logo .svg` — splash screen, Compose logo, and export watermark source.
+- `Assets/Director X Logo .png` — raster logo master retained for compatible placements.
+- `Assets/Author's Signature.svg` — About-screen signature.
+
+Android adaptive/legacy launcher resources are generated from the selected PNG; splash and in-app brand artwork are rasterized from the SVG at build time.
 
 The dashboard and Settings surfaces may use the approved texture. The editing workspace is outside the current UI redesign scope. Preserve the existing theme choices and icon language.
 

@@ -419,7 +419,6 @@ def icon_svg() -> str:
 
 
 GENERATED_ASSETS = [
-    ("icon.png", (512, 512), icon_svg, "PNG32", "Director X app icon", "High-resolution Play Store icon."),
     ("featureGraphic.png", (1024, 500), feature_graphic, "PNG24", "Director X feature graphic", "Feature graphic for the main store listing."),
 ]
 
@@ -507,6 +506,27 @@ def main() -> int:
         "updated": "2026-11-24",
         "assets": [],
     }
+
+    # Reuse the owner-approved launcher icon for the Play listing; do not draw a second mark.
+    branding = json.loads((ROOT / "branding" / "branding.json").read_text(encoding="utf-8"))
+    icon_source = ROOT / branding["launcher"]["sourceDirectory"] / branding["launcher"]["asset"]
+    if not icon_source.is_file():
+        raise SystemExit(f"selected launcher icon is missing: {icon_source}")
+    icon_target = IMAGES / "icon.png"
+    icon_target.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(icon_source) as original:
+        icon = ImageOps.contain(original.convert("RGBA"), (512, 512), method=Image.Resampling.LANCZOS)
+        canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+        canvas.alpha_composite(icon, ((512 - icon.width) // 2, (512 - icon.height) // 2))
+        canvas.save(icon_target, format="PNG", optimize=True, compress_level=9)
+    inventory["assets"].append({
+        "path": "icon.png", "width": 512, "height": 512,
+        "altText": "Director X app icon",
+        "caption": "The same approved launcher artwork used by the Android app.",
+        "sourceType": "selected-branding-asset",
+        "source": inventory_source(icon_source),
+        "sourceSha256": sha256_of(icon_source),
+    })
 
     for relative, dimensions, svg_factory, png_type, alt, caption in GENERATED_ASSETS:
         svg_path = SOURCE / (relative.replace("/", "_").removesuffix(".png") + ".svg")

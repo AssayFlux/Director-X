@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Director X SVG branding into safe Android launcher and splash resources."""
+"""Render the selected PNG launcher icon and SVG brand artwork into Android resources."""
 from __future__ import annotations
 import argparse
 import json
@@ -106,15 +106,14 @@ def main() -> None:
     signature_output.parent.mkdir(parents=True, exist_ok=True)
     signature_output.write_bytes(render_png(signature, 720, 360, fit_fraction=0.90))
 
-    # Android adaptive icons use a 108dp foreground canvas but only the
-    # centered 66dp-diameter circle is guaranteed visible across masks.
-    # The supplied 1.624:1 wordmark at 54dp wide is about 33dp tall;
-    # its corner radius stays within the 33dp safe-circle radius.
+    # Android adaptive icons use a 108dp foreground canvas. Keep the supplied
+    # square artwork within the centered 66dp safe circle so circle and squircle
+    # masks do not clip important details.
     for density, (foreground_size, legacy_size) in DENSITIES.items():
         folder = output / f"mipmap-{density}"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "ic_launcher_foreground.png").write_bytes(
-            render_png(launcher, foreground_size, fit_fraction=0.50))
+            render_png(launcher, foreground_size, fit_fraction=0.46))
         (folder / "ic_launcher.png").write_bytes(
             render_png(launcher, legacy_size, fit_fraction=0.82))
 

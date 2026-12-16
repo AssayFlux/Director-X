@@ -74,7 +74,7 @@ val validateDirectorXBranding by tasks.registering(Exec::class) {
 }
 val generateDirectorXLauncherIcons by tasks.registering(Exec::class) {
     group = "branding"
-    description = "Generates safe-zone launcher icons and the native splash image from the selected Director X SVG."
+    description = "Generates Android launcher resources from the selected PNG icon and splash resources from the selected SVG logo."
     inputs.file(rootProject.file("branding/branding.json"))
     inputs.dir(rootProject.file("Assets"))
     inputs.file(rootProject.file("scripts/generate_launcher_icons.py"))
@@ -84,7 +84,7 @@ val generateDirectorXLauncherIcons by tasks.registering(Exec::class) {
 }
 val copyAssayFluxBrandAssets by tasks.registering(Copy::class) {
     from(rootProject.file("Assets")) {
-        include("Director-X Logo.svg", "UI Design Texture.svg")
+        include("Director X Logo .svg", "Director X Launcher Icon.png", "UI Design Texture.svg")
     }
     into(assayFluxBrandAssetsDir)
 }
