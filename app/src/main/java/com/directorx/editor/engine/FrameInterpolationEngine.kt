@@ -25,7 +25,7 @@ import javax.inject.Singleton
  *
  * The user explicitly downloads the checksum-pinned model. The video path
  * synthesizes intermediate frames, increases the output frame rate while
- * preserving the source playback duration, and re-muxes the original audio.
+ * preserving the source playback duration, and retains source audio through AAC re-encoding.
  * Export is bounded by frame-count, resolution, and output-FPS limits.
  */
 enum class FrameInterpolationModelState { NOT_DOWNLOADED, DOWNLOADING, READY, ERROR }
