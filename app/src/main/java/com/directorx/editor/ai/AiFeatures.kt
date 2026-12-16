@@ -342,7 +342,6 @@ class AiFeatures @Inject constructor(
     ): ColorCorrection = withContext(Dispatchers.IO) {
         val retrieverLease = CodecInstanceBudget.acquireRetriever(context.contentResolver.getType(videoUri))
         val retriever = retrieverLease.resource
-        var prevFrame: Bitmap? = null
         try {
             retriever.setDataSource(context, videoUri)
             val rawDurationMs = retriever.extractMetadata(
@@ -800,6 +799,7 @@ class AiFeatures @Inject constructor(
     ): List<TrackingResult> = withContext(Dispatchers.IO) {
         val retrieverLease = CodecInstanceBudget.acquireRetriever(context.contentResolver.getType(videoUri))
         val retriever = retrieverLease.resource
+        var prevFrame: Bitmap? = null
         try {
             retriever.setDataSource(context, videoUri)
             val results = mutableListOf<TrackingResult>()
