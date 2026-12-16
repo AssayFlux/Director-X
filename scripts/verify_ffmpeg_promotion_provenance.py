@@ -114,6 +114,25 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
         raise SystemExit("Director X native build workflow has not completed successfully")
     if run.get("head_branch") != source.get("buildBranch"):
         raise SystemExit("native workflow branch does not match native-lock buildBranch")
+    if run.get("created_at") != source.get("builtAt"):
+        raise SystemExit("native lock builtAt does not match the native workflow run creation time")
+
+    # Verify that the exact recipe and workflow used by the native build are
+    # the same reviewed files present in the release source tree.
+    for relative in FILES:
+        remote = github_json(
+            f"{api}/contents/{urllib.parse.quote(relative, safe='/')}?ref={expected_head}"
+        )
+        if remote.get("encoding") != "base64" or not isinstance(remote.get("content"), str):
+            raise SystemExit(f"native build source file could not be verified: {relative}")
+        try:
+            remote_bytes = __import__("base64").b64decode(remote["content"], validate=False)
+        except (ValueError, TypeError):
+            raise SystemExit(f"native build source file is malformed at build head: {relative}") from None
+        local_bytes = (ROOT / relative).read_bytes()
+        normalize = lambda data: data.replace(b"\\r\\n", b"\\n")
+        if sha256(normalize(remote_bytes)) != sha256(normalize(local_bytes)):
+            raise SystemExit(f"native build source differs from the reviewed release tree: {relative}")
 
     artifacts = github_json(f"{api}/actions/runs/{run_id}/artifacts?per_page=100").get("artifacts", [])
     matches = [item for item in artifacts if item.get("name") == ARTIFACT_NAME]
