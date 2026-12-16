@@ -152,20 +152,32 @@ fun BoxScope.EditorClipAdjustmentPanelHost(
         visible = state.panels.isOpen(PanelId.KEYFRAME_EDITOR),
         modifier = Modifier.align(Alignment.BottomCenter)
     ) {
-        val clip = selectedClip
+        val clip = selectedClip ?: state.selectedClipId?.let { selectedId ->
+            state.tracks.asSequence()
+                .flatMap { track -> track.clips.asSequence() }
+                .firstOrNull { candidate -> candidate.id == selectedId }
+        }
         if (clip != null) {
             KeyframeCurveEditor(
                 keyframes = clip.keyframes,
                 clipDurationMs = clip.durationMs,
                 playheadMs = (playheadMs - clip.timelineStartMs).coerceAtLeast(0L),
                 activeProperties = state.activeKeyframeProperties,
-                onKeyframesChanged = viewModel::updateClipKeyframes,
-                onKeyframeDragStarted = viewModel::beginKeyframeAdjust,
-                onKeyframesDragged = viewModel::updateClipKeyframesDuringGesture,
+                onKeyframesChanged = { keyframes ->
+                    viewModel.updateClipKeyframes(clip.id, keyframes)
+                },
+                onKeyframeDragStarted = { viewModel.beginKeyframeAdjust(clip.id) },
+                onKeyframesDragged = { keyframes ->
+                    viewModel.updateClipKeyframesDuringGesture(clip.id, keyframes)
+                },
                 onKeyframeDragEnded = viewModel::endKeyframeAdjust,
                 onPropertyToggled = viewModel::toggleKeyframeProperty,
-                onAddKeyframe = viewModel::addKeyframe,
-                onDeleteKeyframe = viewModel::deleteKeyframe,
+                onAddKeyframe = { property, timeMs, value ->
+                    viewModel.addKeyframe(clip.id, property, timeMs, value)
+                },
+                onDeleteKeyframe = { keyframe ->
+                    viewModel.deleteKeyframe(clip.id, keyframe)
+                },
                 onClose = viewModel::hideKeyframeEditor
             )
         }

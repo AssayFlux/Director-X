@@ -110,9 +110,9 @@ class DirectorXSmokeTest {
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
         compose.waitUntilNoNodesExist(DirectorXTestTags.EDITOR_SCREEN)
 
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK)
-            .performScrollTo()
-            .performClick()
+        // SettingsBack is a fixed top-bar action, not a child of a scroll
+        // container. Perform one click directly; performScrollTo() has no
+        // scrollable ancestor on API 33 and the duplicate click was redundant.
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)

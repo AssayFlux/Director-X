@@ -297,6 +297,8 @@ class VideoEngine @Inject constructor(
     // player's own REPEAT_MODE_ALL wraps straight into the dead compositor.
     private var previewGraphWatch: EndOfInputWatchingVideoGraphFactory? = null
     private val previewGraphSpent: Boolean get() = previewGraphWatch?.inputEnded == true
+    private val previewPlayerNeedsReplacement: Boolean
+        get() = shouldReplacePreviewPlayer(previewGraphSpent, player?.playerError != null)
     private var previewScrubbingEnabled = false
     private val _previewPlayerGeneration = MutableStateFlow(0)
 
@@ -510,12 +512,21 @@ class VideoEngine @Inject constructor(
     @androidx.annotation.OptIn(UnstableApi::class)
     private fun replaceSpentPreviewPlayer(): Boolean {
         val spent = player ?: return false
-        if (!previewGraphSpent) return false
+        if (!previewPlayerNeedsReplacement) return false
         // Release can time out on a busy device and reports that as a player
         // error. It belongs to an instance nobody watches any more, so it must not
         // reach the session and stop the replacement.
         spent.removeListener(previewGraphListener)
         playerListener?.let(spent::removeListener)
+        // A spent compositor may still be draining codec work. Stop it before
+        // release so the playback thread can quiesce instead of timing out during
+        // the editor's trim/preview replacement path.
+        runCatching {
+            spent.pause()
+            spent.stop()
+        }.onFailure { error ->
+            AppLog.w(TAG, "Could not stop spent preview player before release", error)
+        }
         spent.release()
         player = null
         previewGraphWatch = null
@@ -597,7 +608,7 @@ class VideoEngine @Inject constructor(
     /** Swaps a spent preview player for a fresh one prepared at [positionMs]. */
     @androidx.annotation.OptIn(UnstableApi::class)
     private fun renewSpentPreviewPlayer(positionMs: Long): Boolean {
-        if (!previewGraphSpent || player == null) return false
+        if (!previewPlayerNeedsReplacement || player == null) return false
         replaceSpentPreviewPlayer()
         prepareTimeline(
             tracks = previewTracks,
@@ -2552,6 +2563,18 @@ class VideoEngine @Inject constructor(
             soloTrackIds = plan.soloTrackIds,
             totalTimelineDurationMs = compositionDurationMs,
         )
+        // CompositionPlayer's video-only clipped-sequence path has had platform
+        // decoder/runtime failures on some Android releases. Keep preview
+        // compositions structurally A/V by supplying a silent audio sequence when
+        // the project has no audible audio track; this does not create an export
+        // audio track and keeps the preview timeline duration deterministic.
+        val previewAudioSequences = audioSequences.ifEmpty {
+            listOf(
+                EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+                    .addGap(durationMsToUs(compositionDurationMs))
+                    .build()
+            )
+        }
         val sequences = buildList {
             if (visualSequences.isEmpty()) {
                 add(
@@ -2562,7 +2585,7 @@ class VideoEngine @Inject constructor(
             } else {
                 visualSequences.forEach { add(it.sequence) }
             }
-            addAll(audioSequences)
+            addAll(previewAudioSequences)
         }
         return CompositionBuilder.build(
             CompositionBuildRequest(

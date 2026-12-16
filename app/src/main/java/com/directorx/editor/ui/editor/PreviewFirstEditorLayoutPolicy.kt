@@ -47,7 +47,14 @@ object PreviewFirstEditorLayoutPolicy {
                 selectedEffectActive
             )
         val singlePane = paneMode == AdaptiveEditorLayoutPolicy.PaneMode.SINGLE_PANE
-        val lockBottomToolArea = singlePane && previewCritical
+        // Preview-critical tools do not make the navigation rail unavailable by
+        // themselves. Keep Edit/More accessible until an active gesture or modal
+        // preview-critical panel/effect actually needs the extra preview space.
+        val lockBottomToolArea = singlePane && clipSelected && (
+            timelineEditGestureActive ||
+                openPanels.any(::isPreviewCriticalPanel) ||
+                selectedEffectActive
+            )
         val effectiveBottomExpanded = bottomToolPanelExpanded && !lockBottomToolArea
         val bottomToolRailHeightDp = if (effectiveBottomExpanded) 126 else 64
         val previewMinHeightDp = previewMinHeightDp(
