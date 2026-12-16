@@ -3,10 +3,18 @@ package com.directorx.editor.engine
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
 import com.directorx.editor.engine.AppLog
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.nio.FloatBuffer
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -44,18 +52,22 @@ import javax.inject.Singleton
  * values must be reviewed and pinned independently. Do not bundle, download,
  * or activate model weights until those terms are approved.
  */
+enum class FrameInterpolationModelState { NOT_DOWNLOADED, DOWNLOADING, READY, ERROR }
+
 @Singleton
 class FrameInterpolationEngine @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val modelDownloadManager: ModelDownloadManager
 ) {
     companion object {
         private const val TAG = "FrameInterpEngine"
         const val TARGET_MODEL_FAMILY = "rife"
-        const val TARGET_MODEL_VERSION = "4.6"
-        const val TARGET_MODEL_FOOTPRINT_BYTES = 10L * 1024L * 1024L
-        const val TARGET_NATIVE_LIBRARY = "rife"
-        const val TARGET_NCNN_SOURCE_URL = "https://github.com/nihui/rife-ncnn-vulkan"
-        const val PRACTICAL_RIFE_SOURCE_URL = "https://github.com/hzwer/Practical-RIFE"
+        const val TARGET_MODEL_VERSION = "4.9"
+        const val TARGET_MODEL_FOOTPRINT_BYTES = 22_500_000L
+        const val TARGET_MODEL_FILENAME = "rife49.onnx"
+        private const val MODEL_MIN_BYTES = 21_000_000L
+        private const val MODEL_URL = "https://huggingface.co/edgetools/rife/resolve/18dcfbe/rife49.onnx"
+        private const val MODEL_SHA256 = "76e4cef9ab42fa7dd4e8f6e4aba47462051e3faa969e4bca6479784fbab0ac6f"
         /** Devices with less than this RAM should run with reduced tile size (256). */
         const val LOW_VRAM_RAM_MB = 6_144
     }
@@ -103,11 +115,14 @@ class FrameInterpolationEngine @Inject constructor(
         val usedMlModel: Boolean
     )
 
-    /** Whether the RIFE NCNN model is downloaded and ready for inference. */
-    fun isModelReady(): Boolean {
-        AppLog.d(TAG, "isModelReady: stub — requires RIFE NCNN model")
-        return false
-    }
+    private val modelFile = File(context.filesDir, "models/rife/$TARGET_MODEL_FILENAME")
+    private val _modelState = MutableStateFlow(if (isModelReady()) FrameInterpolationModelState.READY else FrameInterpolationModelState.NOT_DOWNLOADED)
+    val modelState: StateFlow<FrameInterpolationModelState> = _modelState.asStateFlow()
+    private val _downloadProgress = MutableStateFlow(0f)
+    val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
+    @Volatile private var cachedSession: OnnxSessionFactory.SessionHandle? = null
+    private fun hasVerifiedModel(): Boolean = ModelDownloadManager.verifyChecksumOrDelete(modelFile, MODEL_MIN_BYTES, MODEL_SHA256)
+    fun isModelReady(): Boolean = hasVerifiedModel()
 
     /**
      * Download the RIFE v4.6 NCNN model to device storage.
@@ -117,8 +132,30 @@ class FrameInterpolationEngine @Inject constructor(
     suspend fun downloadModel(
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
-        AppLog.d(TAG, "downloadModel: stub — requires RIFE NCNN model")
-        false
+        _modelState.value = FrameInterpolationModelState.DOWNLOADING
+        _downloadProgress.value = 0f
+        try {
+            modelFile.parentFile?.mkdirs()
+            if (!hasVerifiedModel()) modelDownloadManager.downloadFiles(
+                files = listOf(ModelDownloadManager.ModelFile(
+                    url = MODEL_URL, targetFile = modelFile, minimumBytes = MODEL_MIN_BYTES,
+                    estimatedBytes = TARGET_MODEL_FOOTPRINT_BYTES, maxBytes = TARGET_MODEL_FOOTPRINT_BYTES,
+                    displayName = "RIFE 4.9 frame interpolation", sha256 = MODEL_SHA256, checksumRequired = true
+                )), totalEstimateBytes = TARGET_MODEL_FOOTPRINT_BYTES,
+                onProgress = { p -> _downloadProgress.value = p.coerceIn(0f, 1f); onProgress(_downloadProgress.value) }
+            )
+            val ready = hasVerifiedModel()
+            _modelState.value = if (ready) FrameInterpolationModelState.READY else FrameInterpolationModelState.ERROR
+            if (ready) { _downloadProgress.value = 1f; onProgress(1f) }
+            ready
+        } catch (cancelled: CancellationException) {
+            _modelState.value = if (hasVerifiedModel()) FrameInterpolationModelState.READY else FrameInterpolationModelState.NOT_DOWNLOADED
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e(TAG, "RIFE model download failed", failure)
+            _modelState.value = if (hasVerifiedModel()) FrameInterpolationModelState.READY else FrameInterpolationModelState.ERROR
+            false
+        }
     }
 
     /**
@@ -155,7 +192,69 @@ class FrameInterpolationEngine @Inject constructor(
         frame2: Bitmap,
         timestep: Float = 0.5f
     ): Bitmap? = withContext(Dispatchers.IO) {
-        AppLog.d(TAG, "interpolatePair: stub — requires RIFE NCNN model")
-        null
+        if (frame1.isRecycled || frame2.isRecycled || frame1.width != frame2.width ||
+            frame1.height != frame2.height || !timestep.isFinite() || timestep !in 0f..1f ||
+            frame1.byteCount.toLong() + frame2.byteCount.toLong() > NativeProcessingPolicy.MAX_IMAGE_INPUT_BYTES ||
+            !hasVerifiedModel()
+        ) return@withContext null
+        var firstTensor: OnnxTensor? = null
+        var secondTensor: OnnxTensor? = null
+        var timeTensor: OnnxTensor? = null
+        var result: ai.onnxruntime.OrtSession.Result? = null
+        try {
+            val width = ((frame1.width + 31) / 32) * 32
+            val height = ((frame1.height + 31) / 32) * 32
+            val session = synchronized(this@FrameInterpolationEngine) {
+                cachedSession?.session ?: OnnxSessionFactory.createSession(OrtEnvironment.getEnvironment(), modelFile.absolutePath)
+                    .also { cachedSession = it }.session
+            }
+            fun tensorFor(bitmap: Bitmap): OnnxTensor {
+                val source = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(source, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                val values = FloatArray(3 * width * height)
+                for (y in 0 until height) for (x in 0 until width) {
+                    val color = source[y.coerceAtMost(bitmap.height - 1) * bitmap.width + x.coerceAtMost(bitmap.width - 1)]
+                    val i = y * width + x
+                    values[i] = ((color ushr 16) and 255) / 255f
+                    values[width * height + i] = ((color ushr 8) and 255) / 255f
+                    values[2 * width * height + i] = (color and 255) / 255f
+                }
+                return OnnxTensor.createTensor(OrtEnvironment.getEnvironment(), FloatBuffer.wrap(values),
+                    longArrayOf(1, 3, height.toLong(), width.toLong()))
+            }
+            firstTensor = tensorFor(frame1)
+            secondTensor = tensorFor(frame2)
+            timeTensor = OnnxTensor.createTensor(OrtEnvironment.getEnvironment(), FloatBuffer.wrap(floatArrayOf(timestep)), longArrayOf(1))
+            result = session.run(mapOf("img0" to firstTensor!!, "img1" to secondTensor!!, "timestep" to timeTensor!!))
+            @Suppress("UNCHECKED_CAST")
+            val planes = (result!![0].value as Array<Array<Array<FloatArray>>>)[0]
+            require(planes.size == 3 && planes.all { it.size == height && it.all { row -> row.size == width } }) {
+                "Unexpected RIFE output tensor shape"
+            }
+            val pixels = IntArray(frame1.width * frame1.height)
+            for (y in 0 until frame1.height) for (x in 0 until frame1.width) {
+                val red = (planes[0][y][x] * 255f).toInt().coerceIn(0, 255)
+                val green = (planes[1][y][x] * 255f).toInt().coerceIn(0, 255)
+                val blue = (planes[2][y][x] * 255f).toInt().coerceIn(0, 255)
+                pixels[y * frame1.width + x] = (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+            }
+            Bitmap.createBitmap(pixels, frame1.width, frame1.height, Bitmap.Config.ARGB_8888)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e(TAG, "RIFE frame interpolation failed", failure)
+            null
+        } finally {
+            result?.close(); firstTensor?.close(); secondTensor?.close(); timeTensor?.close()
+        }
+    }
+
+    @Synchronized fun release() { cachedSession?.close(); cachedSession = null }
+    fun deleteModel(): Boolean {
+        release()
+        val removed = modelDownloadManager.removeModel(modelFile)
+        _modelState.value = FrameInterpolationModelState.NOT_DOWNLOADED
+        _downloadProgress.value = 0f
+        return removed
     }
 }
