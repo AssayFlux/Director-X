@@ -35,6 +35,7 @@ internal object EffectBuilder {
     fun buildVideoEffect(
         effect: Effect,
         segmentationEngine: SegmentationEngine,
+        videoMattingEngine: VideoMattingEngine? = null,
         trackedObjects: List<TrackedObject> = emptyList(),
         sourceTimeOffsetMs: Long = 0L,
         degradationLedger: RenderDegradationLedger? = null,
@@ -308,11 +309,15 @@ internal object EffectBuilder {
             }
             EffectType.BG_REMOVAL -> {
                 val threshold = effect.params.safeParam("threshold", 0.5f, 0.1f, 0.9f)
-                if (segmentationEngine.isReady() || degradationLedger != null) {
+                val useModNet = effect.params.safeParam("matting_model", 0f, 0f, 1f) >= 0.5f
+                val modNetReady = useModNet && videoMattingEngine?.isModelReady() == true
+                if (modNetReady || segmentationEngine.isReady() || degradationLedger != null) {
                     segmentationEngine.createExportEffect(
                         threshold = threshold,
                         degradationLedger = degradationLedger,
                         effectName = effect.type.name,
+                        videoMattingEngine = videoMattingEngine,
+                        useModNet = useModNet,
                     )
                 } else null
             }
