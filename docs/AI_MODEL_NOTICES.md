@@ -32,7 +32,7 @@ Director X does not bundle these model weights. Each model is downloaded only af
 - Encoder: 109,473,919 bytes; SHA-256 `4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5`.
 - Decoder: 20,655,795 bytes; SHA-256 `0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247`.
 - License: Apache-2.0. SAM 2.1 is copyright Meta Platforms, Inc. and affiliates. The ONNX files are converted weights, not retrained weights.
-- Scope: this export supports image-mode point prompts. It does not contain SAM2 video-memory propagation.
+- Scope: this ONNX export supports image-mode point prompts. Director X samples the clip and re-runs image-mode SAM at block-matched points to create mask keyframes; this is not SAM2's learned video-memory propagation.
 - Source: https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX
 
 ## Important limitations
