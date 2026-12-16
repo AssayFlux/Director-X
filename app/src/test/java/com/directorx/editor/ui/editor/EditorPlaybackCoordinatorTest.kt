@@ -2,6 +2,7 @@ package com.directorx.editor.ui.editor
 
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -105,6 +106,7 @@ class EditorPlaybackCoordinatorTest {
         assertEquals(listOf("playing:false", "requested:false", "start-failed"), events)
     }
 
+    @OptIn(UnstableApi::class)
     @Test
     fun pausedPreviewDecoderInitFailureRebuildsWithoutStartingPlayback() = runBlocking {
         val port = FakePlaybackPort()
