@@ -1,3 +1,5 @@
+> **Live status — 16 December 2026:** This document preserves its original stage/release evidence and is not a current Beta acceptance report. The active implementation branch is `Beta`; see [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md) and [engineering status](ENGINEERING_STATUS.md) for current work and CI. Alpha remains unchanged by the current task.
+
 > **Current status — 16 Dec 2026:** Stage 3 source integration is present in Alpha through PR #42. This report describes implementation scope, not a claim that every capability has passed end-to-end/device acceptance. Use [current repository audit](REPOSITORY_AUDIT_2026-12-16.md) for the live CI and remaining work.
 
 # Stage 3 — Partly Implemented Capability Completion
