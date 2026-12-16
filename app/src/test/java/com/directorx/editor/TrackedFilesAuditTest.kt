@@ -87,6 +87,7 @@ class TrackedFilesAuditTest {
             "ACKNOWLEDGMENTS.md",
             "docs/BUILD.md",
             "docs/models.md",
+            "docs/AI_MODEL_NOTICES.md",
             "docs/STAGE_2_AI_ENGINE_INTEGRATION.md",
             "docs/STAGE_3_PARTLY_IMPLEMENTED_COMPLETION.md",
             "docs/ENGINEERING_STATUS.md",
