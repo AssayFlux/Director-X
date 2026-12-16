@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.FloatBuffer
@@ -233,7 +234,6 @@ class UpscaleEngine @Inject constructor(
             val outW = Math.multiplyExact(bitmap.width, 4)
             val outH = Math.multiplyExact(bitmap.height, 4)
             val outputPixels = IntArray(Math.multiplyExact(outW, outH))
-            val weights = FloatArray(outputPixels.size)
             val source = IntArray(bitmap.width * bitmap.height)
             bitmap.getPixels(source, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
             val tile = MODEL_INPUT_SIZE
@@ -259,7 +259,7 @@ class UpscaleEngine @Inject constructor(
                     OrtEnvironment.getEnvironment(), FloatBuffer.wrap(pixels),
                     longArrayOf(1, 3, tile.toLong(), tile.toLong())
                 )
-                result = session.run(mapOf(session.inputNames.first() to inputTensor))
+                result = session.run(mapOf(session.inputNames.first() to inputTensor!!))
                 val raw = result!![0].value
                 @Suppress("UNCHECKED_CAST")
                 val planes = (raw as Array<Array<Array<FloatArray>>>)[0]
@@ -275,7 +275,6 @@ class UpscaleEngine @Inject constructor(
                     val gg = (planes[1][oy][ox] * 255f).toInt().coerceIn(0, 255)
                     val bb = (planes[2][oy][ox] * 255f).toInt().coerceIn(0, 255)
                     outputPixels[dst] = (0xff shl 24) or (rr shl 16) or (gg shl 8) or bb
-                    weights[dst] = 1f
                 }
                 result?.close(); result = null
                 inputTensor?.close(); inputTensor = null
