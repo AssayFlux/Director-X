@@ -60,11 +60,6 @@ jobs:
         run: |
           "$(go env GOPATH)/bin/gitleaks" git --report-format json --report-path audit-reports/gitleaks.json --exit-code 0
 
-      - name: Set up Python for complete tracked-text scan
-        uses: actions/setup-python@a3f8f6e7f5e6a7b2f2c8d9e0a1b2c3d4e5f6a7b8
-        with:
-          python-version: "3.12"
-
       - name: Scan every tracked UTF-8 text file line by line
         shell: bash
         run: |
@@ -152,12 +147,12 @@ jobs:
           exit-code: "0"
           ignore-unfixed: false
 
-      - name: Lint GitHub Actions workflows
+      - name: Install and run actionlint
         continue-on-error: true
-        uses: reviewdog/action-actionlint@v1
-        with:
-          reporter: github-check
-          fail_level: any
+        shell: bash
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$(go env GOPATH)/bin/actionlint" -color
 
       - name: Run repository-specific validation scripts
         shell: bash
@@ -188,6 +183,9 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
