@@ -1,3 +1,5 @@
+> **Engineering worksheet — not a final Play declaration:** The live source/CI baseline is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). Complete this worksheet only from the exact release merged manifest, resolved SDK inventory, observed device network traffic and owner/legal review. Do not submit draft answers as verified facts.
+
 # Director X — Google Play Data Safety engineering worksheet
 
 > **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. Full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; Firebase backend policy/type checks passed, while the other six jobs remain in progress. Historical statements below remain historical and are not results for this SHA.
