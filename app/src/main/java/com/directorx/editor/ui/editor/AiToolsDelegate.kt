@@ -296,13 +296,24 @@ class AiToolsDelegate(
                         val retriever = android.media.MediaMetadataRetriever()
                         try {
                             retriever.setDataSource(appContext, clip.sourceUri)
+                            val encodedWidth = retriever.extractMetadata(
+                                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+                            )?.toIntOrNull() ?: 0
+                            val encodedHeight = retriever.extractMetadata(
+                                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+                            )?.toIntOrNull() ?: 0
+                            val rotation = retriever.extractMetadata(
+                                android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
+                            )?.toIntOrNull() ?: 0
                             val timelineOffset = (getPlayheadMs() - clip.timelineStartMs)
                                 .coerceIn(0L, clip.durationMs.coerceAtLeast(0L))
                             val sourceTimeMs = clip.timelineOffsetToSourceMs(timelineOffset)
-                            retriever.getFrameAtTime(
+                            val decoded = retriever.getFrameAtTime(
                                 sourceTimeMs.coerceAtLeast(0L) * 1_000L,
                                 android.media.MediaMetadataRetriever.OPTION_CLOSEST
-                            )
+                            ) ?: return@withContext null
+                            VideoFrameOrientation.normalize(decoded, rotation, encodedWidth, encodedHeight)
+                                .also { if (it !== decoded) decoded.recycle() }
                         } finally {
                             retriever.release()
                         }
