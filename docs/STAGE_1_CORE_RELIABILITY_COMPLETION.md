@@ -1,3 +1,5 @@
+> **Live status — 16 December 2026:** This document preserves its original stage/release evidence and is not a current Beta acceptance report. The active implementation branch is `Beta`; see [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md) and [engineering status](ENGINEERING_STATUS.md) for current work and CI. Alpha remains unchanged by the current task.
+
 # Stage 1 — Core Reliability and Android Acceptance
 
 **Current status:** PR #53/#54 source integration is merged; exact-SHA acceptance is **pending / blocked by current CI findings**.  
