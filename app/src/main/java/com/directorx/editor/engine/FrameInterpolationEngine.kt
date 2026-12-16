@@ -125,10 +125,12 @@ class FrameInterpolationEngine @Inject constructor(
 
     suspend fun verifyModel(): Boolean = withContext(Dispatchers.IO) {
         val verified = hasVerifiedModel()
-        _modelState.value = when {
-            verified -> FrameInterpolationModelState.READY
-            modelFile.exists() -> FrameInterpolationModelState.ERROR
-            else -> FrameInterpolationModelState.NOT_DOWNLOADED
+        if (_modelState.value != FrameInterpolationModelState.DOWNLOADING) {
+            _modelState.value = when {
+                verified -> FrameInterpolationModelState.READY
+                modelFile.exists() -> FrameInterpolationModelState.ERROR
+                else -> FrameInterpolationModelState.NOT_DOWNLOADED
+            }
         }
         verified
     }
