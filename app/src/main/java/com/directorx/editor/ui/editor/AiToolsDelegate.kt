@@ -36,6 +36,7 @@ class AiToolsDelegate(
     private val aiFeatures: AiFeatures,
     private val templateManager: TemplateManager,
     private val frameInterpolationEngine: FrameInterpolationEngine,
+    private val styleTransferEngine: StyleTransferEngine,
     private val inpaintingEngine: InpaintingEngine,
     private val upscaleEngine: UpscaleEngine,
     private val videoMattingEngine: VideoMattingEngine,
@@ -118,6 +119,8 @@ class AiToolsDelegate(
     val upscaleDownloadProgress get() = upscaleEngine.downloadProgress
     val frameInterpolationModelState get() = frameInterpolationEngine.modelState
     val frameInterpolationDownloadProgress get() = frameInterpolationEngine.downloadProgress
+    val styleModelState get() = styleTransferEngine.modelState
+    val styleDownloadProgress get() = styleTransferEngine.downloadProgress
 
     fun downloadUpscaleModel() {
         scope.launch {
@@ -159,6 +162,29 @@ class AiToolsDelegate(
     fun deleteFrameInterpolationModel() {
         scope.launch {
             val removed = withContext(Dispatchers.IO) { frameInterpolationEngine.deleteModel() }
+            if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
+        }
+    }
+
+    fun downloadStyleTransferModel() {
+        scope.launch {
+            try {
+                val success = styleTransferEngine.downloadStyle(
+                    style = StyleTransferEngine.StylePreset.UDNIE,
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            }
+        }
+    }
+
+    fun deleteStyleTransferModel() {
+        scope.launch {
+            val removed = withContext(Dispatchers.IO) { styleTransferEngine.deleteStyleModel() }
             if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
         }
     }
@@ -1024,6 +1050,9 @@ class AiToolsDelegate(
             "video_upscale" -> if (upscaleEngine.isModelReady()) {
                 AiToolRequirements.Availability.READY
             } else requirement.availability
+            "ai_style_transfer" -> if (styleTransferEngine.isStyleReady(StyleTransferEngine.StylePreset.UDNIE)) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
             "object_remove" -> if (inpaintingEngine.isModelReady()) {
                 AiToolRequirements.Availability.READY
             } else {
@@ -1537,7 +1566,89 @@ class AiToolsDelegate(
     }
 
     private suspend fun applyStyleTransfer(clip: Clip) {
-        showAiRequirementPrompt(toolId = "ai_style_transfer")
+        val style = StyleTransferEngine.StylePreset.UDNIE
+        if (!styleTransferEngine.isStyleReady(style)) {
+            showAiRequirementPrompt(toolId = "ai_style_transfer")
+            return
+        }
+        var outputFile: File? = null
+        try {
+            showToast(text(R.string.ai_style_transfer_processing_toast))
+            val isVideo = withContext(Dispatchers.IO) { videoEngine.isMotionVideo(clip.sourceUri) }
+            val outputUri = withContext(Dispatchers.IO) {
+                val directory = managedMediaDir(appContext).also { it.mkdirs() }
+                outputFile = File.createTempFile(
+                    "directorx-style-",
+                    if (isVideo) ".mp4" else ".png",
+                    directory
+                )
+                Uri.fromFile(requireNotNull(outputFile))
+            }
+            val applied = if (isVideo) {
+                styleTransferEngine.applyStyleToVideo(
+                    uri = clip.sourceUri,
+                    style = style,
+                    outputUri = outputUri,
+                    onProgress = { progress ->
+                        stateFlow.update { state ->
+                            state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
+                        }
+                    }
+                ) != null
+            } else {
+                val source = decodeBitmap(clip.sourceUri) ?: return
+                try {
+                    val result = styleTransferEngine.applyStyle(source, style) { progress ->
+                        stateFlow.update { state ->
+                            state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
+                        }
+                    } ?: return
+                    try {
+                        outputFile!!.outputStream().use { stream ->
+                            check(result.outputBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+                        }
+                    } finally {
+                        result.outputBitmap.recycle()
+                    }
+                    outputFile!!.isFile && outputFile!!.length() > 0L
+                } finally {
+                    source.recycle()
+                }
+            }
+            if (!applied) {
+                outputFile?.delete()
+                showToast(text(R.string.ai_style_transfer_failed_toast))
+                return
+            }
+            saveUndoState("AI style transfer")
+            stateFlow.update { state ->
+                state.copy(
+                    tracks = state.tracks.map { track ->
+                        track.copy(clips = track.clips.map { current ->
+                            if (current.id == clip.id) current.copy(sourceUri = outputUri, proxyUri = null)
+                            else current
+                        })
+                    }
+                )
+            }
+            rebuildPlayerTimeline()
+            saveProject()
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.STYLE_TRANSFER_LOCAL,
+                modelName = "Fast Neural Style Transfer — Udnie"
+            )
+            showToast(text(R.string.ai_style_transfer_applied_toast))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            outputFile?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e("AiToolsDelegate", "Style transfer failed", failure)
+            outputFile?.delete()
+            showToast(text(R.string.ai_style_transfer_failed_toast))
+        } finally {
+            stateFlow.update { state -> state.copyAi { ai -> ai.copy(processingProgress = 0f) } }
+        }
     }
 
 }
