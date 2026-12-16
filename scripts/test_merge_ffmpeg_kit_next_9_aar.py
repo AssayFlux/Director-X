@@ -67,8 +67,11 @@ class MergeFfmpegAarTest(unittest.TestCase):
 
     def test_different_java_payload_fails_closed(self):
         path = self.inputs / "ffmpeg-abi-x86_64" / "ffmpeg-kit-next-9.0.2.aar"
-        with zipfile.ZipFile(path, "a") as archive:
-            archive.writestr("classes.jar", b"different")
+        replacement = path.with_suffix(".replacement.aar")
+        with zipfile.ZipFile(path, "r") as source, zipfile.ZipFile(replacement, "w") as target:
+            for name in source.namelist():
+                target.writestr(name, b"different" if name == "classes.jar" else source.read(name))
+        replacement.replace(path)
         import sys
         old = sys.argv
         try:
