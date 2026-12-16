@@ -205,22 +205,31 @@ class TapToSegmentEngine @Inject constructor(
         var labelsTensor: OnnxTensor? = null
         var decoderResult: ai.onnxruntime.OrtSession.Result? = null
         try {
-            val modelInput = if (bitmap.width == INPUT_SIZE && bitmap.height == INPUT_SIZE) {
+            // SAM 2 expects the longest image side resized to 1024, with
+            // zero padding on the right/bottom. Stretching non-square frames
+            // to 1024x1024 distorts both the image and prompt coordinates.
+            val resizeScale = INPUT_SIZE.toFloat() / maxOf(bitmap.width, bitmap.height)
+            val resizedWidth = (bitmap.width * resizeScale).roundToInt().coerceIn(1, INPUT_SIZE)
+            val resizedHeight = (bitmap.height * resizeScale).roundToInt().coerceIn(1, INPUT_SIZE)
+            val modelInput = if (resizedWidth == bitmap.width && resizedHeight == bitmap.height) {
                 bitmap
             } else {
-                Bitmap.createScaledBitmap(bitmap, INPUT_SIZE, INPUT_SIZE, true).also { resized = it }
+                Bitmap.createScaledBitmap(bitmap, resizedWidth, resizedHeight, true).also { resized = it }
             }
-            val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
-            modelInput.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+            val pixels = IntArray(Math.multiplyExact(resizedWidth, resizedHeight))
+            modelInput.getPixels(pixels, 0, resizedWidth, 0, 0, resizedWidth, resizedHeight)
             val values = FloatArray(3 * INPUT_SIZE * INPUT_SIZE)
             val plane = INPUT_SIZE * INPUT_SIZE
             val mean = floatArrayOf(0.485f, 0.456f, 0.406f)
             val std = floatArrayOf(0.229f, 0.224f, 0.225f)
-            for (index in pixels.indices) {
-                val color = pixels[index]
-                values[index] = (((color ushr 16) and 255) / 255f - mean[0]) / std[0]
-                values[plane + index] = (((color ushr 8) and 255) / 255f - mean[1]) / std[1]
-                values[2 * plane + index] = ((color and 255) / 255f - mean[2]) / std[2]
+            for (y in 0 until resizedHeight) {
+                for (x in 0 until resizedWidth) {
+                    val color = pixels[y * resizedWidth + x]
+                    val index = y * INPUT_SIZE + x
+                    values[index] = (((color ushr 16) and 255) / 255f - mean[0]) / std[0]
+                    values[plane + index] = (((color ushr 8) and 255) / 255f - mean[1]) / std[1]
+                    values[2 * plane + index] = ((color and 255) / 255f - mean[2]) / std[2]
+                }
             }
             imageTensor = OnnxTensor.createTensor(
                 env, FloatBuffer.wrap(values),
@@ -236,8 +245,8 @@ class TapToSegmentEngine @Inject constructor(
             val coordinates = FloatArray(prompts.size * 2)
             val labels = LongArray(prompts.size)
             prompts.forEachIndexed { index, prompt ->
-                coordinates[index * 2] = prompt.x * INPUT_SIZE / bitmap.width
-                coordinates[index * 2 + 1] = prompt.y * INPUT_SIZE / bitmap.height
+                coordinates[index * 2] = prompt.x * resizeScale
+                coordinates[index * 2 + 1] = prompt.y * resizeScale
                 labels[index] = if (prompt.isPositive) 1L else 0L
             }
             coordsTensor = OnnxTensor.createTensor(
@@ -278,23 +287,27 @@ class TapToSegmentEngine @Inject constructor(
             val candidateIndices = if (prompts.size == 1 && prompts[0].isPositive) 1..3 else 0..0
             val bestIndex = candidateIndices.maxByOrNull { scores[it] } ?: 0
             val logits = masks[bestIndex]
-            // The editor stores a vector contour, so a bounded mask bitmap is
-            // sufficient and avoids allocating a full-resolution 4K mask.
+            // Decoder logits cover the padded 1024-square input. Crop away
+            // the padded region before scaling the mask back to source aspect.
+            val maskContentWidth = (resizedWidth.toFloat() * MASK_SIZE / INPUT_SIZE)
+                .roundToInt().coerceIn(1, MASK_SIZE)
+            val maskContentHeight = (resizedHeight.toFloat() * MASK_SIZE / INPUT_SIZE)
+                .roundToInt().coerceIn(1, MASK_SIZE)
             val outputScale = minOf(1f, 512f / maxOf(bitmap.width, bitmap.height))
             val outputWidth = (bitmap.width * outputScale).roundToInt().coerceAtLeast(2)
             val outputHeight = (bitmap.height * outputScale).roundToInt().coerceAtLeast(2)
             val output = IntArray(Math.multiplyExact(outputWidth, outputHeight))
             for (y in 0 until outputHeight) {
-                val sourceY = (((y + 0.5f) * MASK_SIZE / outputHeight) - 0.5f)
-                    .coerceIn(0f, (MASK_SIZE - 1).toFloat())
+                val sourceY = (((y + 0.5f) * maskContentHeight / outputHeight) - 0.5f)
+                    .coerceIn(0f, (maskContentHeight - 1).toFloat())
                 val y0 = sourceY.toInt()
-                val y1 = (y0 + 1).coerceAtMost(MASK_SIZE - 1)
+                val y1 = (y0 + 1).coerceAtMost(maskContentHeight - 1)
                 val fy = sourceY - y0
                 for (x in 0 until outputWidth) {
-                    val sourceX = (((x + 0.5f) * MASK_SIZE / outputWidth) - 0.5f)
-                        .coerceIn(0f, (MASK_SIZE - 1).toFloat())
+                    val sourceX = (((x + 0.5f) * maskContentWidth / outputWidth) - 0.5f)
+                        .coerceIn(0f, (maskContentWidth - 1).toFloat())
                     val x0 = sourceX.toInt()
-                    val x1 = (x0 + 1).coerceAtMost(MASK_SIZE - 1)
+                    val x1 = (x0 + 1).coerceAtMost(maskContentWidth - 1)
                     val fx = sourceX - x0
                     val top = logits[y0][x0] * (1f - fx) + logits[y0][x1] * fx
                     val bottom = logits[y1][x0] * (1f - fx) + logits[y1][x1] * fx
