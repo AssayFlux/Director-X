@@ -59,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.directorx.editor.R
 import com.directorx.editor.engine.InpaintingModelState
+import com.directorx.editor.engine.UpscaleModelState
+import com.directorx.editor.engine.FrameInterpolationModelState
 import com.directorx.editor.engine.StabilizationProfileValidation
 import com.directorx.editor.engine.segmentation.SegmentationModelState
 import com.directorx.editor.engine.whisper.WhisperModelState
@@ -226,7 +228,9 @@ val aiTools = listOf(
 private enum class AiModelRemovalTarget {
     WHISPER,
     SEGMENTATION,
-    INPAINTING
+    INPAINTING,
+    UPSCALE,
+    FRAME_INTERPOLATION
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -260,6 +264,14 @@ fun AiToolsPanel(
     inpaintingDownloadProgress: Float = 0f,
     onDownloadInpainting: () -> Unit = {},
     onDeleteInpainting: () -> Unit = {},
+    upscaleModelState: UpscaleModelState = UpscaleModelState.NOT_DOWNLOADED,
+    upscaleDownloadProgress: Float = 0f,
+    onDownloadUpscale: () -> Unit = {},
+    onDeleteUpscale: () -> Unit = {},
+    frameInterpolationModelState: FrameInterpolationModelState = FrameInterpolationModelState.NOT_DOWNLOADED,
+    frameInterpolationDownloadProgress: Float = 0f,
+    onDownloadFrameInterpolation: () -> Unit = {},
+    onDeleteFrameInterpolation: () -> Unit = {},
     networkAvailable: Boolean = true,
 ) {
     val semanticColors = LocalDirectorXColors.current
@@ -481,6 +493,56 @@ fun AiToolsPanel(
             }
         )
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        ModelStatusCard(
+            accent = DirectorXAccentRole.ROSEWATER.resolveColor(),
+            icon = Icons.Default.ZoomIn,
+            title = when (upscaleModelState) {
+                UpscaleModelState.READY -> "Real-ESRGAN model ready"
+                UpscaleModelState.DOWNLOADING -> stringResource(R.string.ai_downloading_model)
+                UpscaleModelState.ERROR -> stringResource(R.string.ai_download_failed)
+                UpscaleModelState.NOT_DOWNLOADED -> "Real-ESRGAN x4 model · about 67 MB"
+            },
+            description = when (upscaleModelState) {
+                UpscaleModelState.READY -> "Verified model installed. Frame inference is available; full video export integration is still being completed."
+                UpscaleModelState.DOWNLOADING -> "Downloading and verifying the optional upscaling model."
+                UpscaleModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
+                UpscaleModelState.NOT_DOWNLOADED -> "Optional on-device 4× frame enhancement model."
+            },
+            progress = if (upscaleModelState == UpscaleModelState.DOWNLOADING) upscaleDownloadProgress else null,
+            primaryActionLabel = if (upscaleModelState == UpscaleModelState.NOT_DOWNLOADED || upscaleModelState == UpscaleModelState.ERROR) stringResource(R.string.get) else null,
+            onPrimaryAction = if (upscaleModelState == UpscaleModelState.NOT_DOWNLOADED || upscaleModelState == UpscaleModelState.ERROR) onDownloadUpscale else null,
+            networkAvailable = networkAvailable,
+            secondaryActionLabel = if (upscaleModelState == UpscaleModelState.READY) stringResource(R.string.ai_model_remove_action) else null,
+            onSecondaryAction = if (upscaleModelState == UpscaleModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.UPSCALE } } else null
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        ModelStatusCard(
+            accent = DirectorXAccentRole.BLUE.resolveColor(),
+            icon = Icons.Default.SlowMotionVideo,
+            title = when (frameInterpolationModelState) {
+                FrameInterpolationModelState.READY -> "RIFE 4.9 model ready"
+                FrameInterpolationModelState.DOWNLOADING -> stringResource(R.string.ai_downloading_model)
+                FrameInterpolationModelState.ERROR -> stringResource(R.string.ai_download_failed)
+                FrameInterpolationModelState.NOT_DOWNLOADED -> "RIFE 4.9 model · about 22 MB"
+            },
+            description = when (frameInterpolationModelState) {
+                FrameInterpolationModelState.READY -> "Verified model installed. Pair inference is available; full video export integration is still being completed."
+                FrameInterpolationModelState.DOWNLOADING -> "Downloading and verifying the optional interpolation model."
+                FrameInterpolationModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
+                FrameInterpolationModelState.NOT_DOWNLOADED -> "Optional on-device frame interpolation model."
+            },
+            progress = if (frameInterpolationModelState == FrameInterpolationModelState.DOWNLOADING) frameInterpolationDownloadProgress else null,
+            primaryActionLabel = if (frameInterpolationModelState == FrameInterpolationModelState.NOT_DOWNLOADED || frameInterpolationModelState == FrameInterpolationModelState.ERROR) stringResource(R.string.get) else null,
+            onPrimaryAction = if (frameInterpolationModelState == FrameInterpolationModelState.NOT_DOWNLOADED || frameInterpolationModelState == FrameInterpolationModelState.ERROR) onDownloadFrameInterpolation else null,
+            networkAvailable = networkAvailable,
+            secondaryActionLabel = if (frameInterpolationModelState == FrameInterpolationModelState.READY) stringResource(R.string.ai_model_remove_action) else null,
+            onSecondaryAction = if (frameInterpolationModelState == FrameInterpolationModelState.READY) { { pendingModelRemoval = AiModelRemovalTarget.FRAME_INTERPOLATION } } else null
+        )
+
         if (processingTool != null) {
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -593,6 +655,8 @@ fun AiToolsPanel(
                     AiModelRemovalTarget.WHISPER -> onDeleteWhisper()
                     AiModelRemovalTarget.SEGMENTATION -> onDeleteSegmentation()
                     AiModelRemovalTarget.INPAINTING -> onDeleteInpainting()
+                    AiModelRemovalTarget.UPSCALE -> onDeleteUpscale()
+                    AiModelRemovalTarget.FRAME_INTERPOLATION -> onDeleteFrameInterpolation()
                 }
                 pendingModelRemoval = null
             }
@@ -825,11 +889,15 @@ private fun AiModelRemovalConfirmDialog(
         AiModelRemovalTarget.WHISPER -> stringResource(R.string.ai_remove_whisper_title)
         AiModelRemovalTarget.SEGMENTATION -> stringResource(R.string.ai_remove_segmentation_title)
         AiModelRemovalTarget.INPAINTING -> stringResource(R.string.ai_remove_inpainting_title)
+        AiModelRemovalTarget.UPSCALE -> "Remove upscaling model?"
+        AiModelRemovalTarget.FRAME_INTERPOLATION -> "Remove frame interpolation model?"
     }
     val body = when (target) {
         AiModelRemovalTarget.WHISPER -> stringResource(R.string.ai_remove_whisper_message)
         AiModelRemovalTarget.SEGMENTATION -> stringResource(R.string.ai_remove_segmentation_message)
         AiModelRemovalTarget.INPAINTING -> stringResource(R.string.ai_remove_inpainting_message)
+        AiModelRemovalTarget.UPSCALE -> "The Real-ESRGAN model will be deleted from this device. You can download it again later."
+        AiModelRemovalTarget.FRAME_INTERPOLATION -> "The RIFE model will be deleted from this device. You can download it again later."
     }
 
     AlertDialog(
