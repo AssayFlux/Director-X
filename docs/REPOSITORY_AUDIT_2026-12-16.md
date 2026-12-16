@@ -1,5 +1,7 @@
 # Director X — Repository audit and implementation register
 
+> **Historical Alpha snapshot:** This audit records Alpha at `58c2a4643ca67d58848874231c112f057fab9566` at 11:02 UTC. It is not the current Beta source/CI status. See [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md) for the active task and subsequent findings.
+
 **Audit timestamp:** 16 December 2026, 11:02 UTC  
 **Repository:** `AssayFlux/Director-X` · **Branch:** `Alpha`  
 **Audited source SHA:** `58c2a4643ca67d58848874231c112f057fab9566`  
