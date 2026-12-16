@@ -116,11 +116,15 @@ class EditorPlaybackCoordinator internal constructor(
     private var surfaceRecoveryJob: Job? = null
     private var loopRestartJob: Job? = null
     private var looping = false
+    private var decoderRecoveryAttempted = false
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(playing: Boolean) {
             callbacks?.onPlayingChanged?.invoke(playing)
-            if (playing) playbackStartRecoveryJob?.cancel()
+            if (playing) {
+                playbackStartRecoveryJob?.cancel()
+                decoderRecoveryAttempted = false
+            }
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -225,9 +229,20 @@ class EditorPlaybackCoordinator internal constructor(
         active.onPlayingChanged(false)
         active.onPlaybackRequestedChanged(false)
 
-        if (!isRecoverablePreviewRuntimeFailure(error)) {
+        val retryableDecoderFailure = isRetryablePreviewDecoderErrorCode(error.errorCode)
+        if (!isRecoverablePreviewRuntimeFailure(error) &&
+            (!retryableDecoderFailure || decoderRecoveryAttempted)
+        ) {
             active.onUnrecoverableError(error)
             return
+        }
+        if (retryableDecoderFailure) {
+            decoderRecoveryAttempted = true
+            AppLog.w(
+                "EditorPlaybackCoordinator",
+                "Retrying a transient decoder failure once with a fresh preview session (code=${error.errorCode})",
+                error,
+            )
         }
 
         val currentPositionMs = beforeFailure.playheadMs
