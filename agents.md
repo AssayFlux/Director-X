@@ -2,7 +2,7 @@
 
 # Agent Instructions — Director X
 
-> **Owner-authorized exception (16 December 2026):** The owner explicitly authorized a documentation-only audit refresh directly on `Alpha`. No source-code or workflow changes, branch creation, or merges are authorized by that exception.
+> **Owner authorization (16 December 2026):** The owner explicitly authorized a deep repository audit, a full documentation refresh, completion of outstanding implementation work, and integration of all stage work into `Alpha`. Make source changes on focused review branches and merge through PRs only after exact-head CI and review; do not commit directly to `Alpha`, force-push, or bypass failing checks.
 
 
 ## Project identity
@@ -15,9 +15,9 @@
 
 ## Non-negotiable repository and design protection
 - This project is the hyphenated repository `AssayFlux/Director-X`. Never confuse it with the separate `AssayFlux/DirectorX` rewrite repository.
-- Treat `Alpha` as read-only by default. Modify or commit to it only when the owner explicitly authorizes a specific Alpha operation. The 16 December 2026 owner authorization applies only to this documentation-only audit refresh; it does not authorize source-code changes, branch creation, rebasing, force-pushes, or merges.
-- All stage work must happen on its own clearly named branch (for example, `stage-3/implementation`, `stage-4/professional-editing`). Base a new stage branch on the latest explicitly approved predecessor-stage branch/commit, not on `Alpha`, unless the owner explicitly specifies a different base.
-- Keep each stage isolated. Do not fold unrelated stage work into another stage branch. Do not merge any stage branch or PR without explicit owner approval.
+- Treat `Alpha` as protected integration target and read-only for direct commits. The current owner authorization permits source changes, documentation refresh and stage integration, but changes must be made on focused branches and merged through reviewed PRs.
+- Base integration/fix branches on the exact current `Alpha` SHA. Keep independent stage implementation work isolated; use an integration branch only when reconciling compatible stage changes for Alpha.
+- Merge only when the PR is mergeable, the exact candidate has passed required JVM, static/supply-chain, QA APK, API 35, API 36 and API 37 checks, and the diff has been reviewed. Never auto-merge a failing or pending candidate.
 - Keep the existing app design, visual language, layouts, theme, and navigation intact. **No major redesign or broad visual changes.** Prefer behavior, architecture, correctness, accessibility and reliability improvements without changing appearance. If a visual change is genuinely required, propose the smallest possible change, explain why, and wait for owner approval before implementing it.
 - Preserve current user-facing behavior and project compatibility unless a requested feature explicitly requires a change. Do not remove, simplify, or replace existing functionality to make tests pass.
 - Before any modification, inspect the current branch and exact head SHA, read this file and the relevant stage plan/README, inspect the affected implementation and tests, review related history and CI evidence, and write down the precise scope and risks. Do not edit first and investigate later.
@@ -55,36 +55,46 @@
 
 ## Owner-defined stage sequence and completion gates
 
-The owner has explicitly defined the following stage scopes. Treat these as binding project instructions and consult them before planning or changing code.
+The owner has authorized completion and Alpha integration of all outstanding stage work. Use the following current project stage map; source presence, a merged PR or a stage report does not equal acceptance.
+
+### Stage 1 — Core reliability
+- Incoming-share durability, retry/idempotency and Activity/process-death recovery.
+- Editor/player lifecycle recovery, accessibility/touch targets, navigation and preview reliability.
+- JVM and API 35/36/37 acceptance.
+
+### Stage 2 — AI engine integration
+- Wire supported AI engines through the app's existing capability registry, model manager and dependency-injection architecture.
+- Keep unavailable models fail-closed; verify source, weights, checksum, runtime, license and device resource limits.
+- Complete video upscaling, frame interpolation, style transfer and tap-to-segment acceptance; do not claim planned engines as implemented.
+
+### Stage 3 — Partly implemented capability completion
+- Complete the remaining feature paths and connect UI, ViewModel, engine, model download, persistence and export.
+- Test cancellation, errors, resource limits, recovery and output correctness for every exposed capability.
 
 ### Stage 4 — Professional editing and interoperability
-- Complete OpenTimelineIO (OTIO) import and export.
-- Verify project round-trip compatibility, including representative projects and media dependencies.
-- Complete batch export, resume, and crash/interruption recovery.
-- Complete C2PA provenance integration and verification.
+- Complete OTIO import/export and representative external-editor project round trips.
+- Complete batch export, resume and crash/process-death recovery.
+- Complete C2PA signing, MP4 binding and independent verification; draft/unsigned metadata is not completion.
 
 ### Stage 5 — Billing and security
-- Complete the Play Billing lifecycle.
-- Complete Firebase production security rules and Real-time Developer Notifications (RTDN).
-- Enforce entitlements consistently across UI, APIs, project files, background work, preview, and export.
-- Complete account deletion and abuse protection.
+- Complete Play Billing lifecycle, Firebase production security rules and RTDN.
+- Enforce server-authoritative entitlements at UI, API, imported-project, preview, export and background-work boundaries.
+- Complete account deletion, abuse protection and purchase lifecycle acceptance.
 
-### Stage 6 — Privacy and compliance
-- Audit SDK inventory and actual network behavior.
-- Reconcile the Google Play Data Safety declaration with observed behavior and the exact release dependency/manifest graph.
-- Review model and third-party licenses, notices, attribution, redistribution and commercial-use terms.
+### Stage 6 — Release readiness, privacy and compliance
+- Audit SDK inventory, merged manifest and actual network behavior.
+- Reconcile Play Data Safety and privacy disclosures with the exact release build.
+- Review third-party, native, model and weight licenses, notices, attribution and redistribution rights.
+- Complete release workflow protections and supply-chain evidence.
 
-### Stage 7 — Production release acceptance
-- Produce and verify the signed production Android App Bundle (AAB).
-- Verify 16 KB native ELF/package alignment for every shipped ABI and native dependency.
-- Verify clean install, upgrade/install behavior, media import, project open/save, preview and export on supported devices.
-- Verify release provenance, signing identity, checksums and required Play internal testing evidence.
+### Stage 7 — Editor reliability and production release acceptance
+- Complete editor lifecycle, accessibility, project recovery and device compatibility.
+- Produce and verify the signed production AAB and every bundle-derived APK split, including 16 KB alignment.
+- Verify signing identity, checksums, provenance, clean install/upgrade, media import, project open/save, preview and export on supported devices.
 
-### Return to Stage 1 — Final hardening
-After Stages 2–7 have been completed, return to Stage 1 for final hardening. Resolve all accumulated regressions and verify incoming-share durability, accessibility, lifecycle behavior, device compatibility, and full CI acceptance. Do not treat this final pass as a substitute for the stage-specific acceptance gates.
-
-### Stage execution rules
-- Do not silently invent or expand a stage's scope. If a stage's definition is missing or ambiguous, inspect repository documentation and ask the owner one focused clarification before implementing it.
-- Stage 4–7 work must remain on their own stage branches. The final Stage 1 hardening pass must also be isolated on a dedicated branch.
-- Stage completion requires implementation, tests, documentation/registry updates, and evidence on one exact commit SHA. A plan, stub, compile, or green partial test suite is not completion.
-- Keep unavailable or legally blocked capabilities fail-closed. Never bypass licensing, security, privacy, signing, entitlement, or provenance gates to obtain a passing build.
+### Stage execution and integration rules
+- Do not silently invent or expand scope. Read the current stage report and source before implementation.
+- Keep stage-specific implementation isolated; integrate compatible work into Alpha through review PRs.
+- Stage completion requires implementation, focused tests, documentation/registry updates and evidence on one exact commit SHA.
+- Never weaken, skip or delete failing acceptance gates to obtain a green build.
+- Keep unavailable or legally blocked capabilities fail-closed. Never bypass licensing, security, privacy, signing, entitlement or provenance gates.
