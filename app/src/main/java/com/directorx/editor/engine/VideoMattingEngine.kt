@@ -47,9 +47,9 @@ class VideoMattingEngine @Inject constructor(
     companion object {
         private const val TAG = "VideoMattingEngine"
         const val TARGET_MODEL_FAMILY = "modnet"
-        const val TARGET_MOBILENET_FILENAME = "modnet_photographic.onnx"
-        const val TARGET_MOBILENET_BYTES = 0L // exact official ONNX artifact is not selected
-        const val TARGET_MOBILENET_INT8_BYTES = 0L // no quantized artifact is approved
+        const val TARGET_MODEL_FILENAME = "modnet_photographic.onnx"
+        const val TARGET_MODEL_BYTES = 0L // exact official ONNX artifact is not selected
+        const val TARGET_INT8_MODEL_BYTES = 0L // no quantized artifact is approved
         const val TARGET_SOURCE_URL = "https://github.com/ZHKKKe/MODNet"
         /** Preview-mode downsample ratio (faster). */
         const val PREVIEW_DOWNSAMPLE_RATIO = 0.5f
