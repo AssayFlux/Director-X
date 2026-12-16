@@ -8,7 +8,7 @@
 **Working branch:** `Alpha`  
 **Base:** `Alpha`  
 **Status:** IN PROGRESS — model downloads and inference/editor source paths have been added for Real-ESRGAN, RIFE v4.9, Udnie Fast NST, and SAM 2.1 image-mode point segmentation. End-to-end build/device acceptance is still pending.  
-**Scope:** RVM AI Green Screen, Real-ESRGAN video upscaling, RIFE v4.9 frame interpolation, Fast Neural Style Transfer (Udnie), and SAM 2.1 tap-to-segment.
+**Scope:** MODNet HD portrait matting, Real-ESRGAN video upscaling, RIFE v4.9 frame interpolation, Fast Neural Style Transfer (Udnie), and SAM 2.1 tap-to-segment.
 
 This document is an engineering gate record. A class, UI tile, model download, or successful Kotlin compile is not evidence of end-to-end correctness. In the public capability registry, `available` plus `model_gated` means the source/runtime path is wired and an optional model download is registered; it does not mean device acceptance or release approval. Stage 2 remains in progress until the exact model graph, license, inference contract, editor integration, and device acceptance evidence are recorded.
 
@@ -27,7 +27,7 @@ This document is an engineering gate record. A class, UI tile, model download, o
 
 | Engine | Existing source | Actual state on Alpha | Remaining acceptance gate |
 |---|---|---|---|
-| RVM AI Green Screen | `VideoMattingEngine.kt` | Still a stub; no model/inference/video path | GPL-3.0 source and separate weight-license review; recurrent-state implementation and end-to-end tests |
+| MODNet AI Green Screen | `VideoMattingEngine.kt` | Still a stub; no model/inference/video path | conflicting upstream license statements (Apache-2.0 README vs historical non-commercial maintainer clarification); written commercial-use clearance, ONNX C++/JNI implementation, and end-to-end tests |
 | Real-ESRGAN x4plus | `UpscaleEngine.kt` | Explicit model download with SHA-256; tiled frame inference; video frame extraction, orientation normalization, bounded image-sequence export, source-audio AAC encoding, editor clip replacement, progress and cancellation cleanup are wired | Validate exact graph on-device, export quality/metadata/audio, memory/thermal behavior, and editor round-trip on supported API/device targets |
 | RIFE v4.9 | `FrameInterpolationEngine.kt` | Explicit model download with SHA-256; pair inference; intermediate-frame generation, bounded processing resolution, output-FPS conversion, orientation normalization, audio-aware AAC export and editor clip replacement are wired | Validate graph/tensor parity, motion artifacts, source duration/audio sync, memory/thermal behavior and device export |
 | Fast NST Udnie | `StyleTransferEngine.kt` | Explicit Udnie model download with SHA-256; ONNX image inference and video-frame stylization/audio-aware AAC export is wired; other neural styles remain unavailable | Verify output against model reference images, resolve model-level SPDX/repository-license notices, and validate video quality/performance |
