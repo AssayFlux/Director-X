@@ -1015,11 +1015,17 @@ class AiToolsDelegate(
     private fun resolveAiModelRequirement(toolId: String): AiToolRequirements.ToolRequirement? {
         val requirement = AiToolRequirements.requirementFor(toolId) ?: return null
         val availability = when (toolId) {
-            // A downloaded model is not sufficient: the editor's complete
-            // video decode/inference/encode path must be operational before
-            // these tools can pass preflight.
-            "frame_interp", "video_upscale" -> requirement.availability
+            "frame_interp" -> if (frameInterpolationEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else {
+                requirement.availability
+            }
             "object_remove" -> if (inpaintingEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else {
+                requirement.availability
+            }
+            "video_upscale" -> if (upscaleEngine.isModelReady()) {
                 AiToolRequirements.Availability.READY
             } else {
                 requirement.availability
