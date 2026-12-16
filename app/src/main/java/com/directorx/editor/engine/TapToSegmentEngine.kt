@@ -122,7 +122,7 @@ class TapToSegmentEngine @Inject constructor(
         _downloadProgress.value = 0f
         try {
             encoderFile.parentFile?.mkdirs()
-            if (!isModelReady()) {
+            if (!hasVerifiedModel()) {
                 modelDownloadManager.downloadFiles(
                     files = listOf(
                         ModelDownloadManager.ModelFile(
@@ -154,7 +154,7 @@ class TapToSegmentEngine @Inject constructor(
                     },
                 )
             }
-            val ready = isModelReady()
+            val ready = hasVerifiedModel()
             _modelState.value = if (ready) TapSegmentModelState.READY else TapSegmentModelState.ERROR
             if (ready) {
                 _downloadProgress.value = 1f
@@ -162,11 +162,11 @@ class TapToSegmentEngine @Inject constructor(
             }
             ready
         } catch (cancelled: CancellationException) {
-            _modelState.value = if (isModelReady()) TapSegmentModelState.READY else TapSegmentModelState.NOT_DOWNLOADED
+            _modelState.value = if (hasVerifiedModel()) TapSegmentModelState.READY else TapSegmentModelState.NOT_DOWNLOADED
             throw cancelled
         } catch (failure: Exception) {
             AppLog.e(TAG, "SAM 2.1 model download failed", failure)
-            _modelState.value = if (isModelReady()) TapSegmentModelState.READY else TapSegmentModelState.ERROR
+            _modelState.value = if (hasVerifiedModel()) TapSegmentModelState.READY else TapSegmentModelState.ERROR
             false
         }
     }
