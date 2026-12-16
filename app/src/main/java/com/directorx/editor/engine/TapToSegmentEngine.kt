@@ -208,9 +208,10 @@ class TapToSegmentEngine @Inject constructor(
             // SAM 2 expects the longest image side resized to 1024, with
             // zero padding on the right/bottom. Stretching non-square frames
             // to 1024x1024 distorts both the image and prompt coordinates.
-            val resizeScale = INPUT_SIZE.toFloat() / maxOf(bitmap.width, bitmap.height)
-            val resizedWidth = (bitmap.width * resizeScale).roundToInt().coerceIn(1, INPUT_SIZE)
-            val resizedHeight = (bitmap.height * resizeScale).roundToInt().coerceIn(1, INPUT_SIZE)
+            val imageGeometry = AiInferenceGeometry.letterbox(bitmap.width, bitmap.height, INPUT_SIZE)
+            val resizeScale = imageGeometry.scale
+            val resizedWidth = imageGeometry.contentWidth
+            val resizedHeight = imageGeometry.contentHeight
             val modelInput = if (resizedWidth == bitmap.width && resizedHeight == bitmap.height) {
                 bitmap
             } else {
@@ -298,14 +299,12 @@ class TapToSegmentEngine @Inject constructor(
             val outputHeight = (bitmap.height * outputScale).roundToInt().coerceAtLeast(2)
             val output = IntArray(Math.multiplyExact(outputWidth, outputHeight))
             for (y in 0 until outputHeight) {
-                val sourceY = (((y + 0.5f) * maskContentHeight / outputHeight) - 0.5f)
-                    .coerceIn(0f, (maskContentHeight - 1).toFloat())
+                val sourceY = AiInferenceGeometry.sampleMaskCoordinate(y, outputHeight, maskContentHeight)
                 val y0 = sourceY.toInt()
                 val y1 = (y0 + 1).coerceAtMost(maskContentHeight - 1)
                 val fy = sourceY - y0
                 for (x in 0 until outputWidth) {
-                    val sourceX = (((x + 0.5f) * maskContentWidth / outputWidth) - 0.5f)
-                        .coerceIn(0f, (maskContentWidth - 1).toFloat())
+                    val sourceX = AiInferenceGeometry.sampleMaskCoordinate(x, outputWidth, maskContentWidth)
                     val x0 = sourceX.toInt()
                     val x1 = (x0 + 1).coerceAtMost(maskContentWidth - 1)
                     val fx = sourceX - x0
