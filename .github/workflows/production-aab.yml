@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: directorx-production-aab-${{ github.ref }}
@@ -118,8 +119,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
 
-      - name: Verify upstream FFmpeg promotion evidence
+      - name: Verify Director X FFmpeg promotion evidence
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           NATIVE_RUN_ID="$(python3 -c 'import json; print(json.load(open("third_party/ffmpeg-kit-next/native-lock.json"))["source"]["buildRunId"])')"
