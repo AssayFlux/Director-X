@@ -1,3 +1,5 @@
+> **Current status — 16 Dec 2026:** Stage 4 source is integrated into Alpha through PRs #50–#52. OTIO external-editor round trips, batch process-death recovery, and a genuinely signed/independently verifiable C2PA MP4 remain acceptance gates. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+
 # Stage 4 — Professional Editing and Interoperability
 
 **Branch:** `stage-4/professional-editing`  
