@@ -91,7 +91,7 @@ class EditorPreviewLayoutContractTest {
     }
 
     @Test
-    fun scrollableEditorKeepsTimelineWithinFiniteScrollViewport() {
+    fun scrollableEditorLetsTimelineGrowBeyondItsViewportCap() {
         compose.setContent {
             Column(Modifier.size(400.dp).verticalScroll(rememberScrollState())) {
                 Box(
@@ -104,7 +104,9 @@ class EditorPreviewLayoutContractTest {
             }
         }
 
-        compose.onNodeWithTag("scrollable-timeline").assertHeightIsEqualTo(160.dp)
+        // The outer editor scroll owns overflow. A fixed max here clipped track
+        // headers and reduced their accessibility hit bounds at the viewport edge.
+        compose.onNodeWithTag("scrollable-timeline").assertHeightIsEqualTo(400.dp)
     }
 
     @Test
