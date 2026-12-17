@@ -92,7 +92,8 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
     source, artifact_lock = lock["source"], lock["artifact"]
     if str(source.get("buildRunId", "")) != run_id or str(artifact_lock.get("buildRunId", "")) != run_id:
         raise SystemExit("requested native run ID does not match native-lock.json")
-    if source.get("repository", "").rstrip("/") != f"https://github.com/{REPOSITORY}":
+    build_repository = source.get("buildRepository", source.get("repository", "")).rstrip("/")
+    if build_repository != f"https://github.com/{REPOSITORY}":
         raise SystemExit("native lock must identify the Director X repository as build provenance")
     if source.get("buildWorkflow") != WORKFLOW_PATH or artifact_lock.get("buildArtifactName") != ARTIFACT_NAME:
         raise SystemExit("native lock workflow/artifact identity is missing or incorrect")
