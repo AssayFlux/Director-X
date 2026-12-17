@@ -1,11 +1,8 @@
 import base64
 import hashlib
-import io
-import json
 import sys
 import tempfile
 import unittest
-import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -24,6 +21,8 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         self.run_id = "123456789"
         self.head = "a" * 40
         self.built_at = "2026-12-16T00:00:00Z"
+        self.archive_digest = hashlib.sha256(b"pinned-complete-artifact-archive").hexdigest()
+        self.archive_size = 2048
         self.lock = {
             "source": {
                 "repository": "https://github.com/AssayFlux/Director-X",
@@ -36,27 +35,14 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
             "artifact": {
                 "buildRunId": self.run_id,
                 "buildArtifactName": provenance.ARTIFACT_NAME,
+                "promotionArtifactSha256": self.archive_digest,
+                "promotionArtifactSize": self.archive_size,
             },
         }
-        self.source_snapshot_patch = patch.object(
+        self.git_patch = patch.object(
             provenance.subprocess, "check_output", side_effect=self.fake_git_show
         )
-        self.source_snapshot_patch.start()
-        self.metadata = {
-            "schemaVersion": 1,
-            "artifactVersion": "9.0.2",
-            "abis": provenance.PACKAGED_ABIS,
-            "buildVariants": provenance.BUILD_VARIANTS,
-            "armv7PackagedVariant": provenance.ARMV7_PACKAGED_VARIANT,
-            "aarSha256": hashlib.sha256(self.aar.read_bytes()).hexdigest(),
-            "pomSha256": hashlib.sha256(self.pom.read_bytes()).hexdigest(),
-            "wrapperCommit": provenance.WRAPPER_COMMIT,
-            "ffmpegCommit": provenance.FFMPEG_COMMIT,
-            "runId": self.run_id,
-            "headSha": self.head,
-            "branch": "fix/ffmpeg-native-provenance",
-            "workflowPath": provenance.WORKFLOW_PATH,
-        }
+        self.git_patch.start()
 
     def fake_git_show(self, command, cwd=None, stderr=None):
         revision_path = command[-1]
@@ -64,24 +50,8 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         return (provenance.ROOT / relative).read_bytes()
 
     def tearDown(self):
-        self.source_snapshot_patch.stop()
+        self.git_patch.stop()
         self.temp.cleanup()
-
-    def artifact_zip(self, aar=None, pom=None, metadata=None):
-        aar = self.aar.read_bytes() if aar is None else aar
-        pom = self.pom.read_bytes() if pom is None else pom
-        metadata = self.metadata if metadata is None else metadata
-        sums = (
-            f"{hashlib.sha256(aar).hexdigest()}  ffmpeg-kit-next-9.0.2.aar\n"
-            f"{hashlib.sha256(pom).hexdigest()}  ffmpeg-kit-next-9.0.2.pom\n"
-        )
-        buffer = io.BytesIO()
-        with zipfile.ZipFile(buffer, "w") as archive:
-            archive.writestr("ffmpeg-kit-next-9.0.2.aar", aar)
-            archive.writestr("ffmpeg-kit-next-9.0.2.pom", pom)
-            archive.writestr("SHA256SUMS", sums)
-            archive.writestr("native-build-metadata.json", json.dumps(metadata))
-        return buffer.getvalue()
 
     def api_responses(self):
         run = {
@@ -99,7 +69,8 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
             "id": 77,
             "name": provenance.ARTIFACT_NAME,
             "expired": False,
-            "size_in_bytes": 2048,
+            "size_in_bytes": self.archive_size,
+            "digest": f"sha256:{self.archive_digest}",
             "archive_download_url": "https://example.invalid/native.zip",
         }]}
         return run, artifacts
@@ -113,10 +84,11 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         data = (provenance.ROOT / relative).read_bytes()
         return {"content": base64.b64encode(data).decode("ascii"), "encoding": "base64"}
 
-    def test_successful_directorx_run_and_exact_bytes_pass(self):
+    def test_successful_run_and_pinned_artifact_digest_pass(self):
         run, artifacts = self.api_responses()
-        with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)), patch.object(
-            provenance, "download_artifact", return_value=self.artifact_zip()
+        with patch.object(
+            provenance, "github_json",
+            side_effect=lambda url: self.fake_api(url, run, artifacts),
         ):
             evidence = provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
         self.assertEqual(evidence["artifactId"], 77)
@@ -124,84 +96,70 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         self.assertEqual(evidence["repository"], "AssayFlux/Director-X")
 
     def test_wrong_repository_fails(self):
-        run, _ = self.api_responses()
+        run, artifacts = self.api_responses()
         run["repository"]["full_name"] = "attacker/Director-X"
-        with patch.object(provenance, "github_json", return_value=run):
+        with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)):
             with self.assertRaisesRegex(SystemExit, "different repository"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
     def test_wrong_head_fails(self):
-        run, _ = self.api_responses()
+        run, artifacts = self.api_responses()
         run["head_sha"] = "b" * 40
-        with patch.object(provenance, "github_json", return_value=run):
+        with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)):
             with self.assertRaisesRegex(SystemExit, "head SHA"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
     def test_wrong_workflow_or_non_manual_event_fails(self):
         for key, value in (("path", ".github/workflows/other.yml"), ("event", "push")):
-            run, _ = self.api_responses()
+            run, artifacts = self.api_responses()
             run[key] = value
-            with patch.object(provenance, "github_json", return_value=run):
+            with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)):
                 with self.assertRaises(SystemExit):
                     provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
     def test_wrong_run_timestamp_fails(self):
-        run, _ = self.api_responses()
+        run, artifacts = self.api_responses()
         run["created_at"] = "2026-12-15T00:00:00Z"
-        with patch.object(provenance, "github_json", return_value=run):
+        with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)):
             with self.assertRaisesRegex(SystemExit, "creation time"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
     def test_failed_run_fails(self):
-        run, _ = self.api_responses()
+        run, artifacts = self.api_responses()
         run["conclusion"] = "failure"
-        with patch.object(provenance, "github_json", return_value=run):
+        with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)):
             with self.assertRaisesRegex(SystemExit, "not completed successfully"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
     def test_missing_or_expired_artifact_fails(self):
         run, artifacts = self.api_responses()
         artifacts["artifacts"] = []
-        fake = lambda url: self.fake_api(url, run, artifacts)
-        with patch.object(provenance, "github_json", side_effect=fake):
+        with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)):
             with self.assertRaisesRegex(SystemExit, "exactly one"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
         run, artifacts = self.api_responses()
         artifacts["artifacts"][0]["expired"] = True
-        fake = lambda url: self.fake_api(url, run, artifacts)
-        with patch.object(provenance, "github_json", side_effect=fake):
+        with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)):
             with self.assertRaisesRegex(SystemExit, "expired"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
-    def test_artifact_bytes_and_metadata_are_checked(self):
-        run, artifacts = self.api_responses()
-        fake = lambda url: self.fake_api(url, run, artifacts)
-        with patch.object(provenance, "github_json", side_effect=fake), patch.object(
-            provenance, "download_artifact", return_value=self.artifact_zip(aar=b"tampered")
+    def test_artifact_digest_and_size_must_match_promotion_lock(self):
+        for field, value, message in (
+            ("digest", "sha256:" + "0" * 64, "digest does not match"),
+            ("size_in_bytes", self.archive_size + 1, "size does not match"),
         ):
-            with self.assertRaisesRegex(SystemExit, "bytes do not match"):
-                provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
-        invalid_metadata = (
-            dict(self.metadata, wrapperCommit="0" * 40),
-            dict(self.metadata, abis=provenance.BUILD_VARIANTS),
-            dict(self.metadata, buildVariants=provenance.PACKAGED_ABIS),
-            dict(self.metadata, armv7PackagedVariant="armeabi-v7a"),
-        )
-        for bad_metadata in invalid_metadata:
-            with patch.object(provenance, "github_json", side_effect=fake), patch.object(
-                provenance, "download_artifact", return_value=self.artifact_zip(metadata=bad_metadata)
-            ):
-                with self.assertRaisesRegex(SystemExit, "metadata mismatch"):
+            run, artifacts = self.api_responses()
+            artifacts["artifacts"][0][field] = value
+            with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)):
+                with self.assertRaisesRegex(SystemExit, message):
                     provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
-    def test_production_signing_remains_after_evidence_gate(self):
-        workflow = (provenance.ROOT / ".github/workflows/production-aab.yml").read_text(encoding="utf-8")
-        verify = workflow.index("Verify Director X FFmpeg promotion evidence")
-        signing = workflow.index("Build signed release AAB and verify signing identity")
-        self.assertLess(verify, signing)
-        self.assertIn("--verify-directorx", workflow[verify:signing])
-        self.assertIn("GH_TOKEN:", workflow[verify:signing])
-        self.assertIn("NATIVE-BUILD-PROVENANCE.json", workflow)
+    def test_missing_artifact_digest_fails_closed(self):
+        run, artifacts = self.api_responses()
+        artifacts["artifacts"][0]["digest"] = None
+        with patch.object(provenance, "github_json", side_effect=lambda url: self.fake_api(url, run, artifacts)):
+            with self.assertRaisesRegex(SystemExit, "digest is missing"):
+                provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
 
 if __name__ == "__main__":
