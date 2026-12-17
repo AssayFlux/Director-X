@@ -132,7 +132,7 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
     # in Actions artifact metadata. The promotion workflow pins this digest in
     # native-lock.json after verifying the archive contents and exact AAR/POM.
     # This binds every byte without a second authenticated archive download.
-    actual_digest = item.get("digest", "")
+    actual_digest = item.get("digest") or ""
     expected_digest = artifact_lock.get("promotionArtifactSha256", "")
     if not actual_digest.startswith("sha256:") or not expected_digest:
         raise SystemExit("Director X native promotion artifact SHA-256 digest is missing")
