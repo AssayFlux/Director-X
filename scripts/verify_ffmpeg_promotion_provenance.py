@@ -189,7 +189,7 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
     metadata_bytes = entries["native-build-metadata.json"]
     # The retained successful build has a literal backslash-n suffix after its
     # JSON document. Strip only that exact terminal defect before strict parsing.
-    if metadata_bytes.endswith(b"\\\\n"):
+    if metadata_bytes.endswith(b"\\n"):
         metadata_bytes = metadata_bytes[:-2]
     metadata = json.loads(metadata_bytes.decode("utf-8"))
     expected_metadata = {
