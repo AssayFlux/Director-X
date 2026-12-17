@@ -186,8 +186,8 @@ jobs:
           set -euo pipefail
           bash scripts/run_gradle_with_retries.sh :app:verifyFfmpegKitAar :app:bundleQa
           mapfile -t bundles < <(find app/build/outputs/bundle/qa -maxdepth 1 -type f -name '*.aab' | sort)
-          test "\${#bundles[@]}" -eq 1
-          AAB="\${bundles[0]}"
+          test "${#bundles[@]}" -eq 1
+          AAB="${bundles[0]}"
           test -s "$AAB"
           python3 scripts/check_16kb_alignment.py "$AAB"
           sha256sum "$AAB" | tee app/build/outputs/bundle/qa/SHA256SUMS
@@ -210,14 +210,14 @@ jobs:
           set -euo pipefail
           target="${{ steps.promote.outputs.commit }}"
           for attempt in 1 2 3 4 5; do
-            head="$(gh api "repos/\${GITHUB_REPOSITORY}/branches/Alpha" --jq '.commit.sha')"
+            head="$(gh api "repos/${GITHUB_REPOSITORY}/branches/Alpha" --jq '.commit.sha')"
             [[ "$head" == "$target" ]] && break
             sleep 3
           done
           test "$head" = "$target"
-          gh api --method POST "repos/\${GITHUB_REPOSITORY}/actions/workflows/android-full-ci.yml/dispatches" -f ref=Alpha
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/android-full-ci.yml/dispatches" -f ref=Alpha
           {
             echo "### Android full CI dispatched"
             echo "Promoted commit: $target"
-            echo "Workflow: https://github.com/\${GITHUB_REPOSITORY}/actions/workflows/android-full-ci.yml"
+            echo "Workflow: https://github.com/${GITHUB_REPOSITORY}/actions/workflows/android-full-ci.yml"
           } >> "$GITHUB_STEP_SUMMARY"
