@@ -19,7 +19,9 @@ WORKFLOW_PATH = ".github/workflows/ffmpeg-native-build.yml"
 ARTIFACT_NAME = "ffmpeg-kit-next-9.0.2-native-promotion"
 WRAPPER_COMMIT = "9f04bf1e3c97def70b98e198cb80a57b43ef5b45"
 FFMPEG_COMMIT = "946fcce07b6dcd0331c8cc609192aeff5e1924f8"
-ABIS = ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"]
+BUILD_VARIANTS = ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"]
+PACKAGED_ABIS = ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"]
+ARMV7_PACKAGED_VARIANT = "armeabi-v7a-neon"
 FILES = [
     "third_party/ffmpeg-kit-next/directorx-security.patch",
     "scripts/prepare_ffmpeg_kit_next_9_source.sh",
@@ -180,10 +182,20 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
 
     metadata = json.loads(entries["native-build-metadata.json"].decode("utf-8"))
     expected_metadata = {
-        "schemaVersion": 1, "artifactVersion": "9.0.2", "abis": ABIS,
-        "aarSha256": sha256(aar_bytes), "pomSha256": sha256(pom_bytes),
-        "wrapperCommit": WRAPPER_COMMIT, "ffmpegCommit": FFMPEG_COMMIT,
-        "runId": run_id, "headSha": expected_head, "branch": source["buildBranch"],
+        "schemaVersion": 1,
+        "artifactVersion": "9.0.2",
+        # `abis` describes the four Android JNI directories in the AAR.
+        # `buildVariants` records all five separately compiled inputs.
+        "abis": PACKAGED_ABIS,
+        "buildVariants": BUILD_VARIANTS,
+        "armv7PackagedVariant": ARMV7_PACKAGED_VARIANT,
+        "aarSha256": sha256(aar_bytes),
+        "pomSha256": sha256(pom_bytes),
+        "wrapperCommit": WRAPPER_COMMIT,
+        "ffmpegCommit": FFMPEG_COMMIT,
+        "runId": run_id,
+        "headSha": expected_head,
+        "branch": source["buildBranch"],
         "workflowPath": WORKFLOW_PATH,
     }
     for key, value in expected_metadata.items():
@@ -223,7 +235,7 @@ def main() -> None:
         raise SystemExit("native lock does not pin the reviewed FFmpegKitNext/FFmpeg source revisions")
     if lock["source"]["securityPatchSha256"] != sha256((ROOT / lock["source"]["securityPatch"]).read_bytes().replace(b"\r\n", b"\n")):
         raise SystemExit("native lock security patch digest mismatch")
-    if lock["build"]["abis"] != ABIS:
+    if lock["build"]["abis"] != BUILD_VARIANTS:
         raise SystemExit("native lock ABI inventory mismatch")
 
     manifest_path = pathlib.Path(args.manifest)
