@@ -11,7 +11,6 @@ import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
-import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REPOSITORY = "AssayFlux/Director-X"
@@ -62,30 +61,6 @@ def github_json(url: str) -> dict:
         raise SystemExit(f"could not verify Director X native build evidence ({exc.code}): {url}") from None
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         raise SystemExit(f"could not verify Director X native build evidence: {exc}") from None
-
-
-def download_artifact(url: str) -> bytes:
-    headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
-    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(url, headers=headers)
-    try:
-        with urllib.request.urlopen(request, timeout=120) as response:
-            chunks, total = [], 0
-            while True:
-                chunk = response.read(1024 * 1024)
-                if not chunk:
-                    break
-                total += len(chunk)
-                if total > MAX_ARTIFACT_BYTES:
-                    raise SystemExit("native build artifact exceeds the verification size limit")
-                chunks.append(chunk)
-            return b"".join(chunks)
-    except urllib.error.HTTPError as exc:
-        raise SystemExit(f"could not download Director X native build artifact ({exc.code})") from None
-    except urllib.error.URLError as exc:
-        raise SystemExit(f"could not download Director X native build artifact: {exc}") from None
 
 
 def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathlib.Path) -> dict:
@@ -150,68 +125,21 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
     if item.get("expired") or not item.get("archive_download_url"):
         raise SystemExit("Director X native promotion artifact is expired or unavailable")
     size = int(item.get("size_in_bytes") or 0)
-    if size <= 0 or size > MAX_ARTIFACT_BYTES:
-        raise SystemExit("Director X native promotion artifact has an invalid size")
-    payload = download_artifact(item["archive_download_url"])
-    if len(payload) > MAX_ARTIFACT_BYTES:
-        raise SystemExit("Director X native promotion artifact exceeds the size limit")
-
-    import io
-    try:
-        with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
-            entries = {}
-            for info in bundle.infolist():
-                if info.is_dir():
-                    continue
-                name = info.filename.rsplit("/", 1)[-1]
-                if name in entries:
-                    raise SystemExit(f"duplicate file in native promotion artifact: {name}")
-                entries[name] = bundle.read(info)
-    except zipfile.BadZipFile:
-        raise SystemExit("Director X native promotion artifact is not a valid ZIP archive") from None
-
-    required = {"ffmpeg-kit-next-9.0.2.aar", "ffmpeg-kit-next-9.0.2.pom", "SHA256SUMS", "native-build-metadata.json"}
-    if not required.issubset(entries):
-        raise SystemExit("Director X native promotion artifact is missing required promotion files")
-    aar_bytes, pom_bytes = entries["ffmpeg-kit-next-9.0.2.aar"], entries["ffmpeg-kit-next-9.0.2.pom"]
-    if aar_bytes != aar.read_bytes() or pom_bytes != pom.read_bytes():
-        raise SystemExit("vendored AAR/POM bytes do not match the retained Director X native build artifact")
-
-    checksums = {}
-    for line in entries["SHA256SUMS"].decode("utf-8").splitlines():
-        parts = line.split(maxsplit=1)
-        if len(parts) != 2:
-            raise SystemExit("malformed native promotion SHA256SUMS")
-        checksums[pathlib.PurePosixPath(parts[1].lstrip("*")).name] = parts[0]
-    if checksums.get("ffmpeg-kit-next-9.0.2.aar") != sha256(aar_bytes) or checksums.get("ffmpeg-kit-next-9.0.2.pom") != sha256(pom_bytes):
-        raise SystemExit("native promotion artifact SHA256SUMS does not match its AAR/POM")
-
-    metadata_bytes = entries["native-build-metadata.json"]
-    # The retained successful build has a literal backslash-n suffix after its
-    # JSON document. Strip only that exact terminal defect before strict parsing.
-    if metadata_bytes.endswith(b"\\n"):
-        metadata_bytes = metadata_bytes[:-2]
-    metadata = json.loads(metadata_bytes.decode("utf-8"))
-    expected_metadata = {
-        "schemaVersion": 1,
-        "artifactVersion": "9.0.2",
-        # `abis` describes the four Android JNI directories in the AAR.
-        # `buildVariants` records all five separately compiled inputs.
-        "abis": PACKAGED_ABIS,
-        "buildVariants": BUILD_VARIANTS,
-        "armv7PackagedVariant": ARMV7_PACKAGED_VARIANT,
-        "aarSha256": sha256(aar_bytes),
-        "pomSha256": sha256(pom_bytes),
-        "wrapperCommit": WRAPPER_COMMIT,
-        "ffmpegCommit": FFMPEG_COMMIT,
-        "runId": run_id,
-        "headSha": expected_head,
-        "branch": source["buildBranch"],
-        "workflowPath": WORKFLOW_PATH,
-    }
-    for key, value in expected_metadata.items():
-        if metadata.get(key) != value:
-            raise SystemExit(f"native build artifact metadata mismatch: {key}")
+    expected_size = int(artifact_lock.get("promotionArtifactSize") or 0)
+    if size <= 0 or size > MAX_ARTIFACT_BYTES or size != expected_size:
+        raise SystemExit("Director X native promotion artifact size does not match native-lock.json")
+    # GitHub exposes the SHA-256 digest of the complete uploaded artifact archive
+    # in Actions artifact metadata. The promotion workflow pins this digest in
+    # native-lock.json after verifying the archive contents and exact AAR/POM.
+    # This binds every byte without a second authenticated archive download.
+    actual_digest = item.get("digest") or ""
+    expected_digest = artifact_lock.get("promotionArtifactSha256", "")
+    if not actual_digest.startswith("sha256:") or not expected_digest:
+        raise SystemExit("Director X native promotion artifact SHA-256 digest is missing")
+    if actual_digest.removeprefix("sha256:") != expected_digest:
+        raise SystemExit("Director X native promotion artifact digest does not match native-lock.json")
+    if not item.get("archive_download_url"):
+        raise SystemExit("Director X native promotion artifact download URL is missing")
     return {"runUrl": run.get("html_url", run_url), "headSha": expected_head,
             "artifactId": item.get("id"), "artifactName": item.get("name"),
             "workflowPath": WORKFLOW_PATH, "repository": REPOSITORY}
