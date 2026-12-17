@@ -38,6 +38,10 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
                 "buildArtifactName": provenance.ARTIFACT_NAME,
             },
         }
+        self.source_snapshot_patch = patch.object(
+            provenance.subprocess, "check_output", side_effect=self.fake_git_show
+        )
+        self.source_snapshot_patch.start()
         self.metadata = {
             "schemaVersion": 1,
             "artifactVersion": "9.0.2",
@@ -54,7 +58,13 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
             "workflowPath": provenance.WORKFLOW_PATH,
         }
 
+    def fake_git_show(self, command, cwd=None, stderr=None):
+        revision_path = command[-1]
+        _, relative = revision_path.split(":", 1)
+        return (provenance.ROOT / relative).read_bytes()
+
     def tearDown(self):
+        self.source_snapshot_patch.stop()
         self.temp.cleanup()
 
     def artifact_zip(self, aar=None, pom=None, metadata=None):
