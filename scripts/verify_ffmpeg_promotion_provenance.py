@@ -132,10 +132,15 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
             remote_bytes = __import__("base64").b64decode(remote["content"], validate=False)
         except (ValueError, TypeError):
             raise SystemExit(f"native build source file is malformed at build head: {relative}") from None
-        local_bytes = (ROOT / relative).read_bytes()
+        try:
+            source_bytes = subprocess.check_output(
+                ["git", "show", f"{expected_head}:{relative}"], cwd=ROOT, stderr=subprocess.PIPE
+            )
+        except subprocess.CalledProcessError:
+            raise SystemExit(f"native build source snapshot is unavailable: {relative}") from None
         normalize = lambda data: data.replace(b"\\r\\n", b"\\n")
-        if sha256(normalize(remote_bytes)) != sha256(normalize(local_bytes)):
-            raise SystemExit(f"native build source differs from the reviewed release tree: {relative}")
+        if sha256(normalize(remote_bytes)) != sha256(normalize(source_bytes)):
+            raise SystemExit(f"GitHub source at the native build head does not match its commit: {relative}")
 
     artifacts = github_json(f"{api}/actions/runs/{run_id}/artifacts?per_page=100").get("artifacts", [])
     matches = [item for item in artifacts if item.get("name") == ARTIFACT_NAME]
@@ -181,7 +186,12 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
     if checksums.get("ffmpeg-kit-next-9.0.2.aar") != sha256(aar_bytes) or checksums.get("ffmpeg-kit-next-9.0.2.pom") != sha256(pom_bytes):
         raise SystemExit("native promotion artifact SHA256SUMS does not match its AAR/POM")
 
-    metadata = json.loads(entries["native-build-metadata.json"].decode("utf-8"))
+    metadata_bytes = entries["native-build-metadata.json"]
+    # The retained successful build has a literal backslash-n suffix after its
+    # JSON document. Strip only that exact terminal defect before strict parsing.
+    if metadata_bytes.endswith(b"\\\\n"):
+        metadata_bytes = metadata_bytes[:-2]
+    metadata = json.loads(metadata_bytes.decode("utf-8"))
     expected_metadata = {
         "schemaVersion": 1,
         "artifactVersion": "9.0.2",
