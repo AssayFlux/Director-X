@@ -11,7 +11,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: directorx-ffmpeg-promotion-Alpha
+  group: directorx-ffmpeg-retained-run-50002537752
   cancel-in-progress: false
 
 jobs:
