@@ -41,7 +41,9 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         self.metadata = {
             "schemaVersion": 1,
             "artifactVersion": "9.0.2",
-            "abis": provenance.ABIS,
+            "abis": provenance.PACKAGED_ABIS,
+            "buildVariants": provenance.BUILD_VARIANTS,
+            "armv7PackagedVariant": provenance.ARMV7_PACKAGED_VARIANT,
             "aarSha256": hashlib.sha256(self.aar.read_bytes()).hexdigest(),
             "pomSha256": hashlib.sha256(self.pom.read_bytes()).hexdigest(),
             "wrapperCommit": provenance.WRAPPER_COMMIT,
@@ -169,12 +171,18 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         ):
             with self.assertRaisesRegex(SystemExit, "bytes do not match"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
-        bad_metadata = dict(self.metadata, wrapperCommit="0" * 40)
-        with patch.object(provenance, "github_json", side_effect=fake), patch.object(
-            provenance, "download_artifact", return_value=self.artifact_zip(metadata=bad_metadata)
-        ):
-            with self.assertRaisesRegex(SystemExit, "metadata mismatch"):
-                provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
+        invalid_metadata = (
+            dict(self.metadata, wrapperCommit="0" * 40),
+            dict(self.metadata, abis=provenance.BUILD_VARIANTS),
+            dict(self.metadata, buildVariants=provenance.PACKAGED_ABIS),
+            dict(self.metadata, armv7PackagedVariant="armeabi-v7a"),
+        )
+        for bad_metadata in invalid_metadata:
+            with patch.object(provenance, "github_json", side_effect=fake), patch.object(
+                provenance, "download_artifact", return_value=self.artifact_zip(metadata=bad_metadata)
+            ):
+                with self.assertRaisesRegex(SystemExit, "metadata mismatch"):
+                    provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
     def test_production_signing_remains_after_evidence_gate(self):
         workflow = (provenance.ROOT / ".github/workflows/production-aab.yml").read_text(encoding="utf-8")
