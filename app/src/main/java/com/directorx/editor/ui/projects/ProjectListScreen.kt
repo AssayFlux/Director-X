@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -118,7 +119,7 @@ fun ProjectListScreen(
     val crashReportSaving by viewModel.crashReportSaving.collectAsStateWithLifecycle()
     val actionsEnabled = operationState == null
     val currentLocale = LocalConfiguration.current.locales[0]
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val hasAnyProjects = projectTotalCount > 0
     var showTemplateSheet by remember { mutableStateOf(false) }
     var showCustomCanvasDialog by remember { mutableStateOf(false) }
@@ -128,13 +129,13 @@ fun ProjectListScreen(
     // Dashboard shortcuts represent a specific template, so build that exact
     // project directly instead of opening the full template library again.
     val createDashboardTemplate: (ProjectTemplateUI) -> Unit = { template ->
-        val templateName = context.getString(template.nameResId)
+        val templateName = resources.getString(template.nameResId)
         if (template.aspectRatio == AspectRatio.CUSTOM) {
             customCanvasProjectName = templateName
             showCustomCanvasDialog = true
         } else {
             viewModel.createProject(
-                name = if (template.id == "blank") context.getString(R.string.project_untitled) else templateName,
+                name = if (template.id == "blank") resources.getString(R.string.project_untitled) else templateName,
                 aspectRatio = template.aspectRatio,
                 templateId = template.id,
                 trackTypes = template.tracks
