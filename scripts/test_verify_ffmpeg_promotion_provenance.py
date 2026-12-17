@@ -161,6 +161,15 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "digest is missing"):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
+    def test_production_signing_remains_after_evidence_gate(self):
+        workflow = (provenance.ROOT / ".github/workflows/production-aab.yml").read_text(encoding="utf-8")
+        verify = workflow.index("Verify Director X FFmpeg promotion evidence")
+        signing = workflow.index("Build signed release AAB and verify signing identity")
+        self.assertLess(verify, signing)
+        self.assertIn("--verify-directorx", workflow[verify:signing])
+        self.assertIn("GH_TOKEN:", workflow[verify:signing])
+        self.assertIn("NATIVE-BUILD-PROVENANCE.json", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
