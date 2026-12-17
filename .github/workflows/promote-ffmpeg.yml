@@ -16,79 +16,79 @@ concurrency:
 
 jobs:
   promote-and-build:
-    name: Verify retained artifact, promote AAR, build QA AAB
+    name: Build, verify and promote exact five-ABI FFmpeg artifact
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    env:
-      NATIVE_RUN_ID: "50002537752"
-      NATIVE_HEAD_SHA: "e9021ffb9fc71d2ee859228448f2af2036123ed6"
-      PROMOTION_ARTIFACT_ID: "17093979498"
-      PROMOTION_ARTIFACT_SHA256: "35364889a87cfa04d88918c8cfb5d5c28a24270f2c90f163c68c975f1db16349"
-      AAR_SHA256: "28ac0e5efb69e25276307c2d2dc6ff4366f482233f2023a450ba553d1015d124"
-      POM_SHA256: "5155f70d1f51723aed0ebe3d7fcedfed0ab7e12e7f72fa3497df9f016ef60839"
+    timeout-minutes: 420
     steps:
       - name: Check out Alpha promotion recipe
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: ${{ github.sha }}
 
-      - name: Verify exact successful native run and artifact identity
+      - name: Dispatch fresh native build and wait for all five ABIs
+        id: native
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json, os, urllib.request
-          repo = os.environ["GITHUB_REPOSITORY"]
-          run_id = os.environ["NATIVE_RUN_ID"]
-          token = os.environ["GH_TOKEN"]
-          headers = {"Accept":"application/vnd.github+json","Authorization":f"Bearer {token}","X-GitHub-Api-Version":"2022-11-28"}
-          def get(url):
-              req=urllib.request.Request(url,headers=headers)
-              with urllib.request.urlopen(req,timeout=30) as response:
-                  return json.load(response)
-          api=f"https://api.github.com/repos/{repo}"
-          run=get(f"{api}/actions/runs/{run_id}")
-          expected={
-              "head_sha":os.environ["NATIVE_HEAD_SHA"],
-              "head_branch":"Alpha",
-              "path":".github/workflows/ffmpeg-native-build.yml",
-              "event":"workflow_dispatch",
-              "status":"completed",
-              "conclusion":"success",
-          }
-          if (run.get("repository") or {}).get("full_name","").lower()!=repo.lower():
-              raise SystemExit("Native run repository mismatch")
-          for key,value in expected.items():
-              if run.get(key)!=value:
-                  raise SystemExit(f"Native run {key} mismatch: {run.get(key)!r}")
-          if run.get("created_at")!="2026-12-17T07:38:35Z":
-              raise SystemExit("Native run creation timestamp mismatch")
-          artifacts=get(f"{api}/actions/runs/{run_id}/artifacts?per_page=100").get("artifacts",[])
-          matches=[a for a in artifacts if a.get("name")=="ffmpeg-kit-next-9.0.2-native-promotion"]
-          if len(matches)!=1:
-              raise SystemExit("Expected exactly one five-ABI promotion artifact")
-          artifact=matches[0]
-          if artifact.get("id")!=int(os.environ["PROMOTION_ARTIFACT_ID"]) or artifact.get("expired"):
-              raise SystemExit("Promotion artifact ID mismatch or artifact expired")
-          if artifact.get("digest")!="sha256:"+os.environ["PROMOTION_ARTIFACT_SHA256"]:
-              raise SystemExit("Promotion ZIP SHA-256 metadata mismatch")
-          if artifact.get("size_in_bytes")!=50968708:
-              raise SystemExit("Promotion ZIP size mismatch")
-          print("Verified successful workflow_dispatch run, Alpha source commit, creation time and exact retained artifact identity.")
-          PY
+          start_time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/ffmpeg-native-build.yml/dispatches" -f ref=Alpha
+          echo "Dispatched FFmpeg native build for exact Alpha commit $GITHUB_SHA."
+          run_id=""
+          for attempt in $(seq 1 90); do
+            run_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ffmpeg-native-build.yml/runs?branch=Alpha&event=workflow_dispatch&per_page=30" --jq --arg sha "$GITHUB_SHA" --arg since "$start_time" '.workflow_runs | map(select(.head_sha == $sha and .created_at >= $since)) | sort_by(.created_at) | last | .id // empty')"
+            if [[ -n "$run_id" ]]; then break; fi
+            sleep 10
+          done
+          test -n "$run_id" || { echo "Could not find the dispatched native workflow run." >&2; exit 1; }
+          echo "Waiting for native workflow run $run_id to finish."
+          timeout 21600 gh run watch "$run_id" --exit-status --interval 30
+          run_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run_id")"
+          conclusion="$(jq -r '.conclusion' <<<"$run_json")"
+          status="$(jq -r '.status' <<<"$run_json")"
+          head_sha="$(jq -r '.head_sha' <<<"$run_json")"
+          branch="$(jq -r '.head_branch' <<<"$run_json")"
+          built_at="$(jq -r '.created_at' <<<"$run_json")"
+          path="$(jq -r '.path' <<<"$run_json")"
+          event="$(jq -r '.event' <<<"$run_json")"
+          [[ "$status" == completed && "$conclusion" == success && "$head_sha" == "$GITHUB_SHA" && "$branch" == Alpha && "$path" == .github/workflows/ffmpeg-native-build.yml && "$event" == workflow_dispatch ]]
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
+          echo "built_at=$built_at" >> "$GITHUB_OUTPUT"
+          echo "Native workflow $run_id completed successfully on $head_sha."
 
-      - name: Download the exact five-ABI promotion artifact
+      - name: Identify the unique retained promotion artifact
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${{ steps.native.outputs.run_id }}/artifacts?per_page=100")"
+          count="$(jq '[.artifacts[] | select(.name == "ffmpeg-kit-next-9.0.2-native-promotion" and .expired == false)] | length' <<<"$json")"
+          test "$count" -eq 1
+          item="$(jq -c '.artifacts[] | select(.name == "ffmpeg-kit-next-9.0.2-native-promotion" and .expired == false)' <<<"$json")"
+          echo "artifact_id=$(jq -r '.id' <<<"$item")" >> "$GITHUB_OUTPUT"
+          echo "artifact_digest=$(jq -r '.digest' <<<"$item")" >> "$GITHUB_OUTPUT"
+          echo "artifact_size=$(jq -r '.size_in_bytes' <<<"$item")" >> "$GITHUB_OUTPUT"
+          echo "Unique native promotion artifact: $(jq -r '.id' <<<"$item"), $(jq -r '.digest' <<<"$item")."
+
+      - name: Download the artifact from the exact successful native run
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: ffmpeg-kit-next-9.0.2-native-promotion
           path: ${{ runner.temp }}/ffmpeg-promotion
           repository: ${{ github.repository }}
-          run-id: 50002537752
+          run-id: ${{ steps.native.outputs.run_id }}
           github-token: ${{ github.token }}
 
-      - name: Verify artifact checksums, metadata and native payload inventory
+      - name: Verify artifact digest, checksums, metadata and 40 native libraries
+        env:
+          EXPECTED_ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact_digest }}
+          EXPECTED_ARTIFACT_SIZE: ${{ steps.artifact.outputs.artifact_size }}
+          EXPECTED_RUN_ID: ${{ steps.native.outputs.run_id }}
+          EXPECTED_HEAD_SHA: ${{ steps.native.outputs.head_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -98,25 +98,24 @@ jobs:
           test -s SHA256SUMS
           test -s native-build-metadata.json
           sha256sum --check SHA256SUMS
-          echo "$AAR_SHA256  ffmpeg-kit-next-9.0.2.aar" | sha256sum --check
-          echo "$POM_SHA256  ffmpeg-kit-next-9.0.2.pom" | sha256sum --check
           python3 - <<'PY'
-          import json, os, zipfile
+          import hashlib, json, os, zipfile
           from pathlib import Path
           root=Path(os.environ["RUNNER_TEMP"])/"ffmpeg-promotion"
-          metadata=json.loads((root/"native-build-metadata.json").read_text())
+          metadata=json.loads((root/"native-build-metadata.json").read_text(encoding="utf-8"))
+          def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()
           expected={
               "schemaVersion":1,
               "artifactVersion":"9.0.2",
               "abis":["arm64-v8a","armeabi-v7a","x86","x86_64"],
               "buildVariants":["armeabi-v7a","armeabi-v7a-neon","arm64-v8a","x86","x86_64"],
               "armv7PackagedVariant":"armeabi-v7a-neon",
-              "aarSha256":os.environ["AAR_SHA256"],
-              "pomSha256":os.environ["POM_SHA256"],
+              "aarSha256":sha(root/"ffmpeg-kit-next-9.0.2.aar"),
+              "pomSha256":sha(root/"ffmpeg-kit-next-9.0.2.pom"),
               "wrapperCommit":"9f04bf1e3c97def70b98e198cb80a57b43ef5b45",
               "ffmpegCommit":"946fcce07b6dcd0331c8cc609192aeff5e1924f8",
-              "runId":os.environ["NATIVE_RUN_ID"],
-              "headSha":os.environ["NATIVE_HEAD_SHA"],
+              "runId":os.environ["EXPECTED_RUN_ID"],
+              "headSha":os.environ["EXPECTED_HEAD_SHA"],
               "branch":"Alpha",
               "workflowPath":".github/workflows/ffmpeg-native-build.yml",
               "nativeLibraryCount":40,
@@ -128,8 +127,8 @@ jobs:
               libs=[n for n in aar.namelist() if n.startswith("jni/") and n.endswith(".so")]
               abis=sorted({n.split("/")[1] for n in libs})
               if len(libs)!=40 or abis!=sorted(expected["abis"]):
-                  raise SystemExit(f"Unexpected AAR native inventory: {len(libs)} libs, {abis}")
-          print("AAR/POM checksums, five build variants, four JNI ABIs and all 40 native libraries verified.")
+                  raise SystemExit(f"Unexpected AAR native inventory: {len(libs)} libraries, {abis}")
+          print("Valid JSON metadata, SHA256SUMS, five build variants, four JNI ABIs and 40 native libraries verified.")
           PY
 
       - name: Install Python and Android build prerequisites
@@ -143,57 +142,63 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
 
-      - name: Promote verified AAR/POM and update lock/provenance pins
+      - name: Promote AAR/POM and update native lock from verified run metadata
+        env:
+          NATIVE_RUN_ID: ${{ steps.native.outputs.run_id }}
+          NATIVE_HEAD_SHA: ${{ steps.native.outputs.head_sha }}
+          NATIVE_BUILT_AT: ${{ steps.native.outputs.built_at }}
+          PROMOTION_ARTIFACT_ID: ${{ steps.artifact.outputs.artifact_id }}
+          PROMOTION_ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact_digest }}
+          PROMOTION_ARTIFACT_SIZE: ${{ steps.artifact.outputs.artifact_size }}
         shell: bash
         run: |
           set -euo pipefail
           cp "$RUNNER_TEMP/ffmpeg-promotion/ffmpeg-kit-next-9.0.2.aar" third_party/ffmpeg-kit-next/
           cp "$RUNNER_TEMP/ffmpeg-promotion/ffmpeg-kit-next-9.0.2.pom" third_party/ffmpeg-kit-next/
           python3 - <<'PY'
-          import json
+          import hashlib, json, os
           from pathlib import Path
-          lock_path=Path("third_party/ffmpeg-kit-next/native-lock.json")
+          base=Path("third_party/ffmpeg-kit-next")
+          aar=base/"ffmpeg-kit-next-9.0.2.aar"
+          pom=base/"ffmpeg-kit-next-9.0.2.pom"
+          metadata=json.loads((Path(os.environ["RUNNER_TEMP"])/"ffmpeg-promotion/native-build-metadata.json").read_text(encoding="utf-8"))
+          sha=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          if sha(aar)!=metadata["aarSha256"] or sha(pom)!=metadata["pomSha256"]:
+              raise SystemExit("Promoted AAR/POM bytes differ from native metadata")
+          lock_path=base/"native-lock.json"
           lock=json.loads(lock_path.read_text(encoding="utf-8"))
-          artifact=lock["artifact"]
-          artifact.update({
-              "size":51128724,
-              "sha256":"28ac0e5efb69e25276307c2d2dc6ff4366f482233f2023a450ba553d1015d124",
-              "pomSize":856,
-              "pomSha256":"5155f70d1f51723aed0ebe3d7fcedfed0ab7e12e7f72fa3497df9f016ef60839",
-              "buildRunId":"50002537752",
+          lock["artifact"].update({
+              "size":aar.stat().st_size,"sha256":sha(aar),
+              "pomSize":pom.stat().st_size,"pomSha256":sha(pom),
+              "buildRunId":os.environ["NATIVE_RUN_ID"],
               "buildArtifactName":"ffmpeg-kit-next-9.0.2-native-promotion",
-              "buildArtifactId":"17093979498",
-              "promotionArtifactSha256":"35364889a87cfa04d88918c8cfb5d5c28a24270f2c90f163c68c975f1db16349",
-              "promotionArtifactSize":50968708
+              "buildArtifactId":os.environ["PROMOTION_ARTIFACT_ID"],
+              "promotionArtifactSha256":os.environ["PROMOTION_ARTIFACT_DIGEST"].removeprefix("sha256:"),
+              "promotionArtifactSize":int(os.environ["PROMOTION_ARTIFACT_SIZE"])
           })
-          source=lock["source"]
-          source.update({
-              "builtAt":"2026-12-17T07:38:35Z",
-              "buildRunId":"50002537752",
-              "buildHeadSha":"e9021ffb9fc71d2ee859228448f2af2036123ed6",
+          lock["source"].update({
+              "builtAt":os.environ["NATIVE_BUILT_AT"],
+              "buildRunId":os.environ["NATIVE_RUN_ID"],
+              "buildHeadSha":os.environ["NATIVE_HEAD_SHA"],
               "buildRepository":"https://github.com/AssayFlux/Director-X",
               "buildWorkflow":".github/workflows/ffmpeg-native-build.yml",
               "buildBranch":"Alpha"
           })
           lock["build"]["command"]="nix develop .#android-r27d -c ./android.sh --arch=<ABI> --enable-lib-libass --enable-lib-libjxl --enable-lib-android-media-codec --enable-lib-android-zlib --enable-lib-openh264 --jobs=8"
-          lock["build"]["packagedAbis"]=["arm64-v8a","armeabi-v7a","x86","x86_64"]
-          lock["build"]["armv7PackagedVariant"]="armeabi-v7a-neon"
-          lock["build"]["nativeLibraryCount"]=40
+          lock["build"]["packagedAbis"]=metadata["abis"]
+          lock["build"]["armv7PackagedVariant"]=metadata["armv7PackagedVariant"]
+          lock["build"]["nativeLibraryCount"]=metadata["nativeLibraryCount"]
           lock_path.write_text(json.dumps(lock,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          gradle=Path("app/build.gradle.kts")
+          text=gradle.read_text(encoding="utf-8")
+          import re
+          updated,count=re.subn(r'(?m)^val ffmpegKitAarSha256 = "[0-9a-f]{64}"$',f'val ffmpegKitAarSha256 = "{sha(aar)}"',text)
+          if count!=1: raise SystemExit("Expected exactly one FFmpeg AAR Gradle checksum pin")
+          gradle.write_text(updated,encoding="utf-8")
+          print(f"Promoted run {os.environ['NATIVE_RUN_ID']}: AAR {sha(aar)}, POM {sha(pom)}")
           PY
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path("app/build.gradle.kts")
-          s=p.read_text()
-          old='val ffmpegKitAarSha256 = "44e96b4cb4a1b35e7a38d8cdc1a9707aaae17fffd83cee7f1da56663bd87b2f6"'
-          new='val ffmpegKitAarSha256 = "28ac0e5efb69e25276307c2d2dc6ff4366f482233f2023a450ba553d1015d124"'
-          if s.count(old)!=1:
-              raise SystemExit("Expected exactly one previous FFmpeg AAR checksum pin")
-          p.write_text(s.replace(old,new),encoding="utf-8")
-          PY
-          sha256sum third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom
 
-      - name: Verify native supply chain and exact retained promotion evidence
+      - name: Verify native supply chain and retained Director X promotion evidence
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
