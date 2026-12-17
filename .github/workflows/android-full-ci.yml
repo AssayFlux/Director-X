@@ -139,7 +139,8 @@ jobs:
         run: |
           set -euo pipefail
           manifest="$RUNNER_TEMP/native-build-provenance.json"
-          python3 scripts/verify_ffmpeg_promotion_provenance.py --create --revision "$SOURCE_REVISION" --run-id "$NATIVE_RUN_ID" --built-at "CI self-test" --manifest "$manifest" --aar third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar --pom third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom
+          native_built_at="$(python3 -c 'import json; print(json.load(open("third_party/ffmpeg-kit-next/native-lock.json", encoding="utf-8"))["source"]["builtAt"])')"
+          python3 scripts/verify_ffmpeg_promotion_provenance.py --create --revision "$SOURCE_REVISION" --run-id "$NATIVE_RUN_ID" --built-at "$native_built_at" --manifest "$manifest" --aar third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar --pom third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom
           python3 scripts/verify_ffmpeg_promotion_provenance.py --verify --revision "$SOURCE_REVISION" --run-id "$NATIVE_RUN_ID" --manifest "$manifest" --aar third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar --pom third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom
       - name: Test upstream FFmpeg promotion verification
         run: python3 -m unittest discover -s scripts -p 'test_verify_ffmpeg_promotion_provenance.py' -v
