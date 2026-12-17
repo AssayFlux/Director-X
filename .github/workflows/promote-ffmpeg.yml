@@ -30,7 +30,7 @@ jobs:
       - name: Check out Alpha promotion recipe
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: \${{ github.sha }}
+          ref: Alpha
 
       - name: Verify the exact already-successful native run and artifact
         env:
