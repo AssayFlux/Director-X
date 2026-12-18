@@ -112,7 +112,7 @@ def selected_texture_source(data: dict, assets_dir: Path = ASSETS) -> Path | Non
     source = assets_dir / name
     if not source.is_file() or source.stat().st_size == 0:
         raise SystemExit(f"Selected brand texture is missing or empty: {source}")
-    if source.suffix.lower() not in (".svg", ".png"):
+    if source.suffix.lower() not in (".svg", ".png", ".gif"):
         raise SystemExit(f"Unsupported brand texture format: {source.suffix}")
     return source
 
