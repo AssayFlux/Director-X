@@ -183,6 +183,9 @@ class DirectorXSmokeTest {
             compose.onNodeWithTag(DirectorXTestTags.EXPORT_CLOSE).performClick()
 
             updateAppearance(AppearanceMode.HIGH_CONTRAST, DesktopOverride.FORCE_ON)
+            compose.waitUntilAtLeastOneExists("editor-desktop-sidebar-edge-handle")
+            compose.onNodeWithTag("editor-desktop-sidebar-edge-handle").assertIsDisplayed()
+            compose.onNodeWithTag("editor-desktop-sidebar-edge-handle").performClick()
             compose.waitUntilAtLeastOneExists(DirectorXTestTags.EDITOR_DESKTOP_SIDEBAR)
             compose.onNodeWithTag(DirectorXTestTags.EDITOR_DESKTOP_SIDEBAR).assertIsDisplayed()
             compose.assertAccessibilityChecksPass()
