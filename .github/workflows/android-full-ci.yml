@@ -44,6 +44,22 @@ jobs:
         working-directory: backend/functions
         run: npm test
 
+  firebase-emulator-rules:
+    name: Firebase Emulator Firestore security acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - name: Install isolated Firebase Emulator test dependencies
+        working-directory: backend/functions
+        run: npm install --no-save --no-package-lock @firebase/rules-unit-testing firebase firebase-tools
+      - name: Evaluate Firestore rules in the Firebase Emulator
+        working-directory: backend/functions
+        run: npx firebase-tools emulators:exec --config ../../firebase.json --project demo-directorx-rules --only firestore "node --test ../emulator-tests/firestore.rules.emulator.test.mjs"
+
   static-and-supply-chain:
     name: Static Analysis & supply chain check
     runs-on: ubuntu-24.04
