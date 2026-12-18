@@ -21,7 +21,7 @@
 1. Register the release app in Firebase App Check and configure Play Integrity.
 2. The release source uses `PlayIntegrityAppCheckProviderFactory`; debug, QA and streaming builds use the debug provider.
 3. Run a debug build once, copy the App Check debug token from Logcat, and register it under Firebase Console > App Check > Apps > Debug tokens. Never use a debug token in production.
-4. The checked-in `app/google-services.json` contains the public Android client configuration for project `director-x-212a3` and package `com.directorx.editor`. Gradle reads its matching Android client and feeds the values into the app's manual `FirebaseOptions` initialization. The Google Services Gradle plugin is intentionally not applied; do not add a second Firebase initialization path.
+4. Firebase is initialized through the app's manual `FirebaseOptions` path. The Google Services Gradle plugin is intentionally not applied, so a checked-in `google-services.json` is not required. Supply the current Android App ID, API key, and project ID to the production build through the owner-controlled Gradle properties or environment variables; do not restore stale project configuration or add a second Firebase initialization path.
 
 Optional owner/CI overrides may still be supplied through `~/.gradle/gradle.properties` (never commit this file); these override the checked-in public client configuration:
 
@@ -46,10 +46,10 @@ Equivalent environment variables are `DIRECTORX_FIREBASE_APP_ID`, `DIRECTORX_FIR
 
 ## 4. Deploy
 
-1. Install Firebase CLI and authenticate on a trusted workstation.
-2. Select the project locally using `firebase use --add`; keep `.firebaserc` local unless the owner intentionally approves a public project ID.
+1. Install Firebase CLI and authenticate on a trusted workstation with an identity authorized for the intended Firebase project.
+2. Set `DIRECTORX_FIREBASE_PROJECT_ID` to the exact new Firebase project ID in that workstation's shell. Confirm it matches the production app configuration; never rely on a stale default project alias.
 3. Run `cd backend/functions && npm ci && npm test`.
-4. From the repository root, run `firebase deploy --only firestore:rules,firestore:indexes,functions`.
+4. From `backend/functions`, run `DIRECTORX_FIREBASE_PROJECT_ID=<new-project-id> npm run deploy`. The deploy script requires the explicit project ID and deploys Firestore rules, indexes, and Functions together.
 5. Confirm Functions are deployed in the configured region, App Check enforcement is active, Pub/Sub IAM is correct, and Firestore TTL is enabled for `deviceChallenges.expiresAt` and `redemptionRateLimits.expiresAt`.
 
 ## 5. Owner-only secret-code administrator
