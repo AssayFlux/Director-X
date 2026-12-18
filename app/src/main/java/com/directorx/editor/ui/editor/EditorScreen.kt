@@ -867,7 +867,7 @@ fun EditorScreen(
             scaledCompoundBreadcrumbHeight +
             optionalEditorChromeSpacing +
             timelineMaxHeight +
-            24.dp + // Dedicated timeline resize grip.
+            40.dp + // Dedicated, touch-friendly timeline resize grip.
             measuredBottomToolRailHeight +
             // The decor root can include system bars; reserve an additional
             // inset margin so short API 35/36 windows switch to the scroll layout
@@ -1324,7 +1324,8 @@ fun EditorScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(24.dp)
+                            .height(40.dp)
+                            .semantics { contentDescription = "Resize timeline vertically" }
                             .testTag("editor-timeline-resize-handle")
                             .pointerInput(timelineMinHeight, timelineMaxHeight) {
                                 detectVerticalDragGestures(
