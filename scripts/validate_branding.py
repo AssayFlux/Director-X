@@ -24,10 +24,12 @@ def main() -> None:
     if data.get("brand", {}).get("developer") != "AssayFlux":
         fail("brand.developer must remain AssayFlux")
     references = [data["launcher"]["asset"], data["about"]["signatureAsset"]]
+    supported_formats = (".png", ".svg", ".gif")
+    if Path(data["about"]["signatureAsset"]).suffix.lower() not in supported_formats:
+        fail("about.signatureAsset must be PNG, SVG or GIF")
     if Path(data["launcher"]["asset"]).suffix.lower() not in (".png", ".svg", ".gif"):
         fail("launcher.asset must be PNG, SVG or GIF")
     splash_assets = [item["asset"] for item in data["splash"]["sequence"]]
-    supported_formats = (".png", ".svg", ".gif")
     if not splash_assets or any(Path(name).suffix.lower() not in supported_formats for name in splash_assets):
         fail("splash.sequence must contain at least one PNG, SVG or GIF logo")
     references.extend(splash_assets)
