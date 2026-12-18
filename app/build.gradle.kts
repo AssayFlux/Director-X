@@ -154,6 +154,12 @@ android {
             isPseudoLocalesEnabled = true
         }
         release {
+            // Include native symbol tables in the production AAB for Play Console
+            // native-crash symbolication. SYMBOL_TABLE keeps the symbol payload
+            // smaller than FULL while preserving function names.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

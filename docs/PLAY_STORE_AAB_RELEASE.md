@@ -3,7 +3,7 @@
 > **Live status — 16 December 2026:** This guide describes the production AAB workflow. Current Beta engineering and verification state is tracked in [Beta completion status](CURRENT_STATUS.md). The production workflow remains owner-controlled and must not be dispatched as proof of Beta feature acceptance.
 
 
-The dedicated manual workflow is `.github/workflows/production-aab.yml`. It builds and signs one production Android App Bundle from the `Alpha` branch, verifies the upload-certificate fingerprint against `app/release-signing-identity.json`, and uploads the AAB plus SHA-256/build metadata as a GitHub Actions artifact.
+The dedicated manual workflow is `.github/workflows/production-aab.yml`. It builds and signs one production Android App Bundle from the `Alpha` branch, verifies the upload-certificate fingerprint against `app/release-signing-identity.json`, and uploads the AAB plus SHA-256/build metadata as a GitHub Actions artifact. The release build embeds native symbol tables (`SYMBOL_TABLE`) in the AAB and verifies that the bundle contains non-empty symbol files before upload.
 
 **It does not upload to Google Play or publish a release.** A successful AAB build is a packaging milestone, not proof that the app is ready for public release.
 
@@ -54,7 +54,7 @@ The Firebase values are required by `app/build.gradle.kts` for production releas
 9. Open the completed run, find **Artifacts**, and download `directorx-production-aab-<commit-sha>`.
 10. Extract the ZIP. It contains the `.aab`, `SHA256SUMS`, and `BUILD-METADATA.txt`. Keep these together in the private release record.
 
-A skipped job, failed job, missing artifact, or failed certificate check is not a successful AAB build. The workflow does not use a debug key as a fallback.
+A skipped job, failed job, missing artifact, or failed certificate check is not a successful AAB build. The workflow does not use a debug key as a fallback. Native dependencies whose debug metadata was already stripped before they entered the build cannot be reconstructed by Gradle; review the Gradle build log for extraction warnings and treat missing symbols for a particular library as a native dependency limitation.
 
 ## What the workflow verifies
 
@@ -64,6 +64,8 @@ A skipped job, failed job, missing artifact, or failed certificate check is not 
 - Decodes the private keystore into the ephemeral GitHub runner and removes it after a successful build.
 - Runs `:app:verifyFfmpegKitAar`, `:app:verifyReleaseSigningIdentity`, and `:app:bundleRelease`.
 - Requires exactly one release AAB.
+- Configures `release.ndk.debugSymbolLevel = SYMBOL_TABLE` so native function symbols are packaged into the AAB for Play Console crash symbolication.
+- Inspects the built AAB for non-empty `BUNDLE-METADATA/com.android.tools.build.debugsymbols/` entries, records the files and uncompressed size in `NATIVE-DEBUG-SYMBOLS-MANIFEST.txt`, and rejects a missing symbol payload or a payload over Play's 1.6 GB limit.
 - Loads the PKCS#12 keystore, attempts to unlock the private key with `DIRECTORX_KEY_PASSWORD`, and compares its certificate SHA-256 with the pinned identity before packaging.
 - Verifies the AAB JAR signature and compares its embedded signer SHA-256 with the pinned identity in `app/release-signing-identity.json`.
 - Writes an AAB SHA-256 checksum and build metadata, then uploads only the AAB and those sidecars for 14 days.

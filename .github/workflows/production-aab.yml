@@ -293,6 +293,7 @@ jobs:
           mkdir -p app/build/outputs/bundle/release
           cp "$RUNNER_TEMP/directorx-native-promotion.json" \
             app/build/outputs/bundle/release/NATIVE-BUILD-PROVENANCE.json
+            app/build/outputs/bundle/release/NATIVE-DEBUG-SYMBOLS-MANIFEST.txt
           sha256sum "$AAB" | tee app/build/outputs/bundle/release/SHA256SUMS
           cat > app/build/outputs/bundle/release/BUILD-METADATA.txt <<EOF
           repository=${GITHUB_REPOSITORY}
@@ -306,6 +307,54 @@ jobs:
           rm -f "$KEYSTORE_PATH"
           unset DIRECTORX_STORE_PASSWORD DIRECTORX_KEY_ALIAS DIRECTORX_KEY_PASSWORD
           unset DIRECTORX_FIREBASE_APP_ID DIRECTORX_FIREBASE_API_KEY DIRECTORX_FIREBASE_PROJECT_ID
+
+      - name: Verify native debug symbols embedded in the AAB
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -type f -name '*.aab' -print -quit)"
+          test -n "$AAB"
+          python3 - "$AAB" app/build/outputs/bundle/release/NATIVE-DEBUG-SYMBOLS-MANIFEST.txt <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          bundle = Path(sys.argv[1])
+          manifest = Path(sys.argv[2])
+          prefix = "BUNDLE-METADATA/com.android.tools.build.debugsymbols/"
+          with zipfile.ZipFile(bundle) as archive:
+              entries = sorted(
+                  info for info in archive.infolist()
+                  if info.filename.startswith(prefix)
+                  and not info.is_dir()
+                  and info.file_size > 0
+              )
+              if not entries:
+                  raise SystemExit(
+                      "No non-empty native debug-symbol files were embedded in the AAB. "
+                      "Check AGP extraction logs; pre-stripped native dependencies cannot "
+                      "be symbolicated by symbols that are not present."
+                  )
+              total = sum(info.file_size for info in entries)
+              if total > 1_600_000_000:
+                  raise SystemExit(
+                      f"Native debug-symbol payload is {total} bytes, exceeding Play's 1.6 GB limit."
+                  )
+              lines = [
+                  "Native debug symbols embedded in production AAB",
+                  f"bundle={bundle.name}",
+                  f"symbol_files={len(entries)}",
+                  f"uncompressed_bytes={total}",
+                  "",
+              ]
+              lines.extend(
+                  f"{info.file_size}\t{info.filename}"
+                  for info in entries
+              )
+          manifest.parent.mkdir(parents=True, exist_ok=True)
+          manifest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("\n".join(lines[:4]))
+          PY
 
       - name: Upload signed AAB and verification sidecars
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4

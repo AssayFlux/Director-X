@@ -29,7 +29,7 @@ A successful AAB workflow does not establish full CI acceptance, device acceptan
 1. **Timeline workspace:** the complete vertical workspace resize, lock/persist behavior and adaptive preview reflow were not present in the audited source baseline. Individual track-row sizing is a separate behavior.
 2. **Branding:** the two newer requested PNG assets were not present in the audited source baseline; the watermark generator still combined the mark and wordmark. Animated GIF preservation was not established.
 3. **Manual code audit:** the workflow existed, but scanner findings were not consistently enforced and checkout was branch-based rather than pinned to the dispatched commit SHA.
-4. **Native debug symbols:** no dedicated AAB native-debug-symbol verification gate was found.
+4. **Native debug symbols:** addressed in the production AAB pipeline with `release.ndk.debugSymbolLevel = SYMBOL_TABLE` and a bundle-content verification/manifest step. The exact candidate still needs a successful production AAB run to prove the symbols are present.
 5. **Release services:** Firebase source checks are not proof of production deployment. Play products, RTDN, IAM, signing, internal-track installation and Play declarations require owner-controlled evidence.
 
 These are findings against the named audited source SHA, not claims of a fresh source audit at a later code commit. Re-audit before closing any item.
