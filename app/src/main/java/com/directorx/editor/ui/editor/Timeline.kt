@@ -519,6 +519,8 @@ fun Timeline(
                         selectedClipId = selectedClipId,
                         selectedTimelineRange = selectedTimelineRange,
                         isRangeSelectionMode = isRangeSelectionMode,
+                        isTimelineResizeLocked = isTimelineResizeLocked,
+                        onToggleTimelineResizeLock = onToggleTimelineResizeLock,
                         onZoomChanged = onZoomChanged,
                         onScrollChanged = onScrollChanged,
                         onSplitAtPlayhead = onSplitAtPlayhead,
@@ -717,27 +719,6 @@ fun Timeline(
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }
-                            }
-                            IconButton(
-                                onClick = onToggleTimelineResizeLock,
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .semantics {
-                                        contentDescription = if (isTimelineResizeLocked) {
-                                            "Unlock timeline resizing"
-                                        } else {
-                                            "Lock timeline resizing"
-                                        }
-                                        stateDescription = if (isTimelineResizeLocked) "Locked" else "Unlocked"
-                                    }
-                                    .testTag("timeline-resize-lock"),
-                            ) {
-                                Icon(
-                                    imageVector = if (isTimelineResizeLocked) Icons.Default.Lock else Icons.Default.LockOpen,
-                                    contentDescription = null,
-                                    tint = if (isTimelineResizeLocked) semanticColors.text else semanticColors.subtext,
-                                    modifier = Modifier.size(18.dp),
-                                )
                             }
                         }
                     }
