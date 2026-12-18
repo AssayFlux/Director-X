@@ -76,8 +76,8 @@ class PreviewFirstEditorLayoutPolicyTest {
         assertTrue(crop.previewCritical)
         assertEquals(280, speed.previewMinHeightDp)
         assertEquals(280, crop.previewMinHeightDp)
-        assertEquals(381, speed.timelineMaxHeightDp)
-        assertEquals(381, crop.timelineMaxHeightDp)
+        assertEquals(443, speed.timelineMaxHeightDp)
+        assertEquals(443, crop.timelineMaxHeightDp)
     }
 
     @Test
