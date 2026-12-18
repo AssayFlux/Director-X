@@ -1,6 +1,6 @@
 # Director X
 
-> **Engineering status — 16 December 2026, 11:02 UTC:** Alpha is at `58c2a4643ca67d58848874231c112f057fab9566`. PR #54 merged the Stage 1 import callback/retry correction and documentation reconciliation. Exact-Alpha verification [run 49780454667](https://github.com/AssayFlux/Director-X/actions/runs/49780454667) is still in progress: Firebase backend checks passed, but the static repository/Python/release-metadata regression step failed; JVM, QA APK, API 35, API 36 and API 37 jobs have not completed. Production AAB run [49780986996](https://github.com/AssayFlux/Director-X/actions/runs/49780986996) is waiting. Alpha is not release-ready. See [current repository audit](docs/REPOSITORY_AUDIT_2026-12-16.md) and [engineering status](docs/ENGINEERING_STATUS.md).
+> **Engineering status — 18 December 2026:** Alpha is at `06ed7835a661910e31d79e44b49d433be66dc2fe`. Production AAB workflow [50034623292](https://github.com/AssayFlux/Director-X/actions/runs/50034623292) succeeded, but full Android verification [50033695730](https://github.com/AssayFlux/Director-X/actions/runs/50033695730) failed in JVM, API 35/36/37 and static/supply-chain gates. The release decision remains **NO-GO**. See the [18 December repository audit](docs/REPOSITORY_AUDIT_2026-12-18.md) and [engineering status](docs/ENGINEERING_STATUS.md).
 
 <p align="center">
   <img src="Assets/Director X Logo .png" alt="Director X — AssayFlux" width="420">
@@ -13,8 +13,7 @@ The Android application uses the stable package identity `com.directorx.editor`.
 **Designed by AssayFlux** · Android-first non-linear video editor.
 
 - **Application ID:** `com.directorx.editor`
-- **Integration branch:** `Alpha` (not modified by this task)
-- **Current work branch:** `Beta`
+- **Integration branch:** `Alpha`
 - **Version configuration:** `v0.1.0` / version code `1` (verify Play Console history before any upload)
 - **Minimum Android:** API 26
 - **Compile / target SDK:** 37 / 37
@@ -131,7 +130,7 @@ See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.
 | 6 — Release readiness | Workflow, release artifact and policy safeguards integrated | Branch protection, exact signed AAB, 16 KB split validation, provenance, Data Safety, licensing and Play Console evidence |
 | 7 — Editor reliability | Editor lifecycle/accessibility/recovery source integrated through PRs #50–#52 | Resolve current CI compile failure and pass full exact-SHA Android acceptance |
 
-**No stage is declared release-complete solely because its PR merged.** Beta-only work remains unmerged; see the [live Beta status](docs/BETA_COMPLETION_STATUS_2026-12-16.md). See [Stage 1 status](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md) and the [stage reports](#engineering-and-release-documents).
+**No stage is declared release-complete solely because its PR merged.** The [18 December Alpha audit](docs/REPOSITORY_AUDIT_2026-12-18.md) is the current baseline; older dated Beta records are historical snapshots. See [Stage 1 status](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md) and the [stage reports](#engineering-and-release-documents).
 
 ## Runtime dependencies
 
