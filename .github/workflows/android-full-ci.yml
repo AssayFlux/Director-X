@@ -58,7 +58,7 @@ jobs:
         run: npm install --no-save --no-package-lock @firebase/rules-unit-testing firebase firebase-tools
       - name: Evaluate Firestore rules in the Firebase Emulator
         working-directory: backend/functions
-        run: npx firebase-tools emulators:exec --config ../../firebase.json --project demo-directorx-rules --only firestore "node --test ../emulator-tests/firestore.rules.emulator.test.mjs"
+        run: npx firebase-tools emulators:exec --config ../../firebase.json --project demo-directorx-rules --only firestore "node --test emulator-tests/firestore.rules.emulator.test.mjs"
 
   static-and-supply-chain:
     name: Static Analysis & supply chain check
