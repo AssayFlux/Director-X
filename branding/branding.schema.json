@@ -104,7 +104,7 @@
         },
         "signatureAsset": {
           "type": "string",
-          "pattern": "^[^/\\\\]+\\.svg$"
+          "pattern": "^[^/\\\\]+\\.(svg|png|gif)$"
         },
         "assayFluxLine": {
           "type": "string",
@@ -155,7 +155,8 @@
           "enum": [
             "none",
             "UI Design Texture.svg",
-            "UI Design Texture.png"
+            "UI Design Texture.png",
+            "UI Design Texture.gif"
           ]
         }
       },
