@@ -1,7 +1,6 @@
 package com.directorx.editor.ui.editor
 
 import com.directorx.editor.ui.theme.LocalDirectorXColors
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,16 +57,12 @@ fun DesktopSidebar(
     viewModel: EditorViewModel,
     compact: Boolean = false,
     collapsed: Boolean = false,
+    sidebarWidth: Dp,
     onToggleCollapsed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val semanticColors = LocalDirectorXColors.current
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val sidebarWidth by animateDpAsState(
-        targetValue = if (collapsed) 56.dp else if (compact) 84.dp else 260.dp,
-        label = "desktopSidebarContentWidth"
-    )
-
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -155,7 +151,7 @@ private fun ProjectHeaderBlock(
             IconButton(
                 onClick = onToggleCollapsed,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(TouchTarget.minimum)
                     .testTag("editor-desktop-sidebar-collapse")
                     .semantics { contentDescription = "Collapse project sidebar" }
             ) {
