@@ -118,19 +118,9 @@ MODNet HD matting is integrated through Kotlin and ONNX Runtime. Beta now includ
 
 See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.md), and [licensing status](docs/LICENSING_STATUS.md).
 
-## Stage integration status
+## Current engineering status
 
-| Stage | Integration/source status | Remaining work |
-|---|---|---|
-| 1 — Core reliability | PRs #53 and #54 merged; PR #54 fixes the import callback/retry regression and reconciles selected overlap-sensitive changes. | Fix current static repository-regression failure; complete exact-SHA JVM/QA/API35/API36/API37 acceptance and remaining overlap/device review |
-| 2 — AI engine integration | PR #41 integrated; registry-driven capability/model gates and several on-device engines are present | Complete remaining models/features, license review, model-download validation and device performance/quality acceptance |
-| 3 — Partly implemented capabilities | PR #42 integrated; capability paths and runtime wiring expanded | Verify feature completeness and acceptance for every exposed tool |
-| 4 — Professional editing | Stage 4 source integrated through PRs #50–#52 | OTIO external round trips, batch process-death recovery and signed/independently verified C2PA |
-| 5 — Billing and security | Billing/Firebase source integrated through PRs #50–#51 | Deploy/configure Firebase and Play Console; run full purchase, restore, renewal, refund and revocation lifecycle tests |
-| 6 — Release readiness | Workflow, release artifact and policy safeguards integrated | Branch protection, exact signed AAB, 16 KB split validation, provenance, Data Safety, licensing and Play Console evidence |
-| 7 — Editor reliability | Editor lifecycle/accessibility/recovery source integrated through PRs #50–#52 | Resolve current CI compile failure and pass full exact-SHA Android acceptance |
-
-**No stage is declared release-complete solely because its PR merged.** See [current Alpha status](docs/CURRENT_STATUS.md) for the audited baseline, CI evidence, open issues and acceptance gates.
+The single current engineering record is [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md). It records the audited source baseline, exact CI evidence, unresolved acceptance gates and release decision. Historical stage reports and duplicate plans have been consolidated; do not infer release acceptance from merged work or source presence.
 
 ## Runtime dependencies
 
