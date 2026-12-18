@@ -50,6 +50,7 @@ import android.content.Intent
 import android.net.Uri
 import com.directorx.editor.engine.AppLog
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.key.*
@@ -338,6 +339,16 @@ fun EditorScreen(
     val previewMinHeight = previewFirstLayout.previewMinHeightDp.dp
     val timelineMinHeight = previewFirstLayout.timelineMinHeightDp.dp
     val timelineMaxHeight = previewFirstLayout.timelineMaxHeightDp.dp
+    var preferredTimelineHeightDp by rememberSaveable(
+        timelineMinHeight.value,
+        timelineMaxHeight.value,
+    ) {
+        mutableFloatStateOf(timelineMaxHeight.value)
+    }
+    val preferredTimelineHeight = preferredTimelineHeightDp.dp.coerceIn(
+        timelineMinHeight,
+        timelineMaxHeight,
+    )
     val useEmbeddedExportPane = state.panels.isOpen(PanelId.EXPORT_SHEET) &&
         adaptiveLayoutDecision.preferEmbeddedExportPane
     val embeddedExportPaneWidth = when {
@@ -1207,7 +1218,7 @@ fun EditorScreen(
                         scrollOffsetMs = state.scrollOffsetMs,
                         selectedClipId = primarySelectedClipId,
                         isTrimMode = state.currentTool == EditorTool.TRIM,
-                        trackStackScrollable = !scrollEditorContent,
+                        trackStackScrollable = true,
                         selectedTimelineRange = state.selectedTimelineRange,
                         isRangeSelectionMode = state.currentTool == EditorTool.MUTE_RANGE,
                         onBeginRangeSelection = viewModel::beginTimelineRangeSelection,
@@ -1296,8 +1307,37 @@ fun EditorScreen(
                             timelineMinHeight = timelineMinHeight,
                             timelineMaxHeight = timelineMaxHeight,
                             scrollable = scrollEditorContent,
+                            preferredHeight = preferredTimelineHeight,
                         )
                     )
+                }
+                if (shouldShowTimeline && timelineMaxHeight > timelineMinHeight) {
+                    val resizeDensity = LocalDensity.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(24.dp)
+                            .testTag("editor-timeline-resize-handle")
+                            .pointerInput(timelineMinHeight, timelineMaxHeight) {
+                                detectVerticalDragGestures(
+                                    onVerticalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        val deltaDp = with(resizeDensity) { dragAmount.toDp().value }
+                                        preferredTimelineHeightDp = (
+                                            preferredTimelineHeightDp + deltaDp
+                                        ).coerceIn(timelineMinHeight.value, timelineMaxHeight.value)
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 52.dp, height = 5.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(semanticColors.subtext.copy(alpha = 0.65f))
+                        )
+                    }
                 }
 
                 BottomToolArea(
