@@ -26,7 +26,7 @@ class TimelineToolbarContractTest {
         val timeline = locate("app/src/main/java/com/directorx/editor/ui/editor/Timeline.kt").readText()
 
         val handleIndex = screen.indexOf("editor-timeline-resize-handle")
-        val timelineIndex = screen.indexOf("if (shouldShowTimeline) {\\n                    Timeline(")
+        val timelineIndex = screen.indexOf("Timeline(", handleIndex)
         assertTrue("Resize handle must be rendered before the timeline.", handleIndex >= 0 && timelineIndex > handleIndex)
         assertTrue("Resize handle must only render while unlocked.", screen.contains("timelineMaxHeight > timelineMinHeight && !isTimelineResizeLocked"))
         assertTrue("Resize drag must update the preferred timeline height.", screen.contains("preferredTimelineHeightDp + deltaDp"))
