@@ -867,6 +867,7 @@ fun EditorScreen(
             scaledCompoundBreadcrumbHeight +
             optionalEditorChromeSpacing +
             timelineMaxHeight +
+            24.dp + // Dedicated timeline resize grip.
             measuredBottomToolRailHeight +
             // The decor root can include system bars; reserve an additional
             // inset margin so short API 35/36 windows switch to the scroll layout
