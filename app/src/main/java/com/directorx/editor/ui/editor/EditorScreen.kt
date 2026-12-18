@@ -671,18 +671,26 @@ fun EditorScreen(
         // v3.69 DESKTOP layout — fixed 260 dp left sidebar (Media Bin + quick
         // actions + v3.69 hub entry). Absent on PHONE / ONE_HANDED so the
         // existing layout is untouched when no desktop surface is present.
+        var isDesktopSidebarCollapsed by rememberSaveable { mutableStateOf(false) }
         val compactDesktop = layoutMode == LayoutMode.DESKTOP &&
             !isImmersivePreview &&
             configuration.screenWidthDp < 600
-        val desktopSidebarWidth = when {
+        val desktopSidebarWidthTarget = when {
             layoutMode != LayoutMode.DESKTOP || isImmersivePreview -> 0.dp
+            isDesktopSidebarCollapsed -> 56.dp
             compactDesktop -> 84.dp
             else -> 260.dp
         }
+        val desktopSidebarWidth by animateDpAsState(
+            targetValue = desktopSidebarWidthTarget,
+            label = "desktopSidebarWidth"
+        )
         if (layoutMode == LayoutMode.DESKTOP && !isImmersivePreview) {
             DesktopSidebar(
                 viewModel = viewModel,
                 compact = compactDesktop,
+                collapsed = isDesktopSidebarCollapsed,
+                onToggleCollapsed = { isDesktopSidebarCollapsed = !isDesktopSidebarCollapsed },
                 modifier = Modifier.align(Alignment.TopStart)
             )
         }
