@@ -1,5 +1,7 @@
 # Documentation index
 
+**Contributor rules:** [agents.md](../agents.md) — mandatory branch, audit, testing and protected-scope rules. Read before repository changes.
+
 **Start here:** [Current project baseline](CURRENT_PROJECT_BASELINE.md).  
 **Detailed source/CI audit:** [Repository audit — 18 December 2026](REPOSITORY_AUDIT_2026-12-18.md).  
 **Ordered engineering plan:** [Implementation master plan](IMPLEMENTATION_MASTER_PLAN.md).  
@@ -34,7 +36,7 @@
 
 ## Protected records
 
-Licence/legal, privacy, security, certificate, signing/key and FFmpeg native-promotion records are intentionally maintained as separate protected records. This documentation reorganization does not edit them.
+Licence/legal, privacy, security, certificate, signing/key and FFmpeg native-promotion records are protected. Do not edit, rename, delete, regenerate or reformat them during general work. See [the mandatory preservation rules](../agents.md#2-mandatory-preservation-rules).
 
 ## Historical audit evidence
 
