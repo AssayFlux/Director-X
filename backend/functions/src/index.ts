@@ -7,7 +7,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
 import { google } from "googleapis";
-import { configuredTier, isVoidedPurchaseToken, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, type PaidTier } from "./domain.js";
+import { configuredTier, isVoidedPurchaseToken, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, normalizeSecretCode, type PaidTier } from "./domain.js";
 
 initializeApp();
 const db = getFirestore();
@@ -269,7 +269,7 @@ export const createDeviceChallenge = onCall({ region: FUNCTION_REGION, enforceAp
 
 export const redeemSecretCode = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
-  const code = requiredString(request.data?.code, 128).replace(/\s+/g, "").toUpperCase();
+  const code = normalizeSecretCode(requiredString(request.data?.code, 128));
   const pem = requiredString(request.data?.devicePublicKeyPem, 4096);
   const challengeId = requiredString(request.data?.challengeId, 128);
   const signature = requiredString(request.data?.signature, 2048);
@@ -398,7 +398,7 @@ export const adminGenerateSecretCodes = onCall({ region: FUNCTION_REGION, enforc
 
 export const adminRevokeSecretCode = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 2 }, async (request) => {
   const issuer = adminUid(request);
-  const code = requiredString(request.data?.code, 128).replace(/\s+/g, "").toUpperCase();
+  const code = normalizeSecretCode(requiredString(request.data?.code, 128));
   const ref = db.collection("secretCodes").doc(hash(code));
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
