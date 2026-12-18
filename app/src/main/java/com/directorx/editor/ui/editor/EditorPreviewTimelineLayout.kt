@@ -36,18 +36,17 @@ internal fun Modifier.editorTimelineModifier(
     timelineMinHeight: Dp,
     timelineMaxHeight: Dp,
     scrollable: Boolean = false,
+    preferredHeight: Dp = timelineMaxHeight,
 ): Modifier {
     // In whole-editor scroll mode the parent owns vertical scrolling. Let the
     // timeline grow to its full track content instead of clipping track headers
     // at timelineMaxHeight; the 48dp controls must remain fully laid out.
-    val heightConstraint = if (scrollable) {
-        Modifier.heightIn(min = timelineMinHeight)
-    } else {
-        Modifier.requiredHeightIn(
-            min = timelineMinHeight,
-            max = timelineMaxHeight,
-        )
-    }
+    val boundedHeight = preferredHeight.coerceIn(timelineMinHeight, timelineMaxHeight)
+    // A stable viewport keeps the preview responsive while track rows scroll internally.
+    val heightConstraint = Modifier.requiredHeightIn(
+        min = boundedHeight,
+        max = boundedHeight,
+    )
     return fillMaxWidth().then(heightConstraint)
 }
 
