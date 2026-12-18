@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from generate_launcher_icons import render_png, selected_texture_source
+from generate_launcher_icons import render_png, render_watermark_png, selected_texture_source
 from PIL import Image
 
 
@@ -71,6 +71,18 @@ class LauncherForegroundSizingTest(unittest.TestCase):
             rendered = Image.open(BytesIO(render_png(source, 108, fit_fraction=0.61)))
             self.assertEqual(rendered.size, (108, 108))
             self.assertEqual(rendered.getchannel("A").getbbox(), (21, 21, 87, 87))
+
+
+class WatermarkArtworkTest(unittest.TestCase):
+    def test_watermark_is_wordmark_only_and_keeps_transparent_canvas(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "unused.png"
+            Image.new("RGBA", (100, 100), (255, 255, 255, 255)).save(source)
+            rendered = Image.open(BytesIO(render_watermark_png(source))).convert("RGBA")
+            self.assertEqual(rendered.size, (1920, 336))
+            self.assertEqual(rendered.getpixel((10, 10))[3], 0)
+            self.assertIsNone(rendered.getchannel("A").crop((0, 0, 520, 336)).getbbox())
+            self.assertIsNotNone(rendered.getchannel("A").crop((520, 0, 1920, 336)).getbbox())
 
 
 if __name__ == "__main__":
