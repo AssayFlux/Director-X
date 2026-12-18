@@ -59,6 +59,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import com.directorx.editor.engine.ExportState
 import com.directorx.editor.model.*
 import com.directorx.editor.ui.DirectorXTestTags
@@ -690,8 +691,9 @@ fun EditorScreen(
                 viewModel = viewModel,
                 compact = compactDesktop,
                 collapsed = isDesktopSidebarCollapsed,
+                sidebarWidth = desktopSidebarWidth,
                 onToggleCollapsed = { isDesktopSidebarCollapsed = !isDesktopSidebarCollapsed },
-                modifier = Modifier.align(Alignment.TopStart)
+                modifier = Modifier.align(Alignment.TopStart).zIndex(1f)
             )
         }
         val editorOnAction: (String) -> Unit = { actionId ->
