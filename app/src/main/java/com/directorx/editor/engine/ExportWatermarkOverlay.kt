@@ -20,8 +20,8 @@ import com.directorx.editor.model.WatermarkPosition
  * (see [overlayAnchorFor]) so the same watermark lands consistently across
  * every resolution / aspect ratio.
  *
- * The built-in Free-tier mark uses the official SVG-derived app icon and wordmark
- * on a fully transparent canvas (no badge, panel, or background).
+ * The built-in Free-tier watermark uses only the Director X wordmark on a
+ * fully transparent canvas. The app icon is intentionally excluded.
  *
  * Failure modes are intentionally silent + non-fatal: a missing or corrupt
  * image resolves to a 1×1 transparent bitmap so the overlay effect still
@@ -90,8 +90,8 @@ internal object ExportWatermarkOverlay {
         }
         val bitmap = createBrandBitmap(context)
         // Keep a consistent visual size while respecting both dimensions. The
-        // transparent master is 1920x336 (5.714:1), rendered at up to 24% of
-        // frame width and 16% of frame height for every aspect ratio.
+        // transparent wordmark master is 1920x336 (5.714:1), rendered at up to
+        // 24% of frame width and 16% of frame height for every aspect ratio.
         val targetWidth = (outputFrameWidth * 0.24f)
             .toInt()
             .coerceAtLeast(1)
