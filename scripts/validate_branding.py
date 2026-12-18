@@ -24,11 +24,12 @@ def main() -> None:
     if data.get("brand", {}).get("developer") != "AssayFlux":
         fail("brand.developer must remain AssayFlux")
     references = [data["launcher"]["asset"], data["about"]["signatureAsset"]]
-    if Path(data["launcher"]["asset"]).suffix.lower() != ".png":
-        fail("launcher.asset must be a PNG icon")
+    if Path(data["launcher"]["asset"]).suffix.lower() not in (".png", ".svg", ".gif"):
+        fail("launcher.asset must be PNG, SVG or GIF")
     splash_assets = [item["asset"] for item in data["splash"]["sequence"]]
-    if not splash_assets or any(Path(name).suffix.lower() != ".svg" for name in splash_assets):
-        fail("splash.sequence must contain at least one SVG logo")
+    supported_formats = (".png", ".svg", ".gif")
+    if not splash_assets or any(Path(name).suffix.lower() not in supported_formats for name in splash_assets):
+        fail("splash.sequence must contain at least one PNG, SVG or GIF logo")
     references.extend(splash_assets)
     for area in ("dashboard", "settings", "editor"):
         placement = data["placements"][area]
