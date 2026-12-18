@@ -1,8 +1,8 @@
-> **Live task baseline — 16 Dec 2026:** The owner requested completion on `Beta`; `Alpha` is read-only for this task. The approved AI Green Screen stack is MediaPipe + Kotlin + MODNet ONNX Runtime. C++/JNI and Rust/JNI are explicitly out of scope unless later profiling proves a concrete need. Read [Beta completion status](docs/BETA_COMPLETION_STATUS_2026-12-16.md) before work; never report pending or partial CI as success.
+> **Live task baseline — 18 Dec 2026:** The active integration branch is `Alpha`, audited at `06ed7835a661910e31d79e44b49d433be66dc2fe` before the documentation-only refresh. Read [the current repository audit](docs/REPOSITORY_AUDIT_2026-12-18.md) and [engineering status](docs/ENGINEERING_STATUS.md) before work. Do not assume a Beta branch exists. Preserve FFmpeg native promotion artifacts and do not modify licence, security, certificate, signing, or key records unless the owner explicitly authorizes that exact protected scope. Never report pending or partial CI as success.
 
 # Agent Instructions — Director X
 
-> **Owner authorization (16 December 2026):** The owner explicitly authorized a deep repository audit, a full documentation refresh, completion of outstanding implementation work, and integration of all stage work into `Alpha`. Make source changes on focused review branches and merge through PRs only after exact-head CI and review; do not commit directly to `Alpha`, force-push, or bypass failing checks.
+> **Owner authorization (18 December 2026):** The current request authorizes a documentation audit/refresh on `Alpha` only. Keep implementation changes out of this documentation task. The documentation refresh must not alter licence, security, certificate, signing, keystore, or FFmpeg native-promotion files. For future source changes, use focused review and exact-head CI; never bypass failing checks.
 
 
 ## Project identity
