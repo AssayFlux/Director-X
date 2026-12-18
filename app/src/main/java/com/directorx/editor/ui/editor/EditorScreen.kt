@@ -669,32 +669,62 @@ fun EditorScreen(
             } else false
         }
     ) {
-        // v3.69 DESKTOP layout — fixed 260 dp left sidebar (Media Bin + quick
-        // actions + v3.69 hub entry). Absent on PHONE / ONE_HANDED so the
-        // existing layout is untouched when no desktop surface is present.
-        var isDesktopSidebarCollapsed by rememberSaveable { mutableStateOf(false) }
-        val compactDesktop = layoutMode == LayoutMode.DESKTOP &&
-            !isImmersivePreview &&
-            configuration.screenWidthDp < 600
-        val desktopSidebarWidthTarget = when {
-            layoutMode != LayoutMode.DESKTOP || isImmersivePreview -> 0.dp
-            isDesktopSidebarCollapsed -> 56.dp
-            compactDesktop -> 84.dp
-            else -> 260.dp
-        }
-        val desktopSidebarWidth by animateDpAsState(
-            targetValue = desktopSidebarWidthTarget,
-            label = "desktopSidebarWidth"
-        )
-        if (layoutMode == LayoutMode.DESKTOP && !isImmersivePreview) {
-            DesktopSidebar(
-                viewModel = viewModel,
-                compact = compactDesktop,
-                collapsed = isDesktopSidebarCollapsed,
-                sidebarWidth = desktopSidebarWidth,
-                onToggleCollapsed = { isDesktopSidebarCollapsed = !isDesktopSidebarCollapsed },
-                modifier = Modifier.align(Alignment.TopStart).zIndex(1f)
-            )
+        // Landscape desktop Project drawer is a true overlay: the editor column
+        // always measures at full width and is never padded or resized for it.
+        var isDesktopSidebarOpen by rememberSaveable { mutableStateOf(false) }
+        var isDesktopSidebarOnRight by rememberSaveable { mutableStateOf(false) }
+        val isLandscapeDesktop = layoutMode == LayoutMode.DESKTOP &&
+            configuration.screenWidthDp > configuration.screenHeightDp &&
+            !isImmersivePreview
+        val compactDesktop = configuration.screenWidthDp < 600
+        val desktopSidebarWidth = minOf(260.dp, configuration.screenWidthDp.dp * 0.82f)
+        if (isLandscapeDesktop) {
+            if (isDesktopSidebarOpen) {
+                AnimatedVisibility(
+                    visible = true,
+                    enter = slideInHorizontally(
+                        initialOffsetX = { width -> if (isDesktopSidebarOnRight) width else -width }
+                    ) + fadeIn(),
+                    exit = slideOutHorizontally(
+                        targetOffsetX = { width -> if (isDesktopSidebarOnRight) width else -width }
+                    ) + fadeOut(),
+                    modifier = Modifier
+                        .align(if (isDesktopSidebarOnRight) Alignment.TopEnd else Alignment.TopStart)
+                        .zIndex(4f)
+                ) {
+                    DesktopSidebar(
+                        viewModel = viewModel,
+                        compact = compactDesktop,
+                        sidebarWidth = desktopSidebarWidth,
+                        isOnRight = isDesktopSidebarOnRight,
+                        onClose = { isDesktopSidebarOpen = false },
+                        onToggleEdge = { isDesktopSidebarOnRight = !isDesktopSidebarOnRight }
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .align(if (isDesktopSidebarOnRight) Alignment.CenterEnd else Alignment.CenterStart)
+                        .zIndex(3f)
+                        .width(40.dp)
+                        .height(88.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable { isDesktopSidebarOpen = true }
+                        .semantics {
+                            contentDescription = "Open Project sidebar"
+                            semanticsTestTag = "editor-desktop-sidebar-edge-handle"
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(6.dp)
+                            .height(56.dp)
+                            .clip(CircleShape)
+                            .background(semanticColors.accent)
+                    )
+                }
+            }
         }
         val editorOnAction: (String) -> Unit = { actionId ->
             when (actionId) {
@@ -918,7 +948,6 @@ fun EditorScreen(
                 // weighted child measured under unbounded scroll constraints.
                 .then(if (scrollEditorContent) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(
-                    start = desktopSidebarWidth,
                     end = if (!isImmersivePreview && useEmbeddedExportPane) {
                         embeddedExportPaneWidth
                     } else {
