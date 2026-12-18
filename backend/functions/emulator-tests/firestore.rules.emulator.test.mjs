@@ -35,7 +35,7 @@ test("Firestore emulator enforces owner-only entitlement reads and denies writes
 
 test("Firestore emulator denies client access to every billing trust collection", async () => {
   const isolated = await initializeTestEnvironment({
-    projectId: "demo-directorx-sensitive",
+    projectId: "demo-directorx-rules",
     firestore: { rules },
   });
   try {
