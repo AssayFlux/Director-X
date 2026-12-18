@@ -39,3 +39,18 @@ fun AssayFluxTexture(
         modifier = modifier.alpha(alpha.coerceIn(0f, 1f)),
     )
 }
+
+
+/** Transparent app mark used in the dashboard header. */
+@Composable
+fun DirectorXAppIcon(
+    modifier: Modifier = Modifier,
+    contentDescription: String? = "Director X app icon",
+) {
+    Image(
+        painter = painterResource(id = R.drawable.directorx_dashboard_icon),
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Fit,
+        modifier = modifier,
+    )
+}
