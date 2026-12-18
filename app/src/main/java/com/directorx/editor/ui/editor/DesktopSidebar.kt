@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -56,43 +57,47 @@ import com.directorx.editor.ui.theme.TouchTarget
 fun DesktopSidebar(
     viewModel: EditorViewModel,
     compact: Boolean = false,
-    collapsed: Boolean = false,
     sidebarWidth: Dp,
-    onToggleCollapsed: () -> Unit = {},
+    isOnRight: Boolean = false,
+    onClose: () -> Unit = {},
+    onToggleEdge: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val semanticColors = LocalDirectorXColors.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val panelShape = if (isOnRight) {
+        RoundedCornerShape(topStart = Radius.lg, bottomStart = Radius.lg)
+    } else {
+        RoundedCornerShape(topEnd = Radius.lg, bottomEnd = Radius.lg)
+    }
     Column(
         modifier = modifier
             .fillMaxHeight()
             .width(sidebarWidth)
+            .shadow(18.dp, panelShape)
+            .clip(panelShape)
             .testTag(DirectorXTestTags.EDITOR_DESKTOP_SIDEBAR)
             .background(semanticColors.backgroundMid)
-            .padding(horizontal = if (collapsed) 4.dp else if (compact) 8.dp else Spacing.md, vertical = 14.dp),
+            .padding(horizontal = if (compact) 8.dp else Spacing.md, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        if (collapsed) {
-            IconButton(
-                onClick = onToggleCollapsed,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(TouchTarget.minimum)
-                    .testTag("editor-desktop-sidebar-expand")
-                    .semantics { contentDescription = "Expand project sidebar" }
-            ) {
-                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = semanticColors.text)
-            }
-        } else if (compact) {
+        if (compact) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CompactSidebarHeader(projectName = state.project.name)
                 Spacer(Modifier.weight(1f))
                 IconButton(
-                    onClick = onToggleCollapsed,
-                    modifier = Modifier.testTag("editor-desktop-sidebar-collapse")
-                        .semantics { contentDescription = "Collapse project sidebar" }
+                    onClick = onToggleEdge,
+                    modifier = Modifier.testTag("editor-desktop-sidebar-move-edge")
+                        .semantics { contentDescription = "Move Project sidebar to other edge" }
                 ) {
-                    Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = semanticColors.text)
+                    Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = semanticColors.text)
+                }
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier.testTag("editor-desktop-sidebar-close")
+                        .semantics { contentDescription = "Close Project sidebar" }
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = null, tint = semanticColors.text)
                 }
             }
             QuickActionsBlock(viewModel = viewModel, compact = true)
@@ -102,7 +107,8 @@ fun DesktopSidebar(
                 resolution = state.project.resolution.label,
                 fps = state.project.frameRate,
                 totalDurationMs = state.totalDurationMs,
-                onToggleCollapsed = onToggleCollapsed
+                onClose = onClose,
+                onToggleEdge = onToggleEdge
             )
             QuickActionsBlock(viewModel = viewModel)
             MediaLibraryBlock(viewModel = viewModel, state = state)
@@ -136,7 +142,8 @@ private fun ProjectHeaderBlock(
     resolution: String,
     fps: Int,
     totalDurationMs: Long,
-    onToggleCollapsed: () -> Unit
+    onClose: () -> Unit,
+    onToggleEdge: () -> Unit
 ) {
     val semanticColors = LocalDirectorXColors.current
     Column {
@@ -149,13 +156,22 @@ private fun ProjectHeaderBlock(
             )
             Spacer(Modifier.weight(1f))
             IconButton(
-                onClick = onToggleCollapsed,
+                onClick = onToggleEdge,
                 modifier = Modifier
                     .size(TouchTarget.minimum)
-                    .testTag("editor-desktop-sidebar-collapse")
-                    .semantics { contentDescription = "Collapse project sidebar" }
+                    .testTag("editor-desktop-sidebar-move-edge")
+                    .semantics { contentDescription = "Move Project sidebar to other edge" }
             ) {
-                Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = semanticColors.text)
+                Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = semanticColors.text)
+            }
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .size(TouchTarget.minimum)
+                    .testTag("editor-desktop-sidebar-close")
+                    .semantics { contentDescription = "Close Project sidebar" }
+            ) {
+                Icon(Icons.Default.Close, contentDescription = null, tint = semanticColors.text)
             }
         }
         Spacer(Modifier.height(Spacing.xs))
