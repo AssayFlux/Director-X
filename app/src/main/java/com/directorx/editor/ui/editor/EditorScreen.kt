@@ -339,11 +339,12 @@ fun EditorScreen(
     val previewMinHeight = previewFirstLayout.previewMinHeightDp.dp
     val timelineMinHeight = previewFirstLayout.timelineMinHeightDp.dp
     val timelineMaxHeight = previewFirstLayout.timelineMaxHeightDp.dp
+    val defaultTimelineHeightDp = (timelineMinHeight.value + timelineMaxHeight.value) / 2f
     var preferredTimelineHeightDp by rememberSaveable(
         timelineMinHeight.value,
         timelineMaxHeight.value,
     ) {
-        mutableFloatStateOf(timelineMaxHeight.value)
+        mutableFloatStateOf(defaultTimelineHeightDp)
     }
     val preferredTimelineHeight = preferredTimelineHeightDp.dp.coerceIn(
         timelineMinHeight,
@@ -815,6 +816,12 @@ fun EditorScreen(
         } else {
             emptyPreviewContentHeight
         }
+        val resizedPreviewHeight = resizedPreviewHeight(
+            basePreviewHeight = requiredPreviewHeight,
+            baseTimelineHeight = defaultTimelineHeightDp.dp,
+            selectedTimelineHeight = preferredTimelineHeight,
+            previewMinHeight = previewMinHeight,
+        )
         val scaledTabBarHeight = maxOf(
             64.dp,
             with(LocalDensity.current) { 24.sp.toDp() } + 30.dp
@@ -965,7 +972,7 @@ fun EditorScreen(
                     immersivePreview = isImmersivePreview,
                     previewMinHeight = previewMinHeight,
                     scrollable = scrollEditorContent,
-                    scrollableHeight = requiredPreviewHeight,
+                    scrollableHeight = if (scrollEditorContent) resizedPreviewHeight else requiredPreviewHeight,
                 )
                     .testTag(DirectorXTestTags.EDITOR_PREVIEW_PANEL)
                     .pointerInput(Unit) {
