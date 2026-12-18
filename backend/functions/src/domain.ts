@@ -79,3 +79,7 @@ export function isVoidedPurchaseToken(
 ): boolean {
   return tombstoneExists || (priorVoidedAt !== null && priorVoidedAt !== undefined);
 }
+
+export function normalizeSecretCode(value: string): string {
+  return value.replace(/\s+/g, "").toUpperCase();
+}
