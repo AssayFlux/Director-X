@@ -1,6 +1,6 @@
 # Director X
 
-> **Engineering status — 18 December 2026:** The audited application/source baseline is `06ed7835a661910e31d79e44b49d433be66dc2fe`; subsequent commits through `568d7ebe794830a667193bc3e01608ff2995b9a9` are documentation-only. Production AAB workflow [50034623292](https://github.com/AssayFlux/Director-X/actions/runs/50034623292) succeeded, but full Android verification [50033695730](https://github.com/AssayFlux/Director-X/actions/runs/50033695730) failed in JVM, API 35/36/37 and static/supply-chain gates. The release decision remains **NO-GO**. Read [agent and contributor rules](agents.md) before changes. See the [18 December repository audit](docs/REPOSITORY_AUDIT_2026-12-18.md) and [engineering status](docs/ENGINEERING_STATUS.md).
+> **Current engineering status — 18 December 2026:** Alpha HEAD is `d76f3a90a8155ec900a5bb297106e7094bb6659f`; the audited application/source baseline is `06ed7835a661910e31d79e44b49d433be66dc2fe`. Production AAB workflow [50034623292](https://github.com/AssayFlux/Director-X/actions/runs/50034623292) succeeded, but full Android verification [50033695730](https://github.com/AssayFlux/Director-X/actions/runs/50033695730) failed. Release decision: **NO-GO**. See the single [current status and action register](docs/CURRENT_STATUS.md). Read [agent and contributor rules](agents.md) before changes.
 
 <p align="center">
   <img src="Assets/Director X Logo .png" alt="Director X — AssayFlux" width="420">
@@ -130,7 +130,7 @@ See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.
 | 6 — Release readiness | Workflow, release artifact and policy safeguards integrated | Branch protection, exact signed AAB, 16 KB split validation, provenance, Data Safety, licensing and Play Console evidence |
 | 7 — Editor reliability | Editor lifecycle/accessibility/recovery source integrated through PRs #50–#52 | Resolve current CI compile failure and pass full exact-SHA Android acceptance |
 
-**No stage is declared release-complete solely because its PR merged.** The [18 December Alpha audit](docs/REPOSITORY_AUDIT_2026-12-18.md) is the current baseline; older dated Beta records are historical snapshots. See [Stage 1 status](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md) and the [stage reports](#engineering-and-release-documents).
+**No stage is declared release-complete solely because its PR merged.** See [current Alpha status](docs/CURRENT_STATUS.md) for the audited baseline, CI evidence, open issues and acceptance gates.
 
 ## Runtime dependencies
 
@@ -195,26 +195,13 @@ Content Credentials are a **draft/unsigned** provenance path; they are not curre
 
 ## Engineering and release documents
 
-- [Documentation index](docs/README.md)
-- [Current project baseline](docs/CURRENT_PROJECT_BASELINE.md)
-- [Implementation master plan](docs/IMPLEMENTATION_MASTER_PLAN.md)
-- [Current repository audit](docs/REPOSITORY_AUDIT_2026-12-18.md)
-- [Engineering status](docs/ENGINEERING_STATUS.md)
-- [Audit issue register](docs/AUDIT_ISSUE_REGISTER.md)
-- [Stage 1 — Core reliability](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md)
-- [Stage 2 — AI engine integration](docs/STAGE_2_AI_ENGINE_INTEGRATION.md)
-- [Stage 3 — Partly implemented capabilities](docs/STAGE_3_PARTLY_IMPLEMENTED_COMPLETION.md)
-- [Stage 4 — Professional editing and interoperability](docs/STAGE_4_PROFESSIONAL_EDITING_COMPLETION.md)
-- [Stage 5 — Billing and security](docs/STAGE_5_BILLING_SECURITY_COMPLETION.md)
-- [Stage 6 — Release readiness](docs/STAGE_6_RELEASE_READINESS_COMPLETION.md)
-- [Stage 7 — Editor reliability](docs/STAGE_7_EDITOR_RELIABILITY_COMPLETION.md)
-- [Google Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
+- [Current status and action register](docs/CURRENT_STATUS.md)
 - [Firebase backend setup](docs/FIREBASE_BACKEND_SETUP.md)
 - [Google Play Billing implementation](docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md)
-- [Privacy policy draft](docs/privacy-policy.md)
-- [Play Data Safety worksheet](docs/play-data-safety.md)
-- [Signing key record](docs/ANDROID_UPLOAD_SIGNING_KEY_RECORD.md)
-- [Upstream/native CI baseline](docs/UPSTREAM_CLEARCUT_CI_BASELINE.md)
+- [Google Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
+- [Production AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md)
+- [AI model notices](docs/AI_MODEL_NOTICES.md) and [model catalogue](docs/models.md)
+- [Secret-code administration](docs/SECRET_CODE_ADMIN_GUIDE.md)
 
 ## Branding, licensing and acknowledgments
 

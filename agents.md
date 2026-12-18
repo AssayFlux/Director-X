@@ -1,6 +1,6 @@
 # Director X — Agent and Contributor Rules
 
-> **Current repository baseline (18 December 2026):** Active integration branch: `Alpha`. Current verified documentation head before this rules refresh: `568d7ebe794830a667193bc3e01608ff2995b9a9`. Audited application/source baseline: `06ed7835a661910e31d79e44b49d433be66dc2fe`. The commits between those SHAs are documentation-only. Read [the current project baseline](docs/CURRENT_PROJECT_BASELINE.md), [engineering status](docs/ENGINEERING_STATUS.md), [the repository audit](docs/REPOSITORY_AUDIT_2026-12-18.md), and [the implementation master plan](docs/IMPLEMENTATION_MASTER_PLAN.md) before making changes.
+> **Current repository baseline:** Active branch `Alpha`; current audited application/source baseline `06ed7835a661910e31d79e44b49d433be66dc2fe`; current documentation head before this refresh `d76f3a90a8155ec900a5bb297106e7094bb6659f`. Read [current status and action register](docs/CURRENT_STATUS.md) for verified CI evidence, open issues and release decision.
 
 These rules are mandatory. If a task conflicts with a preservation rule, stop and ask the repository owner for explicit authorization naming the exact protected files and intended operation. A broad request such as “clean up”, “upgrade everything”, or “make CI green” does not override protected scope.
 
@@ -106,7 +106,7 @@ Never edit first and investigate later.
 - Check inbound/outbound links, tracked-file tests, workflow references, scripts and documentation indexes before renaming or removing a document.
 - Do not delete historical reports merely because they are old; preserve evidence and references unless retention is explicitly approved.
 - Keep protected licence/security/certificate/signing records and FFmpeg native-promotion documentation/artifacts untouched. Ordinary docs may link to them but must not revise their content.
-- Avoid duplicate sources of truth. Maintain a concise current baseline, current status, issue register, detailed dated audit and ordered implementation plan, with clear ownership of each.
+- Avoid duplicate sources of truth. Maintain one concise `docs/CURRENT_STATUS.md` for current baseline, verification evidence, open issues and next acceptance work. Keep only operational guides and protected compliance/provenance records as separate documents.
 - Do not describe a planned task as complete, a source implementation as accepted, or a successful package build as release-ready.
 
 ## 8. Stage map and completion evidence
