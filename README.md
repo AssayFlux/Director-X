@@ -1,6 +1,6 @@
 # Director X
 
-> **Engineering status — 18 December 2026:** Alpha is at `06ed7835a661910e31d79e44b49d433be66dc2fe`. Production AAB workflow [50034623292](https://github.com/AssayFlux/Director-X/actions/runs/50034623292) succeeded, but full Android verification [50033695730](https://github.com/AssayFlux/Director-X/actions/runs/50033695730) failed in JVM, API 35/36/37 and static/supply-chain gates. The release decision remains **NO-GO**. See the [18 December repository audit](docs/REPOSITORY_AUDIT_2026-12-18.md) and [engineering status](docs/ENGINEERING_STATUS.md).
+> **Engineering status — 18 December 2026:** The audited application/source baseline is `06ed7835a661910e31d79e44b49d433be66dc2fe`; subsequent commits through `568d7ebe794830a667193bc3e01608ff2995b9a9` are documentation-only. Production AAB workflow [50034623292](https://github.com/AssayFlux/Director-X/actions/runs/50034623292) succeeded, but full Android verification [50033695730](https://github.com/AssayFlux/Director-X/actions/runs/50033695730) failed in JVM, API 35/36/37 and static/supply-chain gates. The release decision remains **NO-GO**. Read [agent and contributor rules](agents.md) before changes. See the [18 December repository audit](docs/REPOSITORY_AUDIT_2026-12-18.md) and [engineering status](docs/ENGINEERING_STATUS.md).
 
 <p align="center">
   <img src="Assets/Director X Logo .png" alt="Director X — AssayFlux" width="420">
