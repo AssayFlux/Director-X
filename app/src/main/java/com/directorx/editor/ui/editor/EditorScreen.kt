@@ -679,29 +679,28 @@ fun EditorScreen(
         val compactDesktop = configuration.screenWidthDp < 600
         val desktopSidebarWidth = minOf(260.dp, configuration.screenWidthDp.dp * 0.82f)
         if (isLandscapeDesktop) {
-            if (isDesktopSidebarOpen) {
-                AnimatedVisibility(
-                    visible = true,
-                    enter = slideInHorizontally(
-                        initialOffsetX = { width -> if (isDesktopSidebarOnRight) width else -width }
-                    ) + fadeIn(),
-                    exit = slideOutHorizontally(
-                        targetOffsetX = { width -> if (isDesktopSidebarOnRight) width else -width }
-                    ) + fadeOut(),
-                    modifier = Modifier
-                        .align(if (isDesktopSidebarOnRight) Alignment.TopEnd else Alignment.TopStart)
-                        .zIndex(4f)
-                ) {
-                    DesktopSidebar(
-                        viewModel = viewModel,
-                        compact = compactDesktop,
-                        sidebarWidth = desktopSidebarWidth,
-                        isOnRight = isDesktopSidebarOnRight,
-                        onClose = { isDesktopSidebarOpen = false },
-                        onToggleEdge = { isDesktopSidebarOnRight = !isDesktopSidebarOnRight }
-                    )
-                }
-            } else {
+            AnimatedVisibility(
+                visible = isDesktopSidebarOpen,
+                enter = slideInHorizontally(
+                    initialOffsetX = { width -> if (isDesktopSidebarOnRight) width else -width }
+                ) + fadeIn(),
+                exit = slideOutHorizontally(
+                    targetOffsetX = { width -> if (isDesktopSidebarOnRight) width else -width }
+                ) + fadeOut(),
+                modifier = Modifier
+                    .align(if (isDesktopSidebarOnRight) Alignment.TopEnd else Alignment.TopStart)
+                    .zIndex(4f)
+            ) {
+                DesktopSidebar(
+                    viewModel = viewModel,
+                    compact = compactDesktop,
+                    sidebarWidth = desktopSidebarWidth,
+                    isOnRight = isDesktopSidebarOnRight,
+                    onClose = { isDesktopSidebarOpen = false },
+                    onToggleEdge = { isDesktopSidebarOnRight = !isDesktopSidebarOnRight }
+                )
+            }
+            if (!isDesktopSidebarOpen) {
                 Box(
                     modifier = Modifier
                         .align(if (isDesktopSidebarOnRight) Alignment.CenterEnd else Alignment.CenterStart)
