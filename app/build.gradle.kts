@@ -45,18 +45,15 @@ val firebaseClient = firebaseClients
         android["package_name"] == "com.directorx.editor"
     }
 val firebaseClientInfo = firebaseClient?.get("client_info") as? Map<*, *> ?: emptyMap<Any, Any>()
-val firebaseApiKeys = firebaseClient?.get("api_key") as? List<*> ?: emptyList<Any>()
-val firebaseApiKeyFromJson = firebaseApiKeys
-    .filterIsInstance<Map<*, *>>()
-    .firstOrNull()
-    ?.get("current_key") as? String ?: ""
+// Firebase API keys are supplied only through an owner-controlled Gradle property
+// or environment variable; never read them from the checked-in client config.
 val firebaseAppIdFromJson = firebaseClientInfo["mobilesdk_app_id"] as? String ?: ""
 val firebaseAppId = providers.gradleProperty("directorxFirebaseAppId")
     .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_APP_ID"))
     .orElse(firebaseAppIdFromJson).getOrElse("")
 val firebaseApiKey = providers.gradleProperty("directorxFirebaseApiKey")
     .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_API_KEY"))
-    .orElse(firebaseApiKeyFromJson).getOrElse("")
+    .getOrElse("")
 val firebaseProjectId = providers.gradleProperty("directorxFirebaseProjectId")
     .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_PROJECT_ID"))
     .orElse(firebaseProjectInfo["project_id"] as? String ?: "").getOrElse("")
