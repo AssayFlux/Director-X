@@ -6,6 +6,8 @@ import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -24,6 +26,8 @@ internal fun TimelineToolbarOverflowMenu(
     compact: Boolean,
     isRangeSelectionMode: Boolean,
     hasSelectedRange: Boolean,
+    isTimelineResizeLocked: Boolean,
+    onToggleTimelineResizeLock: () -> Unit,
     onDismiss: () -> Unit,
     onBeginRangeSelection: () -> Unit,
     onCancelRangeSelection: () -> Unit,
@@ -68,6 +72,20 @@ internal fun TimelineToolbarOverflowMenu(
                 )
             }
         }
+        DropdownMenuItem(
+            text = { Text(if (isTimelineResizeLocked) "Unlock timeline resizing" else "Lock timeline resizing") },
+            leadingIcon = {
+                Icon(
+                    if (isTimelineResizeLocked) Icons.Default.LockOpen else Icons.Default.Lock,
+                    contentDescription = null,
+                )
+            },
+            modifier = androidx.compose.ui.Modifier.testTag("timeline-resize-lock"),
+            onClick = {
+                onDismiss()
+                onToggleTimelineResizeLock()
+            },
+        )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.cd_add_marker)) },
             leadingIcon = { Icon(Icons.Default.BookmarkAdd, contentDescription = null) },
