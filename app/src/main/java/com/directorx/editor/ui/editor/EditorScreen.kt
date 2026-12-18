@@ -1330,7 +1330,7 @@ fun EditorScreen(
                             .height(40.dp)
                             .semantics { contentDescription = "Resize timeline vertically" }
                             .testTag("editor-timeline-resize-handle")
-.pointerInput(timelineMinHeight, timelineMaxHeight, isTimelineResizeLocked) {
+                            .pointerInput(timelineMinHeight, timelineMaxHeight, isTimelineResizeLocked) {
                                 if (!isTimelineResizeLocked) {
                                     detectVerticalDragGestures(
                                         onVerticalDrag = { change, dragAmount ->
