@@ -11,10 +11,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The phone editor gives the preview the flexible column slot. The timeline is
- * deliberately bounded so a large track stack cannot push the tool rail away.
- * Keeping these modifiers in the production layout seam lets Compose tests
- * exercise the actual sizing contract without reading EditorScreen.kt.
+ * The preview receives the space left by the bounded timeline. In compact
+ * scroll mode the preview height is explicitly counter-adjusted as the timeline
+ * is resized, while track rows scroll inside the selected timeline viewport.
  */
 internal fun ColumnScope.editorPreviewModifier(
     immersivePreview: Boolean,
@@ -31,6 +30,14 @@ internal fun ColumnScope.editorPreviewModifier(
         .weight(1f)
         .heightIn(min = previewMinHeight)
 }
+
+internal fun resizedPreviewHeight(
+    basePreviewHeight: Dp,
+    baseTimelineHeight: Dp,
+    selectedTimelineHeight: Dp,
+    previewMinHeight: Dp,
+): Dp = (basePreviewHeight - (selectedTimelineHeight - baseTimelineHeight))
+    .coerceAtLeast(previewMinHeight)
 
 internal fun Modifier.editorTimelineModifier(
     timelineMinHeight: Dp,
