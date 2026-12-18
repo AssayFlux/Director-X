@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from generate_launcher_icons import render_png, render_watermark_png, selected_texture_source
+from generate_launcher_icons import render_cover_png, render_png, render_watermark_png, selected_texture_source
 from PIL import Image
 
 
@@ -36,6 +36,18 @@ class SelectedTextureSourceTest(unittest.TestCase):
                 }
             }
             self.assertEqual(selected_texture_source(config, assets), texture)
+
+    def test_enabled_gif_texture_is_supported(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            assets = Path(temporary)
+            texture = assets / "Brand Texture.gif"
+            first = Image.new("RGBA", (8, 8), (255, 0, 0, 255))
+            second = Image.new("RGBA", (8, 8), (0, 0, 255, 255))
+            first.save(texture, format="GIF", save_all=True, append_images=[second], duration=100, loop=0)
+            config = {"placements": {"dashboard": {"texture": texture.name}}}
+            self.assertEqual(selected_texture_source(config, assets), texture)
+            rendered = Image.open(BytesIO(render_cover_png(texture, 8, 8))).convert("RGBA")
+            self.assertEqual(rendered.getpixel((4, 4)), (255, 0, 0, 255))
 
     def test_enabled_missing_texture_fails_with_selected_path(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
