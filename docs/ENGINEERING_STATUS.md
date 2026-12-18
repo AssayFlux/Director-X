@@ -5,7 +5,7 @@
 **Audited source:** `06ed7835a661910e31d79e44b49d433be66dc2fe`  
 **Decision:** **NO-GO for production release**
 
-This status is for the exact Alpha rollback baseline. The [18 December repository audit](REPOSITORY_AUDIT_2026-12-18.md) is the canonical detailed source/CI review. No Beta branch is assumed.
+This status is for the exact Alpha rollback source baseline, not a claim that the current branch HEAD is still that SHA. Subsequent documentation-only commits do not change the audited application/source state. Re-audit source and CI evidence after any source or workflow commit before treating this status as current. The [18 December repository audit](REPOSITORY_AUDIT_2026-12-18.md) is the canonical detailed source/CI review. No Beta branch is assumed.
 
 ## Verified build evidence
 
