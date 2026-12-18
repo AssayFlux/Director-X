@@ -1,6 +1,6 @@
 # Google Play AAB release workflow
 
-> **Live status — 16 December 2026:** This guide describes the production AAB workflow. Current Beta engineering and verification state is tracked in [Beta completion status](docs/CURRENT_STATUS.md). The production workflow remains owner-controlled and must not be dispatched as proof of Beta feature acceptance.
+> **Live status — 16 December 2026:** This guide describes the production AAB workflow. Current Beta engineering and verification state is tracked in [Beta completion status](CURRENT_STATUS.md). The production workflow remains owner-controlled and must not be dispatched as proof of Beta feature acceptance.
 
 
 The dedicated manual workflow is `.github/workflows/production-aab.yml`. It builds and signs one production Android App Bundle from the `Alpha` branch, verifies the upload-certificate fingerprint against `app/release-signing-identity.json`, and uploads the AAB plus SHA-256/build metadata as a GitHub Actions artifact.

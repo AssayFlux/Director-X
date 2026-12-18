@@ -1,6 +1,6 @@
 # Director X — Google Play release master checklist
 
-> **Live status — 16 December 2026:** This is the release-owner checklist, not a current CI report. Current Beta engineering and verification state is tracked in [Beta completion status](docs/CURRENT_STATUS.md). Alpha is unchanged by the current task; production release remains NO-GO until all applicable gates below are evidenced.
+> **Live status — 16 December 2026:** This is the release-owner checklist, not a current CI report. Current Beta engineering and verification state is tracked in [Beta completion status](CURRENT_STATUS.md). Alpha is unchanged by the current task; production release remains NO-GO until all applicable gates below are evidenced.
 
 
 **Audit snapshot:** 12 December 2026; monetization follow-up 13 December 2026  
@@ -14,7 +14,7 @@ This is the public engineering release checklist. It contains no signing secrets
 
 ## 1. Current release decision
 
-The current Alpha revision is not release-cleared. Latest evidence is [acceptance run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987). The earlier owner-directed test deferral is superseded: the suites ran and failed as detailed in [Release Readiness Audit](docs/CURRENT_STATUS.md). See the [source-linked issue register](docs/CURRENT_STATUS.md).
+The current Alpha revision is not release-cleared. Latest evidence is [acceptance run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987). The earlier owner-directed test deferral is superseded: the suites ran and failed as detailed in [Release Readiness Audit](CURRENT_STATUS.md). See the [source-linked issue register](CURRENT_STATUS.md).
 
 | Gate | Current evidence | Decision |
 |---|---|---|
@@ -34,8 +34,8 @@ The current Alpha revision is not release-cleared. Latest evidence is [acceptanc
 Latest evidence:
 - [Audited source ac334ea0](https://github.com/AssayFlux/Director-X/commit/ac334ea02c2fea30d426940ae15043c61dba3143)
 - [Acceptance run 48985898987](https://github.com/AssayFlux/Director-X/actions/runs/48985898987)
-- [Release readiness audit](docs/CURRENT_STATUS.md)
-- [Audit issue register](docs/CURRENT_STATUS.md)
+- [Release readiness audit](CURRENT_STATUS.md)
+- [Audit issue register](CURRENT_STATUS.md)
 
 ## 2. Engineering and functional acceptance
 
@@ -168,7 +168,7 @@ Never store passwords, keystores, purchase tokens, personal account data or priv
 
 ## 11. Release authorization
 
-A release is authorized only when every mandatory gate above is either completed with evidence or explicitly marked not applicable with an owner-approved reason. A successful build alone is not publication approval. The current decision remains NO-GO; use the [12 December audit](docs/CURRENT_STATUS.md) for the current gate status.
+A release is authorized only when every mandatory gate above is either completed with evidence or explicitly marked not applicable with an owner-approved reason. A successful build alone is not publication approval. The current decision remains NO-GO; use the [12 December audit](CURRENT_STATUS.md) for the current gate status.
 
 **Current decision: NO-GO.** In run 48985898987, JVM, CodeQL, repository policy, native advisory and QA APK alignment passed, but API 35 recorded 6 failures and API 37 recorded 10 failures plus 1 known-assumption. The optional signed-AAB job was skipped. Signing workflow security, release AAB validation, version history, billing if paid tiers are offered, privacy verification, licensing placeholders and owner-controlled Play Console evidence remain unresolved.
 
