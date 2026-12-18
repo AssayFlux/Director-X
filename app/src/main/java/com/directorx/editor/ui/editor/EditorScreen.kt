@@ -1226,6 +1226,35 @@ fun EditorScreen(
                 ) {
                 // Timeline — wraps its track stack between min/max bounds so
                 // the tool rail below stays snug against the timeline content.
+                if (shouldShowTimeline && timelineMaxHeight > timelineMinHeight && !isTimelineResizeLocked) {
+                    val resizeDensity = LocalDensity.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .semantics { contentDescription = "Resize timeline vertically" }
+                            .testTag("editor-timeline-resize-handle")
+                            .pointerInput(timelineMinHeight, timelineMaxHeight, isTimelineResizeLocked) {
+                                detectVerticalDragGestures(
+                                    onVerticalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        val deltaDp = with(resizeDensity) { dragAmount.toDp().value }
+                                        preferredTimelineHeightDp = (
+                                            preferredTimelineHeightDp + deltaDp
+                                        ).coerceIn(timelineMinHeight.value, timelineMaxHeight.value)
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 52.dp, height = 5.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(semanticColors.subtext.copy(alpha = 0.65f))
+                        )
+                    }
+                }
                 if (shouldShowTimeline) {
                     Timeline(
                         tracks = orderedTimelineTracks(state.tracks),
@@ -1332,38 +1361,6 @@ fun EditorScreen(
                         )
                     )
                 }
-                if (shouldShowTimeline && timelineMaxHeight > timelineMinHeight) {
-                    val resizeDensity = LocalDensity.current
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.dp)
-                            .semantics { contentDescription = "Resize timeline vertically" }
-                            .testTag("editor-timeline-resize-handle")
-                            .pointerInput(timelineMinHeight, timelineMaxHeight, isTimelineResizeLocked) {
-                                if (!isTimelineResizeLocked) {
-                                    detectVerticalDragGestures(
-                                        onVerticalDrag = { change, dragAmount ->
-                                            change.consume()
-                                            val deltaDp = with(resizeDensity) { dragAmount.toDp().value }
-                                            preferredTimelineHeightDp = (
-                                                preferredTimelineHeightDp + deltaDp
-                                            ).coerceIn(timelineMinHeight.value, timelineMaxHeight.value)
-                                        }
-                                    )
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 52.dp, height = 5.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(semanticColors.subtext.copy(alpha = 0.65f))
-                        )
-                    }
-                }
-
                 BottomToolArea(
                     selectedClipId = primarySelectedClipId,
                     hasCopiedEffects = state.copiedEffects.isNotEmpty(),
