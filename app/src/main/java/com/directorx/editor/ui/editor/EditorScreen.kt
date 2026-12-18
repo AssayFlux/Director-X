@@ -707,7 +707,7 @@ fun EditorScreen(
                         .zIndex(3f)
                         .width(40.dp)
                         .height(88.dp)
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(CircleShape)
                         .clickable { isDesktopSidebarOpen = true }
                         .semantics {
                             contentDescription = "Open Project sidebar"
