@@ -25,14 +25,46 @@ fun resolveSigningSecret(vararg keys: String): String? {
 val runtimeNoticeGeneratedDir = layout.buildDirectory.dir("generated/source/runtimeNotices")
 val assayFluxBrandAssetsDir = layout.buildDirectory.dir("generated/assets/assayfluxBrand")
 val directorXLauncherResDir = layout.buildDirectory.dir("generated/res/directorXLauncher")
+// Use the standard Firebase Android client file as the checked-in public
+// configuration fallback. Explicit Gradle properties/environment variables
+// take precedence for CI and owner-controlled overrides. This project uses
+// manual FirebaseOptions initialization, so the Google Services Gradle plugin
+// is intentionally not applied.
+val firebaseConfigFile = rootProject.file("app/google-services.json")
+val firebaseConfig = if (firebaseConfigFile.isFile) {
+    JsonSlurper().parse(firebaseConfigFile) as? Map<*, *>
+        ?: throw GradleException("app/google-services.json must contain a JSON object.")
+} else emptyMap<Any, Any>()
+val firebaseProjectInfo = firebaseConfig["project_info"] as? Map<*, *> ?: emptyMap<Any, Any>()
+val firebaseClients = firebaseConfig["client"] as? List<*> ?: emptyList<Any>()
+val firebaseClient = firebaseClients
+    .filterIsInstance<Map<*, *>>()
+    .firstOrNull { client ->
+        val info = client["client_info"] as? Map<*, *> ?: emptyMap<Any, Any>()
+        val android = info["android_client_info"] as? Map<*, *> ?: emptyMap<Any, Any>()
+        android["package_name"] == "com.directorx.editor"
+    }
+val firebaseClientInfo = firebaseClient?.get("client_info") as? Map<*, *> ?: emptyMap<Any, Any>()
+val firebaseApiKeys = firebaseClient?.get("api_key") as? List<*> ?: emptyList<Any>()
+val firebaseApiKeyFromJson = firebaseApiKeys
+    .filterIsInstance<Map<*, *>>()
+    .firstOrNull()
+    ?.get("current_key") as? String ?: ""
+val firebaseAppIdFromJson = firebaseClientInfo["mobilesdk_app_id"] as? String ?: ""
 val firebaseAppId = providers.gradleProperty("directorxFirebaseAppId")
-    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_APP_ID")).getOrElse("")
+    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_APP_ID"))
+    .orElse(firebaseAppIdFromJson).getOrElse("")
 val firebaseApiKey = providers.gradleProperty("directorxFirebaseApiKey")
-    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_API_KEY")).getOrElse("")
+    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_API_KEY"))
+    .orElse(firebaseApiKeyFromJson).getOrElse("")
 val firebaseProjectId = providers.gradleProperty("directorxFirebaseProjectId")
-    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_PROJECT_ID")).getOrElse("")
+    .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_PROJECT_ID"))
+    .orElse(firebaseProjectInfo["project_id"] as? String ?: "").getOrElse("")
 val firebaseFunctionsRegion = providers.gradleProperty("directorxFirebaseFunctionsRegion")
     .orElse(providers.environmentVariable("DIRECTORX_FIREBASE_FUNCTIONS_REGION")).getOrElse("us-central1")
+if (firebaseConfigFile.isFile && firebaseClient == null) {
+    throw GradleException("app/google-services.json has no Android client for applicationId com.directorx.editor.")
+}
 val releaseBuildRequested = gradle.startParameter.taskNames.any { requestedTask ->
     val taskName = requestedTask.substringAfterLast(':')
     taskName.contains("Release", ignoreCase = true) ||
