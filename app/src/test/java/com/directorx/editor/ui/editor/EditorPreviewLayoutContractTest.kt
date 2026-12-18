@@ -32,6 +32,37 @@ class EditorPreviewLayoutContractTest {
     val compose = createComposeRule()
 
     @Test
+    fun resizingTimelineCounterAdjustsScrollablePreviewHeight() {
+        assertEquals(
+            230.dp,
+            resizedPreviewHeight(
+                basePreviewHeight = 240.dp,
+                baseTimelineHeight = 250.dp,
+                selectedTimelineHeight = 260.dp,
+                previewMinHeight = 200.dp,
+            )
+        )
+        assertEquals(
+            250.dp,
+            resizedPreviewHeight(
+                basePreviewHeight = 240.dp,
+                baseTimelineHeight = 250.dp,
+                selectedTimelineHeight = 240.dp,
+                previewMinHeight = 200.dp,
+            )
+        )
+        assertEquals(
+            200.dp,
+            resizedPreviewHeight(
+                basePreviewHeight = 210.dp,
+                baseTimelineHeight = 250.dp,
+                selectedTimelineHeight = 280.dp,
+                previewMinHeight = 200.dp,
+            )
+        )
+    }
+
+    @Test
     fun scrollableEmptyPreviewUsesStableHeightInsteadOfAnUnboundedWeight() {
         compose.setContent {
             Column(Modifier.size(360.dp, 800.dp)) {
