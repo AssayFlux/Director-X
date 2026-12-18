@@ -1,52 +1,36 @@
 # Director X — Audit Issue Register
 
-**Updated:** 16 December 2026  
-**Current work branch:** `Beta` (Alpha unchanged)  
-**Live task status:** [Beta completion and verification status](BETA_COMPLETION_STATUS_2026-12-16.md)  
-**Status:** Active engineering/release register. The current source and CI audit is [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md).
+**Updated:** 18 December 2026  
+**Branch:** `Alpha`  
+**Audited SHA:** `06ed7835a661910e31d79e44b49d433be66dc2fe`  
+**Canonical audit:** [Repository audit — 18 December 2026](REPOSITORY_AUDIT_2026-12-18.md)
 
-## Historical Stage 1 blocker — corrected in Alpha
+This register tracks confirmed engineering findings from the audited rollback baseline. Historical issue records remain useful, but their state must be checked on GitHub before closure. Do not infer a fix from a merged change or a successful unrelated workflow.
 
-The incoming-media callback mismatch was corrected by PR #54 on Alpha. Do not track it as a current open compile failure. The current Beta CI issue is separate: run #1302 found six instrumentation fixtures missing the new `videoMattingEngine` constructor argument; those fixtures have been updated on Beta. See the live Beta status for exact-head rerun evidence.
+## Current CI findings
 
-## Newly confirmed integration blocker
-
-| Finding | Evidence | Required correction |
+| Area | Evidence | Required next action |
 |---|---|---|
-| Beta instrumentation fixtures omitted the new matting engine dependency | Run [#1302](https://github.com/AssayFlux/Director-X/actions/runs/49797390823) identified six `No value passed for parameter 'videoMattingEngine'` compile errors | Six affected fixtures were updated on Beta; verify the next exact-head run before closure |
-| README omitted Android 17 audio hardening smoke-test terms | Static/supply-chain log for run #1302 listed missing README terms | Required smoke-test section added; verify the next exact-head static check |
+| JVM unit tests | Full CI run [50033695730](https://github.com/AssayFlux/Director-X/actions/runs/50033695730) failed | Inspect failing test names/stack traces; fix and rerun exact SHA |
+| API 35 instrumentation | Same run failed | Inspect device logcat and test reports; isolate test failure |
+| API 36 instrumentation | Same run failed | Inspect device logcat and test reports; isolate test failure |
+| API 37 managed device | Same run failed | Inspect managed-device output; isolate test failure |
+| Native promotion provenance guard | Static/supply-chain job failed | Inspect exact guard output; confirm whether missing `actions: read` is the cause before changing permissions |
+| Manual audit QA JVM | Run [50033856980](https://github.com/AssayFlux/Director-X/actions/runs/50033856980) failed QA JVM portion | Reconcile with full CI test failures and rerun |
 
-## Open engineering findings
+## Confirmed source gaps
 
-The historical issue IDs below remain the tracked repository backlog. Their current GitHub state must be checked before closing; this register does not assume that a code change alone resolves an issue.
-
-| Issue | Area | Required evidence |
+| Area | Finding on audited Alpha | Acceptance evidence needed |
 |---|---|---|
-| [#12](https://github.com/AssayFlux/Director-X/issues/12) | Release signing security | Protected release refs, least-privilege signing workflow, secure secrets and signed artifact identity |
-| [#13](https://github.com/AssayFlux/Director-X/issues/13) | Accessibility | 48dp touch-target and navigation acceptance across constrained layouts, RTL and font scaling |
-| [#14](https://github.com/AssayFlux/Director-X/issues/14) | Autosave/backup | Writer/reader size limits, last-good recovery and measured backup budget |
-| [#15](https://github.com/AssayFlux/Director-X/issues/15) | Export cancellation | Non-blocking cancellation and deterministic output cleanup/ownership |
-| [#16](https://github.com/AssayFlux/Director-X/issues/16) | Keyframes | Repeat open/drag/close state transitions and one undo transaction |
-| [#17](https://github.com/AssayFlux/Director-X/issues/17) | Trim/import/relaunch | Deterministic API35/API37 editing and process-relaunch acceptance |
-| [#18](https://github.com/AssayFlux/Director-X/issues/18) | AAB / 16 KB | Validate exact signed AAB and every generated split on 16 KB and standard-page devices |
-| [#19](https://github.com/AssayFlux/Director-X/issues/19) | FFmpeg provenance | Independently authenticated upstream workflow run and attestation |
-| [#20](https://github.com/AssayFlux/Director-X/issues/20) | Incoming share durability | Exactly-once import across Activity recreation and process death, including retry |
-| [#22](https://github.com/AssayFlux/Director-X/issues/22) | Bundle size | Device-specific compressed download-size evidence from the actual AAB |
-| [#24](https://github.com/AssayFlux/Director-X/issues/24) | API37 CI | Clean-cache plugin resolution and repeatable managed-device run |
-| [#25](https://github.com/AssayFlux/Director-X/issues/25) | Preview responsiveness | Composition replacement/codec release does not stall editing or lose committed changes |
-| [#27](https://github.com/AssayFlux/Director-X/issues/27) | Preview boundary test | API37 SurfaceTexture/PixelCopy boundary acceptance without suppressing decoder failures |
+| Timeline workspace | No overall vertical workspace resize/lock/persist/adaptive-preview system | UI tests for drag/slider/lock/persistence and preview reflow |
+| Branding | New user PNG assets absent; watermark generator includes logo mark | Asset inventory, rendered launcher/splash/dashboard/settings/editor/watermark review |
+| Manual audit | Non-blocking scanner configuration; branch-based checkout | Negative test proves findings fail workflow; dispatch SHA is checked out |
+| Native symbols | No dedicated AAB symbol verification | Build artifact inspection and workflow assertion |
 
-## Release-owner gates (not source bugs)
+## Preserved baseline
 
-- Configure Alpha branch protection and required status checks.
-- Configure and deploy Firebase project, Functions, Firestore rules/indexes, App Check, IAM and RTDN.
-- Configure Play Console subscription products/base plans and run license-tester lifecycle.
-- Supply secure upload-keystore custody and verify the registered upload certificate.
-- Complete privacy/Data Safety declarations from exact release manifest, SDK graph and observed network traffic.
-- Resolve root LICENSE placeholders and review third-party/native/model commercial rights.
-- Produce and validate a production-signed AAB, checksum, split alignment report and Play internal-track install/update evidence.
-- Complete store listing, content rating, audience, app access and any account-specific testing.
+FFmpeg native promotion remains pinned to run [50002537752](https://github.com/AssayFlux/Director-X/actions/runs/50002537752), with the successful production AAB workflow at [50034623292](https://github.com/AssayFlux/Director-X/actions/runs/50034623292) on the audited Alpha SHA. Do not modify FFmpeg native AAR/POM, native lock, provenance, patches or source-offer records as part of unrelated work.
 
 ## Closure discipline
 
-Close an issue only after the exact acceptance criteria are demonstrated on the current source and, where relevant, on a device or deployed service. Record source SHA, CI run, test/artifact link and reviewer. A PR merge, passing unrelated job or historical green run is not sufficient.
+Close a finding only after the exact acceptance evidence is available on the current Alpha head. Record source SHA, workflow run, failing/passing test names, and relevant artifact. This document is an engineering register, not a security, licensing, signing or legal approval.
