@@ -51,7 +51,7 @@ def render_png(source: Path, width: int, height: int | None = None,
 
 
 def render_watermark_png(source: Path) -> bytes:
-    """Render the official SVG mark and Director X wordmark on transparency."""
+    """Render only the Director X wordmark on a transparent canvas."""
     from PIL import Image
 
     # The export watermark is deliberately wordmark-only; never include the app icon.
@@ -59,7 +59,7 @@ def render_watermark_png(source: Path) -> bytes:
 
     # Build-time SVG text avoids platform-dependent Android Canvas.drawText rasterization.
     wordmark_svg = b'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="336" viewBox="0 0 1280 336">
-      <text x="600" y="234" fill="#ffffff" fill-opacity="0.92"
+      <text x="0" y="234" fill="#ffffff" fill-opacity="0.92"
             font-family="DejaVu Sans, sans-serif" font-size="180" font-weight="700">DIRECTOR X</text>
     </svg>'''
     wordmark_png = cairosvg.svg2png(bytestring=wordmark_svg, output_width=1280, output_height=336)
