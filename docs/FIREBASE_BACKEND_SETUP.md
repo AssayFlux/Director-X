@@ -21,9 +21,9 @@
 1. Register the release app in Firebase App Check and configure Play Integrity.
 2. The release source uses `PlayIntegrityAppCheckProviderFactory`; debug, QA and streaming builds use the debug provider.
 3. Run a debug build once, copy the App Check debug token from Logcat, and register it under Firebase Console > App Check > Apps > Debug tokens. Never use a debug token in production.
-4. Supply the Firebase Android app ID, API key and project ID through local Gradle properties or environment variables. The app uses manual `FirebaseOptions` initialization; it does not require `google-services.json`.
+4. The checked-in `app/google-services.json` contains the public Android client configuration for project `director-x-212a3` and package `com.directorx.editor`. Gradle reads its matching Android client and feeds the values into the app's manual `FirebaseOptions` initialization. The Google Services Gradle plugin is intentionally not applied; do not add a second Firebase initialization path.
 
-Example in the owner workstation's `~/.gradle/gradle.properties` (never commit this file):
+Optional owner/CI overrides may still be supplied through `~/.gradle/gradle.properties` (never commit this file); these override the checked-in public client configuration:
 
 ```properties
 directorxFirebaseAppId=1:YOUR_PROJECT_NUMBER:android:YOUR_APP_ID
