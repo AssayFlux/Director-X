@@ -49,7 +49,7 @@ class ExportWatermarkOverlayTest {
     }
 
     @Test
-    fun freeBrandWatermarkContainsOfficialLogoAndDirectorXWordmark() {
+    fun freeBrandWatermarkContainsOnlyDirectorXWordmarkWithoutAppIcon() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val bitmap = ExportWatermarkOverlay.createBrandBitmap(context)
 
@@ -58,14 +58,10 @@ class ExportWatermarkOverlayTest {
             assertEquals(336, bitmap.height)
             assertEquals("watermark canvas must remain transparent", 0, Color.alpha(bitmap.getPixel(320, 56)))
 
-            val logoPixels = (36 until 486).sumOf { x ->
-                (36 until 300).count { y ->
-                    val pixel = bitmap.getPixel(x, y)
-                    Color.alpha(pixel) > 180 &&
-                        (Color.red(pixel) > 35 || Color.green(pixel) > 35 || Color.blue(pixel) > 35)
-                }
+            val iconPixels = (0 until 520).sumOf { x ->
+                (0 until 336).count { y -> Color.alpha(bitmap.getPixel(x, y)) > 180 }
             }
-            assertTrue("official logo resource must be drawn into the watermark", logoPixels > 100)
+            assertEquals("app icon must be absent from the watermark", 0, iconPixels)
 
             val wordmarkPixels = (600 until 1880).sumOf { x ->
                 (36 until 300).count { y ->
