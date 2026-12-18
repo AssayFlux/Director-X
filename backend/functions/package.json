@@ -10,7 +10,7 @@
     "test": "npm run build && node --test lib/*.test.js",
     "lint": "tsc --noEmit",
     "serve": "npm run build && firebase emulators:start --only auth,functions,firestore,pubsub",
-    "deploy": ": \"${DIRECTORX_FIREBASE_PROJECT_ID:?Set DIRECTORX_FIREBASE_PROJECT_ID to the intended Firebase project}\" && npm run build && firebase deploy --project \"$DIRECTORX_FIREBASE_PROJECT_ID\" --only firestore:rules,firestore:indexes,functions"
+    "deploy": ": \"${DIRECTORX_FIREBASE_PROJECT_ID:?Set DIRECTORX_FIREBASE_PROJECT_ID to the intended Firebase project}\" && npm run build && firebase deploy --config ../../firebase.json --project \"$DIRECTORX_FIREBASE_PROJECT_ID\" --only firestore:rules,firestore:indexes,functions"
   },
   "dependencies": {
     "firebase-admin": "^14.6.0",
