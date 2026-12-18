@@ -39,7 +39,7 @@
       "properties": {
         "asset": {
           "type": "string",
-          "pattern": "^[^/\\\\]+\\.(svg|png)$"
+          "pattern": "^[^/\\\\]+\\.(svg|png|gif)$"
         },
         "sourceDirectory": {
           "const": "Assets"
