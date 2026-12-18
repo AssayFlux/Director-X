@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the selected PNG launcher icon and SVG brand artwork into Android resources."""
+"""Render configured PNG, SVG or GIF brand artwork into Android resources."""
 from __future__ import annotations
 import argparse
 import json
@@ -38,7 +38,10 @@ def render_png(source: Path, width: int, height: int | None = None,
             _SVG_CACHE[key] = cached
         image = cached.copy()
     else:
-        image = Image.open(source).convert("RGBA")
+        image = Image.open(source)
+        if getattr(image, "is_animated", False):
+            image.seek(0)
+        image = image.convert("RGBA")
     image.thumbnail((fit_width, fit_height), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     canvas.alpha_composite(image, ((width - image.width) // 2, (height - image.height) // 2))
@@ -51,16 +54,12 @@ def render_watermark_png(source: Path) -> bytes:
     """Render the official SVG mark and Director X wordmark on transparency."""
     from PIL import Image
 
-    # Render at 3x the former resource dimensions so 1080p/4K exports do not
-    # enlarge a small logo raster. Both the icon and lettering are rasterized
-    # from SVG at this master size, then downsampled only when required.
+    # The export watermark is deliberately wordmark-only; never include the app icon.
     canvas = Image.new("RGBA", (1920, 336), (0, 0, 0, 0))
-    logo = Image.open(BytesIO(render_png(source, 450, 264, fit_fraction=0.98))).convert("RGBA")
-    canvas.alpha_composite(logo, (36, 36))
 
     # Build-time SVG text avoids platform-dependent Android Canvas.drawText rasterization.
     wordmark_svg = b'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="336" viewBox="0 0 1280 336">
-      <text x="0" y="234" fill="#ffffff" fill-opacity="0.92"
+      <text x="600" y="234" fill="#ffffff" fill-opacity="0.92"
             font-family="DejaVu Sans, sans-serif" font-size="180" font-weight="700">DIRECTOR X</text>
     </svg>'''
     wordmark_png = cairosvg.svg2png(bytestring=wordmark_svg, output_width=1280, output_height=336)
@@ -77,7 +76,10 @@ def render_cover_png(source: Path, width: int, height: int) -> bytes:
         rendered = cairosvg.svg2png(url=str(source), output_width=max(width, height) * 2)
         image = Image.open(BytesIO(rendered)).convert("RGBA")
     else:
-        image = Image.open(source).convert("RGBA")
+        image = Image.open(source)
+        if getattr(image, "is_animated", False):
+            image.seek(0)
+        image = image.convert("RGBA")
     image = ImageOps.fit(image, (width, height), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
     buffer = BytesIO()
     image.save(buffer, format="PNG", optimize=True)
@@ -126,8 +128,8 @@ def main() -> None:
     for source in (launcher, splash_logo, signature):
         if not source.is_file() or source.stat().st_size == 0:
             raise SystemExit(f"Selected branding asset is missing or empty: {source}")
-    if launcher.suffix.lower() != ".png":
-        raise SystemExit("The launcher icon asset must be a PNG.")
+    if launcher.suffix.lower() not in (".png", ".svg", ".gif"):
+        raise SystemExit("The launcher icon asset must be PNG, SVG or GIF.")
 
     texture_source = selected_texture_source(data)
     texture_output = output / "drawable-nodpi" / "assayflux_ui_texture.png"
@@ -144,6 +146,9 @@ def main() -> None:
     signature_output = output / "drawable-nodpi" / "assayflux_signature.png"
     signature_output.parent.mkdir(parents=True, exist_ok=True)
     signature_output.write_bytes(render_png(signature, 720, 360, fit_fraction=0.90))
+
+    dashboard_icon = output / "drawable-nodpi" / "directorx_dashboard_icon.png"
+    dashboard_icon.write_bytes(render_png(launcher, 192, fit_fraction=0.88))
 
     # Android adaptive icons use a 108dp foreground canvas. Keep the supplied
     # square artwork within the centered 66dp safe circle (61.1% of the 108dp canvas) so circle and squircle
