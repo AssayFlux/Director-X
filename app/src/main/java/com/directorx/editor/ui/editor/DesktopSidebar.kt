@@ -69,7 +69,7 @@ fun DesktopSidebar(
             .width(sidebarWidth)
             .testTag(DirectorXTestTags.EDITOR_DESKTOP_SIDEBAR)
             .background(semanticColors.backgroundMid)
-            .padding(horizontal = if (compact) 8.dp else Spacing.md, vertical = 14.dp),
+            .padding(horizontal = if (collapsed) 4.dp else if (compact) 8.dp else Spacing.md, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         if (collapsed) {
