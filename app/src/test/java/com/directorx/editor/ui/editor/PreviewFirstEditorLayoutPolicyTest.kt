@@ -26,7 +26,7 @@ class PreviewFirstEditorLayoutPolicyTest {
         assertEquals(64, decision.bottomToolRailHeightDp)
         assertEquals(280, decision.previewMinHeightDp)
         assertEquals(240, decision.timelineMinHeightDp)
-        assertEquals(260, decision.timelineMaxHeightDp)
+        assertEquals(443, decision.timelineMaxHeightDp)
     }
 
     @Test
@@ -76,8 +76,8 @@ class PreviewFirstEditorLayoutPolicyTest {
         assertTrue(crop.previewCritical)
         assertEquals(280, speed.previewMinHeightDp)
         assertEquals(280, crop.previewMinHeightDp)
-        assertEquals(260, speed.timelineMaxHeightDp)
-        assertEquals(260, crop.timelineMaxHeightDp)
+        assertEquals(381, speed.timelineMaxHeightDp)
+        assertEquals(381, crop.timelineMaxHeightDp)
     }
 
     @Test
@@ -89,7 +89,7 @@ class PreviewFirstEditorLayoutPolicyTest {
         assertEquals(126, decision.bottomToolRailHeightDp)
         assertEquals(210, decision.previewMinHeightDp)
         assertEquals(240, decision.timelineMinHeightDp)
-        assertEquals(260, decision.timelineMaxHeightDp)
+        assertEquals(440, decision.timelineMaxHeightDp)
     }
 
     @Test
@@ -111,7 +111,7 @@ class PreviewFirstEditorLayoutPolicyTest {
         assertEquals(126, decision.bottomToolRailHeightDp)
         assertEquals(200, decision.previewMinHeightDp)
         assertEquals(252, decision.timelineMinHeightDp)
-        assertEquals(360, decision.timelineMaxHeightDp)
+        assertEquals(406, decision.timelineMaxHeightDp)
     }
 
 
@@ -131,6 +131,17 @@ class PreviewFirstEditorLayoutPolicyTest {
 
         assertEquals(240, decision.timelineMinHeightDp)
         assertEquals(240, decision.timelineMaxHeightDp)
+    }
+
+    @Test
+    fun timelineMaximumNeverExceedsTwoThirdsOfResizableWorkspace() {
+        val decision = phoneDecision(openPanels = emptySet())
+        val workspaceHeight = 891 - 64 - decision.bottomToolRailHeightDp - 40
+
+        assertTrue(decision.timelineMaxHeightDp <= workspaceHeight * 2 / 3)
+        assertTrue(
+            workspaceHeight - decision.timelineMaxHeightDp >= decision.previewMinHeightDp
+        )
     }
 
     private fun phoneDecision(

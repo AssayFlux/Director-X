@@ -67,8 +67,17 @@ object PreviewFirstEditorLayoutPolicy {
         // Timeline chrome contains a summary row, a separate 48dp action row,
         // ruler and track controls. Never squeeze that stack into a sub-240dp
         // viewport: on short screens EditorScreen switches to outer scrolling.
-        val timelineBudget = (screenHeightDp - 64 - previewMinHeightDp - bottomToolRailHeightDp)
-            .coerceAtLeast(MIN_TIMELINE_LAYOUT_HEIGHT_DP)
+        // The resizable workspace is the area between the editor toolbar and
+        // bottom tool rail, excluding the dedicated 40dp resize grip. Cap the
+        // timeline at two-thirds of that workspace while preserving the
+        // preview's minimum height. Short windows retain the minimum timeline
+        // viewport and use the existing outer-scroll fallback instead.
+        val timelineWorkspaceHeight = (
+            screenHeightDp - 64 - bottomToolRailHeightDp - 40
+        ).coerceAtLeast(0)
+        val timelineBudget = (
+            timelineWorkspaceHeight - previewMinHeightDp
+        ).coerceAtLeast(MIN_TIMELINE_LAYOUT_HEIGHT_DP)
         val timelineRange = timelineRangeDp(
             paneMode = paneMode,
             compactEditorHeight = compactEditorHeight,
@@ -76,13 +85,14 @@ object PreviewFirstEditorLayoutPolicy {
             previewCritical = previewCritical,
             bottomToolExpanded = effectiveBottomExpanded
         )
-        val timelineMin = maxOf(timelineRange.first, MIN_TIMELINE_LAYOUT_HEIGHT_DP).coerceAtMost(timelineBudget)
-        // Large accessibility text needs more vertical room for the timeline's
-        // summary, toolbar, track labels, and 48dp controls. The editor's outer
-        // content becomes scrollable at this size, so let the timeline grow
-        // instead of squeezing its clickable children into clipped rows.
-        val fontScaleExtra = ((fontScale.coerceIn(1f, 3f) - 1f) * 90f).toInt()
-        val timelineMax = timelineRange.second.coerceIn(timelineMin, timelineBudget) + fontScaleExtra
+        val timelineMin = maxOf(timelineRange.first, MIN_TIMELINE_LAYOUT_HEIGHT_DP)
+            .coerceAtMost(timelineBudget)
+        val twoThirdsWorkspace = timelineWorkspaceHeight * 2 / 3
+        val previewPreservingMaximum = timelineWorkspaceHeight - previewMinHeightDp
+        val timelineMax = maxOf(
+            timelineMin,
+            minOf(timelineBudget, twoThirdsWorkspace, previewPreservingMaximum)
+        )
         return Decision(
             previewCritical = previewCritical,
             lockBottomToolArea = lockBottomToolArea,
