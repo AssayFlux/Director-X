@@ -556,6 +556,8 @@ fun Timeline(
                         selectedClipId = selectedClipId,
                         selectedTimelineRange = selectedTimelineRange,
                         isRangeSelectionMode = isRangeSelectionMode,
+                        isTimelineResizeLocked = isTimelineResizeLocked,
+                        onToggleTimelineResizeLock = onToggleTimelineResizeLock,
                         onZoomChanged = onZoomChanged,
                         onScrollChanged = onScrollChanged,
                         onSplitAtPlayhead = onSplitAtPlayhead,
