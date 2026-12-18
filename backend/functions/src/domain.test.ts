@@ -60,3 +60,8 @@ test("voided-token tombstones remain terminal across retries and restore", async
   assert.equal(isVoidedPurchaseToken(true, null), true);
   assert.equal(isVoidedPurchaseToken(false, { seconds: 1 }), true);
 });
+
+test("secret-code normalization removes pasted whitespace and ignores case", async () => {
+  const { normalizeSecretCode } = await import("./domain.js");
+  assert.equal(normalizeSecretCode(" dx-AB12  CD34\nEF56 "), "DX-AB12CD34EF56");
+});
