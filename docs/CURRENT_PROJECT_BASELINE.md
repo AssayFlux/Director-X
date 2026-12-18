@@ -3,10 +3,10 @@
 **Last audited:** 18 December 2026  
 **Integration branch:** `Alpha`  
 **Audited source baseline:** `06ed7835a661910e31d79e44b49d433be66dc2fe`  
-**Current documentation head at refresh:** `c9a6764c7ff0c23e3a0e113e417d74defd16b045`  
+**Current documentation head before this rules refresh:** `568d7ebe794830a667193bc3e01608ff2995b9a9`  
 **Release status:** **NO-GO**
 
-This is the concise entry point for contributors and project owners. The detailed evidence is in [the 18 December repository audit](REPOSITORY_AUDIT_2026-12-18.md). The audited source SHA is the rollback baseline; subsequent documentation-only commits do not change that source audit boundary.
+This is the concise entry point for contributors and project owners. The source audit remains anchored to the audited source baseline above; subsequent documentation-only commits do not alter that source snapshot. Repository-wide preservation and contributor rules are defined in [agents.md](../agents.md). The detailed evidence is in [the 18 December repository audit](REPOSITORY_AUDIT_2026-12-18.md). The audited source SHA is the rollback baseline; subsequent documentation-only commits do not change that source audit boundary.
 
 ## What is verified
 
@@ -39,4 +39,4 @@ Use [the implementation master plan](IMPLEMENTATION_MASTER_PLAN.md) for sequenci
 
 ## Protected scope
 
-The documentation cleanup must not edit licence texts/status, security or certificate files, signing/key records, or FFmpeg native promotion assets. Historical evidence documents remain intact unless their references and retention requirements have been reviewed explicitly.
+The documentation cleanup must not edit, rename, delete or regenerate licence/legal, security, certificate, signing/key or FFmpeg native-promotion files. Preserve the FFmpeg native artifacts, lock, provenance, patches, source offer, scripts, workflows and engine integration byte-for-byte. See [mandatory preservation rules](../agents.md#2-mandatory-preservation-rules). Historical evidence documents remain intact unless their references and retention requirements have been reviewed explicitly.
