@@ -81,6 +81,8 @@ fun Timeline(
     selectedClipId: String?,
     modifier: Modifier = Modifier,
     trackStackScrollable: Boolean = true,
+    isTimelineResizeLocked: Boolean = false,
+    onToggleTimelineResizeLock: () -> Unit = {},
     playheadMsProvider: (() -> Long)? = null,
     isTrimMode: Boolean = false,
     waveforms: Map<String, List<Float>> = emptyMap(),
@@ -694,21 +696,47 @@ fun Timeline(
                             .padding(horizontal = if (isCompactTimeline) 4.dp else 8.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(
-                                text = stringResource(R.string.timeline_tracks_label),
-                                color = semanticColors.text,
-                                style = if (isCompactTimeline) {
-                                    MaterialTheme.typography.labelMedium
-                                } else {
-                                    MaterialTheme.typography.labelLarge
-                                }
-                            )
-                            if (!isCompactTimeline) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text(
-                                    text = totalClipLabel,
-                                    color = semanticColors.subtext,
-                                    style = MaterialTheme.typography.labelSmall
+                                    text = stringResource(R.string.timeline_tracks_label),
+                                    color = semanticColors.text,
+                                    style = if (isCompactTimeline) {
+                                        MaterialTheme.typography.labelMedium
+                                    } else {
+                                        MaterialTheme.typography.labelLarge
+                                    }
+                                )
+                                if (!isCompactTimeline) {
+                                    Text(
+                                        text = totalClipLabel,
+                                        color = semanticColors.subtext,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = onToggleTimelineResizeLock,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .semantics {
+                                        contentDescription = if (isTimelineResizeLocked) {
+                                            "Unlock timeline resizing"
+                                        } else {
+                                            "Lock timeline resizing"
+                                        }
+                                        stateDescription = if (isTimelineResizeLocked) "Locked" else "Unlocked"
+                                    }
+                                    .testTag("timeline-resize-lock"),
+                            ) {
+                                Icon(
+                                    imageVector = if (isTimelineResizeLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                                    contentDescription = null,
+                                    tint = if (isTimelineResizeLocked) semanticColors.text else semanticColors.subtext,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }

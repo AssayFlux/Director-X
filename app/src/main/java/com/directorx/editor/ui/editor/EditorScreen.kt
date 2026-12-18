@@ -340,6 +340,7 @@ fun EditorScreen(
     val timelineMinHeight = previewFirstLayout.timelineMinHeightDp.dp
     val timelineMaxHeight = previewFirstLayout.timelineMaxHeightDp.dp
     val defaultTimelineHeightDp = (timelineMinHeight.value + timelineMaxHeight.value) / 2f
+    var isTimelineResizeLocked by rememberSaveable { mutableStateOf(false) }
     var preferredTimelineHeightDp by rememberSaveable(
         timelineMinHeight.value,
         timelineMaxHeight.value,
@@ -1227,6 +1228,8 @@ fun EditorScreen(
                         selectedClipId = primarySelectedClipId,
                         isTrimMode = state.currentTool == EditorTool.TRIM,
                         trackStackScrollable = true,
+                        isTimelineResizeLocked = isTimelineResizeLocked,
+                        onToggleTimelineResizeLock = { isTimelineResizeLocked = !isTimelineResizeLocked },
                         selectedTimelineRange = state.selectedTimelineRange,
                         isRangeSelectionMode = state.currentTool == EditorTool.MUTE_RANGE,
                         onBeginRangeSelection = viewModel::beginTimelineRangeSelection,
@@ -1327,16 +1330,18 @@ fun EditorScreen(
                             .height(40.dp)
                             .semantics { contentDescription = "Resize timeline vertically" }
                             .testTag("editor-timeline-resize-handle")
-                            .pointerInput(timelineMinHeight, timelineMaxHeight) {
-                                detectVerticalDragGestures(
-                                    onVerticalDrag = { change, dragAmount ->
-                                        change.consume()
-                                        val deltaDp = with(resizeDensity) { dragAmount.toDp().value }
-                                        preferredTimelineHeightDp = (
-                                            preferredTimelineHeightDp + deltaDp
-                                        ).coerceIn(timelineMinHeight.value, timelineMaxHeight.value)
-                                    }
-                                )
+.pointerInput(timelineMinHeight, timelineMaxHeight, isTimelineResizeLocked) {
+                                if (!isTimelineResizeLocked) {
+                                    detectVerticalDragGestures(
+                                        onVerticalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            val deltaDp = with(resizeDensity) { dragAmount.toDp().value }
+                                            preferredTimelineHeightDp = (
+                                                preferredTimelineHeightDp + deltaDp
+                                            ).coerceIn(timelineMinHeight.value, timelineMaxHeight.value)
+                                        }
+                                    )
+                                }
                             },
                         contentAlignment = Alignment.Center,
                     ) {
