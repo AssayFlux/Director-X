@@ -129,6 +129,18 @@ class TrackedFilesAuditTest {
             "docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md",
             "docs/SECRET_CODE_ADMIN_GUIDE.md",
             "docs/ANDROID_UPLOAD_SIGNING_KEY_RECORD.md",
+            // Current Alpha baseline and historical audit navigation are approved public docs.
+            "docs/CURRENT_PROJECT_BASELINE.md",
+            "docs/IMPLEMENTATION_MASTER_PLAN.md",
+            "docs/REPOSITORY_AUDIT_2026-12-18.md",
+            "docs/BETA_COMPLETION_STATUS_2026-12-16.md",
+            "docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md",
+            "docs/README.md",
+            "docs/history/README.md",
+            "docs/ffmpeg-native-promotion.md",
+            "docs/RELEASE_READINESS_AUDIT_2026-12-12.md",
+            "docs/RELEASE_READINESS_2026-12-13.md",
+            "docs/DEFERRED_RELEASE_WORK.md",
         )
         val trackedPrivateMarkdown = tracked.filter { path ->
             path.endsWith(".md") && path !in releaseContractMarkdown
