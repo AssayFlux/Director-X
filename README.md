@@ -171,9 +171,9 @@ For the Target SDK 37 build, run the Android 17 audio hardening check with `adb 
 
 - [Android full verification workflow](.github/workflows/android-full-ci.yml)
 - [Production AAB workflow](.github/workflows/production-aab.yml)
-- [Repository audit](docs/REPOSITORY_AUDIT_2026-12-16.md)
-- [Engineering status](docs/ENGINEERING_STATUS.md)
-- [Audit issue register](docs/AUDIT_ISSUE_REGISTER.md)
+- [Repository audit](docs/CURRENT_STATUS.md)
+- [Engineering status](docs/CURRENT_STATUS.md)
+- [Audit issue register](docs/CURRENT_STATUS.md)
 
 ## Manual deep code audit
 

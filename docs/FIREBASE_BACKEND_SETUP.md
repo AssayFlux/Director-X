@@ -1,8 +1,8 @@
-> **Current status — 16 Dec 2026:** Firebase Functions/Firestore/Auth/App Check integration source exists in Alpha, and backend policy/type checks passed in PR run #1229. No live Firebase deployment or production IAM/App Check/RTDN acceptance is established by that result. Follow the owner-controlled deployment checklist in [Deferred Release Work](DEFERRED_RELEASE_WORK.md).
+> **Current status — 16 Dec 2026:** Firebase Functions/Firestore/Auth/App Check integration source exists in Alpha, and backend policy/type checks passed in PR run #1229. No live Firebase deployment or production IAM/App Check/RTDN acceptance is established by that result. Follow the owner-controlled deployment checklist in [Deferred Release Work](docs/CURRENT_STATUS.md).
 
 # Firebase Backend Setup — Director X
 
-> **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. The current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; only Firebase backend policy/type checks have completed successfully so far. Historical results below remain historical and must not be read as results for this SHA.
+> **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](docs/CURRENT_STATUS.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. The current full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; only Firebase backend policy/type checks have completed successfully so far. Historical results below remain historical and must not be read as results for this SHA.
 
 
 **Status:** configuration guide for the source integration. No Firebase project is connected or deployed by this repository.
