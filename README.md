@@ -196,6 +196,11 @@ Content Credentials are a **draft/unsigned** provenance path; they are not curre
 ## Engineering and release documents
 
 - [Documentation index](docs/README.md)
+- [Current project baseline](docs/CURRENT_PROJECT_BASELINE.md)
+- [Implementation master plan](docs/IMPLEMENTATION_MASTER_PLAN.md)
+- [Current repository audit](docs/REPOSITORY_AUDIT_2026-12-18.md)
+- [Engineering status](docs/ENGINEERING_STATUS.md)
+- [Audit issue register](docs/AUDIT_ISSUE_REGISTER.md)
 - [Stage 1 — Core reliability](docs/STAGE_1_CORE_RELIABILITY_COMPLETION.md)
 - [Stage 2 — AI engine integration](docs/STAGE_2_AI_ENGINE_INTEGRATION.md)
 - [Stage 3 — Partly implemented capabilities](docs/STAGE_3_PARTLY_IMPLEMENTED_COMPLETION.md)
