@@ -655,7 +655,7 @@ fun DirectorXTheme(
     )
     val resolvedScheme = baseScheme.copy(
         primary = accent,
-        onPrimary = resolveReadableCustomizationText(accent, baseColors.text),
+        onPrimary = resolveReadableCustomizationText(accent, baseColors.text, baseColors.accent),
         secondary = secondary,
         onSecondary = resolveReadableCustomizationText(secondary, baseColors.text, baseColors.accentSecondary),
         background = background,
@@ -670,7 +670,7 @@ fun DirectorXTheme(
         primaryContainer = selected,
         onPrimaryContainer = resolveReadableCustomizationText(selected, baseColors.text, baseColors.selectedSurface),
         secondaryContainer = selected,
-        onSecondaryContainer = resolveReadableCustomizationText(selected, baseColors.text),
+        onSecondaryContainer = resolveReadableCustomizationText(selected, baseColors.text, baseColors.selectedSurface),
         surfaceContainerLowest = background,
         surfaceContainerLow = surface,
         surfaceContainer = surface,
