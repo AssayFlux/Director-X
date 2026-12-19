@@ -14,3 +14,8 @@ Configure Play RTDN for **subscriptions, voided purchases, and all one-time prod
 The 72-hour rental is computed from Google's `purchaseCompletionTime`, not the device clock. The server records a distinct `google_play_rental` entitlement; it never upgrades the customer's subscription tier. Active rental tokens are acknowledged and retained during the rental period for Play-owned purchase restoration, then consumed after expiry. A failed consume remains retryable when the customer next opens the membership screen or attempts another rental.
 
 Owner-only deployment steps remain mandatory: enable the Google Play Android Developer API, invite the Functions runtime service identity in Play Console, configure Pub/Sub publisher IAM, deploy the Functions/Firestore rules, and send test RTDN messages. Repository source cannot prove these external settings.
+
+
+The Android client calls `preparePlayPurchaseAccount` before opening subscription or rental checkout. This creates the server-side mapping from the Firebase UID to the obfuscated Play account ID before any RTDN can arrive. Consequently, the RTDN handler can resolve a first purchase even if the Android purchase callback is delayed or lost. The handler still re-fetches the purchase from the Android Publisher API and verifies the exact product/token before granting access.
+
+For rentals, the backend additionally reads the live product using `monetization.onetimeproducts.get` and refuses to grant access unless the `rent` option is ACTIVE, its rental period is exactly `PT72H`, and it has no separate expiration period. The Functions runtime identity therefore needs Android Publisher API access for both the monetization catalogue read and purchase lifecycle endpoints.
