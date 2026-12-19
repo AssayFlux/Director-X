@@ -280,13 +280,8 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
     }
     granted = status === "active";
   });
-  const consumptionState = line.productOfferDetails?.consumptionState;
   if (expiresAt.toMillis() <= Date.now()) {
-    if (consumptionState !== "CONSUMPTION_STATE_CONSUMED") {
-      await api.purchases.products.consume({
-        packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
-      });
-    }
+    await consumeWatermarkRentalToken(token);
     await db.runTransaction(async (tx) => {
       const lock = await tx.get(rentalLockRef);
       tx.set(purchaseRef, { status: "consumed", consumptionState: "CONSUMPTION_STATE_CONSUMED", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
@@ -306,6 +301,35 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
     rentalExpiresAt: expiresAt.toDate().toISOString(),
     serverTime: new Date().toISOString(),
   };
+}
+
+async function consumeWatermarkRentalToken(token: string): Promise<void> {
+  const api = await playApi();
+  const current = await api.purchases.productsv2.getproductpurchasev2({
+    packageName: packageName.value(), token,
+  });
+  const currentLine = (current.data.productLineItem ?? []).find((item) =>
+    item.productId === WATERMARK_RENTAL_PRODUCT &&
+    item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION);
+  if (!currentLine || current.data.purchaseStateContext?.purchaseState !== "PURCHASED") {
+    throw new HttpsError("failed-precondition", "The rental is no longer in a consumable purchased state.");
+  }
+  if (currentLine.productOfferDetails?.consumptionState === "CONSUMPTION_STATE_CONSUMED") return;
+  try {
+    await api.purchases.products.consume({
+      packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
+    });
+  } catch (error) {
+    // A previous request may have succeeded while its Firestore write failed.
+    // Re-read Play before treating a repeated consume response as a failure.
+    const after = await api.purchases.productsv2.getproductpurchasev2({
+      packageName: packageName.value(), token,
+    });
+    const afterLine = (after.data.productLineItem ?? []).find((item) =>
+      item.productId === WATERMARK_RENTAL_PRODUCT &&
+      item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION);
+    if (afterLine?.productOfferDetails?.consumptionState !== "CONSUMPTION_STATE_CONSUMED") throw error;
+  }
 }
 
 async function consumeExpiredWatermarkRentals(uid: string): Promise<number> {
@@ -331,11 +355,7 @@ async function consumeExpiredWatermarkRentals(uid: string): Promise<number> {
     const purchase = await purchaseRef.get();
     const token = purchase.data()?.token;
     if (typeof token !== "string" || purchase.data()?.status === "account_deleted") continue;
-    if (purchase.data()?.consumptionState !== "CONSUMPTION_STATE_CONSUMED") {
-      await api.purchases.products.consume({
-        packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
-      });
-    }
+    await consumeWatermarkRentalToken(token);
     const rentalLockRef = db.collection("rentalLocks").doc(uid);
     await db.runTransaction(async (tx) => {
       const [fresh, lock] = await Promise.all([tx.get(purchaseRef), tx.get(rentalLockRef)]);
