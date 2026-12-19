@@ -23,6 +23,49 @@ class UiCustomizationThemeResolverTest {
     }
 
     @Test
+    fun customForegroundColorsAlwaysMeetWcagAaAgainstOverriddenSurfaces() {
+        val backgrounds = listOf(
+            Color(0xFF000000),
+            Color(0xFFFFFFFF),
+            Color(0xFF1A2740),
+            Color(0xFFB8A27A),
+            Color(0xFF777777),
+            Color(0xFFCC3344),
+            Color(0xFF16A085),
+        )
+        val preferredForegrounds = listOf(
+            Color(0xFF111111),
+            Color(0xFFFFFFFF),
+            Color(0xFF777777),
+            Color(0xFFB8A27A),
+        )
+
+        backgrounds.forEach { background ->
+            preferredForegrounds.forEach { preferred ->
+                val resolved = resolveReadableCustomizationText(background, preferred)
+                assertEquals(
+                    "Resolved foreground must be opaque.",
+                    1f,
+                    resolved.alpha,
+                )
+                org.junit.Assert.assertTrue(
+                    "Foreground $resolved fails WCAG AA on $background",
+                    DirectorXThemeDefaults.contrastRatio(resolved, background) >= 4.5,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun readableCustomizationTextKeepsPreferredColorWhenItAlreadyPasses() {
+        val preferred = Color(0xFF111111)
+        assertEquals(
+            preferred,
+            resolveReadableCustomizationText(Color.White, preferred),
+        )
+    }
+
+    @Test
     fun motionPolicyHonorsStandardReducedAndDisabledModes() {
         assertEquals(120, resolveCustomizationMotionDuration(120, UiCustomization()))
         assertEquals(60, resolveCustomizationMotionDuration(
