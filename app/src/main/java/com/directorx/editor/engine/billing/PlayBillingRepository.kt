@@ -97,7 +97,7 @@ class PlayBillingRepository @Inject constructor(
             result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null ->
                 purchases.forEach { purchase ->
                     scope.launch {
-                        if (purchase.productsList.contains("watermark_free_export")) {
+                        if (purchase.productsList.any { it == "watermark_free_export" }) {
                             processRentalPurchase(purchase)
                         } else {
                             processPurchase(purchase)
@@ -241,13 +241,15 @@ class PlayBillingRepository @Inject constructor(
                         offer.rentalDetails?.rentalExpirationPeriod != null ||
                         duration != Duration.ofHours(72)
                     ) return@mapNotNull null
+                    val purchaseOptionId = offer.purchaseOptionId ?: return@mapNotNull null
+                    val offerToken = offer.offerToken ?: return@mapNotNull null
                     BillingRentalOffer(
                         productId = details.productId,
-                        purchaseOptionId = offer.purchaseOptionId ?: return@mapNotNull null,
+                        purchaseOptionId = purchaseOptionId,
                         formattedPrice = offer.formattedPrice,
                         rentalPeriod = period,
                         details = details,
-                        offerToken = offer.offerToken,
+                        offerToken = offerToken,
                     )
                 }
             }.firstOrNull()
@@ -334,8 +336,8 @@ class PlayBillingRepository @Inject constructor(
             // closes the gap where a purchase callback was missed or the app
             // was reinstalled before the backend recorded the rental.
             val previouslyOwned = queryOwnedOneTimePurchases()
-                .filter { it.productsList.contains("watermark_free_export") }
-            previouslyOwned.forEach { processRentalPurchase(it, allowRestore = true) }
+                .filter { it.productsList.any { productId -> productId == "watermark_free_export" } }
+            previouslyOwned.forEach { processRentalPurchase(it, allowAccountRestore = true) }
             if (previouslyOwned.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
                 error("A watermark-free rental payment is still pending in Google Play.")
             }
@@ -346,7 +348,7 @@ class PlayBillingRepository @Inject constructor(
             }
             val stillOwned = queryOwnedOneTimePurchases()
                 .any { it.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    it.productsList.contains("watermark_free_export") }
+                    it.productsList.any { productId -> productId == "watermark_free_export" } }
             if (stillOwned) {
                 error("Google Play still reports an earlier rental as owned. Restore purchases or retry after its expiry has been processed.")
             }
@@ -493,7 +495,7 @@ class PlayBillingRepository @Inject constructor(
             .filter { purchase -> purchase.productsList.any { it.productId in supportedProductIds } }
             .forEach { processPurchase(it, allowAccountRestore = true) }
         queryOwnedOneTimePurchases()
-            .filter { purchase -> purchase.productsList.contains("watermark_free_export") }
+            .filter { purchase -> purchase.productsList.any { it == "watermark_free_export" } }
             .forEach { processRentalPurchase(it, allowAccountRestore = true) }
     }
 
@@ -530,7 +532,7 @@ class PlayBillingRepository @Inject constructor(
     }
 
     private suspend fun processRentalPurchase(purchase: Purchase, allowAccountRestore: Boolean = false) {
-        if (!purchase.productsList.contains("watermark_free_export")) return
+        if (!purchase.productsList.any { it == "watermark_free_export" }) return
         when (purchase.purchaseState) {
             Purchase.PurchaseState.PENDING -> state.value = state.value.copy(
                 busy = false,
@@ -538,7 +540,7 @@ class PlayBillingRepository @Inject constructor(
                 isError = false,
             )
             Purchase.PurchaseState.PURCHASED -> try {
-                val verification = backend.verifyWatermarkRental(purchase.purchaseToken, allowRestore)
+                val verification = backend.verifyWatermarkRental(purchase.purchaseToken, allowAccountRestore)
                 val rentalActive = verification["watermarkFreeExport"] as? Boolean == true
                 refreshServerEntitlements()
                 state.value = state.value.copy(

@@ -127,9 +127,10 @@ fun MembershipSettingsPanel(
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.membership_watermark_rental_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.membership_watermark_rental_description), style = MaterialTheme.typography.bodySmall)
-                    if (state.watermarkFreeExport && state.rentalExpiresAt != null) {
+                    val rentalExpiresAt = state.rentalExpiresAt
+                    if (state.watermarkFreeExport && rentalExpiresAt != null) {
                         Text(
-                            stringResource(R.string.membership_rental_active_until_format, state.rentalExpiresAt),
+                            stringResource(R.string.membership_rental_active_until_format, rentalExpiresAt),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
