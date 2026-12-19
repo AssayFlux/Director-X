@@ -126,6 +126,7 @@ class ExportDelegate(
     private val projectFingerprint: (EditorState) -> String = { "" },
     /** Billing is supplied later; until then every install safely resolves to Free. */
     private val subscriptionTierProvider: () -> SubscriptionTier = { SubscriptionTier.FREE },
+    private val watermarkFreeExportProvider: () -> Boolean = { false },
 ) {
     private fun text(resId: Int, vararg args: Any): String =
         appContext.getString(resId, *args)
@@ -537,6 +538,9 @@ class ExportDelegate(
     ): Boolean {
         val engine = streamCopyEngine ?: return false
         if (!config.allowStreamCopy) return false
+        // Stream-copy has no brand-overlay stage; never let a Free export bypass
+        // the brand watermark unless the server-verified rental is active.
+        if (ExportTierPolicy.shouldIncludeBrandWatermark(subscriptionTierProvider(), watermarkFreeExportProvider())) return false
         // A copied packet stream preserves the source cadence. CFR requests
         // must take the rendered/pre-normalized path so the selected target is
         // actually present in the output samples.
@@ -2029,6 +2033,7 @@ class ExportDelegate(
                     globalTransitions = globalTransitions,
                     resumableOnInterruption = resumeDecision.eligible,
                     tier = activeTier,
+                    watermarkFreeExport = watermarkFreeExportProvider(),
                     onProgress = { progress ->
                         sampleProgress(progress)
                         updateExport { it.copy(progress = progress) }
