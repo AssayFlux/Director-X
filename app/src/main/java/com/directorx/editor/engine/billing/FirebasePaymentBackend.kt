@@ -91,9 +91,9 @@ class FirebasePaymentBackend @Inject constructor(
         )
     }
 
-    suspend fun verifyWatermarkRental(purchaseToken: String): Map<*, *> = call(
+    suspend fun verifyWatermarkRental(purchaseToken: String, allowRestore: Boolean = false): Map<*, *> = call(
         "verifyWatermarkFreeRental",
-        mapOf("purchaseToken" to purchaseToken),
+        mapOf("purchaseToken" to purchaseToken, "allowRestore" to allowRestore),
     )
 
     suspend fun prepareWatermarkRentalRepurchase(): Boolean {
