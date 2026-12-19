@@ -534,6 +534,11 @@ internal fun resolveCustomizationShadowElevation(shadow: UiShadow): androidx.com
 fun customizationShadowElevation(): androidx.compose.ui.unit.Dp = resolveCustomizationShadowElevation(LocalUiCustomization.current.shadow)
 
 /** Resolve optional user colors without changing the selected named palette. */
+private fun readableCustomizationText(background: Color, preferred: Color): Color =
+    if (DirectorXThemeDefaults.contrastRatio(preferred, background) >= 4.5) preferred
+    else if (DirectorXThemeDefaults.contrastRatio(Color.Black, background) >=
+        DirectorXThemeDefaults.contrastRatio(Color.White, background)) Color.Black else Color.White
+
 internal fun customizationColor(value: String?): Color? {
     val hex = value ?: return null
     val digits = hex.removePrefix("#")
@@ -605,6 +610,8 @@ fun DirectorXTheme(
     val card = customizationColor(customization.cardColorHex) ?: baseColors.panel
     val border = customizationColor(customization.borderColorHex) ?: baseColors.cardStroke
     val selected = customizationColor(customization.selectedColorHex) ?: baseColors.selectedSurface
+    val readableText = readableCustomizationText(background, baseColors.text)
+    val readableSubtext = readableCustomizationText(background, baseColors.subtext)
     val resolvedColors = baseColors.copy(
         background = background,
         canvas = background,
@@ -619,27 +626,30 @@ fun DirectorXTheme(
         selectedSurface = selected,
         accent = accent,
         accentSecondary = secondary,
-        onAccent = if (DirectorXThemeDefaults.contrastRatio(Color.White, accent) >= DirectorXThemeDefaults.contrastRatio(Color.Black, accent)) Color.White else Color.Black,
+        text = readableText,
+        subtext = readableSubtext,
+        subtextStrong = readableSubtext,
+        onAccent = readableCustomizationText(accent, baseColors.text),
     )
     val baseScheme = DirectorXThemeDefaults.colorSchemeFor(
         if (appearanceMode == AppearanceMode.HIGH_CONTRAST || appearanceMode == AppearanceMode.HIGH_CONTRAST_DARK) appearanceMode else resolvedMode
     )
     val resolvedScheme = baseScheme.copy(
         primary = accent,
-        onPrimary = if (DirectorXThemeDefaults.contrastRatio(Color.White, accent) >= DirectorXThemeDefaults.contrastRatio(Color.Black, accent)) Color.White else Color.Black,
+        onPrimary = readableCustomizationText(accent, baseColors.text),
         secondary = secondary,
-        onSecondary = if (DirectorXThemeDefaults.contrastRatio(Color.White, secondary) >= DirectorXThemeDefaults.contrastRatio(Color.Black, secondary)) Color.White else Color.Black,
+        onSecondary = readableCustomizationText(secondary, baseColors.text),
         background = background,
-        onBackground = baseColors.text,
+        onBackground = readableText,
         surface = surface,
-        onSurface = baseColors.text,
+        onSurface = readableCustomizationText(surface, baseColors.text),
         surfaceVariant = card,
         outline = border,
         outlineVariant = border,
         primaryContainer = selected,
-        onPrimaryContainer = baseColors.text,
+        onPrimaryContainer = readableCustomizationText(selected, baseColors.text),
         secondaryContainer = selected,
-        onSecondaryContainer = baseColors.text,
+        onSecondaryContainer = readableCustomizationText(selected, baseColors.text),
         surfaceContainerLowest = background,
         surfaceContainerLow = surface,
         surfaceContainer = surface,
