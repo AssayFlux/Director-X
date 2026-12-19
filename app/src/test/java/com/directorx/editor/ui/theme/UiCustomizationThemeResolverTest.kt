@@ -1,6 +1,10 @@
 package com.directorx.editor.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.engine.UiMotion
 import com.directorx.editor.engine.UiShadow
@@ -27,6 +31,51 @@ class UiCustomizationThemeResolverTest {
         ))
         assertEquals(0, resolveCustomizationMotionDuration(120, UiCustomization(motion = UiMotion.NONE)))
         assertEquals(0, resolveCustomizationMotionDuration(120, UiCustomization(motionIntensityPercent = 0)))
+    }
+
+    @Test
+    fun typographyResolverAppliesFontFamilyWeightAndIndependentScaleFamilies() {
+        val baseline = customizedTypography(UiCustomization())
+        val customized = customizedTypography(
+            UiCustomization(
+                fontFamily = com.directorx.editor.engine.UiFontFamily.SERIF,
+                fontWeight = com.directorx.editor.engine.UiFontWeight.BOLD,
+                overallScalePercent = 110,
+                textScalePercent = 100,
+                headingScalePercent = 120,
+                bodyScalePercent = 90,
+                labelScalePercent = 80,
+                lineHeightScalePercent = 125,
+                letterSpacingScalePercent = 150,
+            )
+        )
+
+        assertEquals(FontFamily.Serif, customized.headlineLarge.fontFamily)
+        assertEquals(FontWeight.Bold, customized.bodyMedium.fontWeight)
+        assertEquals(baseline.headlineLarge.fontSize.value * 1.32f, customized.headlineLarge.fontSize.value, 0.01f)
+        assertEquals(baseline.bodyLarge.fontSize.value * 0.99f, customized.bodyLarge.fontSize.value, 0.01f)
+        assertEquals(baseline.labelLarge.fontSize.value * 0.88f, customized.labelLarge.fontSize.value, 0.01f)
+        assertEquals(baseline.bodyLarge.lineHeight.value * 1.25f, customized.bodyLarge.lineHeight.value, 0.01f)
+        assertEquals(baseline.bodyLarge.letterSpacing.value * 1.5f, customized.bodyLarge.letterSpacing.value, 0.01f)
+    }
+
+    @Test
+    fun shapeResolverAppliesIndependentMaterialShapeFamilies() {
+        val shapes = customizationShapes(
+            UiCustomization(
+                chipRadiusDp = 2,
+                fieldRadiusDp = 4,
+                buttonRadiusDp = 6,
+                cardRadiusDp = 8,
+                bottomSheetRadiusDp = 10,
+            )
+        )
+
+        assertEquals(RoundedCornerShape(2.dp), shapes.extraSmall)
+        assertEquals(RoundedCornerShape(4.dp), shapes.small)
+        assertEquals(RoundedCornerShape(6.dp), shapes.medium)
+        assertEquals(RoundedCornerShape(8.dp), shapes.large)
+        assertEquals(RoundedCornerShape(10.dp), shapes.extraLarge)
     }
 
     @Test
