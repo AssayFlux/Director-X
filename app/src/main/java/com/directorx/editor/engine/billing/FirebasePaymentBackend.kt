@@ -91,7 +91,7 @@ class FirebasePaymentBackend @Inject constructor(
             tier = tier,
             expiresAt = result["expiresAt"] as? String,
             serverTime = result["serverTime"] as? String,
-            watermarkFreeExport = result["watermarkFreeExport"] as? Boolean ?: tier >= SubscriptionTier.PLUS,
+            watermarkFreeExport = result["watermarkFreeExport"] as? Boolean ?: (tier >= SubscriptionTier.PLUS),
             rentalExpiresAt = result["rentalExpiresAt"] as? String,
         )
     }
