@@ -118,6 +118,39 @@ fun MembershipSettingsPanel(
             }
         }
 
+        if (state.tier == SubscriptionTier.FREE) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.membership_watermark_rental_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.membership_watermark_rental_description), style = MaterialTheme.typography.bodySmall)
+                    if (state.watermarkFreeExport && state.rentalExpiresAt != null) {
+                        Text(
+                            stringResource(R.string.membership_rental_active_until_format, state.rentalExpiresAt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        val rental = state.rentalOffer
+                        if (rental == null) {
+                            Text(stringResource(R.string.membership_rental_unavailable), style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            Button(
+                                enabled = state.backendConfigured && !state.busy,
+                                onClick = { (context as? Activity)?.let { viewModel.purchaseWatermarkRental(it) } },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.membership_rent_watermark_free_format, rental.formattedPrice))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         Text(stringResource(R.string.membership_choose_subscription), style = MaterialTheme.typography.titleLarge)
         val orderedOffers = state.offers.sortedWith(compareBy({ it.productId }, { it.basePlanId }))
         if (orderedOffers.isEmpty()) {
