@@ -94,6 +94,9 @@ class TrackedFilesAuditTest {
             "docs/PLAY_STORE_AAB_RELEASE.md",
             "docs/SECRET_CODE_ADMIN_GUIDE.md",
             "docs/ffmpeg-native-promotion.md",
+            "docs/appearance-customization-phase-0-audit.md",
+            "docs/appearance-customization-phase-1.md",
+            "docs/appearance-customization-phase-2.md",
             "docs/models.md",
             "docs/play-data-safety.md",
             "docs/privacy-policy.md",
@@ -196,8 +199,18 @@ class TrackedFilesAuditTest {
         )
 
         private val APPROVED_AUTOMATION_FILES = setOf(
-            ".github/workflows/android-full-ci.yml",
-            ".github/workflows/production-aab.yml",
+            ".github/workflows/android-jvm-unit-tests.yml",
+            ".github/workflows/android-lint.yml",
+            ".github/workflows/backend-functions.yml",
+            ".github/workflows/deep-code-audit.yml",
+            ".github/workflows/ffmpeg-native-build-9.0.2.yml",
+            ".github/workflows/firebase-rules.yml",
+            ".github/workflows/google-play-aab-production.yml",
+            ".github/workflows/qa-apk-api-35.yml",
+            ".github/workflows/qa-apk-api-36.yml",
+            ".github/workflows/qa-apk-api-37-pixel-6.yml",
+            ".github/workflows/qa-apk-package.yml",
+            ".github/workflows/static-supply-chain.yml",
         )
 
         private val REQUIRED_TRACKED = listOf(
