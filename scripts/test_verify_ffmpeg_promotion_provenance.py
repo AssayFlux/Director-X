@@ -162,7 +162,7 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
                 provenance.verify_directorx_run(self.lock, self.run_id, self.aar, self.pom)
 
     def test_production_signing_remains_after_evidence_gate(self):
-        workflow = (provenance.ROOT / ".github/workflows/production-aab.yml").read_text(encoding="utf-8")
+        workflow = (provenance.ROOT / ".github/workflows/google-play-aab-production.yml").read_text(encoding="utf-8")
         verify = workflow.index("Verify Director X FFmpeg promotion evidence")
         signing = workflow.index("Build signed release AAB and verify signing identity")
         self.assertLess(verify, signing)

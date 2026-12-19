@@ -19,6 +19,8 @@ data class ServerEntitlement(
     val tier: SubscriptionTier,
     val expiresAt: String?,
     val serverTime: String?,
+    val watermarkFreeExport: Boolean,
+    val rentalExpiresAt: String?,
 )
 
 @Singleton
@@ -52,6 +54,11 @@ class FirebasePaymentBackend @Inject constructor(
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
+    suspend fun preparePlayPurchaseAccount(): Map<*, *> = call(
+        "preparePlayPurchaseAccount",
+        emptyMap(),
+    )
+
     suspend fun verifyPurchase(purchaseToken: String): Map<*, *> = call(
         "verifyPlayPurchase",
         mapOf("purchaseToken" to purchaseToken),
@@ -84,7 +91,19 @@ class FirebasePaymentBackend @Inject constructor(
             tier = tier,
             expiresAt = result["expiresAt"] as? String,
             serverTime = result["serverTime"] as? String,
+            watermarkFreeExport = result["watermarkFreeExport"] as? Boolean ?: tier >= SubscriptionTier.PLUS,
+            rentalExpiresAt = result["rentalExpiresAt"] as? String,
         )
+    }
+
+    suspend fun verifyWatermarkRental(purchaseToken: String, allowRestore: Boolean = false): Map<*, *> = call(
+        "verifyWatermarkFreeRental",
+        mapOf("purchaseToken" to purchaseToken, "allowRestore" to allowRestore),
+    )
+
+    suspend fun prepareWatermarkRentalRepurchase(): Boolean {
+        val result = call("prepareWatermarkRentalRepurchase", emptyMap())
+        return result["activeRental"] as? Boolean ?: false
     }
 
     suspend fun createDeviceChallenge(): Map<*, *> =

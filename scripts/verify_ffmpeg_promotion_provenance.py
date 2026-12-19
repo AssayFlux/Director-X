@@ -14,7 +14,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REPOSITORY = "AssayFlux/Director-X"
-WORKFLOW_PATH = ".github/workflows/ffmpeg-native-build.yml"
+WORKFLOW_PATH = ".github/workflows/ffmpeg-native-build-9.0.2.yml"
 ARTIFACT_NAME = "ffmpeg-kit-next-9.0.2-native-promotion"
 WRAPPER_COMMIT = "9f04bf1e3c97def70b98e198cb80a57b43ef5b45"
 FFMPEG_COMMIT = "946fcce07b6dcd0331c8cc609192aeff5e1924f8"

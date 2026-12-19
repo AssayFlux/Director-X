@@ -1,8 +1,12 @@
 export type PaidTier = "PLUS" | "PRO";
 export const PACKAGE_NAME = "com.directorx.editor";
 export const PRODUCTS: Readonly<Record<string, Readonly<Record<string, PaidTier>>>> = {
-  directorx_plus: { monthly: "PLUS", yearly: "PLUS" },
-  directorx_pro: { monthly: "PRO", yearly: "PRO" },
+  directorx: {
+    "plus-monthly": "PLUS",
+    "plus-yearly": "PLUS",
+    "pro-monthly": "PRO",
+    "pro-yearly": "PRO",
+  },
 };
 export function configuredTier(productId: unknown, basePlanId: unknown): PaidTier | null {
   if (typeof productId !== "string" || typeof basePlanId !== "string") return null;
@@ -25,6 +29,7 @@ export function validCodeCount(value: unknown): value is number {
 
 export type PlayRtdnAction =
   | { kind: "subscription"; purchaseToken: string }
+  | { kind: "one_time"; purchaseToken: string }
   | { kind: "voided"; purchaseToken: string }
   | { kind: "ignore" };
 
@@ -41,12 +46,17 @@ export function parsePlayRtdnPayload(
   const value = payload as {
     packageName?: unknown;
     subscriptionNotification?: { purchaseToken?: unknown } | null;
+    oneTimeProductNotification?: { purchaseToken?: unknown; notificationType?: unknown } | null;
     voidedPurchaseNotification?: { purchaseToken?: unknown } | null;
   };
   if (value.packageName !== expectedPackageName) return { kind: "ignore" };
   const voidedToken = value.voidedPurchaseNotification?.purchaseToken;
   if (typeof voidedToken === "string" && voidedToken.length >= 20 && voidedToken.length <= 4096) {
     return { kind: "voided", purchaseToken: voidedToken };
+  }
+  const oneTimeToken = value.oneTimeProductNotification?.purchaseToken;
+  if (typeof oneTimeToken === "string" && oneTimeToken.length >= 20 && oneTimeToken.length <= 4096) {
+    return { kind: "one_time", purchaseToken: oneTimeToken };
   }
   const subscriptionToken = value.subscriptionNotification?.purchaseToken;
   if (typeof subscriptionToken === "string" && subscriptionToken.length >= 20 && subscriptionToken.length <= 4096) {

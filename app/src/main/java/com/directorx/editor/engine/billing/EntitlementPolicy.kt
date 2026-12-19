@@ -60,8 +60,20 @@ fun requiredSubscriptionTier(feature: EntitlementFeature): SubscriptionTier = wh
     EntitlementFeature.STANDARD_EXPORT -> SubscriptionTier.FREE
 }
 
+data class RentalSnapshot(
+    val expiresAt: Instant? = null,
+    val verified: Boolean = false,
+    /** Server-derived monotonic deadline; wall-clock rollback cannot extend a rental in a live process. */
+    val validUntilElapsedRealtimeMillis: Long? = null,
+) {
+    fun isActive(now: Instant = Instant.now()): Boolean =
+        verified && expiresAt?.isAfter(now) == true &&
+            validUntilElapsedRealtimeMillis?.let { SystemClock.elapsedRealtime() < it } != false
+}
+
 data class EntitlementSnapshot(
     val subscription: SubscriptionSnapshot = SubscriptionSnapshot(),
+    val rental: RentalSnapshot = RentalSnapshot(),
 ) {
     fun tierAt(now: Instant = Instant.now()): SubscriptionTier {
         val sub = subscription
@@ -79,6 +91,8 @@ data class EntitlementSnapshot(
     val tier: SubscriptionTier get() = tierAt()
     val isPro: Boolean get() = tier == SubscriptionTier.PRO
     val isPlus: Boolean get() = tier >= SubscriptionTier.PLUS
+    val hasActiveRental: Boolean get() = rental.isActive()
+    val hasVerifiedGrant: Boolean get() = subscription.verified || rental.verified
 
     fun allows(feature: EntitlementFeature): Boolean = allows(feature, tier)
 
@@ -87,7 +101,8 @@ data class EntitlementSnapshot(
         EntitlementFeature.PROJECT_MANAGEMENT,
         EntitlementFeature.STANDARD_EXPORT -> true
 
-        EntitlementFeature.WATERMARK_FREE_EXPORT,
+        EntitlementFeature.WATERMARK_FREE_EXPORT -> tier >= SubscriptionTier.PLUS || hasActiveRental
+
         EntitlementFeature.FULL_HD_EXPORT,
         EntitlementFeature.PREMIUM_EFFECTS,
         EntitlementFeature.ADVANCED_KEYFRAMES,

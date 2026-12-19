@@ -3,11 +3,13 @@ import test from "node:test";
 import { configuredTier, maxTier, stateHasAccess, validCodeCount, validDurationDays } from "./domain.js";
 
 test("only exact Play product/base-plan pairs map to tiers", () => {
-  assert.equal(configuredTier("directorx_plus","monthly"),"PLUS");
-  assert.equal(configuredTier("directorx_plus","yearly"),"PLUS");
-  assert.equal(configuredTier("directorx_pro","monthly"),"PRO");
-  assert.equal(configuredTier("directorx_pro","yearly"),"PRO");
-  assert.equal(configuredTier("directorx_pro","weekly"),null);
+  assert.equal(configuredTier("directorx","plus-monthly"),"PLUS");
+  assert.equal(configuredTier("directorx","plus-yearly"),"PLUS");
+  assert.equal(configuredTier("directorx","pro-monthly"),"PRO");
+  assert.equal(configuredTier("directorx","pro-yearly"),"PRO");
+  assert.equal(configuredTier("directorx","weekly"),null);
+  assert.equal(configuredTier("directorx_plus","monthly"),null);
+  assert.equal(configuredTier("directorx_pro","yearly"),null);
   assert.equal(configuredTier("unknown","monthly"),null);
 });
 test("only active, grace and canceled states can retain access", () => {
@@ -34,6 +36,15 @@ test("RTDN rejects other packages and malformed notifications", async () => {
   assert.deepEqual(parsePlayRtdnPayload({ packageName: "other.app", subscriptionNotification: { purchaseToken: "x".repeat(30) } }, "com.directorx.editor"), { kind: "ignore" });
   assert.deepEqual(parsePlayRtdnPayload({ packageName: "com.directorx.editor" }, "com.directorx.editor"), { kind: "ignore" });
   assert.deepEqual(parsePlayRtdnPayload(null, "com.directorx.editor"), { kind: "ignore" });
+});
+
+test("RTDN recognizes one-time product purchase notifications", async () => {
+  const { parsePlayRtdnPayload } = await import("./domain.js");
+  const token = "r".repeat(30);
+  assert.deepEqual(parsePlayRtdnPayload({
+    packageName: "com.directorx.editor",
+    oneTimeProductNotification: { notificationType: 1, purchaseToken: token, sku: "watermark_free_export" },
+  }, "com.directorx.editor"), { kind: "one_time", purchaseToken: token });
 });
 
 test("RTDN distinguishes voided purchases from subscription state refreshes", async () => {

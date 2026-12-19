@@ -659,6 +659,7 @@ class EditorViewModel @Inject constructor(
         includeDiagnosticRawErrorText = { latestSettings?.includeDiagnosticRawErrorText == true },
         projectFingerprint = ::currentProjectFingerprint,
         subscriptionTierProvider = { entitlementStore.snapshot.value.tier },
+        watermarkFreeExportProvider = { entitlementStore.snapshot.value.allows(EntitlementFeature.WATERMARK_FREE_EXPORT) },
     )
 
     val aiToolsDelegate = AiToolsDelegate(

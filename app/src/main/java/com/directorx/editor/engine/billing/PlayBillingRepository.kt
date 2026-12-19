@@ -54,10 +54,22 @@ data class BillingOffer(
     internal val offerToken: String,
 )
 
+data class BillingRentalOffer(
+    val productId: String,
+    val purchaseOptionId: String,
+    val formattedPrice: String,
+    val rentalPeriod: String,
+    internal val details: ProductDetails,
+    internal val offerToken: String,
+)
+
 data class MembershipState(
     val tier: SubscriptionTier = SubscriptionTier.FREE,
     val expiresAt: String? = null,
     val offers: List<BillingOffer> = emptyList(),
+    val rentalOffer: BillingRentalOffer? = null,
+    val rentalExpiresAt: String? = null,
+    val watermarkFreeExport: Boolean = false,
     val busy: Boolean = false,
     val message: String? = null,
     val isError: Boolean = false,
@@ -76,14 +88,22 @@ class PlayBillingRepository @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val connectionMutex = Mutex()
-    private val supportedProductIds = setOf("directorx_plus", "directorx_pro")
+    private val supportedProductIds = setOf("directorx")
     private val state = MutableStateFlow(MembershipState(backendConfigured = backend.isConfigured))
     val membershipState: StateFlow<MembershipState> = state.asStateFlow()
 
     private val purchaseListener = PurchasesUpdatedListener { result, purchases ->
         when {
             result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null ->
-                purchases.forEach { purchase -> scope.launch { processPurchase(purchase) } }
+                purchases.forEach { purchase ->
+                    scope.launch {
+                        if (purchase.productsList.contains("watermark_free_export")) {
+                            processRentalPurchase(purchase)
+                        } else {
+                            processPurchase(purchase)
+                        }
+                    }
+                }
             result.responseCode == BillingClient.BillingResponseCode.USER_CANCELED ->
                 state.value = state.value.copy(busy = false, message = "Purchase cancelled.")
             result.responseCode != BillingClient.BillingResponseCode.OK ->
@@ -155,28 +175,33 @@ class PlayBillingRepository @Inject constructor(
         if (!backend.isConfigured) return
         try {
             ensureConnected()
-            val products = listOf("directorx_plus", "directorx_pro").map {
-                QueryProductDetailsParams.Product.newBuilder()
-                    .setProductId(it)
-                    .setProductType(BillingClient.ProductType.SUBS)
-                    .build()
-            }
-            val params = QueryProductDetailsParams.newBuilder().setProductList(products).build()
-            val result = suspendCancellableCoroutine { continuation ->
-                billingClient.queryProductDetailsAsync(params) { billingResult, queryResult ->
-                    if (continuation.isActive) continuation.resume(
-                        if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                            queryResult.productDetailsList
+            val subscriptionParams = QueryProductDetailsParams.newBuilder()
+                .setProductList(listOf(
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId("directorx")
+                        .setProductType(BillingClient.ProductType.SUBS)
+                        .build()
+                )).build()
+            val subscriptionDetails = suspendCancellableCoroutine { continuation ->
+                billingClient.queryProductDetailsAsync(subscriptionParams) { result, query ->
+                    if (continuation.isActive) {
+                        if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                            continuation.resume(query.productDetailsList)
                         } else {
-                            emptyList()
+                            continuation.resumeWithException(IllegalStateException(
+                                result.debugMessage.ifBlank { "Google Play could not load subscription plans." }
+                            ))
                         }
-                    )
+                    }
                 }
             }
-            val offers = result.flatMap { details ->
+            val offers = subscriptionDetails.flatMap { details ->
                 details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
                     val basePlan = offer.basePlanId
-                    if ((basePlan != "monthly" && basePlan != "yearly") || offer.offerId != null) return@mapNotNull null
+                    if (details.productId != "directorx" ||
+                        basePlan !in setOf("plus-monthly", "plus-yearly", "pro-monthly", "pro-yearly") ||
+                        offer.offerId != null
+                    ) return@mapNotNull null
                     BillingOffer(
                         productId = details.productId,
                         basePlanId = basePlan,
@@ -186,9 +211,52 @@ class PlayBillingRepository @Inject constructor(
                     )
                 }
             }.distinctBy { it.productId to it.basePlanId }
-            state.value = state.value.copy(offers = offers)
+
+            val rentalParams = QueryProductDetailsParams.newBuilder()
+                .setProductList(listOf(
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId("watermark_free_export")
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build()
+                )).build()
+            val rentalDetails = suspendCancellableCoroutine { continuation ->
+                billingClient.queryProductDetailsAsync(rentalParams) { result, query ->
+                    if (continuation.isActive) {
+                        if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                            continuation.resume(query.productDetailsList)
+                        } else {
+                            continuation.resumeWithException(IllegalStateException(
+                                result.debugMessage.ifBlank { "Google Play could not load the watermark-free rental." }
+                            ))
+                        }
+                    }
+                }
+            }
+            val rental = rentalDetails.flatMap { details ->
+                details.oneTimePurchaseOfferDetailsList.orEmpty().mapNotNull { offer ->
+                    val period = offer.rentalDetails?.rentalPeriod ?: return@mapNotNull null
+                    val duration = runCatching { Duration.parse(period) }.getOrNull()
+                    if (details.productId != "watermark_free_export" ||
+                        offer.purchaseOptionId != "rent" ||
+                        offer.rentalDetails?.rentalExpirationPeriod != null ||
+                        duration != Duration.ofHours(72)
+                    ) return@mapNotNull null
+                    BillingRentalOffer(
+                        productId = details.productId,
+                        purchaseOptionId = offer.purchaseOptionId ?: return@mapNotNull null,
+                        formattedPrice = offer.formattedPrice,
+                        rentalPeriod = period,
+                        details = details,
+                        offerToken = offer.offerToken,
+                    )
+                }
+            }.firstOrNull()
+            state.value = state.value.copy(offers = offers, rentalOffer = rental)
         } catch (error: Exception) {
-            state.value = state.value.copy(isError = true, message = error.message ?: "Could not load Play subscription plans.")
+            state.value = state.value.copy(
+                isError = true,
+                message = error.message ?: "Could not load Google Play payment options.",
+            )
         }
     }
 
@@ -196,6 +264,7 @@ class PlayBillingRepository @Inject constructor(
         try {
             ensureConnected()
             val uid = backend.ensureAnonymousUid()
+            backend.preparePlayPurchaseAccount()
             // Re-query immediately before checkout: Google warns against using stale ProductDetails.
             loadOffers()
             val offer = state.value.offers.firstOrNull { it.productId == productId && it.basePlanId == basePlanId }
@@ -208,11 +277,9 @@ class PlayBillingRepository @Inject constructor(
                 error("More than one Director X subscription is associated with this Play account. Manage existing subscriptions in Google Play before purchasing again.")
             }
             val current = owned.singleOrNull()
-            val oldProductId = current?.productsList?.firstOrNull {
-                it.productId == "directorx_plus" || it.productId == "directorx_pro"
-            }?.productId
-            if (current != null && oldProductId == productId) {
-                error("You already own this subscription product. Use Manage subscription in Google Play to change its billing period or renewal settings.")
+            val oldProductId = current?.productsList?.firstOrNull { it.productId == "directorx" }?.productId
+            if (current != null && oldProductId == null) {
+                error("Your existing Play subscription could not be mapped to Director X. Manage it in Google Play before purchasing.")
             }
 
             val productParamsBuilder = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -221,7 +288,9 @@ class PlayBillingRepository @Inject constructor(
             val flowBuilder = BillingFlowParams.newBuilder()
                 .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
             if (current != null && oldProductId != null) {
-                val replacementMode = if (oldProductId == "directorx_plus" && productId == "directorx_pro") {
+                val currentTier = state.value.tier
+                val targetTier = if (basePlanId.startsWith("pro-")) SubscriptionTier.PRO else SubscriptionTier.PLUS
+                val replacementMode = if (targetTier.ordinal > currentTier.ordinal) {
                     SubscriptionProductReplacementParams.ReplacementMode.WITH_TIME_PRORATION
                 } else {
                     SubscriptionProductReplacementParams.ReplacementMode.DEFERRED
@@ -252,6 +321,54 @@ class PlayBillingRepository @Inject constructor(
             }
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Purchase could not start.")
+        }
+    }
+
+ 
+    suspend fun purchaseWatermarkRental(activity: Activity) {
+        try {
+            ensureConnected()
+            val uid = backend.ensureAnonymousUid()
+            backend.preparePlayPurchaseAccount()
+            // Reconcile any Play-owned rental before offering another one. This
+            // closes the gap where a purchase callback was missed or the app
+            // was reinstalled before the backend recorded the rental.
+            val previouslyOwned = queryOwnedOneTimePurchases()
+                .filter { it.productsList.contains("watermark_free_export") }
+            previouslyOwned.forEach { processRentalPurchase(it, allowRestore = true) }
+            if (previouslyOwned.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
+                error("A watermark-free rental payment is still pending in Google Play.")
+            }
+            val activeRental = backend.prepareWatermarkRentalRepurchase()
+            if (activeRental) {
+                refreshServerEntitlements()
+                error("Your watermark-free rental is already active. You can rent again after it expires.")
+            }
+            val stillOwned = queryOwnedOneTimePurchases()
+                .any { it.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                    it.productsList.contains("watermark_free_export") }
+            if (stillOwned) {
+                error("Google Play still reports an earlier rental as owned. Restore purchases or retry after its expiry has been processed.")
+            }
+            loadOffers()
+            val offer = state.value.rentalOffer
+                ?: error("The 72-hour watermark-free rental is not currently available in Google Play.")
+            val params = BillingFlowParams.newBuilder()
+                .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
+                .setProductDetailsParamsList(listOf(
+                    BillingFlowParams.ProductDetailsParams.newBuilder()
+                        .setProductDetails(offer.details)
+                        .setOfferToken(offer.offerToken)
+                        .build()
+                )).build()
+            val result = billingClient.launchBillingFlow(activity, params)
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                state.value = state.value.copy(isError = true, message = result.debugMessage.ifBlank { "Google Play could not open rental checkout." })
+            } else {
+                state.value = state.value.copy(busy = true, isError = false, message = "Complete the 72-hour rental purchase in Google Play.")
+            }
+        } catch (error: Exception) {
+            state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Rental purchase could not start.")
         }
     }
 
@@ -327,6 +444,25 @@ class PlayBillingRepository @Inject constructor(
         }
     }
 
+    private suspend fun queryOwnedOneTimePurchases(): List<Purchase> {
+        val params = QueryPurchasesParams.newBuilder()
+            .setProductType(BillingClient.ProductType.INAPP)
+            .build()
+        return suspendCancellableCoroutine { continuation ->
+            billingClient.queryPurchasesAsync(params) { result, items ->
+                if (continuation.isActive) {
+                    val failure = billingQueryFailureMessage(
+                        responseCode = result.responseCode,
+                        okResponseCode = BillingClient.BillingResponseCode.OK,
+                        debugMessage = result.debugMessage,
+                    )
+                    if (failure == null) continuation.resume(items)
+                    else continuation.resumeWithException(IllegalStateException(failure))
+                }
+            }
+        }
+    }
+
     private suspend fun queryOwnedPurchases(): List<Purchase> {
         val params = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.SUBS)
@@ -356,6 +492,9 @@ class PlayBillingRepository @Inject constructor(
         queryOwnedPurchases()
             .filter { purchase -> purchase.productsList.any { it.productId in supportedProductIds } }
             .forEach { processPurchase(it, allowAccountRestore = true) }
+        queryOwnedOneTimePurchases()
+            .filter { purchase -> purchase.productsList.contains("watermark_free_export") }
+            .forEach { processRentalPurchase(it, allowAccountRestore = true) }
     }
 
     private suspend fun processPurchase(purchase: Purchase, allowAccountRestore: Boolean = false) {
@@ -390,6 +529,35 @@ class PlayBillingRepository @Inject constructor(
         }
     }
 
+    private suspend fun processRentalPurchase(purchase: Purchase, allowAccountRestore: Boolean = false) {
+        if (!purchase.productsList.contains("watermark_free_export")) return
+        when (purchase.purchaseState) {
+            Purchase.PurchaseState.PENDING -> state.value = state.value.copy(
+                busy = false,
+                message = "Rental payment is pending. Watermark-free export activates after Google confirms payment.",
+                isError = false,
+            )
+            Purchase.PurchaseState.PURCHASED -> try {
+                val verification = backend.verifyWatermarkRental(purchase.purchaseToken, allowRestore)
+                val rentalActive = verification["watermarkFreeExport"] as? Boolean == true
+                refreshServerEntitlements()
+                state.value = state.value.copy(
+                    busy = false,
+                    message = if (rentalActive) "Your 72-hour watermark-free rental is verified."
+                        else "The previous watermark-free rental has expired. You can rent again.",
+                    isError = false,
+                )
+            } catch (error: Exception) {
+                state.value = state.value.copy(
+                    busy = false,
+                    isError = true,
+                    message = error.message ?: "Rental verification is pending. Restore purchases to retry.",
+                )
+            }
+            else -> state.value = state.value.copy(busy = false, message = "Rental purchase is not complete.")
+        }
+    }
+
     private suspend fun refreshServerEntitlements() {
         val server = try {
             val pem = deviceKey.publicKeyPem()
@@ -402,34 +570,48 @@ class PlayBillingRepository @Inject constructor(
             // is unavailable; secret-code grants are withheld by the backend.
             backend.getEntitlements()
         }
-        if (server.tier == SubscriptionTier.FREE || server.expiresAt == null) {
-            entitlementStore.clear()
-            state.value = state.value.copy(tier = SubscriptionTier.FREE, expiresAt = null)
-            return
-        }
-        val expiry = Instant.parse(server.expiresAt)
         val serverTime = server.serverTime?.let(Instant::parse)
             ?: error("Membership service did not return trusted server time.")
-        val remainingMillis = Duration.between(serverTime, expiry).toMillis()
-        if (remainingMillis <= 0L) {
+        val subscriptionExpiry = server.expiresAt?.let(Instant::parse)
+        val subscriptionRemaining = subscriptionExpiry?.let { Duration.between(serverTime, it).toMillis() } ?: 0L
+        val rentalExpiry = server.rentalExpiresAt?.let(Instant::parse)
+        val rentalRemaining = if (server.watermarkFreeExport && rentalExpiry != null) {
+            Duration.between(serverTime, rentalExpiry).toMillis()
+        } else 0L
+        val subscription = if (server.tier != SubscriptionTier.FREE && subscriptionExpiry != null && subscriptionRemaining > 0L) {
+            SubscriptionSnapshot(
+                state = SubscriptionState.ACTIVE,
+                productId = "server_entitlement",
+                expiresAt = subscriptionExpiry,
+                verified = true,
+                autoRenewing = false,
+                tier = server.tier,
+                validUntilElapsedRealtimeMillis = SystemClock.elapsedRealtime() + subscriptionRemaining,
+            )
+        } else SubscriptionSnapshot()
+        val rental = if (rentalExpiry != null && rentalRemaining > 0L) {
+            RentalSnapshot(
+                expiresAt = rentalExpiry,
+                verified = true,
+                validUntilElapsedRealtimeMillis = SystemClock.elapsedRealtime() + rentalRemaining,
+            )
+        } else RentalSnapshot()
+        if (!subscription.verified && !rental.verified) {
             entitlementStore.clear()
-            state.value = state.value.copy(tier = SubscriptionTier.FREE, expiresAt = null)
+            state.value = state.value.copy(
+                tier = SubscriptionTier.FREE,
+                expiresAt = null,
+                rentalExpiresAt = null,
+                watermarkFreeExport = false,
+            )
             return
         }
-        val monotonicDeadline = SystemClock.elapsedRealtime() + remainingMillis
-        entitlementStore.publishVerifiedSnapshot(
-            EntitlementSnapshot(
-                subscription = SubscriptionSnapshot(
-                    state = SubscriptionState.ACTIVE,
-                    productId = "server_entitlement",
-                    expiresAt = expiry,
-                    verified = true,
-                    autoRenewing = false,
-                    tier = server.tier,
-                    validUntilElapsedRealtimeMillis = monotonicDeadline,
-                )
-            )
+        entitlementStore.publishVerifiedSnapshot(EntitlementSnapshot(subscription = subscription, rental = rental))
+        state.value = state.value.copy(
+            tier = server.tier,
+            expiresAt = subscriptionExpiry?.toString(),
+            rentalExpiresAt = rentalExpiry?.takeIf { rental.verified }?.toString(),
+            watermarkFreeExport = server.watermarkFreeExport,
         )
-        state.value = state.value.copy(tier = server.tier, expiresAt = server.expiresAt)
     }
 }

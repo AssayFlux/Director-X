@@ -40,6 +40,27 @@ function grantView(g: FirebaseFirestore.DocumentData) {
   return { tier: g.tier, source: g.source, status: g.status, expiresAt: g.expiresAt?.toDate?.().toISOString?.() ?? null };
 }
 
+async function bindPlayAccountUid(uid: string): Promise<string> {
+  const obfuscatedAccountId = hash(`directorx:${uid}`).slice(0, 64);
+  const ref = db.collection("playAccountBindings").doc(obfuscatedAccountId);
+  await db.runTransaction(async (tx) => {
+    const prior = await tx.get(ref);
+    if (prior.exists && prior.data()?.uid !== uid) {
+      throw new HttpsError("already-exists", "This Play account identifier is already bound to another Director X account.");
+    }
+    tx.set(ref, {
+      uid, obfuscatedAccountId, preparedForPurchase: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+  return obfuscatedAccountId;
+}
+
+export const preparePlayPurchaseAccount = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+  const uid = userUid(request);
+  return { obfuscatedAccountId: await bindPlayAccountUid(uid) };
+});
+
 async function verifyAndStorePurchase(token: string, uid: string, allowRestore = false) {
   if (token.length < 20 || token.length > 4096) throw new HttpsError("invalid-argument", "Purchase token is malformed.");
   const tokenHash = hash(token);
@@ -89,14 +110,19 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     const boundUid = accountBinding.data()?.uid;
     // A terminal void tombstone wins over any delayed client restore or RTDN
     // refresh. Return a Free result without rebinding the token to a new UID.
+    if (prior.data()?.status === "account_deleted") {
+      throw new HttpsError("permission-denied", "This purchase was permanently unlinked when its Director X account was deleted.");
+    }
     if (isVoidedPurchaseToken(voidedToken.exists, prior.data()?.voidedAt)) {
       effectiveTier = null;
       effectiveExpiry = null;
       return;
     }
     if (returnedAccountId !== expectedAccountId) {
-      if (!allowRestore || !accountBinding.exists || !(typeof boundUid === "string" || boundUid === null)) {
-        throw new HttpsError("permission-denied", "This Play account binding cannot be restored to this anonymous identity.");
+      const priorOwner = prior.data()?.uid;
+      if (!allowRestore || !accountBinding.exists || typeof priorOwner !== "string" ||
+          boundUid !== priorOwner || prior.data()?.obfuscatedAccountId !== returnedAccountId) {
+        throw new HttpsError("permission-denied", "This Play purchase is not bound to a previously verified Director X account.");
       }
     } else if (accountBinding.exists && boundUid !== uid) {
       throw new HttpsError("already-exists", "This Play account identifier is already associated with another customer.");
@@ -155,7 +181,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       tier: effectiveTier ?? "FREE", updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   });
-  if (effectiveTier && purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
+  if (effectiveTier && purchase.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
     const item = eligible.find((x) => x.tier === effectiveTier);
     if (item) await api.purchases.subscriptions.acknowledge({
       packageName: packageName.value(), subscriptionId: item.productId, token,
@@ -164,6 +190,234 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   }
   return { tier: effectiveTier ?? "FREE", state: purchase.subscriptionState ?? "UNKNOWN", expiresAt: effectiveExpiry?.toDate().toISOString() ?? null };
 }
+
+
+const WATERMARK_RENTAL_PRODUCT = "watermark_free_export";
+const WATERMARK_RENTAL_OPTION = "rent";
+const WATERMARK_RENTAL_MILLIS = 72 * 60 * 60 * 1000;
+
+/**
+ * Verify a Google Play rent purchase using ProductPurchaseV2. The rental clock
+ * starts at Google's purchaseCompletionTime (not the device clock). We keep
+ * the purchase unconsumed for the 72-hour entitlement window so Play can
+ * restore it on reinstall; after expiry the backend consumes it to permit
+ * another rental. Acknowledge immediately after the entitlement is recorded.
+ */
+async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRestore = false) {
+  if (token.length < 20 || token.length > 4096) throw new HttpsError("invalid-argument", "Rental purchase token is malformed.");
+  const tokenHash = hash(token);
+  const api = await playApi();
+  // Read the live Play catalogue too: do not grant 72 hours if the active
+  // purchase option was changed, paused, or given a delayed expiration window.
+  const catalogue = await api.monetization.onetimeproducts.get({
+    packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT,
+  });
+  const configuredRent = (catalogue.data.purchaseOptions ?? []).find(
+    (option) => option.purchaseOptionId === WATERMARK_RENTAL_OPTION,
+  );
+  if (configuredRent?.state !== "ACTIVE" ||
+      configuredRent.rentOption?.rentalPeriod !== "PT72H" ||
+      Boolean(configuredRent.rentOption?.expirationPeriod)) {
+    throw new HttpsError("failed-precondition", "The Play Console rental option is not active with the expected 72-hour configuration.");
+  }
+  const response = await api.purchases.productsv2.getproductpurchasev2({
+    packageName: packageName.value(), token,
+  });
+  const purchase = response.data;
+  if (purchase.purchaseStateContext?.purchaseState !== "PURCHASED") {
+    throw new HttpsError("failed-precondition", "The Google Play rental payment is not completed.");
+  }
+  const line = (purchase.productLineItem ?? []).find((item) =>
+    item.productId === WATERMARK_RENTAL_PRODUCT &&
+    item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION &&
+    Boolean(item.productOfferDetails?.rentOfferDetails));
+  if (!line) throw new HttpsError("permission-denied", "This purchase is not the configured 72-hour watermark-free rental.");
+  const expectedAccountId = hash(`directorx:${uid}`).slice(0, 64);
+  const returnedAccountId = purchase.obfuscatedExternalAccountId ?? null;
+  if (!returnedAccountId) {
+    throw new HttpsError("permission-denied", "Google Play did not return the required obfuscated customer identifier.");
+  }
+  if (returnedAccountId !== expectedAccountId && !allowRestore) {
+    throw new HttpsError("permission-denied", "The rental is not bound to this Director X customer identity.");
+  }
+  const completedAtMs = purchase.purchaseCompletionTime ? Date.parse(purchase.purchaseCompletionTime) : Number.NaN;
+  if (!Number.isFinite(completedAtMs) || completedAtMs <= 0 || completedAtMs > Date.now() + 5 * 60_000) {
+    throw new HttpsError("failed-precondition", "Google Play has not supplied a valid completed rental timestamp.");
+  }
+  const startedAt = Timestamp.fromMillis(completedAtMs);
+  const expiresAt = Timestamp.fromMillis(completedAtMs + WATERMARK_RENTAL_MILLIS);
+  const purchaseRef = db.collection("purchases").doc(tokenHash);
+  const voidedRef = db.collection("voidedPurchaseTokens").doc(tokenHash);
+  const bindingRef = db.collection("playAccountBindings").doc(returnedAccountId);
+  const rentalLockRef = db.collection("rentalLocks").doc(uid);
+  let granted = false;
+  await db.runTransaction(async (tx) => {
+    const [prior, voided, binding, rentalLock] = await Promise.all([
+      tx.get(purchaseRef), tx.get(voidedRef), tx.get(bindingRef), tx.get(rentalLockRef),
+    ]);
+    if (prior.data()?.status === "account_deleted") {
+      throw new HttpsError("permission-denied", "This rental was permanently unlinked when its Director X account was deleted.");
+    }
+    if (voided.exists || prior.data()?.voidedAt) {
+      throw new HttpsError("permission-denied", "This rental purchase has been refunded or revoked.");
+    }
+    const boundUid = binding.data()?.uid;
+    if (returnedAccountId !== expectedAccountId) {
+      const priorOwner = prior.data()?.uid;
+      if (!allowRestore || !binding.exists || typeof priorOwner !== "string" ||
+          boundUid !== priorOwner || prior.data()?.obfuscatedAccountId !== returnedAccountId) {
+        throw new HttpsError("permission-denied", "This rental is not bound to a previously verified Director X account.");
+      }
+    } else if (binding.exists && boundUid !== uid) {
+      throw new HttpsError("already-exists", "This Google Play account is already associated with another Director X account.");
+    }
+    if (prior.exists && prior.data()?.uid !== uid) {
+      if (!allowRestore || prior.data()?.obfuscatedAccountId !== returnedAccountId || boundUid !== prior.data()?.uid) {
+        throw new HttpsError("already-exists", "This rental purchase is already associated with another customer.");
+      }
+    }
+    const status = expiresAt.toMillis() > Date.now() ? "active" : "expired";
+    const lockedTokenHash = rentalLock.data()?.tokenHash;
+    const lockExpiry = rentalLock.data()?.expiresAt;
+    if (status === "active" && rentalLock.exists &&
+        lockedTokenHash !== tokenHash &&
+        lockExpiry instanceof Timestamp && lockExpiry.toMillis() > Date.now()) {
+      throw new HttpsError("failed-precondition", "Another 72-hour rental is already active on this Director X account.");
+    }
+    tx.set(bindingRef, { uid, obfuscatedAccountId: returnedAccountId, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(purchaseRef, {
+      uid, token, packageName: packageName.value(), obfuscatedAccountId: returnedAccountId,
+      productIds: [WATERMARK_RENTAL_PRODUCT], purchaseOptionId: WATERMARK_RENTAL_OPTION,
+      productType: "INAPP", status, startedAt, expiresAt,
+      purchaseCompletionTime: purchase.purchaseCompletionTime,
+      acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
+      consumptionState: line.productOfferDetails?.consumptionState ?? "CONSUMPTION_STATE_UNSPECIFIED",
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.set(db.collection("entitlements").doc(`rental_${tokenHash}`), {
+      uid, tier: "FREE", source: "google_play_rental", sourceId: tokenHash,
+      status, startedAt, expiresAt, updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    if (status === "active") {
+      tx.set(rentalLockRef, { uid, tokenHash, expiresAt, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    } else if (lockedTokenHash === tokenHash) {
+      tx.delete(rentalLockRef);
+    }
+    granted = status === "active";
+  });
+  if (expiresAt.toMillis() <= Date.now()) {
+    await consumeWatermarkRentalToken(token);
+    await db.runTransaction(async (tx) => {
+      const lock = await tx.get(rentalLockRef);
+      tx.set(purchaseRef, { status: "consumed", consumptionState: "CONSUMPTION_STATE_CONSUMED", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      tx.set(db.collection("entitlements").doc(`rental_${tokenHash}`), {
+        status: "expired", consumedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      if (lock.data()?.tokenHash === tokenHash) tx.delete(rentalLockRef);
+    });
+  } else if (purchase.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
+    await api.purchases.products.acknowledge({
+      packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
+      requestBody: { developerPayload: "directorx-rental-server-verified" },
+    });
+  }
+  return {
+    watermarkFreeExport: granted,
+    rentalExpiresAt: expiresAt.toDate().toISOString(),
+    serverTime: new Date().toISOString(),
+  };
+}
+
+async function consumeWatermarkRentalToken(token: string): Promise<void> {
+  const api = await playApi();
+  const current = await api.purchases.productsv2.getproductpurchasev2({
+    packageName: packageName.value(), token,
+  });
+  const currentLine = (current.data.productLineItem ?? []).find((item) =>
+    item.productId === WATERMARK_RENTAL_PRODUCT &&
+    item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION);
+  if (!currentLine || current.data.purchaseStateContext?.purchaseState !== "PURCHASED") {
+    throw new HttpsError("failed-precondition", "The rental is no longer in a consumable purchased state.");
+  }
+  if (currentLine.productOfferDetails?.consumptionState === "CONSUMPTION_STATE_CONSUMED") return;
+  try {
+    await api.purchases.products.consume({
+      packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
+    });
+  } catch (error) {
+    // A previous request may have succeeded while its Firestore write failed.
+    // Re-read Play before treating a repeated consume response as a failure.
+    const after = await api.purchases.productsv2.getproductpurchasev2({
+      packageName: packageName.value(), token,
+    });
+    const afterLine = (after.data.productLineItem ?? []).find((item) =>
+      item.productId === WATERMARK_RENTAL_PRODUCT &&
+      item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION);
+    if (afterLine?.productOfferDetails?.consumptionState !== "CONSUMPTION_STATE_CONSUMED") throw error;
+  }
+}
+
+async function consumeExpiredWatermarkRentals(uid: string): Promise<number> {
+  const now = Timestamp.now();
+  const customerGrants = await db.collection("entitlements")
+    .where("uid", "==", uid)
+    .limit(100).get();
+  const expired = {
+    docs: customerGrants.docs.filter((doc) => {
+      const grant = doc.data();
+      return grant.source === "google_play_rental" && grant.status === "active" &&
+        grant.expiresAt instanceof Timestamp && grant.expiresAt.toMillis() <= now.toMillis();
+    }).slice(0, 20),
+    get empty() { return this.docs.length === 0; },
+  };
+  if (expired.empty) return 0;
+  let consumed = 0;
+  for (const grant of expired.docs) {
+    const tokenHash = grant.data().sourceId;
+    if (typeof tokenHash !== "string") continue;
+    const purchaseRef = db.collection("purchases").doc(tokenHash);
+    const purchase = await purchaseRef.get();
+    const token = purchase.data()?.token;
+    if (typeof token !== "string" || purchase.data()?.status === "account_deleted") continue;
+    await consumeWatermarkRentalToken(token);
+    const rentalLockRef = db.collection("rentalLocks").doc(uid);
+    await db.runTransaction(async (tx) => {
+      const [fresh, lock] = await Promise.all([tx.get(purchaseRef), tx.get(rentalLockRef)]);
+      if (fresh.exists && fresh.data()?.uid === uid) {
+        tx.set(purchaseRef, { status: "consumed", consumptionState: "CONSUMPTION_STATE_CONSUMED", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        tx.set(grant.ref, { status: "expired", consumedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        if (lock.data()?.tokenHash === tokenHash) tx.delete(rentalLockRef);
+      }
+    });
+    consumed++;
+  }
+  return consumed;
+}
+
+export const verifyWatermarkFreeRental = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+  const uid = userUid(request);
+  const result = await verifyAndStoreWatermarkRental(
+    requiredString(request.data?.purchaseToken, 4096), uid, request.data?.allowRestore === true,
+  );
+  return { ...result, consumedExpiredRentals: await consumeExpiredWatermarkRentals(uid) };
+});
+
+export const prepareWatermarkRentalRepurchase = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 10 }, async (request) => {
+  const uid = userUid(request);
+  const consumed = await consumeExpiredWatermarkRentals(uid);
+  const [customerGrants, rentalLock] = await Promise.all([
+    db.collection("entitlements").where("uid", "==", uid).limit(100).get(),
+    db.collection("rentalLocks").doc(uid).get(),
+  ]);
+  const lockExpiry = rentalLock.data()?.expiresAt;
+  const activeRental = (lockExpiry instanceof Timestamp && lockExpiry.toMillis() > Date.now()) ||
+    customerGrants.docs.some((doc) => {
+      const grant = doc.data();
+      return grant.source === "google_play_rental" && grant.status === "active" &&
+        grant.expiresAt instanceof Timestamp && grant.expiresAt.toMillis() > Date.now();
+    });
+  return { consumedExpiredRentals: consumed, activeRental };
+});
 
 export const verifyPlayPurchase = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
@@ -228,13 +482,19 @@ export const getMyEntitlements = onCall({ region: FUNCTION_REGION, enforceAppChe
   const grants = snapshot.docs.map((d) => d.data()).filter((g) =>
     g.status === "active" && g.expiresAt instanceof Timestamp && g.expiresAt.toMillis() > now.toMillis() &&
     (g.source !== "secret_code" || (deviceKeyHash !== null && g.deviceKeyHash === deviceKeyHash)));
-  const tier = maxTier(grants.map((g) => g.tier === "PLUS" || g.tier === "PRO" ? g.tier : null));
-  const tierGrants = grants.filter((g) => g.tier === tier);
+  const subscriptionGrants = grants.filter((g) => g.source !== "google_play_rental");
+  const tier = maxTier(subscriptionGrants.map((g) => g.tier === "PLUS" || g.tier === "PRO" ? g.tier : null));
+  const tierGrants = subscriptionGrants.filter((g) => g.tier === tier);
   const latestExpiry = tierGrants.reduce((latest, grant) =>
     grant.expiresAt.toMillis() > latest ? grant.expiresAt.toMillis() : latest, 0);
+  const rental = grants
+    .filter((g) => g.source === "google_play_rental")
+    .sort((a, b) => b.expiresAt.toMillis() - a.expiresAt.toMillis())[0];
   return {
     tier,
     expiresAt: latestExpiry > 0 ? new Date(latestExpiry).toISOString() : null,
+    watermarkFreeExport: tier !== "FREE" || Boolean(rental),
+    rentalExpiresAt: rental?.expiresAt?.toDate?.().toISOString?.() ?? null,
     grants: grants.map(grantView), serverTime: now.toDate().toISOString(),
   };
 });
@@ -423,7 +683,8 @@ export const deleteMyAccountData = onCall({ region: FUNCTION_REGION, enforceAppC
 async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<void> {
   const purchaseRef = db.collection("purchases").doc(tokenHash);
   await db.runTransaction(async (tx) => {
-    const purchase = await tx.get(purchaseRef);
+    const rentalLockRef = db.collection("rentalLocks").doc(uid);
+    const [purchase, rentalLock] = await Promise.all([tx.get(purchaseRef), tx.get(rentalLockRef)]);
     const eventId = `${tokenHash}_VOIDED`;
     // Tombstone first, even if account deletion raced this transaction or the
     // purchase record no longer belongs to the current customer UID.
@@ -432,6 +693,7 @@ async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<voi
     }, { merge: true });
     if (!purchase.exists || purchase.data()?.uid !== uid ||
         purchase.data()?.status === "account_deleted") return;
+    if (rentalLock.data()?.tokenHash === tokenHash) tx.delete(rentalLockRef);
     tx.set(purchaseRef, {
       status: "voided",
       tier: "FREE",
@@ -441,6 +703,11 @@ async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<voi
     }, { merge: true });
     tx.set(db.collection("entitlements").doc(`play_${tokenHash}`), {
       uid, tier: "FREE", source: "google_play", sourceId: tokenHash,
+      status: "revoked", expiresAt: null,
+      revokedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.set(db.collection("entitlements").doc(`rental_${tokenHash}`), {
+      uid, tier: "FREE", source: "google_play_rental", sourceId: tokenHash,
       status: "revoked", expiresAt: null,
       revokedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
@@ -462,6 +729,24 @@ export const playRtdn = onMessagePublished({ region: FUNCTION_REGION, topic: rtd
   const token = action.purchaseToken;
   const tokenHash = hash(token);
   const purchase = await db.collection("purchases").doc(tokenHash).get();
+  if (action.kind === "one_time") {
+    const record = purchase.data();
+    if (record?.status === "account_deleted") return;
+    const api = await playApi();
+    const latest = await api.purchases.productsv2.getproductpurchasev2({ packageName: packageName.value(), token });
+    if (record && (!Array.isArray(record.productIds) || !record.productIds.includes(WATERMARK_RENTAL_PRODUCT))) return;
+    const obfuscatedAccountId = latest.data.obfuscatedExternalAccountId;
+    if (!obfuscatedAccountId) return;
+    const binding = await db.collection("playAccountBindings").doc(obfuscatedAccountId).get();
+    const uid = record?.uid ?? binding.data()?.uid;
+    if (typeof uid !== "string" || (binding.exists && binding.data()?.uid !== uid)) return;
+    if (latest.data.purchaseStateContext?.purchaseState === "CANCELLED") {
+      if (record) await revokeVoidedPurchase(tokenHash, uid);
+    } else if (latest.data.purchaseStateContext?.purchaseState === "PURCHASED") {
+      await verifyAndStoreWatermarkRental(token, uid, true);
+    }
+    return;
+  }
   if (action.kind === "voided") {
     const purchaseRecord = purchase.data();
     if (!purchase.exists || purchaseRecord?.status === "account_deleted" ||
@@ -477,10 +762,19 @@ export const playRtdn = onMessagePublished({ region: FUNCTION_REGION, topic: rtd
     }
     return;
   }
-  if (!purchase.exists) return;
   const purchaseRecord = purchase.data();
-  if (purchaseRecord?.status === "account_deleted" || typeof purchaseRecord?.uid !== "string") return;
-  await verifyAndStorePurchase(token, purchaseRecord.uid, true);
+  if (purchaseRecord?.status === "account_deleted") return;
+  let uid = purchaseRecord?.uid;
+  if (typeof uid !== "string") {
+    const api = await playApi();
+    const latest = await api.purchases.subscriptionsv2.get({ packageName: packageName.value(), token });
+    const obfuscatedAccountId = latest.data.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+    if (!obfuscatedAccountId) return;
+    const binding = await db.collection("playAccountBindings").doc(obfuscatedAccountId).get();
+    uid = binding.data()?.uid;
+  }
+  if (typeof uid !== "string") return;
+  await verifyAndStorePurchase(token, uid, true);
 });
 
 // Initial administrator provisioning is intentionally out-of-band via the

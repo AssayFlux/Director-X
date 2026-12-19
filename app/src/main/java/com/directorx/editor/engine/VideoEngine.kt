@@ -821,6 +821,7 @@ class VideoEngine @Inject constructor(
         onError: (Exception) -> Unit = {},
         onFallbackApplied: (String) -> Unit = {},
         tier: SubscriptionTier = SubscriptionTier.FREE,
+        watermarkFreeExport: Boolean = false,
     ) {
         val effectiveConfig = ExportTierPolicy.enforce(config, tier)
         val unavailableProjectFeature = ProjectEntitlementPolicy.firstUnavailableFeature(tracks, tier)
@@ -918,7 +919,7 @@ class VideoEngine @Inject constructor(
                 durationOverrideMs = timelineDurationMsOverride,
                 trimOptimizationEnabled = trimOptimizationDecision.eligible,
                 degradationLedger = degradationLedger,
-                includeBrandWatermark = tier == SubscriptionTier.FREE,
+                includeBrandWatermark = ExportTierPolicy.shouldIncludeBrandWatermark(tier, watermarkFreeExport),
             )
 
             startTransformerWithPolling(
