@@ -104,13 +104,13 @@ internal fun AppearanceCustomizationPanel(
             EnumChoices(value.shadow.name, UiShadow.entries.map { it.name }) { onChange(value.copy(shadow = UiShadow.valueOf(it))) }
         }
         CustomizationGroup("Color overrides", "Leave a field blank to inherit that color from the selected theme. Enter #RRGGBB or #AARRGGBB.") {
-            CustomizationColorField("Primary accent", value.accentColorHex) { onChange(value.copy(accentColorHex = it)) }
-            CustomizationColorField("Secondary accent", value.secondaryAccentColorHex) { onChange(value.copy(secondaryAccentColorHex = it)) }
-            CustomizationColorField("Background", value.backgroundColorHex) { onChange(value.copy(backgroundColorHex = it)) }
-            CustomizationColorField("Surface", value.surfaceColorHex) { onChange(value.copy(surfaceColorHex = it)) }
-            CustomizationColorField("Card", value.cardColorHex) { onChange(value.copy(cardColorHex = it)) }
-            CustomizationColorField("Border", value.borderColorHex) { onChange(value.copy(borderColorHex = it)) }
-            CustomizationColorField("Selected state", value.selectedColorHex) { onChange(value.copy(selectedColorHex = it)) }
+            CustomizationColorField("Primary accent", value.accentColorHex, "accent") { onChange(value.copy(accentColorHex = it)) }
+            CustomizationColorField("Secondary accent", value.secondaryAccentColorHex, "secondary-accent") { onChange(value.copy(secondaryAccentColorHex = it)) }
+            CustomizationColorField("Background", value.backgroundColorHex, "background") { onChange(value.copy(backgroundColorHex = it)) }
+            CustomizationColorField("Surface", value.surfaceColorHex, "surface") { onChange(value.copy(surfaceColorHex = it)) }
+            CustomizationColorField("Card", value.cardColorHex, "card") { onChange(value.copy(cardColorHex = it)) }
+            CustomizationColorField("Border", value.borderColorHex, "border") { onChange(value.copy(borderColorHex = it)) }
+            CustomizationColorField("Selected state", value.selectedColorHex, "selected") { onChange(value.copy(selectedColorHex = it)) }
         }
         androidx.compose.material3.TextButton(
             onClick = onReset,
@@ -190,9 +190,11 @@ private fun CustomizationSlider(
 private fun CustomizationColorField(
     label: String,
     value: String?,
+    testTagSuffix: String,
     onCommit: (String?) -> Unit,
 ) {
     var draft by remember(value) { mutableStateOf(value.orEmpty()) }
+    val valid = draft.isBlank() || draft.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"))
     OutlinedTextField(
         value = draft,
         onValueChange = { candidate ->
@@ -200,10 +202,13 @@ private fun CustomizationColorField(
             if (candidate.isBlank()) onCommit(null)
             else if (candidate.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"))) onCommit(candidate)
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + testTagSuffix),
         label = { Text(label) },
         singleLine = true,
-        supportingText = { Text("Blank = theme default") },
+        isError = !valid,
+        supportingText = {
+            Text(if (valid) "Blank = theme default" else "Use #RRGGBB or #AARRGGBB.")
+        },
     )
 }
 
