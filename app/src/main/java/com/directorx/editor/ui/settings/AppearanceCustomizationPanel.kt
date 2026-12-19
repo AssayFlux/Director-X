@@ -40,7 +40,7 @@ internal fun AppearanceCustomizationPanel(
     onReset: () -> Unit,
 ) {
     val colors = LocalDirectorXColors.current
-    val customization = androidx.compose.runtime.remember(value) { value }
+    val customization = value
     val layoutScale = customization.overallScalePercent / 100f *
         customization.spacingScalePercent / 100f *
         when (customization.density) {
@@ -52,7 +52,7 @@ internal fun AppearanceCustomizationPanel(
         CustomizationGroup("Quick presets", "Presets are starting points. Editing any value switches the selection to Custom.") {
             EnumChoices(
                 selected = value.preset.name,
-                options = CustomizationPreset.entries.map { it.name },
+                options = CustomizationPreset.entries.filterNot { it == CustomizationPreset.CUSTOM }.map { it.name },
                 onSelected = { name -> onPreset(CustomizationPreset.valueOf(name)) }
             )
             Text("Current: " + value.preset.displayName(), color = colors.subtext)
