@@ -76,7 +76,7 @@ class PlayBillingRepository @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val connectionMutex = Mutex()
-    private val supportedProductIds = setOf("directorx_plus", "directorx_pro")
+    private val supportedProductIds = setOf("directorx")
     private val state = MutableStateFlow(MembershipState(backendConfigured = backend.isConfigured))
     val membershipState: StateFlow<MembershipState> = state.asStateFlow()
 
@@ -155,7 +155,7 @@ class PlayBillingRepository @Inject constructor(
         if (!backend.isConfigured) return
         try {
             ensureConnected()
-            val products = listOf("directorx_plus", "directorx_pro").map {
+            val products = listOf("directorx").map {
                 QueryProductDetailsParams.Product.newBuilder()
                     .setProductId(it)
                     .setProductType(BillingClient.ProductType.SUBS)
@@ -176,7 +176,7 @@ class PlayBillingRepository @Inject constructor(
             val offers = result.flatMap { details ->
                 details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
                     val basePlan = offer.basePlanId
-                    if ((basePlan != "monthly" && basePlan != "yearly") || offer.offerId != null) return@mapNotNull null
+                    if (basePlan !in setOf("plus-monthly", "plus-yearly", "pro-monthly", "pro-yearly") || offer.offerId != null) return@mapNotNull null
                     BillingOffer(
                         productId = details.productId,
                         basePlanId = basePlan,
@@ -208,11 +208,9 @@ class PlayBillingRepository @Inject constructor(
                 error("More than one Director X subscription is associated with this Play account. Manage existing subscriptions in Google Play before purchasing again.")
             }
             val current = owned.singleOrNull()
-            val oldProductId = current?.productsList?.firstOrNull {
-                it.productId == "directorx_plus" || it.productId == "directorx_pro"
-            }?.productId
-            if (current != null && oldProductId == productId) {
-                error("You already own this subscription product. Use Manage subscription in Google Play to change its billing period or renewal settings.")
+            val oldProductId = current?.productsList?.firstOrNull { it.productId == "directorx" }?.productId
+            if (current != null && oldProductId == null) {
+                error("Your existing Play subscription could not be mapped to Director X. Manage it in Google Play before purchasing.")
             }
 
             val productParamsBuilder = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -221,7 +219,9 @@ class PlayBillingRepository @Inject constructor(
             val flowBuilder = BillingFlowParams.newBuilder()
                 .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
             if (current != null && oldProductId != null) {
-                val replacementMode = if (oldProductId == "directorx_plus" && productId == "directorx_pro") {
+                val currentTier = state.value.tier
+                val targetTier = if (basePlanId.startsWith("pro-")) SubscriptionTier.PRO else SubscriptionTier.PLUS
+                val replacementMode = if (targetTier.ordinal > currentTier.ordinal) {
                     SubscriptionProductReplacementParams.ReplacementMode.WITH_TIME_PRORATION
                 } else {
                     SubscriptionProductReplacementParams.ReplacementMode.DEFERRED
