@@ -346,7 +346,6 @@ async function consumeExpiredWatermarkRentals(uid: string): Promise<number> {
     get empty() { return this.docs.length === 0; },
   };
   if (expired.empty) return 0;
-  const api = await playApi();
   let consumed = 0;
   for (const grant of expired.docs) {
     const tokenHash = grant.data().sourceId;
