@@ -538,11 +538,13 @@ class PlayBillingRepository @Inject constructor(
                 isError = false,
             )
             Purchase.PurchaseState.PURCHASED -> try {
-                backend.verifyWatermarkRental(purchase.purchaseToken, allowRestore)
+                val verification = backend.verifyWatermarkRental(purchase.purchaseToken, allowRestore)
+                val rentalActive = verification["watermarkFreeExport"] as? Boolean == true
                 refreshServerEntitlements()
                 state.value = state.value.copy(
                     busy = false,
-                    message = "Your 72-hour watermark-free rental is verified.",
+                    message = if (rentalActive) "Your 72-hour watermark-free rental is verified."
+                        else "The previous watermark-free rental has expired. You can rent again.",
                     isError = false,
                 )
             } catch (error: Exception) {
