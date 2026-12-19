@@ -70,6 +70,7 @@ import com.directorx.editor.ui.theme.DirectorXChromeIconButton
 import com.directorx.editor.ui.theme.DirectorXDialogIcon
 import com.directorx.editor.ui.theme.DirectorXFilterChip
 import com.directorx.editor.ui.theme.LocalDirectorXColors
+import com.directorx.editor.ui.theme.LocalUiCustomization
 import com.directorx.editor.ui.theme.DirectorXMetricPill
 import com.directorx.editor.ui.theme.DirectorXPrimaryButton
 import com.directorx.editor.ui.theme.DirectorXScreenBackground
@@ -1714,24 +1715,37 @@ private fun SettingsSection(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalDirectorXColors.current
+    val customization = LocalUiCustomization.current
+    val layoutScale = customization.overallScalePercent / 100f *
+        customization.spacingScalePercent / 100f *
+        when (customization.density) {
+            com.directorx.editor.engine.UiDensity.COMPACT -> 0.9f
+            com.directorx.editor.engine.UiDensity.STANDARD -> 1f
+            com.directorx.editor.engine.UiDensity.SPACIOUS -> 1.1f
+        }
+    val cardPaddingScale = customization.cardPaddingScalePercent / 100f
+    val sectionShape = RoundedCornerShape(customization.cardRadiusDp.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp)
+            .padding(horizontal = 20.dp * layoutScale, vertical = 10.dp * layoutScale)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
                     color = colors.panel.copy(alpha = 0.72f),
-                    shape = RoundedCornerShape(Radius.xl)
+                    shape = sectionShape
                 )
                 .border(
                     width = 1.dp,
                     color = colors.cardStroke.copy(alpha = 0.88f),
-                    shape = RoundedCornerShape(Radius.xl)
+                    shape = sectionShape
                 )
-                .padding(horizontal = Spacing.md, vertical = Spacing.md)
+                .padding(
+                    horizontal = Spacing.md * layoutScale * cardPaddingScale,
+                    vertical = Spacing.md * layoutScale * cardPaddingScale
+                )
         ) {
             Text(
                 text = title,
