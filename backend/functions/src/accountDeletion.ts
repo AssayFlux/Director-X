@@ -21,6 +21,7 @@ export async function deleteAccountDataForUid(uid: string, db: Firestore, auth: 
     ...challenges.docs.map((doc) => doc.ref),
     ...redeemedAuditLogs.docs.map((doc) => doc.ref),
     db.collection("redemptionRateLimits").doc(uid),
+    db.collection("rentalLocks").doc(uid),
     db.collection("customers").doc(uid),
   ];
   // Preserve administrator abuse/audit evidence without retaining the
