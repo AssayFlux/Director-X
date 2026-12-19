@@ -35,4 +35,6 @@
 
 ## Verification gate
 
+- The first Stage 5 API 37 attempt exposed a Kotlin trailing-lambda binding regression in the preset/typography/motion choice helper. The optional test-tag parameter was moved before the callback so existing trailing-lambda call sites resolve to `onSelected` again. The corrected source is included in the current Stage 6 verification runs.
+
 Stage 6 implementation and regression coverage are committed on Beta. A final clean-head JVM and device run is required before marking the stage CI-verified. In particular, the API 37 managed-device run must include the existing large-text matrix and the new color-input instrumentation. Earlier runs were queued or still in progress and are not treated as passes.
