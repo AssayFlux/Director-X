@@ -293,7 +293,6 @@ jobs:
           mkdir -p app/build/outputs/bundle/release
           cp "$RUNNER_TEMP/directorx-native-promotion.json" \
             app/build/outputs/bundle/release/NATIVE-BUILD-PROVENANCE.json
-            app/build/outputs/bundle/release/NATIVE-DEBUG-SYMBOLS-MANIFEST.txt
           sha256sum "$AAB" | tee app/build/outputs/bundle/release/SHA256SUMS
           cat > app/build/outputs/bundle/release/BUILD-METADATA.txt <<EOF
           repository=${GITHUB_REPOSITORY}
@@ -367,5 +366,6 @@ jobs:
             app/build/outputs/bundle/release/BUNDLE-CONFIG.txt
             app/build/outputs/bundle/release/DEVICE-DOWNLOAD-SIZES.txt
             app/build/outputs/bundle/release/NATIVE-BUILD-PROVENANCE.json
+            app/build/outputs/bundle/release/NATIVE-DEBUG-SYMBOLS-MANIFEST.txt
           if-no-files-found: error
           retention-days: 14
