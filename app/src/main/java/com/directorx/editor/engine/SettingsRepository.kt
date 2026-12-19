@@ -155,13 +155,17 @@ internal object SettingsPreferenceKeys {
     val CUSTOMIZATION_FONT_WEIGHT = stringPreferencesKey("ui_customization_font_weight")
     val CUSTOMIZATION_LETTER_SPACING = intPreferencesKey("ui_customization_letter_spacing")
     val CUSTOMIZATION_LINE_HEIGHT = intPreferencesKey("ui_customization_line_height")
+    val CUSTOMIZATION_MOTION_INTENSITY = intPreferencesKey("ui_customization_motion_intensity")
+    val CUSTOMIZATION_TRANSITION_DURATION = intPreferencesKey("ui_customization_transition_duration")
     val CUSTOMIZATION_HEADING_SCALE = intPreferencesKey("ui_customization_heading_scale")
     val CUSTOMIZATION_BODY_SCALE = intPreferencesKey("ui_customization_body_scale")
     val CUSTOMIZATION_LABEL_SCALE = intPreferencesKey("ui_customization_label_scale")
     val CUSTOMIZATION_DENSITY = stringPreferencesKey("ui_customization_density")
     val CUSTOMIZATION_MOTION = stringPreferencesKey("ui_customization_motion")
+    val CUSTOMIZATION_PRESS_FEEDBACK = stringPreferencesKey("ui_customization_press_feedback")
     val CUSTOMIZATION_SHADOW = stringPreferencesKey("ui_customization_shadow")
     val CUSTOMIZATION_ACCENT_COLOR = stringPreferencesKey("ui_customization_accent_color")
+    val CUSTOMIZATION_SECONDARY_ACCENT_COLOR = stringPreferencesKey("ui_customization_secondary_accent_color")
     val CUSTOMIZATION_BACKGROUND_COLOR = stringPreferencesKey("ui_customization_background_color")
     val CUSTOMIZATION_SURFACE_COLOR = stringPreferencesKey("ui_customization_surface_color")
     val CUSTOMIZATION_CARD_COLOR = stringPreferencesKey("ui_customization_card_color")
@@ -206,6 +210,8 @@ internal fun mapPreferencesToUiCustomization(prefs: Preferences): UiCustomizatio
             ?.enumOrNull<UiFontWeight>() ?: UiFontWeight.NORMAL,
         letterSpacingScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_LETTER_SPACING] ?: 100,
         lineHeightScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_LINE_HEIGHT] ?: 100,
+        motionIntensityPercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_MOTION_INTENSITY] ?: 100,
+        transitionDurationScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_TRANSITION_DURATION] ?: 100,
         headingScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_HEADING_SCALE] ?: 100,
         bodyScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_BODY_SCALE] ?: 100,
         labelScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_LABEL_SCALE] ?: 100,
@@ -213,9 +219,12 @@ internal fun mapPreferencesToUiCustomization(prefs: Preferences): UiCustomizatio
             ?.enumOrNull<UiDensity>() ?: UiDensity.STANDARD,
         motion = prefs[SettingsPreferenceKeys.CUSTOMIZATION_MOTION]
             ?.enumOrNull<UiMotion>() ?: UiMotion.STANDARD,
+        pressFeedback = prefs[SettingsPreferenceKeys.CUSTOMIZATION_PRESS_FEEDBACK]
+            ?.enumOrNull<UiPressFeedback>() ?: UiPressFeedback.RIPPLE,
         shadow = prefs[SettingsPreferenceKeys.CUSTOMIZATION_SHADOW]
             ?.enumOrNull<UiShadow>() ?: UiShadow.STANDARD,
         accentColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_ACCENT_COLOR],
+        secondaryAccentColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_SECONDARY_ACCENT_COLOR],
         backgroundColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_BACKGROUND_COLOR],
         surfaceColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_SURFACE_COLOR],
         cardColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_CARD_COLOR],
@@ -564,13 +573,17 @@ class SettingsRepository internal constructor(
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_FONT_WEIGHT] = safe.fontWeight.name
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_LETTER_SPACING] = safe.letterSpacingScalePercent
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_LINE_HEIGHT] = safe.lineHeightScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_MOTION_INTENSITY] = safe.motionIntensityPercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_TRANSITION_DURATION] = safe.transitionDurationScalePercent
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_HEADING_SCALE] = safe.headingScalePercent
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_BODY_SCALE] = safe.bodyScalePercent
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_LABEL_SCALE] = safe.labelScalePercent
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_DENSITY] = safe.density.name
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_MOTION] = safe.motion.name
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_PRESS_FEEDBACK] = safe.pressFeedback.name
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_SHADOW] = safe.shadow.name
             putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_ACCENT_COLOR, safe.accentColorHex)
+            putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_SECONDARY_ACCENT_COLOR, safe.secondaryAccentColorHex)
             putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_BACKGROUND_COLOR, safe.backgroundColorHex)
             putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_SURFACE_COLOR, safe.surfaceColorHex)
             putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_CARD_COLOR, safe.cardColorHex)
@@ -607,13 +620,17 @@ class SettingsRepository internal constructor(
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_FONT_WEIGHT)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_LETTER_SPACING)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_LINE_HEIGHT)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_MOTION_INTENSITY)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_TRANSITION_DURATION)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_HEADING_SCALE)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_BODY_SCALE)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_LABEL_SCALE)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_DENSITY)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_MOTION)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_PRESS_FEEDBACK)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_SHADOW)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_ACCENT_COLOR)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_SECONDARY_ACCENT_COLOR)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_BACKGROUND_COLOR)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_SURFACE_COLOR)
             prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_CARD_COLOR)
