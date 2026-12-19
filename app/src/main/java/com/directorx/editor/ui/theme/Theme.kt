@@ -515,7 +515,8 @@ val LocalUiCustomization = staticCompositionLocalOf { UiCustomization() }
 fun customizationMotionDuration(baseMillis: Int): Int {
     val value = LocalUiCustomization.current
     if (value.motion == UiMotion.NONE || value.motionIntensityPercent == 0) return 0
-    return (baseMillis * value.transitionDurationScalePercent / 100f *
+    val reducedBase = if (value.motion == UiMotion.REDUCED) minOf(baseMillis, 100) else baseMillis
+    return (reducedBase * value.transitionDurationScalePercent / 100f *
         value.motionIntensityPercent / 100f).toInt().coerceAtLeast(1)
 }
 
@@ -612,6 +613,7 @@ fun DirectorXTheme(
         selectedSurface = selected,
         accent = accent,
         accentSecondary = secondary,
+        onAccent = if (DirectorXThemeDefaults.contrastRatio(Color.White, accent) >= DirectorXThemeDefaults.contrastRatio(Color.Black, accent)) Color.White else Color.Black,
     )
     val baseScheme = DirectorXThemeDefaults.colorSchemeFor(
         if (appearanceMode == AppearanceMode.HIGH_CONTRAST || appearanceMode == AppearanceMode.HIGH_CONTRAST_DARK) appearanceMode else resolvedMode
