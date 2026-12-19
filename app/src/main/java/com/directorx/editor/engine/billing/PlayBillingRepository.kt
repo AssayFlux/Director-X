@@ -207,7 +207,7 @@ class PlayBillingRepository @Inject constructor(
                         basePlanId = basePlan,
                         formattedPrice = offer.pricingPhases.pricingPhaseList.firstOrNull()?.formattedPrice.orEmpty(),
                         details = details,
-                        offerToken = offerToken,
+                        offerToken = offer.offerToken,
                     )
                 }
             }.distinctBy { it.productId to it.basePlanId }
@@ -249,7 +249,7 @@ class PlayBillingRepository @Inject constructor(
                         formattedPrice = offer.formattedPrice,
                         rentalPeriod = period,
                         details = details,
-                        offerToken = offer.offerToken,
+                        offerToken = offerToken,
                     )
                 }
             }.firstOrNull()
@@ -348,7 +348,7 @@ class PlayBillingRepository @Inject constructor(
             }
             val stillOwned = queryOwnedOneTimePurchases()
                 .any { it.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    it.productsList.contains("watermark_free_export") }
+                    it.productsList.any { productId -> productId == "watermark_free_export" } }
             if (stillOwned) {
                 error("Google Play still reports an earlier rental as owned. Restore purchases or retry after its expiry has been processed.")
             }
@@ -532,7 +532,7 @@ class PlayBillingRepository @Inject constructor(
     }
 
     private suspend fun processRentalPurchase(purchase: Purchase, allowAccountRestore: Boolean = false) {
-        if (!purchase.productsList.contains("watermark_free_export")) return
+        if (!purchase.productsList.any { it == "watermark_free_export" }) return
         when (purchase.purchaseState) {
             Purchase.PurchaseState.PENDING -> state.value = state.value.copy(
                 busy = false,
