@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -70,6 +71,15 @@ fun DirectorXHeroCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalDirectorXColors.current
+    val customization = LocalUiCustomization.current
+    val layoutDirection = LocalLayoutDirection.current
+    val paddingScale = customization.cardPaddingScalePercent / 100f
+    val scaledContentPadding = PaddingValues(
+        start = contentPadding.calculateLeftPadding(layoutDirection) * paddingScale,
+        top = contentPadding.calculateTopPadding() * paddingScale,
+        end = contentPadding.calculateRightPadding(layoutDirection) * paddingScale,
+        bottom = contentPadding.calculateBottomPadding() * paddingScale,
+    )
     val resolvedAccent = if (accent == Color.Unspecified) colors.accent else accent
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -82,8 +92,8 @@ fun DirectorXHeroCard(
         )
     ) {
         Column(
-            modifier = Modifier.padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            modifier = Modifier.padding(scaledContentPadding),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md * (customization.spacingScalePercent / 100f)),
             content = content
         )
     }
@@ -101,6 +111,13 @@ fun DirectorXPrimaryButton(
     val colors = LocalDirectorXColors.current
     val customization = LocalUiCustomization.current
     val buttonScaleFactor = customization.buttonScalePercent / 100f
+    val layoutDirection = LocalLayoutDirection.current
+    val scaledContentPadding = PaddingValues(
+        start = contentPadding.calculateLeftPadding(layoutDirection) * buttonScaleFactor,
+        top = contentPadding.calculateTopPadding() * buttonScaleFactor,
+        end = contentPadding.calculateRightPadding(layoutDirection) * buttonScaleFactor,
+        bottom = contentPadding.calculateBottomPadding() * buttonScaleFactor,
+    )
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val activePressed = pressed && customization.pressFeedback != com.directorx.editor.engine.UiPressFeedback.NONE
@@ -124,7 +141,7 @@ fun DirectorXPrimaryButton(
             disabledContainerColor = containerColor,
             disabledContentColor = colors.disabledText
         ),
-        contentPadding = contentPadding,
+        contentPadding = scaledContentPadding,
         modifier = modifier
             // Keep the clickable semantics bounds at their full measured size.
             // Scaling the Material Button itself shrinks its reported touch target
@@ -169,6 +186,13 @@ fun DirectorXSecondaryButton(
     val colors = LocalDirectorXColors.current
     val customization = LocalUiCustomization.current
     val buttonScaleFactor = customization.buttonScalePercent / 100f
+    val layoutDirection = LocalLayoutDirection.current
+    val scaledContentPadding = PaddingValues(
+        start = contentPadding.calculateLeftPadding(layoutDirection) * buttonScaleFactor,
+        top = contentPadding.calculateTopPadding() * buttonScaleFactor,
+        end = contentPadding.calculateRightPadding(layoutDirection) * buttonScaleFactor,
+        bottom = contentPadding.calculateBottomPadding() * buttonScaleFactor,
+    )
     val resolvedContentColor = if (contentColor == Color.Unspecified) colors.text else contentColor
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -208,7 +232,7 @@ fun DirectorXSecondaryButton(
             disabledContainerColor = containerColor,
             disabledContentColor = colors.disabledText
         ),
-        contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = 16.dp),
+        contentPadding = scaledContentPadding,
         modifier = modifier
             .graphicsLayer {
                 scaleX = buttonScale
