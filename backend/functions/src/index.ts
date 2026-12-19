@@ -184,6 +184,19 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
   if (token.length < 20 || token.length > 4096) throw new HttpsError("invalid-argument", "Rental purchase token is malformed.");
   const tokenHash = hash(token);
   const api = await playApi();
+  // Read the live Play catalogue too: do not grant 72 hours if the active
+  // purchase option was changed, paused, or given a delayed expiration window.
+  const catalogue = await api.monetization.onetimeproducts.get({
+    packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT,
+  });
+  const configuredRent = (catalogue.data.purchaseOptions ?? []).find(
+    (option) => option.purchaseOptionId === WATERMARK_RENTAL_OPTION,
+  );
+  if (configuredRent?.state !== "ACTIVE" ||
+      configuredRent.rentOption?.rentalPeriod !== "PT72H" ||
+      Boolean(configuredRent.rentOption?.expirationPeriod)) {
+    throw new HttpsError("failed-precondition", "The Play Console rental option is not active with the expected 72-hour configuration.");
+  }
   const response = await api.purchases.productsv2.getproductpurchasev2({
     packageName: packageName.value(), token,
   });
