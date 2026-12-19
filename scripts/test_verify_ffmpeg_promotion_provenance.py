@@ -47,6 +47,8 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
     def fake_git_show(self, command, cwd=None, stderr=None):
         revision_path = command[-1]
         _, relative = revision_path.split(":", 1)
+        if relative == provenance.WORKFLOW_PATH:
+            relative = provenance.RELEASE_WORKFLOW_PATH
         return (provenance.ROOT / relative).read_bytes()
 
     def tearDown(self):
@@ -81,6 +83,8 @@ class DirectorXNativeProvenanceTest(unittest.TestCase):
         if url.endswith(f"/actions/runs/{self.run_id}/artifacts?per_page=100"):
             return artifacts
         relative = url.split("/contents/", 1)[1].split("?ref=", 1)[0]
+        if relative == provenance.WORKFLOW_PATH:
+            relative = provenance.RELEASE_WORKFLOW_PATH
         data = (provenance.ROOT / relative).read_bytes()
         return {"content": base64.b64encode(data).decode("ascii"), "encoding": "base64"}
 
