@@ -342,12 +342,17 @@ export const verifyWatermarkFreeRental = onCall({ region: FUNCTION_REGION, enfor
 export const prepareWatermarkRentalRepurchase = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 10 }, async (request) => {
   const uid = userUid(request);
   const consumed = await consumeExpiredWatermarkRentals(uid);
-  const customerGrants = await db.collection("entitlements").where("uid", "==", uid).limit(100).get();
-  const activeRental = customerGrants.docs.some((doc) => {
-    const grant = doc.data();
-    return grant.source === "google_play_rental" && grant.status === "active" &&
-      grant.expiresAt instanceof Timestamp && grant.expiresAt.toMillis() > Date.now();
-  });
+  const [customerGrants, rentalLock] = await Promise.all([
+    db.collection("entitlements").where("uid", "==", uid).limit(100).get(),
+    db.collection("rentalLocks").doc(uid).get(),
+  ]);
+  const lockExpiry = rentalLock.data()?.expiresAt;
+  const activeRental = (lockExpiry instanceof Timestamp && lockExpiry.toMillis() > Date.now()) ||
+    customerGrants.docs.some((doc) => {
+      const grant = doc.data();
+      return grant.source === "google_play_rental" && grant.status === "active" &&
+        grant.expiresAt instanceof Timestamp && grant.expiresAt.toMillis() > Date.now();
+    });
   return { consumedExpiredRentals: consumed, activeRental };
 });
 
