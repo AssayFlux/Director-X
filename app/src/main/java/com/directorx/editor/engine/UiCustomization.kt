@@ -17,6 +17,7 @@ enum class UiFontFamily { SYSTEM_SANS, SANS_SERIF, SERIF, MONOSPACE }
 enum class UiFontWeight { NORMAL, MEDIUM, SEMIBOLD, BOLD }
 enum class UiDensity { COMPACT, STANDARD, SPACIOUS }
 enum class UiMotion { STANDARD, REDUCED, NONE }
+enum class UiPressFeedback { RIPPLE, HIGHLIGHT, NONE }
 enum class UiShadow { OFF, SUBTLE, STANDARD, STRONG }
 
 /**
@@ -49,13 +50,17 @@ data class UiCustomization(
     val fontWeight: UiFontWeight = UiFontWeight.NORMAL,
     val letterSpacingScalePercent: Int = 100,
     val lineHeightScalePercent: Int = 100,
+    val motionIntensityPercent: Int = 100,
+    val transitionDurationScalePercent: Int = 100,
     val headingScalePercent: Int = 100,
     val bodyScalePercent: Int = 100,
     val labelScalePercent: Int = 100,
     val density: UiDensity = UiDensity.STANDARD,
     val motion: UiMotion = UiMotion.STANDARD,
+    val pressFeedback: UiPressFeedback = UiPressFeedback.RIPPLE,
     val shadow: UiShadow = UiShadow.STANDARD,
     val accentColorHex: String? = null,
+    val secondaryAccentColorHex: String? = null,
     val backgroundColorHex: String? = null,
     val surfaceColorHex: String? = null,
     val cardColorHex: String? = null,
@@ -82,10 +87,13 @@ data class UiCustomization(
         editorPanelRadiusDp = editorPanelRadiusDp.coerceIn(0, 12),
         letterSpacingScalePercent = letterSpacingScalePercent.coerceIn(75, 150),
         lineHeightScalePercent = lineHeightScalePercent.coerceIn(90, 150),
+        motionIntensityPercent = motionIntensityPercent.coerceIn(0, 100),
+        transitionDurationScalePercent = transitionDurationScalePercent.coerceIn(50, 200),
         headingScalePercent = headingScalePercent.coerceIn(85, 130),
         bodyScalePercent = bodyScalePercent.coerceIn(85, 130),
         labelScalePercent = labelScalePercent.coerceIn(85, 130),
         accentColorHex = accentColorHex.normalizedHexColor(),
+        secondaryAccentColorHex = secondaryAccentColorHex.normalizedHexColor(),
         backgroundColorHex = backgroundColorHex.normalizedHexColor(),
         surfaceColorHex = surfaceColorHex.normalizedHexColor(),
         cardColorHex = cardColorHex.normalizedHexColor(),
@@ -143,6 +151,9 @@ data class UiCustomization(
                 editorPanelRadiusDp = 4,
                 shadow = UiShadow.OFF,
                 motion = UiMotion.REDUCED,
+                motionIntensityPercent = 30,
+                transitionDurationScalePercent = 60,
+                pressFeedback = UiPressFeedback.HIGHLIGHT,
             )
             CustomizationPreset.SOFT_STUDIO -> UiCustomization(
                 preset = preset,
