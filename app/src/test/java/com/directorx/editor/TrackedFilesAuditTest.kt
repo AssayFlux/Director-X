@@ -100,6 +100,7 @@ class TrackedFilesAuditTest {
             "docs/appearance-customization-phase-3.md",
             "docs/appearance-customization-phase-4.md",
             "docs/appearance-customization-phase-5.md",
+            "docs/appearance-customization-stage-6.md",
             "docs/models.md",
             "docs/play-data-safety.md",
             "docs/privacy-policy.md",
