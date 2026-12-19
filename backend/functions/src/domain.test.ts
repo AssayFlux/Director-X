@@ -3,11 +3,13 @@ import test from "node:test";
 import { configuredTier, maxTier, stateHasAccess, validCodeCount, validDurationDays } from "./domain.js";
 
 test("only exact Play product/base-plan pairs map to tiers", () => {
-  assert.equal(configuredTier("directorx_plus","monthly"),"PLUS");
-  assert.equal(configuredTier("directorx_plus","yearly"),"PLUS");
-  assert.equal(configuredTier("directorx_pro","monthly"),"PRO");
-  assert.equal(configuredTier("directorx_pro","yearly"),"PRO");
-  assert.equal(configuredTier("directorx_pro","weekly"),null);
+  assert.equal(configuredTier("directorx","plus-monthly"),"PLUS");
+  assert.equal(configuredTier("directorx","plus-yearly"),"PLUS");
+  assert.equal(configuredTier("directorx","pro-monthly"),"PRO");
+  assert.equal(configuredTier("directorx","pro-yearly"),"PRO");
+  assert.equal(configuredTier("directorx","weekly"),null);
+  assert.equal(configuredTier("directorx_plus","monthly"),null);
+  assert.equal(configuredTier("directorx_pro","yearly"),null);
   assert.equal(configuredTier("unknown","monthly"),null);
 });
 test("only active, grace and canceled states can retain access", () => {
