@@ -123,4 +123,26 @@ class EntitlementPolicyTest {
         assertEquals(SubscriptionTier.PRO, requiredSubscriptionTier(EntitlementFeature.BACKGROUND_REMOVAL))
         assertEquals(SubscriptionTier.PRO, requiredSubscriptionTier(EntitlementFeature.PROFESSIONAL_AUDIO))
     }
+
+    @Test fun activeRentalUnlocksOnlyWatermarkFreeExportForFreeTier() {
+        val snapshot = EntitlementSnapshot(
+            rental = RentalSnapshot(expiresAt = future, verified = true),
+        )
+        assertEquals(SubscriptionTier.FREE, snapshot.tierAt(now))
+        assertTrue(snapshot.allows(EntitlementFeature.WATERMARK_FREE_EXPORT))
+        assertFalse(snapshot.allows(EntitlementFeature.FULL_HD_EXPORT))
+        assertFalse(snapshot.allows(EntitlementFeature.PREMIUM_EFFECTS))
+        assertFalse(snapshot.allows(EntitlementFeature.PRO_AI))
+    }
+
+    @Test fun expiredOrUnverifiedRentalNeverUnlocksWatermarkFreeExport() {
+        val expired = EntitlementSnapshot(
+            rental = RentalSnapshot(expiresAt = past, verified = true),
+        )
+        val unverified = EntitlementSnapshot(
+            rental = RentalSnapshot(expiresAt = future, verified = false),
+        )
+        assertFalse(expired.allows(EntitlementFeature.WATERMARK_FREE_EXPORT))
+        assertFalse(unverified.allows(EntitlementFeature.WATERMARK_FREE_EXPORT))
+    }
 }
