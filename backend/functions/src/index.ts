@@ -89,6 +89,9 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     const boundUid = accountBinding.data()?.uid;
     // A terminal void tombstone wins over any delayed client restore or RTDN
     // refresh. Return a Free result without rebinding the token to a new UID.
+    if (prior.data()?.status === "account_deleted") {
+      throw new HttpsError("permission-denied", "This purchase was permanently unlinked when its Director X account was deleted.");
+    }
     if (isVoidedPurchaseToken(voidedToken.exists, prior.data()?.voidedAt)) {
       effectiveTier = null;
       effectiveExpiry = null;
@@ -216,6 +219,9 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
     const [prior, voided, binding, rentalLock] = await Promise.all([
       tx.get(purchaseRef), tx.get(voidedRef), tx.get(bindingRef), tx.get(rentalLockRef),
     ]);
+    if (prior.data()?.status === "account_deleted") {
+      throw new HttpsError("permission-denied", "This rental was permanently unlinked when its Director X account was deleted.");
+    }
     if (voided.exists || prior.data()?.voidedAt) {
       throw new HttpsError("permission-denied", "This rental purchase has been refunded or revoked.");
     }
