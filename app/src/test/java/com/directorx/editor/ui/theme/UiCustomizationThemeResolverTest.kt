@@ -2,6 +2,7 @@ package com.directorx.editor.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,22 @@ class UiCustomizationThemeResolverTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun translucentColorOverridesAreCompositedBeforeContrastIsEvaluated() {
+        val base = Color(0xFF202020)
+        val translucentBackground = Color(0x80FFFFFF)
+        val resolved = resolveReadableCustomizationText(
+            background = translucentBackground,
+            preferred = Color(0xFF777777),
+            backgroundBase = base,
+        )
+        val opaqueBackground = translucentBackground.compositeOver(base)
+
+        org.junit.Assert.assertTrue(
+            DirectorXThemeDefaults.contrastRatio(resolved, opaqueBackground) >= 4.5,
+        )
     }
 
     @Test
