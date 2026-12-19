@@ -18,6 +18,7 @@ import com.directorx.editor.engine.AppearanceMode
 import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.engine.UiFontFamily
 import com.directorx.editor.engine.UiFontWeight
+import com.directorx.editor.engine.UiMotion
 
 // Director X vintage darkroom palette. Names are kept stable to avoid breaking
 // existing editor modules; values now follow the warm-cream brand system.
@@ -507,6 +508,15 @@ private val DirectorXShapes = Shapes(
 )
 
 val LocalUiCustomization = staticCompositionLocalOf { UiCustomization() }
+
+/** Shared motion policy for app chrome. This never changes media/export timing. */
+@Composable
+fun customizationMotionDuration(baseMillis: Int): Int {
+    val value = LocalUiCustomization.current
+    if (value.motion == UiMotion.NONE || value.motionIntensityPercent == 0) return 0
+    return (baseMillis * value.transitionDurationScalePercent / 100f *
+        value.motionIntensityPercent / 100f).toInt().coerceAtLeast(1)
+}
 
 /** Resolve optional user colors without changing the selected named palette. */
 private fun customizationColor(value: String?): Color? {
