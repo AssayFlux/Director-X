@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -536,14 +537,16 @@ fun customizationShadowElevation(): androidx.compose.ui.unit.Dp = resolveCustomi
 internal fun resolveReadableCustomizationText(
     background: Color,
     preferred: Color,
+    backgroundBase: Color = Color.White,
     minimumContrast: Double = 4.5,
 ): Color {
-    val opaquePreferred = preferred.copy(alpha = 1f)
-    if (DirectorXThemeDefaults.contrastRatio(opaquePreferred, background) >= minimumContrast) {
+    val opaqueBackground = background.compositeOver(backgroundBase)
+    val opaquePreferred = preferred.compositeOver(opaqueBackground)
+    if (DirectorXThemeDefaults.contrastRatio(opaquePreferred, opaqueBackground) >= minimumContrast) {
         return opaquePreferred
     }
-    val blackContrast = DirectorXThemeDefaults.contrastRatio(Color.Black, background)
-    val whiteContrast = DirectorXThemeDefaults.contrastRatio(Color.White, background)
+    val blackContrast = DirectorXThemeDefaults.contrastRatio(Color.Black, opaqueBackground)
+    val whiteContrast = DirectorXThemeDefaults.contrastRatio(Color.White, opaqueBackground)
     return if (blackContrast >= whiteContrast) Color.Black else Color.White
 }
 
@@ -626,8 +629,8 @@ fun DirectorXTheme(
     val card = customizationColor(customization.cardColorHex) ?: baseColors.panel
     val border = customizationColor(customization.borderColorHex) ?: baseColors.cardStroke
     val selected = customizationColor(customization.selectedColorHex) ?: baseColors.selectedSurface
-    val readableText = resolveReadableCustomizationText(background, baseColors.text)
-    val readableSubtext = readableCustomizationText(background, baseColors.subtext)
+    val readableText = resolveReadableCustomizationText(background, baseColors.text, baseColors.background)
+    val readableSubtext = resolveReadableCustomizationText(background, baseColors.subtext, baseColors.background)
     val resolvedColors = baseColors.copy(
         background = background,
         canvas = background,
@@ -658,8 +661,8 @@ fun DirectorXTheme(
         background = background,
         onBackground = readableText,
         surface = surface,
-        onSurface = resolveReadableCustomizationText(surface, baseColors.text),
-        onSurfaceVariant = resolveReadableCustomizationText(card, baseScheme.onSurfaceVariant),
+        onSurface = resolveReadableCustomizationText(surface, baseColors.text, baseColors.surface),
+        onSurfaceVariant = resolveReadableCustomizationText(card, baseScheme.onSurfaceVariant, baseColors.panel),
         onTertiary = resolveReadableCustomizationText(baseScheme.tertiary, baseScheme.onTertiary),
         surfaceVariant = card,
         outline = border,
