@@ -248,7 +248,20 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
     }, { merge: true });
     granted = status === "active";
   });
-  if (purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
+  const consumptionState = line.productOfferDetails?.consumptionState;
+  if (expiresAt.toMillis() <= Date.now()) {
+    if (consumptionState !== "CONSUMPTION_STATE_CONSUMED") {
+      await api.purchases.products.consume({
+        packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
+      });
+    }
+    await db.runTransaction(async (tx) => {
+      tx.set(purchaseRef, { status: "consumed", consumptionState: "CONSUMPTION_STATE_CONSUMED", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      tx.set(db.collection("entitlements").doc(`rental_${tokenHash}`), {
+        status: "expired", consumedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    });
+  } else if (purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
     await api.purchases.products.acknowledge({
       packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
       requestBody: { developerPayload: "directorx-rental-server-verified" },
@@ -263,12 +276,17 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
 
 async function consumeExpiredWatermarkRentals(uid: string): Promise<number> {
   const now = Timestamp.now();
-  const expired = await db.collection("entitlements")
+  const customerGrants = await db.collection("entitlements")
     .where("uid", "==", uid)
-    .where("source", "==", "google_play_rental")
-    .where("status", "==", "active")
-    .where("expiresAt", "<=", now)
-    .limit(20).get();
+    .limit(100).get();
+  const expired = {
+    docs: customerGrants.docs.filter((doc) => {
+      const grant = doc.data();
+      return grant.source === "google_play_rental" && grant.status === "active" &&
+        grant.expiresAt instanceof Timestamp && grant.expiresAt.toMillis() <= now.toMillis();
+    }).slice(0, 20),
+    get empty() { return this.docs.length === 0; },
+  };
   if (expired.empty) return 0;
   const api = await playApi();
   let consumed = 0;
@@ -305,13 +323,13 @@ export const verifyWatermarkFreeRental = onCall({ region: FUNCTION_REGION, enfor
 export const prepareWatermarkRentalRepurchase = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 10 }, async (request) => {
   const uid = userUid(request);
   const consumed = await consumeExpiredWatermarkRentals(uid);
-  const active = await db.collection("entitlements")
-    .where("uid", "==", uid)
-    .where("source", "==", "google_play_rental")
-    .where("status", "==", "active")
-    .where("expiresAt", ">", Timestamp.now())
-    .limit(1).get();
-  return { consumedExpiredRentals: consumed, activeRental: !active.empty };
+  const customerGrants = await db.collection("entitlements").where("uid", "==", uid).limit(100).get();
+  const activeRental = customerGrants.docs.some((doc) => {
+    const grant = doc.data();
+    return grant.source === "google_play_rental" && grant.status === "active" &&
+      grant.expiresAt instanceof Timestamp && grant.expiresAt.toMillis() > Date.now();
+  });
+  return { consumedExpiredRentals: consumed, activeRental };
 });
 
 export const verifyPlayPurchase = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
