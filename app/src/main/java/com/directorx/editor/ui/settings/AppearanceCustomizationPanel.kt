@@ -152,8 +152,8 @@ private fun CustomizationGroup(
 private fun EnumChoices(
     selected: String,
     options: List<String>,
-    onSelected: (String) -> Unit,
     testTagPrefix: String? = null,
+    onSelected: (String) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp * (LocalUiCustomization.current.spacingScalePercent / 100f)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { option ->
