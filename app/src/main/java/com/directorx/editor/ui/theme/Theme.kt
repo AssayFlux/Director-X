@@ -511,14 +511,16 @@ private val DirectorXShapes = Shapes(
 val LocalUiCustomization = staticCompositionLocalOf { UiCustomization() }
 
 /** Shared motion policy for app chrome. This never changes media/export timing. */
-@Composable
-fun customizationMotionDuration(baseMillis: Int): Int {
-    val value = LocalUiCustomization.current
+internal fun resolveCustomizationMotionDuration(baseMillis: Int, value: UiCustomization): Int {
     if (value.motion == UiMotion.NONE || value.motionIntensityPercent == 0) return 0
     val reducedBase = if (value.motion == UiMotion.REDUCED) minOf(baseMillis, 100) else baseMillis
     return (reducedBase * value.transitionDurationScalePercent / 100f *
         value.motionIntensityPercent / 100f).toInt().coerceAtLeast(1)
 }
+
+@Composable
+fun customizationMotionDuration(baseMillis: Int): Int =
+    resolveCustomizationMotionDuration(baseMillis, LocalUiCustomization.current)
 
 @Composable
 fun customizationShadowElevation(): androidx.compose.ui.unit.Dp = when (LocalUiCustomization.current.shadow) {
@@ -529,7 +531,7 @@ fun customizationShadowElevation(): androidx.compose.ui.unit.Dp = when (LocalUiC
 }
 
 /** Resolve optional user colors without changing the selected named palette. */
-private fun customizationColor(value: String?): Color? {
+internal fun customizationColor(value: String?): Color? {
     val hex = value ?: return null
     val digits = hex.removePrefix("#")
     return runCatching {
