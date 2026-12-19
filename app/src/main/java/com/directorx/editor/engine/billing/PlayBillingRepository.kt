@@ -327,19 +327,26 @@ class PlayBillingRepository @Inject constructor(
         try {
             ensureConnected()
             val uid = backend.ensureAnonymousUid()
+            // Reconcile any Play-owned rental before offering another one. This
+            // closes the gap where a purchase callback was missed or the app
+            // was reinstalled before the backend recorded the rental.
+            val previouslyOwned = queryOwnedOneTimePurchases()
+                .filter { it.productsList.contains("watermark_free_export") }
+            previouslyOwned.forEach { processRentalPurchase(it, allowRestore = true) }
             val activeRental = backend.prepareWatermarkRentalRepurchase()
             if (activeRental) {
                 refreshServerEntitlements()
                 error("Your watermark-free rental is already active. You can rent again after it expires.")
             }
+            val stillOwned = queryOwnedOneTimePurchases()
+                .any { it.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                    it.productsList.contains("watermark_free_export") }
+            if (stillOwned) {
+                error("Google Play still reports an earlier rental as owned. Restore purchases or retry after its expiry has been processed.")
+            }
             loadOffers()
             val offer = state.value.rentalOffer
                 ?: error("The 72-hour watermark-free rental is not currently available in Google Play.")
-            // Refresh the owned INAPP list after the backend has consumed expired rentals.
-            queryOwnedOneTimePurchases()
-                .filter { it.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    it.productsList.contains("watermark_free_export") }
-                .forEach { processRentalPurchase(it) }
             val params = BillingFlowParams.newBuilder()
                 .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
                 .setProductDetailsParamsList(listOf(
