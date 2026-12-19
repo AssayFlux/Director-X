@@ -96,7 +96,7 @@ jobs:
 
           # Android 17 publishes its SDK platform under the minor-version package
           # ID android-37.0, not android-37. Keep compileSdk=37 unchanged.
-          "$SDKMANAGER" --channel=0 "platforms;android-37.0" "build-tools;37.0.0"
+          "$SDKMANAGER" --channel=0 "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724"
 
           # Some Android Gradle Plugin SDK lookups still resolve API 37 using
           # the legacy android-37 directory name. Provide a local alias to the
@@ -107,6 +107,7 @@ jobs:
 
           test -f "$ANDROID_HOME/platforms/android-37/android.jar"
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          test -x "$ANDROID_HOME/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
 
       - name: Install Python asset-generation dependencies
         shell: bash
