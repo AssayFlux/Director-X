@@ -88,11 +88,13 @@ Do not replace or regenerate a signing key based only on an alias name. Resolve 
 The source now contains the Play Billing client, anonymous Firebase identity/App Check, backend purchase verification/acknowledgement/RTDN, secret-code issuance/redemption/revocation and a fail-closed entitlement projection. Source code is not proof of a deployed or tested production payment system.
 
 If Plus/Pro are to be sold or paid features unlocked in the Play build:
-- [x] Define source product IDs (`directorx_plus`, `directorx_pro`), monthly/yearly base-plan mapping and Plus/Pro tier mapping. **Play Console product creation, prices and regional availability remain owner actions.**
-- [x] Integrate the supported Play Billing client, purchase launch, plan replacement and restore/re-query in source.
-- [x] Implement server-source purchase-token verification, acknowledgement, RTDN re-query and idempotent purchase processing.
+- [ ] Align source product mapping to the actual Play Console catalogue: `directorx` with `plus-monthly`, `plus-yearly`, `pro-monthly`, `pro-yearly`. Initial client/backend mapping work is in `billing-catalog-integration`; it is not yet fully verified.
+- [ ] Re-test subscription purchase launch, same-product base-plan replacement, restore/re-query and server verification against the exact single-product catalogue.
+- [ ] Update server verification and RTDN processing for the exact single-product base-plan catalogue; complete automated and license-tester validation.
 - [x] Implement source state handling for pending, active, grace, canceled, paused/on-hold, expiry, replacement and revocation; validate against real Play lifecycle events before release.
-- [ ] Deploy Firebase and configure Play Console API access, RTDN Pub/Sub and App Check.
+- [ ] Implement `watermark_free_export` Rent checkout, server verification through the Play one-time product purchase API, trusted 72-hour entitlement expiry, secure consumption/re-purchase, and one-time-product RTDN handling.
+- [ ] Add a separate rental entitlement so Free users can export without watermark only while the 72-hour pass is active; do not grant Plus/Pro from a rental.
+- [ ] Deploy Firebase and configure Play Console API access, RTDN Pub/Sub (including one-time product notifications) and App Check.
 - [ ] Enforce entitlement at UI, direct engine entry points, imported projects, preview, export and background jobs.
 - [ ] Test purchase, cancellation, refund, expiry, reinstall, device migration and network failure using Play license testers.
 - [ ] Ensure no client-only, hard-coded or QA entitlement can unlock production features.
