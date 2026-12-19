@@ -3,6 +3,7 @@ package com.directorx.editor.ui.editor
 import com.directorx.editor.ui.theme.DirectorXAccentRole
 import com.directorx.editor.ui.theme.resolveColor
 import com.directorx.editor.ui.theme.LocalDirectorXColors
+import com.directorx.editor.ui.theme.LocalUiCustomization
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -863,7 +864,7 @@ private fun StabilizationPreviewDialog(
         containerColor = semanticColors.panelHighest,
         titleContentColor = semanticColors.text,
         textContentColor = semanticColors.subtext,
-        shape = RoundedCornerShape(Radius.xxl),
+        shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp),
     )
 }
 
@@ -956,7 +957,7 @@ private fun StabilizationProfileImportDialog(
         containerColor = semanticColors.panelHighest,
         titleContentColor = semanticColors.text,
         textContentColor = semanticColors.subtext,
-        shape = RoundedCornerShape(Radius.xxl),
+        shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp),
     )
 }
 
@@ -1073,7 +1074,7 @@ private fun AiModelRemovalConfirmDialog(
         containerColor = semanticColors.panelHighest,
         titleContentColor = semanticColors.text,
         textContentColor = semanticColors.subtext,
-        shape = RoundedCornerShape(Radius.xxl)
+        shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp)
     )
 }
 
