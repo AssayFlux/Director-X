@@ -74,7 +74,7 @@ fun DirectorXHeroCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.panel,
-        shape = shape,
+        shape = RoundedCornerShape(customization.iconButtonRadiusDp.dp),
         border = BorderStroke(
             1.dp,
             if (colors.highContrast) colors.cardStrokeStrong else resolvedAccent.copy(alpha = 0.12f)
@@ -98,6 +98,8 @@ fun DirectorXPrimaryButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.lg, vertical = 16.dp)
 ) {
     val colors = LocalDirectorXColors.current
+    val customization = LocalUiCustomization.current
+    val buttonScaleFactor = customization.buttonScalePercent / 100f
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val containerColor by animateColorAsState(
@@ -113,7 +115,7 @@ fun DirectorXPrimaryButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        shape = RoundedCornerShape(Radius.md),
+        shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = colors.onAccent,
@@ -138,9 +140,9 @@ fun DirectorXPrimaryButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (!enabled) colors.disabledText else colors.onAccent,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp * buttonScaleFactor)
             )
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(Spacing.sm))
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(Spacing.sm * (customization.spacingScalePercent / 100f)))
         }
         Text(
             text = text,
@@ -163,6 +165,8 @@ fun DirectorXSecondaryButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.lg, vertical = 16.dp)
 ) {
     val colors = LocalDirectorXColors.current
+    val customization = LocalUiCustomization.current
+    val buttonScaleFactor = customization.buttonScalePercent / 100f
     val resolvedContentColor = if (contentColor == Color.Unspecified) colors.text else contentColor
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -193,7 +197,7 @@ fun DirectorXSecondaryButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        shape = RoundedCornerShape(Radius.md),
+        shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
         border = BorderStroke(1.dp, borderColor),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = containerColor,
@@ -216,7 +220,7 @@ fun DirectorXSecondaryButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (enabled) resolvedContentColor else colors.disabledText,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp * buttonScaleFactor)
             )
             androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(Spacing.sm))
         }
@@ -324,7 +328,7 @@ fun DirectorXFilterChip(
         } else {
             null
         },
-        shape = RoundedCornerShape(Radius.sm),
+        shape = RoundedCornerShape(LocalUiCustomization.current.chipRadiusDp.dp),
         colors = FilterChipDefaults.filterChipColors(
             containerColor = colors.panelHighest,
             labelColor = colors.subtext,
@@ -357,6 +361,8 @@ fun DirectorXChromeIconButton(
     buttonModifier: Modifier = Modifier
 ) {
     val colors = LocalDirectorXColors.current
+    val customization = LocalUiCustomization.current
+    val resolvedIconScale = customization.iconScalePercent / 100f
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val resolvedContainer = if (containerColor == Color.Unspecified) colors.panelHighest else containerColor
@@ -430,7 +436,7 @@ fun DirectorXChromeIconButton(
             imageVector = icon,
             contentDescription = null,
             tint = animatedTint,
-            modifier = Modifier.size(iconSize)
+            modifier = Modifier .size(iconSize * resolvedIconScale)
         )
     }
 }
