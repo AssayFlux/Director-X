@@ -52,4 +52,11 @@ class ExportTierPolicyTest {
         assertFalse(ExportTierPolicy.allowsBatchExport(SubscriptionTier.PLUS))
         assertTrue(ExportTierPolicy.allowsBatchExport(SubscriptionTier.PRO))
     }
+
+    @Test fun watermarkEntitlementRemovesOnlyBrandWatermarkForFreeTier() {
+        assertTrue(ExportTierPolicy.shouldIncludeBrandWatermark(SubscriptionTier.FREE, false))
+        assertFalse(ExportTierPolicy.shouldIncludeBrandWatermark(SubscriptionTier.FREE, true))
+        assertFalse(ExportTierPolicy.shouldIncludeBrandWatermark(SubscriptionTier.PLUS, false))
+        assertFalse(ExportTierPolicy.shouldIncludeBrandWatermark(SubscriptionTier.PRO, false))
+    }
 }
