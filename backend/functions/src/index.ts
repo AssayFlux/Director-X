@@ -181,7 +181,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       tier: effectiveTier ?? "FREE", updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   });
-  if (effectiveTier && purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
+  if (effectiveTier && purchase.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
     const item = eligible.find((x) => x.tier === effectiveTier);
     if (item) await api.purchases.subscriptions.acknowledge({
       packageName: packageName.value(), subscriptionId: item.productId, token,
@@ -315,7 +315,7 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
       }, { merge: true });
       if (lock.data()?.tokenHash === tokenHash) tx.delete(rentalLockRef);
     });
-  } else if (purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
+  } else if (purchase.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
     await api.purchases.products.acknowledge({
       packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
       requestBody: { developerPayload: "directorx-rental-server-verified" },
