@@ -14,19 +14,23 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REPOSITORY = "AssayFlux/Director-X"
+# Historical path used by the successful native build run.
 WORKFLOW_PATH = ".github/workflows/ffmpeg-native-build.yml"
+# Current path in the release source tree after the workflow was renamed.
+RELEASE_WORKFLOW_PATH = ".github/workflows/ffmpeg-native-build-9.0.2.yml"
 ARTIFACT_NAME = "ffmpeg-kit-next-9.0.2-native-promotion"
 WRAPPER_COMMIT = "9f04bf1e3c97def70b98e198cb80a57b43ef5b45"
 FFMPEG_COMMIT = "946fcce07b6dcd0331c8cc609192aeff5e1924f8"
 BUILD_VARIANTS = ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"]
 PACKAGED_ABIS = ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"]
 ARMV7_PACKAGED_VARIANT = "armeabi-v7a-neon"
-FILES = [
+RECIPE_FILES = [
     "third_party/ffmpeg-kit-next/directorx-security.patch",
     "scripts/prepare_ffmpeg_kit_next_9_source.sh",
     "scripts/merge_ffmpeg_kit_next_9_aar.py",
-    WORKFLOW_PATH,
 ]
+FILES = RECIPE_FILES + [RELEASE_WORKFLOW_PATH]
+
 MAX_ARTIFACT_BYTES = 300 * 1024 * 1024
 USER_AGENT = "Director-X-FFmpeg-Provenance/2.0"
 
@@ -95,9 +99,10 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
     if run.get("created_at") != source.get("builtAt"):
         raise SystemExit("native lock builtAt does not match the native workflow run creation time")
 
-    # Verify that the exact recipe and workflow used by the native build are
-    # the same reviewed files present in the release source tree.
-    for relative in FILES:
+    # Verify immutable recipe files against both commits. The workflow itself
+    # was renamed after the successful native run, so validate each workflow at
+    # its own commit/path rather than requiring the historical path in release.
+    for relative in RECIPE_FILES:
         remote = github_json(
             f"{api}/contents/{urllib.parse.quote(relative, safe='/')}?ref={expected_head}"
         )
@@ -105,17 +110,32 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
             raise SystemExit(f"native build source file could not be verified: {relative}")
         try:
             remote_bytes = __import__("base64").b64decode(remote["content"], validate=False)
-        except (ValueError, TypeError):
-            raise SystemExit(f"native build source file is malformed at build head: {relative}") from None
-        try:
             source_bytes = subprocess.check_output(
                 ["git", "show", f"{expected_head}:{relative}"], cwd=ROOT, stderr=subprocess.PIPE
             )
-        except subprocess.CalledProcessError:
+        except (ValueError, TypeError, subprocess.CalledProcessError):
             raise SystemExit(f"native build source snapshot is unavailable: {relative}") from None
         normalize = lambda data: data.replace(b"\\r\\n", b"\\n")
         if sha256(normalize(remote_bytes)) != sha256(normalize(source_bytes)):
             raise SystemExit(f"GitHub source at the native build head does not match its commit: {relative}")
+
+    # Confirm the exact workflow path reported by Actions exists at the native
+    # run's immutable head and that GitHub's contents API matches that commit.
+    relative = WORKFLOW_PATH
+    remote = github_json(
+        f"{api}/contents/{urllib.parse.quote(relative, safe='/')}?ref={expected_head}"
+    )
+    if remote.get("encoding") != "base64" or not isinstance(remote.get("content"), str):
+        raise SystemExit(f"native build workflow could not be verified: {relative}")
+    try:
+        remote_bytes = __import__("base64").b64decode(remote["content"], validate=False)
+        source_bytes = subprocess.check_output(
+            ["git", "show", f"{expected_head}:{relative}"], cwd=ROOT, stderr=subprocess.PIPE
+        )
+    except (ValueError, TypeError, subprocess.CalledProcessError):
+        raise SystemExit(f"native build workflow source snapshot is unavailable: {relative}") from None
+    if sha256(remote_bytes.replace(b"\\r\\n", b"\\n")) != sha256(source_bytes.replace(b"\\r\\n", b"\\n")):
+        raise SystemExit(f"GitHub native workflow at build head does not match its commit: {relative}")
 
     artifacts = github_json(f"{api}/actions/runs/{run_id}/artifacts?per_page=100").get("artifacts", [])
     matches = [item for item in artifacts if item.get("name") == ARTIFACT_NAME]
