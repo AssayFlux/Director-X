@@ -26,6 +26,7 @@ import com.directorx.editor.ui.theme.DirectorXDialogIcon
 import com.directorx.editor.ui.theme.DirectorXPrimaryButton
 import com.directorx.editor.ui.theme.DirectorXSecondaryButton
 import com.directorx.editor.ui.theme.LocalDirectorXColors
+import com.directorx.editor.ui.theme.LocalUiCustomization
 import com.directorx.editor.ui.theme.Radius
 import com.directorx.editor.ui.theme.Spacing
 
@@ -107,7 +108,7 @@ internal fun ExportConfirmationDialog(
         containerColor = semanticColors.panelHighest,
         titleContentColor = semanticColors.text,
         textContentColor = semanticColors.subtext,
-        shape = RoundedCornerShape(Radius.xxl)
+        shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp)
     )
 }
 
