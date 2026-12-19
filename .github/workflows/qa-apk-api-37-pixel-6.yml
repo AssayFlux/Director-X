@@ -2,6 +2,8 @@ name: DIRECTOR X QA APK - ANDROID API 37 PIXEL 6
 
 on:
   workflow_dispatch:
+  push:
+    branches: [Beta]
   pull_request:
     branches: [Alpha]
 
