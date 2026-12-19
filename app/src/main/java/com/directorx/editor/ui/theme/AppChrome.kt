@@ -412,7 +412,7 @@ fun DirectorXChromeIconButton(
             .requiredSize(size)
             .clickable(
                 interactionSource = interactionSource,
-                indication = LocalIndication.current,
+                indication = if (customization.pressFeedback == com.directorx.editor.engine.UiPressFeedback.RIPPLE) LocalIndication.current else null,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
