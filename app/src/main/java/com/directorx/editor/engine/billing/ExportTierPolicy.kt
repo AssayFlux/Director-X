@@ -13,6 +13,10 @@ import com.directorx.editor.model.VideoCodec
  * capabilities, memory and thermal preflight remain authoritative.
  */
 object ExportTierPolicy {
+    /** Free users receive the brand watermark unless a verified rental or paid plan removes it. */
+    fun shouldIncludeBrandWatermark(tier: SubscriptionTier, watermarkFreeExport: Boolean): Boolean =
+        tier == SubscriptionTier.FREE && !watermarkFreeExport
+
     fun enforce(config: ExportConfig, tier: SubscriptionTier): ExportConfig {
         val maxDimension = when (tier) {
             SubscriptionTier.FREE -> 1280
