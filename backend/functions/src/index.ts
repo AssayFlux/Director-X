@@ -40,7 +40,7 @@ function grantView(g: FirebaseFirestore.DocumentData) {
   return { tier: g.tier, source: g.source, status: g.status, expiresAt: g.expiresAt?.toDate?.().toISOString?.() ?? null };
 }
 
-async function preparePlayPurchaseAccount(uid: string): Promise<string> {
+async function bindPlayAccountUid(uid: string): Promise<string> {
   const obfuscatedAccountId = hash(`directorx:${uid}`).slice(0, 64);
   const ref = db.collection("playAccountBindings").doc(obfuscatedAccountId);
   await db.runTransaction(async (tx) => {
@@ -58,7 +58,7 @@ async function preparePlayPurchaseAccount(uid: string): Promise<string> {
 
 export const preparePlayPurchaseAccount = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
-  return { obfuscatedAccountId: await preparePlayPurchaseAccount(uid) };
+  return { obfuscatedAccountId: await bindPlayAccountUid(uid) };
 });
 
 async function verifyAndStorePurchase(token: string, uid: string, allowRestore = false) {
