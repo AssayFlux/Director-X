@@ -13,7 +13,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import com.directorx.editor.engine.AppearanceMode
+import com.directorx.editor.engine.UiCustomization
+import com.directorx.editor.engine.UiFontFamily
+import com.directorx.editor.engine.UiFontWeight
 
 // Director X vintage darkroom palette. Names are kept stable to avoid breaking
 // existing editor modules; values now follow the warm-cream brand system.
@@ -502,17 +506,123 @@ private val DirectorXShapes = Shapes(
     extraLarge = RoundedCornerShape(Radius.xxl),
 )
 
+val LocalUiCustomization = staticCompositionLocalOf { UiCustomization() }
+
+/** Resolve optional user colors without changing the selected named palette. */
+private fun customizationColor(value: String?): Color? {
+    val hex = value ?: return null
+    val digits = hex.removePrefix("#")
+    return runCatching {
+        when (digits.length) {
+            6 -> Color(0xFF000000.toInt() or digits.toLong(16).toInt())
+            8 -> Color(digits.toLong(16).toInt())
+            else -> null
+        }
+    }.getOrNull()
+}
+
+private fun customizedTypography(value: UiCustomization): Typography {
+    val family = when (value.fontFamily) {
+        UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
+        UiFontFamily.SERIF -> FontFamily.Serif
+        UiFontFamily.MONOSPACE -> FontFamily.Monospace
+    }
+    val weight = when (value.fontWeight) {
+        UiFontWeight.NORMAL -> FontWeight.Normal
+        UiFontWeight.MEDIUM -> FontWeight.Medium
+        UiFontWeight.SEMIBOLD -> FontWeight.SemiBold
+        UiFontWeight.BOLD -> FontWeight.Bold
+    }
+    val overall = value.overallScalePercent / 100f
+    val text = value.textScalePercent / 100f
+    val heading = value.headingScalePercent / 100f
+    val body = value.bodyScalePercent / 100f
+    val label = value.labelScalePercent / 100f
+    val line = value.lineHeightScalePercent / 100f
+    val tracking = value.letterSpacingScalePercent / 100f
+    fun androidx.compose.ui.text.TextStyle.scaled(scale: Float) = copy(
+        fontFamily = family,
+        fontWeight = weight,
+        fontSize = fontSize * (overall * text * scale),
+        lineHeight = lineHeight * line,
+        letterSpacing = letterSpacing * tracking,
+    )
+    return DirectorXTypography.copy(
+        displayLarge = DirectorXTypography.displayLarge.scaled(heading),
+        displayMedium = DirectorXTypography.displayMedium.scaled(heading),
+        headlineLarge = DirectorXTypography.headlineLarge.scaled(heading),
+        headlineMedium = DirectorXTypography.headlineMedium.scaled(heading),
+        titleLarge = DirectorXTypography.titleLarge.scaled(heading),
+        titleMedium = DirectorXTypography.titleMedium.scaled(heading),
+        titleSmall = DirectorXTypography.titleSmall.scaled(heading),
+        bodyLarge = DirectorXTypography.bodyLarge.scaled(body),
+        bodyMedium = DirectorXTypography.bodyMedium.scaled(body),
+        bodySmall = DirectorXTypography.bodySmall.scaled(body),
+        labelLarge = DirectorXTypography.labelLarge.scaled(label),
+        labelMedium = DirectorXTypography.labelMedium.scaled(label),
+        labelSmall = DirectorXTypography.labelSmall.scaled(label),
+    )
+}
+
 @Composable
 fun DirectorXTheme(
     appearanceMode: AppearanceMode = AppearanceMode.DARK,
+    uiCustomization: UiCustomization = UiCustomization(),
     content: @Composable () -> Unit
 ) {
     val resolvedMode = DirectorXThemeDefaults.resolveMode(appearanceMode)
-    CompositionLocalProvider(LocalDirectorXColors provides DirectorXThemeDefaults.colorsFor(appearanceMode)) {
+    val baseColors = DirectorXThemeDefaults.colorsFor(appearanceMode)
+    val accent = customizationColor(uiCustomization.accentColorHex) ?: baseColors.accent
+    val secondary = customizationColor(uiCustomization.secondaryAccentColorHex) ?: baseColors.accentSecondary
+    val background = customizationColor(uiCustomization.backgroundColorHex) ?: baseColors.background
+    val surface = customizationColor(uiCustomization.surfaceColorHex) ?: baseColors.surface
+    val card = customizationColor(uiCustomization.cardColorHex) ?: baseColors.panel
+    val border = customizationColor(uiCustomization.borderColorHex) ?: baseColors.cardStroke
+    val selected = customizationColor(uiCustomization.selectedColorHex) ?: baseColors.selectedSurface
+    val resolvedColors = baseColors.copy(
+        background = background,
+        canvas = background,
+        backgroundMid = surface,
+        panel = surface,
+        surfaceBase = background,
+        surfaceLow = surface,
+        surface = surface,
+        panelRaised = card,
+        panelHighest = card,
+        cardStroke = border,
+        selectedSurface = selected,
+        accent = accent,
+        accentSecondary = secondary,
+    )
+    val baseScheme = DirectorXThemeDefaults.colorSchemeFor(
+        if (appearanceMode == AppearanceMode.HIGH_CONTRAST || appearanceMode == AppearanceMode.HIGH_CONTRAST_DARK) appearanceMode else resolvedMode
+    )
+    val resolvedScheme = baseScheme.copy(
+        primary = accent,
+        onPrimary = if (DirectorXThemeDefaults.contrastRatio(Color.White, accent) >= DirectorXThemeDefaults.contrastRatio(Color.Black, accent)) Color.White else Color.Black,
+        secondary = secondary,
+        background = background,
+        surface = surface,
+        surfaceVariant = card,
+        outline = border,
+        outlineVariant = border,
+        primaryContainer = selected,
+    )
+    val shapes = Shapes(
+        extraSmall = RoundedCornerShape(uiCustomization.chipRadiusDp.dp),
+        small = RoundedCornerShape(uiCustomization.fieldRadiusDp.dp),
+        medium = RoundedCornerShape(uiCustomization.buttonRadiusDp.dp),
+        large = RoundedCornerShape(uiCustomization.cardRadiusDp.dp),
+        extraLarge = RoundedCornerShape(uiCustomization.dialogRadiusDp.dp),
+    )
+    CompositionLocalProvider(
+        LocalDirectorXColors provides resolvedColors,
+        LocalUiCustomization provides uiCustomization.normalized(),
+    ) {
         MaterialTheme(
-            colorScheme = DirectorXThemeDefaults.colorSchemeFor(if (appearanceMode == AppearanceMode.HIGH_CONTRAST || appearanceMode == AppearanceMode.HIGH_CONTRAST_DARK) appearanceMode else resolvedMode),
-            typography = DirectorXTypography,
-            shapes = DirectorXShapes,
+            colorScheme = resolvedScheme,
+            typography = customizedTypography(uiCustomization),
+            shapes = shapes,
             content = content
         )
     }
