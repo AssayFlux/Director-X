@@ -552,7 +552,7 @@ class PlayBillingRepository @Inject constructor(
         val subscriptionExpiry = server.expiresAt?.let(Instant::parse)
         val subscriptionRemaining = subscriptionExpiry?.let { Duration.between(serverTime, it).toMillis() } ?: 0L
         val rentalExpiry = server.rentalExpiresAt?.let(Instant::parse)
-        val rentalRemaining = if (server.watermarkFreeExport && server.tier == SubscriptionTier.FREE && rentalExpiry != null) {
+        val rentalRemaining = if (server.watermarkFreeExport && rentalExpiry != null) {
             Duration.between(serverTime, rentalExpiry).toMillis()
         } else 0L
         val subscription = if (server.tier != SubscriptionTier.FREE && subscriptionExpiry != null && subscriptionRemaining > 0L) {
