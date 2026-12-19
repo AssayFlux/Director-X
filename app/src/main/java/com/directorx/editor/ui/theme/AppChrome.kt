@@ -64,7 +64,7 @@ fun DirectorXScreenBackground(
 @Composable
 fun DirectorXHeroCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(Radius.xxl),
+    shape: Shape? = null,
     accent: Color = Color.Unspecified,
     contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.xl),
     content: @Composable ColumnScope.() -> Unit
@@ -75,7 +75,7 @@ fun DirectorXHeroCard(
         modifier = modifier.fillMaxWidth(),
         color = colors.panel,
         shadowElevation = customizationShadowElevation(),
-        shape = RoundedCornerShape(LocalUiCustomization.current.cardRadiusDp.dp),
+        shape = shape ?: RoundedCornerShape(LocalUiCustomization.current.cardRadiusDp.dp),
         border = BorderStroke(
             1.dp,
             if (colors.highContrast) colors.cardStrokeStrong else resolvedAccent.copy(alpha = 0.12f)
