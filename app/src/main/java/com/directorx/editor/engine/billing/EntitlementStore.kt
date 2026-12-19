@@ -20,7 +20,7 @@ class EntitlementStore @Inject constructor() {
     val snapshot: StateFlow<EntitlementSnapshot> = mutableSnapshot.asStateFlow()
 
     internal fun publishVerifiedSnapshot(snapshot: EntitlementSnapshot) {
-        mutableSnapshot.value = if (snapshot.subscription.verified) {
+        mutableSnapshot.value = if (snapshot.hasVerifiedGrant) {
             snapshot
         } else {
             EntitlementSnapshot()
