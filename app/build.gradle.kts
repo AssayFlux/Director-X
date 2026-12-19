@@ -124,6 +124,9 @@ val bundleTaskRequested = gradle.startParameter.taskNames.any { taskName ->
 android {
     namespace = "com.directorx.editor"
     compileSdk = 37
+    // Pin the same NDK used by the FFmpegKitNext native build. AGP needs its
+    // LLVM tools to extract SYMBOL_TABLE payloads from packaged JNI libraries.
+    ndkVersion = "27.3.13750724"
 
     defaultConfig {
         applicationId = "com.directorx.editor"
