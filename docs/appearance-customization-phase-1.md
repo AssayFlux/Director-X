@@ -9,14 +9,14 @@
 
 Implemented in `app/src/main/java/com/directorx/editor/engine/UiCustomization.kt`.
 
-The immutable `UiCustomization` snapshot includes:
+The immutable `UiCustomization` snapshot includes **37 typed properties**:
 
 - Seven percentage controls: overall, text, buttons, icons, spacing, card padding and toolbar.
 - Nine independent radius values: buttons, icon buttons, cards, fields, chips, dialogs, bottom sheets, navigation surfaces and editor panels.
 - Font family and weight.
 - Letter-spacing, line-height, heading, body and label scales.
-- Density, motion and shadow preferences.
-- Six optional semantic color overrides: accent, background, surface, card, border and selected state.
+- Density, motion style, animation intensity, transition-duration scale, press-feedback style and shadow preferences.
+- Seven optional semantic color overrides: primary/secondary accent, background, surface, card, border and selected state.
 
 All percentage values are persisted as integers, avoiding float drift. Color overrides accept only normalized `#RRGGBB` or `#AARRGGBB` values; null means the selected theme remains responsible for that semantic color.
 
@@ -33,7 +33,7 @@ All percentage values are persisted as integers, avoiding float drift. Color ove
 | Toolbar scale | 85–120% |
 | Component corner radii | 0–12 dp |
 | Letter spacing scale | 75–150% |
-| Line height scale | 90–150% |
+| Line height scale | 90–150% |\n| Motion intensity | 0–100% |\n| Transition duration scale | 50–200% |
 | Heading/body/label scale | 85–130% |
 
 The 12 dp radius ceiling intentionally preserves the existing source-level geometry policy. Expanding it or adding pill geometry requires a separately reviewed policy change in a later phase.
