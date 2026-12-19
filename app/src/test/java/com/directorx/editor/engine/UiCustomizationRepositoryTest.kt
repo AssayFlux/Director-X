@@ -54,10 +54,13 @@ class UiCustomizationRepositoryTest {
             editorPanelRadiusDp = 99,
             letterSpacingScalePercent = 1,
             lineHeightScalePercent = 999,
+            motionIntensityPercent = 999,
+            transitionDurationScalePercent = 1,
             headingScalePercent = 1,
             bodyScalePercent = 999,
             labelScalePercent = 1,
             accentColorHex = " #aabbcc ",
+            secondaryAccentColorHex = "#abcdef",
             backgroundColorHex = "red",
             surfaceColorHex = "#12345",
             cardColorHex = "#AABBCCDD",
@@ -81,10 +84,13 @@ class UiCustomizationRepositoryTest {
         assertEquals(12, value.editorPanelRadiusDp)
         assertEquals(75, value.letterSpacingScalePercent)
         assertEquals(150, value.lineHeightScalePercent)
+        assertEquals(100, value.motionIntensityPercent)
+        assertEquals(50, value.transitionDurationScalePercent)
         assertEquals(85, value.headingScalePercent)
         assertEquals(130, value.bodyScalePercent)
         assertEquals(85, value.labelScalePercent)
         assertEquals("#AABBCC", value.accentColorHex)
+        assertEquals("#ABCDEF", value.secondaryAccentColorHex)
         assertNull(value.backgroundColorHex)
         assertNull(value.surfaceColorHex)
         assertEquals("#AABBCCDD", value.cardColorHex)
@@ -105,6 +111,9 @@ class UiCustomizationRepositoryTest {
         assertEquals(UiDensity.COMPACT, compact.density)
         assertEquals(UiDensity.SPACIOUS, comfort.density)
         assertEquals(UiShadow.OFF, minimal.shadow)
+        assertEquals(30, minimal.motionIntensityPercent)
+        assertEquals(60, minimal.transitionDurationScalePercent)
+        assertEquals(UiPressFeedback.HIGHLIGHT, minimal.pressFeedback)
         assertEquals(4, minimal.cardRadiusDp)
         assertEquals(12, soft.cardRadiusDp)
         assertEquals(CustomizationPreset.CUSTOM, UiCustomization.defaultsFor(CustomizationPreset.CUSTOM).preset)
@@ -119,6 +128,7 @@ class UiCustomizationRepositoryTest {
             SettingsPreferenceKeys.CUSTOMIZATION_FONT_FAMILY to "UNKNOWN_FONT",
             SettingsPreferenceKeys.CUSTOMIZATION_DENSITY to "ULTRA_DENSE",
             SettingsPreferenceKeys.CUSTOMIZATION_MOTION to "UNKNOWN",
+            SettingsPreferenceKeys.CUSTOMIZATION_PRESS_FEEDBACK to "UNKNOWN",
             SettingsPreferenceKeys.CUSTOMIZATION_ACCENT_COLOR to "not-a-color",
             SettingsPreferenceKeys.CUSTOMIZATION_CARD_COLOR to "#112233",
         )
@@ -131,6 +141,7 @@ class UiCustomizationRepositoryTest {
         assertEquals(UiFontFamily.SYSTEM_SANS, value.fontFamily)
         assertEquals(UiDensity.STANDARD, value.density)
         assertEquals(UiMotion.STANDARD, value.motion)
+        assertEquals(UiPressFeedback.RIPPLE, value.pressFeedback)
         assertNull(value.accentColorHex)
         assertEquals("#112233", value.cardColorHex)
     }
@@ -169,13 +180,17 @@ class UiCustomizationRepositoryTest {
                 fontWeight = UiFontWeight.SEMIBOLD,
                 letterSpacingScalePercent = 108,
                 lineHeightScalePercent = 115,
+                motionIntensityPercent = 72,
+                transitionDurationScalePercent = 135,
                 headingScalePercent = 120,
                 bodyScalePercent = 110,
                 labelScalePercent = 95,
                 density = UiDensity.SPACIOUS,
                 motion = UiMotion.REDUCED,
+                pressFeedback = UiPressFeedback.HIGHLIGHT,
                 shadow = UiShadow.SUBTLE,
                 accentColorHex = "#123456",
+                secondaryAccentColorHex = "#654321",
                 backgroundColorHex = "#101112",
                 surfaceColorHex = "#202122",
                 cardColorHex = "#303132",
