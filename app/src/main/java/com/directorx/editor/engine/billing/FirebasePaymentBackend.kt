@@ -54,6 +54,11 @@ class FirebasePaymentBackend @Inject constructor(
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
+    suspend fun preparePlayPurchaseAccount(): Map<*, *> = call(
+        "preparePlayPurchaseAccount",
+        emptyMap(),
+    )
+
     suspend fun verifyPurchase(purchaseToken: String): Map<*, *> = call(
         "verifyPlayPurchase",
         mapOf("purchaseToken" to purchaseToken),
