@@ -550,7 +550,7 @@ internal fun customizationColor(value: String?): Color? {
     }.getOrNull()
 }
 
-private fun customizedTypography(value: UiCustomization): Typography {
+internal fun customizedTypography(value: UiCustomization): Typography {
     val family = when (value.fontFamily) {
         UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
         UiFontFamily.SERIF -> FontFamily.Serif
@@ -592,6 +592,14 @@ private fun customizedTypography(value: UiCustomization): Typography {
         labelSmall = DirectorXTypography.labelSmall.scaled(label),
     )
 }
+
+internal fun customizationShapes(value: UiCustomization): Shapes = Shapes(
+    extraSmall = RoundedCornerShape(value.chipRadiusDp.dp),
+    small = RoundedCornerShape(value.fieldRadiusDp.dp),
+    medium = RoundedCornerShape(value.buttonRadiusDp.dp),
+    large = RoundedCornerShape(value.cardRadiusDp.dp),
+    extraLarge = RoundedCornerShape(value.bottomSheetRadiusDp.dp),
+)
 
 @Composable
 fun DirectorXTheme(
@@ -655,13 +663,7 @@ fun DirectorXTheme(
         surfaceContainerHigh = card,
         surfaceContainerHighest = card,
     )
-    val shapes = Shapes(
-        extraSmall = RoundedCornerShape(customization.chipRadiusDp.dp),
-        small = RoundedCornerShape(customization.fieldRadiusDp.dp),
-        medium = RoundedCornerShape(customization.buttonRadiusDp.dp),
-        large = RoundedCornerShape(customization.cardRadiusDp.dp),
-        extraLarge = RoundedCornerShape(customization.bottomSheetRadiusDp.dp),
-    )
+    val shapes = customizationShapes(customization)
     CompositionLocalProvider(
         LocalDirectorXColors provides resolvedColors,
         LocalUiCustomization provides customization,
