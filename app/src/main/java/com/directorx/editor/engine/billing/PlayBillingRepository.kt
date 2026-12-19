@@ -95,7 +95,15 @@ class PlayBillingRepository @Inject constructor(
     private val purchaseListener = PurchasesUpdatedListener { result, purchases ->
         when {
             result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null ->
-                purchases.forEach { purchase -> scope.launch { processPurchase(purchase) } }
+                purchases.forEach { purchase ->
+                    scope.launch {
+                        if (purchase.productsList.contains("watermark_free_export")) {
+                            processRentalPurchase(purchase)
+                        } else {
+                            processPurchase(purchase)
+                        }
+                    }
+                }
             result.responseCode == BillingClient.BillingResponseCode.USER_CANCELED ->
                 state.value = state.value.copy(busy = false, message = "Purchase cancelled.")
             result.responseCode != BillingClient.BillingResponseCode.OK ->
