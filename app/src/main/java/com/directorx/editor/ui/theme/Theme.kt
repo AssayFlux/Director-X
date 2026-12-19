@@ -595,15 +595,16 @@ fun DirectorXTheme(
     uiCustomization: UiCustomization = UiCustomization(),
     content: @Composable () -> Unit
 ) {
+    val customization = customization.normalized()
     val resolvedMode = DirectorXThemeDefaults.resolveMode(appearanceMode)
     val baseColors = DirectorXThemeDefaults.colorsFor(appearanceMode)
-    val accent = customizationColor(uiCustomization.accentColorHex) ?: baseColors.accent
-    val secondary = customizationColor(uiCustomization.secondaryAccentColorHex) ?: baseColors.accentSecondary
-    val background = customizationColor(uiCustomization.backgroundColorHex) ?: baseColors.background
-    val surface = customizationColor(uiCustomization.surfaceColorHex) ?: baseColors.surface
-    val card = customizationColor(uiCustomization.cardColorHex) ?: baseColors.panel
-    val border = customizationColor(uiCustomization.borderColorHex) ?: baseColors.cardStroke
-    val selected = customizationColor(uiCustomization.selectedColorHex) ?: baseColors.selectedSurface
+    val accent = customizationColor(customization.accentColorHex) ?: baseColors.accent
+    val secondary = customizationColor(customization.secondaryAccentColorHex) ?: baseColors.accentSecondary
+    val background = customizationColor(customization.backgroundColorHex) ?: baseColors.background
+    val surface = customizationColor(customization.surfaceColorHex) ?: baseColors.surface
+    val card = customizationColor(customization.cardColorHex) ?: baseColors.panel
+    val border = customizationColor(customization.borderColorHex) ?: baseColors.cardStroke
+    val selected = customizationColor(customization.selectedColorHex) ?: baseColors.selectedSurface
     val resolvedColors = baseColors.copy(
         background = background,
         canvas = background,
@@ -627,23 +628,34 @@ fun DirectorXTheme(
         primary = accent,
         onPrimary = if (DirectorXThemeDefaults.contrastRatio(Color.White, accent) >= DirectorXThemeDefaults.contrastRatio(Color.Black, accent)) Color.White else Color.Black,
         secondary = secondary,
+        onSecondary = if (DirectorXThemeDefaults.contrastRatio(Color.White, secondary) >= DirectorXThemeDefaults.contrastRatio(Color.Black, secondary)) Color.White else Color.Black,
         background = background,
+        onBackground = baseColors.text,
         surface = surface,
+        onSurface = baseColors.text,
         surfaceVariant = card,
         outline = border,
         outlineVariant = border,
         primaryContainer = selected,
+        onPrimaryContainer = baseColors.text,
+        secondaryContainer = selected,
+        onSecondaryContainer = baseColors.text,
+        surfaceContainerLowest = background,
+        surfaceContainerLow = surface,
+        surfaceContainer = surface,
+        surfaceContainerHigh = card,
+        surfaceContainerHighest = card,
     )
     val shapes = Shapes(
-        extraSmall = RoundedCornerShape(uiCustomization.chipRadiusDp.dp),
-        small = RoundedCornerShape(uiCustomization.fieldRadiusDp.dp),
-        medium = RoundedCornerShape(uiCustomization.buttonRadiusDp.dp),
-        large = RoundedCornerShape(uiCustomization.cardRadiusDp.dp),
-        extraLarge = RoundedCornerShape(uiCustomization.bottomSheetRadiusDp.dp),
+        extraSmall = RoundedCornerShape(customization.chipRadiusDp.dp),
+        small = RoundedCornerShape(customization.fieldRadiusDp.dp),
+        medium = RoundedCornerShape(customization.buttonRadiusDp.dp),
+        large = RoundedCornerShape(customization.cardRadiusDp.dp),
+        extraLarge = RoundedCornerShape(customization.bottomSheetRadiusDp.dp),
     )
     CompositionLocalProvider(
         LocalDirectorXColors provides resolvedColors,
-        LocalUiCustomization provides uiCustomization.normalized(),
+        LocalUiCustomization provides customization.normalized(),
     ) {
         MaterialTheme(
             colorScheme = resolvedScheme,
