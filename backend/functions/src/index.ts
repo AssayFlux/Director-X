@@ -297,9 +297,11 @@ async function consumeExpiredWatermarkRentals(uid: string): Promise<number> {
     const purchase = await purchaseRef.get();
     const token = purchase.data()?.token;
     if (typeof token !== "string" || purchase.data()?.status === "account_deleted") continue;
-    await api.purchases.products.consume({
-      packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
-    });
+    if (purchase.data()?.consumptionState !== "CONSUMPTION_STATE_CONSUMED") {
+      await api.purchases.products.consume({
+        packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
+      });
+    }
     await db.runTransaction(async (tx) => {
       const fresh = await tx.get(purchaseRef);
       if (fresh.exists && fresh.data()?.uid === uid) {
