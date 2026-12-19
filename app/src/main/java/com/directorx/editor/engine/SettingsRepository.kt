@@ -535,7 +535,13 @@ class SettingsRepository internal constructor(
 
     /** Atomically persist a complete customization snapshot without changing the theme. */
     suspend fun updateUiCustomization(value: UiCustomization) {
-        val safe = value.normalized()
+        val normalized = value.normalized()
+        // A control edit that no longer matches its named preset becomes Custom even
+        // when a caller forgets to flip the preset selector explicitly.
+        val safe = if (
+            normalized.preset != CustomizationPreset.CUSTOM &&
+            normalized != UiCustomization.defaultsFor(normalized.preset).normalized()
+        ) normalized.copy(preset = CustomizationPreset.CUSTOM) else normalized
         dataStore.edit { prefs ->
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_PRESET] = safe.preset.name
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_OVERALL_SCALE] = safe.overallScalePercent
