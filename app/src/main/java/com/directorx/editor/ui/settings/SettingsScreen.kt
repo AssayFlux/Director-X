@@ -577,6 +577,18 @@ fun SettingsScreen(
             )
         }
 
+        SettingsSection(
+            title = "Appearance & Customization",
+            description = "Personalize the scale, geometry, typography, motion and colors of the app interface."
+        ) {
+            AppearanceCustomizationPanel(
+                value = settings.uiCustomization,
+                onChange = viewModel::setUiCustomization,
+                onPreset = viewModel::setCustomizationPreset,
+                onReset = viewModel::resetUiCustomization,
+            )
+        }
+
         // Editor
         SettingsSection(
             title = stringResource(R.string.settings_editor),
