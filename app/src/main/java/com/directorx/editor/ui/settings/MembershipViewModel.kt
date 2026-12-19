@@ -26,6 +26,8 @@ class MembershipViewModel @Inject constructor(
     }
     fun purchase(activity: android.app.Activity, productId: String, basePlanId: String) =
         viewModelScope.launch { billing.purchase(activity, productId, basePlanId) }
+    fun purchaseWatermarkRental(activity: android.app.Activity) =
+        viewModelScope.launch { billing.purchaseWatermarkRental(activity) }
     fun generate(tier: String, days: Int, count: Int) =
         viewModelScope.launch { billing.generateCodes(tier, days, count) }
     fun revoke(code: String, onSuccess: () -> Unit = {}) = viewModelScope.launch {
