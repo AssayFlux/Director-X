@@ -185,7 +185,7 @@ fun DirectorXSecondaryButton(
     val borderColor by animateColorAsState(
         targetValue = when {
             !enabled -> colors.cardStroke.copy(alpha = 0.55f)
-            pressed -> resolvedContentColor.copy(alpha = if (colors.highContrast) 0.86f else 0.42f)
+            activePressed -> resolvedContentColor.copy(alpha = if (colors.highContrast) 0.86f else 0.42f)
             else -> colors.cardStrokeStrong
         },
         animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
