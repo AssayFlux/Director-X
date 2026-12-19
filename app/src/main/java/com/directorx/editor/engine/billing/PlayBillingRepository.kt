@@ -238,6 +238,7 @@ class PlayBillingRepository @Inject constructor(
                     val duration = runCatching { Duration.parse(period) }.getOrNull()
                     if (details.productId != "watermark_free_export" ||
                         offer.purchaseOptionId != "rent" ||
+                        offer.rentalDetails?.rentalExpirationPeriod != null ||
                         duration != Duration.ofHours(72)
                     ) return@mapNotNull null
                     BillingRentalOffer(
