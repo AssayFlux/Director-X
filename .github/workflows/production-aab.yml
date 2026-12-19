@@ -1,4 +1,4 @@
-name: Director X production AAB
+name: GOOGLE PLAY AAB PRODUCTION
 
 on:
   workflow_dispatch:
