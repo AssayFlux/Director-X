@@ -9,6 +9,7 @@ permissions:
   contents: read
 
 concurrency:
+  group: directorx-android-lint-${{ github.ref }}
   cancel-in-progress: false
 
 env:
