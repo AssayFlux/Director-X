@@ -24,6 +24,9 @@ class AppearanceCustomizationEndToEndTest {
     @Test
     fun presetSelectionPersistsAcrossActivityRecreationAndResetRestoresDefaults() {
         val initialRepository = compose.activity.settingsRepository
+        val initialAppearanceMode = runBlocking {
+            withTimeout(20_000L) { initialRepository.settings.first().appearanceMode }
+        }
         runBlocking {
             withTimeout(20_000L) {
                 initialRepository.resetUiCustomization()
@@ -76,9 +79,15 @@ class AppearanceCustomizationEndToEndTest {
         }
         runBlocking {
             withTimeout(20_000L) {
+                val restored = compose.activity.settingsRepository.settings.first()
                 assertEquals(
                     com.directorx.editor.engine.UiCustomization(),
-                    compose.activity.settingsRepository.settings.first().uiCustomization,
+                    restored.uiCustomization,
+                )
+                assertEquals(
+                    "Resetting customization must not change the selected theme.",
+                    initialAppearanceMode,
+                    restored.appearanceMode,
                 )
             }
         }
