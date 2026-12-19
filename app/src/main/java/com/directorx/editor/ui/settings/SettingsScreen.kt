@@ -1072,7 +1072,7 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                         }
                     )
                     .clickable(role = Role.Button) { onSelect(category) },
-                shape = RoundedCornerShape(Radius.lg),
+                shape = RoundedCornerShape(LocalUiCustomization.current.navigationRadiusDp.dp),
                 color = colors.panel,
                 border = BorderStroke(1.dp, colors.cardStroke),
                 tonalElevation = 0.dp,
