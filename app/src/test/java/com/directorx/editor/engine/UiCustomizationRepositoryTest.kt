@@ -28,7 +28,7 @@ class UiCustomizationRepositoryTest {
         assertEquals(UiCustomization(), customization)
         assertEquals(100, customization.overallScalePercent)
         assertEquals(100, customization.textScalePercent)
-        assertEquals(10, customization.buttonRadiusDp)
+        assertEquals(8, customization.buttonRadiusDp)
         assertEquals(12, customization.cardRadiusDp)
         assertEquals(UiDensity.STANDARD, customization.density)
         assertNull(customization.accentColorHex)
