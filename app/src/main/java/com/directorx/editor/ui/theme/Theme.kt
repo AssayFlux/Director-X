@@ -522,7 +522,6 @@ internal fun resolveCustomizationMotionDuration(baseMillis: Int, value: UiCustom
 fun customizationMotionDuration(baseMillis: Int): Int =
     resolveCustomizationMotionDuration(baseMillis, LocalUiCustomization.current)
 
-@Composable
 internal fun resolveCustomizationShadowElevation(shadow: UiShadow): androidx.compose.ui.unit.Dp = when (shadow) {
     UiShadow.OFF -> 0.dp
     UiShadow.SUBTLE -> 1.dp
