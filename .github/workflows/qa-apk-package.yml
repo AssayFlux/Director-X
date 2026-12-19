@@ -9,6 +9,7 @@ permissions:
   contents: read
 
 concurrency:
+  group: directorx-qa-apk-package-${{ github.ref }}
   cancel-in-progress: false
 
 env:
