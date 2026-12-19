@@ -108,7 +108,7 @@ fun DirectorXPrimaryButton(
             pressed -> colors.accentSecondary
             else -> colors.accent
         },
-        animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
+        animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
         label = "primaryButtonContainer"
     )
     Button(
@@ -176,7 +176,7 @@ fun DirectorXSecondaryButton(
             pressed -> colors.panelHighest.copy(alpha = if (colors.highContrast) 0.96f else 0.66f)
             else -> colors.panelHighest.copy(alpha = if (colors.highContrast) 0.88f else 0.42f)
         },
-        animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
+        animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
         label = "secondaryButtonContainer"
     )
     val borderColor by animateColorAsState(
@@ -185,12 +185,12 @@ fun DirectorXSecondaryButton(
             pressed -> resolvedContentColor.copy(alpha = if (colors.highContrast) 0.86f else 0.42f)
             else -> colors.cardStrokeStrong
         },
-        animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
+        animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
         label = "secondaryButtonBorder"
     )
     val buttonScale by animateFloatAsState(
         targetValue = if (enabled && pressed) 0.985f else 1f,
-        animationSpec = Motion.fast(),
+        animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast)),
         label = "secondaryButtonScale"
     )
     OutlinedButton(
@@ -374,7 +374,7 @@ fun DirectorXChromeIconButton(
             pressed -> resolvedContainer.copy(alpha = if (colors.highContrast) 1f else 0.88f)
             else -> resolvedContainer
         },
-        animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
+        animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
         label = "chromeIconButtonContainer"
     )
     val animatedBorder by animateColorAsState(
@@ -384,17 +384,17 @@ fun DirectorXChromeIconButton(
             colors.highContrast && borderColor == Color.Unspecified -> colors.cardStrokeStrong
             else -> resolvedBorder
         },
-        animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
+        animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
         label = "chromeIconButtonBorder"
     )
     val animatedTint by animateColorAsState(
         targetValue = if (enabled) resolvedTint else colors.disabledText.copy(alpha = 0.72f),
-        animationSpec = tween(durationMillis = Motion.DurationFast, easing = Motion.StandardEasing),
+        animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
         label = "chromeIconButtonTint"
     )
     val buttonScale by animateFloatAsState(
         targetValue = if (enabled && pressed) 0.965f else 1f,
-        animationSpec = Motion.fast(),
+        animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast)),
         label = "chromeIconButtonScale"
     )
     Box(
