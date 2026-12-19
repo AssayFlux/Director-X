@@ -210,10 +210,11 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
   const purchaseRef = db.collection("purchases").doc(tokenHash);
   const voidedRef = db.collection("voidedPurchaseTokens").doc(tokenHash);
   const bindingRef = db.collection("playAccountBindings").doc(returnedAccountId);
+  const rentalLockRef = db.collection("rentalLocks").doc(uid);
   let granted = false;
   await db.runTransaction(async (tx) => {
-    const [prior, voided, binding] = await Promise.all([
-      tx.get(purchaseRef), tx.get(voidedRef), tx.get(bindingRef),
+    const [prior, voided, binding, rentalLock] = await Promise.all([
+      tx.get(purchaseRef), tx.get(voidedRef), tx.get(bindingRef), tx.get(rentalLockRef),
     ]);
     if (voided.exists || prior.data()?.voidedAt) {
       throw new HttpsError("permission-denied", "This rental purchase has been refunded or revoked.");
@@ -232,6 +233,13 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
       }
     }
     const status = expiresAt.toMillis() > Date.now() ? "active" : "expired";
+    const lockedTokenHash = rentalLock.data()?.tokenHash;
+    const lockExpiry = rentalLock.data()?.expiresAt;
+    if (status === "active" && rentalLock.exists &&
+        lockedTokenHash !== tokenHash &&
+        lockExpiry instanceof Timestamp && lockExpiry.toMillis() > Date.now()) {
+      throw new HttpsError("failed-precondition", "Another 72-hour rental is already active on this Director X account.");
+    }
     tx.set(bindingRef, { uid, obfuscatedAccountId: returnedAccountId, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(purchaseRef, {
       uid, token, packageName: packageName.value(), obfuscatedAccountId: returnedAccountId,
@@ -246,6 +254,11 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
       uid, tier: "FREE", source: "google_play_rental", sourceId: tokenHash,
       status, startedAt, expiresAt, updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
+    if (status === "active") {
+      tx.set(rentalLockRef, { uid, tokenHash, expiresAt, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    } else if (lockedTokenHash === tokenHash) {
+      tx.delete(rentalLockRef);
+    }
     granted = status === "active";
   });
   const consumptionState = line.productOfferDetails?.consumptionState;
@@ -256,10 +269,12 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
       });
     }
     await db.runTransaction(async (tx) => {
+      const lock = await tx.get(rentalLockRef);
       tx.set(purchaseRef, { status: "consumed", consumptionState: "CONSUMPTION_STATE_CONSUMED", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       tx.set(db.collection("entitlements").doc(`rental_${tokenHash}`), {
         status: "expired", consumedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
+      if (lock.data()?.tokenHash === tokenHash) tx.delete(rentalLockRef);
     });
   } else if (purchase.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
     await api.purchases.products.acknowledge({
@@ -302,11 +317,13 @@ async function consumeExpiredWatermarkRentals(uid: string): Promise<number> {
         packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT, token,
       });
     }
+    const rentalLockRef = db.collection("rentalLocks").doc(uid);
     await db.runTransaction(async (tx) => {
-      const fresh = await tx.get(purchaseRef);
+      const [fresh, lock] = await Promise.all([tx.get(purchaseRef), tx.get(rentalLockRef)]);
       if (fresh.exists && fresh.data()?.uid === uid) {
         tx.set(purchaseRef, { status: "consumed", consumptionState: "CONSUMPTION_STATE_CONSUMED", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
         tx.set(grant.ref, { status: "expired", consumedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        if (lock.data()?.tokenHash === tokenHash) tx.delete(rentalLockRef);
       }
     });
     consumed++;
