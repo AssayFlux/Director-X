@@ -225,6 +225,69 @@ class UiCustomizationRepositoryTest {
     }
 
     @Test
+    fun editingPresetValuesAutomaticallyChangesPresetToCustom() = runBlocking {
+        val file = temp.root.resolve("directorx-customization-edit-preset.preferences_pb")
+        val reportStore = SettingsResetReportStore.forFile(temp.newFile("customization-edit-preset-report.jsonl"))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val dataStore = createDirectorXSettingsDataStore(
+                produceFile = { file },
+                resetReportStore = reportStore,
+                scope = scope,
+            )
+            val repository = SettingsRepository(dataStore, reportStore)
+            repository.updateCustomizationPreset(CustomizationPreset.COMPACT_STUDIO)
+            val compact = repository.settings.first().uiCustomization
+            repository.updateUiCustomization(compact.copy(buttonRadiusDp = 11))
+
+            assertEquals(CustomizationPreset.CUSTOM, repository.settings.first().uiCustomization.preset)
+            assertEquals(11, repository.settings.first().uiCustomization.buttonRadiusDp)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun customizationSnapshotSurvivesDataStoreRecreation() = runBlocking {
+        val file = temp.root.resolve("directorx-customization-restart.preferences_pb")
+        val reportStore = SettingsResetReportStore.forFile(temp.newFile("customization-restart-report.jsonl"))
+        val firstScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val expected = UiCustomization(
+            preset = CustomizationPreset.CUSTOM,
+            overallScalePercent = 117,
+            buttonRadiusDp = 2,
+            fontFamily = UiFontFamily.MONOSPACE,
+            density = UiDensity.COMPACT,
+            motion = UiMotion.NONE,
+            shadow = UiShadow.STRONG,
+            accentColorHex = "#ABCDEF",
+        )
+        try {
+            val firstStore = createDirectorXSettingsDataStore(
+                produceFile = { file },
+                resetReportStore = reportStore,
+                scope = firstScope,
+            )
+            SettingsRepository(firstStore, reportStore).updateUiCustomization(expected)
+        } finally {
+            firstScope.cancel()
+        }
+
+        val secondScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val secondStore = createDirectorXSettingsDataStore(
+                produceFile = { file },
+                resetReportStore = reportStore,
+                scope = secondScope,
+            )
+            val restored = SettingsRepository(secondStore, reportStore).settings.first().uiCustomization
+            assertEquals(expected, restored)
+        } finally {
+            secondScope.cancel()
+        }
+    }
+
+    @Test
     fun updateClampsValuesBeforePersistingAndLeavesThemePreferenceUntouched() = runBlocking {
         val file = temp.root.resolve("directorx-customization-clamp.preferences_pb")
         val reportStore = SettingsResetReportStore.forFile(temp.newFile("customization-clamp-report.jsonl"))
