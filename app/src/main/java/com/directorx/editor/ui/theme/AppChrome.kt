@@ -74,7 +74,7 @@ fun DirectorXHeroCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.panel,
-        shape = RoundedCornerShape(customization.iconButtonRadiusDp.dp),
+        shape = RoundedCornerShape(LocalUiCustomization.current.cardRadiusDp.dp),
         border = BorderStroke(
             1.dp,
             if (colors.highContrast) colors.cardStrokeStrong else resolvedAccent.copy(alpha = 0.12f)
@@ -427,7 +427,7 @@ fun DirectorXChromeIconButton(
                 }
                 .clearAndSetSemantics { },
             color = animatedContainer,
-            shape = shape,
+            shape = RoundedCornerShape(customization.iconButtonRadiusDp.dp),
             border = BorderStroke(1.dp, animatedBorder)
         ) {
             Box(Modifier.size(size))
@@ -436,7 +436,7 @@ fun DirectorXChromeIconButton(
             imageVector = icon,
             contentDescription = null,
             tint = animatedTint,
-            modifier = Modifier .size(iconSize * resolvedIconScale)
+            modifier = Modifier.size(iconSize * resolvedIconScale)
         )
     }
 }
