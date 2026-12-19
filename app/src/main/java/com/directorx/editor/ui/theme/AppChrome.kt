@@ -74,6 +74,7 @@ fun DirectorXHeroCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.panel,
+        shadowElevation = customizationShadowElevation(),
         shape = RoundedCornerShape(LocalUiCustomization.current.cardRadiusDp.dp),
         border = BorderStroke(
             1.dp,
@@ -102,10 +103,11 @@ fun DirectorXPrimaryButton(
     val buttonScaleFactor = customization.buttonScalePercent / 100f
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val activePressed = pressed && customization.pressFeedback != com.directorx.editor.engine.UiPressFeedback.NONE
     val containerColor by animateColorAsState(
         targetValue = when {
             !enabled -> colors.disabledSurface
-            pressed -> colors.accentSecondary
+            activePressed -> colors.accentSecondary
             else -> colors.accent
         },
         animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
@@ -170,10 +172,11 @@ fun DirectorXSecondaryButton(
     val resolvedContentColor = if (contentColor == Color.Unspecified) colors.text else contentColor
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val activePressed = pressed && customization.pressFeedback != com.directorx.editor.engine.UiPressFeedback.NONE
     val containerColor by animateColorAsState(
         targetValue = when {
             !enabled -> colors.disabledSurface.copy(alpha = 0.28f)
-            pressed -> colors.panelHighest.copy(alpha = if (colors.highContrast) 0.96f else 0.66f)
+            activePressed -> colors.panelHighest.copy(alpha = if (colors.highContrast) 0.96f else 0.66f)
             else -> colors.panelHighest.copy(alpha = if (colors.highContrast) 0.88f else 0.42f)
         },
         animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
@@ -189,7 +192,7 @@ fun DirectorXSecondaryButton(
         label = "secondaryButtonBorder"
     )
     val buttonScale by animateFloatAsState(
-        targetValue = if (enabled && pressed) 0.985f else 1f,
+        targetValue = if (enabled && activePressed && customization.pressFeedback == com.directorx.editor.engine.UiPressFeedback.RIPPLE) 0.985f else 1f,
         animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast)),
         label = "secondaryButtonScale"
     )
@@ -362,16 +365,17 @@ fun DirectorXChromeIconButton(
 ) {
     val colors = LocalDirectorXColors.current
     val customization = LocalUiCustomization.current
-    val resolvedIconScale = customization.iconScalePercent / 100f
+    val resolvedIconScale = customization.iconScalePercent / 100f * customization.toolbarScalePercent / 100f
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val activePressed = pressed && customization.pressFeedback != com.directorx.editor.engine.UiPressFeedback.NONE
     val resolvedContainer = if (containerColor == Color.Unspecified) colors.panelHighest else containerColor
     val resolvedBorder = if (borderColor == Color.Unspecified) colors.cardStroke else borderColor
     val resolvedTint = if (tint == Color.Unspecified) colors.subtext else tint
     val animatedContainer by animateColorAsState(
         targetValue = when {
             !enabled -> colors.panelRaised.copy(alpha = 0.46f)
-            pressed -> resolvedContainer.copy(alpha = if (colors.highContrast) 1f else 0.88f)
+            activePressed -> resolvedContainer.copy(alpha = if (colors.highContrast) 1f else 0.88f)
             else -> resolvedContainer
         },
         animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
@@ -380,7 +384,7 @@ fun DirectorXChromeIconButton(
     val animatedBorder by animateColorAsState(
         targetValue = when {
             !enabled -> colors.cardStroke.copy(alpha = 0.46f)
-            pressed -> if (colors.highContrast) colors.cardStrokeStrong else resolvedTint.copy(alpha = 0.48f)
+            activePressed -> if (colors.highContrast) colors.cardStrokeStrong else resolvedTint.copy(alpha = 0.48f)
             colors.highContrast && borderColor == Color.Unspecified -> colors.cardStrokeStrong
             else -> resolvedBorder
         },
@@ -393,7 +397,7 @@ fun DirectorXChromeIconButton(
         label = "chromeIconButtonTint"
     )
     val buttonScale by animateFloatAsState(
-        targetValue = if (enabled && pressed) 0.965f else 1f,
+        targetValue = if (enabled && activePressed && customization.pressFeedback == com.directorx.editor.engine.UiPressFeedback.RIPPLE) 0.965f else 1f,
         animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast)),
         label = "chromeIconButtonScale"
     )
