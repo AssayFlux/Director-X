@@ -707,7 +707,8 @@ export const playRtdn = onMessagePublished({ region: FUNCTION_REGION, topic: rtd
   if (action.kind === "one_time") {
     if (!purchase.exists) return; // Client verification binds the first event to its authenticated UID.
     const record = purchase.data();
-    if (record?.status === "account_deleted" || typeof record?.uid !== "string") return;
+    if (record?.status === "account_deleted" || typeof record?.uid !== "string" ||
+        !Array.isArray(record?.productIds) || !record.productIds.includes(WATERMARK_RENTAL_PRODUCT)) return;
     const api = await playApi();
     const latest = await api.purchases.productsv2.getproductpurchasev2({ packageName: packageName.value(), token });
     if (latest.data.purchaseStateContext?.purchaseState === "CANCELLED") {
