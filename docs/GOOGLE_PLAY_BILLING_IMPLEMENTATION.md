@@ -71,3 +71,20 @@ Do not advertise Plus/Pro as purchasable until these client and deployment gates
 ## 19 December 2026 — catalogue alignment follow-up
 
 The Android client and Firebase domain mapping are being aligned to the owner-provided Play Console catalogue: one subscription product `directorx` with `plus-monthly`, `plus-yearly`, `pro-monthly`, and `pro-yearly`, plus the separate `watermark_free_export` 72-hour Rent product. This source change does not establish rental checkout, rental expiry/consumption, backend product verification, RTDN handling, or live Firebase deployment; those remain blocked until implemented and tested against the exact Play Billing Library API and Play Developer API response contracts.
+
+
+## 19 December 2026 — payment-readiness implementation on `billing-catalog-integration`
+
+The owner-reported Play Console catalogue is one subscription product `directorx` with four active auto-renewing base plans, plus `watermark_free_export` with active `rent` purchase option (`PT72H`). Catalogue state is owner-reported and is not independently proven by this repository.
+
+The billing branch now contains source changes for:
+- One `directorx` subscription product and the exact four base-plan IDs.
+- Separate INAPP query and purchase launch for `watermark_free_export`, requiring the returned `rent` purchase option and a 72-hour ISO-8601 duration.
+- Server verification with `purchases.productsv2.getproductpurchasev2`, product/option validation, Play completion timestamp, Firebase customer binding, replay/void checks, and a separate 72-hour rental entitlement.
+- Server acknowledgement after successful verification; the rental token is retained for restoration during its active window and consumed after expiry to enable a subsequent rental.
+- One-time product RTDN parsing and void/refund revocation.
+- Rental-only watermark-free export: a rental does not raise the subscription tier, unlock Plus/Pro features, or change export quality limits.
+- Brand watermark enforcement in the Transformer path and stream-copy bypass prevention.
+- Membership UI for the 72-hour rental and rental entitlement policy tests.
+
+**Not yet certified payment-ready:** this branch has not yet passed its exact-SHA Android/backend CI, been deployed to Firebase, been tested with a Play license tester, or been installed from an internal-track AAB. Do not merge or publish based solely on source edits. Confirm the RTDN topic subscribes to all one-time product notifications and voided purchases, and confirm the Functions runtime service account has Android Publisher access for both subscriptions and one-time product verification/acknowledgement/consumption.
