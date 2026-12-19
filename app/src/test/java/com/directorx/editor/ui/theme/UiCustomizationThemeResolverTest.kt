@@ -48,6 +48,7 @@ class UiCustomizationThemeResolverTest {
                     "Resolved foreground must be opaque.",
                     1f,
                     resolved.alpha,
+                    0.001f,
                 )
                 org.junit.Assert.assertTrue(
                     "Foreground $resolved fails WCAG AA on $background",
