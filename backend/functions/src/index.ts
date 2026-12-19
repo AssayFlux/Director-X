@@ -296,7 +296,9 @@ async function consumeExpiredWatermarkRentals(uid: string): Promise<number> {
 
 export const verifyWatermarkFreeRental = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
   const uid = userUid(request);
-  const result = await verifyAndStoreWatermarkRental(requiredString(request.data?.purchaseToken, 4096), uid);
+  const result = await verifyAndStoreWatermarkRental(
+    requiredString(request.data?.purchaseToken, 4096), uid, request.data?.allowRestore === true,
+  );
   return { ...result, consumedExpiredRentals: await consumeExpiredWatermarkRentals(uid) };
 });
 
