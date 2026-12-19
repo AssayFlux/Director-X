@@ -1,5 +1,9 @@
 package com.directorx.editor
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
@@ -24,12 +28,14 @@ class AppearanceCustomizationColorInputTest {
         val customization = mutableStateOf(UiCustomization())
         compose.setContent {
             DirectorXTheme(uiCustomization = customization.value) {
-                AppearanceCustomizationPanel(
-                    value = customization.value,
-                    onChange = { customization.value = it },
-                    onPreset = {},
-                    onReset = {},
-                )
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    AppearanceCustomizationPanel(
+                        value = customization.value,
+                        onChange = { customization.value = it },
+                        onPreset = {},
+                        onReset = {},
+                    )
+                }
             }
         }
 
