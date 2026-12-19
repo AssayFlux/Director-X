@@ -159,15 +159,15 @@ The required Android acceptance matrix is API 35 and API 36 emulators plus API 3
 
 For the Target SDK 37 build, run the Android 17 audio hardening check with `adb shell cmd audio set-hardening throw`. Exercise TTS preview, voiceover, and export while monitoring `AudioHardening` logs. Confirm that visible TTS preview and voiceover request audio focus before starting, while background export does not start microphone or text-to-speech APIs.
 
-- [Android full verification workflow](.github/workflows/android-full-ci.yml)
-- [Production AAB workflow](.github/workflows/production-aab.yml)
+- [Android full verification workflow](.github/workflows/qa-apk-package.yml)
+- [Production AAB workflow](.github/workflows/google-play-aab-production.yml)
 - [Repository audit](docs/CURRENT_STATUS.md)
 - [Engineering status](docs/CURRENT_STATUS.md)
 - [Audit issue register](docs/CURRENT_STATUS.md)
 
 ## Manual deep code audit
 
-The **Manual Deep Code Audit** workflow is available under GitHub Actions. It is deliberately triggered only by an owner through `workflow_dispatch`; it does not run on pushes, pull requests, schedules or releases. Open [Manual Deep Code Audit](.github/workflows/manual-deep-code-audit.yml), choose the `Alpha` branch, and select **Run workflow**.
+The **Manual Deep Code Audit** workflow is available under GitHub Actions. It is deliberately triggered only by an owner through `workflow_dispatch`; it does not run on pushes, pull requests, schedules or releases. Open [Manual Deep Code Audit](.github/workflows/deep-code-audit.yml), choose the `Alpha` branch, and select **Run workflow**.
 
 The audit scans tracked source/configuration text line by line for unfinished markers, suppression directives, suspicious placeholder patterns, empty exception handlers and merge-conflict markers. It also runs Gitleaks, Semgrep, Trivy, actionlint and repository-specific validation scripts. An optional Android job runs `:app:lintQa` and `:app:testQaUnitTest`. Reports are uploaded as workflow artifacts.
 
