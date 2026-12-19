@@ -32,5 +32,5 @@ This phase deliberately does not invent two themes, relabel duplicates as new th
 ## Verification
 
 - Added/updated the Compose navigation regression to assert the dedicated category contains both the theme selector and customization panel, and that App & Preferences still contains its editor settings.
-- The previous Phase 2 compile run failed on missing `LocalUiCustomization` imports in the customization panel; that import was added after the failing run. A new compile/test run on the Phase 3 head is required before this phase can be marked build-verified.
-- No passing Gradle build or device instrumentation result is claimed by this source record.
+- The first Phase 2 compile run exposed missing `LocalUiCustomization` imports; those were added. A subsequent compile exposed that the pure shadow-elevation resolver was unnecessarily marked `@Composable`; the annotation has now been removed and its existing unit tests can call the resolver directly.
+- A fresh full JVM QA run on the final Phase 3 head is required before this phase can be marked build-verified. No passing Gradle build or device instrumentation result is claimed by this source record.
