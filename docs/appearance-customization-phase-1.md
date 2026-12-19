@@ -49,7 +49,7 @@ The model provides deterministic default snapshots for:
 - Soft Studio — 12 dp geometry and subtle shadows.
 - Custom — explicit user-defined values.
 
-Selecting a preset through the repository writes its complete snapshot atomically. Editing controls in a future UI should mark the preset as `CUSTOM` when it diverges from a named preset.
+Selecting a preset through the repository writes its complete snapshot atomically. Repository updates automatically mark a snapshot as `CUSTOM` when its values diverge from the selected named preset.
 
 ## 3. Persistence
 
