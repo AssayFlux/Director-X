@@ -25,6 +25,7 @@ EXPECTED_TESTS = frozenset(
         "com.directorx.editor.DirectorXSmokeTest.projectEditorExportAndSettingsSurfacesOpen",
         "com.directorx.editor.DirectorXSmokeTest.pseudoLocalesRenderExpandedAndRtlExportSurfaces",
         "com.directorx.editor.AppearanceCustomizationEndToEndTest.presetSelectionPersistsAcrossActivityRecreationAndResetRestoresDefaults",
+        "com.directorx.editor.AppearanceCustomizationColorInputTest.invalidHexShowsInlineErrorAndDoesNotPersistUntilValid",
         "com.directorx.editor.QaTimelineGestureTest.draggingAClipAlongItsTrackSlidesItAndRecordsOneUndoEntry",
         "com.directorx.editor.QaTimelineGestureTest.draggingAKeyframeHandleMovesItAndRecordsOneUndoEntry",
         "com.directorx.editor.QaTimelineGestureTest.draggingATrimEdgeTrimsTheClipAndRecordsOneUndoEntry",
