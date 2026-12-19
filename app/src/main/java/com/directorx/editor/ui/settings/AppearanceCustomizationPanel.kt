@@ -40,7 +40,15 @@ internal fun AppearanceCustomizationPanel(
     onReset: () -> Unit,
 ) {
     val colors = LocalDirectorXColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+    val customization = androidx.compose.runtime.remember(value) { value }
+    val layoutScale = customization.overallScalePercent / 100f *
+        customization.spacingScalePercent / 100f *
+        when (customization.density) {
+            UiDensity.COMPACT -> 0.9f
+            UiDensity.STANDARD -> 1f
+            UiDensity.SPACIOUS -> 1.1f
+        }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp * layoutScale), modifier = Modifier.fillMaxWidth()) {
         CustomizationGroup("Quick presets", "Presets are starting points. Editing any value switches the selection to Custom.") {
             EnumChoices(
                 selected = value.preset.name,
@@ -113,14 +121,17 @@ private fun CustomizationGroup(
     content: @Composable () -> Unit,
 ) {
     val colors = LocalDirectorXColors.current
+    val customization = LocalUiCustomization.current
+    val paddingScale = customization.cardPaddingScalePercent / 100f
+    val layoutScale = customization.spacingScalePercent / 100f
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = colors.panel),
         border = androidx.compose.foundation.BorderStroke(1.dp, colors.cardStroke),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp * paddingScale),
+            verticalArrangement = Arrangement.spacedBy(8.dp * layoutScale),
         ) {
             Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = colors.text)
             Text(description, style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = colors.subtext)
@@ -136,7 +147,7 @@ private fun EnumChoices(
     options: List<String>,
     onSelected: (String) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp * (LocalUiCustomization.current.spacingScalePercent / 100f)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { option ->
             FilterChip(
                 selected = selected == option,
