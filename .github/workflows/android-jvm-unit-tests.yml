@@ -2,8 +2,6 @@ name: ANDROID JVM UNIT TESTS
 
 on:
   workflow_dispatch:
-  push:
-    branches: [Beta]
   pull_request:
     branches: [Alpha]
 
@@ -52,8 +50,8 @@ jobs:
 
       - name: SET UP GRADLE
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
-      - name: COMPILE FIXED PHASE 2 SOURCES
-        run: bash ./gradlew --no-daemon :app:compileQaKotlin :app:compileQaUnitTestKotlin
+      - name: RUN COMPLETE QA JVM TEST SUITE
+        run: bash ./gradlew --no-daemon :app:testQaUnitTest
       - name: UPLOAD JVM TEST REPORTS
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
