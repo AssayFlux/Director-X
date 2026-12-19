@@ -38,6 +38,15 @@ test("RTDN rejects other packages and malformed notifications", async () => {
   assert.deepEqual(parsePlayRtdnPayload(null, "com.directorx.editor"), { kind: "ignore" });
 });
 
+test("RTDN recognizes one-time product purchase notifications", async () => {
+  const { parsePlayRtdnPayload } = await import("./domain.js");
+  const token = "r".repeat(30);
+  assert.deepEqual(parsePlayRtdnPayload({
+    packageName: "com.directorx.editor",
+    oneTimeProductNotification: { notificationType: 1, purchaseToken: token, sku: "watermark_free_export" },
+  }, "com.directorx.editor"), { kind: "one_time", purchaseToken: token });
+});
+
 test("RTDN distinguishes voided purchases from subscription state refreshes", async () => {
   const { parsePlayRtdnPayload } = await import("./domain.js");
   const token = "p".repeat(30);
