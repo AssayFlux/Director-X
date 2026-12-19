@@ -33,6 +33,8 @@ class UiCustomizationRepositoryTest {
         assertEquals(12, customization.cardRadiusDp)
         assertEquals(8, customization.fieldRadiusDp)
         assertEquals(6, customization.chipRadiusDp)
+        assertEquals(12, customization.dialogRadiusDp)
+        assertEquals(12, customization.bottomSheetRadiusDp)
         assertEquals(10, customization.navigationRadiusDp)
         assertEquals(12, customization.editorPanelRadiusDp)
         assertEquals(UiDensity.STANDARD, customization.density)
