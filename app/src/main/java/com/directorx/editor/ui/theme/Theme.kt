@@ -639,7 +639,7 @@ fun DirectorXTheme(
         small = RoundedCornerShape(uiCustomization.fieldRadiusDp.dp),
         medium = RoundedCornerShape(uiCustomization.buttonRadiusDp.dp),
         large = RoundedCornerShape(uiCustomization.cardRadiusDp.dp),
-        extraLarge = RoundedCornerShape(uiCustomization.dialogRadiusDp.dp),
+        extraLarge = RoundedCornerShape(uiCustomization.bottomSheetRadiusDp.dp),
     )
     CompositionLocalProvider(
         LocalDirectorXColors provides resolvedColors,
