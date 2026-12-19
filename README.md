@@ -3,7 +3,7 @@
 > **Current engineering status — 18 December 2026:** Alpha HEAD is `d76f3a90a8155ec900a5bb297106e7094bb6659f`; the audited application/source baseline is `06ed7835a661910e31d79e44b49d433be66dc2fe`. Production AAB workflow [50034623292](https://github.com/AssayFlux/Director-X/actions/runs/50034623292) succeeded, but full Android verification [50033695730](https://github.com/AssayFlux/Director-X/actions/runs/50033695730) failed. Release decision: **NO-GO**. See the single [current status and action register](docs/CURRENT_STATUS.md). Read [agent and contributor rules](agents.md) before changes.
 
 <p align="center">
-  <img src="Assets/Director X Logo .png" alt="Director X — AssayFlux" width="420">
+  <img src="Assets/Director X Launcher Icon.png" alt="Director X — AssayFlux" width="420">
 </p>
 
 ### Package identity and upgrade policy
