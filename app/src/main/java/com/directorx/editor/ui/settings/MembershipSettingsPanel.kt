@@ -135,8 +135,16 @@ fun MembershipSettingsPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (offer.productId == "directorx_pro") stringResource(R.string.membership_tier_pro) else stringResource(R.string.membership_tier_plus), fontWeight = FontWeight.SemiBold)
-                        Text(if (offer.basePlanId == "yearly") stringResource(R.string.membership_plan_yearly) else stringResource(R.string.membership_plan_monthly), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            if (offer.basePlanId.startsWith("pro-")) stringResource(R.string.membership_tier_pro)
+                            else stringResource(R.string.membership_tier_plus),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            if (offer.basePlanId.endsWith("-yearly")) stringResource(R.string.membership_plan_yearly)
+                            else stringResource(R.string.membership_plan_monthly),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         Text(offer.formattedPrice, style = MaterialTheme.typography.titleMedium)
                     }
                     Button(
