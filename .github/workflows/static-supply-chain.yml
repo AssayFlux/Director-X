@@ -9,6 +9,7 @@ permissions:
   contents: read
 
 concurrency:
+  group: directorx-static-supply-chain-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -77,6 +78,7 @@ jobs:
         run: bash scripts/run_gradle_with_retries.sh :app:verifyResolvedAdvisoryFloors
       - name: VERIFY FFmpeg PROMOTION PROVENANCE
         env:
+          GH_TOKEN: ${{ github.token }}
           SOURCE_REVISION: ${{ github.sha }}
         shell: bash
         run: |
