@@ -648,16 +648,16 @@ fun DirectorXTheme(
         text = readableText,
         subtext = readableSubtext,
         subtextStrong = readableSubtext,
-        onAccent = readableCustomizationText(accent, baseColors.text),
+        onAccent = resolveReadableCustomizationText(accent, baseColors.text, baseColors.accent),
     )
     val baseScheme = DirectorXThemeDefaults.colorSchemeFor(
         if (appearanceMode == AppearanceMode.HIGH_CONTRAST || appearanceMode == AppearanceMode.HIGH_CONTRAST_DARK) appearanceMode else resolvedMode
     )
     val resolvedScheme = baseScheme.copy(
         primary = accent,
-        onPrimary = readableCustomizationText(accent, baseColors.text),
+        onPrimary = resolveReadableCustomizationText(accent, baseColors.text),
         secondary = secondary,
-        onSecondary = readableCustomizationText(secondary, baseColors.text),
+        onSecondary = resolveReadableCustomizationText(secondary, baseColors.text, baseColors.accentSecondary),
         background = background,
         onBackground = readableText,
         surface = surface,
@@ -668,9 +668,9 @@ fun DirectorXTheme(
         outline = border,
         outlineVariant = border,
         primaryContainer = selected,
-        onPrimaryContainer = readableCustomizationText(selected, baseColors.text),
+        onPrimaryContainer = resolveReadableCustomizationText(selected, baseColors.text, baseColors.selectedSurface),
         secondaryContainer = selected,
-        onSecondaryContainer = readableCustomizationText(selected, baseColors.text),
+        onSecondaryContainer = resolveReadableCustomizationText(selected, baseColors.text),
         surfaceContainerLowest = background,
         surfaceContainerLow = surface,
         surfaceContainer = surface,
