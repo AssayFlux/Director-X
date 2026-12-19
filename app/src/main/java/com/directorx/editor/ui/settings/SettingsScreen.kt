@@ -84,7 +84,7 @@ import java.io.File
 
 
 private enum class SettingsCategory {
-    EXPORT, EDITING, AI_STORAGE, APP, MEMBERSHIP
+    EXPORT, EDITING, AI_STORAGE, APPEARANCE, APP, MEMBERSHIP
 }
 
 private enum class SettingsAiModelRemovalTarget {
@@ -563,35 +563,6 @@ fun SettingsScreen(
 
         }
         if (selectedCategory == SettingsCategory.APP) {
-        // Appearance
-        SettingsSection(
-            title = stringResource(R.string.settings_appearance),
-            description = stringResource(R.string.settings_appearance_description)
-        ) {
-            val appearanceModes = com.directorx.editor.ui.theme.DirectorXThemeDefaults.availableThemes
-            SettingsDropdown(
-                icon = Icons.Default.Contrast,
-                accent = LocalDirectorXColors.current.accent,
-                label = stringResource(R.string.settings_appearance_mode),
-                description = stringResource(R.string.settings_appearance_mode_description),
-                value = settings.appearanceMode.displayLabel(),
-                options = appearanceModes.map { it.displayLabel() },
-                onSelected = { index -> viewModel.setAppearanceMode(appearanceModes[index]) }
-            )
-        }
-
-        SettingsSection(
-            title = "Appearance & Customization",
-            description = "Personalize the scale, geometry, typography, motion and colors of the app interface."
-        ) {
-            AppearanceCustomizationPanel(
-                value = settings.uiCustomization,
-                onChange = viewModel::setUiCustomization,
-                onPreset = viewModel::setCustomizationPreset,
-                onReset = viewModel::resetUiCustomization,
-            )
-        }
-
         // Editor
         SettingsSection(
             title = stringResource(R.string.settings_editor),
@@ -977,6 +948,40 @@ fun SettingsScreen(
             }
         }
 
+        if (selectedCategory == SettingsCategory.APPEARANCE) {
+            SettingsSection(
+                title = stringResource(R.string.settings_appearance),
+                description = stringResource(R.string.settings_appearance_description)
+            ) {
+                val appearanceModes = com.directorx.editor.ui.theme.DirectorXThemeDefaults.availableThemes
+                Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)) {
+                    SettingsDropdown(
+                        icon = Icons.Default.Contrast,
+                        accent = LocalDirectorXColors.current.accent,
+                        label = stringResource(R.string.settings_appearance_mode),
+                        description = stringResource(R.string.settings_appearance_mode_description),
+                        value = settings.appearanceMode.displayLabel(),
+                        options = appearanceModes.map { it.displayLabel() },
+                        onSelected = { index -> viewModel.setAppearanceMode(appearanceModes[index]) }
+                    )
+                }
+            }
+
+            SettingsSection(
+                title = stringResource(R.string.settings_customization_title),
+                description = stringResource(R.string.settings_customization_description)
+            ) {
+                Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)) {
+                    AppearanceCustomizationPanel(
+                        value = settings.uiCustomization,
+                        onChange = viewModel::setUiCustomization,
+                        onPreset = viewModel::setCustomizationPreset,
+                        onReset = viewModel::resetUiCustomization,
+                    )
+                }
+            }
+        }
+
         if (showOpenSourceLicenses) {
             androidx.compose.ui.window.Dialog(
                 onDismissRequest = { showOpenSourceLicenses = false }
@@ -1043,6 +1048,11 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                 stringResource(R.string.settings_ai_models_description)
             ),
             Triple(
+                SettingsCategory.APPEARANCE,
+                stringResource(R.string.settings_customization_title),
+                stringResource(R.string.settings_customization_description)
+            ),
+            Triple(
                 SettingsCategory.APP,
                 "App & Preferences",
                 stringResource(R.string.settings_subtitle)
@@ -1057,6 +1067,7 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                 SettingsCategory.EXPORT -> Icons.Default.Movie to LocalDirectorXColors.current.accentTertiary
                 SettingsCategory.EDITING -> Icons.Default.Timeline to LocalDirectorXColors.current.accent
                 SettingsCategory.AI_STORAGE -> Icons.Default.Psychology to LocalDirectorXColors.current.success
+                SettingsCategory.APPEARANCE -> Icons.Default.Palette to LocalDirectorXColors.current.accentSecondary
                 SettingsCategory.APP -> Icons.Default.Tune to LocalDirectorXColors.current.accentTertiary
                 SettingsCategory.MEMBERSHIP -> Icons.Default.WorkspacePremium to LocalDirectorXColors.current.success
             }
@@ -1069,6 +1080,7 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                             SettingsCategory.EXPORT -> DirectorXTestTags.SETTINGS_CATEGORY_EXPORT
                             SettingsCategory.EDITING -> DirectorXTestTags.SETTINGS_CATEGORY_EDITING
                             SettingsCategory.AI_STORAGE -> DirectorXTestTags.SETTINGS_CATEGORY_AI_STORAGE
+                            SettingsCategory.APPEARANCE -> DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE
                             SettingsCategory.APP -> DirectorXTestTags.SETTINGS_CATEGORY_APP
                             SettingsCategory.MEMBERSHIP -> "settings_category_membership"
                         }
