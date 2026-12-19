@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import com.directorx.editor.engine.CustomizationPreset
 import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.engine.UiDensity
@@ -30,6 +31,7 @@ import com.directorx.editor.engine.UiPressFeedback
 import com.directorx.editor.engine.UiShadow
 import com.directorx.editor.ui.theme.LocalDirectorXColors
 import com.directorx.editor.ui.theme.LocalUiCustomization
+import com.directorx.editor.ui.DirectorXTestTags
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -54,7 +56,8 @@ internal fun AppearanceCustomizationPanel(
             EnumChoices(
                 selected = value.preset.name,
                 options = CustomizationPreset.entries.filterNot { it == CustomizationPreset.CUSTOM }.map { it.name },
-                onSelected = { name -> onPreset(CustomizationPreset.valueOf(name)) }
+                onSelected = { name -> onPreset(CustomizationPreset.valueOf(name)) },
+                testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX,
             )
             Text("Current: " + value.preset.displayName(), color = colors.subtext)
         }
@@ -109,7 +112,10 @@ internal fun AppearanceCustomizationPanel(
             CustomizationColorField("Border", value.borderColorHex) { onChange(value.copy(borderColorHex = it)) }
             CustomizationColorField("Selected state", value.selectedColorHex) { onChange(value.copy(selectedColorHex = it)) }
         }
-        androidx.compose.material3.TextButton(onClick = onReset, modifier = Modifier.fillMaxWidth()) {
+        androidx.compose.material3.TextButton(
+            onClick = onReset,
+            modifier = Modifier.fillMaxWidth().testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET),
+        ) {
             Text("Reset customization")
         }
     }
@@ -147,6 +153,7 @@ private fun EnumChoices(
     selected: String,
     options: List<String>,
     onSelected: (String) -> Unit,
+    testTagPrefix: String? = null,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp * (LocalUiCustomization.current.spacingScalePercent / 100f)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { option ->
@@ -154,6 +161,7 @@ private fun EnumChoices(
                 selected = selected == option,
                 onClick = { onSelected(option) },
                 label = { Text(option.displayName()) },
+                modifier = if (testTagPrefix == null) Modifier else Modifier.testTag(testTagPrefix + option.lowercase()),
             )
         }
     }
