@@ -9,11 +9,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import com.directorx.editor.engine.AppearanceMode
+import com.directorx.editor.engine.UiCustomization
+import com.directorx.editor.engine.UiFontFamily
+import com.directorx.editor.engine.UiFontWeight
+import com.directorx.editor.engine.UiMotion
+import com.directorx.editor.engine.UiShadow
 
 // Director X vintage darkroom palette. Names are kept stable to avoid breaking
 // existing editor modules; values now follow the warm-cream brand system.
@@ -502,17 +509,183 @@ private val DirectorXShapes = Shapes(
     extraLarge = RoundedCornerShape(Radius.xxl),
 )
 
+val LocalUiCustomization = staticCompositionLocalOf { UiCustomization() }
+
+/** Shared motion policy for app chrome. This never changes media/export timing. */
+internal fun resolveCustomizationMotionDuration(baseMillis: Int, value: UiCustomization): Int {
+    if (value.motion == UiMotion.NONE || value.motionIntensityPercent == 0) return 0
+    val reducedBase = if (value.motion == UiMotion.REDUCED) minOf(baseMillis, 100) else baseMillis
+    return (reducedBase * value.transitionDurationScalePercent / 100f *
+        value.motionIntensityPercent / 100f).toInt().coerceAtLeast(1)
+}
+
+@Composable
+fun customizationMotionDuration(baseMillis: Int): Int =
+    resolveCustomizationMotionDuration(baseMillis, LocalUiCustomization.current)
+
+internal fun resolveCustomizationShadowElevation(shadow: UiShadow): androidx.compose.ui.unit.Dp = when (shadow) {
+    UiShadow.OFF -> 0.dp
+    UiShadow.SUBTLE -> 1.dp
+    UiShadow.STANDARD -> 2.dp
+    UiShadow.STRONG -> 4.dp
+}
+
+@Composable
+fun customizationShadowElevation(): androidx.compose.ui.unit.Dp = resolveCustomizationShadowElevation(LocalUiCustomization.current.shadow)
+
+/** Resolve optional user colors without changing the selected named palette. */
+internal fun resolveReadableCustomizationText(
+    background: Color,
+    preferred: Color,
+    backgroundBase: Color = Color.White,
+    minimumContrast: Double = 4.5,
+): Color {
+    val opaqueBackground = background.compositeOver(backgroundBase)
+    val opaquePreferred = preferred.compositeOver(opaqueBackground)
+    if (DirectorXThemeDefaults.contrastRatio(opaquePreferred, opaqueBackground) >= minimumContrast) {
+        return opaquePreferred
+    }
+    val blackContrast = DirectorXThemeDefaults.contrastRatio(Color.Black, opaqueBackground)
+    val whiteContrast = DirectorXThemeDefaults.contrastRatio(Color.White, opaqueBackground)
+    return if (blackContrast >= whiteContrast) Color.Black else Color.White
+}
+
+internal fun customizationColor(value: String?): Color? {
+    val hex = value ?: return null
+    val digits = hex.removePrefix("#")
+    return runCatching {
+        when (digits.length) {
+            6 -> Color(0xFF000000.toInt() or digits.toLong(16).toInt())
+            8 -> Color(digits.toLong(16).toInt())
+            else -> null
+        }
+    }.getOrNull()
+}
+
+internal fun customizedTypography(value: UiCustomization): Typography {
+    val family = when (value.fontFamily) {
+        UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
+        UiFontFamily.SERIF -> FontFamily.Serif
+        UiFontFamily.MONOSPACE -> FontFamily.Monospace
+    }
+    val weight = when (value.fontWeight) {
+        UiFontWeight.NORMAL -> FontWeight.Normal
+        UiFontWeight.MEDIUM -> FontWeight.Medium
+        UiFontWeight.SEMIBOLD -> FontWeight.SemiBold
+        UiFontWeight.BOLD -> FontWeight.Bold
+    }
+    val overall = value.overallScalePercent / 100f
+    val text = value.textScalePercent / 100f
+    val heading = value.headingScalePercent / 100f
+    val body = value.bodyScalePercent / 100f
+    val label = value.labelScalePercent / 100f
+    val line = value.lineHeightScalePercent / 100f
+    val tracking = value.letterSpacingScalePercent / 100f
+    fun androidx.compose.ui.text.TextStyle.scaled(scale: Float) = copy(
+        fontFamily = family,
+        fontWeight = weight,
+        fontSize = fontSize * (overall * text * scale),
+        lineHeight = lineHeight * line,
+        letterSpacing = letterSpacing * tracking,
+    )
+    return DirectorXTypography.copy(
+        displayLarge = DirectorXTypography.displayLarge.scaled(heading),
+        displayMedium = DirectorXTypography.displayMedium.scaled(heading),
+        headlineLarge = DirectorXTypography.headlineLarge.scaled(heading),
+        headlineMedium = DirectorXTypography.headlineMedium.scaled(heading),
+        titleLarge = DirectorXTypography.titleLarge.scaled(heading),
+        titleMedium = DirectorXTypography.titleMedium.scaled(heading),
+        titleSmall = DirectorXTypography.titleSmall.scaled(heading),
+        bodyLarge = DirectorXTypography.bodyLarge.scaled(body),
+        bodyMedium = DirectorXTypography.bodyMedium.scaled(body),
+        bodySmall = DirectorXTypography.bodySmall.scaled(body),
+        labelLarge = DirectorXTypography.labelLarge.scaled(label),
+        labelMedium = DirectorXTypography.labelMedium.scaled(label),
+        labelSmall = DirectorXTypography.labelSmall.scaled(label),
+    )
+}
+
+internal fun customizationShapes(value: UiCustomization): Shapes = Shapes(
+    extraSmall = RoundedCornerShape(value.chipRadiusDp.dp),
+    small = RoundedCornerShape(value.fieldRadiusDp.dp),
+    medium = RoundedCornerShape(value.buttonRadiusDp.dp),
+    large = RoundedCornerShape(value.cardRadiusDp.dp),
+    extraLarge = RoundedCornerShape(value.bottomSheetRadiusDp.dp),
+)
+
 @Composable
 fun DirectorXTheme(
     appearanceMode: AppearanceMode = AppearanceMode.DARK,
+    uiCustomization: UiCustomization = UiCustomization(),
     content: @Composable () -> Unit
 ) {
+    val customization = uiCustomization.normalized()
     val resolvedMode = DirectorXThemeDefaults.resolveMode(appearanceMode)
-    CompositionLocalProvider(LocalDirectorXColors provides DirectorXThemeDefaults.colorsFor(appearanceMode)) {
+    val baseColors = DirectorXThemeDefaults.colorsFor(appearanceMode)
+    val accent = customizationColor(customization.accentColorHex) ?: baseColors.accent
+    val secondary = customizationColor(customization.secondaryAccentColorHex) ?: baseColors.accentSecondary
+    val background = customizationColor(customization.backgroundColorHex) ?: baseColors.background
+    val surface = customizationColor(customization.surfaceColorHex) ?: baseColors.surface
+    val card = customizationColor(customization.cardColorHex) ?: baseColors.panel
+    val border = customizationColor(customization.borderColorHex) ?: baseColors.cardStroke
+    val selected = customizationColor(customization.selectedColorHex) ?: baseColors.selectedSurface
+    val readableText = resolveReadableCustomizationText(background, baseColors.text, baseColors.background)
+    val readableSubtext = resolveReadableCustomizationText(background, baseColors.subtext, baseColors.background)
+    val resolvedColors = baseColors.copy(
+        background = background,
+        canvas = background,
+        backgroundMid = surface,
+        panel = surface,
+        surfaceBase = background,
+        surfaceLow = surface,
+        surface = surface,
+        panelRaised = card,
+        panelHighest = card,
+        cardStroke = border,
+        selectedSurface = selected,
+        accent = accent,
+        accentSecondary = secondary,
+        text = readableText,
+        subtext = readableSubtext,
+        subtextStrong = readableSubtext,
+        onAccent = resolveReadableCustomizationText(accent, baseColors.text, baseColors.accent),
+    )
+    val baseScheme = DirectorXThemeDefaults.colorSchemeFor(
+        if (appearanceMode == AppearanceMode.HIGH_CONTRAST || appearanceMode == AppearanceMode.HIGH_CONTRAST_DARK) appearanceMode else resolvedMode
+    )
+    val resolvedScheme = baseScheme.copy(
+        primary = accent,
+        onPrimary = resolveReadableCustomizationText(accent, baseColors.text, baseColors.accent),
+        secondary = secondary,
+        onSecondary = resolveReadableCustomizationText(secondary, baseColors.text, baseColors.accentSecondary),
+        background = background,
+        onBackground = readableText,
+        surface = surface,
+        onSurface = resolveReadableCustomizationText(surface, baseColors.text, baseColors.surface),
+        onSurfaceVariant = resolveReadableCustomizationText(card, baseScheme.onSurfaceVariant, baseColors.panel),
+        onTertiary = resolveReadableCustomizationText(baseScheme.tertiary, baseScheme.onTertiary),
+        surfaceVariant = card,
+        outline = border,
+        outlineVariant = border,
+        primaryContainer = selected,
+        onPrimaryContainer = resolveReadableCustomizationText(selected, baseColors.text, baseColors.selectedSurface),
+        secondaryContainer = selected,
+        onSecondaryContainer = resolveReadableCustomizationText(selected, baseColors.text, baseColors.selectedSurface),
+        surfaceContainerLowest = background,
+        surfaceContainerLow = surface,
+        surfaceContainer = surface,
+        surfaceContainerHigh = card,
+        surfaceContainerHighest = card,
+    )
+    val shapes = customizationShapes(customization)
+    CompositionLocalProvider(
+        LocalDirectorXColors provides resolvedColors,
+        LocalUiCustomization provides customization,
+    ) {
         MaterialTheme(
-            colorScheme = DirectorXThemeDefaults.colorSchemeFor(if (appearanceMode == AppearanceMode.HIGH_CONTRAST || appearanceMode == AppearanceMode.HIGH_CONTRAST_DARK) appearanceMode else resolvedMode),
-            typography = DirectorXTypography,
-            shapes = DirectorXShapes,
+            colorScheme = resolvedScheme,
+            typography = customizedTypography(customization),
+            shapes = shapes,
             content = content
         )
     }

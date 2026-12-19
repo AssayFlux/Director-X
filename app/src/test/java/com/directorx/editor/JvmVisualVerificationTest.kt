@@ -184,7 +184,7 @@ class JvmVisualVerificationTest {
     }
 
     @Test(timeout = 120_000L)
-    fun settings_overview_exposes_four_categories_and_navigation_round_trips() {
+    fun settings_overview_exposes_six_categories_and_navigation_round_trips() {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS).performClick()
         waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
 
@@ -201,8 +201,14 @@ class JvmVisualVerificationTest {
         compose.onNodeWithText("AI Models").assertIsDisplayed()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES).assertIsDisplayed()
+        compose.onNodeWithText("Appearance mode").assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
+
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APP).assertIsDisplayed().performClick()
-        compose.onNodeWithText("Appearance").assertIsDisplayed()
+        compose.onNodeWithText("Editor").assertIsDisplayed()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()

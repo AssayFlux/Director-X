@@ -4,6 +4,7 @@ package com.directorx.editor.ui.editor
 
 import com.directorx.editor.ui.theme.DirectorXAccents
 import com.directorx.editor.ui.theme.LocalDirectorXColors
+import com.directorx.editor.ui.theme.LocalUiCustomization
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
@@ -112,7 +113,7 @@ internal fun BackupImportReportDialog(
         containerColor = semanticColors.panelHighest,
         titleContentColor = semanticColors.text,
         textContentColor = semanticColors.subtext,
-        shape = RoundedCornerShape(Radius.xxl)
+        shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp)
     )
 }
 
@@ -270,7 +271,7 @@ internal fun TimelineExchangeReportDialog(
         containerColor = semanticColors.panelHighest,
         titleContentColor = semanticColors.text,
         textContentColor = semanticColors.subtext,
-        shape = RoundedCornerShape(Radius.xxl)
+        shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp)
     )
 }
 

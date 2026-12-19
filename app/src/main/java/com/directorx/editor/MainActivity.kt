@@ -157,7 +157,7 @@ class MainActivity : ComponentActivity() {
                 val persistedSettings = settingsRepository.settings.first()
                 settingsRepository.cacheAppearanceMode(persistedSettings.appearanceMode)
             }
-            DirectorXTheme(appearanceMode = settings.appearanceMode) {
+            DirectorXTheme(appearanceMode = settings.appearanceMode, uiCustomization = settings.uiCustomization) {
                 val appearanceColors = LocalDirectorXColors.current
                 SideEffect {
                     // Edge-to-edge system bars must follow the selected appearance,

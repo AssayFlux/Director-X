@@ -124,6 +124,23 @@ class LargeTextLayoutTest {
                 rootTag = DirectorXTestTags.SETTINGS_SCREEN,
                 requiredActionTags = listOf(DirectorXTestTags.SETTINGS_BACK),
             )
+            compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .performClick()
+            compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET)
+                .performScrollTo()
+                .assertIsDisplayed()
+            assertSurface(
+                label = "$label-appearance-customization",
+                rootTag = DirectorXTestTags.SETTINGS_SCREEN,
+                requiredActionTags = listOf(
+                    DirectorXTestTags.SETTINGS_BACK,
+                    DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET,
+                ),
+            )
+            compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
+            compose.waitForIdle()
         } catch (error: Throwable) {
             throw compose.failureWithQaDiagnostics(label, error)
         }

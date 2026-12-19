@@ -2,6 +2,7 @@ package com.directorx.editor.ui.editor
 
 import com.directorx.editor.ui.theme.DirectorXAccents
 import com.directorx.editor.ui.theme.LocalDirectorXColors
+import com.directorx.editor.ui.theme.LocalUiCustomization
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +82,7 @@ fun SnapshotHistoryPanel(
         AlertDialog(
             onDismissRequest = { showNameDialog = false },
             containerColor = semanticColors.panelHighest,
-            shape = RoundedCornerShape(Radius.xxl),
+            shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp),
             title = {
                 Text(
                     text = stringResource(R.string.panel_snapshot_save_title),
@@ -190,7 +191,7 @@ fun SnapshotHistoryPanel(
             containerColor = semanticColors.panelHighest,
             titleContentColor = semanticColors.text,
             textContentColor = semanticColors.subtext,
-            shape = RoundedCornerShape(Radius.xxl)
+            shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp)
         )
     }
 
@@ -198,7 +199,7 @@ fun SnapshotHistoryPanel(
         AlertDialog(
             onDismissRequest = { pendingDeleteSnapshot = null },
             containerColor = semanticColors.panelHighest,
-            shape = RoundedCornerShape(Radius.xxl),
+            shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp),
             title = {
                 Text(
                     text = stringResource(R.string.snapshot_delete_title),

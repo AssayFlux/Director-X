@@ -41,6 +41,7 @@ import com.directorx.editor.R
 import com.directorx.editor.model.*
 import com.directorx.editor.ui.DirectorXTestTags
 import com.directorx.editor.ui.theme.LocalDirectorXColors
+import com.directorx.editor.ui.theme.LocalUiCustomization
 import com.directorx.editor.ui.theme.Radius
 import com.directorx.editor.ui.theme.TouchTarget
 import java.util.Locale
@@ -823,7 +824,7 @@ fun EffectsPanel(
                     modifier = Modifier.width(112.dp),
                     onClick = { onAddEffect(effectType) },
                     color = semanticColors.panelHighest,
-                    shape = RoundedCornerShape(Radius.xl),
+                    shape = RoundedCornerShape(LocalUiCustomization.current.editorPanelRadiusDp.dp),
                     border = BorderStroke(
                         width = 1.dp,
                         color = if (isApplied) accent.copy(alpha = 0.34f) else semanticColors.cardStroke
@@ -840,7 +841,7 @@ fun EffectsPanel(
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
-                                .clip(RoundedCornerShape(Radius.xl))
+                                .clip(RoundedCornerShape(LocalUiCustomization.current.editorPanelRadiusDp.dp))
                                 .background(
                                     if (isApplied) accent.copy(alpha = 0.18f)
                                     else semanticColors.panel
@@ -1742,7 +1743,7 @@ private fun TransitionOptionCard(
         modifier = modifier,
         onClick = onClick,
         color = semanticColors.panelHighest,
-        shape = RoundedCornerShape(Radius.xl),
+        shape = RoundedCornerShape(LocalUiCustomization.current.editorPanelRadiusDp.dp),
         border = BorderStroke(
             width = 1.dp,
             color = if (isActive) DirectorXAccents.Mauve.copy(alpha = 0.32f) else semanticColors.cardStroke
@@ -1761,7 +1762,7 @@ private fun TransitionOptionCard(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(RoundedCornerShape(Radius.xl))
+                    .clip(RoundedCornerShape(LocalUiCustomization.current.editorPanelRadiusDp.dp))
                     .background(if (isActive) DirectorXAccents.Mauve.copy(alpha = 0.16f) else semanticColors.panel),
                 contentAlignment = Alignment.Center
             ) {
@@ -1942,7 +1943,7 @@ private fun TextOverlayList(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = semanticColors.panelHighest,
-                        shape = RoundedCornerShape(Radius.xl),
+                        shape = RoundedCornerShape(LocalUiCustomization.current.editorPanelRadiusDp.dp),
                         border = BorderStroke(1.dp, semanticColors.cardStroke)
                     ) {
                         Row(
@@ -1955,11 +1956,11 @@ private fun TextOverlayList(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .clip(RoundedCornerShape(Radius.xl))
+                                    .clip(RoundedCornerShape(LocalUiCustomization.current.editorPanelRadiusDp.dp))
                                     .background(overlayAccent.copy(alpha = 0.14f))
                                     .border(
                                         BorderStroke(1.dp, overlayAccent.copy(alpha = 0.22f)),
-                                        RoundedCornerShape(Radius.xl)
+                                        RoundedCornerShape(LocalUiCustomization.current.editorPanelRadiusDp.dp)
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {

@@ -703,9 +703,11 @@
     <string name="settings_diagnostics">Diagnóstico</string>
     <string name="settings_diagnostics_description">Cree un paquete de soporte local solo cuando elija compartir uno.</string>
     <string name="settings_appearance">Apariencia</string>
-    <string name="settings_appearance_description">Elija la apariencia del editor. La crema vintage es la opción predeterminada; la crema de alto contraste refuerza bordes y texto para facilitar la lectura.</string>
+    <string name="settings_customization_title">Apariencia y personalización</string>
+    <string name="settings_customization_description">Elige un tema visual y personaliza la escala, la geometría, la tipografía, el movimiento y los colores de la interfaz.</string>
+    <string name="settings_appearance_description">Elige un tema visual para el editor. Tu selección se guarda automáticamente.</string>
     <string name="settings_appearance_mode">Modo de apariencia</string>
-    <string name="settings_appearance_mode_description">La crema vintage usa superficies cálidas, texto carbón, acentos ámbar y acciones verde salvia. La crema de alto contraste refuerza el texto y los bordes.</string>
+    <string name="settings_appearance_mode_description">Selecciona un tema para actualizar las superficies, el texto y los colores de acento de la aplicación.</string>
     <string name="settings_appearance_dark">Crema vintage</string>
     <string name="settings_appearance_high_contrast">Crema de alto contraste</string>
     <string name="settings_diagnostic_timeline_shape">Incluir forma de línea de tiempo</string>

@@ -65,6 +65,8 @@ data class AppSettings(
     val includeDiagnosticRawErrorText: Boolean = false,
     val includeDiagnosticHeapDump: Boolean = false,
     val appearanceMode: AppearanceMode = AppearanceMode.PRIMARY_BRAND,
+    /** Complete UI-only customization snapshot; defaults preserve the current interface. */
+    val uiCustomization: UiCustomization = UiCustomization(),
     // Opt-in passive update check for sideload / GitHub-release installs. Off by
     // default so no network request is ever made without explicit consent.
     val updateCheckEnabled: Boolean = false,
@@ -131,6 +133,44 @@ internal object SettingsPreferenceKeys {
     val INCLUDE_DIAGNOSTIC_RAW_ERROR_TEXT = booleanPreferencesKey("include_diagnostic_raw_error_text")
     val INCLUDE_DIAGNOSTIC_HEAP_DUMP = booleanPreferencesKey("include_diagnostic_heap_dump")
     val APPEARANCE_MODE = stringPreferencesKey("appearance_mode")
+
+    val CUSTOMIZATION_PRESET = stringPreferencesKey("ui_customization_preset")
+    val CUSTOMIZATION_OVERALL_SCALE = intPreferencesKey("ui_customization_overall_scale")
+    val CUSTOMIZATION_TEXT_SCALE = intPreferencesKey("ui_customization_text_scale")
+    val CUSTOMIZATION_BUTTON_SCALE = intPreferencesKey("ui_customization_button_scale")
+    val CUSTOMIZATION_ICON_SCALE = intPreferencesKey("ui_customization_icon_scale")
+    val CUSTOMIZATION_SPACING_SCALE = intPreferencesKey("ui_customization_spacing_scale")
+    val CUSTOMIZATION_CARD_PADDING_SCALE = intPreferencesKey("ui_customization_card_padding_scale")
+    val CUSTOMIZATION_TOOLBAR_SCALE = intPreferencesKey("ui_customization_toolbar_scale")
+    val CUSTOMIZATION_BUTTON_RADIUS = intPreferencesKey("ui_customization_button_radius")
+    val CUSTOMIZATION_ICON_BUTTON_RADIUS = intPreferencesKey("ui_customization_icon_button_radius")
+    val CUSTOMIZATION_CARD_RADIUS = intPreferencesKey("ui_customization_card_radius")
+    val CUSTOMIZATION_FIELD_RADIUS = intPreferencesKey("ui_customization_field_radius")
+    val CUSTOMIZATION_CHIP_RADIUS = intPreferencesKey("ui_customization_chip_radius")
+    val CUSTOMIZATION_DIALOG_RADIUS = intPreferencesKey("ui_customization_dialog_radius")
+    val CUSTOMIZATION_BOTTOM_SHEET_RADIUS = intPreferencesKey("ui_customization_bottom_sheet_radius")
+    val CUSTOMIZATION_NAVIGATION_RADIUS = intPreferencesKey("ui_customization_navigation_radius")
+    val CUSTOMIZATION_EDITOR_PANEL_RADIUS = intPreferencesKey("ui_customization_editor_panel_radius")
+    val CUSTOMIZATION_FONT_FAMILY = stringPreferencesKey("ui_customization_font_family")
+    val CUSTOMIZATION_FONT_WEIGHT = stringPreferencesKey("ui_customization_font_weight")
+    val CUSTOMIZATION_LETTER_SPACING = intPreferencesKey("ui_customization_letter_spacing")
+    val CUSTOMIZATION_LINE_HEIGHT = intPreferencesKey("ui_customization_line_height")
+    val CUSTOMIZATION_MOTION_INTENSITY = intPreferencesKey("ui_customization_motion_intensity")
+    val CUSTOMIZATION_TRANSITION_DURATION = intPreferencesKey("ui_customization_transition_duration")
+    val CUSTOMIZATION_HEADING_SCALE = intPreferencesKey("ui_customization_heading_scale")
+    val CUSTOMIZATION_BODY_SCALE = intPreferencesKey("ui_customization_body_scale")
+    val CUSTOMIZATION_LABEL_SCALE = intPreferencesKey("ui_customization_label_scale")
+    val CUSTOMIZATION_DENSITY = stringPreferencesKey("ui_customization_density")
+    val CUSTOMIZATION_MOTION = stringPreferencesKey("ui_customization_motion")
+    val CUSTOMIZATION_PRESS_FEEDBACK = stringPreferencesKey("ui_customization_press_feedback")
+    val CUSTOMIZATION_SHADOW = stringPreferencesKey("ui_customization_shadow")
+    val CUSTOMIZATION_ACCENT_COLOR = stringPreferencesKey("ui_customization_accent_color")
+    val CUSTOMIZATION_SECONDARY_ACCENT_COLOR = stringPreferencesKey("ui_customization_secondary_accent_color")
+    val CUSTOMIZATION_BACKGROUND_COLOR = stringPreferencesKey("ui_customization_background_color")
+    val CUSTOMIZATION_SURFACE_COLOR = stringPreferencesKey("ui_customization_surface_color")
+    val CUSTOMIZATION_CARD_COLOR = stringPreferencesKey("ui_customization_card_color")
+    val CUSTOMIZATION_BORDER_COLOR = stringPreferencesKey("ui_customization_border_color")
+    val CUSTOMIZATION_SELECTED_COLOR = stringPreferencesKey("ui_customization_selected_color")
     val UPDATE_CHECK_ENABLED = booleanPreferencesKey("update_check_enabled")
     val MEDIA_PIPE_CONSENT_VERSION = intPreferencesKey("mediapipe_consent_version")
 }
@@ -141,6 +181,64 @@ private fun parseAppearanceMode(value: String?): AppearanceMode = when (value) {
     else -> value?.enumOrNull<AppearanceMode>()
         ?.takeIf { it != AppearanceMode.DARK && it != AppearanceMode.HIGH_CONTRAST_DARK }
         ?: AppearanceMode.PRIMARY_BRAND
+}
+
+/** Read customization independently so corrupt/unknown keys fall back field by field. */
+internal fun mapPreferencesToUiCustomization(prefs: Preferences): UiCustomization =
+    UiCustomization(
+        preset = prefs[SettingsPreferenceKeys.CUSTOMIZATION_PRESET]
+            ?.enumOrNull<CustomizationPreset>() ?: CustomizationPreset.CLASSIC,
+        overallScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_OVERALL_SCALE] ?: 100,
+        textScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_TEXT_SCALE] ?: 100,
+        buttonScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_BUTTON_SCALE] ?: 100,
+        iconScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_ICON_SCALE] ?: 100,
+        spacingScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_SPACING_SCALE] ?: 100,
+        cardPaddingScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_CARD_PADDING_SCALE] ?: 100,
+        toolbarScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_TOOLBAR_SCALE] ?: 100,
+        buttonRadiusDp = prefs[SettingsPreferenceKeys.CUSTOMIZATION_BUTTON_RADIUS] ?: 8,
+        iconButtonRadiusDp = prefs[SettingsPreferenceKeys.CUSTOMIZATION_ICON_BUTTON_RADIUS] ?: 8,
+        cardRadiusDp = prefs[SettingsPreferenceKeys.CUSTOMIZATION_CARD_RADIUS] ?: 12,
+        fieldRadiusDp = prefs[SettingsPreferenceKeys.CUSTOMIZATION_FIELD_RADIUS] ?: 8,
+        chipRadiusDp = prefs[SettingsPreferenceKeys.CUSTOMIZATION_CHIP_RADIUS] ?: 6,
+        dialogRadiusDp = prefs[SettingsPreferenceKeys.CUSTOMIZATION_DIALOG_RADIUS] ?: 12,
+        bottomSheetRadiusDp = prefs[SettingsPreferenceKeys.CUSTOMIZATION_BOTTOM_SHEET_RADIUS] ?: 12,
+        navigationRadiusDp = prefs[SettingsPreferenceKeys.CUSTOMIZATION_NAVIGATION_RADIUS] ?: 10,
+        editorPanelRadiusDp = prefs[SettingsPreferenceKeys.CUSTOMIZATION_EDITOR_PANEL_RADIUS] ?: 12,
+        fontFamily = prefs[SettingsPreferenceKeys.CUSTOMIZATION_FONT_FAMILY]
+            ?.enumOrNull<UiFontFamily>() ?: UiFontFamily.SYSTEM_SANS,
+        fontWeight = prefs[SettingsPreferenceKeys.CUSTOMIZATION_FONT_WEIGHT]
+            ?.enumOrNull<UiFontWeight>() ?: UiFontWeight.NORMAL,
+        letterSpacingScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_LETTER_SPACING] ?: 100,
+        lineHeightScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_LINE_HEIGHT] ?: 100,
+        motionIntensityPercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_MOTION_INTENSITY] ?: 100,
+        transitionDurationScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_TRANSITION_DURATION] ?: 100,
+        headingScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_HEADING_SCALE] ?: 100,
+        bodyScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_BODY_SCALE] ?: 100,
+        labelScalePercent = prefs[SettingsPreferenceKeys.CUSTOMIZATION_LABEL_SCALE] ?: 100,
+        density = prefs[SettingsPreferenceKeys.CUSTOMIZATION_DENSITY]
+            ?.enumOrNull<UiDensity>() ?: UiDensity.STANDARD,
+        motion = prefs[SettingsPreferenceKeys.CUSTOMIZATION_MOTION]
+            ?.enumOrNull<UiMotion>() ?: UiMotion.STANDARD,
+        pressFeedback = prefs[SettingsPreferenceKeys.CUSTOMIZATION_PRESS_FEEDBACK]
+            ?.enumOrNull<UiPressFeedback>() ?: UiPressFeedback.RIPPLE,
+        shadow = prefs[SettingsPreferenceKeys.CUSTOMIZATION_SHADOW]
+            ?.enumOrNull<UiShadow>() ?: UiShadow.STANDARD,
+        accentColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_ACCENT_COLOR],
+        secondaryAccentColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_SECONDARY_ACCENT_COLOR],
+        backgroundColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_BACKGROUND_COLOR],
+        surfaceColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_SURFACE_COLOR],
+        cardColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_CARD_COLOR],
+        borderColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_BORDER_COLOR],
+        selectedColorHex = prefs[SettingsPreferenceKeys.CUSTOMIZATION_SELECTED_COLOR],
+    ).normalized()
+
+
+private fun putOptionalColor(
+    prefs: MutablePreferences,
+    key: Preferences.Key<String>,
+    value: String?,
+) {
+    if (value == null) prefs.remove(key) else prefs[key] = value
 }
 
 internal fun mapPreferencesToAppSettings(prefs: Preferences): AppSettings = AppSettings(
@@ -177,6 +275,7 @@ internal fun mapPreferencesToAppSettings(prefs: Preferences): AppSettings = AppS
     includeDiagnosticRawErrorText = prefs[SettingsPreferenceKeys.INCLUDE_DIAGNOSTIC_RAW_ERROR_TEXT] ?: false,
     includeDiagnosticHeapDump = prefs[SettingsPreferenceKeys.INCLUDE_DIAGNOSTIC_HEAP_DUMP] ?: false,
     appearanceMode = parseAppearanceMode(prefs[SettingsPreferenceKeys.APPEARANCE_MODE]),
+    uiCustomization = mapPreferencesToUiCustomization(prefs),
     updateCheckEnabled = prefs[SettingsPreferenceKeys.UPDATE_CHECK_ENABLED] ?: false,
     mediaPipeConsentVersion = prefs[SettingsPreferenceKeys.MEDIA_PIPE_CONSENT_VERSION]?.takeIf { it >= 0 } ?: 0,
 )
@@ -441,6 +540,103 @@ class SettingsRepository internal constructor(
     suspend fun updateAppearanceMode(value: AppearanceMode) {
         dataStore.edit { it[SettingsPreferenceKeys.APPEARANCE_MODE] = value.name }
         cacheAppearanceMode(value)
+    }
+
+    /** Atomically persist a complete customization snapshot without changing the theme. */
+    suspend fun updateUiCustomization(value: UiCustomization) {
+        val normalized = value.normalized()
+        // A control edit that no longer matches its named preset becomes Custom even
+        // when a caller forgets to flip the preset selector explicitly.
+        val safe = if (
+            normalized.preset != CustomizationPreset.CUSTOM &&
+            normalized != UiCustomization.defaultsFor(normalized.preset).normalized()
+        ) normalized.copy(preset = CustomizationPreset.CUSTOM) else normalized
+        dataStore.edit { prefs ->
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_PRESET] = safe.preset.name
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_OVERALL_SCALE] = safe.overallScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_TEXT_SCALE] = safe.textScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_BUTTON_SCALE] = safe.buttonScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_ICON_SCALE] = safe.iconScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_SPACING_SCALE] = safe.spacingScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_CARD_PADDING_SCALE] = safe.cardPaddingScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_TOOLBAR_SCALE] = safe.toolbarScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_BUTTON_RADIUS] = safe.buttonRadiusDp
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_ICON_BUTTON_RADIUS] = safe.iconButtonRadiusDp
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_CARD_RADIUS] = safe.cardRadiusDp
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_FIELD_RADIUS] = safe.fieldRadiusDp
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_CHIP_RADIUS] = safe.chipRadiusDp
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_DIALOG_RADIUS] = safe.dialogRadiusDp
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_BOTTOM_SHEET_RADIUS] = safe.bottomSheetRadiusDp
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_NAVIGATION_RADIUS] = safe.navigationRadiusDp
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_EDITOR_PANEL_RADIUS] = safe.editorPanelRadiusDp
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_FONT_FAMILY] = safe.fontFamily.name
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_FONT_WEIGHT] = safe.fontWeight.name
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_LETTER_SPACING] = safe.letterSpacingScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_LINE_HEIGHT] = safe.lineHeightScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_MOTION_INTENSITY] = safe.motionIntensityPercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_TRANSITION_DURATION] = safe.transitionDurationScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_HEADING_SCALE] = safe.headingScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_BODY_SCALE] = safe.bodyScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_LABEL_SCALE] = safe.labelScalePercent
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_DENSITY] = safe.density.name
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_MOTION] = safe.motion.name
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_PRESS_FEEDBACK] = safe.pressFeedback.name
+            prefs[SettingsPreferenceKeys.CUSTOMIZATION_SHADOW] = safe.shadow.name
+            putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_ACCENT_COLOR, safe.accentColorHex)
+            putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_SECONDARY_ACCENT_COLOR, safe.secondaryAccentColorHex)
+            putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_BACKGROUND_COLOR, safe.backgroundColorHex)
+            putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_SURFACE_COLOR, safe.surfaceColorHex)
+            putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_CARD_COLOR, safe.cardColorHex)
+            putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_BORDER_COLOR, safe.borderColorHex)
+            putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_SELECTED_COLOR, safe.selectedColorHex)
+        }
+    }
+
+    suspend fun updateCustomizationPreset(preset: CustomizationPreset) {
+        updateUiCustomization(UiCustomization.defaultsFor(preset))
+    }
+
+    /** Remove customization keys; the typed model then resolves to original defaults. */
+    suspend fun resetUiCustomization() {
+        dataStore.edit { prefs ->
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_PRESET)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_OVERALL_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_TEXT_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_BUTTON_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_ICON_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_SPACING_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_CARD_PADDING_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_TOOLBAR_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_BUTTON_RADIUS)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_ICON_BUTTON_RADIUS)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_CARD_RADIUS)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_FIELD_RADIUS)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_CHIP_RADIUS)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_DIALOG_RADIUS)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_BOTTOM_SHEET_RADIUS)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_NAVIGATION_RADIUS)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_EDITOR_PANEL_RADIUS)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_FONT_FAMILY)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_FONT_WEIGHT)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_LETTER_SPACING)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_LINE_HEIGHT)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_MOTION_INTENSITY)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_TRANSITION_DURATION)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_HEADING_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_BODY_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_LABEL_SCALE)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_DENSITY)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_MOTION)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_PRESS_FEEDBACK)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_SHADOW)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_ACCENT_COLOR)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_SECONDARY_ACCENT_COLOR)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_BACKGROUND_COLOR)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_SURFACE_COLOR)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_CARD_COLOR)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_BORDER_COLOR)
+            prefs.remove(SettingsPreferenceKeys.CUSTOMIZATION_SELECTED_COLOR)
+        }
     }
 
     suspend fun updateUpdateCheckEnabled(value: Boolean) {

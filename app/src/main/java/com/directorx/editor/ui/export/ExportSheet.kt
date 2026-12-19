@@ -117,6 +117,7 @@ import com.directorx.editor.model.Watermark
 import com.directorx.editor.model.WatermarkPosition
 import com.directorx.editor.ui.DirectorXTestTags
 import com.directorx.editor.ui.theme.LocalDirectorXColors
+import com.directorx.editor.ui.theme.LocalUiCustomization
 import com.directorx.editor.ui.theme.Motion
 import com.directorx.editor.ui.theme.DirectorXChromeIconButton
 import com.directorx.editor.ui.theme.DirectorXDialogIcon
@@ -2623,7 +2624,7 @@ private fun ExportStateCard(
             1.dp,
             if (colors.highContrast) colors.cardStrokeStrong else colors.cardStroke.copy(alpha = 0.9f)
         ),
-        shape = RoundedCornerShape(Radius.xxl)
+        shape = RoundedCornerShape(LocalUiCustomization.current.cardRadiusDp.dp)
     ) {
         Box(
             modifier = Modifier.background(

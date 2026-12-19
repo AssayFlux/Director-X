@@ -728,9 +728,11 @@
     <string name="settings_diagnostics">Diagnostics</string>
     <string name="settings_diagnostics_description">Create a local support bundle only when you choose to share one.</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_description">Choose the editor appearance. Vintage Cream is the default; High Contrast Cream strengthens borders and text for readability.</string>
+    <string name="settings_customization_title">Appearance &amp; Customization</string>
+    <string name="settings_customization_description">Choose a visual theme and personalize the scale, geometry, typography, motion and colors of the app interface.</string>
+    <string name="settings_appearance_description">Choose a visual theme for the editor. Your selection is saved automatically.</string>
     <string name="settings_appearance_mode">Appearance mode</string>
-    <string name="settings_appearance_mode_description">Vintage Cream uses warm paper surfaces, charcoal typography, amber accents, and sage actions. High Contrast Cream strengthens text and borders.</string>
+    <string name="settings_appearance_mode_description">Select a theme to update the app surfaces, text and accent colors.</string>
     <string name="settings_appearance_dark">Vintage Cream</string>
     <string name="settings_appearance_high_contrast">High Contrast Cream</string>
     <string name="settings_diagnostic_timeline_shape">Include timeline shape</string>
