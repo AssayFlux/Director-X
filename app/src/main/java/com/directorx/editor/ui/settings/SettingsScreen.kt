@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -71,6 +72,7 @@ import com.directorx.editor.ui.theme.DirectorXDialogIcon
 import com.directorx.editor.ui.theme.DirectorXFilterChip
 import com.directorx.editor.ui.theme.LocalDirectorXColors
 import com.directorx.editor.ui.theme.LocalUiCustomization
+import com.directorx.editor.ui.theme.customizationShadowElevation
 import com.directorx.editor.ui.theme.DirectorXMetricPill
 import com.directorx.editor.ui.theme.DirectorXPrimaryButton
 import com.directorx.editor.ui.theme.DirectorXScreenBackground
@@ -1733,6 +1735,7 @@ private fun SettingsSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .shadow(customizationShadowElevation(), sectionShape)
                 .background(
                     color = colors.panel.copy(alpha = 0.72f),
                     shape = sectionShape
