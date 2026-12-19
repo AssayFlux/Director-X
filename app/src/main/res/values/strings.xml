@@ -3764,6 +3764,11 @@
     <string name="membership_plan_yearly">Yearly</string>
     <string name="membership_plan_monthly">Monthly</string>
     <string name="membership_subscribe">Subscribe</string>
+    <string name="membership_watermark_rental_title">Watermark-free export pass</string>
+    <string name="membership_watermark_rental_description">Keep using the Free tier and export videos without a watermark for 72 hours.</string>
+    <string name="membership_rental_active_until_format">Watermark-free rental active until: %1$s</string>
+    <string name="membership_rent_watermark_free_format">Rent for %1$s · 72 hours</string>
+    <string name="membership_rental_unavailable">The 72-hour rental is not currently available in Google Play.</string>
     <string name="membership_redeem_title">Redeem a secret code</string>
     <string name="membership_secret_code">Secret code</string>
     <string name="membership_redeem_code">Redeem code</string>
