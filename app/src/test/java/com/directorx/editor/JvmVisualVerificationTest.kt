@@ -204,7 +204,7 @@ class JvmVisualVerificationTest {
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).assertIsDisplayed().performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES).assertIsDisplayed()
         compose.onNodeWithText("Appearance mode").assertIsDisplayed()
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION).assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APP).assertIsDisplayed().performClick()
