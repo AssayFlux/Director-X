@@ -1,8 +1,6 @@
 name: ANDROID JVM UNIT TESTS
 
 on:
-  push:
-    branches: [Beta]
   workflow_dispatch:
   pull_request:
     branches: [Alpha]
