@@ -1,8 +1,12 @@
 export type PaidTier = "PLUS" | "PRO";
 export const PACKAGE_NAME = "com.directorx.editor";
 export const PRODUCTS: Readonly<Record<string, Readonly<Record<string, PaidTier>>>> = {
-  directorx_plus: { monthly: "PLUS", yearly: "PLUS" },
-  directorx_pro: { monthly: "PRO", yearly: "PRO" },
+  directorx: {
+    "plus-monthly": "PLUS",
+    "plus-yearly": "PLUS",
+    "pro-monthly": "PRO",
+    "pro-yearly": "PRO",
+  },
 };
 export function configuredTier(productId: unknown, basePlanId: unknown): PaidTier | null {
   if (typeof productId !== "string" || typeof basePlanId !== "string") return null;
