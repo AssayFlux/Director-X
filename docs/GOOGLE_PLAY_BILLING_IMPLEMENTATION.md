@@ -10,9 +10,10 @@
 ## Locked product configuration
 
 - Package: `com.directorx.editor`
-- Subscription group: create one group for Director X Membership, containing both paid tiers.
-- Subscription products: `directorx_plus` (lower tier), `directorx_pro` (higher tier).
-- Base plans on each product: `monthly`, `yearly`; use auto-renewing plans.
+- Subscription product: `directorx`.
+- Base plans: `plus-monthly`, `plus-yearly`, `pro-monthly`, and `pro-yearly`; all are auto-renewing.
+- One-time product: `watermark_free_export`, Rent purchase option, 72-hour rental.
+- Plus/Pro tier is derived from the exact base-plan ID; there are not separate Plus and Pro subscription product IDs.
 - No promotional offer IDs are currently used by the client; it selects the base-plan offer with no offer ID.
 - Prices, tax handling and regional availability are configured in Play Console, never hardcoded in the app.
 - Google Play processes customer payments; the merchant payments profile controls payout destination and payout timing.
@@ -45,9 +46,9 @@ Play subscription grants and secret-code grants are separate records. Highest ac
 ## Firebase and Play Console deployment
 
 1. Follow [Firebase Backend Setup](FIREBASE_BACKEND_SETUP.md).
-2. Create the subscription group and the two products with the exact IDs above.
-3. Add `monthly` and `yearly` auto-renewing base plans to each product; configure countries, prices and tax settings.
-4. Set Plus as the lower tier and Pro as the higher tier in the group.
+2. Confirm the single `directorx` subscription and four exact active auto-renewing base plans in Play Console.
+3. Confirm the `watermark_free_export` Rent purchase option is active with the 72-hour rental period and intended regional pricing.
+4. Configure country availability, tax treatment and local price rounding in Play Console.
 5. Grant the deployed Functions runtime service account the minimum Android Publisher permissions needed to read and acknowledge subscriptions; invite it in Play Console with app-scoped access.
 6. Create the Pub/Sub RTDN topic, grant publisher IAM and set `PLAY_RTDN_TOPIC`.
 7. Deploy Firestore rules, TTL policy and Functions.
@@ -65,3 +66,8 @@ Play subscription grants and secret-code grants are separate records. Highest ac
 - Complete JVM, API35/API37, release signing, AAB and Play policy gates.
 
 Do not advertise Plus/Pro as purchasable until these client and deployment gates pass.
+
+
+## 19 December 2026 — catalogue alignment follow-up
+
+The Android client and Firebase domain mapping are being aligned to the owner-provided Play Console catalogue: one subscription product `directorx` with `plus-monthly`, `plus-yearly`, `pro-monthly`, and `pro-yearly`, plus the separate `watermark_free_export` 72-hour Rent product. This source change does not establish rental checkout, rental expiry/consumption, backend product verification, RTDN handling, or live Firebase deployment; those remain blocked until implemented and tested against the exact Play Billing Library API and Play Developer API response contracts.
