@@ -30,6 +30,7 @@ import com.directorx.editor.model.*
 import com.directorx.editor.ui.DirectorXTestTags
 import com.directorx.editor.ui.theme.DirectorXAccents
 import com.directorx.editor.ui.theme.LocalDirectorXColors
+import com.directorx.editor.ui.theme.LocalUiCustomization
 import com.directorx.editor.ui.theme.DirectorXChromeIconButton
 import com.directorx.editor.ui.theme.DirectorXDialogIcon
 import com.directorx.editor.ui.theme.DirectorXMetricPill
@@ -651,7 +652,7 @@ private fun DeleteUserTemplateDialog(
         containerColor = LocalDirectorXColors.current.panelHighest,
         titleContentColor = LocalDirectorXColors.current.text,
         textContentColor = LocalDirectorXColors.current.subtext,
-        shape = RoundedCornerShape(Radius.xxl)
+        shape = RoundedCornerShape(LocalUiCustomization.current.dialogRadiusDp.dp)
     )
 }
 
