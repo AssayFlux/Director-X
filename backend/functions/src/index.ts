@@ -40,6 +40,27 @@ function grantView(g: FirebaseFirestore.DocumentData) {
   return { tier: g.tier, source: g.source, status: g.status, expiresAt: g.expiresAt?.toDate?.().toISOString?.() ?? null };
 }
 
+async function preparePlayPurchaseAccount(uid: string): Promise<string> {
+  const obfuscatedAccountId = hash(`directorx:${uid}`).slice(0, 64);
+  const ref = db.collection("playAccountBindings").doc(obfuscatedAccountId);
+  await db.runTransaction(async (tx) => {
+    const prior = await tx.get(ref);
+    if (prior.exists && prior.data()?.uid !== uid) {
+      throw new HttpsError("already-exists", "This Play account identifier is already bound to another Director X account.");
+    }
+    tx.set(ref, {
+      uid, obfuscatedAccountId, preparedForPurchase: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+  return obfuscatedAccountId;
+}
+
+export const preparePlayPurchaseAccount = onCall({ region: FUNCTION_REGION, enforceAppCheck: true, maxInstances: 20 }, async (request) => {
+  const uid = userUid(request);
+  return { obfuscatedAccountId: await preparePlayPurchaseAccount(uid) };
+});
+
 async function verifyAndStorePurchase(token: string, uid: string, allowRestore = false) {
   if (token.length < 20 || token.length > 4096) throw new HttpsError("invalid-argument", "Purchase token is malformed.");
   const tokenHash = hash(token);
@@ -705,16 +726,20 @@ export const playRtdn = onMessagePublished({ region: FUNCTION_REGION, topic: rtd
   const tokenHash = hash(token);
   const purchase = await db.collection("purchases").doc(tokenHash).get();
   if (action.kind === "one_time") {
-    if (!purchase.exists) return; // Client verification binds the first event to its authenticated UID.
     const record = purchase.data();
-    if (record?.status === "account_deleted" || typeof record?.uid !== "string" ||
-        !Array.isArray(record?.productIds) || !record.productIds.includes(WATERMARK_RENTAL_PRODUCT)) return;
+    if (record?.status === "account_deleted") return;
     const api = await playApi();
     const latest = await api.purchases.productsv2.getproductpurchasev2({ packageName: packageName.value(), token });
+    if (record && (!Array.isArray(record.productIds) || !record.productIds.includes(WATERMARK_RENTAL_PRODUCT))) return;
+    const obfuscatedAccountId = latest.data.obfuscatedExternalAccountId;
+    if (!obfuscatedAccountId) return;
+    const binding = await db.collection("playAccountBindings").doc(obfuscatedAccountId).get();
+    const uid = record?.uid ?? binding.data()?.uid;
+    if (typeof uid !== "string" || (binding.exists && binding.data()?.uid !== uid)) return;
     if (latest.data.purchaseStateContext?.purchaseState === "CANCELLED") {
-      await revokeVoidedPurchase(tokenHash, record.uid);
+      if (record) await revokeVoidedPurchase(tokenHash, uid);
     } else if (latest.data.purchaseStateContext?.purchaseState === "PURCHASED") {
-      await verifyAndStoreWatermarkRental(token, record.uid, true);
+      await verifyAndStoreWatermarkRental(token, uid, true);
     }
     return;
   }
@@ -733,10 +758,19 @@ export const playRtdn = onMessagePublished({ region: FUNCTION_REGION, topic: rtd
     }
     return;
   }
-  if (!purchase.exists) return;
   const purchaseRecord = purchase.data();
-  if (purchaseRecord?.status === "account_deleted" || typeof purchaseRecord?.uid !== "string") return;
-  await verifyAndStorePurchase(token, purchaseRecord.uid, true);
+  if (purchaseRecord?.status === "account_deleted") return;
+  let uid = purchaseRecord?.uid;
+  if (typeof uid !== "string") {
+    const api = await playApi();
+    const latest = await api.purchases.subscriptionsv2.get({ packageName: packageName.value(), token });
+    const obfuscatedAccountId = latest.data.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+    if (!obfuscatedAccountId) return;
+    const binding = await db.collection("playAccountBindings").doc(obfuscatedAccountId).get();
+    uid = binding.data()?.uid;
+  }
+  if (typeof uid !== "string") return;
+  await verifyAndStorePurchase(token, uid, true);
 });
 
 // Initial administrator provisioning is intentionally out-of-band via the
