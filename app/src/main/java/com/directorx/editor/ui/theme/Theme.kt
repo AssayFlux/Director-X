@@ -595,7 +595,7 @@ fun DirectorXTheme(
     uiCustomization: UiCustomization = UiCustomization(),
     content: @Composable () -> Unit
 ) {
-    val customization = customization.normalized()
+    val customization = uiCustomization.normalized()
     val resolvedMode = DirectorXThemeDefaults.resolveMode(appearanceMode)
     val baseColors = DirectorXThemeDefaults.colorsFor(appearanceMode)
     val accent = customizationColor(customization.accentColorHex) ?: baseColors.accent
@@ -655,11 +655,11 @@ fun DirectorXTheme(
     )
     CompositionLocalProvider(
         LocalDirectorXColors provides resolvedColors,
-        LocalUiCustomization provides customization.normalized(),
+        LocalUiCustomization provides customization,
     ) {
         MaterialTheme(
             colorScheme = resolvedScheme,
-            typography = customizedTypography(uiCustomization),
+            typography = customizedTypography(customization),
             shapes = shapes,
             content = content
         )
