@@ -597,6 +597,11 @@ async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<voi
       status: "revoked", expiresAt: null,
       revokedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
+    tx.set(db.collection("entitlements").doc(`rental_${tokenHash}`), {
+      uid, tier: "FREE", source: "google_play_rental", sourceId: tokenHash,
+      status: "revoked", expiresAt: null,
+      revokedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
     tx.set(db.collection("subscriptionEvents").doc(eventId), {
       uid, tokenHash, state: "VOIDED", tier: "FREE",
       updatedAt: FieldValue.serverTimestamp(),
