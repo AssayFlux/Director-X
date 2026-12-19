@@ -119,8 +119,10 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       return;
     }
     if (returnedAccountId !== expectedAccountId) {
-      if (!allowRestore || !accountBinding.exists || !(typeof boundUid === "string" || boundUid === null)) {
-        throw new HttpsError("permission-denied", "This Play account binding cannot be restored to this anonymous identity.");
+      const priorOwner = prior.data()?.uid;
+      if (!allowRestore || !accountBinding.exists || typeof priorOwner !== "string" ||
+          boundUid !== priorOwner || prior.data()?.obfuscatedAccountId !== returnedAccountId) {
+        throw new HttpsError("permission-denied", "This Play purchase is not bound to a previously verified Director X account.");
       }
     } else if (accountBinding.exists && boundUid !== uid) {
       throw new HttpsError("already-exists", "This Play account identifier is already associated with another customer.");
@@ -261,8 +263,10 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
     }
     const boundUid = binding.data()?.uid;
     if (returnedAccountId !== expectedAccountId) {
-      if (!allowRestore || !binding.exists || (typeof boundUid === "string" && boundUid !== prior.data()?.uid && boundUid !== null)) {
-        throw new HttpsError("permission-denied", "This rental cannot be restored to this Director X account.");
+      const priorOwner = prior.data()?.uid;
+      if (!allowRestore || !binding.exists || typeof priorOwner !== "string" ||
+          boundUid !== priorOwner || prior.data()?.obfuscatedAccountId !== returnedAccountId) {
+        throw new HttpsError("permission-denied", "This rental is not bound to a previously verified Director X account.");
       }
     } else if (binding.exists && boundUid !== uid) {
       throw new HttpsError("already-exists", "This Google Play account is already associated with another Director X account.");
