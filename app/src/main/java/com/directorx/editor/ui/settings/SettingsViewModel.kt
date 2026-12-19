@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.directorx.editor.R
 import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.AppearanceMode
+import com.directorx.editor.engine.CustomizationPreset
+import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.engine.ConnectivityObserver
 import com.directorx.editor.engine.ModelDownloadManager
 import com.directorx.editor.engine.ProxyEngine
@@ -25,6 +27,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -93,6 +97,11 @@ class SettingsViewModel @Inject constructor(
 
     val settings: StateFlow<AppSettings> = repo.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
+    /** Dedicated typed stream for the future Appearance & Customization screen. */
+    val uiCustomization: StateFlow<UiCustomization> = settings
+        .map { it.uiCustomization }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiCustomization())
+
 
     /** Live internet state used to gate model downloads and update checks before they fail. */
     val networkAvailable: StateFlow<Boolean> = connectivityObserver.isOnline
@@ -141,6 +150,11 @@ class SettingsViewModel @Inject constructor(
     fun setIncludeDiagnosticTimelineShape(v: Boolean) =
         viewModelScope.launch { repo.updateIncludeDiagnosticTimelineShape(v) }
     fun setAppearanceMode(v: AppearanceMode) = viewModelScope.launch { repo.updateAppearanceMode(v) }
+    fun setUiCustomization(value: UiCustomization) =
+        viewModelScope.launch { repo.updateUiCustomization(value) }
+    fun setCustomizationPreset(value: CustomizationPreset) =
+        viewModelScope.launch { repo.updateCustomizationPreset(value) }
+    fun resetUiCustomization() = viewModelScope.launch { repo.resetUiCustomization() }
 
     /**
      * Grant or revoke consent for Google MediaPipe on-device Tasks (selfie
