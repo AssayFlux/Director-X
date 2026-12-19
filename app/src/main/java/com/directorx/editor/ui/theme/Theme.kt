@@ -19,6 +19,7 @@ import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.engine.UiFontFamily
 import com.directorx.editor.engine.UiFontWeight
 import com.directorx.editor.engine.UiMotion
+import com.directorx.editor.engine.UiShadow
 
 // Director X vintage darkroom palette. Names are kept stable to avoid breaking
 // existing editor modules; values now follow the warm-cream brand system.
@@ -516,6 +517,14 @@ fun customizationMotionDuration(baseMillis: Int): Int {
     if (value.motion == UiMotion.NONE || value.motionIntensityPercent == 0) return 0
     return (baseMillis * value.transitionDurationScalePercent / 100f *
         value.motionIntensityPercent / 100f).toInt().coerceAtLeast(1)
+}
+
+@Composable
+fun customizationShadowElevation(): androidx.compose.ui.unit.Dp = when (LocalUiCustomization.current.shadow) {
+    UiShadow.OFF -> 0.dp
+    UiShadow.SUBTLE -> 1.dp
+    UiShadow.STANDARD -> 2.dp
+    UiShadow.STRONG -> 4.dp
 }
 
 /** Resolve optional user colors without changing the selected named palette. */
