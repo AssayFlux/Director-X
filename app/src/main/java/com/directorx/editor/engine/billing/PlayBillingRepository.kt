@@ -264,6 +264,7 @@ class PlayBillingRepository @Inject constructor(
         try {
             ensureConnected()
             val uid = backend.ensureAnonymousUid()
+            backend.preparePlayPurchaseAccount()
             // Re-query immediately before checkout: Google warns against using stale ProductDetails.
             loadOffers()
             val offer = state.value.offers.firstOrNull { it.productId == productId && it.basePlanId == basePlanId }
@@ -328,6 +329,7 @@ class PlayBillingRepository @Inject constructor(
         try {
             ensureConnected()
             val uid = backend.ensureAnonymousUid()
+            backend.preparePlayPurchaseAccount()
             // Reconcile any Play-owned rental before offering another one. This
             // closes the gap where a purchase callback was missed or the app
             // was reinstalled before the backend recorded the rental.
