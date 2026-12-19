@@ -615,7 +615,8 @@ export const deleteMyAccountData = onCall({ region: FUNCTION_REGION, enforceAppC
 async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<void> {
   const purchaseRef = db.collection("purchases").doc(tokenHash);
   await db.runTransaction(async (tx) => {
-    const purchase = await tx.get(purchaseRef);
+    const rentalLockRef = db.collection("rentalLocks").doc(uid);
+    const [purchase, rentalLock] = await Promise.all([tx.get(purchaseRef), tx.get(rentalLockRef)]);
     const eventId = `${tokenHash}_VOIDED`;
     // Tombstone first, even if account deletion raced this transaction or the
     // purchase record no longer belongs to the current customer UID.
@@ -624,6 +625,7 @@ async function revokeVoidedPurchase(tokenHash: string, uid: string): Promise<voi
     }, { merge: true });
     if (!purchase.exists || purchase.data()?.uid !== uid ||
         purchase.data()?.status === "account_deleted") return;
+    if (rentalLock.data()?.tokenHash === tokenHash) tx.delete(rentalLockRef);
     tx.set(purchaseRef, {
       status: "voided",
       tier: "FREE",
