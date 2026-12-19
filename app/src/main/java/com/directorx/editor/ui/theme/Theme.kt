@@ -523,12 +523,15 @@ fun customizationMotionDuration(baseMillis: Int): Int =
     resolveCustomizationMotionDuration(baseMillis, LocalUiCustomization.current)
 
 @Composable
-fun customizationShadowElevation(): androidx.compose.ui.unit.Dp = when (LocalUiCustomization.current.shadow) {
+internal fun resolveCustomizationShadowElevation(shadow: UiShadow): androidx.compose.ui.unit.Dp = when (shadow) {
     UiShadow.OFF -> 0.dp
     UiShadow.SUBTLE -> 1.dp
     UiShadow.STANDARD -> 2.dp
     UiShadow.STRONG -> 4.dp
 }
+
+@Composable
+fun customizationShadowElevation(): androidx.compose.ui.unit.Dp = resolveCustomizationShadowElevation(LocalUiCustomization.current.shadow)
 
 /** Resolve optional user colors without changing the selected named palette. */
 internal fun customizationColor(value: String?): Color? {
