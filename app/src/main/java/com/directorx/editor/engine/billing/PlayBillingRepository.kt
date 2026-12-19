@@ -517,7 +517,7 @@ class PlayBillingRepository @Inject constructor(
                 isError = false,
             )
             Purchase.PurchaseState.PURCHASED -> try {
-                backend.verifyWatermarkRental(purchase.purchaseToken)
+                backend.verifyWatermarkRental(purchase.purchaseToken, allowRestore)
                 refreshServerEntitlements()
                 state.value = state.value.copy(
                     busy = false,
