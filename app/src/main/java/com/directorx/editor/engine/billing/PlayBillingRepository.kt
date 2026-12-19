@@ -333,6 +333,9 @@ class PlayBillingRepository @Inject constructor(
             val previouslyOwned = queryOwnedOneTimePurchases()
                 .filter { it.productsList.contains("watermark_free_export") }
             previouslyOwned.forEach { processRentalPurchase(it, allowRestore = true) }
+            if (previouslyOwned.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
+                error("A watermark-free rental payment is still pending in Google Play.")
+            }
             val activeRental = backend.prepareWatermarkRentalRepurchase()
             if (activeRental) {
                 refreshServerEntitlements()
