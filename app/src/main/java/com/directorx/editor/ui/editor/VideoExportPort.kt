@@ -47,6 +47,7 @@ interface VideoExportPort {
         onError: (Exception) -> Unit = {},
         onFallbackApplied: (String) -> Unit = {},
         tier: SubscriptionTier = SubscriptionTier.FREE,
+        watermarkFreeExport: Boolean = false,
     )
 
     suspend fun exportAudio(
@@ -126,10 +127,11 @@ internal class VideoEngineExportPort(
         onError: (Exception) -> Unit,
         onFallbackApplied: (String) -> Unit,
         tier: SubscriptionTier,
+        watermarkFreeExport: Boolean,
     ) = engine.export(
         tracks, config, outputFile, timelineDurationMsOverride, resumeFromFile,
         textOverlays, imageOverlays, lottieOverlays, trackedObjects, globalTransitions,
-        resumableOnInterruption, onProgress, onComplete, onError, onFallbackApplied, tier,
+        resumableOnInterruption, onProgress, onComplete, onError, onFallbackApplied, tier, watermarkFreeExport,
     )
 
     override suspend fun exportAudio(
