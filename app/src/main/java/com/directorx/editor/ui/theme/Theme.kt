@@ -533,10 +533,19 @@ internal fun resolveCustomizationShadowElevation(shadow: UiShadow): androidx.com
 fun customizationShadowElevation(): androidx.compose.ui.unit.Dp = resolveCustomizationShadowElevation(LocalUiCustomization.current.shadow)
 
 /** Resolve optional user colors without changing the selected named palette. */
-private fun readableCustomizationText(background: Color, preferred: Color): Color =
-    if (DirectorXThemeDefaults.contrastRatio(preferred, background) >= 4.5) preferred
-    else if (DirectorXThemeDefaults.contrastRatio(Color.Black, background) >=
-        DirectorXThemeDefaults.contrastRatio(Color.White, background)) Color.Black else Color.White
+internal fun resolveReadableCustomizationText(
+    background: Color,
+    preferred: Color,
+    minimumContrast: Double = 4.5,
+): Color {
+    val opaquePreferred = preferred.copy(alpha = 1f)
+    if (DirectorXThemeDefaults.contrastRatio(opaquePreferred, background) >= minimumContrast) {
+        return opaquePreferred
+    }
+    val blackContrast = DirectorXThemeDefaults.contrastRatio(Color.Black, background)
+    val whiteContrast = DirectorXThemeDefaults.contrastRatio(Color.White, background)
+    return if (blackContrast >= whiteContrast) Color.Black else Color.White
+}
 
 internal fun customizationColor(value: String?): Color? {
     val hex = value ?: return null
@@ -617,7 +626,7 @@ fun DirectorXTheme(
     val card = customizationColor(customization.cardColorHex) ?: baseColors.panel
     val border = customizationColor(customization.borderColorHex) ?: baseColors.cardStroke
     val selected = customizationColor(customization.selectedColorHex) ?: baseColors.selectedSurface
-    val readableText = readableCustomizationText(background, baseColors.text)
+    val readableText = resolveReadableCustomizationText(background, baseColors.text)
     val readableSubtext = readableCustomizationText(background, baseColors.subtext)
     val resolvedColors = baseColors.copy(
         background = background,
@@ -649,7 +658,9 @@ fun DirectorXTheme(
         background = background,
         onBackground = readableText,
         surface = surface,
-        onSurface = readableCustomizationText(surface, baseColors.text),
+        onSurface = resolveReadableCustomizationText(surface, baseColors.text),
+        onSurfaceVariant = resolveReadableCustomizationText(card, baseScheme.onSurfaceVariant),
+        onTertiary = resolveReadableCustomizationText(baseScheme.tertiary, baseScheme.onTertiary),
         surfaceVariant = card,
         outline = border,
         outlineVariant = border,
