@@ -577,8 +577,17 @@ internal fun customizationColor(value: String?): Color? {
     }.getOrNull()
 }
 
-internal fun roundedUiFontFamily(): FontFamily =
-    FontFamily.Generic("sans-serif-rounded")
+internal fun roundedUiFontFamily(): FontFamily {
+    val typeface = runCatching {
+        android.graphics.Typeface.create(
+            "sans-serif-rounded",
+            android.graphics.Typeface.NORMAL,
+        )
+    }.getOrNull()
+    // Android devices provide this system family. Robolectric's framework stub
+    // can return null, so keep a distinct Compose fallback for JVM verification.
+    return typeface?.let { FontFamily(it) } ?: FontFamily.Cursive
+}
 
 internal fun customizedTypography(value: UiCustomization): Typography {
     val family = when (value.fontFamily) {
