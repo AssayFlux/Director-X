@@ -177,10 +177,11 @@ internal object SettingsPreferenceKeys {
 }
 
 private fun parseAppearanceMode(value: String?): AppearanceMode = when (value) {
+    // Preserve the two selectable high-contrast variants across process restarts.
+    // DARK is the only retired appearance identifier and safely falls back to brand.
     "DARK" -> AppearanceMode.PRIMARY_BRAND
-    "HIGH_CONTRAST_DARK" -> AppearanceMode.HIGH_CONTRAST
     else -> value?.enumOrNull<AppearanceMode>()
-        ?.takeIf { it != AppearanceMode.DARK && it != AppearanceMode.HIGH_CONTRAST_DARK }
+        ?.takeIf { it != AppearanceMode.DARK }
         ?: AppearanceMode.PRIMARY_BRAND
 }
 
