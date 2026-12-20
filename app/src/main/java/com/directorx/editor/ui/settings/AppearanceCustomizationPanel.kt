@@ -74,8 +74,8 @@ internal fun AppearanceCustomizationPanel(
     onChange: (UiCustomization) -> Unit,
     onPreset: (CustomizationPreset) -> Unit,
     onReset: () -> Unit,
-    selectedSection: AppearanceCustomizationSection?,
-    onSectionSelected: (AppearanceCustomizationSection?) -> Unit,
+    selectedSection: AppearanceCustomizationSection? = null,
+    onSectionSelected: (AppearanceCustomizationSection?) -> Unit = {},
 ) {
     val colors = LocalDirectorXColors.current
     var confirmReset by remember { mutableStateOf(false) }
