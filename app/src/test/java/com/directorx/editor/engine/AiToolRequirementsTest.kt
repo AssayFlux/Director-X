@@ -112,7 +112,7 @@ class AiToolRequirementsTest {
     @Test
     fun futureModelsDoNotAdvertiseDownloadsBeforePinsAndRuntimeWiring() {
         val plannedOnlyTools = listOf(
-            "ai_background"
+            "stem_separation"
         )
 
         for (toolId in plannedOnlyTools) {
