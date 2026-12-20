@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.directorx.editor.R
 import com.directorx.editor.engine.CustomizationPreset
 import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.engine.UiDensity
@@ -59,7 +61,7 @@ internal fun AppearanceCustomizationPanel(
                 onSelected = { name -> onPreset(CustomizationPreset.valueOf(name)) },
                 testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX,
             )
-            Text("Current: " + value.preset.displayName(), color = colors.subtext)
+            Text(stringResource(R.string.appearance_current_format, value.preset.displayName()), color = colors.subtext)
         }
         CustomizationGroup("Scale & density", "Adjust the overall interface and individual control families.") {
             CustomizationSlider("Overall interface", value.overallScalePercent, 85..125) { onChange(value.copy(overallScalePercent = it)) }
@@ -83,9 +85,9 @@ internal fun AppearanceCustomizationPanel(
             CustomizationSlider("Editor panels", value.editorPanelRadiusDp, 0..12) { onChange(value.copy(editorPanelRadiusDp = it)) }
         }
         CustomizationGroup("Typography", "Font preferences apply to Material typography throughout the app.") {
-            Text("Font family", color = colors.text)
+            Text(stringResource(R.string.appearance_font_family), color = colors.text)
             EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
-            Text("Font weight", color = colors.text)
+            Text(stringResource(R.string.appearance_font_weight), color = colors.text)
             EnumChoices(value.fontWeight.name, UiFontWeight.entries.map { it.name }) { onChange(value.copy(fontWeight = UiFontWeight.valueOf(it))) }
             CustomizationSlider("Letter spacing", value.letterSpacingScalePercent, 75..150) { onChange(value.copy(letterSpacingScalePercent = it)) }
             CustomizationSlider("Line height", value.lineHeightScalePercent, 90..150) { onChange(value.copy(lineHeightScalePercent = it)) }
@@ -94,13 +96,13 @@ internal fun AppearanceCustomizationPanel(
             CustomizationSlider("Labels", value.labelScalePercent, 85..130) { onChange(value.copy(labelScalePercent = it)) }
         }
         CustomizationGroup("Motion & effects", "Reduce or remove interface motion independently of video playback and export.") {
-            Text("Motion", color = colors.text)
+            Text(stringResource(R.string.appearance_motion), color = colors.text)
             EnumChoices(value.motion.name, UiMotion.entries.map { it.name }) { onChange(value.copy(motion = UiMotion.valueOf(it))) }
             CustomizationSlider("Motion intensity", value.motionIntensityPercent, 0..100) { onChange(value.copy(motionIntensityPercent = it)) }
             CustomizationSlider("Transition duration", value.transitionDurationScalePercent, 50..200) { onChange(value.copy(transitionDurationScalePercent = it)) }
-            Text("Press feedback", color = colors.text)
+            Text(stringResource(R.string.appearance_press_feedback), color = colors.text)
             EnumChoices(value.pressFeedback.name, UiPressFeedback.entries.map { it.name }) { onChange(value.copy(pressFeedback = UiPressFeedback.valueOf(it))) }
-            Text("Shadows", color = colors.text)
+            Text(stringResource(R.string.appearance_shadows), color = colors.text)
             EnumChoices(value.shadow.name, UiShadow.entries.map { it.name }) { onChange(value.copy(shadow = UiShadow.valueOf(it))) }
         }
         CustomizationGroup("Color overrides", "Leave a field blank to inherit that color from the selected theme. Enter #RRGGBB or #AARRGGBB.") {
@@ -116,7 +118,7 @@ internal fun AppearanceCustomizationPanel(
             onClick = onReset,
             modifier = Modifier.fillMaxWidth().testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET),
         ) {
-            Text("Reset customization")
+            Text(stringResource(R.string.appearance_reset_customization))
         }
     }
 }
@@ -176,7 +178,7 @@ private fun CustomizationSlider(
 ) {
     var sliderValue by remember(value) { mutableFloatStateOf(value.toFloat()) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("$label: ${sliderValue.roundToInt()}")
+        Text(stringResource(R.string.appearance_slider_value_format, label, sliderValue.roundToInt()))
         Slider(
             value = sliderValue,
             onValueChange = { sliderValue = it },
