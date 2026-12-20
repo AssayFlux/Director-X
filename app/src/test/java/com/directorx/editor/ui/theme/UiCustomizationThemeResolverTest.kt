@@ -146,4 +146,19 @@ class UiCustomizationThemeResolverTest {
         assertEquals(2, resolveCustomizationShadowElevation(UiShadow.STANDARD).value.toInt())
         assertEquals(4, resolveCustomizationShadowElevation(UiShadow.STRONG).value.toInt())
     }
+    @Test
+    fun allSupportedFontFamiliesResolveToDistinctComposeFamilies() {
+        val sans = customizedTypography(UiCustomization(fontFamily = com.directorx.editor.engine.UiFontFamily.SYSTEM_SANS))
+        val serif = customizedTypography(UiCustomization(fontFamily = com.directorx.editor.engine.UiFontFamily.SERIF))
+        val mono = customizedTypography(UiCustomization(fontFamily = com.directorx.editor.engine.UiFontFamily.MONOSPACE))
+        val cursive = customizedTypography(UiCustomization(fontFamily = com.directorx.editor.engine.UiFontFamily.CURSIVE))
+        val rounded = customizedTypography(UiCustomization(fontFamily = com.directorx.editor.engine.UiFontFamily.ROUNDED))
+
+        assertEquals(FontFamily.SansSerif, sans.bodyMedium.fontFamily)
+        assertEquals(FontFamily.Serif, serif.bodyMedium.fontFamily)
+        assertEquals(FontFamily.Monospace, mono.bodyMedium.fontFamily)
+        assertEquals(FontFamily.Cursive, cursive.bodyMedium.fontFamily)
+        org.junit.Assert.assertNotEquals(FontFamily.SansSerif, rounded.bodyMedium.fontFamily)
+    }
+
 }
