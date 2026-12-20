@@ -2,6 +2,7 @@ package com.directorx.editor.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
@@ -245,6 +246,7 @@ private fun CustomizationColorField(
         Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
             CustomizationColorPicker(
                 selectedHex = draft.takeIf { it.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")) },
+                testTag = DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + testTagSuffix + ".picker",
                 onColorSelected = { hex -> draft = hex; onCommit(hex) },
             )
             TextButton(
@@ -259,6 +261,7 @@ private fun CustomizationColorField(
 @Composable
 private fun CustomizationColorPicker(
     selectedHex: String?,
+    testTag: String,
     onColorSelected: (String) -> Unit,
 ) {
     var dialogOpen by remember { mutableStateOf(false) }
@@ -268,13 +271,13 @@ private fun CustomizationColorPicker(
     val preview = Color.hsv(hue, saturation, brightness)
     TextButton(
         onClick = { dialogOpen = true },
-        modifier = Modifier.testTag("settings.customization.colorPicker.open"),
+        modifier = Modifier.testTag(testTag),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp),
     ) { Text("Choose") }
     if (dialogOpen) {
         AlertDialog(
             onDismissRequest = { dialogOpen = false },
-            title = { Text("Choose color") },
+            title = { Text("Choose color", modifier = Modifier.testTag(testTag + ".dialog")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Canvas(
