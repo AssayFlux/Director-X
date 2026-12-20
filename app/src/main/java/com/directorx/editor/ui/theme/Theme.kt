@@ -389,9 +389,21 @@ object DirectorXThemeDefaults {
     fun colorsFor(resolvedMode: AppearanceMode): DirectorXSemanticColors {
         val mode=resolveMode(resolvedMode); val p=accessiblePalette(resolvedMode)
         val hc=resolvedMode==AppearanceMode.HIGH_CONTRAST || resolvedMode==AppearanceMode.HIGH_CONTRAST_DARK
-        val text=if(hc) Color(0xFF17130F) else p.text
-        val sub=if(hc) Color(0xFF302922) else p.subtext
-        val stroke=if(hc) Color(0xFF554D45) else p.highest
+        val text = when {
+            hc && p.dark -> Color(0xFFFFFFFF)
+            hc -> Color(0xFF17130F)
+            else -> p.text
+        }
+        val sub = when {
+            hc && p.dark -> Color(0xFFE0E5EB)
+            hc -> Color(0xFF302922)
+            else -> p.subtext
+        }
+        val stroke = when {
+            hc && p.dark -> Color(0xFFB8C2CE)
+            hc -> Color(0xFF554D45)
+            else -> p.highest
+        }
         return DirectorXSemanticColors(
             mode=mode,highContrast=hc,background=p.canvas,backgroundMid=p.panel,panel=p.panel,
             panelRaised=p.raised,panelHighest=p.highest,cardStroke=stroke,cardStrokeStrong=if(hc) text else p.subtext,
