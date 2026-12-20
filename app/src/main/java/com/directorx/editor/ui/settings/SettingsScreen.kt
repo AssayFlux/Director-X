@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -222,11 +223,18 @@ fun SettingsScreen(
                 onBack = { if (selectedCategory != null) selectedCategory = null else onBack() }
             )
 
+            // This is the only page-level scroll viewport. Keep the hero (including
+            // the Editor / Pro / auto-save information row) outside it so content
+            // can never paint over that fixed chrome. Clip explicitly at the
+            // viewport boundary; verticalScroll alone does not express the
+            // intended fixed-header drawing contract to future layout changes.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .clipToBounds()
                     .verticalScroll(scrollState)
+                    .padding(bottom = 24.dp)
             ) {
 
         aiModelStorage.feedbackMessage?.let { message ->
