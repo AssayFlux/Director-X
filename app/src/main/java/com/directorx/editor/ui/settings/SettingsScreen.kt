@@ -1738,7 +1738,8 @@ private fun AppearanceMode.displayLabel(): String = when (this) {
     AppearanceMode.LAVENDER_FILM -> "Lavender Film"
     AppearanceMode.COPPER_STUDIO -> "Copper Studio"
     AppearanceMode.ARCTIC_MINIMAL -> "Arctic Minimal"
-    AppearanceMode.HIGH_CONTRAST, AppearanceMode.HIGH_CONTRAST_DARK -> "High Contrast (legacy)"
+    AppearanceMode.HIGH_CONTRAST -> "High Contrast Light"
+    AppearanceMode.HIGH_CONTRAST_DARK -> "High Contrast Dark"
     AppearanceMode.DARK -> "Primary Brand (legacy)"
 }
 
