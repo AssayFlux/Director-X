@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "status": "selected-build-reference",
+  "note": "This records the owner-selected FFmpegKitNext 9.0.2 native build. It is not a claim that the vendored AAR has already been replaced; promotion must copy the exact AAR and update native-lock.json, Gradle checksum, provenance and source notices together.",
+  "workflow": {
+    "name": "FFMPEG NATIVE BUILD 9.0.2",
+    "runId": "50634041921",
+    "runUrl": "https://github.com/AssayFlux/Director-X/actions/runs/50634041921",
+    "conclusion": "success",
+    "branch": "Alpha",
+    "headSha": "ea1b81fd87ce5eb99a8a53ab1d827fcab2b10b70",
+    "createdAt": "2026-12-20T13:55:25Z",
+    "workflowPath": ".github/workflows/ffmpeg-native-build-9.0.2.yml"
+  },
+  "artifact": {
+    "name": "ffmpeg-kit-next-9.0.2-native-promotion",
+    "id": "17371711118",
+    "archiveSha256": "97903017c7ed131cb4211036b0a5162923cc41a073862d523f7d2ad2d421ddc0",
+    "archiveSizeBytes": 50968757,
+    "aar": {
+      "file": "ffmpeg-kit-next-9.0.2.aar",
+      "sizeBytes": 51128723,
+      "sha256": "8cd2dcf415e974b61b34bb7a1b04eaa2197469228e8d6ff6b67f6c6d28d6b39b"
+    },
+    "pom": {
+      "file": "ffmpeg-kit-next-9.0.2.pom",
+      "sizeBytes": 856,
+      "sha256": "5155f70d1f51723aed0ebe3d7fcedfed0ab7e12e7f72fa3497df9f016ef60839"
+    },
+    "nativeLibraryCount": 40,
+    "packagedAbis": ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"],
+    "buildVariants": ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"],
+    "armv7PackagedVariant": "armeabi-v7a-neon"
+  },
+  "source": {
+    "wrapperRepository": "https://github.com/arthenica/ffmpeg-kit-next",
+    "wrapperCommit": "9f04bf1e3c97def70b98e198cb80a57b43ef5b45",
+    "ffmpegCommit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+    "ndk": "27.3.13750724",
+    "androidApi": 24,
+    "license": "LGPL-3.0-or-later"
+  },
+  "verification": {
+    "workflowValidationAndAllFiveAbiBuildJobs": "success",
+    "finalFiveAbiAarAssembly": "success",
+    "downloadedArchiveSha256Verified": true,
+    "aarSha256MatchesNativeBuildMetadataAndSHA256SUMS": true,
+    "pomSha256MatchesNativeBuildMetadataAndSHA256SUMS": true,
+    "aarZipStructureReadSuccessfully": true,
+    "nativeLibraryPathsVerified": true
+  }
+}
