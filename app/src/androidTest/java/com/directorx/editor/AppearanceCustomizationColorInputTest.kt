@@ -133,4 +133,29 @@ class AppearanceCustomizationColorInputTest {
         assertEquals(null, customization.value.selectedColorHex)
     }
 
+    @Test
+    fun fontSelectionUpdatesCustomizationAndLivePreview() {
+        val customization = mutableStateOf(UiCustomization())
+        compose.setContent {
+            DirectorXTheme(uiCustomization = customization.value) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    AppearanceCustomizationPanel(
+                        value = customization.value,
+                        onChange = { customization.value = it },
+                        onPreset = {},
+                        onReset = {},
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREVIEW)
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREFIX + "rounded")
+            .performScrollTo().performClick()
+        assertEquals(com.directorx.editor.engine.UiFontFamily.ROUNDED, customization.value.fontFamily)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREVIEW)
+            .assertIsDisplayed()
+    }
+
 }
