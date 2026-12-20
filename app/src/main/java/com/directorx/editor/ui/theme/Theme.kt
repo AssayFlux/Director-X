@@ -407,7 +407,7 @@ object DirectorXThemeDefaults {
         return DirectorXSemanticColors(
             mode=mode,highContrast=hc,background=p.canvas,backgroundMid=p.panel,panel=p.panel,
             panelRaised=p.raised,panelHighest=p.highest,cardStroke=stroke,cardStrokeStrong=if(hc) text else p.subtext,
-            text=text,subtext=sub,subtextStrong=p.subtext,disabledText=if(hc) Color(0xFF4B4238) else p.subtext,
+            text=text,subtext=sub,subtextStrong=p.subtext,disabledText=if(hc && p.dark) Color(0xFFCAD3DE) else if(hc) Color(0xFF4B4238) else p.subtext,
             accent=p.accent,accentSecondary=p.secondary,accentTertiary=p.tertiary,
             success=accessibleAccent(blendAccent(Color(0xFF47734B), p.secondary, 0.24f), p, hc),
             warning=accessibleAccent(blendAccent(Color(0xFF946B12), p.accent, 0.22f), p, hc),
