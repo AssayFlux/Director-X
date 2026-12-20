@@ -14,10 +14,9 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REPOSITORY = "AssayFlux/Director-X"
-# Historical path used by the successful native build run.
-WORKFLOW_PATH = ".github/workflows/ffmpeg-native-build.yml"
-# Current path in the release source tree after the workflow was renamed.
-RELEASE_WORKFLOW_PATH = ".github/workflows/ffmpeg-native-build-9.0.2.yml"
+# Exact workflow path executed by the owner-selected successful native build.
+WORKFLOW_PATH = ".github/workflows/ffmpeg-native-build-9.0.2.yml"
+RELEASE_WORKFLOW_PATH = WORKFLOW_PATH
 ARTIFACT_NAME = "ffmpeg-kit-next-9.0.2-native-promotion"
 WRAPPER_COMMIT = "9f04bf1e3c97def70b98e198cb80a57b43ef5b45"
 FFMPEG_COMMIT = "946fcce07b6dcd0331c8cc609192aeff5e1924f8"
@@ -99,9 +98,7 @@ def verify_directorx_run(lock: dict, run_id: str, aar: pathlib.Path, pom: pathli
     if run.get("created_at") != source.get("builtAt"):
         raise SystemExit("native lock builtAt does not match the native workflow run creation time")
 
-    # Verify immutable recipe files against both commits. The workflow itself
-    # was renamed after the successful native run, so validate each workflow at
-    # its own commit/path rather than requiring the historical path in release.
+    # Verify immutable recipe files and the exact workflow at the successful run head.
     for relative in RECIPE_FILES:
         remote = github_json(
             f"{api}/contents/{urllib.parse.quote(relative, safe='/')}?ref={expected_head}"
