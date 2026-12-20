@@ -242,8 +242,13 @@ class JvmVisualVerificationTest {
                 .fetchSemanticsNodes().isNotEmpty()
         )
 
-        // Exercise a real swipe on the page viewport, not only performScrollTo().
-        viewport.performTouchInput { repeat(4) { swipeUp() } }
+        // Exercise scrolling from both the viewport and the customization
+        // surface itself. The latter catches regressions where nested controls
+        // appear but vertical gestures started over them do not reach the page.
+        viewport.performTouchInput { repeat(2) { swipeUp() } }
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)
+            .performScrollTo()
+            .performTouchInput { repeat(3) { swipeUp() } }
         compose.waitForIdle()
         val headerBoundsAfter = header.fetchSemanticsNode().boundsInRoot
         assertTrue(
