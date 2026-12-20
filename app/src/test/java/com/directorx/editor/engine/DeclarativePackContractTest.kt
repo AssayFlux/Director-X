@@ -29,9 +29,9 @@ class DeclarativePackContractTest {
         assertEquals(DeclarativePackIssue.NONE, accepted.issue)
         assertEquals(DeclarativePackContract.contentHash(root), accepted.contentHash)
         assertEquals(
-            "A v-prefixed Android versionName must compare as semantic version 0.1.0",
+            "A v-prefixed Android versionName must compare as semantic version 0.1.1",
             DeclarativePackIssue.NONE,
-            DeclarativePackContract.inspect(root, DeclarativePackKind.STYLE, supportedAppVersion = "v0.1.0").issue,
+            DeclarativePackContract.inspect(root, DeclarativePackKind.STYLE, supportedAppVersion = "v0.1.1").issue,
         )
 
         root.getJSONArray("styles").getJSONObject(0).put("name", "changed")
