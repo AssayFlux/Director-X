@@ -1,4 +1,4 @@
-name: Director X · API 37 Device Diagnostics
+name: Device Diagnostics API 37
 
 on:
   workflow_dispatch:
