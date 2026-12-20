@@ -3,9 +3,11 @@ name: Director X · Code Quality
 on:
   pull_request:
     branches:
+      - Alpha
       - main
   push:
     branches:
+      - Alpha
       - "release/**"
   workflow_dispatch:
 
