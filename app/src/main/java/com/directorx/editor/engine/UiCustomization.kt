@@ -13,7 +13,7 @@ enum class CustomizationPreset {
     CUSTOM,
 }
 
-enum class UiFontFamily { SYSTEM_SANS, SANS_SERIF, SERIF, MONOSPACE }
+enum class UiFontFamily { SYSTEM_SANS, SANS_SERIF, SERIF, MONOSPACE, ROUNDED, CURSIVE }
 enum class UiFontWeight { NORMAL, MEDIUM, SEMIBOLD, BOLD }
 enum class UiDensity { COMPACT, STANDARD, SPACIOUS }
 enum class UiMotion { STANDARD, REDUCED, NONE }
