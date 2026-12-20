@@ -92,4 +92,45 @@ class AppearanceCustomizationColorInputTest {
         assertEquals(null, customization.value.accentColorHex)
     }
 
+    @Test
+    fun everyColorOverrideHasAnIndependentResetControl() {
+        val customization = mutableStateOf(
+            UiCustomization(
+                accentColorHex = "#112233",
+                secondaryAccentColorHex = "#223344",
+                backgroundColorHex = "#334455",
+                surfaceColorHex = "#445566",
+                cardColorHex = "#556677",
+                borderColorHex = "#667788",
+                selectedColorHex = "#778899",
+            )
+        )
+        compose.setContent {
+            DirectorXTheme(uiCustomization = customization.value) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    AppearanceCustomizationPanel(
+                        value = customization.value,
+                        onChange = { customization.value = it },
+                        onPreset = {},
+                        onReset = {},
+                    )
+                }
+            }
+        }
+
+        listOf("accent", "secondary-accent", "background", "surface", "card", "border", "selected").forEach { key ->
+            compose.onNodeWithTag(
+                DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + key + ".reset"
+            ).performScrollTo().performClick()
+        }
+
+        assertEquals(null, customization.value.accentColorHex)
+        assertEquals(null, customization.value.secondaryAccentColorHex)
+        assertEquals(null, customization.value.backgroundColorHex)
+        assertEquals(null, customization.value.surfaceColorHex)
+        assertEquals(null, customization.value.cardColorHex)
+        assertEquals(null, customization.value.borderColorHex)
+        assertEquals(null, customization.value.selectedColorHex)
+    }
+
 }
