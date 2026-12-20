@@ -24,6 +24,8 @@
   "overrides": {
     "rimraf": "6.1.5",
     "glob": "15.0.3",
-    "minimatch": "11.0.19"
+    "minimatch": "11.0.19",
+    "@firebase/util": "1.15.3",
+    "@firebase/database-types": "1.0.22"
   }
 }
