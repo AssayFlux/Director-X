@@ -226,13 +226,12 @@ class JvmVisualVerificationTest {
 
     private fun updateAppearance(mode: AppearanceMode) {
         // The repository intentionally normalizes legacy persisted enum names:
-        // DARK -> PRIMARY_BRAND and HIGH_CONTRAST_DARK -> HIGH_CONTRAST.
+        // DARK is retired; both high-contrast choices remain independently persisted.
         // Wait for the public settings value, not the legacy value written to disk.
         // Capture the injected repository before moving DataStore work to IO.
         val repository = compose.activity.settingsRepository
         val expectedMode = when (mode) {
             AppearanceMode.DARK -> AppearanceMode.PRIMARY_BRAND
-            AppearanceMode.HIGH_CONTRAST_DARK -> AppearanceMode.HIGH_CONTRAST
             else -> mode
         }
         runBlocking(Dispatchers.IO) {
