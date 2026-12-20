@@ -185,7 +185,7 @@ class UiCustomizationRepositoryTest {
                 bottomSheetRadiusDp = 12,
                 navigationRadiusDp = 6,
                 editorPanelRadiusDp = 10,
-                fontFamily = UiFontFamily.SERIF,
+                fontFamily = UiFontFamily.ROUNDED,
                 fontWeight = UiFontWeight.SEMIBOLD,
                 letterSpacingScalePercent = 108,
                 lineHeightScalePercent = 115,
