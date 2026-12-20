@@ -19,7 +19,7 @@ class Api37QaClassifierTest(unittest.TestCase):
         gradle = Path(__file__).resolve().parents[1].joinpath("app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('create("directorXApi37")', gradle)
         self.assertIn('testedAbi = "x86_64"', gradle)
-        self.assertEqual(run_api37_qa.DEVICE_NAME, "directorXApi37")
+        self.assertEqual(run_api37_qa.DEVICE_NAME, "directorXApi37")  # gitleaks:allow -- managed-device profile name, not a credential
         self.assertEqual(run_api37_qa.GRADLE_TASK, ":app:directorXApi37QaAndroidTest")
 
     def test_runner_invokes_posix_gradle_wrapper_through_bash(self) -> None:
