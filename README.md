@@ -271,6 +271,12 @@ Director-X/
 
 ## Build from source
 
+### Package identity and upgrade policy
+
+The Android application ID is `com.directorx.editor`. Android uses this identifier to distinguish installed applications; changing it does not create an in-place update of the existing installation.
+
+Any future application-ID change must be treated as a **new install with an explicit export/import path**. Users must be given a supported way to export projects from the existing installation and import them into the new one; app-private data must never be assumed to migrate automatically. Keep the established release-signing certificate for updates to the existing application ID. Namespace refactoring must preserve the registered manifest, provider, shortcut and archive-import contracts.
+
 ### Requirements
 
 - Android Studio with a compatible Android Gradle Plugin 9.4.1 toolchain
