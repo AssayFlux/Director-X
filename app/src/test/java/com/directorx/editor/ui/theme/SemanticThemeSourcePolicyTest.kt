@@ -139,6 +139,8 @@ class SemanticThemeSourcePolicyTest {
             "ColorGradingPanel.kt" to setOf("Color.White", "Color.Black"),
             "CaptionPreviewOverlay.kt" to setOf("Color.Black"),
             "ExportDelegate.kt" to setOf("Color.BLACK"),
+            // The white inner marker is a fixed contrast indicator in the hue wheel.
+            "AppearanceCustomizationPanel.kt" to setOf("Color.White"),
         )
         val APPROVED_ACCENT_NAMES = setOf(
             "Neutral", "Lavender", "Blue", "Sapphire", "Sky", "Teal", "Green", "Yellow",
