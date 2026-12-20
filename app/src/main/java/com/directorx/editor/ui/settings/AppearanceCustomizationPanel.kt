@@ -93,7 +93,7 @@ internal fun AppearanceCustomizationPanel(
     ) {
         if (selectedSection == null) {
             Text(
-                text = "Customize each part of the interface independently.",
+                text = stringResource(R.string.appearance_customization_intro),
                 color = colors.subtext,
                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
             )
@@ -125,7 +125,7 @@ internal fun AppearanceCustomizationPanel(
                                 color = colors.subtext,
                             )
                         }
-                        Text("›", color = colors.accent, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+                        Text(stringResource(R.string.appearance_section_open), color = colors.accent, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
                     }
                 }
             }
@@ -138,8 +138,8 @@ internal fun AppearanceCustomizationPanel(
                 border = androidx.compose.foundation.BorderStroke(1.dp, colors.cardStroke),
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                    Text("Reset customization", color = colors.text, style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
-                    Text("Restore all customization values to their defaults.", color = colors.subtext, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.appearance_reset_customization), color = colors.text, style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.appearance_customization_restore_defaults), color = colors.subtext, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
             }
         } else {
@@ -149,7 +149,7 @@ internal fun AppearanceCustomizationPanel(
                     .fillMaxWidth()
                     .testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_BACK),
             ) {
-                Text("← Appearance customization", color = colors.accent)
+                Text(stringResource(R.string.appearance_customization_back), color = colors.accent)
             }
             when (selectedSection) {
                 AppearanceCustomizationSection.QUICK_PRESETS -> CustomizationGroup(
@@ -244,18 +244,18 @@ internal fun AppearanceCustomizationPanel(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset appearance customization?") },
-            text = { Text("All custom scales, shapes, typography, motion and color overrides will return to their defaults.") },
+            title = { Text(stringResource(R.string.appearance_customization_reset_title)) },
+            text = { Text(stringResource(R.string.appearance_customization_reset_message)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         confirmReset = false
                         onReset()
                     },
-                ) { Text("Reset") }
+                ) { Text(stringResource(R.string.appearance_color_reset)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmReset = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel)) }
             },
             modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET_CONFIRM),
         )
@@ -487,7 +487,7 @@ private fun previewFontFamily(value: UiFontFamily): FontFamily = when (value) {
     UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
     UiFontFamily.SERIF -> FontFamily.Serif
     UiFontFamily.MONOSPACE -> FontFamily.Monospace
-    UiFontFamily.ROUNDED -> FontFamily(android.graphics.Typeface.create("sans-serif-rounded", android.graphics.Typeface.NORMAL))
+    UiFontFamily.ROUNDED -> FontFamily.Generic("sans-serif-rounded")
     UiFontFamily.CURSIVE -> FontFamily.Cursive
 }
 
