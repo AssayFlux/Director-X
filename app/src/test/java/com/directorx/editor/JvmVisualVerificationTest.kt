@@ -215,6 +215,31 @@ class JvmVisualVerificationTest {
         waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)
     }
 
+    @Test(timeout = 120_000L)
+    fun appearance_page_uses_shared_viewport_and_last_control_is_reachable() {
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS).performClick()
+        waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
+
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE)
+            .assertIsDisplayed()
+            .performClick()
+
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT).assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES).assertExists()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET)
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        // Navigating back to App & Preferences must use the same page viewport,
+        // rather than leaving a second nested scroll surface behind.
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APP)
+            .assertIsDisplayed()
+            .performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT).assertIsDisplayed()
+        compose.onNodeWithText("Default Mode").performScrollTo().assertIsDisplayed()
+    }
+
     private fun capture(name: String) {
         if (System.getProperty("clearcut.visual.capture") != "true") return
         goldenDirectory.mkdirs()
