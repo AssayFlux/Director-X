@@ -55,6 +55,7 @@ import com.directorx.editor.engine.UiPressFeedback
 import com.directorx.editor.engine.UiShadow
 import com.directorx.editor.ui.theme.LocalDirectorXColors
 import com.directorx.editor.ui.theme.LocalUiCustomization
+import com.directorx.editor.ui.theme.roundedUiFontFamily
 import com.directorx.editor.ui.DirectorXTestTags
 import kotlin.math.roundToInt
 
@@ -487,7 +488,7 @@ private fun previewFontFamily(value: UiFontFamily): FontFamily = when (value) {
     UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
     UiFontFamily.SERIF -> FontFamily.Serif
     UiFontFamily.MONOSPACE -> FontFamily.Monospace
-    UiFontFamily.ROUNDED -> FontFamily.Generic("sans-serif-rounded")
+    UiFontFamily.ROUNDED -> roundedUiFontFamily()
     UiFontFamily.CURSIVE -> FontFamily.Cursive
 }
 
