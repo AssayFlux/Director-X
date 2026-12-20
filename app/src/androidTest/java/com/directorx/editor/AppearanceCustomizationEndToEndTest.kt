@@ -126,6 +126,17 @@ class AppearanceCustomizationEndToEndTest {
             }
         }
 
+        // Recreate the activity to verify the selected theme is restored from DataStore.
+        compose.activity.recreate()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)
+        runBlocking {
+            withTimeout(20_000L) {
+                compose.activity.settingsRepository.settings.first {
+                    it.appearanceMode == com.directorx.editor.engine.AppearanceMode.HIGH_CONTRAST_DARK
+                }
+            }
+        }
+
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET)
             .performScrollTo()
             .assertIsDisplayed()
