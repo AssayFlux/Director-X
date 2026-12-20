@@ -78,7 +78,13 @@ class AppearanceCustomizationColorInputTest {
             DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + "accent.picker"
         ).performScrollTo().performClick()
         compose.onNodeWithText("Apply").assertIsDisplayed().performClick()
-        assertEquals("#%06X".format(android.graphics.Color.HSVToColor(floatArrayOf(210f, 0.88f, 0.92f)) and 0x00FFFFFF), customization.value.accentColorHex)
+        val expectedHsv = FloatArray(3).also {
+            android.graphics.Color.colorToHSV(android.graphics.Color.parseColor("#123456"), it)
+        }
+        assertEquals(
+            "#%06X".format(android.graphics.Color.HSVToColor(expectedHsv) and 0x00FFFFFF),
+            customization.value.accentColorHex,
+        )
 
         compose.onNodeWithTag(
             DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + "accent.reset"
