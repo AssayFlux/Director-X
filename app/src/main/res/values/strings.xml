@@ -3813,4 +3813,12 @@
     <string name="ai_tap_segment_mode_title">Tap an object to select it</string>
     <string name="ai_tap_segment_mode_description">Tap inside the object in the preview. SAM creates an editable mask with sampled tracking keyframes across the clip.</string>
 
+    <string name="appearance_current_format">Current: %1$s</string>
+    <string name="appearance_font_family">Font family</string>
+    <string name="appearance_font_weight">Font weight</string>
+    <string name="appearance_motion">Motion</string>
+    <string name="appearance_press_feedback">Press feedback</string>
+    <string name="appearance_shadows">Shadows</string>
+    <string name="appearance_reset_customization">Reset customization</string>
+    <string name="appearance_slider_value_format">%1$s: %2$d</string>
 </resources>

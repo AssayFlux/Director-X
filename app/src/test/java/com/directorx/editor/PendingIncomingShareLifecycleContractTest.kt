@@ -35,7 +35,13 @@ class PendingIncomingShareLifecycleContractTest {
         assertTrue(activity.contains("incoming_share_retry_hint"))
         assertTrue(projects.contains("onCommitted = onPendingImportCommitted"))
         assertTrue(projects.contains("onPendingDocumentCommitted"))
-        assertTrue(viewModel.contains("if (alreadyCreated != null) {\n                    onCreated(alreadyCreated.id)\n                    onCommitted()"))
+        val alreadyCreatedBlock = viewModel
+            .substringAfter("if (alreadyCreated != null) {")
+            .substringBefore("\n                }")
+        val alreadyCreatedCallback = alreadyCreatedBlock.indexOf("onCreated(alreadyCreated.id)")
+        val alreadyCommittedCallback = alreadyCreatedBlock.indexOf("onCommitted()")
+        assertTrue(alreadyCreatedCallback >= 0)
+        assertTrue(alreadyCommittedCallback > alreadyCreatedCallback)
         assertTrue(viewModel.contains("if (created) {"))
         assertTrue(viewModel.contains("onCreated(project.id)\n                    onCommitted()"))
     }

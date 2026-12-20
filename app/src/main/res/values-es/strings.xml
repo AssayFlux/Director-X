@@ -3491,6 +3491,11 @@
     <string name="membership_plan_yearly">Anual</string>
     <string name="membership_plan_monthly">Mensual</string>
     <string name="membership_subscribe">Suscribirse</string>
+    <string name="membership_watermark_rental_title">Pase de exportación sin marca de agua</string>
+    <string name="membership_watermark_rental_description">Sigue usando el plan Gratis y exporta vídeos sin marca de agua durante 72 horas.</string>
+    <string name="membership_rental_active_until_format">Alquiler sin marca de agua activo hasta: %1$s</string>
+    <string name="membership_rent_watermark_free_format">Alquilar por %1$s · 72 horas</string>
+    <string name="membership_rental_unavailable">El alquiler de 72 horas no está disponible actualmente en Google Play.</string>
     <string name="membership_redeem_title">Canjear un código secreto</string>
     <string name="membership_secret_code">Código secreto</string>
     <string name="membership_redeem_code">Canjear código</string>
@@ -3536,4 +3541,12 @@
 
     <string name="ai_style_transfer_failed_toast">No se pudo aplicar la transferencia de estilo neuronal a este clip.</string>
 
+    <string name="appearance_current_format">Actual: %1$s</string>
+    <string name="appearance_font_family">Familia tipográfica</string>
+    <string name="appearance_font_weight">Grosor de fuente</string>
+    <string name="appearance_motion">Movimiento</string>
+    <string name="appearance_press_feedback">Respuesta al pulsar</string>
+    <string name="appearance_shadows">Sombras</string>
+    <string name="appearance_reset_customization">Restablecer personalización</string>
+    <string name="appearance_slider_value_format">%1$s: %2$d</string>
 </resources>

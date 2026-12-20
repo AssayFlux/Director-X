@@ -833,10 +833,10 @@ class ProjectListViewModel @Inject constructor(
                 val alreadyCreated = stableProjectId?.let { id ->
                     withContext(Dispatchers.IO) { projectDao.getProject(id) }
                 }
+                // The database commit may have completed before the previous
+                // Activity was able to acknowledge the pending share. Stable
+                // project identity makes this retry idempotent.
                 if (alreadyCreated != null) {
-                    // The database commit may have completed before the previous
-                    // Activity was able to acknowledge the pending share. Stable
-                    // project identity makes this retry idempotent.
                     importSucceeded = true
                     onCreated(alreadyCreated.id)
                     onCommitted()

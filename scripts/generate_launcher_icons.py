@@ -38,10 +38,10 @@ def render_png(source: Path, width: int, height: int | None = None,
             _SVG_CACHE[key] = cached
         image = cached.copy()
     else:
-        image = Image.open(source)
-        if getattr(image, "is_animated", False):
-            image.seek(0)
-        image = image.convert("RGBA")
+        with Image.open(source) as opened:
+            if getattr(opened, "is_animated", False):
+                opened.seek(0)
+            image = opened.convert("RGBA")
     image.thumbnail((fit_width, fit_height), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     canvas.alpha_composite(image, ((width - image.width) // 2, (height - image.height) // 2))
@@ -76,10 +76,10 @@ def render_cover_png(source: Path, width: int, height: int) -> bytes:
         rendered = cairosvg.svg2png(url=str(source), output_width=max(width, height) * 2)
         image = Image.open(BytesIO(rendered)).convert("RGBA")
     else:
-        image = Image.open(source)
-        if getattr(image, "is_animated", False):
-            image.seek(0)
-        image = image.convert("RGBA")
+        with Image.open(source) as opened:
+            if getattr(opened, "is_animated", False):
+                opened.seek(0)
+            image = opened.convert("RGBA")
     image = ImageOps.fit(image, (width, height), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
     buffer = BytesIO()
     image.save(buffer, format="PNG", optimize=True)
