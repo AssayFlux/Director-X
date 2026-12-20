@@ -113,6 +113,26 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun highContrastAppearancePreferencesRoundTripWithoutCollapsingVariants() {
+        listOf(
+            AppearanceMode.HIGH_CONTRAST,
+            AppearanceMode.HIGH_CONTRAST_DARK,
+        ).forEach { mode ->
+            val prefs = mutablePreferencesOf(
+                SettingsPreferenceKeys.APPEARANCE_MODE to mode.name,
+            )
+            assertEquals(mode, mapPreferencesToAppSettings(prefs).appearanceMode)
+        }
+        val legacyPrefs = mutablePreferencesOf(
+            SettingsPreferenceKeys.APPEARANCE_MODE to AppearanceMode.DARK.name,
+        )
+        assertEquals(
+            AppearanceMode.PRIMARY_BRAND,
+            mapPreferencesToAppSettings(legacyPrefs).appearanceMode,
+        )
+    }
+
+    @Test
     fun validUpdatesSurviveRecoveredStore() = runBlocking {
         val settingsFile = temp.root.resolve("clearcut_settings_valid.preferences_pb")
         val reportStore = SettingsResetReportStore.forFile(temp.newFile("settings-reset-valid.jsonl"))
