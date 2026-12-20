@@ -71,6 +71,7 @@ object DirectorXTestTags {
     const val BATCH_EXPORT_CLOSE = "batchExport.close"
 
     const val SETTINGS_SCREEN = "settings.screen"
+    const val SETTINGS_SCROLL_VIEWPORT = "settings.scroll.viewport"
     const val SETTINGS_CATEGORY_EXPORT = "settings.category.export"
     const val SETTINGS_CATEGORY_EDITING = "settings.category.editing"
     const val SETTINGS_CATEGORY_AI_STORAGE = "settings.category.aiStorage"
