@@ -180,28 +180,18 @@ def main() -> int:
     )
     lock_path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
 
-    replace_text("app/build.gradle.kts", OLD_AAR, NEW_AAR, 1)
     gradle_path = ROOT / "app/build.gradle.kts"
     gradle_text = gradle_path.read_text(encoding="utf-8")
+    if NEW_AAR not in gradle_text:
+        raise SystemExit("app/build.gradle.kts does not reference the expected FFmpegKitNext 9.0.2 AAR")
     gradle_text, hash_count = re.subn(
-        r'(?m)^(\s*val ffmpegKitAarSha256 = ")[0-9a-f]{64}("$)',
-        rf"\g<1>{aar_hash}\2",
+        r'(?m)^(\\s*val ffmpegKitAarSha256 = ")[0-9a-f]{64}("$)',
+        rf"\\g<1>{aar_hash}\\2",
         gradle_text,
     )
     if hash_count != 1:
         raise SystemExit(f"app/build.gradle.kts: expected one FFmpegKitNext checksum declaration, found {hash_count}")
     gradle_path.write_text(gradle_text, encoding="utf-8")
-    replace_text("app/build.gradle.kts",
-                 "FFmpegKitNext 8.1.0 / FFmpeg 8.1.2, five Android ABIs.",
-                 "FFmpegKitNext 9.0.2 / FFmpeg 9.0.2, five Android ABIs.", 1)
-    replace_text("app/src/main/java/com/directorx/editor/engine/OpenSourceLicenses.kt", OLD_AAR, NEW_AAR, 1)
-    replace_text("app/src/test/java/com/directorx/editor/engine/OpenSourceLicensesTest.kt", OLD_AAR, NEW_AAR, 2)
-    replace_text("app/src/test/java/com/directorx/editor/engine/OpenSourceLicensesTest.kt", "8.1.0", "9.0.2")
-    replace_text("app/src/test/java/com/directorx/editor/engine/OpenSourceLicensesTest.kt", "FFmpeg 8.1.2", "FFmpeg 9.0.2")
-    replace_text("app/src/test/java/com/directorx/editor/engine/OpenSourceLicensesTest.kt", "3e223118e6e8fb6208693ecf3952e77cd096f587", WRAPPER_COMMIT, 1)
-    replace_text("app/src/test/java/com/directorx/editor/engine/ModelRegistryDocumentationTest.kt", "ffmpeg-kit-next-8.1.0.aar", "ffmpeg-kit-next-9.0.2.aar", 1)
-    replace_text("app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt", "8.1.0", "9.0.2")
-    replace_text("app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt", "8.1.2", "9.0.2")
 
     registry_path = ROOT / "scripts/capability_registry.json"
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
@@ -212,7 +202,7 @@ def main() -> int:
         "Exact corresponding-source recipe for this LGPL v3.0-or-later build:\n"
         f"https://github.com/arthenica/ffmpeg-kit-next/tree/{WRAPPER_COMMIT}\n"
         f"FFmpeg source revision {FFMPEG_COMMIT}; configure command: "
-        "./nix-android.sh -p android-r27d --arch=<ABI> --enable-lib-libass --enable-lib-libjxl "
+        "nix develop .#android-r27d -c ./android.sh --arch=<ABI> --enable-lib-libass --enable-lib-libjxl "
         "--enable-lib-android-media-codec --enable-lib-android-zlib --enable-lib-openh264 --jobs=8\n"
         "The security patch at third_party/ffmpeg-kit-next/directorx-security.patch, complete recipe, checksums, "
         "disabled components, and source revisions are recorded in third_party/ffmpeg-kit-next/native-lock.json "
@@ -220,29 +210,44 @@ def main() -> int:
     )
     registry_path.write_text(json.dumps(registry, indent=2) + "\n", encoding="utf-8")
 
-    replace_text("NOTICE", "FFmpegKitNext 8.1.0 with FFmpeg 8.1.2", "FFmpegKitNext 9.0.2 with FFmpeg 9.0.2", 1)
-    replace_text("ACKNOWLEDGMENTS.md", "ffmpeg-kit-next-8.1.0.aar", "ffmpeg-kit-next-9.0.2.aar")
-    replace_text("ACKNOWLEDGMENTS.md", "8.1.0", "9.0.2")
-    replace_text("ACKNOWLEDGMENTS.md", "8.1.2", "9.0.2")
-    replace_text("app/src/main/res/raw/ffmpeg_kit_next_source_offer.txt",
-                 "FFmpegKitNext 8.1.0 with FFmpeg 8.1.2.",
-                 "FFmpegKitNext 9.0.2 with FFmpeg 9.0.2.", 1)
-    replace_text("app/src/main/res/raw/ffmpeg_kit_next_source_offer.txt",
-                 "https://github.com/arthenica/ffmpeg-kit-next/tree/3e223118e6e8fb6208693ecf3952e77cd096f587",
-                 f"https://github.com/arthenica/ffmpeg-kit-next/tree/{WRAPPER_COMMIT}", 1)
     offer_path = ROOT / "app/src/main/res/raw/ffmpeg_kit_next_source_offer.txt"
     offer_text = offer_path.read_text(encoding="utf-8")
-    offer_text, offer_count = re.subn(
-        r"(?m)^Build inputs: .*?$",
-        f"Build inputs: FFmpeg source revision {FFMPEG_COMMIT}; Android NDK 27.3.13750724, Android API 24, OpenH264 2.3.1",
+    old_build_revision = "b68e23d9c72384e005b546cd4b2bed3ece0cd48d"
+    if old_build_revision not in offer_text:
+        raise SystemExit("Source offer does not contain the expected previous Director X build revision")
+    offer_text = offer_text.replace(old_build_revision, args.head_sha, 1)
+    old_aar_hash = "44e96b4cb4a1b35e7a38d8cdc1a9707aaae17fffd83cee7f1da56663bd87b2f6"
+    if old_aar_hash not in offer_text:
+        raise SystemExit("Source offer does not contain the expected previous AAR checksum")
+    offer_text = offer_text.replace(old_aar_hash, aar_hash, 1)
+    offer_text, pom_count = re.subn(
+        r"(?m)^(The POM checksum is\\s*)[0-9a-f]{64}(\\.)$",
+        rf"\\g<1>{pom_hash}\\2",
         offer_text,
     )
-    if offer_count != 1:
-        raise SystemExit(f"{offer_path}: expected one Build inputs line, found {offer_count}")
+    if pom_count == 0:
+        offer_text, pom_count = re.subn(
+            r"(?m)^(.*POM checksum is\\s*)[0-9a-f]{64}(\\.)$",
+            rf"\\g<1>{pom_hash}\\2",
+            offer_text,
+        )
+    if pom_count != 1:
+        raise SystemExit("Source offer must contain exactly one POM checksum")
+    old_command = "./nix-android.sh -p android-r27d --arch=arm-v7a"
+    new_command = "nix develop .#android-r27d -c ./android.sh --arch=<ABI>"
+    if old_command not in offer_text:
+        raise SystemExit("Source offer is missing the previously documented native build command")
+    offer_text = offer_text.replace(old_command, new_command, 1)
     offer_path.write_text(offer_text, encoding="utf-8")
-    replace_text("app/src/main/res/raw/ffmpeg_kit_next_source_offer.txt",
-                 "./nix-android.sh -p android-r27d --enable-libass --enable-libjxl --enable-android-media-codec --enable-android-zlib --enable-openh264 --jobs=8",
-                 "./nix-android.sh -p android-r27d --arch=<ABI> --enable-lib-libass --enable-lib-libjxl --enable-lib-android-media-codec --enable-lib-android-zlib --enable-lib-openh264 --jobs=8", 1)
+
+    acknowledgments_path = ROOT / "ACKNOWLEDGMENTS.md"
+    acknowledgments = acknowledgments_path.read_text(encoding="utf-8")
+    acknowledgments = acknowledgments.replace(
+        "- FFmpegKitNext / FFmpeg and bundled native components:",
+        "- FFmpegKitNext 9.0.2 / FFmpeg 9.0.2 and bundled native components:",
+        1,
+    )
+    acknowledgments_path.write_text(acknowledgments, encoding="utf-8")
 
     import subprocess, sys
     subprocess.run([sys.executable, "scripts/generate_capability_registry.py"], cwd=ROOT, check=True)
