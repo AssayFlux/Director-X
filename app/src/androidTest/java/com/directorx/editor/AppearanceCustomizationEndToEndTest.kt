@@ -92,4 +92,42 @@ class AppearanceCustomizationEndToEndTest {
             }
         }
     }
+
+    @Test
+    fun appearanceScreenExposesAllTwelveThemesAndScrollableCustomization() {
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS)
+            .assertIsDisplayed()
+            .performClick()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE)
+            .performScrollTo()
+            .performClick()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_APPEARANCE_SCROLL)
+
+        val themeNames = listOf(
+            "primary_brand", "midnight_cinema", "forest_atelier", "burgundy_editorial",
+            "ocean_studio", "graphite_luxe", "sandstone", "lavender_film",
+            "copper_studio", "arctic_minimal", "high_contrast", "high_contrast_dark",
+        )
+        themeNames.forEach { theme ->
+            compose.onNodeWithTag(
+                DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + theme
+            ).performScrollTo().assertIsDisplayed()
+        }
+
+        compose.onNodeWithTag(
+            DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + "high_contrast_dark"
+        ).performClick()
+        runBlocking {
+            withTimeout(20_000L) {
+                compose.activity.settingsRepository.settings.first {
+                    it.appearanceMode == com.directorx.editor.engine.AppearanceMode.HIGH_CONTRAST_DARK
+                }
+            }
+        }
+
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
 }
