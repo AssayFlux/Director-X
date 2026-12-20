@@ -15,7 +15,7 @@ Complete, version-pinned source set
 
 2. Director X build modifications, helper scripts, security patch, native
    lock, and third-party notices, at the immutable repository revision:
-   https://github.com/AssayFlux/Director-X/tree/b68e23d9c72384e005b546cd4b2bed3ece0cd48d
+   https://github.com/AssayFlux/Director-X/tree/ea1b81fd87ce5eb99a8a53ab1d827fcab2b10b70
 
 3. FFmpeg source:
    upstream signed tag n9.0.2, commit
@@ -67,7 +67,7 @@ package manager with flakes enabled. Then run:
 Build each ABI separately using the same command and options as the
 published build. Substitute one --arch value per build:
 
-  ./nix-android.sh -p android-r27d --arch=arm-v7a \
+  nix develop .#android-r27d -c ./android.sh --arch=<ABI> \
     --enable-lib-libass --enable-lib-libjxl \
     --enable-lib-android-media-codec --enable-lib-android-zlib \
     --enable-lib-openh264 --jobs=8
@@ -86,7 +86,7 @@ them with floating dependency versions.
 
 For verification, compare the resulting AAR and POM with the SHA-256 values
 in third_party/ffmpeg-kit-next/native-lock.json. The published AAR checksum
-is 44e96b4cb4a1b35e7a38d8cdc1a9707aaae17fffd83cee7f1da56663bd87b2f6 and
+is 8cd2dcf415e974b61b34bb7a1b04eaa2197469228e8d6ff6b67f6c6d28d6b39b and
 the POM checksum is
 5155f70d1f51723aed0ebe3d7fcedfed0ab7e12e7f72fa3497df9f016ef60839.
 

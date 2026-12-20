@@ -16,7 +16,7 @@ The upstream MIT copyright and permission notice is reproduced in [UPSTREAM-LICE
 
 See [NOTICE](NOTICE) for the project-level inventory and release obligations. In particular:
 
-- FFmpegKitNext / FFmpeg and bundled native components: see `third_party/ffmpeg-kit-next/native-lock.json`, the adjacent license texts, and `app/src/main/res/raw/ffmpeg_kit_next_source_offer.txt`.
+- FFmpegKitNext 9.0.2 / FFmpeg 9.0.2 and bundled native components: see `third_party/ffmpeg-kit-next/native-lock.json`, the adjacent license texts, and `app/src/main/res/raw/ffmpeg_kit_next_source_offer.txt`.
 - Android libraries and transitive dependencies: inspect the generated runtime open-source notices for the exact release variant.
 - DeepFilterNet and other native/model components: verify the exact shipped artifacts, notices, model cards and redistribution terms before release.
 

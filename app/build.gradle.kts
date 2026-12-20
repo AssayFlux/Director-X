@@ -299,7 +299,7 @@ ksp {
 }
 
 val ffmpegKitAar = rootProject.file("third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar")
-val ffmpegKitAarSha256 = "28ac0e5efb69e25276307c2d2dc6ff4366f482233f2023a450ba553d1015d124"
+val ffmpegKitAarSha256 = "8cd2dcf415e974b61b34bb7a1b04eaa2197469228e8d6ff6b67f6c6d28d6b39b"
 
 fun File.sha256(): String {
     val digest = MessageDigest.getInstance("SHA-256")

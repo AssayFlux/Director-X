@@ -251,8 +251,8 @@ The exact native libraries, model files and runtime dependencies are versioned a
 The tables below are generated from `scripts/capability_registry.json`; runtime and public status are kept in sync by the repository parity test.
 
 <!-- capability-registry:ai-tools:begin -->
-| Capability | Engine | On-device |
-|---|---|---|
+| Tool | Engine | On-Device? |
+|------|--------|------------|
 | **Auto Captions** | ONNX Runtime Whisper tiny.en (English; multilingual Sherpa/Whisper path gated) | Yes |
 | **Background Removal** | MediaPipe Selfie Segmentation (Free preview/export) + MODNet quantized ONNX (Pro portrait matting) | Yes |
 | **AI Background / HD Portrait Matting** | MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback | Yes |
@@ -272,7 +272,7 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 
 <!-- capability-registry:dependencies:begin -->
 | Dependency | Version | Purpose |
-|---|---|---|
+|-----------|---------|---------|
 | ONNX Runtime | 1.28.0 | Whisper ASR, LaMa inpainting, and MODNet portrait matting |
 | MediaPipe | 1.0.0 | Selfie segmentation and smart reframe |
 | Lottie Compose | 6.7.1 | Animated title templates |

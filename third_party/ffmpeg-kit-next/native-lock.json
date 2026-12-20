@@ -2,30 +2,30 @@
   "schemaVersion": 2,
   "artifact": {
     "path": "third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.aar",
-    "size": 51128724,
-    "sha256": "28ac0e5efb69e25276307c2d2dc6ff4366f482233f2023a450ba553d1015d124",
+    "size": 51128723,
+    "sha256": "8cd2dcf415e974b61b34bb7a1b04eaa2197469228e8d6ff6b67f6c6d28d6b39b",
     "pomPath": "third_party/ffmpeg-kit-next/ffmpeg-kit-next-9.0.2.pom",
     "pomSize": 856,
     "pomSha256": "5155f70d1f51723aed0ebe3d7fcedfed0ab7e12e7f72fa3497df9f016ef60839",
-    "buildRunId": "50002537752",
+    "buildRunId": "50634041921",
     "buildArtifactName": "ffmpeg-kit-next-9.0.2-native-promotion",
-    "buildArtifactId": "17093979498",
-    "promotionArtifactSha256": "35364889a87cfa04d88918c8cfb5d5c28a24270f2c90f163c68c975f1db16349",
-    "promotionArtifactSize": 50968708
+    "buildArtifactId": "17371711118",
+    "promotionArtifactSha256": "97903017c7ed131cb4211036b0a5162923cc41a073862d523f7d2ad2d421ddc0",
+    "promotionArtifactSize": 50968757
   },
   "source": {
-    "repository": "https://github.com/arthenica/ffmpeg-kit-next",
+    "repository": "https://github.com/AssayFlux/Director-X",
     "commit": "9f04bf1e3c97def70b98e198cb80a57b43ef5b45",
     "ffmpegRevision": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
     "ffmpegVersion": "9.0.2",
     "securityPatch": "third_party/ffmpeg-kit-next/directorx-security.patch",
     "securityPatchSha256": "9bef0a69f02c26bc7fa2620009ca15da962221dbd39342fb2466cbf9b4c6d4bc",
-    "builtAt": "2026-12-17T07:38:35Z",
+    "builtAt": "2026-12-20T13:55:25Z",
     "reviewUntil": "2027-02-19",
-    "buildRunId": "50002537752",
-    "buildHeadSha": "e9021ffb9fc71d2ee859228448f2af2036123ed6",
+    "buildRunId": "50634041921",
+    "buildHeadSha": "ea1b81fd87ce5eb99a8a53ab1d827fcab2b10b70",
     "buildRepository": "https://github.com/AssayFlux/Director-X",
-    "buildWorkflow": ".github/workflows/ffmpeg-native-build.yml",
+    "buildWorkflow": ".github/workflows/ffmpeg-native-build-9.0.2.yml",
     "buildBranch": "Alpha"
   },
   "build": {
@@ -264,7 +264,7 @@
       "96eea3824100b195294ebba9570c6a66427a4920",
       "439b452f9fe916a9f7d8788ab6afee8fac846b0b"
     ],
-    "backportMethod": "Pinned upstream commits plus an idempotent source-equivalent ProRes slice-reserve port. Reconciled the FFmpeg 9.0.2 source against the upstream FFmpeg 9.0 security record and CVE version ranges on 2026-11-21; disabled-format reachability is independently enforced by the native build verifier.",
+    "backportMethod": "Pinned upstream commits plus an idempotent source-equivalent ProRes slice-reserve port; review horizon remains unchanged pending full advisory review.",
     "reviewedOn": "2026-11-21"
   },
   "advisories": [
