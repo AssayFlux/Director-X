@@ -6,7 +6,11 @@
 # machine happens to carry. OpenTimelineIO is pre-1.0 and every release is
 # flagged prerelease upstream, so the version is a deliberate choice.
 #
+# Pillow 13.0.0 resolves the Pillow advisories reported by the Alpha security
+# audit. CairoSVG 2.9.1 includes the upstream SVG path-amplification security fix.
+# CI installs these pins on Python 3.12; Pillow 13 requires Python 3.11 or newer.
+#
 # Install with: python -m pip install -r scripts/requirements.txt
 opentimelineio==0.18.1
-CairoSVG==2.7.1
-Pillow==11.3.0
+CairoSVG==2.9.1
+Pillow==13.0.0
