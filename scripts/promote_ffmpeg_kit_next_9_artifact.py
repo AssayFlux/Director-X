@@ -47,6 +47,9 @@ def main() -> int:
     parser.add_argument("--head-sha", required=True)
     parser.add_argument("--built-at", required=True)
     parser.add_argument("--branch", required=True)
+    parser.add_argument("--artifact-id", required=True)
+    parser.add_argument("--artifact-sha256", required=True)
+    parser.add_argument("--artifact-size", required=True, type=int)
     args = parser.parse_args()
 
     artifact_dir = Path(args.artifact_dir)
@@ -70,7 +73,7 @@ def main() -> int:
         "runId": str(args.run_id),
         "headSha": args.head_sha,
         "branch": args.branch,
-        "workflowPath": ".github/workflows/ffmpeg-native-build.yml",
+        "workflowPath": ".github/workflows/ffmpeg-native-build-9.0.2.yml",
     }
     for key, value in expected_metadata.items():
         if metadata.get(key) != value:
@@ -113,6 +116,9 @@ def main() -> int:
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
     lock["artifact"].update({
         "buildArtifactName": "ffmpeg-kit-next-9.0.2-native-promotion",
+        "buildArtifactId": str(args.artifact_id),
+        "promotionArtifactSha256": args.artifact_sha256,
+        "promotionArtifactSize": args.artifact_size,
         "path": NEW_AAR,
         "size": aar_size,
         "sha256": aar_hash,
@@ -123,7 +129,7 @@ def main() -> int:
     })
     lock["source"].update({
         "repository": "https://github.com/AssayFlux/Director-X",
-        "buildWorkflow": ".github/workflows/ffmpeg-native-build.yml",
+        "buildWorkflow": ".github/workflows/ffmpeg-native-build-9.0.2.yml",
         "buildBranch": args.branch,
         "commit": WRAPPER_COMMIT,
         "ffmpegRevision": FFMPEG_COMMIT,
@@ -254,7 +260,7 @@ def main() -> int:
     )
     models_path.write_text(models_text.replace(old_row, new_row), encoding="utf-8")
 
-    print(f"Promoted FFmpegKitNext 9.0.2: AAR={aar_size} bytes sha256={aar_hash}; POM={pom_size} bytes sha256={pom_hash}")
+    print(f"Promoted FFmpegKitNext 9.0.2: AAR={aar_size} bytes sha256={aar_hash}; POM={pom_size} bytes sha256={pom_hash}; artifact={args.artifact_id}")
     return 0
 
 
