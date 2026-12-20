@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.ui.settings.AppearanceCustomizationPanel
+import com.directorx.editor.ui.settings.AppearanceCustomizationSection
 import com.directorx.editor.ui.theme.DirectorXTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -35,6 +36,8 @@ class AppearanceCustomizationColorInputTest {
                         onChange = { customization.value = it },
                         onPreset = {},
                         onReset = {},
+                    selectedSection = AppearanceCustomizationSection.COLOR_OVERRIDES,
+                    onSectionSelected = {},
                     )
                 }
             }
@@ -69,6 +72,8 @@ class AppearanceCustomizationColorInputTest {
                         onChange = { customization.value = it },
                         onPreset = {},
                         onReset = {},
+                    selectedSection = AppearanceCustomizationSection.COLOR_OVERRIDES,
+                    onSectionSelected = {},
                     )
                 }
             }
@@ -113,6 +118,8 @@ class AppearanceCustomizationColorInputTest {
                         onChange = { customization.value = it },
                         onPreset = {},
                         onReset = {},
+                    selectedSection = AppearanceCustomizationSection.COLOR_OVERRIDES,
+                    onSectionSelected = {},
                     )
                 }
             }
@@ -144,6 +151,8 @@ class AppearanceCustomizationColorInputTest {
                         onChange = { customization.value = it },
                         onPreset = {},
                         onReset = {},
+                    selectedSection = AppearanceCustomizationSection.TYPOGRAPHY,
+                    onSectionSelected = {},
                     )
                 }
             }
