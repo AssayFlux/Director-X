@@ -220,22 +220,24 @@ fun SettingsScreen(
                 settings = settings,
                 editorModeLabel = selectedEditorMode.label,
                 compact = selectedCategory != null,
-                onBack = { if (selectedCategory != null) selectedCategory = null else onBack() }
-            )
-
-            // This is the only page-level scroll viewport. Keep the hero (including
-            // the Editor / Pro / auto-save information row) outside it so content
-            // can never paint over that fixed chrome. Clip explicitly at the
-            // viewport boundary; verticalScroll alone does not express the
-            // intended fixed-header drawing contract to future layout changes.
-            Column(
+                onBack = { if (selectedCategory != null) selectedCategory = null else onBack() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    // This is the single bounded viewport shared by every
-                    // settings category. Keep it tied to the remaining window
-                    // height after SettingsHero; children provide the scroll
-                    // extent and must never impose their own page viewport.
+                    // The fixed chrome owns an opaque surface. Without it,
+                    // elevated content/cards in the scrolling sibling can
+                    // visually show through the header during scroll and in
+                    // edge-to-edge/landscape layouts.
+                    .background(LocalDirectorXColors.current.background)
+                    .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
+            )
+
+            // Exactly one page-level scroll owner. The header is a fixed,
+            // opaque sibling; this viewport receives only the remaining
+            // measured height and clips every descendant to its own bounds.
+            Column(
+                modifier = Modifier
                     .weight(1f, fill = true)
+                    .fillMaxWidth()
                     .clipToBounds()
                     .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
                     .verticalScroll(scrollState)
@@ -1245,10 +1247,11 @@ private fun SettingsHero(
     settings: AppSettings,
     editorModeLabel: String,
     compact: Boolean,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 12.dp)
     ) {
