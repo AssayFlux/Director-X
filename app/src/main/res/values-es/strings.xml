@@ -3549,4 +3549,20 @@
     <string name="appearance_shadows">Sombras</string>
     <string name="appearance_reset_customization">Restablecer personalización</string>
     <string name="appearance_slider_value_format">%1$s: %2$d</string>
+<string name="appearance_font_preview_sample">El veloz zorro marrón salta sobre el perro perezoso · 0123456789</string>
+<string name="appearance_color_reset">Restablecer</string>
+<string name="appearance_color_choose">Elegir</string>
+<string name="appearance_color_dialog_title">Elegir color</string>
+<string name="appearance_color_hue">Tono · %1$d°</string>
+<string name="appearance_color_saturation">Saturación · %1$d%%</string>
+<string name="appearance_color_brightness">Brillo · %1$d%%</string>
+<string name="appearance_color_opacity">Opacidad · %1$d%%</string>
+<string name="appearance_color_apply">Aplicar</string>
+<string name="appearance_color_cancel">Cancelar</string>
+<string name="appearance_customization_intro">Personaliza cada parte de la interfaz de forma independiente.</string>
+<string name="appearance_section_open">›</string>
+<string name="appearance_customization_restore_defaults">Restablece todos los valores de personalización a sus valores predeterminados.</string>
+<string name="appearance_customization_back">← Personalización de apariencia</string>
+<string name="appearance_customization_reset_title">¿Restablecer la personalización de apariencia?</string>
+<string name="appearance_customization_reset_message">Todas las escalas, formas, tipografías, animaciones y colores personalizados volverán a sus valores predeterminados.</string>
 </resources>
