@@ -1,4 +1,4 @@
-name: FFMPEG NATIVE BUILD 9.0.2
+name: FFmpegKitNext NATIVE BUILD v9.0.2
 
 on:
   workflow_dispatch:
