@@ -1069,7 +1069,6 @@ fun SettingsScreen(
         }
     }
         }
-    }
 }
 
 
@@ -1189,7 +1188,6 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
             }
         }
     }
-}
 
 @Composable
 private fun SettingsAiModelRemovalConfirmDialog(
