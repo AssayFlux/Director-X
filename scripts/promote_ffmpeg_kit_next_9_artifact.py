@@ -67,7 +67,10 @@ def main() -> int:
     expected_metadata = {
         "schemaVersion": 1,
         "artifactVersion": "9.0.2",
-        "abis": ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"],
+        "abis": ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"],
+        "buildVariants": ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"],
+        "armv7PackagedVariant": "armeabi-v7a-neon",
+        "nativeLibraryCount": 40,
         "wrapperCommit": WRAPPER_COMMIT,
         "ffmpegCommit": FFMPEG_COMMIT,
         "runId": str(args.run_id),
