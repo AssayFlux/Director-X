@@ -137,8 +137,8 @@ class AppearanceCustomizationEndToEndTest {
             }
         }
 
-        // Re-open Appearance after recreation and verify the lower customization controls
-        // remain reachable through the bounded scroll viewport.
+        // Re-open Appearance after recreation and verify the shared settings scroll
+        // reaches the final customization controls without a nested fixed-height viewport.
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS)
             .assertIsDisplayed()
             .performClick()
