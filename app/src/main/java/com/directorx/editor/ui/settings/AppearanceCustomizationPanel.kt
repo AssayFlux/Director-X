@@ -1,8 +1,13 @@
 package com.directorx.editor.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,7 +24,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import kotlin.math.atan2
+import kotlin.math.min
+import kotlin.math.PI
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.directorx.editor.R
@@ -197,21 +211,73 @@ private fun CustomizationColorField(
 ) {
     var draft by remember(value) { mutableStateOf(value.orEmpty()) }
     val valid = draft.isBlank() || draft.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"))
-    OutlinedTextField(
-        value = draft,
-        onValueChange = { candidate ->
-            draft = candidate
-            if (candidate.isBlank()) onCommit(null)
-            else if (candidate.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"))) onCommit(candidate)
-        },
-        modifier = Modifier.fillMaxWidth().testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + testTagSuffix),
-        label = { Text(label) },
-        singleLine = true,
-        isError = !valid,
-        supportingText = {
-            Text(if (valid) "Blank = theme default" else "Use #RRGGBB or #AARRGGBB.")
-        },
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { candidate ->
+                draft = candidate
+                if (candidate.isBlank()) onCommit(null)
+                else if (candidate.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"))) onCommit(candidate)
+            },
+            modifier = Modifier.weight(1f).testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + testTagSuffix),
+            label = { Text(label) },
+            singleLine = true,
+            isError = !valid,
+            supportingText = {
+                Text(if (valid) "Blank = theme default" else "Use #RRGGBB or #AARRGGBB.")
+            },
+        )
+        CustomizationHueWheel(
+            selectedHex = draft.takeIf { it.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")) },
+            onColorSelected = { hex -> draft = hex; onCommit(hex) },
+        )
+    }
+}
+
+@Composable
+private fun CustomizationHueWheel(
+    selectedHex: String?,
+    onColorSelected: (String) -> Unit,
+) {
+    val wheelColors = listOf(
+        Color.Red, Color.Yellow, Color.Green, Color.Cyan,
+        Color.Blue, Color.Magenta, Color.Red,
     )
+    fun selectAt(point: Offset, size: androidx.compose.ui.geometry.Size) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val hue = ((atan2(point.y - center.y, point.x - center.x) * 180f / PI.toFloat()) + 360f) % 360f
+        val argb = Color.hsv(hue, 0.88f, 0.92f).toArgb()
+        val hex = "#%06X".format(argb and 0x00FFFFFF)
+        onColorSelected(hex)
+    }
+    Canvas(
+        modifier = Modifier
+            .size(76.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { point -> selectAt(point, this.size.toSize()) }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures { change, _ ->
+                    selectAt(change.position, this.size.toSize())
+                    change.consume()
+                }
+            },
+    ) {
+        val radius = min(size.width, size.height) * 0.46f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(brush = Brush.sweepGradient(wheelColors), radius = radius, center = center)
+        drawCircle(color = Color(0xFF777777), radius = radius, center = center, style = Stroke(width = 1.dp.toPx()))
+        drawCircle(color = Color.White, radius = radius * 0.60f, center = center)
+        selectedHex?.let { hex ->
+            val digits = hex.removePrefix("#").takeLast(6)
+            val selected = runCatching { Color(0xFF000000.toInt() or digits.toLong(16).toInt()) }.getOrDefault(Color.Gray)
+            drawCircle(color = selected, radius = radius * 0.43f, center = center)
+        }
+    }
 }
 
 private fun String.displayName(): String = lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
