@@ -263,8 +263,8 @@ val LocalDirectorXColors = staticCompositionLocalOf {
 
 
 /**
- * Ten independent Director X palettes. Semantic roles are deliberately centralized so
- * every Compose screen using LocalDirectorXColors / MaterialTheme follows the selection.
+ * Ten base palettes plus light/dark high-contrast appearances. Semantic roles are centralized
+ * so every Compose screen using LocalDirectorXColors / MaterialTheme follows the selection.
  */
 private data class DirectorXPalette(
     val canvas: Color, val panel: Color, val raised: Color, val highest: Color,
@@ -278,7 +278,8 @@ object DirectorXThemeDefaults {
         AppearanceMode.FOREST_ATELIER, AppearanceMode.BURGUNDY_EDITORIAL,
         AppearanceMode.OCEAN_STUDIO, AppearanceMode.GRAPHITE_LUXE,
         AppearanceMode.SANDSTONE, AppearanceMode.LAVENDER_FILM,
-        AppearanceMode.COPPER_STUDIO, AppearanceMode.ARCTIC_MINIMAL
+        AppearanceMode.COPPER_STUDIO, AppearanceMode.ARCTIC_MINIMAL,
+        AppearanceMode.HIGH_CONTRAST, AppearanceMode.HIGH_CONTRAST_DARK,
     )
 
     private fun palette(mode: AppearanceMode): DirectorXPalette = when (mode) {
@@ -294,9 +295,10 @@ object DirectorXThemeDefaults {
         else -> DirectorXPalette(Color(0xFFF5F0E6),Color(0xFFEAE3D2),Color(0xFFE2D8C5),Color(0xFFD9CDB7),Color(0xFF2C2621),Color(0xFF655B50),Color(0xFFC29B38),Color(0xFF5A6B57),Color(0xFF805C40))
     }
 
-    /** Legacy DARK identifiers resolve to the new primary brand theme. */
+    /** Legacy DARK resolves to the primary brand; high-contrast variants retain light/dark palettes. */
     fun resolveMode(mode: AppearanceMode): AppearanceMode = when (mode) {
-        AppearanceMode.DARK, AppearanceMode.HIGH_CONTRAST_DARK, AppearanceMode.HIGH_CONTRAST -> AppearanceMode.PRIMARY_BRAND
+        AppearanceMode.DARK, AppearanceMode.HIGH_CONTRAST -> AppearanceMode.PRIMARY_BRAND
+        AppearanceMode.HIGH_CONTRAST_DARK -> AppearanceMode.MIDNIGHT_CINEMA
         else -> mode
     }
 
