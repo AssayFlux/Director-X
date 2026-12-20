@@ -152,7 +152,7 @@ jobs:
 
       - name: Upload FFmpegKitNext diagnostics
         if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: ffmpeg-diagnostics-${{ matrix.abi }}
           path: |
@@ -179,7 +179,7 @@ jobs:
           test -s "build-output/$ABI/ffmpeg-kit-next-9.0.2.pom"
 
       - name: Upload ABI build output
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: ffmpeg-abi-${{ matrix.abi }}
           path: build-output/${{ matrix.abi }}/
@@ -199,7 +199,7 @@ jobs:
           persist-credentials: false
 
       - name: Download all ABI outputs
-        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           pattern: ffmpeg-abi-*
           path: abi-artifacts
@@ -230,7 +230,7 @@ jobs:
           PY
 
       - name: Upload complete five-ABI promotion artifact
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: ffmpeg-kit-next-9.0.2-native-promotion
           path: |
