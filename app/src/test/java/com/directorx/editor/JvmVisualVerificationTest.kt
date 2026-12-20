@@ -13,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.dp
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult
@@ -225,8 +227,27 @@ class JvmVisualVerificationTest {
             .assertIsDisplayed()
             .performClick()
 
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT).assertIsDisplayed()
+        val header = compose.onNodeWithTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
+            .assertIsDisplayed()
+        val viewport = compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
+            .assertIsDisplayed()
+        val headerBoundsBefore = header.fetchSemanticsNode().boundsInRoot
+        val viewportBoundsBefore = viewport.fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Settings content viewport must begin below the fixed Settings header",
+            viewportBoundsBefore.top >= headerBoundsBefore.bottom - 1f
+        )
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES).assertExists()
+
+        // Exercise a real swipe on the page viewport, not only performScrollTo().
+        viewport.performTouchInput { repeat(4) { swipeUp() } }
+        compose.waitForIdle()
+        val headerBoundsAfter = header.fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Fixed Settings header must not move when Appearance content scrolls",
+            kotlin.math.abs(headerBoundsAfter.top - headerBoundsBefore.top) < 1f &&
+                kotlin.math.abs(headerBoundsAfter.bottom - headerBoundsBefore.bottom) < 1f
+        )
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET)
             .performScrollTo()
             .assertIsDisplayed()
