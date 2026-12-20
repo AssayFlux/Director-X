@@ -323,10 +323,13 @@ jobs:
           prefix = "BUNDLE-METADATA/com.android.tools.build.debugsymbols/"
           with zipfile.ZipFile(bundle) as archive:
               entries = sorted(
-                  info for info in archive.infolist()
-                  if info.filename.startswith(prefix)
-                  and not info.is_dir()
-                  and info.file_size > 0
+                  (
+                      info for info in archive.infolist()
+                      if info.filename.startswith(prefix)
+                      and not info.is_dir()
+                      and info.file_size > 0
+                  ),
+                  key=lambda info: info.filename,
               )
               if not entries:
                   raise SystemExit(
