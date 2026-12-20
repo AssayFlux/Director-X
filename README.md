@@ -25,18 +25,18 @@
 </p>
 
 <p align="center">
-  <img src="https://cdn.simpleicons.org/android/3DDC84" alt="Android" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/kotlin/7F52FF" alt="Kotlin" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/jetpackcompose/4285F4" alt="Jetpack Compose" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/gradle/02303A" alt="Gradle" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/ffmpeg/007808" alt="FFmpeg" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/onnx/005CED" alt="ONNX Runtime" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/firebase/FFCA28" alt="Firebase" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/python/3776AB" alt="Python" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/githubactions/2088FF" alt="GitHub Actions" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/nixos/5277C3" alt="Nix" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/lottiefiles/00DDB3" alt="Lottie" height="34">&nbsp;&nbsp;
-  <a href="https://protobuf.dev/"><img src="https://img.shields.io/badge/Protocol%20Buffers-Google-4285F4?style=flat-square" alt="Protocol Buffers by Google"></a>
+  <img src="https://cdn.simpleicons.org/android/3DDC84" alt="Android" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/kotlin/7F52FF" alt="Kotlin" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/jetpackcompose/4285F4" alt="Jetpack Compose" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/gradle/02303A" alt="Gradle" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/ffmpeg/007808" alt="FFmpeg" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/onnx/005CED" alt="ONNX Runtime" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/firebase/FFCA28" alt="Firebase" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/python/3776AB" alt="Python" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/githubactions/2088FF" alt="GitHub Actions" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/nixos/5277C3" alt="Nix" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/lottiefiles/00DDB3" alt="Lottie" height="28">&nbsp;&nbsp;
+  <a href="https://protobuf.dev/"><img src="https://raw.githubusercontent.com/AssayFlux/Director-X/release/v0.1.1-workflow-trim/Assets/protobuf-icon.svg" alt="Protocol Buffers" height="28"></a>
 </p>
 
 ---
