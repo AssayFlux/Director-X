@@ -577,12 +577,20 @@ internal fun customizationColor(value: String?): Color? {
     }.getOrNull()
 }
 
+internal fun roundedUiFontFamily(): FontFamily {
+    val typeface = android.graphics.Typeface.create(
+        "sans-serif-rounded",
+        android.graphics.Typeface.NORMAL,
+    ) ?: android.graphics.Typeface.DEFAULT
+    return FontFamily(typeface)
+}
+
 internal fun customizedTypography(value: UiCustomization): Typography {
     val family = when (value.fontFamily) {
         UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
         UiFontFamily.SERIF -> FontFamily.Serif
         UiFontFamily.MONOSPACE -> FontFamily.Monospace
-        UiFontFamily.ROUNDED -> FontFamily(android.graphics.Typeface.create("sans-serif-rounded", android.graphics.Typeface.NORMAL))
+        UiFontFamily.ROUNDED -> roundedUiFontFamily()
         UiFontFamily.CURSIVE -> FontFamily.Cursive
     }
     val weight = when (value.fontWeight) {
