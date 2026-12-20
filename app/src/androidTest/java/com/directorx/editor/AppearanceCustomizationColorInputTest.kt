@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.ui.settings.AppearanceCustomizationPanel
@@ -57,4 +58,32 @@ class AppearanceCustomizationColorInputTest {
         accent.performTextClearance()
         assertEquals(null, customization.value.accentColorHex)
     }
+    @Test
+    fun colorPickerAppliesSelectedColorAndIndividualResetRestoresThemeDefault() {
+        val customization = mutableStateOf(UiCustomization(accentColorHex = "#123456"))
+        compose.setContent {
+            DirectorXTheme(uiCustomization = customization.value) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    AppearanceCustomizationPanel(
+                        value = customization.value,
+                        onChange = { customization.value = it },
+                        onPreset = {},
+                        onReset = {},
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithTag(
+            DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + "accent.picker"
+        ).performScrollTo().performClick()
+        compose.onNodeWithText("Apply").assertIsDisplayed().performClick()
+        assertEquals("#%06X".format(android.graphics.Color.HSVToColor(floatArrayOf(210f, 0.88f, 0.92f)) and 0x00FFFFFF), customization.value.accentColorHex)
+
+        compose.onNodeWithTag(
+            DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + "accent.reset"
+        ).performScrollTo().performClick()
+        assertEquals(null, customization.value.accentColorHex)
+    }
+
 }
