@@ -1,6 +1,8 @@
 name: Promote FFmpegKitNext 9.0.2 native artifact
 
 on:
+  push:
+    branches: [Alpha]
   workflow_dispatch:
     inputs:
       native_run_id:
@@ -13,11 +15,13 @@ permissions:
   contents: write
 
 concurrency:
-  group: directorx-ffmpeg-promotion-${{ inputs.native_run_id }}
+  group: directorx-ffmpeg-promotion-${{ env.NATIVE_RUN_ID }}
   cancel-in-progress: false
 
 jobs:
   promote:
+    env:
+      NATIVE_RUN_ID: ${{ inputs.native_run_id || '50634041921' }}
     name: Verify and promote five-ABI native AAR
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -32,7 +36,7 @@ jobs:
         id: evidence
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.native_run_id }}
+          RUN_ID: ${{ env.NATIVE_RUN_ID }}
         shell: bash
         run: |
           set -euo pipefail
@@ -81,12 +85,12 @@ jobs:
           path: ${{ runner.temp }}/ffmpeg-native-artifact
           github-token: ${{ github.token }}
           repository: AssayFlux/Director-X
-          run-id: ${{ inputs.native_run_id }}
+          run-id: ${{ env.NATIVE_RUN_ID }}
 
       - name: Promote AAR, POM, checksums, dependency metadata and notices
         env:
           ARTIFACT_DIR: ${{ runner.temp }}/ffmpeg-native-artifact
-          RUN_ID: ${{ inputs.native_run_id }}
+          RUN_ID: ${{ env.NATIVE_RUN_ID }}
           HEAD_SHA: ${{ steps.evidence.outputs.head_sha }}
           BUILT_AT: ${{ steps.evidence.outputs.built_at }}
           BUILD_BRANCH: ${{ steps.evidence.outputs.branch }}
