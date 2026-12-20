@@ -1,0 +1,214 @@
+name: Director X · Android Validation
+
+on:
+  push:
+    branches:
+      - "release/**"
+  pull_request:
+    branches:
+      - Alpha
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directorx-android-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-contracts:
+    name: Repository contracts and Python tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Install script test dependencies
+        run: python -m pip install -r scripts/requirements.txt
+
+      - name: Run script unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s scripts -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/python-tests.log"
+
+      - name: Validate repository contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/validate_branding.py
+          python scripts/validate_version_consistency.py
+          python scripts/validate_package_identity.py
+          python scripts/validate_android_audio_api_policy.py
+          python scripts/validate_readme_links.py
+          python scripts/verify_native_supply_chain.py --self-test
+
+      - name: Generate source architecture audit
+        if: always()
+        run: python scripts/audit_repository_architecture.py --revision "${{ github.sha }}" --output-dir build/repository-audit
+
+      - name: Upload repository diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: repository-diagnostics
+          path: |
+            ${{ runner.temp }}/python-tests.log
+            build/repository-audit/
+          if-no-files-found: warn
+          retention-days: 21
+
+  android-unit-tests:
+    name: Android QA unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-37" "ndk;27.3.13750724"
+
+      - name: Run QA unit tests with full Gradle diagnostics
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:testQaUnitTest --no-daemon --console=plain --stacktrace --info --warning-mode all 2>&1 | tee "$RUNNER_TEMP/gradle-unit-tests.log"
+
+      - name: Upload unit-test reports and Gradle log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-unit-test-diagnostics
+          path: |
+            ${{ runner.temp }}/gradle-unit-tests.log
+            app/build/reports/tests/
+            app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 21
+
+  android-lint:
+    name: Android lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-37" "ndk;27.3.13750724"
+
+      - name: Run QA variant lint
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:lintQa --no-daemon --console=plain --stacktrace --info --warning-mode all 2>&1 | tee "$RUNNER_TEMP/gradle-lint.log"
+
+      - name: Upload lint reports and Gradle log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-lint-diagnostics
+          path: |
+            ${{ runner.temp }}/gradle-lint.log
+            app/build/reports/lint-results*
+          if-no-files-found: warn
+          retention-days: 21
+
+  debug-apk:
+    name: Debug APK build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-37" "ndk;27.3.13750724"
+
+      - name: Assemble debug APK with full Gradle diagnostics
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-daemon --console=plain --stacktrace --info --warning-mode all 2>&1 | tee "$RUNNER_TEMP/gradle-debug-apk.log"
+
+      - name: Upload debug APK and build diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: debug-apk-and-build-diagnostics
+          path: |
+            ${{ runner.temp }}/gradle-debug-apk.log
+            app/build/outputs/apk/debug/
+            app/build/reports/
+          if-no-files-found: warn
+          retention-days: 14
