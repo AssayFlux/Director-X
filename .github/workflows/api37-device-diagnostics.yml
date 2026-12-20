@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python 3.12 build renderers
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.12"
           cache: pip
@@ -76,7 +76,7 @@ jobs:
 
       - name: Upload API 37 JUnit, regression classification and Gradle reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         with:
           name: api37-managed-device-diagnostics
           path: |
