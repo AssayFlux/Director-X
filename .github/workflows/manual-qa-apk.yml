@@ -1,4 +1,4 @@
-name: Director X · Manual QA APK
+name: QA APKs PRODUCTION
 
 on:
   workflow_dispatch:
