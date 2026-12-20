@@ -205,7 +205,12 @@ class JvmVisualVerificationTest {
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).assertIsDisplayed().performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES).assertIsDisplayed()
-        compose.onNodeWithText("Appearance mode").assertIsDisplayed()
+        assertTrue(
+            "At least one Appearance theme option must be exposed",
+            compose.onAllNodesWithTag(
+                DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + "primary_brand"
+            ).fetchSemanticsNodes().isNotEmpty()
+        )
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION).assertIsDisplayed()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
