@@ -231,18 +231,24 @@ fun SettingsScreen(
                     .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
             )
 
-            // Exactly one page-level scroll owner. The header is a fixed,
-            // opaque sibling; this viewport receives only the remaining
-            // measured height and clips every descendant to its own bounds.
-            Column(
+            // Keep the viewport bounded independently from the scroll content.
+            // Applying verticalScroll directly to a weighted content Column can
+            // produce ambiguous measurement/clip behavior on short landscape
+            // windows. The Box owns the remaining screen height; its child is
+            // the single scroll owner and may grow to its natural content height.
+            Box(
                 modifier = Modifier
                     .weight(1f, fill = true)
                     .fillMaxWidth()
                     .clipToBounds()
                     .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
-                    .verticalScroll(scrollState)
-                    .padding(bottom = 24.dp)
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(bottom = 24.dp)
+                ) {
 
         aiModelStorage.feedbackMessage?.let { message ->
             SettingsFeedbackBanner(
@@ -1176,6 +1182,7 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                         contentDescription = null,
                         tint = colors.subtext
                     )
+                }
                 }
             }
         }
