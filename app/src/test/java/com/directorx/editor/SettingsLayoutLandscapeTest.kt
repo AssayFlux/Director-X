@@ -37,6 +37,7 @@ class SettingsLayoutLandscapeTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE)
+            .performScrollTo()
             .assertIsDisplayed()
             .performClick()
 
