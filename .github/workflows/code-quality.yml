@@ -167,7 +167,8 @@ jobs:
           set -euo pipefail
           node --version
           npm --version
-          npm pkg set 'overrides.rimraf=6.1.5' 'overrides.glob=15.0.3' 'overrides.minimatch=11.0.19'
+          npm pkg set 'overrides.rimraf=6.1.5' 'overrides.glob=15.0.3' 'overrides.minimatch=11.0.19' 'overrides.@firebase/util=1.15.3'
+          npm ls @firebase/util --all
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
           npm audit --audit-level=moderate
