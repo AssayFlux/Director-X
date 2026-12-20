@@ -319,6 +319,8 @@ private fun CustomizationColorPicker(
                         drawCircle(color = Color.hsv(hue, saturation, brightness), radius = radius * 0.42f, center = center)
                         drawCircle(color = Color.DarkGray, radius = radius, center = center, style = Stroke(width = 1.dp.toPx()))
                     }
+                    Text("Hue · ${hue.roundToInt()}°")
+                    Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..360f)
                     Text("Saturation · ${(saturation * 100).roundToInt()}%")
                     Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f)
                     Text("Brightness · ${(brightness * 100).roundToInt()}%")
