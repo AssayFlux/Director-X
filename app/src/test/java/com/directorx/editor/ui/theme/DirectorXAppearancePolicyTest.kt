@@ -8,21 +8,21 @@ import org.junit.Test
 class DirectorXAppearancePolicyTest {
 
     @Test
-    fun appearanceMenuOffersTenDistinctThemes() {
-        assertEquals(10, DirectorXThemeDefaults.availableThemes.size)
-        assertEquals(10, DirectorXThemeDefaults.availableThemes.distinct().size)
+    fun appearanceMenuOffersTwelveDistinctThemes() {
+        assertEquals(12, DirectorXThemeDefaults.availableThemes.size)
+        assertEquals(12, DirectorXThemeDefaults.availableThemes.distinct().size)
         assertEquals(AppearanceMode.PRIMARY_BRAND, DirectorXThemeDefaults.availableThemes.first())
         val schemes = DirectorXThemeDefaults.availableThemes.map { mode ->
             DirectorXThemeDefaults.colorSchemeFor(mode).background to
                 DirectorXThemeDefaults.colorSchemeFor(mode).primary
         }
-        assertEquals(10, schemes.distinct().size)
+        assertEquals(12, schemes.distinct().size)
     }
 
     @Test
     fun legacyAppearanceValuesResolveWithoutBreakingSavedPreferences() {
         assertEquals(AppearanceMode.PRIMARY_BRAND, DirectorXThemeDefaults.resolveMode(AppearanceMode.DARK))
-        assertEquals(AppearanceMode.PRIMARY_BRAND, DirectorXThemeDefaults.resolveMode(AppearanceMode.HIGH_CONTRAST_DARK))
+        assertEquals(AppearanceMode.MIDNIGHT_CINEMA, DirectorXThemeDefaults.resolveMode(AppearanceMode.HIGH_CONTRAST_DARK))
         assertEquals(AppearanceMode.PRIMARY_BRAND, DirectorXThemeDefaults.resolveMode(AppearanceMode.HIGH_CONTRAST))
     }
 
@@ -142,7 +142,7 @@ class DirectorXAppearancePolicyTest {
             val colors = DirectorXThemeDefaults.colorsFor(mode)
             listOf(colors.success, colors.warning, colors.danger)
         }
-        assertEquals("Status accents must be derived from each selected appearance.", 10, statusPalettes.distinct().size)
+        assertEquals("Status accents must be derived from each selected appearance.", 12, statusPalettes.distinct().size)
 
         DirectorXThemeDefaults.availableThemes.forEach { mode ->
             val colors = DirectorXThemeDefaults.colorsFor(mode)
