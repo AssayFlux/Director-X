@@ -582,6 +582,8 @@ internal fun customizedTypography(value: UiCustomization): Typography {
         UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
         UiFontFamily.SERIF -> FontFamily.Serif
         UiFontFamily.MONOSPACE -> FontFamily.Monospace
+        UiFontFamily.ROUNDED -> FontFamily.Rounded
+        UiFontFamily.CURSIVE -> FontFamily.Cursive
     }
     val weight = when (value.fontWeight) {
         UiFontWeight.NORMAL -> FontWeight.Normal
