@@ -185,8 +185,8 @@ def main() -> int:
     if NEW_AAR not in gradle_text:
         raise SystemExit("app/build.gradle.kts does not reference the expected FFmpegKitNext 9.0.2 AAR")
     gradle_text, hash_count = re.subn(
-        r'(?m)^(\\s*val ffmpegKitAarSha256 = ")[0-9a-f]{64}("$)',
-        rf"\\g<1>{aar_hash}\\2",
+        r'(?m)^(\s*val ffmpegKitAarSha256 = ")[0-9a-f]{64}("$)',
+        rf"\g<1>{aar_hash}\2",
         gradle_text,
     )
     if hash_count != 1:
