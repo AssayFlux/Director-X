@@ -137,6 +137,15 @@ class AppearanceCustomizationEndToEndTest {
             }
         }
 
+        // Re-open Appearance after recreation and verify the lower customization controls
+        // remain reachable through the bounded scroll viewport.
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS)
+            .assertIsDisplayed()
+            .performClick()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE)
+            .performScrollTo()
+            .performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET)
             .performScrollTo()
             .assertIsDisplayed()
