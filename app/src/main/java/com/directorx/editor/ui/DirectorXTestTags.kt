@@ -79,7 +79,7 @@ object DirectorXTestTags {
     const val SETTINGS_APPEARANCE_THEMES = "settings.appearance.themes"
     const val SETTINGS_APPEARANCE_THEME_PREFIX = "settings.appearance.theme."
     const val SETTINGS_APPEARANCE_SCROLL = "settings.appearance.scroll"
-    const SETTINGS_APPEARANCE_CUSTOMIZATION = "settings.appearance.customization"
+    const val SETTINGS_APPEARANCE_CUSTOMIZATION = "settings.appearance.customization"
     const val SETTINGS_CUSTOMIZATION_PRESET_PREFIX = "settings.customization.preset."
     const val SETTINGS_CUSTOMIZATION_RESET = "settings.customization.reset"
     const val SETTINGS_CUSTOMIZATION_COLOR_PREFIX = "settings.customization.color."
