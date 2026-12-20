@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,7 +38,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import kotlin.math.atan2
 import kotlin.math.min
 import kotlin.math.PI
@@ -268,7 +270,8 @@ private fun CustomizationColorPicker(
     var hue by remember(selectedHex) { mutableFloatStateOf(selectedHex.toHue()) }
     var saturation by remember(selectedHex) { mutableFloatStateOf(selectedHex.toSaturation()) }
     var brightness by remember(selectedHex) { mutableFloatStateOf(selectedHex.toBrightness()) }
-    val preview = Color.hsv(hue, saturation, brightness)
+    var alpha by remember(selectedHex) { mutableFloatStateOf(selectedHex.toAlpha()) }
+    val preview = Color.hsv(hue, saturation, brightness).copy(alpha = alpha)
     TextButton(
         onClick = { dialogOpen = true },
         modifier = Modifier.testTag(testTag),
@@ -276,14 +279,21 @@ private fun CustomizationColorPicker(
     ) { Text("Choose") }
     if (dialogOpen) {
         AlertDialog(
-            onDismissRequest = { dialogOpen = false },
+            onDismissRequest = {
+                hue = selectedHex.toHue(); saturation = selectedHex.toSaturation()
+                brightness = selectedHex.toBrightness(); alpha = selectedHex.toAlpha()
+                dialogOpen = false
+            },
             title = { Text("Choose color", modifier = Modifier.testTag(testTag + ".dialog")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .size(176.dp)
+                            .size(136.dp)
                             .pointerInput(Unit) {
                                 detectTapGestures { point ->
                                     val center = Offset(size.width / 2f, size.height / 2f)
@@ -313,22 +323,29 @@ private fun CustomizationColorPicker(
                     Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f)
                     Text("Brightness · ${(brightness * 100).roundToInt()}%")
                     Slider(value = brightness, onValueChange = { brightness = it }, valueRange = 0f..1f)
+                    Text("Opacity · ${(alpha * 100).roundToInt()}%")
+                    Slider(value = alpha, onValueChange = { alpha = it }, valueRange = 0f..1f)
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         androidx.compose.foundation.layout.Box(
                             Modifier.size(36.dp).background(preview, androidx.compose.foundation.shape.CircleShape)
                         )
-                        Text("#%06X".format(preview.toArgb() and 0x00FFFFFF), modifier = Modifier.padding(start = 12.dp))
+                        val previewHex = if (alpha < 0.999f) "#%08X".format(preview.toArgb()) else "#%06X".format(preview.toArgb() and 0x00FFFFFF)
+                    Text(previewHex, modifier = Modifier.padding(start = 12.dp))
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    onColorSelected("#%06X".format(preview.toArgb() and 0x00FFFFFF))
+                    onColorSelected(if (alpha < 0.999f) "#%08X".format(preview.toArgb()) else "#%06X".format(preview.toArgb() and 0x00FFFFFF))
                     dialogOpen = false
                 }) { Text("Apply") }
             },
             dismissButton = {
-                TextButton(onClick = { dialogOpen = false }) { Text("Cancel") }
+                TextButton(onClick = {
+                    hue = selectedHex.toHue(); saturation = selectedHex.toSaturation()
+                    brightness = selectedHex.toBrightness(); alpha = selectedHex.toAlpha()
+                    dialogOpen = false
+                }) { Text("Cancel") }
             },
         )
     }
@@ -343,6 +360,10 @@ private fun String?.toSaturation(): Float = runCatching {
     val color = android.graphics.Color.parseColor(this)
     FloatArray(3).also { android.graphics.Color.colorToHSV(color, it) }[1]
 }.getOrDefault(0.88f)
+
+private fun String?.toAlpha(): Float = runCatching {
+    android.graphics.Color.alpha(android.graphics.Color.parseColor(this)) / 255f
+}.getOrDefault(1f)
 
 private fun String?.toBrightness(): Float = runCatching {
     val color = android.graphics.Color.parseColor(this)
