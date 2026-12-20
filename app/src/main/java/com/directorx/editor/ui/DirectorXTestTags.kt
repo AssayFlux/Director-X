@@ -82,6 +82,8 @@ object DirectorXTestTags {
     const val SETTINGS_APPEARANCE_CUSTOMIZATION = "settings.appearance.customization"
     const val SETTINGS_CUSTOMIZATION_PRESET_PREFIX = "settings.customization.preset."
     const val SETTINGS_CUSTOMIZATION_RESET = "settings.customization.reset"
+    const val SETTINGS_CUSTOMIZATION_FONT_PREFIX = "settings.customization.font."
+    const val SETTINGS_CUSTOMIZATION_FONT_PREVIEW = "settings.customization.font.preview"
     const val SETTINGS_CUSTOMIZATION_COLOR_PREFIX = "settings.customization.color."
     const val SETTINGS_BACK = "settings.back"
     const val SETTINGS_REPLAY_TUTORIAL = "settings.replayTutorial"
