@@ -1,4 +1,4 @@
-name: Director X · Code Quality
+name: Code Quality
 
 on:
   pull_request:
