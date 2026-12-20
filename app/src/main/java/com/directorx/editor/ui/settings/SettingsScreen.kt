@@ -954,35 +954,59 @@ fun SettingsScreen(
         }
 
         if (selectedCategory == SettingsCategory.APPEARANCE) {
-            SettingsSection(
-                title = stringResource(R.string.settings_appearance),
-                description = stringResource(R.string.settings_appearance_description)
+            // This destination has a bounded scroll viewport of its own so the full
+            // customization panel remains reachable on short phone displays.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+                    .testTag(DirectorXTestTags.SETTINGS_APPEARANCE_SCROLL)
             ) {
-                val appearanceModes = com.directorx.editor.ui.theme.DirectorXThemeDefaults.availableThemes
-                Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)) {
-                    SettingsDropdown(
-                        icon = Icons.Default.Contrast,
-                        accent = LocalDirectorXColors.current.accent,
-                        label = stringResource(R.string.settings_appearance_mode),
-                        description = stringResource(R.string.settings_appearance_mode_description),
-                        value = settings.appearanceMode.displayLabel(),
-                        options = appearanceModes.map { it.displayLabel() },
-                        onSelected = { index -> viewModel.setAppearanceMode(appearanceModes[index]) }
-                    )
+                SettingsSection(
+                    title = stringResource(R.string.settings_appearance),
+                    description = stringResource(R.string.settings_appearance_description)
+                ) {
+                    val appearanceModes = com.directorx.editor.ui.theme.DirectorXThemeDefaults.availableThemes
+                    Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)) {
+                        Text(
+                            text = stringResource(R.string.settings_appearance_mode_description),
+                            color = LocalDirectorXColors.current.subtext,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            appearanceModes.forEach { mode ->
+                                DirectorXFilterChip(
+                                    text = mode.displayLabel(),
+                                    selected = settings.appearanceMode == mode,
+                                    onClick = { viewModel.setAppearanceMode(mode) },
+                                    accent = LocalDirectorXColors.current.accent,
+                                    icon = if (settings.appearanceMode == mode) Icons.Default.Check else null,
+                                    modifier = Modifier.testTag(
+                                        DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + mode.name.lowercase()
+                                    ),
+                                )
+                            }
+                        }
+                    }
                 }
-            }
 
-            SettingsSection(
-                title = stringResource(R.string.settings_customization_title),
-                description = stringResource(R.string.settings_customization_description)
-            ) {
-                Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)) {
-                    AppearanceCustomizationPanel(
-                        value = settings.uiCustomization,
-                        onChange = viewModel::setUiCustomization,
-                        onPreset = viewModel::setCustomizationPreset,
-                        onReset = viewModel::resetUiCustomization,
-                    )
+                SettingsSection(
+                    title = stringResource(R.string.settings_customization_title),
+                    description = stringResource(R.string.settings_customization_description)
+                ) {
+                    Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)) {
+                        AppearanceCustomizationPanel(
+                            value = settings.uiCustomization,
+                            onChange = viewModel::setUiCustomization,
+                            onPreset = viewModel::setCustomizationPreset,
+                            onReset = viewModel::resetUiCustomization,
+                        )
+                    }
                 }
             }
         }
