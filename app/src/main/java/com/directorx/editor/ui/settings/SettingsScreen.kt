@@ -250,12 +250,12 @@ fun SettingsScreen(
                     .weight(1f, fill = true)
                     .fillMaxWidth()
                     .clipToBounds()
-                    .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .fillMaxSize()
                         .verticalScroll(scrollState)
+                        .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
                         .padding(bottom = 24.dp)
                 ) {
 
