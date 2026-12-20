@@ -141,7 +141,7 @@ def main() -> int:
     lock["source"]["securityPatchSha256"] = sha256(ROOT / lock["source"]["securityPatch"])
     lock["build"]["abis"] = ["armeabi-v7a", "armeabi-v7a-neon", "arm64-v8a", "x86", "x86_64"]
     lock["build"]["command"] = (
-        "./nix-android.sh -p android-r27d --arch=<ABI> --enable-lib-libass "
+        "nix develop .#android-r27d -c ./android.sh --arch=<ABI> --enable-lib-libass "
         "--enable-lib-libjxl --enable-lib-android-media-codec --enable-lib-android-zlib "
         "--enable-lib-openh264 --jobs=8"
     )
