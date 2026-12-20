@@ -1,4 +1,4 @@
-name: Promote FFmpegKitNext 9.0.2 native artifact
+name: FFmpegKitNext PROMOTION v9.0.2
 
 on:
   # Explicit, one-time promotion only. A push trigger creates a self-trigger loop
