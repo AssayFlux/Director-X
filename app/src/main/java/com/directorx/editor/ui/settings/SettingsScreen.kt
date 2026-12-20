@@ -795,71 +795,76 @@ fun SettingsScreen(
             }
         }
 
-        // About
-        SettingsSection(
-            title = stringResource(R.string.settings_about),
-            description = stringResource(R.string.settings_about_description)
-        ) {
-            SettingsInfo(Icons.Default.Info, stringResource(R.string.settings_version), BuildConfig.VERSION_NAME, LocalDirectorXColors.current.accent)
-            SettingsInfo(Icons.Default.AutoAwesome, stringResource(R.string.brand_credit), "AssayFlux", LocalDirectorXColors.current.accentTertiary)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 14.dp, start = 4.dp, end = 4.dp)
+        } // End SettingsCategory.APP content
+
+        // About is shown only on the main Settings overview, at the very bottom.
+        if (selectedCategory == null) {
+            // About
+            SettingsSection(
+                title = stringResource(R.string.settings_about),
+                description = stringResource(R.string.settings_about_description)
             ) {
-                Text(
-                    text = stringResource(R.string.settings_author_section_heading),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = stringResource(R.string.settings_author_section_description),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp)
-                )
+                SettingsInfo(Icons.Default.Info, stringResource(R.string.settings_version), BuildConfig.VERSION_NAME, LocalDirectorXColors.current.accent)
+                SettingsInfo(Icons.Default.AutoAwesome, stringResource(R.string.brand_credit), "AssayFlux", LocalDirectorXColors.current.accentTertiary)
                 Column(
                     modifier = Modifier
-                        .align(Alignment.End)
-                        .padding(top = 14.dp),
-                    horizontalAlignment = Alignment.End
+                        .fillMaxWidth()
+                        .padding(top = 14.dp, start = 4.dp, end = 4.dp)
                 ) {
-                    val signatureIsDarkAppearance = LocalDirectorXColors.current.mode in setOf(
-                        AppearanceMode.MIDNIGHT_CINEMA,
-                        AppearanceMode.GRAPHITE_LUXE,
-                    )
-                    Image(
-                        painter = painterResource(R.drawable.assayflux_signature),
-                        contentDescription = "Md Safarujjaman's signature",
-                        contentScale = ContentScale.Fit,
-                        colorFilter = if (signatureIsDarkAppearance) {
-                            ColorFilter.tint(LocalDirectorXColors.current.subtextStrong)
-                        } else {
-                            null
-                        },
-                        modifier = Modifier
-                            .width(112.dp)
-                            .height(56.dp)
+                    Text(
+                        text = stringResource(R.string.settings_author_section_heading),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        text = "Md Safarujjaman",
-                        style = MaterialTheme.typography.titleSmall,
+                        text = stringResource(R.string.settings_author_section_description),
+                        style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                        modifier = Modifier.padding(top = 2.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
                     )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .padding(top = 14.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        val signatureIsDarkAppearance = LocalDirectorXColors.current.mode in setOf(
+                            AppearanceMode.MIDNIGHT_CINEMA,
+                            AppearanceMode.GRAPHITE_LUXE,
+                        )
+                        Image(
+                            painter = painterResource(R.drawable.assayflux_signature),
+                            contentDescription = "Md Safarujjaman's signature",
+                            contentScale = ContentScale.Fit,
+                            colorFilter = if (signatureIsDarkAppearance) {
+                                ColorFilter.tint(LocalDirectorXColors.current.subtextStrong)
+                            } else {
+                                null
+                            },
+                            modifier = Modifier
+                                .width(112.dp)
+                                .height(56.dp)
+                        )
+                        Text(
+                            text = "Md Safarujjaman",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
                 }
             }
+    
         }
-        } // End SettingsCategory.APP content
 
             Spacer(Modifier.height(Spacing.xxl))
             }
