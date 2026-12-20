@@ -24,7 +24,7 @@ The current Alpha revision is not release-cleared. Latest evidence is [acceptanc
 | Release AAB | Optional signed-AAB job was skipped in run 48985898987. | **NOT BUILT** |
 | Signed release artifact | No AAB from run 48985898987; owner-supplied local artifact/hash must be separately recorded and verified. | **NOT VERIFIED IN CI** |
 | Play App Signing / upload identity | Repository records a certificate/alias that needs owner-side comparison with Play Console | **OWNER ACTION REQUIRED** |
-| Version code | Gradle currently declares code 1 / name v0.1.0; Play Console history is unavailable to this audit | **OWNER ACTION REQUIRED** |
+| Version code | Gradle now declares code 2 / name v0.1.1; Play Console history is unavailable to this audit | **OWNER ACTION REQUIRED** |
 | Billing and paid entitlements | Android BillingClient, anonymous Firebase client, server verification/RTDN and secret-code source are present; Firebase deployment and live purchase lifecycle are not evidenced | **BLOCKED if Plus/Pro are sold or unlocked** |
 | Privacy / Data Safety | Source-level worksheet exists; no exact-release network capture or final Play declaration evidence | **BLOCKED** |
 | Licensing | Root LICENSE still contains owner/legal placeholders; native/model obligations need release-variant reconciliation | **BLOCKED** |
@@ -70,7 +70,7 @@ Known capability boundary: the current project documentation marks AI green scre
 
 ## 4. Signing and version identity — owner-controlled
 
-Current Gradle values: package `com.directorx.editor`, `versionCode = 1`, `versionName = v0.1.0`. These values are not proof of what Play Console has already accepted.
+Current Gradle values: package `com.directorx.editor`, `versionCode = 2`, `versionName = v0.1.1`. These values are not proof of what Play Console has already accepted.
 
 - [ ] In Play Console, confirm whether Play App Signing is enabled.
 - [ ] Record the Play app-signing certificate and upload certificate fingerprints separately.

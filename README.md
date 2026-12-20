@@ -1,206 +1,375 @@
-# Director X
-
-> **Current engineering status — 18 December 2026:** Alpha HEAD is `d76f3a90a8155ec900a5bb297106e7094bb6659f`; the audited application/source baseline is `06ed7835a661910e31d79e44b49d433be66dc2fe`. Production AAB workflow [50034623292](https://github.com/AssayFlux/Director-X/actions/runs/50034623292) succeeded, but full Android verification [50033695730](https://github.com/AssayFlux/Director-X/actions/runs/50033695730) failed. Release decision: **NO-GO**. See the single [current status and action register](docs/CURRENT_STATUS.md). Read [agent and contributor rules](agents.md) before changes.
+<!-- DIRECTOR X · ASSAYFLUX -->
 
 <p align="center">
-  <img src="Assets/Director X Logo Original.png" alt="Director X — AssayFlux" width="420">
+  <img src="Assets/Director%20X%20Logo%20Original.png" alt="Director X by AssayFlux" width="520">
 </p>
 
-### Package identity and upgrade policy
+<p align="center">
+  <strong>CREATIVE VIDEO EDITING · MOBILE WORKFLOW · PRECISION CONTROL</strong>
+</p>
 
-The Android application uses the stable package identity `com.directorx.editor`. Preserve this application ID for upgrades; package identity changes require an explicit migration and release-policy review. Installing with a different application ID is a **new install with an explicit export/import path**, not an in-place upgrade.
+<p align="center">
+  <a href="https://github.com/AssayFlux/Director-X/releases"><img src="https://img.shields.io/badge/RELEASE-v0.1.1-527D75?style=flat-square&labelColor=302A35" alt="Release v0.1.1"></a>
+  <a href="https://github.com/AssayFlux/Director-X"><img src="https://img.shields.io/badge/PLATFORM-Android-527D75?style=flat-square&labelColor=302A35" alt="Android"></a>
+  <a href="https://developer.android.com/about/versions/oreo"><img src="https://img.shields.io/badge/MIN%20ANDROID-8.0%20(API%2026)-456D78?style=flat-square&labelColor=302A35" alt="Minimum Android 8.0"></a>
+  <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/BUILT%20WITH-Kotlin-78649A?style=flat-square&labelColor=302A35" alt="Kotlin"></a>
+  <a href="https://github.com/AssayFlux/Director-X/stargazers"><img src="https://img.shields.io/github/stars/AssayFlux/Director-X?style=flat-square&label=STARS&labelColor=45372D&color=C69B58" alt="GitHub stars"></a>
+  <a href="https://github.com/AssayFlux/Director-X/issues"><img src="https://img.shields.io/github/issues/AssayFlux/Director-X?style=flat-square&label=ISSUES&labelColor=49344B&color=A98AB8" alt="GitHub issues"></a>
+</p>
 
-**Designed by AssayFlux** · Android-first non-linear video editor.
+<p align="center">
+  <img src="https://img.shields.io/badge/EDITOR-Multitrack%20Timeline-456D78?style=flat-square" alt="Multitrack timeline">
+  <img src="https://img.shields.io/badge/RENDERING-Media3%20%2B%20FFmpeg-78649A?style=flat-square" alt="Media3 and FFmpeg">
+  <img src="https://img.shields.io/badge/AI-Optional%20On--Device%20Models-527C72?style=flat-square" alt="Optional on-device AI">
+  <img src="https://img.shields.io/badge/DEVELOPER-AssayFlux-9B7955?style=flat-square" alt="AssayFlux">
+</p>
 
-- **Application ID:** `com.directorx.editor`
-- **Integration branch:** `Alpha`
-- **Version configuration:** `v0.1.0` / version code `1` (verify Play Console history before any upload)
-- **Minimum Android:** API 26
-- **Compile / target SDK:** 37 / 37
+<p align="center">
+  <img src="https://cdn.simpleicons.org/android/3DDC84" alt="Android" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/kotlin/7F52FF" alt="Kotlin" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/jetpackcompose/4285F4" alt="Jetpack Compose" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/gradle/02303A" alt="Gradle" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/ffmpeg/007808" alt="FFmpeg" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/onnx/005CED" alt="ONNX Runtime" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/firebase/FFCA28" alt="Firebase" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/python/3776AB" alt="Python" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/githubactions/2088FF" alt="GitHub Actions" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/nixos/5277C3" alt="Nix" height="28">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/lottiefiles/00DDB3" alt="Lottie" height="28">&nbsp;&nbsp;
+  <a href="https://protobuf.dev/"><img src="https://raw.githubusercontent.com/AssayFlux/Director-X/release/v0.1.1-workflow-trim/Assets/protobuf-icon.svg" alt="Protocol Buffers" height="28"></a>
+</p>
 
-Director X is a multi-track video editor with project persistence, media management, preview, effects, audio processing, AI-assisted tools, timeline interchange and export. Capability labels below describe checked-in source and explicit runtime gates; they are not a promise that every model is installed or every device path has passed acceptance.
+---
 
-## Tech Stack
+## Director X
+
+**Director X** is an Android video-editing application developed by **AssayFlux**. It brings project organisation, timeline editing, visual treatments, audio tools and export controls into a single mobile workspace.
+
+The project is built around a simple idea: serious creative work should feel deliberate and capable on a phone. Director X combines a native Android interface with media-processing components, project-aware editing tools and optional machine-learning features.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### The purpose
+
+Give creators a focused environment to shape video projects—from importing media and arranging a timeline to refining the picture, working with sound and producing an export.
+
+</td>
+<td width="50%" valign="top">
+
+### The approach
+
+**Create with control. Edit with intention. Export with confidence.**
+
+The editor is designed around project continuity, responsive controls and explicit export choices rather than a one-tap-only workflow.
+
+</td>
+</tr>
+</table>
+
+## At a glance
+
+<table>
+<tr>
+<td width="25%" align="center" valign="top">
+
+### Android
+
+**Native app**
+
+Built for Android devices
+
+</td>
+<td width="25%" align="center" valign="top">
+
+### Kotlin
+
+**Application language**
+
+Jetpack Compose interface
+
+</td>
+<td width="25%" align="center" valign="top">
+
+### Media3
+
+**Media pipeline**
+
+With FFmpeg-backed paths
+
+</td>
+<td width="25%" align="center" valign="top">
+
+### AssayFlux
+
+**Developer**
+
+Where Creativity Meets Engineering
+
+</td>
+</tr>
+</table>
+
+## Editing capabilities
+
+Director X brings together a broad set of editing surfaces. The availability and performance of individual tools can depend on the device, media format, build configuration and any required model downloads.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Project workspace
+
+- Create and manage editing projects
+- Reopen and continue previous work
+- Project templates
+- Automatic project saving and recovery support
+- Project archive export and import for transfer or backup
+- Managed project media and proxy-cache controls
+
+</td>
+<td width="50%" valign="top">
+
+### Timeline editing
+
+- Multi-track timeline workspace
+- Clip selection, trimming and arrangement
+- Timeline navigation and snapping controls
+- Preview playback
+- Undo and editing-history support
+- Keyframe and motion-oriented controls
+- Adaptive editor layout
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Visual tools
+
+- Video effects and transitions
+- Colour grading and LUT workflows
+- Text, caption and image overlays
+- Stickers and animated overlays
+- Drawing and mask-oriented tools
+- Transform, motion-path and reframing controls
+- Speed and curve-based editing tools
+
+</td>
+<td width="50%" valign="top">
+
+### Audio and captions
+
+- Audio mixing and track-level controls
+- Audio effects and noise-reduction tools
+- Waveform support
+- Beat-aware editing tools
+- Caption editing and styling
+- Speech and transcript-oriented workflows
+- Text-to-speech and voice-related tools where supported
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Export and delivery
+
+- Configurable resolution and frame rate
+- Codec and quality choices
+- Export progress and notification support
+- Batch-export workflow
+- Media preflight and output checks
+- Media3 Transformer and FFmpeg-backed processing paths
+
+</td>
+<td width="50%" valign="top">
+
+### Workflow and usability
+
+- Easy and Pro editor modes
+- Appearance customization
+- Project storage visibility
+- Optional proxy workflows
+- Tutorial replay
+- Diagnostics and privacy controls
+- Import from Android media pickers and supported share intents
+
+</td>
+</tr>
+</table>
+
+## Optional AI-assisted tools
+
+Director X includes integration points for machine-learning-assisted editing and media processing. Some capabilities use optional models that users may need to download before use.
+
+Examples of model-backed or AI-assisted areas in the codebase include:
+
+- Speech recognition and transcript workflows
+- Subject segmentation and green-screen-oriented processing
+- Frame interpolation for slow-motion workflows
+- Audio enhancement and noise reduction
+- Smart reframing and editing suggestions
+- AI-assisted editing panels and utilities
+
+**Important:** A tool appearing in the codebase does not mean every model is bundled, every feature is enabled in every build, or every device can run it at full quality. Model availability, hardware requirements, language coverage and licensing are feature-specific. Consult [AI model notices](docs/AI_MODEL_NOTICES.md) and the [model catalogue](docs/models.md) before relying on a particular model.
+
+## Product principles
+
+- **Project continuity** — preserve the work behind an edit, not just the final rendered file.
+- **Creator control** — expose meaningful timeline, picture, sound and export choices.
+- **Device-aware processing** — account for codec support, memory, processing capacity and model requirements.
+- **Clear AI boundaries** — distinguish optional model-backed processing from ordinary editing tools.
+- **Responsible dependencies** — keep third-party software, model and asset obligations visible.
+
+## Technology
 
 | Area | Technology |
 |---|---|
-| Language | Kotlin 2.4.10 |
-| Video | AndroidX Media3 1.11.1 |
-| Speech-to-Text | ONNX Runtime 1.28.0 |
-| Noise Reduction | DeepFilterNet Android 0.0.8 |
-| Segmentation | MediaPipe Tasks Vision 1.0.0 |
-| Animated Titles | Lottie Compose 6.7.1 |
-| Startup performance | AndroidX Benchmark 1.5.0-beta01 |
-| Database | Room 3.0.1 |
+| Application | Kotlin |
+| User interface | Jetpack Compose and Material 3 |
+| Media playback and export | AndroidX Media3 |
+| Additional media processing | FFmpegKitNext / FFmpeg |
+| Dependency injection | Hilt |
+| Asynchronous work | Kotlin Coroutines and WorkManager |
+| On-device inference | ONNX Runtime and MediaPipe integrations |
+| Backend services | Firebase components for configured membership and related services |
+| Build system | Gradle Kotlin DSL |
 
-## Architecture
+The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Third-party components retain their own licenses and notices.
 
-The editor keeps UI, project state and media processing in separate layers. The following paths are representative entry points, not a complete source-tree inventory.
+## Architecture overview
+
+Director X is organised as a native Android application with separate UI, media, project and processing responsibilities.
+
+- **UI layer** — project screens, editor panels, media picker, export surfaces and settings.
+- **Editor coordination** — timeline state, preview, editing panels, background jobs and project interactions.
+- **Media engines** — audio, video, effects, captions, overlays, colour and export processing.
+- **Project services** — persistence, autosave, recovery, media management and project archives.
+- **Model integrations** — optional on-device inference and model lifecycle management.
+- **Platform services** — Android media access, notifications, storage, lifecycle and configured backend integrations.
+
+Repository layout:
 
 ```text
-app/src/main/java/com/directorx/editor/
-├── engine/
-│   ├── VideoEngine.kt
-│   ├── CompositionBuilder.kt
-│   ├── EffectBuilder.kt
-│   ├── VideoMattingEngine.kt
-│   ├── MattingInputGeometry.kt
-│   ├── ModelDownloadManager.kt
-│   ├── SegmentationMaskVectorizer.kt
-│   ├── UpscaleEngine.kt
-│   ├── FrameInterpolationEngine.kt
-│   ├── StyleTransferEngine.kt
-│   ├── TapToSegmentEngine.kt
-│   ├── ProjectArchive.kt
-│   ├── ProjectAutoSave.kt
-│   ├── TimelineExchangeEngine.kt
-│   ├── ExportWatermarkOverlay.kt
-│   ├── AudioEngine.kt
-│   └── C2paExportEngine.kt
-├── model/
-│   ├── Effect.kt
-│   ├── Project.kt
-│   └── Timeline.kt
-└── ui/
-    ├── editor/
-    │   ├── EditorScreen.kt
-    │   ├── EditorViewModel.kt
-    │   ├── PreviewPanel.kt
-    │   └── Timeline.kt
-    └── projects/
-        ├── ProjectListScreen.kt
-        └── ProjectListViewModel.kt
+Director-X/
+├── app/                 # Android application and source code
+├── backend/             # Backend functions and operational scripts
+├── baselineprofile/     # Android baseline profile module
+├── Assets/              # Project brand and author assets
+├── branding/            # Branding configuration
+├── docs/                # Setup, release, privacy and model documentation
+├── fastlane/            # Store metadata
+├── scripts/             # Validation and build-support scripts
+├── signing/             # Signing-related project records
+├── third_party/         # Pinned third-party native components
+├── ACKNOWLEDGMENTS.md   # Attribution navigation
+├── LICENSE              # AssayFlux terms and third-party license notes
+└── NOTICE               # Third-party notices
 ```
 
-## Project archive and backup boundaries
+## Build from source
 
-**Archive Transfer** creates a portable local project archive; it is not a cloud-sync service. Android automatic cloud backup is separate and excludes imported/generated media. Users remain responsible for retaining source media and exported archives.
+### Requirements
 
-## Current implementation overview
+- Android Studio with a compatible Android Gradle Plugin 9.4.1 toolchain
+- JDK 17 or the JDK version required by the installed Android Gradle Plugin
+- Android SDK Platform 37
+- Android NDK 27.3.13750724 for native build tasks
+- Git
 
-| Area | Source status | Important boundary |
-|---|---|---|
-| Timeline and editing | Multi-track timeline, clip trim/split, speed, transitions, keyframes, markers, undo/history and editor navigation | Exact-device accessibility, lifecycle and editing acceptance remain CI gates |
-| Projects and media | Room persistence, schema v11 migrations, autosave/recovery, archive transfer, media manifests, relinking, proxy and import flows | Process-death, migration and round-trip evidence must pass on the candidate |
-| Preview and export | Media3 preview/render paths, FFmpegKitNext, export verification/history, batch-plan and recovery components | Codec/device coverage, process-death recovery and output parity are not fully accepted |
-| Visual and audio tools | Effects, LUT/color, transforms, masks, drawing, text/stickers, audio mix/effects, voiceover and denoise | Performance and output fidelity require device testing |
-| AI tools | Capability registry with model-download and dependency gates | See the generated registry and model notices below |
-| Backend and monetization | Firebase Functions/Firestore rules, anonymous identity, purchase verification and entitlement source | Source is not deployed production service; Play products, IAM, RTDN and license-tester evidence remain external gates |
-| Interchange and provenance | OTIO adapter, batch export/recovery and C2PA draft source | OTIO round-trip validation and independently verifiable signed C2PA output are not complete |
+The repository includes the Gradle Wrapper, so a separate Gradle installation is not required.
 
-## AI capability registry
-
-The following table is generated from `scripts/capability_registry.json`. “Available” means the capability has a source implementation and its stated runtime reachability; model-gated features still require explicit model download and device acceptance. Planned/dependency-missing tools are not shipped capabilities.
-
-<!-- capability-registry:ai-tools:begin -->
-| Tool | Engine | On-Device? |
-|------|--------|------------|
-| **Auto Captions** | ONNX Runtime Whisper tiny.en (English; multilingual Sherpa/Whisper path gated) | Yes |
-| **Background Removal** | MediaPipe Selfie Segmentation (Free preview/export) + MODNet quantized ONNX (Pro portrait matting) | Yes |
-| **AI Background / HD Portrait Matting** | MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback | Yes |
-| **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
-| **Video Upscaling** | Real-ESRGAN x4plus ONNX tiled frame inference and audio-aware video export; device acceptance pending | Yes (explicit 67 MB model download; device validation pending) |
-| **Frame Interpolation** | RIFE v4.9 ONNX frame-pair inference and audio-aware video export; device acceptance pending | Yes (explicit 21 MB model download; device validation pending) |
-| **Style Transfer** | Udnie Fast Neural Style ONNX image and video inference; model notice review and device acceptance pending | Yes (explicit 6.7 MB model download; license review pending) |
-| **Stabilization** | Built-in offline motion analysis with bounded translation search and shared preview/export transforms | Yes |
-| **Smart Reframe** | MediaPipe BlazeFace detection, EMA-smoothed crop trajectory, 3 strategies (stationary/pan/track) | Yes |
-| **Tap-to-Segment** | SAM 2.1 Hiera Tiny image-mode point prompts and editable FREEHAND masks; video propagation and device acceptance pending | Yes (explicit 130 MB encoder/decoder download; image mode only) |
-| **Scene Detection** | Content-aware frame difference analysis with auto-split | Yes |
-| **Auto Color** | Histogram-based brightness/contrast/saturation/temperature | Yes |
-| **HDR Encoder Feature Gate** | MediaCodecInfo.CodecCapabilities FEATURE_HdrEditing / FEATURE_HlgEditing | Yes |
-| **Motion Tracking** | Template matching with position keyframe generation | Yes |
-| **Audio Denoise** | DeepFilterNet 3 with spectral-gate fallback | Yes |
-<!-- capability-registry:ai-tools:end -->
-
-### Additional AI work not yet integrated
-
-MODNet HD matting is integrated through Kotlin and ONNX Runtime. Beta now includes aspect-preserving preprocessing, temporal smoothing, saved feather/shrink controls, and a shared selected-model preview/export path. Exact graph parity, Pro entitlement, commercial artifact review and physical-device acceptance remain open. Additional licensed learned-style presets, SAM video temporal propagation, Moonshine v2 ASR, Kokoro/Piper/XTTS speech generation and voice cloning, Demucs source separation, cloud generative video, lip synchronization and offline translation remain planned or incomplete. Any model addition requires a verified source, checksum, runtime compatibility, model/weight license review, attribution and explicit user download/consent where appropriate. Do not ship weights with unclear commercial rights.
-
-See [AI model notices](docs/AI_MODEL_NOTICES.md), [model catalogue](docs/models.md), and [licensing status](docs/LICENSING_STATUS.md).
-
-## Current engineering status
-
-The single current engineering record is [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md). It records the audited source baseline, exact CI evidence, unresolved acceptance gates and release decision. Historical stage reports and duplicate plans have been consolidated; do not infer release acceptance from merged work or source presence.
-
-## Runtime dependencies
-
-This table is generated from the capability registry. “Target” entries are not necessarily packaged in the application.
-
-<!-- capability-registry:dependencies:begin -->
-| Dependency | Version | Purpose |
-|-----------|---------|---------|
-| ONNX Runtime | 1.28.0 | Whisper ASR, LaMa inpainting, and MODNet portrait matting |
-| MediaPipe | 1.0.0 | Selfie segmentation and smart reframe |
-| Lottie Compose | 6.7.1 | Animated title templates |
-| OkHttp | 5.5.0 | Model downloads and future opt-in provider calls |
-| Media3 | 1.11.1 | Transformer, ExoPlayer, effects, and muxing |
-| Coil Compose | 3.5.0 | Image and video thumbnails |
-| Hilt / Dagger | 2.60.1 | Dependency injection |
-| Android DeepFilterNet | 0.0.8 | On-device voiceover noise reduction |
-| FFmpegKitNext / FFmpeg | 9.0.2 (FFmpeg 9.0.2) | LGPL FFmpeg paths not covered by Media3 Transformer |
-| AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
-| Sherpa-ONNX | 1.13.2 target | Future native Moonshine v2 ASR path (target) |
-| SAM 2.1 ONNX | Targeted | Future tracked-mask path; MobileSAM fallback (target) |
-<!-- capability-registry:dependencies:end -->
-
-## Build and verification
-
-Use the checked-in Gradle wrapper and JDK 17. The CI workflow is the authoritative list of build variants and acceptance tasks.
+### Clone
 
 ```bash
-./gradlew --no-daemon :app:testQaUnitTest
-./gradlew --no-daemon :app:lintQa
-./gradlew --no-daemon :app:assembleQa
+git clone https://github.com/AssayFlux/Director-X.git
+cd Director-X
 ```
 
-The required Android acceptance matrix is API 35 and API 36 emulators plus API 37 managed-device acceptance. The full workflow also runs Firebase backend checks, static/supply-chain policy, repository regression checks, native alignment and QA APK packaging. A green Firebase-only job does not make the Android build green.
+### Build a debug APK
 
-### Android 17 audio hardening smoke test
+On macOS or Linux:
 
-For the Target SDK 37 build, run the Android 17 audio hardening check with `adb shell cmd audio set-hardening throw`. Exercise TTS preview, voiceover, and export while monitoring `AudioHardening` logs. Confirm that visible TTS preview and voiceover request audio focus before starting, while background export does not start microphone or text-to-speech APIs.
+```bash
+./gradlew :app:assembleDebug
+```
 
-- [Android full verification workflow](.github/workflows/qa-apk-package.yml)
-- [Production AAB workflow](.github/workflows/google-play-aab-production.yml)
-- [Repository audit](docs/CURRENT_STATUS.md)
-- [Engineering status](docs/CURRENT_STATUS.md)
-- [Audit issue register](docs/CURRENT_STATUS.md)
+On Windows:
 
-## Manual deep code audit
+```bat
+gradlew.bat :app:assembleDebug
+```
 
-The **Manual Deep Code Audit** workflow is available under GitHub Actions. It is deliberately triggered only by an owner through `workflow_dispatch`; it does not run on pushes, pull requests, schedules or releases. Open [Manual Deep Code Audit](.github/workflows/deep-code-audit.yml), choose the `Alpha` branch, and select **Run workflow**.
+The debug APK, when the build succeeds, is normally written under:
 
-The audit scans tracked source/configuration text line by line for unfinished markers, suppression directives, suspicious placeholder patterns, empty exception handlers and merge-conflict markers. It also runs Gitleaks, Semgrep, Trivy, actionlint and repository-specific validation scripts. An optional Android job runs `:app:lintQa` and `:app:testQaUnitTest`. Reports are uploaded as workflow artifacts.
+```text
+app/build/outputs/apk/debug/
+```
 
-Pattern matches are leads for review, not automatically confirmed defects. Static analysis cannot guarantee discovery of every semantic bug, unreachable path or unrelated implementation. Review all reports and logs; a skipped or continue-on-error tool is not a pass. This workflow does not assemble APK/AAB release artifacts, publish or deploy.
+### Production builds
 
-## Release and service boundaries
+Production release tasks require owner-controlled Firebase configuration and release-signing credentials. Supply the required Firebase values through Gradle properties or environment variables; provide the approved signing identity through the repository's documented signing configuration.
 
-**Current release decision: NO-GO.** Beta feature work is not release acceptance. No production-signed AAB tied to the current candidate, successful Play internal-track installation, deployed Firebase project, or completed Play Console submission evidence is established.
+Do not commit API keys, keystores, passwords or private signing material. Follow [Firebase backend setup](docs/FIREBASE_BACKEND_SETUP.md), [Android signing records](docs/ANDROID_UPLOAD_SIGNING_KEY_RECORD.md) and the [Play Store AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md).
 
-Before release, the owner must supply/configure the private upload keystore securely, confirm the registered upload certificate, configure Firebase/App Check/Functions/Firestore/RTDN and Play products if paid features are offered, complete privacy/Data Safety and licensing review, validate the exact signed AAB and all device splits, and complete Play Console testing/declarations. The root `LICENSE` contains owner/legal placeholders and must not be guessed or silently replaced.
+## Documentation
 
-Core editing works offline. Network use is explicit for optional model downloads, provider-backed assets, cloud-capable tools, remote signing, LAN streaming, and user-directed share/export handoff.
+| Resource | Description |
+|---|---|
+| [AI model notices](docs/AI_MODEL_NOTICES.md) | Model-specific notices and usage considerations |
+| [Model catalogue](docs/models.md) | Model inventory and integration notes |
+| [Privacy policy draft](docs/privacy-policy.md) | Project privacy documentation; publication status must be checked |
+| [Play Data Safety](docs/play-data-safety.md) | Data-safety documentation |
+| [Firebase backend setup](docs/FIREBASE_BACKEND_SETUP.md) | Backend configuration guidance |
+| [Google Play Billing](docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md) | Membership and billing implementation notes |
+| [Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) | Release preparation and owner acceptance gates |
+| [AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md) | Production bundle workflow |
+| [Licensing status](docs/LICENSING_STATUS.md) | Licensing and attribution review register |
+| [Acknowledgments](ACKNOWLEDGMENTS.md) | Upstream and third-party attribution index |
 
-Content Credentials are a **draft/unsigned** provenance path; they are not currently an independently verifiable signed MP4 claim. Publishing integrations provide platform presets/share handoff, not direct API upload.
+## Privacy and data handling
 
-## Engineering and release documents
+Project media and core editing workflows are designed primarily for on-device use. Optional model downloads, configured membership services and other network-enabled features have their own data and service requirements.
 
-- [Current status and action register](docs/CURRENT_STATUS.md)
-- [Firebase backend setup](docs/FIREBASE_BACKEND_SETUP.md)
-- [Google Play Billing implementation](docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md)
-- [Google Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
-- [Production AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md)
-- [AI model notices](docs/AI_MODEL_NOTICES.md) and [model catalogue](docs/models.md)
-- [Secret-code administration](docs/SECRET_CODE_ADMIN_GUIDE.md)
+The repository's privacy document is a **draft**, not proof that a public policy has been approved or that a release build's network behavior has been independently audited. Review the [privacy documentation](docs/privacy-policy.md) and [Play Data Safety records](docs/play-data-safety.md) against the exact build before distribution.
 
-## Branding, licensing and acknowledgments
+## Project status
 
-The app branding assets live in `Assets/`, `branding/` and Android resources. Use the checked-in branding validation/generation scripts when changing icons or logos; do not restore obsolete texture or logo references. Third-party notices and upstream attribution are recorded in [NOTICE](NOTICE), [ACKNOWLEDGMENTS](ACKNOWLEDGMENTS.md), [MIT upstream license](UPSTREAM-LICENSE-MIT.txt) and [licensing status](docs/LICENSING_STATUS.md).
+**Current repository version:** `v0.1.1`  
+**Android version code:** `2`  
+**Application ID:** `com.directorx.editor`  
+**Minimum Android version:** Android 8.0 (API 26)
 
-## Repository maintenance
+Director X is under active development. Feature maturity, device compatibility, model availability and release readiness should be assessed against the exact source revision and build being used. A successful build alone is not a substitute for the full test, device-acceptance, security, privacy, licensing and release checks.
 
-- Keep secrets, private signing material, purchase tokens and personal account data out of Git.
-- Update the capability registry first, then run `python3 scripts/generate_capability_registry.py` to refresh generated surfaces.
-- Never weaken, skip or delete a failing acceptance gate to obtain a green workflow.
-- Treat historical dated audits as historical evidence; use the current repository audit for live status.
-- Keep PRs focused, reviewable and based on the latest Alpha head.
+## Licensing and third-party software
+
+The root [LICENSE](LICENSE) contains AssayFlux terms for the project's original work and separate treatment of third-party components. It should be read together with [NOTICE](NOTICE), [UPSTREAM-LICENSE-MIT.txt](UPSTREAM-LICENSE-MIT.txt), [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) and the [licensing status register](docs/LICENSING_STATUS.md).
+
+Third-party libraries, native binaries, models, fonts and media assets may carry independent terms. Their presence in this repository does not by itself establish permission for redistribution or commercial use. Verify the exact component and release artifact before redistribution. Do not treat this README as legal advice or release clearance.
+
+## Contributing
+
+Before proposing a change:
+
+1. Check the existing implementation and relevant documentation.
+2. Keep changes focused and preserve project, media and export compatibility.
+3. Do not remove or replace third-party notices, native provenance records, signing records or security controls.
+4. Add or update tests for behavior changes.
+5. Describe the affected device/API levels and any model or native-library requirements.
+
+Open an [issue](https://github.com/AssayFlux/Director-X/issues) for bugs or proposals. Pull requests should explain the problem, the implementation and the evidence used to verify the change.
+
+## Acknowledgments
+
+Director X includes upstream and third-party software. Their authors and license terms are recorded in [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md), [NOTICE](NOTICE) and the relevant component records.
+
+---
+
+<p align="center">
+  <strong>DIRECTOR X</strong><br>
+  <em>Where Creativity Meets Engineering</em><br>
+  Built by <a href="https://github.com/AssayFlux">AssayFlux</a>
+</p>
