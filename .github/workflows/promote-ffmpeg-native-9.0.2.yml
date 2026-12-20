@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: directorx-ffmpeg-promotion-${{ env.NATIVE_RUN_ID }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
