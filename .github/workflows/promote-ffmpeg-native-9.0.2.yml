@@ -32,7 +32,22 @@ jobs:
           ref: ${{ github.ref }}
           fetch-depth: 0
 
+      - name: Check whether this exact native run is already promoted
+        id: promotion_guard
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          from pathlib import Path
+          lock = json.loads(Path("third_party/ffmpeg-kit-next/native-lock.json").read_text())
+          already = str(lock.get("artifact", {}).get("buildRunId", "")) == os.environ["NATIVE_RUN_ID"]
+          print(f"already_promoted={'true' if already else 'false'}")
+          if already:
+              print("The requested FFmpeg native run is already pinned in native-lock.json; skipping promotion.")
+          PY
+
       - name: Resolve successful native run and exact artifact
+        if: steps.promotion_guard.outputs.already_promoted != 'true'
         id: evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,6 +94,7 @@ jobs:
           PY
 
       - name: Download exact five-ABI promotion artifact
+        if: steps.promotion_guard.outputs.already_promoted != 'true'
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: ffmpeg-kit-next-9.0.2-native-promotion
@@ -88,6 +104,7 @@ jobs:
           run-id: ${{ env.NATIVE_RUN_ID }}
 
       - name: Promote AAR, POM, checksums, dependency metadata and notices
+        if: steps.promotion_guard.outputs.already_promoted != 'true'
         env:
           ARTIFACT_DIR: ${{ runner.temp }}/ffmpeg-native-artifact
           RUN_ID: ${{ env.NATIVE_RUN_ID }}
@@ -126,6 +143,7 @@ jobs:
           PY
 
       - name: Commit promoted native dependency
+        if: steps.promotion_guard.outputs.already_promoted != 'true'
         shell: bash
         run: |
           set -euo pipefail
