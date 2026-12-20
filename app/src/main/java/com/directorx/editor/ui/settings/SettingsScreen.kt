@@ -231,25 +231,20 @@ fun SettingsScreen(
                     .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
             )
 
-            // Keep the viewport bounded independently from the scroll content.
-            // Applying verticalScroll directly to a weighted content Column can
-            // produce ambiguous measurement/clip behavior on short landscape
-            // windows. The Box owns the remaining screen height; its child is
-            // the single scroll owner and may grow to its natural content height.
+            // The Box is the fixed, bounded viewport below the Settings hero.
+            // Its single child owns vertical scrolling; this keeps the header
+            // stationary while the complete category content remains reachable.
             Box(
                 modifier = Modifier
                     .weight(1f, fill = true)
                     .fillMaxWidth()
                     .clipToBounds()
-                    // Make the bounded viewport itself the sole scroll owner.
-                    // This ensures gestures that begin on deeply nested controls
-                    // (including Appearance customization cards) scroll the page.
-                    .verticalScroll(scrollState)
                     .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(scrollState)
                         .padding(bottom = 24.dp)
                 ) {
 
