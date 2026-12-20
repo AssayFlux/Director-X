@@ -954,13 +954,12 @@ fun SettingsScreen(
         }
 
         if (selectedCategory == SettingsCategory.APPEARANCE) {
-            // This destination has a bounded scroll viewport of its own so the full
-            // customization panel remains reachable on short phone displays.
+            // Use the settings page's single parent scroll container. A nested,
+            // fixed-height viewport clipped the customization controls on phones
+            // and created competing scroll gestures in landscape.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 560.dp)
-                    .verticalScroll(rememberScrollState())
                     .testTag(DirectorXTestTags.SETTINGS_APPEARANCE_SCROLL)
             ) {
                 SettingsSection(
