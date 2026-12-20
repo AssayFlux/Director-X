@@ -107,13 +107,13 @@ internal fun AppearanceCustomizationPanel(
         }
         CustomizationGroup("Typography", "Font preferences apply to Material typography throughout the app.") {
             Text(stringResource(R.string.appearance_font_family), color = colors.text)
-            EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
+            EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }, testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREFIX) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
             Text(
                 text = "The quick brown fox jumps over the lazy dog · 0123456789",
                 fontFamily = previewFontFamily(value.fontFamily),
                 style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
                 color = colors.text,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREVIEW),
             )
             Text(stringResource(R.string.appearance_font_weight), color = colors.text)
             EnumChoices(value.fontWeight.name, UiFontWeight.entries.map { it.name }) { onChange(value.copy(fontWeight = UiFontWeight.valueOf(it))) }
