@@ -341,7 +341,7 @@ Project media and core editing workflows are designed primarily for on-device us
 
 The repository's privacy document is a **draft**, not proof that a public policy has been approved or that a release build's network behavior has been independently audited. Review the [privacy documentation](docs/privacy-policy.md) and [Play Data Safety records](docs/play-data-safety.md) against the exact build before distribution.
 
-### Android 17 audio-hardening smoke test
+### Android 17 audio hardening smoke test
 
 **Target SDK:** 37 (Android 17). Validate visible audio features separately from background export processing.
 
