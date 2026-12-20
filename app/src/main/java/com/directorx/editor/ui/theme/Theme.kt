@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.directorx.editor.engine.AppearanceMode
@@ -584,9 +585,9 @@ internal fun customizedTypography(value: UiCustomization): Typography {
     fun androidx.compose.ui.text.TextStyle.scaled(scale: Float) = copy(
         fontFamily = family,
         fontWeight = weight,
-        fontSize = fontSize * (overall * text * scale),
-        lineHeight = lineHeight * line,
-        letterSpacing = letterSpacing * tracking,
+        fontSize = if (fontSize == TextUnit.Unspecified) fontSize else fontSize * (overall * text * scale),
+        lineHeight = if (lineHeight == TextUnit.Unspecified) lineHeight else lineHeight * line,
+        letterSpacing = if (letterSpacing == TextUnit.Unspecified) letterSpacing else letterSpacing * tracking,
     )
     return DirectorXTypography.copy(
         displayLarge = DirectorXTypography.displayLarge.scaled(heading),
