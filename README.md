@@ -185,20 +185,79 @@ Director X brings together a broad set of editing surfaces. The availability and
 </tr>
 </table>
 
-## Optional AI-assisted tools
+## The Director X toolbox
 
-Director X includes integration points for machine-learning-assisted editing and media processing. Some capabilities use optional models that users may need to download before use.
+Explore the editing and intelligent-processing tools available in the codebase. Each icon is a quick visual cue; the description explains what the tool does.
 
-Examples of model-backed or AI-assisted areas in the codebase include:
+### AI and smart tools
 
-- Speech recognition and transcript workflows
-- Subject segmentation and green-screen-oriented processing
-- Frame interpolation for slow-motion workflows
-- Audio enhancement and noise reduction
-- Smart reframing and editing suggestions
-- AI-assisted editing panels and utilities
+<table>
+<tr>
+<td width="50%" valign="top">
 
-**Important:** A tool appearing in the codebase does not mean every model is bundled, every feature is enabled in every build, or every device can run it at full quality. Model availability, hardware requirements, language coverage and licensing are feature-specific. Consult [AI model notices](docs/AI_MODEL_NOTICES.md) and the [model catalogue](docs/models.md) before relying on a particular model.
+**🎙️ Auto Captions**  
+Transcribes speech and creates editable captions. The current bundled Whisper path is English-focused; additional language paths are gated.
+
+**🪄 Background Removal**  
+Separates a person or subject from the background for cleaner compositions and overlays.
+
+**🟩 AI Portrait Matting**  
+Produces a refined portrait/green-screen mask using an on-device matting model.
+
+**🧹 Object Removal**  
+Removes unwanted objects from still frames or video using editable masks and inpainting.
+
+**✨ Video Upscaling**  
+Enhances video frames with an AI upscaling model for higher-resolution output.
+
+**🎞️ Frame Interpolation**  
+Generates intermediate frames to create smoother slow-motion footage.
+
+**🎨 Style Transfer**  
+Applies an artistic visual style to images and video.
+
+**🫳 Tap-to-Segment**  
+Selects a subject from a point prompt and creates an editable mask.
+
+</td>
+<td width="50%" valign="top">
+
+**📹 Stabilization**  
+Analyses motion and applies a shared preview/export transform to reduce unwanted camera shake.
+
+**🎯 Smart Reframe**  
+Detects a face and adjusts the crop path to keep the subject in frame.
+
+**🎬 Scene Detection**  
+Finds scene changes and supports automatic splitting of footage.
+
+**🌈 Auto Color**  
+Analyses image levels and adjusts brightness, contrast, saturation and temperature.
+
+**📱 HDR Capability Check**  
+Checks whether the device's media codec advertises the required HDR editing capabilities.
+
+**🧲 Motion Tracking**  
+Tracks a selected visual region and generates position keyframes.
+
+**🔇 Audio Denoise**  
+Reduces background noise in voice recordings with an on-device processing path.
+
+</td>
+</tr>
+</table>
+
+### Availability guide
+
+| Indicator | Meaning |
+|---|---|
+| ✅ **Ready path** | The tool has a reachable implementation and does not require a separate model download for its listed core path. |
+| ⬇️ **Model required** | Download the relevant model before using the feature. |
+| ⚠️ **Validation pending** | Implementation exists, but device acceptance or another release check is still pending. |
+
+**Model-gated tools:** Auto Captions, Background Removal, AI Portrait Matting, Object Removal, Video Upscaling, Frame Interpolation, Style Transfer and Tap-to-Segment require their relevant model assets. Video Upscaling and Frame Interpolation also have device-acceptance work pending; Style Transfer has model-notice/licensing review pending. Stabilization, Smart Reframe, Scene Detection, Auto Color, HDR Capability Check, Motion Tracking and Audio Denoise have reachable on-device paths.
+
+**Important:** These entries describe capabilities registered in the repository, not a guarantee that every feature is enabled in every build or performs identically on every device. Model downloads, hardware support, language coverage, licensing and device validation vary by feature. Check [AI model notices](docs/AI_MODEL_NOTICES.md) and the [model catalogue](docs/models.md) before relying on a particular model.
 
 ## Product principles
 
