@@ -14,7 +14,7 @@ The Android application uses the stable package identity `com.directorx.editor`.
 
 - **Application ID:** `com.directorx.editor`
 - **Integration branch:** `Alpha`
-- **Version configuration:** `v0.1.0` / version code `1` (verify Play Console history before any upload)
+- **Version configuration:** Gradle is authoritative; Settings → About displays the exact build version.
 - **Minimum Android:** API 26
 - **Compile / target SDK:** 37 / 37
 
