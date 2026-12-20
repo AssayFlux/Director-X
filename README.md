@@ -341,6 +341,18 @@ Project media and core editing workflows are designed primarily for on-device us
 
 The repository's privacy document is a **draft**, not proof that a public policy has been approved or that a release build's network behavior has been independently audited. Review the [privacy documentation](docs/privacy-policy.md) and [Play Data Safety records](docs/play-data-safety.md) against the exact build before distribution.
 
+### Android 17 audio-hardening smoke test
+
+**Target SDK:** 37 (Android 17). Validate visible audio features separately from background export processing.
+
+On an Android 17 test device, enable strict audio-service hardening:
+
+```bash
+adb shell cmd audio set-hardening throw
+```
+
+Then exercise **TTS preview**, **voiceover** recording, and **export** independently. Confirm that preview and voiceover request audio focus before starting, that export continues without microphone or media-playback foreground-service privileges, and that no unexpected service/API exception occurs. Inspect logcat for the `AudioHardening` tag and record the device/API level and test result. Restore the device's normal hardening setting after the test.
+
 ## Project status
 
 **Current repository version:** `v0.1.1`  
