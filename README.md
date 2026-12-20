@@ -24,7 +24,12 @@
   <img src="https://cdn.simpleicons.org/gradle/02303A" alt="Gradle" height="34">&nbsp;&nbsp;
   <img src="https://cdn.simpleicons.org/ffmpeg/007808" alt="FFmpeg" height="34">&nbsp;&nbsp;
   <img src="https://cdn.simpleicons.org/onnx/005CED" alt="ONNX Runtime" height="34">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/firebase/FFCA28" alt="Firebase" height="34">
+  <img src="https://cdn.simpleicons.org/firebase/FFCA28" alt="Firebase" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/python/3776AB" alt="Python" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/githubactions/2088FF" alt="GitHub Actions" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/nix/5277C3" alt="Nix" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/lottie/00DDB3" alt="Lottie" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/protobuf/4285F4" alt="Protocol Buffers" height="34">
 </p>
 
 <p align="center">
