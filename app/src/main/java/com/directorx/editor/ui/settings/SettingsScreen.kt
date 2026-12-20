@@ -241,12 +241,15 @@ fun SettingsScreen(
                     .weight(1f, fill = true)
                     .fillMaxWidth()
                     .clipToBounds()
+                    // Make the bounded viewport itself the sole scroll owner.
+                    // This ensures gestures that begin on deeply nested controls
+                    // (including Appearance customization cards) scroll the page.
+                    .verticalScroll(scrollState)
                     .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(scrollState)
                         .padding(bottom = 24.dp)
                 ) {
 
