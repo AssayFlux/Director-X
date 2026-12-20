@@ -3,7 +3,9 @@ package com.directorx.editor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.directorx.editor.ui.DirectorXTestTags
@@ -31,9 +33,8 @@ class SettingsLayoutLandscapeTest {
     fun appearance_keeps_fixed_header_and_scrolls_in_short_landscape() {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS).performClick()
         compose.waitUntil(10_000L) {
-            compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN)
-                .fetchSemanticsNode()
-                .config.contains(androidx.compose.ui.semantics.SemanticsProperties.TestTag)
+            compose.onAllNodesWithTag(DirectorXTestTags.SETTINGS_SCREEN)
+                .fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE)
             .assertIsDisplayed()
