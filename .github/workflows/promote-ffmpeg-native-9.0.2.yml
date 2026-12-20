@@ -1,8 +1,8 @@
 name: Promote FFmpegKitNext 9.0.2 native artifact
 
 on:
-  push:
-    branches: [Alpha]
+  # Explicit, one-time promotion only. A push trigger creates a self-trigger loop
+  # because the promotion job commits its result back to Alpha.
   workflow_dispatch:
     inputs:
       native_run_id:
@@ -132,6 +132,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          if git diff --cached --quiet; then
+            echo "FFmpegKitNext 9.0.2 is already promoted and locked; no commit needed."
+            exit 0
+          fi
           git diff --cached --check
           git commit -m "Promote verified FFmpegKitNext 9.0.2 five-ABI artifact"
           git push origin "HEAD:${GITHUB_REF_NAME}"
