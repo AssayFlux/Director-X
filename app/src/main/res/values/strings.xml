@@ -3821,4 +3821,14 @@
     <string name="appearance_shadows">Shadows</string>
     <string name="appearance_reset_customization">Reset customization</string>
     <string name="appearance_slider_value_format">%1$s: %2$d</string>
+    <string name="appearance_font_preview_sample">The quick brown fox jumps over the lazy dog · 0123456789</string>
+    <string name="appearance_color_reset">Reset</string>
+    <string name="appearance_color_choose">Choose</string>
+    <string name="appearance_color_dialog_title">Choose color</string>
+    <string name="appearance_color_hue">Hue · %1$d°</string>
+    <string name="appearance_color_saturation">Saturation · %1$d%%</string>
+    <string name="appearance_color_brightness">Brightness · %1$d%%</string>
+    <string name="appearance_color_opacity">Opacity · %1$d%%</string>
+    <string name="appearance_color_apply">Apply</string>
+    <string name="appearance_color_cancel">Cancel</string>
 </resources>
