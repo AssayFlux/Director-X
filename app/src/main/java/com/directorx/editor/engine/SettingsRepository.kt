@@ -86,8 +86,9 @@ enum class DesktopOverride { AUTO, FORCE_ON, FORCE_OFF }
  * Appearance preference values retained for storage compatibility.
  *
  * The legacy enum names remain stable in persisted preferences; the current Director X
- * UI maps DARK to Vintage Cream and HIGH_CONTRAST_DARK to High Contrast Cream. There is
- * no "System" entry because that setting previously behaved as a no-op.
+ * UI maps DARK to Vintage Cream and exposes HIGH_CONTRAST / HIGH_CONTRAST_DARK as light
+ * and dark high-contrast appearances. There is no "System" entry because that setting
+ * previously behaved as a no-op.
  */
 enum class AppearanceMode {
     PRIMARY_BRAND,
