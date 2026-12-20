@@ -109,7 +109,7 @@ internal fun AppearanceCustomizationPanel(
             Text(stringResource(R.string.appearance_font_family), color = colors.text)
             EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }, testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREFIX) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
             Text(
-                text = "The quick brown fox jumps over the lazy dog · 0123456789",
+                text = stringResource(R.string.appearance_font_preview_sample),
                 fontFamily = previewFontFamily(value.fontFamily),
                 style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
                 color = colors.text,
@@ -255,7 +255,7 @@ private fun CustomizationColorField(
                 onClick = { draft = ""; onCommit(null) },
                 modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + testTagSuffix + ".reset"),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-            ) { Text("Reset") }
+            ) { Text(stringResource(R.string.appearance_color_reset)) }
         }
     }
 }
@@ -276,7 +276,7 @@ private fun CustomizationColorPicker(
         onClick = { dialogOpen = true },
         modifier = Modifier.testTag(testTag),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-    ) { Text("Choose") }
+    ) { Text(stringResource(R.string.appearance_color_choose)) }
     if (dialogOpen) {
         AlertDialog(
             onDismissRequest = {
@@ -284,7 +284,7 @@ private fun CustomizationColorPicker(
                 brightness = selectedHex.toBrightness(); alpha = selectedHex.toAlpha()
                 dialogOpen = false
             },
-            title = { Text("Choose color", modifier = Modifier.testTag(testTag + ".dialog")) },
+            title = { Text(stringResource(R.string.appearance_color_dialog_title), modifier = Modifier.testTag(testTag + ".dialog")) },
             text = {
                 Column(
                     modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
@@ -319,13 +319,13 @@ private fun CustomizationColorPicker(
                         drawCircle(color = Color.hsv(hue, saturation, brightness), radius = radius * 0.42f, center = center)
                         drawCircle(color = Color.DarkGray, radius = radius, center = center, style = Stroke(width = 1.dp.toPx()))
                     }
-                    Text("Hue · ${hue.roundToInt()}°")
+                    Text(stringResource(R.string.appearance_color_hue, hue.roundToInt()))
                     Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..360f)
-                    Text("Saturation · ${(saturation * 100).roundToInt()}%")
+                    Text(stringResource(R.string.appearance_color_saturation, (saturation * 100).roundToInt()))
                     Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f)
-                    Text("Brightness · ${(brightness * 100).roundToInt()}%")
+                    Text(stringResource(R.string.appearance_color_brightness, (brightness * 100).roundToInt()))
                     Slider(value = brightness, onValueChange = { brightness = it }, valueRange = 0f..1f)
-                    Text("Opacity · ${(alpha * 100).roundToInt()}%")
+                    Text(stringResource(R.string.appearance_color_opacity, (alpha * 100).roundToInt()))
                     Slider(value = alpha, onValueChange = { alpha = it }, valueRange = 0f..1f)
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         androidx.compose.foundation.layout.Box(
@@ -340,14 +340,14 @@ private fun CustomizationColorPicker(
                 TextButton(onClick = {
                     onColorSelected(if (alpha < 0.999f) "#%08X".format(preview.toArgb()) else "#%06X".format(preview.toArgb() and 0x00FFFFFF))
                     dialogOpen = false
-                }) { Text("Apply") }
+                }) { Text(stringResource(R.string.appearance_color_apply)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     hue = selectedHex.toHue(); saturation = selectedHex.toSaturation()
                     brightness = selectedHex.toBrightness(); alpha = selectedHex.toAlpha()
                     dialogOpen = false
-                }) { Text("Cancel") }
+                }) { Text(stringResource(R.string.appearance_color_cancel)) }
             },
         )
     }
@@ -376,7 +376,7 @@ private fun previewFontFamily(value: UiFontFamily): FontFamily = when (value) {
     UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
     UiFontFamily.SERIF -> FontFamily.Serif
     UiFontFamily.MONOSPACE -> FontFamily.Monospace
-    UiFontFamily.ROUNDED -> FontFamily(android.graphics.Typeface.create("sans-serif-rounded", android.graphics.Typeface.NORMAL))
+    UiFontFamily.ROUNDED -> roundedUiFontFamily()
     UiFontFamily.CURSIVE -> FontFamily.Cursive
 }
 
