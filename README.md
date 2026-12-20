@@ -125,8 +125,10 @@ Director X brings together a broad set of editing surfaces. The availability and
 - Reopen and continue previous work
 - Project templates
 - Automatic project saving and recovery support
-- Project archive export and import for transfer or backup
+- Project archive export and import for local transfer
 - Managed project media and proxy-cache controls
+
+**Archive Transfer** is a user-initiated local export/import path for moving project state; it does not provide cloud sync. Android automatic cloud backup is separate and excludes imported/generated media. The project archive is saved under `Downloads/Director X`.
 
 </td>
 <td width="50%" valign="top">
@@ -223,25 +225,123 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 - **Clear AI boundaries** — distinguish optional model-backed processing from ordinary editing tools.
 - **Responsible dependencies** — keep third-party software, model and asset obligations visible.
 
-## Technology
+## Tech Stack
 
 | Area | Technology |
 |---|---|
-| Application | Kotlin |
+| Language | Kotlin 2.4.10 |
+| Video | AndroidX Media3 1.11.1 |
+| Speech-to-Text | ONNX Runtime 1.28.0 |
+| Noise Reduction | Android DeepFilterNet 0.0.8 |
+| Segmentation | MediaPipe 1.0.0 |
+| Animated Titles | Lottie Compose 6.7.1 |
+| Startup performance | AndroidX Benchmark 1.5.0-beta01 |
+| Database | Room 3.0.1 |
 | User interface | Jetpack Compose and Material 3 |
-| Media playback and export | AndroidX Media3 |
-| Additional media processing | FFmpegKitNext / FFmpeg |
-| Dependency injection | Hilt |
+| Additional media processing | FFmpegKitNext / FFmpeg 9.0.2 |
+| Dependency injection | Hilt 2.60.1 |
 | Asynchronous work | Kotlin Coroutines and WorkManager |
-| On-device inference | ONNX Runtime and MediaPipe integrations |
 | Backend services | Firebase components for configured membership and related services |
 | Build system | Gradle Kotlin DSL |
 
 The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Third-party components retain their own licenses and notices.
 
-## Architecture overview
+## Runtime capability registry
 
-Director X is organised as a native Android application with separate UI, media, project and processing responsibilities.
+The tables below are generated from `scripts/capability_registry.json`; runtime and public status are kept in sync by the repository parity test.
+
+<!-- capability-registry:ai-tools:begin -->
+| Capability | Engine | On-device |
+|---|---|---|
+| **Auto Captions** | ONNX Runtime Whisper tiny.en (English; multilingual Sherpa/Whisper path gated) | Yes |
+| **Background Removal** | MediaPipe Selfie Segmentation (Free preview/export) + MODNet quantized ONNX (Pro portrait matting) | Yes |
+| **AI Background / HD Portrait Matting** | MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback | Yes |
+| **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
+| **Video Upscaling** | Real-ESRGAN x4plus ONNX tiled frame inference and audio-aware video export; device acceptance pending | Yes (explicit 67 MB model download; device validation pending) |
+| **Frame Interpolation** | RIFE v4.9 ONNX frame-pair inference and audio-aware video export; device acceptance pending | Yes (explicit 21 MB model download; device validation pending) |
+| **Style Transfer** | Udnie Fast Neural Style ONNX image and video inference; model notice review and device acceptance pending | Yes (explicit 6.7 MB model download; license review pending) |
+| **Stabilization** | Built-in offline motion analysis with bounded translation search and shared preview/export transforms | Yes |
+| **Smart Reframe** | MediaPipe BlazeFace detection, EMA-smoothed crop trajectory, 3 strategies (stationary/pan/track) | Yes |
+| **Tap-to-Segment** | SAM 2.1 Hiera Tiny image-mode point prompts and editable FREEHAND masks; video propagation and device acceptance pending | Yes (explicit 130 MB encoder/decoder download; image mode only) |
+| **Scene Detection** | Content-aware frame difference analysis with auto-split | Yes |
+| **Auto Color** | Histogram-based brightness/contrast/saturation/temperature | Yes |
+| **HDR Encoder Feature Gate** | MediaCodecInfo.CodecCapabilities FEATURE_HdrEditing / FEATURE_HlgEditing | Yes |
+| **Motion Tracking** | Template matching with position keyframe generation | Yes |
+| **Audio Denoise** | DeepFilterNet 3 with spectral-gate fallback | Yes |
+<!-- capability-registry:ai-tools:end -->
+
+<!-- capability-registry:dependencies:begin -->
+| Dependency | Version | Purpose |
+|---|---|---|
+| ONNX Runtime | 1.28.0 | Whisper ASR, LaMa inpainting, and MODNet portrait matting |
+| MediaPipe | 1.0.0 | Selfie segmentation and smart reframe |
+| Lottie Compose | 6.7.1 | Animated title templates |
+| OkHttp | 5.5.0 | Model downloads and future opt-in provider calls |
+| Media3 | 1.11.1 | Transformer, ExoPlayer, effects, and muxing |
+| Coil Compose | 3.5.0 | Image and video thumbnails |
+| Hilt / Dagger | 2.60.1 | Dependency injection |
+| Android DeepFilterNet | 0.0.8 | On-device voiceover noise reduction |
+| FFmpegKitNext / FFmpeg | 9.0.2 (FFmpeg 9.0.2) | LGPL FFmpeg paths not covered by Media3 Transformer |
+| AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
+| Sherpa-ONNX | 1.13.2 target | Future native Moonshine v2 ASR path (target) |
+| SAM 2.1 ONNX | Targeted | Future tracked-mask path; MobileSAM fallback (target) |
+<!-- capability-registry:dependencies:end -->
+
+## Architecture
+
+Director X is organised as a native Android application with separate UI, media, project and processing responsibilities. The tree below lists representative production source files; it is not a complete inventory.
+
+```text
+Director X application source
+├── PendingIncomingShareStore.kt
+├── engine/
+│   ├── AiToolRequirements.kt
+│   ├── CapabilityRegistry.kt
+│   ├── CapabilityRegistryGenerated.kt
+│   ├── AudioEngine.kt
+│   ├── AudioMasteringEngine.kt
+│   ├── BeatDetectionEngine.kt
+│   ├── CaptionImportEngine.kt
+│   ├── CaptionTranslationEngine.kt
+│   ├── VideoMattingEngine.kt
+│   ├── ModelDownloadManager.kt
+│   ├── IncomingDocumentImportRouter.kt
+│   ├── TimelineImportEngine.kt
+│   ├── InpaintingEngine.kt
+│   ├── UpscaleEngine.kt
+│   ├── FrameInterpolationEngine.kt
+│   ├── StyleTransferEngine.kt
+│   ├── TapToSegmentEngine.kt
+│   ├── NoiseReductionEngine.kt
+│   ├── StabilizationEngine.kt
+│   ├── EncoderCapabilityProbe.kt
+│   ├── segmentation/
+│   │   └── SegmentationEngine.kt
+│   ├── TimelineExportCoordinator.kt
+│   ├── ProjectArchive.kt
+│   ├── TemplateManager.kt
+│   ├── ExportService.kt
+│   ├── SmartReframeEngine.kt
+│   ├── AudioFocusPolicy.kt
+│   ├── AudioDecodeBudget.kt
+│   └── AutoChapterEngine.kt
+└── ui/
+    ├── editor/
+    │   ├── EditorScreen.kt
+    │   ├── EditorViewModel.kt
+    │   ├── AiToolsPanel.kt
+    │   └── Timeline.kt
+    ├── export/
+    │   └── ExportSheet.kt
+    ├── projects/
+    │   ├── ProjectListScreen.kt
+    │   └── ProjectListViewModel.kt
+    ├── theme/
+    │   ├── Theme.kt
+    │   └── AppChrome.kt
+    └── settings/
+        └── SettingsScreen.kt
+```
 
 - **UI layer** — project screens, editor panels, media picker, export surfaces and settings.
 - **Editor coordination** — timeline state, preview, editing panels, background jobs and project interactions.
@@ -249,25 +349,6 @@ Director X is organised as a native Android application with separate UI, media,
 - **Project services** — persistence, autosave, recovery, media management and project archives.
 - **Model integrations** — optional on-device inference and model lifecycle management.
 - **Platform services** — Android media access, notifications, storage, lifecycle and configured backend integrations.
-
-Repository layout:
-
-```text
-Director-X/
-├── app/                 # Android application and source code
-├── backend/             # Backend functions and operational scripts
-├── baselineprofile/     # Android baseline profile module
-├── Assets/              # Project brand and author assets
-├── branding/            # Branding configuration
-├── docs/                # Setup, release, privacy and model documentation
-├── fastlane/            # Store metadata
-├── scripts/             # Validation and build-support scripts
-├── signing/             # Signing-related project records
-├── third_party/         # Pinned third-party native components
-├── ACKNOWLEDGMENTS.md   # Attribution navigation
-├── LICENSE              # AssayFlux terms and third-party license notes
-└── NOTICE               # Third-party notices
-```
 
 ## Build from source
 
