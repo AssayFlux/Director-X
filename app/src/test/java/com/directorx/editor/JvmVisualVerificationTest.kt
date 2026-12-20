@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -237,7 +236,11 @@ class JvmVisualVerificationTest {
             "Settings content viewport must begin below the fixed Settings header",
             viewportBoundsBefore.top >= headerBoundsBefore.bottom - 1f
         )
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES).assertExists()
+        assertTrue(
+            "Appearance themes control must exist in the shared scroll content",
+            compose.onAllNodesWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)
+                .fetchSemanticsNodes().isNotEmpty()
+        )
 
         // Exercise a real swipe on the page viewport, not only performScrollTo().
         viewport.performTouchInput { repeat(4) { swipeUp() } }
