@@ -219,6 +219,7 @@ fun SettingsScreen(
             SettingsHero(
                 settings = settings,
                 editorModeLabel = selectedEditorMode.label,
+                compact = selectedCategory != null,
                 onBack = { if (selectedCategory != null) selectedCategory = null else onBack() }
             )
 
@@ -1243,40 +1244,27 @@ private fun SettingsAiModelRemovalConfirmDialog(
 private fun SettingsHero(
     settings: AppSettings,
     editorModeLabel: String,
+    compact: Boolean,
     onBack: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.settings_title),
-                    color = LocalDirectorXColors.current.text,
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.settings_subtitle),
-                    color = LocalDirectorXColors.current.subtext,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    stringResource(R.string.assayflux_developer_credit),
-                    color = LocalDirectorXColors.current.subtext,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
+            Text(
+                stringResource(R.string.settings_title),
+                modifier = Modifier.weight(1f),
+                color = LocalDirectorXColors.current.text,
+                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             DirectorXChromeIconButton(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.back),
@@ -1288,35 +1276,52 @@ private fun SettingsHero(
             )
         }
 
+        if (!compact) {
+            Text(
+                stringResource(R.string.settings_subtitle),
+                color = LocalDirectorXColors.current.subtext,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                stringResource(R.string.assayflux_developer_credit),
+                color = LocalDirectorXColors.current.subtext,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+
         HorizontalDivider(
-            modifier = Modifier.padding(top = Spacing.lg),
+            modifier = Modifier.padding(top = if (compact) 4.dp else Spacing.lg),
             color = LocalDirectorXColors.current.cardStroke
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SettingsOverviewStat(
-                icon = Icons.Default.Tune,
-                label = stringResource(R.string.settings_editor),
-                value = editorModeLabel,
-                accent = LocalDirectorXColors.current.accentTertiary,
-                modifier = Modifier.weight(1f)
-            )
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(56.dp)
-                    .background(LocalDirectorXColors.current.cardStroke)
-            )
-            SettingsOverviewStat(
-                icon = Icons.Default.Schedule,
-                label = stringResource(R.string.settings_auto_save),
-                value = if (settings.autoSaveEnabled) "${settings.autoSaveIntervalSec}s" else stringResource(R.string.settings_off),
-                accent = LocalDirectorXColors.current.success,
-                modifier = Modifier.weight(1f)
-            )
+        if (!compact) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SettingsOverviewStat(
+                    icon = Icons.Default.Tune,
+                    label = stringResource(R.string.settings_editor),
+                    value = editorModeLabel,
+                    accent = LocalDirectorXColors.current.accentTertiary,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(56.dp)
+                        .background(LocalDirectorXColors.current.cardStroke)
+                )
+                SettingsOverviewStat(
+                    icon = Icons.Default.Schedule,
+                    label = stringResource(R.string.settings_auto_save),
+                    value = if (settings.autoSaveEnabled) "${settings.autoSaveIntervalSec}s" else stringResource(R.string.settings_off),
+                    accent = LocalDirectorXColors.current.success,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
