@@ -10,7 +10,6 @@ import android.os.Build
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
@@ -231,8 +230,13 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    // This is the single bounded viewport shared by every
+                    // settings category. Keep it tied to the remaining window
+                    // height after SettingsHero; children provide the scroll
+                    // extent and must never impose their own page viewport.
+                    .weight(1f, fill = true)
                     .clipToBounds()
+                    .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
                     .verticalScroll(scrollState)
                     .padding(bottom = 24.dp)
             ) {
@@ -1814,7 +1818,10 @@ private fun SettingsSection(
                 )
             }
             Column(
-                modifier = Modifier.animateContentSize(),
+                // Keep the content's measured height synchronous with its children. The
+                // page-level scroll viewport must receive the full height of long
+                // settings sections immediately, including Appearance controls.
+                modifier = Modifier,
                 content = content
             )
         }
