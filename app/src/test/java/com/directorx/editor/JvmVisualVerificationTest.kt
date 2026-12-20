@@ -223,6 +223,44 @@ class JvmVisualVerificationTest {
     }
 
     @Test(timeout = 120_000L)
+    fun appearance_customization_categories_open_independent_pages_and_reset_requires_confirmation() {
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS).performClick()
+        waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).performClick()
+
+        val destinations = listOf(
+            "quick_presets" to "Quick presets",
+            "scale_density" to "Scale & density",
+            "component_shapes" to "Component shapes",
+            "typography" to "Typography",
+            "motion_effects" to "Motion & effects",
+            "color_overrides" to "Color overrides",
+        )
+        destinations.forEach { (key, title) ->
+            compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + key)
+                .assertIsDisplayed()
+                .performClick()
+            compose.onNodeWithText(title).assertIsDisplayed()
+            compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_BACK)
+                .assertIsDisplayed()
+                .performClick()
+            compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + key)
+                .assertIsDisplayed()
+        }
+
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET)
+            .assertIsDisplayed()
+            .performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET_CONFIRM)
+            .assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET).assertIsDisplayed()
+
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).assertIsDisplayed()
+    }
+
+    @Test(timeout = 120_000L)
     fun appearance_page_uses_shared_viewport_and_last_control_is_reachable() {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS).performClick()
         waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
