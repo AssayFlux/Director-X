@@ -208,7 +208,7 @@ class JvmVisualVerificationTest {
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APP).assertIsDisplayed().performClick()
-        compose.onNodeWithText("Editor").assertIsDisplayed()
+        compose.onNodeWithText("Default Mode").assertIsDisplayed()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
