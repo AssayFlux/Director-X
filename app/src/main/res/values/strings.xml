@@ -3831,4 +3831,10 @@
     <string name="appearance_color_opacity">Opacity · %1$d%%</string>
     <string name="appearance_color_apply">Apply</string>
     <string name="appearance_color_cancel">Cancel</string>
+    <string name="appearance_customization_intro">Customize each part of the interface independently.</string>
+    <string name="appearance_section_open">›</string>
+    <string name="appearance_customization_restore_defaults">Restore all customization values to their defaults.</string>
+    <string name="appearance_customization_back">← Appearance customization</string>
+    <string name="appearance_customization_reset_title">Reset appearance customization?</string>
+    <string name="appearance_customization_reset_message">All custom scales, shapes, typography, motion and color overrides will return to their defaults.</string>
 </resources>
