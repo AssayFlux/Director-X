@@ -3,6 +3,7 @@ name: Android Validation
 on:
   push:
     branches:
+      - Alpha
       - "release/**"
   pull_request:
     branches:
