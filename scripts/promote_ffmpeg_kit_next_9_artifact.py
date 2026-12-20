@@ -220,19 +220,8 @@ def main() -> int:
     if old_aar_hash not in offer_text:
         raise SystemExit("Source offer does not contain the expected previous AAR checksum")
     offer_text = offer_text.replace(old_aar_hash, aar_hash, 1)
-    offer_text, pom_count = re.subn(
-        r"(?m)^(The POM checksum is\\s*)[0-9a-f]{64}(\\.)$",
-        rf"\\g<1>{pom_hash}\\2",
-        offer_text,
-    )
-    if pom_count == 0:
-        offer_text, pom_count = re.subn(
-            r"(?m)^(.*POM checksum is\\s*)[0-9a-f]{64}(\\.)$",
-            rf"\\g<1>{pom_hash}\\2",
-            offer_text,
-        )
-    if pom_count != 1:
-        raise SystemExit("Source offer must contain exactly one POM checksum")
+    if pom_hash not in offer_text:
+        raise SystemExit("Source offer POM checksum does not match the promoted POM")
     old_command = "./nix-android.sh -p android-r27d --arch=arm-v7a"
     new_command = "nix develop .#android-r27d -c ./android.sh --arch=<ABI>"
     if old_command not in offer_text:
