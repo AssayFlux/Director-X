@@ -111,11 +111,16 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     var selectedCategory by remember { mutableStateOf<SettingsCategory?>(null) }
+    var selectedAppearanceSection by remember { mutableStateOf<AppearanceCustomizationSection?>(null) }
     BackHandler {
-        if (selectedCategory != null) selectedCategory = null else onBack()
+        when {
+            selectedCategory == SettingsCategory.APPEARANCE && selectedAppearanceSection != null -> selectedAppearanceSection = null
+            selectedCategory != null -> { selectedCategory = null; selectedAppearanceSection = null }
+            else -> onBack()
+        }
     }
-    // Each settings category is a separate destination with a fresh top-of-page scroll position.
-    val scrollState = remember(selectedCategory) { ScrollState(0) }
+    // A fresh scroll position belongs to each Settings category and each Appearance subpage.
+    val scrollState = remember(selectedCategory, selectedAppearanceSection) { ScrollState(0) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val aiModelStorage by viewModel.aiModelStorage.collectAsStateWithLifecycle()
     val diagnosticExport by viewModel.diagnosticExport.collectAsStateWithLifecycle()
@@ -220,7 +225,13 @@ fun SettingsScreen(
                 settings = settings,
                 editorModeLabel = selectedEditorMode.label,
                 compact = selectedCategory != null,
-                onBack = { if (selectedCategory != null) selectedCategory = null else onBack() },
+                onBack = {
+                    when {
+                        selectedCategory == SettingsCategory.APPEARANCE && selectedAppearanceSection != null -> selectedAppearanceSection = null
+                        selectedCategory != null -> { selectedCategory = null; selectedAppearanceSection = null }
+                        else -> onBack()
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     // The fixed chrome owns an opaque surface. Without it,
@@ -1023,6 +1034,8 @@ fun SettingsScreen(
                             onChange = viewModel::setUiCustomization,
                             onPreset = viewModel::setCustomizationPreset,
                             onReset = viewModel::resetUiCustomization,
+                            selectedSection = selectedAppearanceSection,
+                            onSectionSelected = { selectedAppearanceSection = it },
                         )
                     }
                 }
