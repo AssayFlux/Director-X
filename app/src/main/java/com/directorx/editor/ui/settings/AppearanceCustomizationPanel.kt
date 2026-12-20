@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlin.math.atan2
@@ -102,6 +105,13 @@ internal fun AppearanceCustomizationPanel(
         CustomizationGroup("Typography", "Font preferences apply to Material typography throughout the app.") {
             Text(stringResource(R.string.appearance_font_family), color = colors.text)
             EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
+            Text(
+                text = "The quick brown fox jumps over the lazy dog · 0123456789",
+                fontFamily = previewFontFamily(value.fontFamily),
+                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                color = colors.text,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            )
             Text(stringResource(R.string.appearance_font_weight), color = colors.text)
             EnumChoices(value.fontWeight.name, UiFontWeight.entries.map { it.name }) { onChange(value.copy(fontWeight = UiFontWeight.valueOf(it))) }
             CustomizationSlider("Letter spacing", value.letterSpacingScalePercent, 75..150) { onChange(value.copy(letterSpacingScalePercent = it)) }
@@ -214,7 +224,7 @@ private fun CustomizationColorField(
     val valid = draft.isBlank() || draft.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"))
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         OutlinedTextField(
@@ -222,7 +232,7 @@ private fun CustomizationColorField(
             onValueChange = { candidate ->
                 draft = candidate
                 if (candidate.isBlank()) onCommit(null)
-                else if (candidate.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"))) onCommit(candidate)
+                else if (candidate.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"))) onCommit(candidate.uppercase())
             },
             modifier = Modifier.weight(1f).testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + testTagSuffix),
             label = { Text(label) },
@@ -232,53 +242,116 @@ private fun CustomizationColorField(
                 Text(if (valid) "Blank = theme default" else "Use #RRGGBB or #AARRGGBB.")
             },
         )
-        CustomizationHueWheel(
-            selectedHex = draft.takeIf { it.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")) },
-            onColorSelected = { hex -> draft = hex; onCommit(hex) },
-        )
+        Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+            CustomizationColorPicker(
+                selectedHex = draft.takeIf { it.matches(Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")) },
+                onColorSelected = { hex -> draft = hex; onCommit(hex) },
+            )
+            TextButton(
+                onClick = { draft = ""; onCommit(null) },
+                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + testTagSuffix + ".reset"),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+            ) { Text("Reset") }
+        }
     }
 }
 
 @Composable
-private fun CustomizationHueWheel(
+private fun CustomizationColorPicker(
     selectedHex: String?,
     onColorSelected: (String) -> Unit,
 ) {
-    val wheelColors = listOf(
-        Color.Red, Color.Yellow, Color.Green, Color.Cyan,
-        Color.Blue, Color.Magenta, Color.Red,
-    )
-    fun selectAt(point: Offset, size: androidx.compose.ui.geometry.Size) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val hue = ((atan2(point.y - center.y, point.x - center.x) * 180f / PI.toFloat()) + 360f) % 360f
-        val argb = Color.hsv(hue, 0.88f, 0.92f).toArgb()
-        val hex = "#%06X".format(argb and 0x00FFFFFF)
-        onColorSelected(hex)
-    }
-    Canvas(
-        modifier = Modifier
-            .size(76.dp)
-            .pointerInput(Unit) {
-                detectTapGestures { point -> selectAt(point, this.size.toSize()) }
-            }
-            .pointerInput(Unit) {
-                detectDragGestures { change, _ ->
-                    selectAt(change.position, this.size.toSize())
-                    change.consume()
+    var dialogOpen by remember { mutableStateOf(false) }
+    var hue by remember(selectedHex) { mutableFloatStateOf(selectedHex.toHue()) }
+    var saturation by remember(selectedHex) { mutableFloatStateOf(selectedHex.toSaturation()) }
+    var brightness by remember(selectedHex) { mutableFloatStateOf(selectedHex.toBrightness()) }
+    val preview = Color.hsv(hue, saturation, brightness)
+    TextButton(
+        onClick = { dialogOpen = true },
+        modifier = Modifier.testTag("settings.customization.colorPicker.open"),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+    ) { Text("Choose") }
+    if (dialogOpen) {
+        AlertDialog(
+            onDismissRequest = { dialogOpen = false },
+            title = { Text("Choose color") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .size(176.dp)
+                            .pointerInput(Unit) {
+                                detectTapGestures { point ->
+                                    val center = Offset(size.width / 2f, size.height / 2f)
+                                    hue = ((atan2(point.y - center.y, point.x - center.x) * 180f / PI.toFloat()) + 360f) % 360f
+                                }
+                            }
+                            .pointerInput(Unit) {
+                                detectDragGestures { change, _ ->
+                                    val center = Offset(size.width / 2f, size.height / 2f)
+                                    hue = ((atan2(change.position.y - center.y, change.position.x - center.x) * 180f / PI.toFloat()) + 360f) % 360f
+                                    change.consume()
+                                }
+                            },
+                    ) {
+                        val radius = min(size.width, size.height) * 0.46f
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        drawCircle(
+                            brush = Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)),
+                            radius = radius,
+                            center = center,
+                        )
+                        drawCircle(color = Color.White, radius = radius * 0.62f, center = center)
+                        drawCircle(color = Color.hsv(hue, saturation, brightness), radius = radius * 0.42f, center = center)
+                        drawCircle(color = Color.DarkGray, radius = radius, center = center, style = Stroke(width = 1.dp.toPx()))
+                    }
+                    Text("Saturation · ${(saturation * 100).roundToInt()}%")
+                    Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f)
+                    Text("Brightness · ${(brightness * 100).roundToInt()}%")
+                    Slider(value = brightness, onValueChange = { brightness = it }, valueRange = 0f..1f)
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(36.dp).background(preview, androidx.compose.foundation.shape.CircleShape)
+                        )
+                        Text("#%06X".format(preview.toArgb() and 0x00FFFFFF), modifier = Modifier.padding(start = 12.dp))
+                    }
                 }
             },
-    ) {
-        val radius = min(size.width, size.height) * 0.46f
-        val center = Offset(size.width / 2f, size.height / 2f)
-        drawCircle(brush = Brush.sweepGradient(wheelColors), radius = radius, center = center)
-        drawCircle(color = Color(0xFF777777), radius = radius, center = center, style = Stroke(width = 1.dp.toPx()))
-        drawCircle(color = Color.White, radius = radius * 0.60f, center = center)
-        selectedHex?.let { hex ->
-            val digits = hex.removePrefix("#").takeLast(6)
-            val selected = runCatching { Color(0xFF000000.toInt() or digits.toLong(16).toInt()) }.getOrDefault(Color.Gray)
-            drawCircle(color = selected, radius = radius * 0.43f, center = center)
-        }
+            confirmButton = {
+                TextButton(onClick = {
+                    onColorSelected("#%06X".format(preview.toArgb() and 0x00FFFFFF))
+                    dialogOpen = false
+                }) { Text("Apply") }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialogOpen = false }) { Text("Cancel") }
+            },
+        )
     }
+}
+
+private fun String?.toHue(): Float = runCatching {
+    val color = android.graphics.Color.parseColor(this)
+    FloatArray(3).also { android.graphics.Color.colorToHSV(color, it) }[0]
+}.getOrDefault(210f)
+
+private fun String?.toSaturation(): Float = runCatching {
+    val color = android.graphics.Color.parseColor(this)
+    FloatArray(3).also { android.graphics.Color.colorToHSV(color, it) }[1]
+}.getOrDefault(0.88f)
+
+private fun String?.toBrightness(): Float = runCatching {
+    val color = android.graphics.Color.parseColor(this)
+    FloatArray(3).also { android.graphics.Color.colorToHSV(color, it) }[2]
+}.getOrDefault(0.92f)
+
+private fun previewFontFamily(value: UiFontFamily): FontFamily = when (value) {
+    UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
+    UiFontFamily.SERIF -> FontFamily.Serif
+    UiFontFamily.MONOSPACE -> FontFamily.Monospace
+    UiFontFamily.ROUNDED -> FontFamily(android.graphics.Typeface.create("sans-serif-rounded", android.graphics.Typeface.NORMAL))
+    UiFontFamily.CURSIVE -> FontFamily.Cursive
 }
 
 private fun String.displayName(): String = lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
