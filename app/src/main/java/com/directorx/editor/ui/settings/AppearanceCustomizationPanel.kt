@@ -487,7 +487,7 @@ private fun previewFontFamily(value: UiFontFamily): FontFamily = when (value) {
     UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
     UiFontFamily.SERIF -> FontFamily.Serif
     UiFontFamily.MONOSPACE -> FontFamily.Monospace
-    UiFontFamily.ROUNDED -> roundedUiFontFamily()
+    UiFontFamily.ROUNDED -> FontFamily(android.graphics.Typeface.create("sans-serif-rounded", android.graphics.Typeface.NORMAL))
     UiFontFamily.CURSIVE -> FontFamily.Cursive
 }
 
