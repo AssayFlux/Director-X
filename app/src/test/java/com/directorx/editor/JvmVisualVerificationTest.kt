@@ -238,6 +238,7 @@ class JvmVisualVerificationTest {
         )
         destinations.forEach { (key, title) ->
             compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + key)
+                .performScrollTo()
                 .assertIsDisplayed()
                 .performClick()
             compose.onNodeWithText(title).assertIsDisplayed()
@@ -245,10 +246,12 @@ class JvmVisualVerificationTest {
                 .assertIsDisplayed()
                 .performClick()
             compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + key)
+                .performScrollTo()
                 .assertIsDisplayed()
         }
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET)
+            .performScrollTo()
             .assertIsDisplayed()
             .performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET_CONFIRM)
