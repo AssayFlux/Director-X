@@ -3541,4 +3541,12 @@
 
     <string name="ai_style_transfer_failed_toast">No se pudo aplicar la transferencia de estilo neuronal a este clip.</string>
 
+    <string name="appearance_current_format">Actual: %1$s</string>
+    <string name="appearance_font_family">Familia tipográfica</string>
+    <string name="appearance_font_weight">Grosor de fuente</string>
+    <string name="appearance_motion">Movimiento</string>
+    <string name="appearance_press_feedback">Respuesta al pulsar</string>
+    <string name="appearance_shadows">Sombras</string>
+    <string name="appearance_reset_customization">Restablecer personalización</string>
+    <string name="appearance_slider_value_format">%1$s: %2$d</string>
 </resources>
