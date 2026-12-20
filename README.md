@@ -18,6 +18,16 @@
 </p>
 
 <p align="center">
+  <img src="https://cdn.simpleicons.org/android/3DDC84" alt="Android" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/kotlin/7F52FF" alt="Kotlin" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/jetpackcompose/4285F4" alt="Jetpack Compose" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/gradle/02303A" alt="Gradle" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/ffmpeg/007808" alt="FFmpeg" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/onnx/005CED" alt="ONNX Runtime" height="34">&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/firebase/FFCA28" alt="Firebase" height="34">
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/EDITOR-Multitrack%20Timeline-456D78?style=flat-square" alt="Multitrack timeline">
   <img src="https://img.shields.io/badge/RENDERING-Media3%20%2B%20FFmpeg-78649A?style=flat-square" alt="Media3 and FFmpeg">
   <img src="https://img.shields.io/badge/AI-Optional%20On--Device%20Models-527C72?style=flat-square" alt="Optional on-device AI">
