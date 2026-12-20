@@ -3,6 +3,7 @@ package com.directorx.editor.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,15 @@ import com.directorx.editor.ui.theme.LocalUiCustomization
 import com.directorx.editor.ui.DirectorXTestTags
 import kotlin.math.roundToInt
 
+internal enum class AppearanceCustomizationSection(val title: String, val description: String) {
+    QUICK_PRESETS("Quick presets", "Choose a ready-made starting point."),
+    SCALE_DENSITY("Scale & density", "Adjust interface sizing, spacing and density."),
+    COMPONENT_SHAPES("Component shapes", "Set corner radii for individual interface components."),
+    TYPOGRAPHY("Typography", "Choose fonts, weights and text proportions."),
+    MOTION_EFFECTS("Motion & effects", "Control interface motion, feedback and shadows."),
+    COLOR_OVERRIDES("Color overrides", "Set custom colors or inherit them from the active theme."),
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppearanceCustomizationPanel(
@@ -64,90 +74,191 @@ internal fun AppearanceCustomizationPanel(
     onChange: (UiCustomization) -> Unit,
     onPreset: (CustomizationPreset) -> Unit,
     onReset: () -> Unit,
+    selectedSection: AppearanceCustomizationSection?,
+    onSectionSelected: (AppearanceCustomizationSection?) -> Unit,
 ) {
     val colors = LocalDirectorXColors.current
-    val customization = value
-    val layoutScale = customization.overallScalePercent / 100f *
-        customization.spacingScalePercent / 100f *
-        when (customization.density) {
+    var confirmReset by remember { mutableStateOf(false) }
+    val layoutScale = value.overallScalePercent / 100f *
+        value.spacingScalePercent / 100f *
+        when (value.density) {
             UiDensity.COMPACT -> 0.9f
             UiDensity.STANDARD -> 1f
             UiDensity.SPACIOUS -> 1.1f
         }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp * layoutScale), modifier = Modifier.fillMaxWidth()) {
-        CustomizationGroup("Quick presets", "Presets are starting points. Editing any value switches the selection to Custom.") {
-            EnumChoices(
-                selected = value.preset.name,
-                options = CustomizationPreset.entries.filterNot { it == CustomizationPreset.CUSTOM }.map { it.name },
-                onSelected = { name -> onPreset(CustomizationPreset.valueOf(name)) },
-                testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX,
-            )
-            Text(stringResource(R.string.appearance_current_format, value.preset.displayName()), color = colors.subtext)
-        }
-        CustomizationGroup("Scale & density", "Adjust the overall interface and individual control families.") {
-            CustomizationSlider("Overall interface", value.overallScalePercent, 85..125) { onChange(value.copy(overallScalePercent = it)) }
-            CustomizationSlider("Text", value.textScalePercent, 85..130) { onChange(value.copy(textScalePercent = it)) }
-            CustomizationSlider("Buttons", value.buttonScalePercent, 85..120) { onChange(value.copy(buttonScalePercent = it)) }
-            CustomizationSlider("Icons", value.iconScalePercent, 85..125) { onChange(value.copy(iconScalePercent = it)) }
-            CustomizationSlider("Spacing", value.spacingScalePercent, 80..125) { onChange(value.copy(spacingScalePercent = it)) }
-            CustomizationSlider("Card padding", value.cardPaddingScalePercent, 80..125) { onChange(value.copy(cardPaddingScalePercent = it)) }
-            CustomizationSlider("Toolbar", value.toolbarScalePercent, 85..120) { onChange(value.copy(toolbarScalePercent = it)) }
-            EnumChoices(value.density.name, UiDensity.entries.map { it.name }) { onChange(value.copy(density = UiDensity.valueOf(it))) }
-        }
-        CustomizationGroup("Component shapes", "Set independent corner radii. 0 dp is square; 12 dp is the current maximum.") {
-            CustomizationSlider("Buttons", value.buttonRadiusDp, 0..12) { onChange(value.copy(buttonRadiusDp = it)) }
-            CustomizationSlider("Icon buttons", value.iconButtonRadiusDp, 0..12) { onChange(value.copy(iconButtonRadiusDp = it)) }
-            CustomizationSlider("Cards", value.cardRadiusDp, 0..12) { onChange(value.copy(cardRadiusDp = it)) }
-            CustomizationSlider("Fields", value.fieldRadiusDp, 0..12) { onChange(value.copy(fieldRadiusDp = it)) }
-            CustomizationSlider("Chips", value.chipRadiusDp, 0..12) { onChange(value.copy(chipRadiusDp = it)) }
-            CustomizationSlider("Dialogs", value.dialogRadiusDp, 0..12) { onChange(value.copy(dialogRadiusDp = it)) }
-            CustomizationSlider("Bottom sheets", value.bottomSheetRadiusDp, 0..12) { onChange(value.copy(bottomSheetRadiusDp = it)) }
-            CustomizationSlider("Navigation surfaces", value.navigationRadiusDp, 0..12) { onChange(value.copy(navigationRadiusDp = it)) }
-            CustomizationSlider("Editor panels", value.editorPanelRadiusDp, 0..12) { onChange(value.copy(editorPanelRadiusDp = it)) }
-        }
-        CustomizationGroup("Typography", "Font preferences apply to Material typography throughout the app.") {
-            Text(stringResource(R.string.appearance_font_family), color = colors.text)
-            EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }, testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREFIX) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp * layoutScale),
+    ) {
+        if (selectedSection == null) {
             Text(
-                text = stringResource(R.string.appearance_font_preview_sample),
-                fontFamily = previewFontFamily(value.fontFamily),
-                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
-                color = colors.text,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREVIEW),
+                text = "Customize each part of the interface independently.",
+                color = colors.subtext,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
             )
-            Text(stringResource(R.string.appearance_font_weight), color = colors.text)
-            EnumChoices(value.fontWeight.name, UiFontWeight.entries.map { it.name }) { onChange(value.copy(fontWeight = UiFontWeight.valueOf(it))) }
-            CustomizationSlider("Letter spacing", value.letterSpacingScalePercent, 75..150) { onChange(value.copy(letterSpacingScalePercent = it)) }
-            CustomizationSlider("Line height", value.lineHeightScalePercent, 90..150) { onChange(value.copy(lineHeightScalePercent = it)) }
-            CustomizationSlider("Headings", value.headingScalePercent, 85..130) { onChange(value.copy(headingScalePercent = it)) }
-            CustomizationSlider("Body text", value.bodyScalePercent, 85..130) { onChange(value.copy(bodyScalePercent = it)) }
-            CustomizationSlider("Labels", value.labelScalePercent, 85..130) { onChange(value.copy(labelScalePercent = it)) }
+            AppearanceCustomizationSection.entries.forEach { section ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSectionSelected(section) }
+                        .testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + section.name.lowercase()),
+                    colors = CardDefaults.cardColors(containerColor = colors.panel),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.cardStroke),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = section.title,
+                                style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
+                                color = colors.text,
+                            )
+                            Text(
+                                text = section.description,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                color = colors.subtext,
+                            )
+                        }
+                        Text("›", color = colors.accent, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+                    }
+                }
+            }
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { confirmReset = true }
+                    .testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET),
+                colors = CardDefaults.cardColors(containerColor = colors.panel),
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.cardStroke),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Text("Reset customization", color = colors.text, style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
+                    Text("Restore all customization values to their defaults.", color = colors.subtext, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                }
+            }
+        } else {
+            TextButton(
+                onClick = { onSectionSelected(null) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_BACK),
+            ) {
+                Text("← Appearance customization", color = colors.accent)
+            }
+            when (selectedSection) {
+                AppearanceCustomizationSection.QUICK_PRESETS -> CustomizationGroup(
+                    "Quick presets",
+                    "Presets are starting points. Editing any value switches the selection to Custom.",
+                ) {
+                    EnumChoices(
+                        selected = value.preset.name,
+                        options = CustomizationPreset.entries.filterNot { it == CustomizationPreset.CUSTOM }.map { it.name },
+                        onSelected = { name -> onPreset(CustomizationPreset.valueOf(name)) },
+                        testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX,
+                    )
+                    Text(stringResource(R.string.appearance_current_format, value.preset.displayName()), color = colors.subtext)
+                }
+                AppearanceCustomizationSection.SCALE_DENSITY -> CustomizationGroup(
+                    "Scale & density",
+                    "Adjust the overall interface and individual control families.",
+                ) {
+                    CustomizationSlider("Overall interface", value.overallScalePercent, 85..125) { onChange(value.copy(overallScalePercent = it)) }
+                    CustomizationSlider("Text", value.textScalePercent, 85..130) { onChange(value.copy(textScalePercent = it)) }
+                    CustomizationSlider("Buttons", value.buttonScalePercent, 85..120) { onChange(value.copy(buttonScalePercent = it)) }
+                    CustomizationSlider("Icons", value.iconScalePercent, 85..125) { onChange(value.copy(iconScalePercent = it)) }
+                    CustomizationSlider("Spacing", value.spacingScalePercent, 80..125) { onChange(value.copy(spacingScalePercent = it)) }
+                    CustomizationSlider("Card padding", value.cardPaddingScalePercent, 80..125) { onChange(value.copy(cardPaddingScalePercent = it)) }
+                    CustomizationSlider("Toolbar", value.toolbarScalePercent, 85..120) { onChange(value.copy(toolbarScalePercent = it)) }
+                    EnumChoices(value.density.name, UiDensity.entries.map { it.name }) { onChange(value.copy(density = UiDensity.valueOf(it))) }
+                }
+                AppearanceCustomizationSection.COMPONENT_SHAPES -> CustomizationGroup(
+                    "Component shapes",
+                    "Set independent corner radii. 0 dp is square; 12 dp is the current maximum.",
+                ) {
+                    CustomizationSlider("Buttons", value.buttonRadiusDp, 0..12) { onChange(value.copy(buttonRadiusDp = it)) }
+                    CustomizationSlider("Icon buttons", value.iconButtonRadiusDp, 0..12) { onChange(value.copy(iconButtonRadiusDp = it)) }
+                    CustomizationSlider("Cards", value.cardRadiusDp, 0..12) { onChange(value.copy(cardRadiusDp = it)) }
+                    CustomizationSlider("Fields", value.fieldRadiusDp, 0..12) { onChange(value.copy(fieldRadiusDp = it)) }
+                    CustomizationSlider("Chips", value.chipRadiusDp, 0..12) { onChange(value.copy(chipRadiusDp = it)) }
+                    CustomizationSlider("Dialogs", value.dialogRadiusDp, 0..12) { onChange(value.copy(dialogRadiusDp = it)) }
+                    CustomizationSlider("Bottom sheets", value.bottomSheetRadiusDp, 0..12) { onChange(value.copy(bottomSheetRadiusDp = it)) }
+                    CustomizationSlider("Navigation surfaces", value.navigationRadiusDp, 0..12) { onChange(value.copy(navigationRadiusDp = it)) }
+                    CustomizationSlider("Editor panels", value.editorPanelRadiusDp, 0..12) { onChange(value.copy(editorPanelRadiusDp = it)) }
+                }
+                AppearanceCustomizationSection.TYPOGRAPHY -> CustomizationGroup(
+                    "Typography",
+                    "Font preferences apply to Material typography throughout the app.",
+                ) {
+                    Text(stringResource(R.string.appearance_font_family), color = colors.text)
+                    EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }, testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREFIX) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
+                    Text(
+                        text = stringResource(R.string.appearance_font_preview_sample),
+                        fontFamily = previewFontFamily(value.fontFamily),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                        color = colors.text,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREVIEW),
+                    )
+                    Text(stringResource(R.string.appearance_font_weight), color = colors.text)
+                    EnumChoices(value.fontWeight.name, UiFontWeight.entries.map { it.name }) { onChange(value.copy(fontWeight = UiFontWeight.valueOf(it))) }
+                    CustomizationSlider("Letter spacing", value.letterSpacingScalePercent, 75..150) { onChange(value.copy(letterSpacingScalePercent = it)) }
+                    CustomizationSlider("Line height", value.lineHeightScalePercent, 90..150) { onChange(value.copy(lineHeightScalePercent = it)) }
+                    CustomizationSlider("Headings", value.headingScalePercent, 85..130) { onChange(value.copy(headingScalePercent = it)) }
+                    CustomizationSlider("Body text", value.bodyScalePercent, 85..130) { onChange(value.copy(bodyScalePercent = it)) }
+                    CustomizationSlider("Labels", value.labelScalePercent, 85..130) { onChange(value.copy(labelScalePercent = it)) }
+                }
+                AppearanceCustomizationSection.MOTION_EFFECTS -> CustomizationGroup(
+                    "Motion & effects",
+                    "Reduce or remove interface motion independently of video playback and export.",
+                ) {
+                    Text(stringResource(R.string.appearance_motion), color = colors.text)
+                    EnumChoices(value.motion.name, UiMotion.entries.map { it.name }) { onChange(value.copy(motion = UiMotion.valueOf(it))) }
+                    CustomizationSlider("Motion intensity", value.motionIntensityPercent, 0..100) { onChange(value.copy(motionIntensityPercent = it)) }
+                    CustomizationSlider("Transition duration", value.transitionDurationScalePercent, 50..200) { onChange(value.copy(transitionDurationScalePercent = it)) }
+                    Text(stringResource(R.string.appearance_press_feedback), color = colors.text)
+                    EnumChoices(value.pressFeedback.name, UiPressFeedback.entries.map { it.name }) { onChange(value.copy(pressFeedback = UiPressFeedback.valueOf(it))) }
+                    Text(stringResource(R.string.appearance_shadows), color = colors.text)
+                    EnumChoices(value.shadow.name, UiShadow.entries.map { it.name }) { onChange(value.copy(shadow = UiShadow.valueOf(it))) }
+                }
+                AppearanceCustomizationSection.COLOR_OVERRIDES -> CustomizationGroup(
+                    "Color overrides",
+                    "Leave a field blank to inherit that color from the selected theme. Enter #RRGGBB or #AARRGGBB.",
+                ) {
+                    CustomizationColorField("Primary accent", value.accentColorHex, "accent") { onChange(value.copy(accentColorHex = it)) }
+                    CustomizationColorField("Secondary accent", value.secondaryAccentColorHex, "secondary-accent") { onChange(value.copy(secondaryAccentColorHex = it)) }
+                    CustomizationColorField("Background", value.backgroundColorHex, "background") { onChange(value.copy(backgroundColorHex = it)) }
+                    CustomizationColorField("Surface", value.surfaceColorHex, "surface") { onChange(value.copy(surfaceColorHex = it)) }
+                    CustomizationColorField("Card", value.cardColorHex, "card") { onChange(value.copy(cardColorHex = it)) }
+                    CustomizationColorField("Border", value.borderColorHex, "border") { onChange(value.copy(borderColorHex = it)) }
+                    CustomizationColorField("Selected state", value.selectedColorHex, "selected") { onChange(value.copy(selectedColorHex = it)) }
+                }
+            }
         }
-        CustomizationGroup("Motion & effects", "Reduce or remove interface motion independently of video playback and export.") {
-            Text(stringResource(R.string.appearance_motion), color = colors.text)
-            EnumChoices(value.motion.name, UiMotion.entries.map { it.name }) { onChange(value.copy(motion = UiMotion.valueOf(it))) }
-            CustomizationSlider("Motion intensity", value.motionIntensityPercent, 0..100) { onChange(value.copy(motionIntensityPercent = it)) }
-            CustomizationSlider("Transition duration", value.transitionDurationScalePercent, 50..200) { onChange(value.copy(transitionDurationScalePercent = it)) }
-            Text(stringResource(R.string.appearance_press_feedback), color = colors.text)
-            EnumChoices(value.pressFeedback.name, UiPressFeedback.entries.map { it.name }) { onChange(value.copy(pressFeedback = UiPressFeedback.valueOf(it))) }
-            Text(stringResource(R.string.appearance_shadows), color = colors.text)
-            EnumChoices(value.shadow.name, UiShadow.entries.map { it.name }) { onChange(value.copy(shadow = UiShadow.valueOf(it))) }
-        }
-        CustomizationGroup("Color overrides", "Leave a field blank to inherit that color from the selected theme. Enter #RRGGBB or #AARRGGBB.") {
-            CustomizationColorField("Primary accent", value.accentColorHex, "accent") { onChange(value.copy(accentColorHex = it)) }
-            CustomizationColorField("Secondary accent", value.secondaryAccentColorHex, "secondary-accent") { onChange(value.copy(secondaryAccentColorHex = it)) }
-            CustomizationColorField("Background", value.backgroundColorHex, "background") { onChange(value.copy(backgroundColorHex = it)) }
-            CustomizationColorField("Surface", value.surfaceColorHex, "surface") { onChange(value.copy(surfaceColorHex = it)) }
-            CustomizationColorField("Card", value.cardColorHex, "card") { onChange(value.copy(cardColorHex = it)) }
-            CustomizationColorField("Border", value.borderColorHex, "border") { onChange(value.copy(borderColorHex = it)) }
-            CustomizationColorField("Selected state", value.selectedColorHex, "selected") { onChange(value.copy(selectedColorHex = it)) }
-        }
-        androidx.compose.material3.TextButton(
-            onClick = onReset,
-            modifier = Modifier.fillMaxWidth().testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET),
-        ) {
-            Text(stringResource(R.string.appearance_reset_customization))
-        }
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text("Reset appearance customization?") },
+            text = { Text("All custom scales, shapes, typography, motion and color overrides will return to their defaults.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmReset = false
+                        onReset()
+                    },
+                ) { Text("Reset") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReset = false }) { Text("Cancel") }
+            },
+            modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_RESET_CONFIRM),
+        )
     }
 }
 
