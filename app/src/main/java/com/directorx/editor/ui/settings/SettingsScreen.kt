@@ -1117,8 +1117,7 @@ fun SettingsScreen(
         if (confirmDiscardAppearance) {
             AlertDialog(
                 onDismissRequest = { confirmDiscardAppearance = false },
-                title = { Text("Discard changes?") },
-                text = { Text("Your appearance changes have not been applied. Discard them?") },
+                title = { Text(stringResource(R.string.auto_edit_discard)) },
                 confirmButton = {
                     TextButton(onClick = {
                         appearanceDraft = settings.uiCustomization
