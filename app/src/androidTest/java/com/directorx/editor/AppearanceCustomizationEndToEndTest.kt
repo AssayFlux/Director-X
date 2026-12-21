@@ -51,6 +51,14 @@ class AppearanceCustomizationEndToEndTest {
             DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX + "compact_studio"
         ).performScrollTo().performClick()
 
+        // Editing remains a draft until the user explicitly applies it.
+        runBlocking {
+            withTimeout(20_000L) {
+                val saved = compose.activity.settingsRepository.settings.first()
+                assertEquals(com.directorx.editor.engine.UiCustomization(), saved.uiCustomization)
+            }
+        }
+        compose.onNodeWithTag("settings.appearance.apply").performClick()
         runBlocking {
             withTimeout(20_000L) {
                 compose.activity.settingsRepository.settings.first {
@@ -118,6 +126,14 @@ class AppearanceCustomizationEndToEndTest {
         compose.onNodeWithTag(
             DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + "high_contrast_dark"
         ).performClick()
+        // Theme selection is staged and reflected by the pinned preview, not the app.
+        compose.onNodeWithTag("settings.appearance.live_preview").assertIsDisplayed()
+        runBlocking {
+            withTimeout(20_000L) {
+                assertEquals(initialAppearanceMode, compose.activity.settingsRepository.settings.first().appearanceMode)
+            }
+        }
+        compose.onNodeWithTag("settings.appearance.apply").performClick()
         runBlocking {
             withTimeout(20_000L) {
                 compose.activity.settingsRepository.settings.first {
