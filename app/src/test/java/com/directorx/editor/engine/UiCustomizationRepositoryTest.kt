@@ -216,6 +216,31 @@ class UiCustomizationRepositoryTest {
     }
 
     @Test
+    fun applyAppearanceSettingsPersistsThemeAndCustomizationTogether() = runBlocking {
+        val file = temp.root.resolve("directorx-appearance-atomic.preferences_pb")
+        val reportStore = SettingsResetReportStore.forFile(temp.newFile("appearance-atomic-report.jsonl"))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val dataStore = createDirectorXSettingsDataStore(
+                produceFile = { file },
+                resetReportStore = reportStore,
+                scope = scope,
+            )
+            val repository = SettingsRepository(dataStore, reportStore)
+            val customization = UiCustomization.defaultsFor(CustomizationPreset.COMPACT_STUDIO)
+                .copy(accentColorHex = "#123456")
+
+            repository.updateAppearanceSettings(AppearanceMode.OCEAN_STUDIO, customization)
+
+            val applied = repository.settings.first()
+            assertEquals(AppearanceMode.OCEAN_STUDIO, applied.appearanceMode)
+            assertEquals(customization, applied.uiCustomization)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun presetUpdateAndResetDoNotChangeSelectedThemeOrOtherPreferences() = runBlocking {
         val file = temp.root.resolve("directorx-customization-reset.preferences_pb")
         val reportStore = SettingsResetReportStore.forFile(temp.newFile("customization-reset-report.jsonl"))
