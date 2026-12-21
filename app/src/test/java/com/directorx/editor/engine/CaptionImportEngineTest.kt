@@ -98,10 +98,9 @@ class CaptionImportEngineTest {
         assertFalse(preview.isValid)
     }
 
-
     @Test
     fun srtImportFallsBackToWindows1252ForLegacySubtitleFiles() {
-        val input = "1\\n00:00:01,000 --> 00:00:02,000\\nCaf\\u00E9 d\\u00E9j\\u00E0".toByteArray(
+        val input = "1\n00:00:01,000 --> 00:00:02,000\nCaf\u00E9 d\u00E9j\u00E0".toByteArray(
             java.nio.charset.Charset.forName("windows-1252")
         )
 
@@ -109,7 +108,7 @@ class CaptionImportEngineTest {
 
         assertTrue(preview.isValid)
         assertEquals(CaptionImportEngine.Encoding.WINDOWS_1252, preview.encoding)
-        assertEquals("Caf\\u00E9 d\\u00E9j\\u00E0", preview.cues.single().text)
+        assertEquals("Caf\u00E9 d\u00E9j\u00E0", preview.cues.single().text)
     }
 
     @Test
