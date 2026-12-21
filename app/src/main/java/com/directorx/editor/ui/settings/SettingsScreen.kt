@@ -1117,8 +1117,8 @@ fun SettingsScreen(
         if (confirmDiscardAppearance) {
             AlertDialog(
                 onDismissRequest = { confirmDiscardAppearance = false },
-                title = { Text(stringResource(R.string.appearance_color_cancel_title)) },
-                text = { Text(stringResource(R.string.appearance_color_cancel_message)) },
+                title = { Text("Discard changes?") },
+                text = { Text("Your appearance changes have not been applied. Discard them?") },
                 confirmButton = {
                     TextButton(onClick = {
                         appearanceDraft = settings.uiCustomization
