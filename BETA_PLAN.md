@@ -1,137 +1,970 @@
-# Director-X Beta — Native C++ Engine Plan
+# Director-X Beta — Isolated Rust + C++ Native Engine Masterplan
 
-## Branch isolation policy
+**Document status:** Architecture and delivery masterplan  
+**Target branch:** `Beta` only  
+**Implementation status:** Planning only; no native engine implementation is claimed by this document  
+**Architecture:** Kotlin Android shell + C++ JNI/platform/FFmpeg adapter + Rust engine core + FFmpeg shared libraries  
+**Branch relationship:** Permanently independent from `Alpha`; no merge, pull request, rebase, cherry-pick, synchronization or shared-history transfer
 
-- This branch is an independent experimental line for the native C++ media engine.
-- It must remain unrelated to `Alpha`: create it as an orphan/root-history branch with no shared ancestor.
-- Do not open pull requests from Beta to Alpha or from Alpha to Beta.
-- Do not merge, rebase, cherry-pick, or synchronize either branch with the other.
-- Do not change the repository default branch or release branch as part of this work.
-- Future movement of code between these lines requires a separate, explicit architectural decision and a deliberate transfer strategy.
+---
 
-## Scope of this phase
+## 0. Executive decision
 
-Build the Director-X C++ media-processing engine and integrate FFmpeg shared libraries for Android. Existing AI/ML components remain untouched. Python/CPython-based AI integration is deferred to a later decision.
+Director-X Beta is an independent engineering line for a new native media engine. It is not an upgrade branch, staging branch, release branch or integration branch for Alpha. Beta has its own root history and must remain a separate product-development line.
 
-### In scope
+The target engine uses three distinct execution layers:
 
-- C++ engine architecture, ownership and lifecycle.
-- Android NDK and CMake build system.
-- JNI boundary between the Android application and native engine.
-- FFmpeg shared-library packaging and direct libav* integration.
-- Media probing, demuxing, decoding, filtering, encoding and muxing.
-- Audio processing, resampling and mixing.
-- Timeline execution and render-graph foundation.
-- Progress reporting, cancellation, errors and resource cleanup.
-- Android Storage Access Framework integration, including safe access to `content://` URIs.
-- ABI, packaging, licensing, symbol and 16 KB page-size validation.
-- Native unit, integration and device-level regression tests.
+1. **Kotlin** remains the Android application layer: UI, lifecycle, permissions, MediaStore, Storage Access Framework (SAF), Android services and user-facing workflows.
+2. **Rust** owns the engine's safety-critical orchestration and data model: project validation, timeline model, render-graph planning, scheduling, cancellation, bounded queues, resource policy and export coordination.
+3. **C++** provides the narrow Android JNI façade, platform-specific native adapters and the FFmpeg integration layer. It owns FFmpeg contexts and other C/C++ resources through RAII and exposes a small C ABI to Rust.
 
-### Out of scope for this phase
+**FFmpeg is a C library family**, not a C++ engine. C++ adapters call its libav* APIs directly. Rust does not independently manipulate FFmpeg contexts in the initial architecture. This avoids two competing FFmpeg ownership systems.
 
-- Reworking, removing or migrating existing AI/ML functionality.
-- CPython embedding or Python-based AI integration.
-- New AI features or model runtimes.
+### Target shared-library strategy
+
+Start with one Director-X shared library, `libdirectorx_native.so`, containing the JNI façade, C++ adapters and statically linked Rust core. Package only the FFmpeg shared libraries actually required by the selected build configuration and their complete transitive dependencies.
+
+The expected FFmpeg family is:
+
+- `libavutil.so`
+- `libavcodec.so`
+- `libavformat.so`
+- `libswresample.so`
+- `libswscale.so`
+- `libavfilter.so` only if the selected filter graph requires it
+
+This is not a fixed library-count requirement. The final package must be derived from the pinned FFmpeg configuration, linker output and runtime dependency closure. Do not split every internal module into its own .so. Rust crates and C++ components can remain independently testable source modules while being linked into one runtime library.
+
+---
+
+## 1. Non-negotiable branch isolation charter
+
+### 1.1 Permanent separation
+
+- `Beta` is an independent line with its own root commit history.
+- Do not merge, rebase, cherry-pick, synchronize or transplant commits between `Beta` and `Alpha`.
+- Do not create a pull request from Beta to Alpha or from Alpha to Beta.
+- Do not use Alpha as a base, remote tracking source, dependency, build input or source of copied commits.
+- Do not change the repository default branch, release branch or Alpha branch while working on Beta.
+- Do not make Beta a prerequisite for building or releasing Alpha.
+- Do not make Alpha a prerequisite for building or releasing Beta.
+- Do not rewrite Beta's root history after implementation begins.
+- Any future exchange of ideas or code requires a separate, explicit architectural decision and a deliberate manual reimplementation/transfer review. It is not part of this plan.
+
+### 1.2 What “non-mergeable” means operationally
+
+Git hosting platforms may permit an administrator to force unrelated histories together. Therefore, documentation alone cannot make a branch mathematically impossible to merge. The intended guarantee is:
+
+1. Keep Beta's history rooted independently, with no common ancestor with Alpha.
+2. Never open cross-branch pull requests.
+3. Never use merge, rebase, cherry-pick or synchronization commands between them.
+4. If repository administration permits, add ruleset/branch controls that reject cross-line pull requests and restrict force pushes/deletions without preventing normal Beta development.
+5. Add CI checks that fail if a Beta workflow is asked to integrate Alpha, or if a proposed Beta change contains a forbidden cross-line merge.
+6. Review branch ancestry and repository rules periodically.
+
+Do not claim that a hosting-side ruleset exists until it has been configured and verified. Do not change default-branch or release settings to enforce this policy.
+
+### 1.3 Beta-only change rule
+
+All implementation commits, documentation changes, CI workflows, releases and issue references for this native-engine line target Beta only. No PR is required to Alpha. Beta's own PRs, if later used for collaboration, must target Beta itself and must not import Alpha history.
+
+---
+
+## 2. Scope and explicit exclusions
+
+### 2.1 In scope
+
+- Rust + C++ native engine architecture.
+- Android NDK, CMake, Ninja and Cargo build integration.
+- JNI boundary between Kotlin and native runtime.
+- A stable, versioned C ABI between Rust and C++.
+- Direct FFmpeg libav* API integration.
+- FFmpeg source/build provenance, dependency closure and licensing records.
+- SAF/content URI and file-descriptor handling.
+- Media probing, demuxing, decoding, filtering, scaling, resampling, mixing, encoding and muxing.
+- Timeline model, render graph and deterministic execution.
+- CPU processing first; hardware acceleration only after backend-specific validation.
+- Resource ownership, bounded memory, cancellation and recovery.
+- Native testing, fuzzing, profiling, device testing and release validation.
+- Project compatibility and migration evidence.
+
+### 2.2 Out of scope unless separately approved
+
+- AI/ML redesign, migration or new model runtimes.
+- CPython embedding or Python-based AI.
+- Changes to Alpha or cross-branch integration.
 - Unrelated UI redesign, product features or backend changes.
-- Deleting the existing Kotlin processing implementation before native parity is demonstrated.
+- New project-file formats or destructive user-data migrations.
+- Removing the existing Kotlin processing path before native parity is proven.
+- Claiming hardware acceleration without verified backend selection.
+- Building an unrestricted plugin ABI before there is a demonstrated use case.
 
-## Implementation phases
+Existing AI/ML components remain untouched. This plan does not authorize their removal or migration.
 
-### Phase 0 — Baseline and compatibility inventory
+---
 
-- Inventory every existing media-processing entry point, caller, data model and test.
-- Record current FFmpegKit commands, options, codecs, filters and supported formats.
-- Identify Media3/MediaCodec responsibilities that should remain Android-platform integrations or be deliberately replaced.
-- Establish golden media fixtures and expected output metadata/quality.
-- Document current project formats and compatibility requirements.
+## 3. Architecture and responsibility boundaries
 
-**Exit criteria:** a complete Kotlin-to-native migration matrix and reproducible baseline tests.
+### 3.1 Runtime topology
 
-### Phase 1 — Native build foundation
+```text
+Android application (Kotlin)
+  ├── UI, lifecycle, permissions, SAF, MediaStore
+  └── JNI calls
+        |
+        v
+C++ JNI façade — libdirectorx_native.so
+  ├── JNI argument validation and thread attachment
+  ├── C ABI adapter / opaque native handles
+  ├── Android file-descriptor and platform adapters
+  └── FFmpeg adapter layer (libav* API)
+        ^                         |
+        | C ABI                   | owned FFmpeg contexts
+        v                         v
+Rust engine core              FFmpeg shared libraries
+  ├── engine/session model       ├── libavutil
+  ├── project validation        ├── libavcodec
+  ├── timeline and time model   ├── libavformat
+  ├── render-graph planning     ├── libswresample
+  ├── scheduler and queues     ├── libswscale
+  ├── memory/resource policy   └── libavfilter (if required)
+  ├── export orchestration
+  └── cancellation/state
+```
 
-- Add a dedicated CMake-based native engine module.
-- Pin the NDK, CMake, compiler flags and native dependency revisions.
-- Define ABI targets aligned with the app's actual supported ABI policy.
-- Establish reproducible native builds and package layout under Android's JNI library directories.
-- Verify shared-library dependency closure, exported symbols and runtime loading.
+The diagram describes responsibility, not a requirement that every box be a separate shared library.
 
-**Exit criteria:** a minimal native library builds and loads on every supported ABI.
+### 3.2 Rust responsibilities
 
-### Phase 2 — FFmpeg native distribution
+Rust is the engine control plane and owns:
 
-- Inspect the pinned FFmpegKitNext AAR and its embedded shared libraries, headers, symbols and build configuration.
-- Decide whether its libraries can be safely reused for direct C/C++ linking; otherwise build a dedicated FFmpeg shared-library package from pinned sources.
-- Integrate the required libraries: libavformat, libavcodec, libavfilter, libavutil, libswscale and libswresample, subject to enabled features.
-- Preserve source provenance, checksums, notices, corresponding source and license obligations.
-- Validate ABI compatibility, Android API compatibility, relocations, transitive dependencies and 16 KB page alignment.
+- Engine and session state machines.
+- Validated project representation.
+- Timeline data model and rational time calculations.
+- Render-graph construction, validation and dependency planning.
+- Job scheduling and bounded work queues.
+- Cancellation propagation and progress aggregation.
+- Resource budgets and memory-pressure policy.
+- Export orchestration and output validation.
+- Structured internal errors and diagnostic context.
+- Safe parsing of project metadata and untrusted configuration.
 
-**Exit criteria:** the native engine links against the intended FFmpeg libraries and passes a device-side version/configuration probe on every supported ABI.
+Rust must not directly free C++ allocations or FFmpeg objects. Those resources remain behind C++-owned opaque handles.
 
-### Phase 3 — JNI and engine contracts
+### 3.3 C++ responsibilities
 
-- Define a small, versioned JNI API; do not expose FFmpeg structs directly to Kotlin.
-- Add native engine/session handles with deterministic ownership and destruction.
-- Define structured errors, progress events, cancellation and thread-safety rules.
-- Bridge Android file descriptors/SAF access safely; do not assume every selected media item has a filesystem path.
-- Add lifecycle and stress tests for repeated creation, cancellation and cleanup.
+C++ is the platform/media adapter layer and owns:
 
-**Exit criteria:** Kotlin can create, query, run, cancel and destroy native engine sessions without leaks or crashes.
+- JNI entry points and JNI reference lifecycle.
+- Android NDK interfaces that require C/C++ integration.
+- FFmpeg contexts, packets, frames, filter graphs and I/O contexts.
+- Custom AVIO adapters for file descriptors or controlled input/output streams.
+- Media codec and format adapter implementations.
+- Platform hardware-backend adapters, if later enabled.
+- RAII wrappers and deterministic destruction for all C++/FFmpeg resources.
 
-### Phase 4 — Core media pipeline
+C++ must not become a second project/timeline scheduler. It receives validated operations or render tasks from Rust and reports structured results.
 
-Implement and test in this order:
+### 3.4 Kotlin responsibilities
 
-1. Media probing and stream metadata.
-2. Demuxing and packet handling.
-3. Audio/video decoding.
-4. Video filtering, scaling, pixel-format conversion and frame timing.
-5. Audio filtering, resampling and mixing.
-6. Encoding and muxing.
-7. Progress, cancellation and robust error recovery.
+Kotlin remains responsible for:
 
-**Exit criteria:** end-to-end native transcode and audio/video processing work on representative files and devices.
+- User interface and editor interactions.
+- Android application lifecycle and process recreation.
+- Permission requests and persisted URI grants.
+- SAF picker integration and content URI access.
+- Opening and duplicating file descriptors safely.
+- Foreground service/notification policy where required.
+- Passing validated native requests and receiving progress/events.
+- Maintaining user-visible state and compatibility with existing app flows.
 
-### Phase 5 — Timeline and render graph
+Do not pass a raw path assumption for every content URI. Android-selected media may only be accessible through a granted URI or file descriptor.
 
-- Port timeline scheduling and clip timing into C++.
-- Implement track ordering, trim ranges, gaps, frame-rate/time-base handling and synchronization.
-- Add a render graph for transforms, effects, transitions, overlays and compositing.
-- Implement smart-render/pass-through decisions only where stream compatibility is proven.
-- Keep rendering deterministic and testable independently of the UI.
+### 3.5 Single ownership rule
 
-**Exit criteria:** native engine can render representative multi-track projects with expected timing and output.
+Every resource must have exactly one authoritative owner. Other layers may borrow it only under a documented lifetime contract. No shared mutable resource may be independently destroyed by Rust, C++ and Kotlin.
 
-### Phase 6 — Incremental application migration
+---
 
-- Replace Kotlin FFmpeg command execution operation by operation with native engine calls.
-- Keep Kotlin as the Android UI/platform integration layer.
-- Preserve the old implementation as a temporary fallback during parity testing.
-- Migrate callers only after equivalent tests pass.
-- Do not change project file formats or user data compatibility without explicit approval.
+## 4. Native library and linking policy
 
-**Exit criteria:** selected media-processing flows use the native engine with regression parity and no silent fallback.
+### 4.1 Initial packaging model
 
-### Phase 7 — Release and distribution readiness
+Preferred initial model:
 
-- Build and test all supported ABIs.
-- Validate APK and AAB native packaging and split behavior.
-- Check 16 KB memory-page compatibility and native dependency loading.
-- Verify crash symbols, reproducible build provenance and third-party notices.
-- Complete licensing and codec/patent review for the exact enabled FFmpeg configuration.
-- Run device acceptance tests for import, preview, edit, save, export, cancellation and recovery.
+- `libdirectorx_native.so`: JNI + C++ adapters + linked Rust core.
+- FFmpeg shared libraries: only those required by the configured feature set and dependency closure.
+- Android system libraries: dynamically provided by the OS and not copied into the APK.
 
-**Exit criteria:** documented native-engine acceptance evidence for a distributable build.
+Build Rust as a static library for the Android target and link it into the C++ shared library initially. Keep Rust crates modular. Do not create `librust_core.so` solely to separate languages.
 
-## Engineering rules
+### 4.2 Optional future split
 
-- Do not use FFmpegKit command execution as the final C++ engine architecture; call libav* APIs directly where appropriate.
-- Avoid copying large media buffers across JNI. Prefer native-owned buffers and opaque handles.
-- Use explicit time bases and rational timestamps; avoid floating-point time as the source of truth.
-- Make cancellation, error propagation and resource cleanup first-class.
-- Never silently claim hardware acceleration; detect and report the selected backend.
-- Preserve existing project compatibility and user data.
-- Do not add CPython or AI migration work to this phase without a separate decision.
+A separate shared library may be introduced only when a measured or operational requirement justifies it, such as independent loading, a genuine optional backend, or a separately versioned component. Candidate future modules include GPU backend or plugin host. They are not required for the first engine.
 
-## Decision gates
+### 4.3 Required library inventory
 
-No phase is considered complete solely because it compiles. Each phase requires documented tests and evidence. Any change to scope, ABI support, FFmpeg licensing profile, project format or branch-isolation policy requires an explicit decision before implementation.
+For each ABI, generate and retain:
+
+- Packaged .so file list.
+- ELF class and machine architecture.
+- SONAME and DT_NEEDED dependency list.
+- Minimum Android API compatibility.
+- Exported symbol list.
+- Build ID and debug-symbol mapping.
+- SHA-256 checksums.
+- License and source provenance.
+- 16 KB page-size compatibility evidence.
+- APK/AAB packaging and split-install evidence.
+
+The final FFmpeg set must be discovered from the exact pinned build, not copied from a generic list. Do not package libraries that are unused, unavailable for the ABI, or incompatible with the selected Android API baseline.
+
+---
+
+## 5. Rust/C++/JNI interface contract
+
+### 5.1 Boundary design
+
+Use a narrow C ABI with:
+
+- Opaque handles.
+- Fixed-width integer types.
+- Explicit structure size and ABI version fields.
+- Explicit ownership and release functions.
+- Caller-provided output buffers or documented allocation/free pairs.
+- Stable error codes.
+- Explicit cancellation and callback registration.
+- No language-specific containers or object layouts.
+
+Do not expose Rust `String`, `Vec`, references, traits, enums with unspecified layout, C++ classes, exceptions, or FFmpeg structs across the boundary.
+
+### 5.2 Error and exception rules
+
+- No C++ exception may cross a C ABI or JNI boundary. Catch exceptions inside C++ and translate them to error codes.
+- No Rust panic may unwind into C++ or JNI. Define and test the panic strategy; use explicit error returns for expected failures.
+- Do not use panics/exceptions for ordinary control flow.
+- Error messages must be bounded, sanitized and safe to display/log.
+- Include operation context and a stable machine-readable error category.
+- Preserve the underlying FFmpeg error code for diagnostics without leaking sensitive file paths.
+
+### 5.3 Callback rules
+
+- Callbacks must have documented thread, ordering and lifetime guarantees.
+- Never invoke Kotlin UI work from a decoder/worker thread.
+- Attach/detach native threads to the JVM correctly when JNI callbacks are required.
+- Do not hold engine locks while invoking external callbacks.
+- Callback registration must be revoked before session destruction.
+- Prevent callbacks from reaching a destroyed session or stale JNI global reference.
+- Coalesce progress events to avoid flooding the UI.
+
+### 5.4 Handle safety
+
+- Validate null, stale, duplicate and wrong-type handles.
+- Prefer generation-tagged handles or an internal registry to detect use-after-destroy.
+- Make destroy operations idempotent where practical.
+- Reject calls after shutdown.
+- Do not trust pointers or sizes received from JNI/FFI.
+- Define concurrent-call behavior for every public function.
+
+### 5.5 Interface versioning
+
+Every public native interface must expose an API version and capability query. Structure evolution must use size/version fields or new functions; never silently reinterpret an old structure layout. Kotlin and native runtime must fail clearly on incompatible versions.
+
+---
+
+## 6. Rust workspace design
+
+Use a Cargo workspace with narrowly scoped crates. Keep dependencies minimal and pinned through the lockfile.
+
+Proposed crates:
+
+| Crate | Responsibility |
+|---|---|
+| `dx-types` | Shared validated types, IDs, rational time and enums |
+| `dx-errors` | Stable internal error taxonomy and diagnostic context |
+| `dx-project` | Project model, schema validation and serialization |
+| `dx-timeline` | Tracks, clips, trims, timing and synchronization model |
+| `dx-render-graph` | Graph construction, validation and dependency analysis |
+| `dx-scheduler` | Job planning, bounded queues, backpressure and cancellation |
+| `dx-memory` | Resource budgets, accounting and buffer-pool policy |
+| `dx-engine` | Engine/session state machine and orchestration |
+| `dx-export` | Export planning, progress aggregation and output verification |
+| `dx-ffi` | C ABI exports and safe wrappers around foreign handles |
+
+Crate boundaries are logical source boundaries, not shared-library boundaries.
+
+### Rust implementation rules
+
+- Prefer safe Rust; every `unsafe` block requires a local safety explanation and review.
+- Keep unsafe code concentrated in the FFI/foreign-buffer boundary.
+- Use checked arithmetic for sizes, offsets, timestamps and allocation calculations.
+- Avoid unbounded channels and unbounded task creation.
+- Avoid holding locks during media processing or callbacks.
+- Use explicit cancellation tokens and cooperative shutdown.
+- Pin dependencies and review transitive dependency changes.
+- Do not add asynchronous runtime complexity until a concrete requirement exists.
+- Define panic behavior for release and test builds; no unwind may cross FFI.
+- Add property tests for time calculations, timeline invariants and graph validation.
+
+---
+
+## 7. C++ module design
+
+Proposed internal modules:
+
+- `jni/`: JNI entry points, reference management and Kotlin callbacks.
+- `abi/`: C ABI implementation and Rust-callable declarations.
+- `ffmpeg/format/`: demuxing, muxing and custom AVIO.
+- `ffmpeg/codec/`: decoder/encoder contexts and packet/frame flow.
+- `ffmpeg/filter/`: filter graph setup and execution.
+- `ffmpeg/audio/`: resampling, channel mapping and audio processing.
+- `ffmpeg/video/`: scaling, pixel formats and frame conversion.
+- `platform/android/`: file descriptors, API-specific adapters and platform capability detection.
+- `diagnostics/`: native logging, crash symbols and metrics.
+- `tests/`: C++ unit and integration tests.
+
+### C++ implementation rules
+
+- Use RAII wrappers for every FFmpeg allocation and Android native resource.
+- Check every FFmpeg return code and distinguish EOF, EAGAIN, cancellation and fatal errors.
+- Follow FFmpeg send/receive and flush/drain protocols correctly.
+- Never assume one packet produces one frame or one frame produces one packet.
+- Respect stream time bases and timestamp discontinuities.
+- Avoid hidden global mutable state.
+- Keep exported symbols minimal and visibility hidden by default.
+- Do not use raw owning pointers without a documented reason.
+- Do not let C++ own Rust objects directly; use opaque C ABI handles.
+- Add sanitizers to host-native test builds where supported.
+
+---
+
+## 8. Media pipeline design
+
+### 8.1 Probe and input
+
+- Open only authorized sources.
+- Support SAF descriptors and custom AVIO where needed.
+- Apply bounded probe sizes and timeouts.
+- Inspect container, streams, codecs, dimensions, frame rates, sample rates, channel layouts and duration.
+- Treat metadata as untrusted.
+- Handle absent, incorrect and changing duration/timestamp information.
+
+### 8.2 Demux and packet flow
+
+- Demux into bounded packet queues.
+- Preserve stream identity and packet timestamps.
+- Handle interleaving, discontinuities, corrupt packets and end-of-file.
+- Apply backpressure when downstream stages are slower.
+- Ensure cancellation can interrupt blocking I/O safely.
+
+### 8.3 Decode
+
+- Support delayed frames and decoder draining.
+- Handle variable frame rate and missing timestamps.
+- Track pixel and sample formats explicitly.
+- Avoid unnecessary frame copies.
+- Enforce resolution, channel, sample-rate and memory limits.
+- Test corrupt and truncated inputs.
+
+### 8.4 Video processing
+
+- Define canonical internal frame metadata.
+- Keep timestamp/time-base values rational.
+- Support scaling, crop, pixel-format conversion and filter execution.
+- Specify color range, colorspace, transfer characteristics and chroma handling.
+- Avoid accidental color shifts during conversion.
+- Ensure deterministic frame ordering.
+- Keep CPU processing as the baseline before introducing hardware paths.
+
+### 8.5 Audio processing
+
+- Define sample format, sample rate, channel layout and timestamp contracts.
+- Support resampling and channel mapping.
+- Mix tracks with deterministic gain and clipping policy.
+- Handle gaps, overlaps, silence and discontinuities.
+- Preserve synchronization with the timeline clock.
+- Test drift over long-duration projects.
+
+### 8.6 Encode and mux
+
+- Validate output settings before starting.
+- Configure encoder time bases and supported pixel/sample formats.
+- Handle encoder delay, flushing and delayed packets.
+- Rescale timestamps correctly between stream and codec time bases.
+- Write container metadata and finalize trailers.
+- Write to a temporary destination where possible, then commit/rename only when the output is complete and valid.
+- Do not report success until output validation succeeds.
+
+---
+
+## 9. Timeline and render-graph contract
+
+### 9.1 Time model
+
+- Use rational time and explicit time bases as the source of truth.
+- Avoid floating point for authoritative clip boundaries and frame scheduling.
+- Define rounding rules for frame boundaries.
+- Define behavior for variable frame-rate inputs and constant-frame-rate output.
+- Test overflow, negative values, zero denominators and extreme durations.
+
+### 9.2 Timeline semantics
+
+Specify and test:
+
+- Track ordering and track types.
+- Clip source in/out points.
+- Timeline start/end points.
+- Gaps and overlaps.
+- Playback speed and reverse-playback policy.
+- Audio/video synchronization.
+- Transitions and effect ordering.
+- Disabled/muted/hidden tracks.
+- Missing media behavior.
+- Project frame rate and output frame rate.
+
+### 9.3 Render graph
+
+The Rust graph planner validates nodes, connections, cycles, formats and dependencies. The C++/FFmpeg layer executes the selected media operations.
+
+Initial node families:
+
+- Source/probe.
+- Decode.
+- Trim.
+- Timestamp mapping.
+- Scale/crop/transform.
+- Color conversion.
+- Filter/effect.
+- Overlay/text.
+- Transition.
+- Composite.
+- Audio gain/effect.
+- Audio mix.
+- Encode/mux output.
+
+Do not promise arbitrary GPU compositing or smart render in the first milestone. Add them only after correctness, format compatibility and benchmark evidence.
+
+---
+
+## 10. Memory, concurrency and performance policy
+
+### 10.1 Memory goals
+
+The engine must use a bounded working set. It must not load an entire source file or entire export into memory.
+
+- Bound packet and frame queues.
+- Set configurable per-session memory budgets.
+- Use buffer reuse only when ownership and synchronization are proven.
+- Avoid copying large frames across JNI or FFI.
+- Track allocation peaks and outstanding buffers in debug builds.
+- Release decoder/filter/encoder resources promptly on cancellation.
+- Apply backpressure rather than allowing queues to grow without limit.
+- Make memory limits adapt to device capability and Android memory pressure.
+- Handle large dimensions and malicious metadata before allocation.
+
+### 10.2 Ownership model
+
+- Rust owns Rust project/timeline/scheduler data.
+- C++ owns FFmpeg contexts and FFmpeg-allocated objects.
+- Buffer transfer must use explicit transfer, borrow or reference-count contracts.
+- A buffer must have one clear release path.
+- No borrowed buffer may outlive its owner.
+- Do not assume Rust ownership rules automatically cover foreign memory.
+
+### 10.3 Concurrency
+
+- Define which APIs are thread-safe and which are session-thread confined.
+- Use bounded worker pools.
+- Avoid oversubscribing Android CPU cores.
+- Keep UI callbacks off processing threads.
+- Avoid locks across FFmpeg blocking calls.
+- Define shutdown order and worker join behavior.
+- Test races among pause, cancel, callback, export completion and destroy.
+
+### 10.4 Performance evidence
+
+Benchmark against a reproducible baseline using identical source files, output settings and devices.
+
+Measure:
+
+- Probe and open latency.
+- Decode throughput.
+- Render throughput.
+- Audio processing throughput.
+- Export wall time.
+- Peak RSS/PSS and native heap.
+- Allocation count and buffer reuse.
+- CPU utilization and thread count.
+- Battery/energy proxy metrics where measurable.
+- Thermal throttling behavior.
+- Preview latency and dropped frames.
+- Cancellation-to-cleanup latency.
+
+Do not set arbitrary universal performance promises. Establish baseline measurements first, then set per-device-class acceptance thresholds. Correctness and stability take priority over a benchmark win.
+
+---
+
+## 11. Android storage, lifecycle and security
+
+### Storage and SAF
+
+- Kotlin obtains URI permissions and opens the selected content.
+- Pass a duplicated/owned file descriptor or a controlled native I/O abstraction.
+- Define descriptor ownership and close behavior.
+- Do not assume a content URI maps to a filesystem path.
+- Support seekable and non-seekable sources explicitly; reject unsupported operations clearly.
+- Handle permission revocation, descriptor failure and process recreation.
+- Avoid logging full content URIs or private paths.
+
+### Lifecycle
+
+- Native work must not depend on an Activity remaining alive.
+- Sessions must survive expected UI recreation or be safely cancelled/recreated according to product behavior.
+- Define background execution and foreground-service requirements separately.
+- Shutdown must stop new work, request cancellation, join workers, release FFmpeg resources and invalidate handles.
+- Avoid blocking the Android main thread during shutdown.
+
+### Threat model
+
+Treat as untrusted:
+
+- Imported media files and metadata.
+- Project files and serialized settings.
+- Content providers and URI metadata.
+- Codec/container parameters.
+- JNI/FFI inputs.
+- Third-party libraries and build artifacts.
+
+Controls:
+
+- Input and dimension limits.
+- Checked size arithmetic.
+- Bounded allocations and queues.
+- Strict schema validation.
+- Path/URI authorization.
+- Fuzzing of parsers and boundary functions.
+- Dependency and license review.
+- Sanitized diagnostics.
+- No arbitrary shell command execution from project data.
+- No unsafe deserialization of native object layouts.
+
+Rust reduces classes of memory-safety errors in Rust-owned code. It does not make FFmpeg, C++, JNI or the complete application automatically memory-safe.
+
+---
+
+## 12. Hardware acceleration strategy
+
+CPU processing is the correctness baseline. Hardware acceleration is a separately validated backend, not an assumed feature.
+
+- Define a backend capability interface.
+- Detect actual device and codec support at runtime.
+- Distinguish hardware decode, hardware encode and hardware filtering; one does not imply the others.
+- Validate input/output formats and surface/buffer interoperability.
+- Handle device-specific failures and fallback explicitly.
+- Report the backend actually selected for each stage.
+- Compare output correctness and performance against CPU baseline.
+- Test thermal behavior, memory pressure and device fragmentation.
+- Never silently claim acceleration or silently change output quality.
+
+Initial hardware work should be limited to a narrow, testable path after the CPU pipeline is stable.
+
+---
+
+## 13. FFmpeg provenance, licensing and supply chain
+
+Before integrating any FFmpeg binary:
+
+- Pin an exact source revision or verified distribution.
+- Record source URL, commit/tag, checksums and build recipe.
+- Record configure flags and enabled/disabled components.
+- Record all linked libraries and their licenses.
+- Preserve required notices and corresponding source obligations.
+- Review the exact licensing implications of enabled components and build options.
+- Perform codec patent/legal review for intended distribution territories and use.
+- Do not assume an existing AAR is safe for direct linking without inspecting headers, symbols, ABI, build flags and dependency closure.
+- Do not mix libraries from incompatible FFmpeg builds.
+- Generate an SBOM or equivalent dependency inventory.
+- Scan and review dependency updates before adoption.
+
+Licensing approval is a release gate, not an afterthought.
+
+---
+
+## 14. Build system and reproducibility
+
+### Toolchain policy
+
+Pin and document:
+
+- Android Gradle Plugin and Gradle wrapper compatible with the app.
+- Android NDK revision.
+- CMake and Ninja versions.
+- Rust toolchain and target triples.
+- C/C++ language standard and compiler flags.
+- FFmpeg revision and configure options.
+- Third-party dependency revisions.
+- Build environment/container image where practical.
+
+Do not upgrade all toolchains at once. Change one major dependency at a time and record compatibility evidence.
+
+### Build outputs
+
+For each supported ABI, build and validate:
+
+- Rust static library.
+- C++ objects and JNI façade.
+- `libdirectorx_native.so`.
+- Required FFmpeg .so dependencies.
+- Debug symbols and mapping files.
+- APK/AAB package and split metadata.
+
+### ABI policy
+
+Determine supported ABIs from the actual application baseline and target-device requirements. Evaluate at least `arm64-v8a`; retain `armeabi-v7a` only if the product's minimum-device policy requires it. Build `x86_64` when emulator or test coverage requires it. Never assume all dependencies support all ABIs.
+
+### 16 KB page-size readiness
+
+Validate every packaged native ELF and all native dependencies for 16 KB page-size compatibility, including ELF segment alignment and runtime behavior on a 16 KB page-size environment. A single incompatible transitive library can invalidate the package. Record actual tool output and device/emulator test evidence.
+
+---
+
+## 15. Test and verification strategy
+
+No phase is complete because it compiles. Each phase requires automated tests, device evidence and a recorded result.
+
+### 15.1 Rust tests
+
+- Unit tests for state machines and validation.
+- Property tests for rational time, clip ranges and timeline invariants.
+- Fuzz tests for project parsing and graph validation.
+- Concurrency tests for scheduler cancellation and shutdown.
+- Checked-arithmetic and boundary-value tests.
+
+### 15.2 C++ tests
+
+- RAII destruction and error-path tests.
+- FFmpeg return-code and flush/drain tests.
+- Custom AVIO and descriptor lifetime tests.
+- Format/codec adapter tests.
+- Sanitizer-enabled host tests where supported.
+- Tests for exceptions never crossing the ABI.
+
+### 15.3 FFI/JNI tests
+
+- Null, invalid, stale and duplicate handle tests.
+- Version mismatch tests.
+- Buffer ownership and lifetime tests.
+- Callback-after-destroy prevention.
+- Repeated create/start/cancel/destroy loops.
+- Concurrent API-call tests.
+- JVM thread attach/detach and reference cleanup tests.
+
+### 15.4 Media regression corpus
+
+Maintain legally distributable, checksummed fixtures for:
+
+- Common containers and codecs.
+- Different resolutions and frame rates.
+- Variable frame-rate video.
+- Different audio sample rates and channel layouts.
+- Multiple streams and tracks.
+- Long-duration media.
+- Missing or unusual timestamps.
+- Corrupt and truncated inputs.
+- Large dimensions and hostile metadata.
+- SAF sources and non-path inputs.
+
+For each fixture record expected probe metadata, output stream properties, duration/timestamp tolerances and visual/audio regression criteria.
+
+### 15.5 Device and stress tests
+
+- Repeated preview and export.
+- Long-running multi-track export.
+- Low-memory devices.
+- Background/foreground transitions.
+- Rotation and Activity recreation.
+- Permission revocation.
+- Storage exhaustion.
+- Thermal throttling.
+- Cancellation at each pipeline stage.
+- App process death and recovery behavior.
+- APK/AAB split install and upgrade.
+
+### 15.6 Quality gates
+
+A release candidate must have:
+
+- No known critical/high native memory-safety or lifecycle defects.
+- No reproducible crash in required workflows.
+- No unbounded queue/allocation behavior.
+- No unresolved project compatibility regression.
+- No unexplained output corruption or A/V drift.
+- All supported ABI builds passing.
+- Dependency/license inventory complete.
+- 16 KB validation complete.
+- Performance results compared with baseline.
+- Crash symbols and diagnostic mapping retained.
+
+---
+
+## 16. CI/CD plan for Beta
+
+All workflows must be created on Beta and operate only on Beta.
+
+Recommended workflow set:
+
+1. **Rust quality:** rustfmt check, Clippy, unit/property tests.
+2. **C++ quality:** compiler warnings, static analysis and native unit tests.
+3. **Native ABI build:** build each approved Android ABI.
+4. **FFmpeg provenance:** verify pinned source, checksums, configure flags and license inventory.
+5. **JNI/FFI tests:** interface, ownership, lifecycle and callback tests.
+6. **Media regression:** probe/decode/filter/encode/mux fixtures.
+7. **Security:** dependency audit, secret scan, static analysis and fuzz smoke tests.
+8. **Packaging:** APK/AAB inspection, dependency closure, symbols and 16 KB checks.
+9. **Device QA:** install, import, preview, edit, export, cancel and recovery.
+10. **Benchmark:** record comparable performance and memory results.
+
+### CI safety rules
+
+- Workflow triggers and checkout refs must explicitly target Beta.
+- Do not checkout, fetch or merge Alpha.
+- Do not use Alpha artifacts or caches as Beta build inputs.
+- Use isolated cache keys that include Beta/toolchain/dependency identity.
+- Do not publish releases or artifacts as Alpha releases.
+- A cross-line PR or merge commit must fail a dedicated policy check.
+- CI status must be based on actual tests; do not use placeholder success jobs.
+
+---
+
+## 17. Phased delivery plan and exit gates
+
+### Phase 0 — Repository and application baseline
+
+**Work**
+- Inspect the actual Beta repository state and record its independent root.
+- Inventory the current application and all media-processing entry points available for the planned migration.
+- Record FFmpegKit usage, commands, flags, codecs, filters and output profiles.
+- Map Media3/MediaCodec responsibilities.
+- Record project schema and compatibility behavior.
+- Define device/ABI/API support from evidence.
+- Create golden fixtures and baseline benchmark procedure.
+- Identify licensing and dependency constraints.
+
+**Deliverables**
+- Baseline inventory.
+- Kotlin-to-native migration matrix.
+- Media compatibility matrix.
+- Golden fixture manifest.
+- Initial threat model.
+- Baseline performance report.
+
+**Exit gate:** every intended migration has a known caller, behavior, test and compatibility requirement. No implementation assumption remains unrecorded.
+
+### Phase 1 — Architecture decision and toolchain proof
+
+**Work**
+- Approve Rust/C++/Kotlin ownership boundaries.
+- Define C ABI and JNI contracts.
+- Pin toolchains.
+- Build a minimal Rust static library and C++ JNI shared library.
+- Load it on every initially supported ABI.
+- Verify symbols and dependency closure.
+
+**Deliverables**
+- Architecture decision records.
+- Toolchain lock document.
+- Minimal native proof-of-load.
+- ABI build report.
+
+**Exit gate:** reproducible device load on approved ABIs; no media functionality claimed yet.
+
+### Phase 2 — Lifecycle and FFI foundation
+
+**Work**
+- Implement engine/session handles.
+- Implement version/capability query.
+- Implement errors, cancellation and progress.
+- Implement callback lifetime management.
+- Implement descriptor ownership contract.
+- Add repeated lifecycle and concurrency tests.
+
+**Exit gate:** no leaks/crashes in lifecycle stress tests; stale handles and version mismatch fail safely.
+
+### Phase 3 — FFmpeg distribution and probe path
+
+**Work**
+- Pin and build/inspect FFmpeg.
+- Produce dependency and licensing inventory.
+- Link direct libav* APIs.
+- Implement controlled input and custom AVIO as needed.
+- Implement probe and stream metadata.
+- Validate all packaged dependencies and 16 KB alignment.
+
+**Exit gate:** probe representative fixtures on real devices for every supported ABI, with verified dependency and license records.
+
+### Phase 4 — Single-stream decode and encode
+
+**Work**
+- Demux and packet flow.
+- Video decode and encode.
+- Audio decode and encode.
+- Resampling/scaling.
+- Timestamp mapping.
+- Flush/drain and mux.
+- Cancellation and bounded queues.
+
+**Exit gate:** deterministic, validated audio/video transcodes with correct timestamps and no resource leaks.
+
+### Phase 5 — Rust project/timeline/scheduler core
+
+**Work**
+- Project model and validation.
+- Rational timeline model.
+- Track/clip semantics.
+- Render-graph planner.
+- Bounded scheduler and cancellation.
+- Resource budgets.
+
+**Exit gate:** timeline and graph tests pass independently of UI and media backend.
+
+### Phase 6 — Multi-track render pipeline
+
+**Work**
+- Connect graph execution to C++/FFmpeg adapters.
+- Implement ordering, trim, gaps, overlaps and synchronization.
+- Add effects/transitions/compositing in a defined priority order.
+- Add audio mixing and long-duration drift tests.
+- Validate golden projects.
+
+**Exit gate:** representative multi-track projects render with documented timing and output parity.
+
+### Phase 7 — Android application integration
+
+**Work**
+- Integrate Kotlin/JNI lifecycle.
+- Integrate SAF and MediaStore access.
+- Migrate one operation at a time.
+- Retain the old processing path temporarily where it exists.
+- Add parity and rollback controls.
+- Do not silently fall back; report selected processing backend.
+
+**Exit gate:** migrated workflows pass UI, compatibility, device and regression tests.
+
+### Phase 8 — Optimization and optional hardware backend
+
+**Work**
+- Profile actual bottlenecks.
+- Optimize queues, buffer reuse and thread scheduling.
+- Add one hardware backend at a time.
+- Validate capability detection and fallback.
+- Test low-memory and thermal conditions.
+
+**Exit gate:** measurable improvement without correctness, stability or compatibility regression.
+
+### Phase 9 — Release hardening
+
+**Work**
+- Complete ABI/device matrix.
+- Complete security/fuzz/stress suite.
+- Complete licensing and SBOM.
+- Complete 16 KB and APK/AAB checks.
+- Validate symbols and crash reporting.
+- Complete import/preview/edit/save/export acceptance.
+
+**Exit gate:** signed-off release evidence for every supported ABI and required workflow. Compilation alone is never sufficient.
+
+---
+
+## 18. Migration policy
+
+- Migrate incrementally, not through a one-shot rewrite.
+- Preserve observable behavior and project compatibility.
+- For each operation, document old behavior, native equivalent, test fixtures and known differences.
+- Compare outputs using metadata, timestamps, visual checks and audio checks appropriate to the operation.
+- Keep temporary fallback behavior explicit and observable.
+- Never silently route a failed native operation to a different backend.
+- Remove the old implementation only after all callers are migrated, parity is demonstrated and a separate removal review is approved.
+- Do not change user data or project formats without explicit approval.
+
+---
+
+## 19. Documentation and decision records
+
+Maintain these documents on Beta as implementation begins:
+
+- `BETA_PLAN.md` — this masterplan and its current status.
+- `docs/ARCHITECTURE_DECISIONS.md` — accepted/rejected decisions and rationale.
+- `docs/RUST_CPP_BOUNDARY.md` — ABI, ownership and callback contracts.
+- `docs/MEMORY_MODEL.md` — resource ownership, budgets and queue limits.
+- `docs/MEDIA_COMPATIBILITY.md` — supported formats and behavior.
+- `docs/FFMPEG_PROVENANCE_AND_LICENSES.md` — exact source/build/license inventory.
+- `docs/BUILD_MATRIX.md` — toolchains, ABIs and build evidence.
+- `docs/THREAT_MODEL.md` — assets, trust boundaries and mitigations.
+- `docs/TEST_STRATEGY.md` — fixtures, regression and acceptance criteria.
+- `docs/BENCHMARKS.md` — baseline and measured results.
+- `docs/BRANCH_ISOLATION.md` — permanent Beta/Alpha separation rules.
+
+Record each material architectural decision with context, options, decision, consequences and date. Supersede decisions explicitly; do not silently overwrite the reasoning.
+
+---
+
+## 20. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Rust/C++ ownership mismatch | Opaque handles, explicit ownership, FFI tests |
+| FFmpeg ABI/build mismatch | One pinned build family per ABI; dependency closure checks |
+| Excessive shared libraries | One main runtime .so; split only for proven need |
+| Memory spikes | Bounded queues, budgets, backpressure and stress tests |
+| Timestamp drift | Rational time bases and long-duration A/V tests |
+| JNI lifecycle crashes | Handle registry, callback revocation and lifecycle stress tests |
+| SAF path assumptions | Descriptor/custom AVIO design and permission tests |
+| Device fragmentation | ABI/device matrix and capability detection |
+| Hardware backend instability | CPU baseline, explicit backend reporting and tested fallback |
+| Licensing exposure | Exact build configuration review and release gate |
+| Toolchain drift | Pinned versions and reproducible CI |
+| Accidental branch coupling | Orphan history, Beta-only workflows and isolation checks |
+| Premature Kotlin removal | Operation-by-operation parity and separate removal gate |
+
+---
+
+## 21. Definition of done
+
+Beta's native engine is not complete until all applicable items below have evidence:
+
+- [ ] Beta remains an independent root-history line with no Alpha ancestry.
+- [ ] No cross-line PR, merge, rebase, cherry-pick or synchronization has occurred.
+- [ ] Rust/C++/Kotlin responsibilities are documented and enforced in code review.
+- [ ] C ABI and JNI contracts are versioned and tested.
+- [ ] Every native resource has explicit ownership and cleanup.
+- [ ] Rust unsafe code is isolated and reviewed.
+- [ ] FFmpeg is called through direct libav* APIs, not used as the final command-execution architecture.
+- [ ] Exact FFmpeg source, build flags, checksums, dependencies and licenses are recorded.
+- [ ] All supported ABI builds and runtime loads pass.
+- [ ] SAF/content URI handling is tested without assuming filesystem paths.
+- [ ] Probe, decode, filter, audio, encode and mux flows pass regression tests.
+- [ ] Timeline/render graph produces validated multi-track output.
+- [ ] Cancellation, error recovery and repeated lifecycle tests pass.
+- [ ] Memory use is bounded and measured under stress.
+- [ ] Security/fuzz tests cover parsers and FFI boundaries.
+- [ ] Project compatibility is demonstrated.
+- [ ] Hardware acceleration is reported only when actually selected and verified.
+- [ ] 16 KB compatibility and APK/AAB packaging are verified.
+- [ ] Device acceptance, crash symbols and release evidence are complete.
+
+---
+
+## 22. Immediate next actions
+
+Do not begin by writing a large engine implementation. Execute these in order:
+
+1. Reconfirm Beta's independent root history and document the current repository baseline.
+2. Perform Phase 0 inventory against the actual source available to Beta's intended application build.
+3. Produce the media compatibility matrix and golden fixture manifest.
+4. Write and review the Rust/C++ ownership and FFI contract.
+5. Decide the supported ABI/API matrix from the real app requirements.
+6. Pin candidate NDK, CMake, Rust and FFmpeg toolchains.
+7. Build only the minimal proof-of-load runtime.
+8. Pass Phase 1 exit criteria before implementing the media pipeline.
+
+**Current status:** This commit establishes the masterplan only. It does not claim that Rust, C++, JNI, FFmpeg libraries, workflows or media-processing features have been implemented or tested.
