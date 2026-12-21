@@ -114,7 +114,7 @@ class CaptionImportEngineTest {
 
     @Test
     fun srtImportDetectsBomlessUtf16WhenAsciiStructureIsPresent() {
-        val text = "1\\n00:00:01,000 --> 00:00:02,000\\nবাংলা subtitle"
+        val text = "1\n00:00:01,000 --> 00:00:02,000\nবাংলা subtitle"
         val littleEndian = text.toByteArray(Charsets.UTF_16LE)
         val bigEndian = text.toByteArray(Charsets.UTF_16BE)
 
