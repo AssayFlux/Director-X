@@ -3831,6 +3831,7 @@
     <string name="appearance_color_opacity">Opacity · %1$d%%</string>
     <string name="appearance_color_apply">Apply</string>
     <string name="appearance_color_cancel">Cancel</string>
+    <string name="appearance_discard">Discard</string>
     <string name="appearance_customization_intro">Customize each part of the interface independently.</string>
     <string name="appearance_section_open">›</string>
     <string name="appearance_customization_restore_defaults">Restore all customization values to their defaults.</string>
