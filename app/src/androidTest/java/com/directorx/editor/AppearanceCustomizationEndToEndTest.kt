@@ -102,6 +102,38 @@ class AppearanceCustomizationEndToEndTest {
     }
 
     @Test
+    fun everyAppearanceSubsettingCanScrollToItsFinalControl() {
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS).performClick()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE)
+            .performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)
+
+        val finalControlsBySection = listOf(
+            "themes" to (DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + "high_contrast_dark"),
+            "quick_presets" to (DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX + "soft_studio"),
+            "scale_density" to "settings.appearance.slider.toolbar",
+            "component_shapes" to "settings.appearance.slider.editor_panels",
+            "typography" to "settings.appearance.slider.labels",
+            "motion_effects" to "settings.appearance.slider.transition_duration",
+            "color_overrides" to (DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + "selected.reset"),
+        )
+
+        finalControlsBySection.forEach { (section, finalControlTag) ->
+            compose.onNodeWithTag(
+                DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + section
+            ).performScrollTo().performClick()
+            compose.onNodeWithTag(finalControlTag)
+                .performScrollTo()
+                .assertIsDisplayed()
+            compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_BACK)
+                .performScrollTo().performClick()
+        }
+        compose.onNodeWithTag("settings.appearance.live_preview").assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_FIXED_HEADER).assertIsDisplayed()
+    }
+
+    @Test
     fun appearanceScreenExposesAllTwelveThemesAndScrollableCustomization() {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS)
             .assertIsDisplayed()
