@@ -45,6 +45,7 @@ import kotlin.math.PI
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.directorx.editor.R
+import com.directorx.editor.engine.AppearanceMode
 import com.directorx.editor.engine.CustomizationPreset
 import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.engine.UiDensity
@@ -55,11 +56,13 @@ import com.directorx.editor.engine.UiPressFeedback
 import com.directorx.editor.engine.UiShadow
 import com.directorx.editor.ui.theme.LocalDirectorXColors
 import com.directorx.editor.ui.theme.LocalUiCustomization
+import com.directorx.editor.ui.theme.DirectorXThemeDefaults
 import com.directorx.editor.ui.theme.roundedUiFontFamily
 import com.directorx.editor.ui.DirectorXTestTags
 import kotlin.math.roundToInt
 
 internal enum class AppearanceCustomizationSection(val title: String, val description: String) {
+    THEMES("Themes", "Choose the colour and visual theme for Director-X."),
     QUICK_PRESETS("Quick presets", "Choose a ready-made starting point."),
     SCALE_DENSITY("Scale & density", "Adjust interface sizing, spacing and density."),
     COMPONENT_SHAPES("Component shapes", "Set corner radii for individual interface components."),
@@ -75,6 +78,8 @@ internal fun AppearanceCustomizationPanel(
     onChange: (UiCustomization) -> Unit,
     onPreset: (CustomizationPreset) -> Unit,
     onReset: () -> Unit,
+    appearanceMode: AppearanceMode = AppearanceMode.PRIMARY_BRAND,
+    onAppearanceModeChange: (AppearanceMode) -> Unit = {},
     selectedSection: AppearanceCustomizationSection? = null,
     onSectionSelected: (AppearanceCustomizationSection?) -> Unit = {},
 ) {
@@ -153,6 +158,29 @@ internal fun AppearanceCustomizationPanel(
                 Text(stringResource(R.string.appearance_customization_back), color = colors.accent)
             }
             when (selectedSection) {
+                AppearanceCustomizationSection.THEMES -> CustomizationGroup(
+                    "Themes",
+                    "Choose one of the available visual themes. Changes remain a draft until you apply them.",
+                ) {
+                    Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DirectorXThemeDefaults.availableThemes.forEach { mode ->
+                                androidx.compose.material3.FilterChip(
+                                    selected = appearanceMode == mode,
+                                    onClick = { onAppearanceModeChange(mode) },
+                                    label = { Text(mode.displayLabel()) },
+                                    modifier = Modifier.testTag(
+                                        DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + mode.name.lowercase()
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
                 AppearanceCustomizationSection.QUICK_PRESETS -> CustomizationGroup(
                     "Quick presets",
                     "Presets are starting points. Editing any value switches the selection to Custom.",
