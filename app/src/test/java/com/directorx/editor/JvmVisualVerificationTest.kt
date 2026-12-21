@@ -278,6 +278,9 @@ class JvmVisualVerificationTest {
             .assertIsDisplayed()
         val headerBoundsBefore = header.fetchSemanticsNode().boundsInRoot
         val viewportBoundsBefore = viewport.fetchSemanticsNode().boundsInRoot
+        val preview = compose.onNodeWithTag("settings.appearance.live_preview").assertIsDisplayed()
+        val previewBoundsBefore = preview.fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("settings.appearance.apply_bar").assertIsDisplayed()
         assertTrue(
             "Settings content viewport must begin below the fixed Settings header",
             viewportBoundsBefore.top >= headerBoundsBefore.bottom - 1f
@@ -297,6 +300,12 @@ class JvmVisualVerificationTest {
             .performTouchInput { repeat(3) { swipeUp() } }
         compose.waitForIdle()
         val headerBoundsAfter = header.fetchSemanticsNode().boundsInRoot
+        val previewBoundsAfter = preview.fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Pinned Appearance preview must remain stationary while controls scroll",
+            kotlin.math.abs(previewBoundsAfter.top - previewBoundsBefore.top) < 1f &&
+                kotlin.math.abs(previewBoundsAfter.bottom - previewBoundsBefore.bottom) < 1f
+        )
         assertTrue(
             "Fixed Settings header must not move when Appearance content scrolls",
             kotlin.math.abs(headerBoundsAfter.top - headerBoundsBefore.top) < 1f &&
