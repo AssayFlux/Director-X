@@ -59,6 +59,8 @@ import androidx.core.content.ContextCompat
 import com.directorx.editor.BuildConfig
 import com.directorx.editor.R
 import com.directorx.editor.engine.AppearanceMode
+import com.directorx.editor.engine.CustomizationPreset
+import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.engine.EncoderCapabilityProbe
 import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.PrivacyDashboard
@@ -77,6 +79,7 @@ import com.directorx.editor.ui.theme.DirectorXMetricPill
 import com.directorx.editor.ui.theme.DirectorXPrimaryButton
 import com.directorx.editor.ui.theme.DirectorXScreenBackground
 import com.directorx.editor.ui.theme.DirectorXSecondaryButton
+import com.directorx.editor.ui.theme.DirectorXTheme
 import com.directorx.editor.ui.theme.Motion
 import com.directorx.editor.ui.theme.Radius
 import com.directorx.editor.ui.theme.Spacing
@@ -112,16 +115,22 @@ fun SettingsScreen(
 ) {
     var selectedCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     var selectedAppearanceSection by remember { mutableStateOf<AppearanceCustomizationSection?>(null) }
-    BackHandler {
+    var confirmDiscardAppearance by remember { mutableStateOf(false) }
+    // A fresh scroll position belongs to each Settings category and each Appearance subpage.
+    val scrollState = remember(selectedCategory, selectedAppearanceSection) { ScrollState(0) }
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    var appearanceDraft by remember(settings.uiCustomization) { mutableStateOf(settings.uiCustomization) }
+    var appearanceModeDraft by remember(settings.appearanceMode) { mutableStateOf(settings.appearanceMode) }
+    val appearanceHasChanges = appearanceDraft != settings.uiCustomization || appearanceModeDraft != settings.appearanceMode
+    val leaveSettingsCategory: () -> Unit = {
         when {
             selectedCategory == SettingsCategory.APPEARANCE && selectedAppearanceSection != null -> selectedAppearanceSection = null
+            selectedCategory == SettingsCategory.APPEARANCE && appearanceHasChanges -> confirmDiscardAppearance = true
             selectedCategory != null -> { selectedCategory = null; selectedAppearanceSection = null }
             else -> onBack()
         }
     }
-    // A fresh scroll position belongs to each Settings category and each Appearance subpage.
-    val scrollState = remember(selectedCategory, selectedAppearanceSection) { ScrollState(0) }
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    BackHandler { leaveSettingsCategory() }
     val aiModelStorage by viewModel.aiModelStorage.collectAsStateWithLifecycle()
     val diagnosticExport by viewModel.diagnosticExport.collectAsStateWithLifecycle()
     val settingsResetNotice by viewModel.settingsResetNotice.collectAsStateWithLifecycle()
@@ -225,13 +234,7 @@ fun SettingsScreen(
                 settings = settings,
                 editorModeLabel = selectedEditorMode.label,
                 compact = selectedCategory != null,
-                onBack = {
-                    when {
-                        selectedCategory == SettingsCategory.APPEARANCE && selectedAppearanceSection != null -> selectedAppearanceSection = null
-                        selectedCategory != null -> { selectedCategory = null; selectedAppearanceSection = null }
-                        else -> onBack()
-                    }
-                },
+                onBack = leaveSettingsCategory,
                 modifier = Modifier
                     .fillMaxWidth()
                     // The fixed chrome owns an opaque surface. Without it,
@@ -241,6 +244,14 @@ fun SettingsScreen(
                     .background(LocalDirectorXColors.current.background)
                     .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
             )
+
+            if (selectedCategory == SettingsCategory.APPEARANCE) {
+                AppearanceSettingsLivePreview(
+                    appearanceMode = appearanceModeDraft,
+                    customization = appearanceDraft,
+                    modifier = Modifier.fillMaxWidth().testTag("settings.appearance.live_preview"),
+                )
+            }
 
             // The Box is the fixed, bounded viewport below the Settings hero.
             // Its single child owns vertical scrolling; this keeps the header
@@ -1011,10 +1022,10 @@ fun SettingsScreen(
                             appearanceModes.forEach { mode ->
                                 DirectorXFilterChip(
                                     text = mode.displayLabel(),
-                                    selected = settings.appearanceMode == mode,
-                                    onClick = { viewModel.setAppearanceMode(mode) },
+                                    selected = appearanceModeDraft == mode,
+                                    onClick = { appearanceModeDraft = mode },
                                     accent = LocalDirectorXColors.current.accent,
-                                    icon = if (settings.appearanceMode == mode) Icons.Default.Check else null,
+                                    icon = if (appearanceModeDraft == mode) Icons.Default.Check else null,
                                     modifier = Modifier.testTag(
                                         DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + mode.name.lowercase()
                                     ),
@@ -1030,10 +1041,10 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)) {
                         AppearanceCustomizationPanel(
-                            value = settings.uiCustomization,
-                            onChange = viewModel::setUiCustomization,
-                            onPreset = viewModel::setCustomizationPreset,
-                            onReset = viewModel::resetUiCustomization,
+                            value = appearanceDraft,
+                            onChange = { appearanceDraft = it },
+                            onPreset = { appearanceDraft = UiCustomization.defaultsFor(it) },
+                            onReset = { appearanceDraft = UiCustomization() },
                             selectedSection = selectedAppearanceSection,
                             onSectionSelected = { selectedAppearanceSection = it },
                         )
@@ -1078,8 +1089,133 @@ fun SettingsScreen(
                 }
             }
         }
+
+        if (selectedCategory == SettingsCategory.APPEARANCE) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(LocalDirectorXColors.current.background)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .testTag("settings.appearance.apply_bar"),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DirectorXSecondaryButton(
+                    text = stringResource(R.string.settings_discard_changes),
+                    onClick = { confirmDiscardAppearance = true },
+                    modifier = Modifier.weight(1f).testTag("settings.appearance.discard"),
+                )
+                DirectorXPrimaryButton(
+                    text = stringResource(R.string.settings_apply_changes),
+                    onClick = { viewModel.applyAppearanceSettings(appearanceModeDraft, appearanceDraft) },
+                    enabled = appearanceHasChanges,
+                    modifier = Modifier.weight(1f).testTag("settings.appearance.apply"),
+                )
+            }
+        }
+
+        if (confirmDiscardAppearance) {
+            AlertDialog(
+                onDismissRequest = { confirmDiscardAppearance = false },
+                title = { Text(stringResource(R.string.settings_discard_changes_title)) },
+                text = { Text(stringResource(R.string.settings_discard_changes_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        appearanceDraft = settings.uiCustomization
+                        appearanceModeDraft = settings.appearanceMode
+                        confirmDiscardAppearance = false
+                        selectedAppearanceSection = null
+                        selectedCategory = null
+                    }) { Text(stringResource(R.string.settings_discard_changes)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDiscardAppearance = false }) {
+                        Text(stringResource(R.string.settings_keep_editing))
+                    }
+                },
+            )
+        }
     }
         }
+}
+
+
+@Composable
+private fun AppearanceSettingsLivePreview(
+    appearanceMode: AppearanceMode,
+    customization: UiCustomization,
+    modifier: Modifier = Modifier,
+) {
+    DirectorXTheme(appearanceMode = appearanceMode, uiCustomization = customization) {
+        val colors = LocalDirectorXColors.current
+        Surface(
+            modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            color = colors.panel,
+            shape = RoundedCornerShape(customization.cardRadiusDp.dp),
+            border = BorderStroke(1.dp, colors.cardStroke),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.appearance_preview_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.subtext,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(R.string.appearance_preview_live),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.accent,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        color = colors.selectedSurface,
+                        shape = RoundedCornerShape(customization.chipRadiusDp.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.appearance_preview_selected),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            color = colors.text,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = stringResource(R.string.appearance_preview_heading),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.text,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = stringResource(R.string.appearance_preview_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.subtext,
+                            maxLines = 1,
+                        )
+                    }
+                    Surface(
+                        color = colors.accent,
+                        shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.appearance_preview_button),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            color = colors.onAccent,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 
