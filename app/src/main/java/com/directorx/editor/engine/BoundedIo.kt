@@ -3,10 +3,10 @@ package com.directorx.editor.engine
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
-import java.io.OutputStream
 
 fun readUtf8WithByteLimit(input: InputStream, maxBytes: Long): String {
     val buffer = ByteArrayOutputStream()
