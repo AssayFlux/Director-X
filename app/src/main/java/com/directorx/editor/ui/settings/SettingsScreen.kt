@@ -1217,18 +1217,24 @@ private fun AppearanceSettingsLivePreview(
                 com.directorx.editor.engine.UiDensity.STANDARD -> 1f
                 com.directorx.editor.engine.UiDensity.SPACIOUS -> 1.1f
             }
+        val buttonScale = customization.buttonScalePercent / 100f
+        val iconScale = customization.iconScalePercent / 100f
+        val toolbarScale = customization.toolbarScalePercent / 100f
+        val cardPaddingScale = customization.cardPaddingScalePercent / 100f
+        val tinyGap = (5.dp * densityScale).coerceAtLeast(2.dp)
         Surface(
             modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             color = colors.panel,
             shape = RoundedCornerShape(customization.cardRadiusDp.dp),
+            shadowElevation = customizationShadowElevation(),
             border = BorderStroke(1.dp, colors.cardStroke),
         ) {
             Column(
                 modifier = Modifier.padding(
-                    horizontal = (12.dp * densityScale).coerceAtLeast(8.dp),
-                    vertical = (9.dp * densityScale).coerceAtLeast(6.dp),
+                    horizontal = (10.dp * cardPaddingScale * densityScale).coerceAtLeast(6.dp),
+                    vertical = (7.dp * cardPaddingScale * densityScale).coerceAtLeast(4.dp),
                 ),
-                verticalArrangement = Arrangement.spacedBy((6.dp * densityScale).coerceAtLeast(3.dp)),
+                verticalArrangement = Arrangement.spacedBy(tinyGap),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -1251,7 +1257,7 @@ private fun AppearanceSettingsLivePreview(
                     ) {
                         Text(
                             text = appearanceMode.name.displayName(),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                             color = colors.text,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
@@ -1259,63 +1265,132 @@ private fun AppearanceSettingsLivePreview(
                     }
                 }
 
-                // Typography, chips, fields and buttons are rendered together so
-                // changes to font family/weight, text proportions, control scale,
-                // and each component's corner radius are immediately visible.
+                // A miniature toolbar exposes toolbar and icon scale plus the
+                // independent icon-button radius without consuming much height.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height((29.dp * toolbarScale).coerceAtLeast(22.dp))
+                        .background(colors.surface, RoundedCornerShape(customization.editorPanelRadiusDp.dp))
+                        .padding(horizontal = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Default.Tune,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size((15.dp * iconScale).coerceIn(11.dp, 20.dp)),
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_customization_title),
+                        modifier = Modifier.weight(1f),
+                        color = colors.text,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
                     Surface(
                         color = colors.selectedSurface,
-                        shape = RoundedCornerShape(customization.chipRadiusDp.dp),
+                        shape = RoundedCornerShape(customization.iconButtonRadiusDp.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.appearance_font_family),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                            color = colors.text,
-                            style = MaterialTheme.typography.labelSmall,
+                        androidx.compose.material3.Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier
+                                .padding(4.dp)
+                                .size((13.dp * iconScale).coerceIn(10.dp, 18.dp)),
                         )
                     }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = stringResource(R.string.appearance_font_preview_sample),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colors.text,
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = stringResource(R.string.appearance_customization_intro),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.subtext,
-                            maxLines = 1,
-                        )
-                    }
+                }
+
+                // Heading, body and label samples use the actual customized
+                // Material typography, including family, weight, tracking and line height.
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text(
+                        text = stringResource(R.string.appearance_font_preview_sample),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.text,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("settings.appearance.preview.typography.heading"),
+                    )
+                    Text(
+                        text = stringResource(R.string.appearance_customization_intro),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.subtext,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("settings.appearance.preview.typography.body"),
+                    )
+                    Text(
+                        text = stringResource(R.string.appearance_font_weight),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.accent,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("settings.appearance.preview.typography.label"),
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Surface(
                         color = colors.accent,
                         shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.appearance_color_apply),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(
+                                horizontal = (9.dp * buttonScale).coerceAtLeast(6.dp),
+                                vertical = (5.dp * buttonScale).coerceAtLeast(3.dp),
+                            ),
                             color = colors.onAccent,
                             style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
                         )
+                    }
+                    Surface(
+                        color = colors.selectedSurface,
+                        shape = RoundedCornerShape(customization.chipRadiusDp.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.appearance_section_open),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                            color = colors.accent,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier.weight(1f).height((25.dp * buttonScale).coerceAtLeast(19.dp)),
+                        color = colors.surfaceHigh,
+                        shape = RoundedCornerShape(customization.fieldRadiusDp.dp),
+                        border = BorderStroke(1.dp, colors.cardStroke),
+                    ) {
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            Text(
+                                text = stringResource(R.string.appearance_font_weight),
+                                modifier = Modifier.padding(horizontal = 6.dp),
+                                color = colors.subtext,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
 
-                // Color overrides, field/card/editor-panel shapes and shadow
-                // treatment all have dedicated visible samples in the preview.
+                // All seven override channels are shown independently, including
+                // surface and card, which were previously conflated or omitted.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     listOf(
                         colors.accent,
                         colors.accentSecondary,
                         colors.background,
+                        colors.surface,
                         colors.panelHighest,
                         colors.cardStroke,
                         colors.selectedSurface,
@@ -1323,14 +1398,18 @@ private fun AppearanceSettingsLivePreview(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(15.dp)
+                                .height(13.dp)
                                 .testTag("settings.appearance.preview.color.$index"),
                             color = swatch,
                             shape = RoundedCornerShape(
                                 when (index) {
                                     0 -> customization.buttonRadiusDp.dp
                                     1 -> customization.chipRadiusDp.dp
-                                    else -> customization.cardRadiusDp.dp
+                                    2 -> customization.cardRadiusDp.dp
+                                    3 -> customization.fieldRadiusDp.dp
+                                    4 -> customization.dialogRadiusDp.dp
+                                    5 -> customization.bottomSheetRadiusDp.dp
+                                    else -> customization.navigationRadiusDp.dp
                                 }
                             ),
                             border = BorderStroke(1.dp, colors.cardStroke),
@@ -1338,62 +1417,69 @@ private fun AppearanceSettingsLivePreview(
                     }
                 }
 
+                // Individual component geometries and shadow are represented
+                // with dedicated samples instead of assuming one radius fits all.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(25.dp),
-                        color = colors.panelHighest,
-                        shape = RoundedCornerShape(customization.fieldRadiusDp.dp),
-                        border = BorderStroke(1.dp, colors.cardStroke),
-                    ) {
-                        Box(contentAlignment = Alignment.CenterStart) {
-                            Text(
-                                text = stringResource(R.string.appearance_font_weight),
-                                modifier = Modifier.padding(horizontal = 8.dp),
-                                color = colors.subtext,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(25.dp),
-                        color = colors.surfaceHigh,
-                        shape = RoundedCornerShape(customization.editorPanelRadiusDp.dp),
-                        border = BorderStroke(1.dp, colors.cardStroke),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = stringResource(R.string.settings_customization_title),
-                                color = colors.text,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(25.dp),
-                        color = colors.selectedSurface,
-                        shape = RoundedCornerShape(customization.navigationRadiusDp.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = stringResource(R.string.appearance_section_open),
-                                color = colors.accent,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
+                    listOf(
+                        customization.iconButtonRadiusDp,
+                        customization.dialogRadiusDp,
+                        customization.bottomSheetRadiusDp,
+                        customization.editorPanelRadiusDp,
+                        customization.navigationRadiusDp,
+                    ).forEachIndexed { index, radius ->
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(19.dp)
+                                .testTag("settings.appearance.preview.shape.$index"),
+                            color = if (index % 2 == 0) colors.panelHighest else colors.selectedSurface,
+                            shape = RoundedCornerShape(radius.dp),
+                            shadowElevation = customizationShadowElevation(),
+                            border = BorderStroke(1.dp, colors.cardStroke),
+                        ) {}
                     }
                 }
+
+                // Motion and feedback have no meaningful still-frame animation;
+                // show their exact selected policies and timing so they are not hidden.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Motion: ${customization.motion.name.displayName()}",
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.preview.motion"),
+                        color = colors.subtext,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "Feedback: ${customization.pressFeedback.name.displayName()}",
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.preview.feedback"),
+                        color = colors.subtext,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "Shadow: ${customization.shadow.name.displayName()}",
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.preview.shadow"),
+                        color = colors.subtext,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                }
+                Text(
+                    text = "Motion ${customization.motionIntensityPercent}% · Duration ${customization.transitionDurationScalePercent}%",
+                    modifier = Modifier.testTag("settings.appearance.preview.motion_timing"),
+                    color = colors.subtext,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                )
             }
         }
     }
