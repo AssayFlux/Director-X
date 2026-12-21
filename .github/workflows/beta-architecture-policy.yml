@@ -1,0 +1,40 @@
+name: Beta Architecture and Branch Policy
+
+on:
+  push:
+    branches:
+      - Beta
+  pull_request:
+    branches:
+      - Beta
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beta-policy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  beta-policy:
+    name: Enforce Beta isolation and linear history
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout proposed Beta commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Beta-only policy checks
+        shell: bash
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || '' }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref || '' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BEFORE_SHA: ${{ github.event.before || '' }}
+        run: bash .github/scripts/beta-architecture-policy.sh
