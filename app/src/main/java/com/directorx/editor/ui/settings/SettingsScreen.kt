@@ -916,38 +916,6 @@ fun SettingsScreen(
                         .testTag(DirectorXTestTags.SETTINGS_APPEARANCE_SCROLL)
                 ) {
                     SettingsSection(
-                        title = stringResource(R.string.settings_appearance),
-                        description = stringResource(R.string.settings_appearance_description)
-                    ) {
-                        val appearanceModes = com.directorx.editor.ui.theme.DirectorXThemeDefaults.availableThemes
-                        Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)) {
-                            Text(
-                                text = stringResource(R.string.settings_appearance_mode_description),
-                                color = LocalDirectorXColors.current.subtext,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                appearanceModes.forEach { mode ->
-                                    DirectorXFilterChip(
-                                        text = mode.displayLabel(),
-                                        selected = appearanceModeDraft == mode,
-                                        onClick = { appearanceModeDraft = mode },
-                                        accent = LocalDirectorXColors.current.accent,
-                                        icon = if (appearanceModeDraft == mode) Icons.Default.Check else null,
-                                        modifier = Modifier.testTag(
-                                            DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + mode.name.lowercase()
-                                        ),
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    SettingsSection(
                         title = stringResource(R.string.settings_customization_title),
                         description = stringResource(R.string.settings_customization_description)
                     ) {
@@ -957,6 +925,8 @@ fun SettingsScreen(
                                 onChange = { appearanceDraft = it },
                                 onPreset = { appearanceDraft = UiCustomization.defaultsFor(it) },
                                 onReset = { appearanceDraft = UiCustomization() },
+                                appearanceMode = appearanceModeDraft,
+                                onAppearanceModeChange = { appearanceModeDraft = it },
                                 selectedSection = selectedAppearanceSection,
                                 onSectionSelected = { selectedAppearanceSection = it },
                             )
@@ -1902,7 +1872,7 @@ private fun SegmentationModelState.displayLabel(): String = when (this) {
 }
 
 @Composable
-private fun AppearanceMode.displayLabel(): String = when (this) {
+internal fun AppearanceMode.displayLabel(): String = when (this) {
     AppearanceMode.PRIMARY_BRAND -> "Primary Brand"
     AppearanceMode.MIDNIGHT_CINEMA -> "Midnight Cinema"
     AppearanceMode.FOREST_ATELIER -> "Forest Atelier"
