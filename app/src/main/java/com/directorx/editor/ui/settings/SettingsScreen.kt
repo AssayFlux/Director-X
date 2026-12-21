@@ -1219,6 +1219,55 @@ private fun settingsDisplayName(value: String): String =
     value.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 @Composable
+private fun CompactAppearanceSettingsLivePreview(
+    appearanceMode: AppearanceMode,
+    customization: UiCustomization,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalDirectorXColors.current
+    Surface(
+        modifier = modifier
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .height(58.dp),
+        color = colors.panel,
+        shape = RoundedCornerShape(customization.cardRadiusDp.dp),
+        shadowElevation = customizationShadowElevation(),
+        border = BorderStroke(1.dp, colors.cardStroke),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_customization_title),
+                    color = colors.text,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+                Text(
+                    text = settingsDisplayName(appearanceMode.name),
+                    color = colors.subtext,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                )
+            }
+            listOf(colors.accent, colors.accentSecondary, colors.surface, colors.panelHighest).forEach { swatch ->
+                Surface(
+                    modifier = Modifier.size(18.dp),
+                    color = swatch,
+                    shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
+                    border = BorderStroke(1.dp, colors.cardStroke),
+                ) {}
+            }
+        }
+    }
+}
+
+@Composable
 private fun AppearanceSettingsLivePreview(
     appearanceMode: AppearanceMode,
     customization: UiCustomization,
