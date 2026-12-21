@@ -135,6 +135,8 @@ class AppearanceCustomizationEndToEndTest {
             .assertIsDisplayed().getUnclippedBoundsInRoot()
         val preview = compose.onNodeWithTag("settings.appearance.live_preview")
             .assertIsDisplayed().getUnclippedBoundsInRoot()
+        val viewport = compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
         val footer = compose.onNodeWithTag("settings.appearance.apply_bar")
             .assertIsDisplayed().getUnclippedBoundsInRoot()
         val discard = compose.onNodeWithTag("settings.appearance.discard")
@@ -143,7 +145,10 @@ class AppearanceCustomizationEndToEndTest {
             .assertIsDisplayed().getUnclippedBoundsInRoot()
 
         assertTrue("The pinned preview must remain below the fixed Settings top bar.", header.bottom <= preview.top)
-        assertTrue("The fixed Apply/Discard footer must remain below the complete preview.", preview.bottom <= footer.top)
+        assertTrue("The scroll viewport must end above the fixed Apply/Discard footer.", viewport.bottom <= footer.top)
+        assertTrue("The fixed footer must remain inside the Settings root.", footer.bottom <= compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN).getUnclippedBoundsInRoot().bottom)
+        compose.onNodeWithTag("settings.appearance.preview.color.0").assertIsDisplayed()
+        compose.onNodeWithTag("settings.appearance.preview.color.5").assertIsDisplayed()
         assertEquals("Apply and Discard must have equal widths.", discard.width, apply.width, 1f)
         assertEquals("Apply and Discard must have equal heights.", discard.height, apply.height, 1f)
     }
