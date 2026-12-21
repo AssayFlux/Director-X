@@ -115,7 +115,7 @@ class AppearanceCustomizationEndToEndTest {
             "scale_density" to "settings.appearance.slider.toolbar",
             "component_shapes" to "settings.appearance.slider.editor_panels",
             "typography" to "settings.appearance.slider.labels",
-            "motion_effects" to "settings.appearance.slider.transition_duration",
+            "motion_effects" to "settings.appearance.enum.shadow.strong",
             "color_overrides" to (DirectorXTestTags.SETTINGS_CUSTOMIZATION_COLOR_PREFIX + "selected.reset"),
         )
 
