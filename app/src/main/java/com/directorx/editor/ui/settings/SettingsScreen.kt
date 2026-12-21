@@ -253,22 +253,18 @@ fun SettingsScreen(
                 )
             }
 
-            // The Box is the fixed, bounded viewport below the Settings hero.
-            // Its single child owns vertical scrolling; this keeps the header
-            // stationary while the complete category content remains reachable.
-            Box(
+            // This is both the bounded viewport and the scroll semantics
+            // ancestor. Applying verticalScroll directly to the weighted Column
+            // avoids a fillMaxSize child being measured with unbounded scroll
+            // constraints (which can collapse the content/viewport in Compose).
+            Column(
                 modifier = Modifier
                     .weight(1f, fill = true)
                     .fillMaxWidth()
-                    .clipToBounds()
+                    .verticalScroll(scrollState)
+                    .padding(bottom = 24.dp)
                     .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(bottom = 24.dp)
-                ) {
 
         aiModelStorage.feedbackMessage?.let { message ->
             SettingsFeedbackBanner(
@@ -1088,7 +1084,6 @@ fun SettingsScreen(
                     }
                 }
             }
-        }
 
         if (selectedCategory == SettingsCategory.APPEARANCE) {
             Row(
