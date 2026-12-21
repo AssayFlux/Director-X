@@ -290,18 +290,6 @@ fun SettingsScreen(
                     .background(LocalDirectorXColors.current.background)
                     .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
             )
-
-            if (selectedCategory == SettingsCategory.APPEARANCE) {
-                AppearanceSettingsLivePreview(
-                    appearanceMode = appearanceModeDraft,
-                    customization = appearanceDraft,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight()
-                        .testTag("settings.appearance.live_preview"),
-                )
-            }
-
             // The viewport is bounded independently from its scroll content.
             // Keep the tag on the viewport for stable geometry checks, while the
             // inner Column owns the single vertical-scroll semantics/action.
@@ -318,6 +306,21 @@ fun SettingsScreen(
                         .verticalScroll(scrollState)
                         .padding(bottom = 24.dp)
                 ) {
+
+                    // Keep the live sample in the scrollable content. In short
+                    // landscape windows, a fixed preview above the weighted
+                    // viewport can consume all remaining height and collapse
+                    // the actual Settings scroll area to zero.
+                    if (selectedCategory == SettingsCategory.APPEARANCE) {
+                        AppearanceSettingsLivePreview(
+                            appearanceMode = appearanceModeDraft,
+                            customization = appearanceDraft,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .wrapContentHeight()
+                                .testTag("settings.appearance.live_preview"),
+                        )
+                    }
 
         aiModelStorage.feedbackMessage?.let { message ->
             SettingsFeedbackBanner(
