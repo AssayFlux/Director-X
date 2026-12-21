@@ -158,6 +158,7 @@ class AppearanceCustomizationEndToEndTest {
             "settings.appearance.preview.feedback",
             "settings.appearance.preview.shadow",
             "settings.appearance.preview.motion_timing",
+            "settings.appearance.preview.press_feedback_sample",
         ).forEach { tag -> compose.onNodeWithTag(tag).assertIsDisplayed() }
         (0..4).forEach { index ->
             compose.onNodeWithTag("settings.appearance.preview.shape.$index").assertIsDisplayed()
