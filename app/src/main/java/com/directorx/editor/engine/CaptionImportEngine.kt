@@ -245,10 +245,35 @@ object CaptionImportEngine {
             return decodeWith(encodingWithBom.first, encodingWithBom.second)
         }
 
+        // BOM-less UTF-16 containing ASCII structure (timestamps, cue numbers,
+        // line breaks) has a strong alternating-NUL signature. Require a
+        // conservative margin so ordinary UTF-8 or binary data is not guessed.
+        detectBomlessUtf16(bytes)?.let { encoding ->
+            decodeWith(encoding, bytes)?.let { return it }
+        }
+
         // Prefer UTF-8. Only fall back to Windows-1252 when the byte sequence
         // is not valid UTF-8; valid UTF-8 is never reinterpreted as a legacy codepage.
         return decodeWith(Encoding.UTF_8, bytes)
             ?: decodeWith(Encoding.WINDOWS_1252, bytes)
+    }
+
+    private fun detectBomlessUtf16(bytes: ByteArray): Encoding? {
+        val pairs = minOf(bytes.size / 2, 512)
+        if (pairs < 8) return null
+        var evenZeros = 0
+        var oddZeros = 0
+        repeat(pairs) { index ->
+            if (bytes[index * 2] == 0.toByte()) evenZeros++
+            if (bytes[index * 2 + 1] == 0.toByte()) oddZeros++
+        }
+        val evenRatio = evenZeros.toFloat() / pairs
+        val oddRatio = oddZeros.toFloat() / pairs
+        return when {
+            oddRatio >= 0.20f && evenRatio <= 0.05f -> Encoding.UTF_16_LE
+            evenRatio >= 0.20f && oddRatio <= 0.05f -> Encoding.UTF_16_BE
+            else -> null
+        }
     }
 
     private fun looksBinary(text: String): Boolean {
