@@ -345,7 +345,10 @@ private fun CustomizationSlider(
     onCommit: (Int) -> Unit,
 ) {
     var sliderValue by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(
+        modifier = Modifier.testTag("settings.appearance.slider." + label.lowercase().replace(" ", "_")),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Text(stringResource(R.string.appearance_slider_value_format, label, sliderValue.roundToInt()))
         Slider(
             value = sliderValue,
