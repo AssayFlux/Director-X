@@ -203,7 +203,7 @@ class JvmVisualVerificationTest {
         compose.onNodeWithText("AI Models").assertIsDisplayed()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION).assertIsDisplayed()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + "themes")
             .assertIsDisplayed()
@@ -218,7 +218,7 @@ class JvmVisualVerificationTest {
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_BACK).performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APP).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APP).performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Default Mode").assertIsDisplayed()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
@@ -230,7 +230,7 @@ class JvmVisualVerificationTest {
     fun appearance_customization_categories_open_independent_pages_and_reset_requires_confirmation() {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS).performClick()
         waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).performScrollTo().performClick()
 
         val destinations = listOf(
             "themes" to "Themes",
