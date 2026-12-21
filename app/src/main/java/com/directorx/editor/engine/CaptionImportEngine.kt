@@ -137,6 +137,9 @@ object CaptionImportEngine {
             else -> null
         }
         val warnings = buildList {
+            if (decoded.encoding == Encoding.WINDOWS_1252) {
+                add("This file was decoded as Windows-1252 because it is not valid UTF-8.")
+            }
             if (parsed.invalidCueCount > 0) {
                 add("${parsed.invalidCueCount} invalid cue(s) were found; nothing will be imported.")
             }
