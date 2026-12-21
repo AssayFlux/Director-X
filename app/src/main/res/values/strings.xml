@@ -3842,5 +3842,5 @@
     <string name="settings_language_section_title">Language &amp; Region</string>
     <string name="settings_language_section_description">Choose the language used throughout Director X.</string>
     <string name="settings_language_label">App language</string>
-    <string name="settings_language_description">Choose one of the available app languages, or follow your device language.</string>
+    <string name="settings_language_description">Choose a language. English and Spanish have complete translations; other choices currently use English until their translations are ready.</string>
 </resources>
