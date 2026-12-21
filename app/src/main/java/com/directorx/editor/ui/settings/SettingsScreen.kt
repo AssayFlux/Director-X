@@ -1021,6 +1021,39 @@ fun SettingsScreen(
             Spacer(Modifier.height(Spacing.xxl))
                 }
             }
+        if (selectedCategory == SettingsCategory.APPEARANCE) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(LocalDirectorXColors.current.background)
+                    .testTag("settings.appearance.apply_bar"),
+            ) {
+                HorizontalDivider(color = LocalDirectorXColors.current.cardStroke)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DirectorXSecondaryButton(
+                        text = stringResource(R.string.appearance_discard),
+                        onClick = { confirmDiscardAppearance = true },
+                        compact = true,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.discard"),
+                    )
+                    DirectorXPrimaryButton(
+                        text = stringResource(R.string.appearance_color_apply),
+                        onClick = { viewModel.applyAppearanceSettings(appearanceModeDraft, appearanceDraft) },
+                        enabled = appearanceHasChanges,
+                        compact = true,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.apply"),
+                    )
+                }
+            }
+        }
         }
 
 
@@ -1145,40 +1178,6 @@ fun SettingsScreen(
 
             }
 
-        if (selectedCategory == SettingsCategory.APPEARANCE) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(LocalDirectorXColors.current.background)
-                    .testTag("settings.appearance.apply_bar"),
-            ) {
-                HorizontalDivider(color = LocalDirectorXColors.current.cardStroke)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DirectorXSecondaryButton(
-                        text = stringResource(R.string.appearance_discard),
-                        onClick = { confirmDiscardAppearance = true },
-                        compact = true,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        modifier = Modifier.weight(1f).testTag("settings.appearance.discard"),
-                    )
-                    DirectorXPrimaryButton(
-                        text = stringResource(R.string.appearance_color_apply),
-                        onClick = { viewModel.applyAppearanceSettings(appearanceModeDraft, appearanceDraft) },
-                        enabled = appearanceHasChanges,
-                        compact = true,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        modifier = Modifier.weight(1f).testTag("settings.appearance.apply"),
-                    )
-                }
-            }
-        }
-
         if (confirmDiscardAppearance) {
             AlertDialog(
                 onDismissRequest = { confirmDiscardAppearance = false },
@@ -1211,6 +1210,13 @@ private fun AppearanceSettingsLivePreview(
 ) {
     DirectorXTheme(appearanceMode = appearanceMode, uiCustomization = customization) {
         val colors = LocalDirectorXColors.current
+        val densityScale = customization.overallScalePercent / 100f *
+            customization.spacingScalePercent / 100f *
+            when (customization.density) {
+                com.directorx.editor.engine.UiDensity.COMPACT -> 0.9f
+                com.directorx.editor.engine.UiDensity.STANDARD -> 1f
+                com.directorx.editor.engine.UiDensity.SPACIOUS -> 1.1f
+            }
         Surface(
             modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             color = colors.panel,
@@ -1218,25 +1224,47 @@ private fun AppearanceSettingsLivePreview(
             border = BorderStroke(1.dp, colors.cardStroke),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.padding(
+                    horizontal = (12.dp * densityScale).coerceAtLeast(8.dp),
+                    vertical = (9.dp * densityScale).coerceAtLeast(6.dp),
+                ),
+                verticalArrangement = Arrangement.spacedBy((6.dp * densityScale).coerceAtLeast(3.dp)),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.settings_customization_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.subtext,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(R.string.appearance_section_open),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.accent,
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_customization_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.text,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = stringResource(R.string.appearance_customization_intro),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.subtext,
+                            maxLines = 1,
+                        )
+                    }
+                    Surface(
+                        color = colors.selectedSurface,
+                        shape = RoundedCornerShape(customization.chipRadiusDp.dp),
+                    ) {
+                        Text(
+                            text = appearanceMode.displayLabel(),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            color = colors.text,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
                 }
+
+                // Typography, chips, fields and buttons are rendered together so
+                // changes to font family/weight, text proportions, control scale,
+                // and each component's corner radius are immediately visible.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
@@ -1245,12 +1273,12 @@ private fun AppearanceSettingsLivePreview(
                     ) {
                         Text(
                             text = stringResource(R.string.appearance_font_family),
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                             color = colors.text,
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = stringResource(R.string.appearance_font_preview_sample),
                             style = MaterialTheme.typography.titleSmall,
@@ -1272,15 +1300,104 @@ private fun AppearanceSettingsLivePreview(
                             text = stringResource(R.string.appearance_color_apply),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             color = colors.onAccent,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                         )
+                    }
+                }
+
+                // Color overrides, field/card/editor-panel shapes and shadow
+                // treatment all have dedicated visible samples in the preview.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf(
+                        colors.accent,
+                        colors.accentSecondary,
+                        colors.background,
+                        colors.panelHighest,
+                        colors.cardStroke,
+                        colors.selectedSurface,
+                    ).forEachIndexed { index, swatch ->
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(15.dp)
+                                .testTag("settings.appearance.preview.color.$index"),
+                            color = swatch,
+                            shape = RoundedCornerShape(
+                                when (index) {
+                                    0 -> customization.buttonRadiusDp.dp
+                                    1 -> customization.chipRadiusDp.dp
+                                    else -> customization.cardRadiusDp.dp
+                                }
+                            ),
+                            border = BorderStroke(1.dp, colors.cardStroke),
+                        ) {}
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(25.dp),
+                        color = colors.panelHighest,
+                        shape = RoundedCornerShape(customization.fieldRadiusDp.dp),
+                        border = BorderStroke(1.dp, colors.cardStroke),
+                    ) {
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            Text(
+                                text = stringResource(R.string.appearance_font_weight),
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                                color = colors.subtext,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(25.dp),
+                        color = colors.card,
+                        shape = RoundedCornerShape(customization.editorPanelRadiusDp.dp),
+                        border = BorderStroke(1.dp, colors.cardStroke),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = stringResource(R.string.settings_customization_title),
+                                color = colors.text,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(25.dp),
+                        color = colors.selectedSurface,
+                        shape = RoundedCornerShape(customization.navigationRadiusDp.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = stringResource(R.string.appearance_section_open),
+                                color = colors.accent,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                     }
                 }
             }
         }
     }
 }
-
 
 @Composable
 private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
