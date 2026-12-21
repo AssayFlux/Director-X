@@ -13,6 +13,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -1074,7 +1075,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DirectorXSecondaryButton(
-                    text = stringResource(R.string.appearance_color_cancel),
+                    text = stringResource(R.string.appearance_discard),
                     onClick = { confirmDiscardAppearance = true },
                     modifier = Modifier.weight(1f).testTag("settings.appearance.discard"),
                 )
@@ -1108,7 +1109,6 @@ fun SettingsScreen(
             )
         }
     }
-        }
 }
 
 
