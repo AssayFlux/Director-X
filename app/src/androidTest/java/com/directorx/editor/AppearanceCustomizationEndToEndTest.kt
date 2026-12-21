@@ -147,8 +147,21 @@ class AppearanceCustomizationEndToEndTest {
         assertTrue("The pinned preview must remain below the fixed Settings top bar.", header.bottom <= preview.top)
         assertTrue("The scroll viewport must end above the fixed Apply/Discard footer.", viewport.bottom <= footer.top)
         assertTrue("The fixed footer must remain inside the Settings root.", footer.bottom <= compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN).getUnclippedBoundsInRoot().bottom)
-        compose.onNodeWithTag("settings.appearance.preview.color.0").assertIsDisplayed()
-        compose.onNodeWithTag("settings.appearance.preview.color.5").assertIsDisplayed()
+        (0..6).forEach { index ->
+            compose.onNodeWithTag("settings.appearance.preview.color.$index").assertIsDisplayed()
+        }
+        listOf(
+            "settings.appearance.preview.typography.heading",
+            "settings.appearance.preview.typography.body",
+            "settings.appearance.preview.typography.label",
+            "settings.appearance.preview.motion",
+            "settings.appearance.preview.feedback",
+            "settings.appearance.preview.shadow",
+            "settings.appearance.preview.motion_timing",
+        ).forEach { tag -> compose.onNodeWithTag(tag).assertIsDisplayed() }
+        (0..4).forEach { index ->
+            compose.onNodeWithTag("settings.appearance.preview.shape.$index").assertIsDisplayed()
+        }
         assertEquals("Apply and Discard must have equal widths.", discard.width, apply.width, 1f)
         assertEquals("Apply and Discard must have equal heights.", discard.height, apply.height, 1f)
     }
