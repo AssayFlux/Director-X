@@ -234,7 +234,7 @@ class UiCustomizationRepositoryTest {
 
             val applied = repository.settings.first()
             assertEquals(AppearanceMode.OCEAN_STUDIO, applied.appearanceMode)
-            assertEquals(customization, applied.uiCustomization)
+            assertEquals(customization.copy(preset = CustomizationPreset.CUSTOM), applied.uiCustomization)
         } finally {
             scope.cancel()
         }
