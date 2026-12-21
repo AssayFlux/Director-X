@@ -1202,6 +1202,9 @@ fun SettingsScreen(
 }
 
 
+private fun settingsDisplayName(value: String): String =
+    value.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+
 @Composable
 private fun AppearanceSettingsLivePreview(
     appearanceMode: AppearanceMode,
@@ -1256,7 +1259,7 @@ private fun AppearanceSettingsLivePreview(
                         shape = RoundedCornerShape(customization.chipRadiusDp.dp),
                     ) {
                         Text(
-                            text = appearanceMode.name.displayName(),
+                            text = settingsDisplayName(appearanceMode.name),
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                             color = colors.text,
                             style = MaterialTheme.typography.labelSmall,
@@ -1444,6 +1447,67 @@ private fun AppearanceSettingsLivePreview(
                     }
                 }
 
+                // A real, tappable sample makes the selected press-feedback policy observable.
+                // Ripple uses the app indication; Highlight animates the sample surface;
+                // None deliberately suppresses both visual responses.
+                val previewInteraction = remember { MutableInteractionSource() }
+                val previewPressed by previewInteraction.collectIsPressedAsState()
+                val feedbackHighlight = customization.pressFeedback ==
+                    com.directorx.editor.engine.UiPressFeedback.HIGHLIGHT && previewPressed
+                val previewMotionEnabled = customization.motion != com.directorx.editor.engine.UiMotion.NONE
+                val previewPressColor by animateColorAsState(
+                    targetValue = if (feedbackHighlight) colors.selectedSurface else colors.surface,
+                    animationSpec = tween(
+                        durationMillis = if (previewMotionEnabled) {
+                            (90 * customization.transitionDurationScalePercent / 100).coerceAtLeast(1)
+                        } else 0,
+                    ),
+                    label = "appearancePreviewPressColor",
+                )
+                val previewPressScale by animateFloatAsState(
+                    targetValue = if (previewPressed && customization.pressFeedback !=
+                        com.directorx.editor.engine.UiPressFeedback.NONE) {
+                        1f - (0.015f * customization.motionIntensityPercent / 100f)
+                    } else 1f,
+                    animationSpec = tween(
+                        durationMillis = if (previewMotionEnabled) {
+                            (90 * customization.transitionDurationScalePercent / 100).coerceAtLeast(1)
+                        } else 0,
+                    ),
+                    label = "appearancePreviewPressScale",
+                )
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(30.dp)
+                        .graphicsLayer {
+                            scaleX = previewPressScale
+                            scaleY = previewPressScale
+                        }
+                        .clickable(
+                            interactionSource = previewInteraction,
+                            indication = if (customization.pressFeedback ==
+                                com.directorx.editor.engine.UiPressFeedback.RIPPLE) {
+                                LocalIndication.current
+                            } else null,
+                            role = Role.Button,
+                            onClick = {},
+                        )
+                        .testTag("settings.appearance.preview.press_feedback_sample"),
+                    color = previewPressColor,
+                    shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
+                    border = BorderStroke(1.dp, colors.cardStroke),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.appearance_color_apply),
+                            color = colors.text,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
                 // Motion and feedback have no meaningful still-frame animation;
                 // show their exact selected policies and timing so they are not hidden.
                 Row(
@@ -1452,21 +1516,21 @@ private fun AppearanceSettingsLivePreview(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Motion: ${customization.motion.name.displayName()}",
+                        text = "Motion: ${settingsDisplayName(customization.motion.name)}",
                         modifier = Modifier.weight(1f).testTag("settings.appearance.preview.motion"),
                         color = colors.subtext,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                     )
                     Text(
-                        text = "Feedback: ${customization.pressFeedback.name.displayName()}",
+                        text = "Feedback: ${settingsDisplayName(customization.pressFeedback.name)}",
                         modifier = Modifier.weight(1f).testTag("settings.appearance.preview.feedback"),
                         color = colors.subtext,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                     )
                     Text(
-                        text = "Shadow: ${customization.shadow.name.displayName()}",
+                        text = "Shadow: ${settingsDisplayName(customization.shadow.name)}",
                         modifier = Modifier.weight(1f).testTag("settings.appearance.preview.shadow"),
                         color = colors.subtext,
                         style = MaterialTheme.typography.labelSmall,
