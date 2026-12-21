@@ -2,13 +2,17 @@ package com.directorx.editor.ui.settings
 
 import android.app.ActivityManager
 import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -90,6 +94,36 @@ private enum class SettingsCategory {
     EXPORT, EDITING, AI_STORAGE, APPEARANCE, APP, MEMBERSHIP
 }
 
+private data class AppLanguageOption(val tag: String, val label: String)
+
+private val APP_LANGUAGE_OPTIONS = listOf(
+    AppLanguageOption("", "Follow device language"),
+    AppLanguageOption("en", "English"),
+    AppLanguageOption("es", "Español"),
+    AppLanguageOption("hi", "हिन्दी"),
+    AppLanguageOption("bn", "বাংলা"),
+    AppLanguageOption("pt-BR", "Português (Brasil)"),
+    AppLanguageOption("fr", "Français"),
+    AppLanguageOption("de", "Deutsch"),
+    AppLanguageOption("ja", "日本語"),
+    AppLanguageOption("ko", "한국어"),
+    AppLanguageOption("zh-Hans", "简体中文"),
+    AppLanguageOption("ar", "العربية"),
+    AppLanguageOption("id", "Bahasa Indonesia"),
+    AppLanguageOption("ru", "Русский"),
+    AppLanguageOption("tr", "Türkçe"),
+    AppLanguageOption("it", "Italiano"),
+)
+
+private fun Context.findSettingsActivity(): Activity? {
+    var current: Context = this
+    while (true) {
+        if (current is Activity) return current
+        if (current !is ContextWrapper || current.baseContext === current) return null
+        current = current.baseContext
+    }
+}
+
 private enum class SettingsAiModelRemovalTarget {
     WHISPER,
     SEGMENTATION
@@ -139,6 +173,10 @@ fun SettingsScreen(
     val whisperModelState by viewModel.whisperModelState.collectAsStateWithLifecycle()
     val segmentationModelState by viewModel.segmentationModelState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val selectedLanguageTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        .substringBefore(',')
+    val selectedLanguage = APP_LANGUAGE_OPTIONS.firstOrNull { it.tag == selectedLanguageTag }
+        ?: APP_LANGUAGE_OPTIONS.first()
     val editorModeOptions = listOf(
         SettingsEditorModeOption("Easy", stringResource(R.string.settings_mode_easy)),
         SettingsEditorModeOption("Pro", stringResource(R.string.settings_mode_pro))
@@ -243,7 +281,6 @@ fun SettingsScreen(
                     // edge-to-edge/landscape layouts.
                     // Keep the fixed header below the system status bar in
                     // edge-to-edge portrait and landscape layouts.
-                    .statusBarsPadding()
                     .background(LocalDirectorXColors.current.background)
                     .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
             )
@@ -610,6 +647,35 @@ fun SettingsScreen(
 
         }
         if (selectedCategory == SettingsCategory.APP) {
+        SettingsSection(
+            title = stringResource(R.string.settings_language_section_title),
+            description = stringResource(R.string.settings_language_section_description)
+        ) {
+            SettingsDropdown(
+                icon = Icons.Default.Language,
+                accent = LocalDirectorXColors.current.accentTertiary,
+                label = stringResource(R.string.settings_language_label),
+                description = stringResource(R.string.settings_language_description),
+                value = selectedLanguage.label,
+                options = APP_LANGUAGE_OPTIONS.map { it.label },
+                onSelected = { index ->
+                    val selected = APP_LANGUAGE_OPTIONS[index]
+                    val locales = if (selected.tag.isBlank()) {
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        LocaleListCompat.forLanguageTags(selected.tag)
+                    }
+                    AppCompatDelegate.setApplicationLocales(locales)
+                    // ComponentActivity is not AppCompatActivity. On Android 12
+                    // and lower explicitly recreate to refresh app-specific resources;
+                    // Android 13+ receives the framework locale configuration change.
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        context.findSettingsActivity()?.recreate()
+                    }
+                }
+            )
+        }
+
         // Editor
         SettingsSection(
             title = stringResource(R.string.settings_editor),
@@ -1074,7 +1140,6 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
                     .background(LocalDirectorXColors.current.background)
                     .testTag("settings.appearance.apply_bar"),
             ) {

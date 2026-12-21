@@ -67,8 +67,6 @@ fun BottomSheetSlot(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
         ) {
             val availableHeightDp = maxHeight.value.toInt().coerceAtLeast(1)
             val localHeightFraction = rememberSaveable {

@@ -3566,4 +3566,9 @@
 <string name="appearance_customization_back">← Personalización de apariencia</string>
 <string name="appearance_customization_reset_title">¿Restablecer la personalización de apariencia?</string>
 <string name="appearance_customization_reset_message">Todas las escalas, formas, tipografías, animaciones y colores personalizados volverán a sus valores predeterminados.</string>
+
+    <string name="settings_language_section_title">Idioma y región</string>
+    <string name="settings_language_section_description">Elige el idioma que se usa en Director X.</string>
+    <string name="settings_language_label">Idioma de la aplicación</string>
+    <string name="settings_language_description">Elige uno de los idiomas disponibles o usa el idioma del dispositivo.</string>
 </resources>

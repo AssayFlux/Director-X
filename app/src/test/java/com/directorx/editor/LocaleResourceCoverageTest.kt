@@ -149,6 +149,39 @@ class LocaleResourceCoverageTest {
         }
     }
 
+    @Test
+    fun fifteenAppLanguagesAreRegisteredAndExposedInSettings() {
+        val repoRoot = locateRepoRoot()
+        val tags = readLocaleConfigTags(File(repoRoot, "app/src/main/res/xml/locales_config.xml"))
+        val settings = File(repoRoot, "app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt").readText()
+        val expected = setOf(
+            "en", "es", "hi", "bn", "pt-BR", "fr", "de", "ja", "ko",
+            "zh-Hans", "ar", "id", "ru", "tr", "it"
+        )
+        assertEquals("Director X must expose exactly 15 supported language choices.", expected, tags)
+        expected.forEach { tag ->
+            assertTrue("Settings language picker is missing $tag.", "\"$tag\"" in settings)
+        }
+    }
+
+    @Test
+    fun orientationChangesRecreateTheActivityAndAvoidNestedSystemInsets() {
+        val repoRoot = locateRepoRoot()
+        val manifest = File(repoRoot, "app/src/main/AndroidManifest.xml").readText()
+        val mainActivity = manifest.substringAfter("<activity").substringBefore("</activity>")
+        val configChanges = Regex("""android:configChanges="([^"]+)"""")
+            .find(mainActivity)?.groupValues?.get(1).orEmpty()
+        val handled = configChanges.split('|').toSet()
+        assertTrue("Orientation must use normal Activity recreation.", "orientation" !in handled)
+        assertTrue("Screen-size changes must use normal Activity recreation.", "screenSize" !in handled)
+        val settings = File(repoRoot, "app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt").readText()
+        val bottomSheet = File(repoRoot, "app/src/main/java/com/directorx/editor/ui/editor/BottomSheetSlot.kt").readText()
+        assertTrue("Settings must rely on root safe-area insets.", ".statusBarsPadding()" !in settings)
+        assertTrue("Settings must not apply a second navigation inset.", ".navigationBarsPadding()" !in settings)
+        assertTrue("Editor sheets must not apply a second navigation inset.", ".navigationBarsPadding()" !in bottomSheet)
+        assertTrue("Editor sheets must not apply a second IME inset.", ".imePadding()" !in bottomSheet)
+    }
+
     private data class ResourceContracts(
         val keyOrder: List<String>,
         val contracts: Map<String, Set<String>>,

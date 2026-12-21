@@ -3838,4 +3838,9 @@
     <string name="appearance_customization_back">← Appearance customization</string>
     <string name="appearance_customization_reset_title">Reset appearance customization?</string>
     <string name="appearance_customization_reset_message">All custom scales, shapes, typography, motion and color overrides will return to their defaults.</string>
+
+    <string name="settings_language_section_title">Language &amp; Region</string>
+    <string name="settings_language_section_description">Choose the language used throughout Director X.</string>
+    <string name="settings_language_label">App language</string>
+    <string name="settings_language_description">Choose one of the available app languages, or follow your device language.</string>
 </resources>
