@@ -1125,7 +1125,7 @@ fun SettingsScreen(
                         confirmDiscardAppearance = false
                         selectedAppearanceSection = null
                         selectedCategory = null
-                    }) { Text(stringResource(R.string.appearance_color_cancel)) }
+                    }) { Text(stringResource(R.string.auto_edit_discard)) }
                 },
                 dismissButton = {
                     TextButton(onClick = { confirmDiscardAppearance = false }) {
