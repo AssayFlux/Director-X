@@ -411,83 +411,54 @@ Proposed internal modules:
 
 Specify and test:
 
-- Track ordering and track types.
-- Clip source in/out points.
-- Timeline start/end points.
-- Gaps and overlaps.
-- Playback speed and reverse-playback policy.
+- Track ordering and compositing priority.
+- Clip start/end and source in/out points.
+- Trim, split, move, ripple and gap semantics.
+- Overlap and transition semantics.
 - Audio/video synchronization.
-- Transitions and effect ordering.
-- Disabled/muted/hidden tracks.
-- Missing media behavior.
-- Project frame rate and output frame rate.
+- Frame-boundary rounding.
+- Missing media and relink behavior.
+- Project save/load compatibility.
 
 ### 9.3 Render graph
 
-The Rust graph planner validates nodes, connections, cycles, formats and dependencies. The C++/FFmpeg layer executes the selected media operations.
-
-Initial node families:
-
-- Source/probe.
-- Decode.
-- Trim.
-- Timestamp mapping.
-- Scale/crop/transform.
-- Color conversion.
-- Filter/effect.
-- Overlay/text.
-- Transition.
-- Composite.
-- Audio gain/effect.
-- Audio mix.
-- Encode/mux output.
-
-Do not promise arbitrary GPU compositing or smart render in the first milestone. Add them only after correctness, format compatibility and benchmark evidence.
+- Validate graph acyclicity and resource dependencies.
+- Separate graph planning from backend execution.
+- Define deterministic ordering for nodes with equivalent dependencies.
+- Propagate cancellation and errors through dependent nodes.
+- Bound in-flight frames and buffers.
+- Make graph execution observable and reproducible.
 
 ---
 
-## 10. Memory, concurrency and performance policy
+## 10. Memory, concurrency and performance
 
-### 10.1 Memory goals
+### Memory policy
 
-The engine must use a bounded working set. It must not load an entire source file or entire export into memory.
+- Define per-session and global memory budgets.
+- Bound packet, frame, audio and task queues.
+- Use backpressure rather than unbounded buffering.
+- Reuse buffers only with explicit ownership and synchronization.
+- Release large resources promptly on cancellation and backgrounding.
+- Avoid duplicate full-resolution frame copies.
+- Record peak memory by pipeline stage.
+- Define behavior under Android memory pressure.
 
-- Bound packet and frame queues.
-- Set configurable per-session memory budgets.
-- Use buffer reuse only when ownership and synchronization are proven.
-- Avoid copying large frames across JNI or FFI.
-- Track allocation peaks and outstanding buffers in debug builds.
-- Release decoder/filter/encoder resources promptly on cancellation.
-- Apply backpressure rather than allowing queues to grow without limit.
-- Make memory limits adapt to device capability and Android memory pressure.
-- Handle large dimensions and malicious metadata before allocation.
+### Concurrency policy
 
-### 10.2 Ownership model
+- One authoritative scheduler: Rust.
+- C++ may use FFmpeg-internal threads and narrowly scoped I/O helpers, but must not schedule project/timeline jobs independently.
+- Kotlin dispatches user commands and lifecycle events; it is not a media worker scheduler.
+- Define lock ordering and avoid nested cross-language locks.
+- Never call across the ABI while holding locks that the callback path may reacquire.
+- Every worker has a bounded lifetime and cancellation path.
+- Shutdown order: stop accepting work → cancel → join workers → release C++/FFmpeg resources → invalidate handles → notify Kotlin completion.
 
-- Rust owns Rust project/timeline/scheduler data.
-- C++ owns FFmpeg contexts and FFmpeg-allocated objects.
-- Buffer transfer must use explicit transfer, borrow or reference-count contracts.
-- A buffer must have one clear release path.
-- No borrowed buffer may outlive its owner.
-- Do not assume Rust ownership rules automatically cover foreign memory.
-
-### 10.3 Concurrency
-
-- Define which APIs are thread-safe and which are session-thread confined.
-- Use bounded worker pools.
-- Avoid oversubscribing Android CPU cores.
-- Keep UI callbacks off processing threads.
-- Avoid locks across FFmpeg blocking calls.
-- Define shutdown order and worker join behavior.
-- Test races among pause, cancel, callback, export completion and destroy.
-
-### 10.4 Performance evidence
-
-Benchmark against a reproducible baseline using identical source files, output settings and devices.
+### Benchmark policy
 
 Measure:
 
-- Probe and open latency.
+- Probe latency.
 - Decode throughput.
 - Render throughput.
 - Audio processing throughput.
@@ -968,3 +939,157 @@ Do not begin by writing a large engine implementation. Execute these in order:
 8. Pass Phase 1 exit criteria before implementing the media pipeline.
 
 **Current status:** This commit establishes the masterplan only. It does not claim that Rust, C++, JNI, FFmpeg libraries, workflows or media-processing features have been implemented or tested.
+
+---
+
+## 23. Normative ownership matrix — mandatory implementation contract
+
+The following matrix is normative. A component may call another layer through its documented interface, but it may not take over that layer's authority.
+
+| Concern | Sole authority | Permitted collaborators | Forbidden duplicate owner |
+|---|---|---|---|
+| UI/editor interaction | Kotlin | Rust receives validated commands | Rust or C++ UI state |
+| Android lifecycle/process state | Kotlin | Rust/C++ receive lifecycle commands | Native Activity/lifecycle controller |
+| URI grants and SAF permissions | Kotlin | C++ consumes an explicitly transferred descriptor | Rust/C++ permission manager |
+| Native session state machine | Rust | C++ owns session-scoped adapter resources | Kotlin or C++ session scheduler |
+| Project schema and validation | Rust | Kotlin performs UI validation hints | C++ project parser/model |
+| Timeline semantics and rational time | Rust | C++ receives resolved media tasks | Kotlin or C++ timeline engine |
+| Render graph and dependency planning | Rust | C++ executes a supplied node operation | C++ graph planner |
+| Project-job scheduling/backpressure | Rust | FFmpeg may use its own internal codec threads | Kotlin/C++ second scheduler |
+| Global/session resource budgets | Rust | C++ reports measured native allocations | C++/Kotlin competing budget policy |
+| FFmpeg contexts, packets, frames, AVIO | C++ | Rust holds opaque handles only | Rust direct FFmpeg ownership |
+| Codec/container execution | C++/FFmpeg | Rust supplies validated operation plan | Rust duplicate codec pipeline |
+| Platform hardware adapter | C++ | Rust selects from reported capabilities | Multiple independent backend selectors |
+| Export orchestration and success state | Rust | C++ executes encode/mux; Kotlin presents state | Kotlin/C++ export state machine |
+| User-visible progress presentation | Kotlin | Rust aggregates; C++ reports stage events | Native UI/progress presentation |
+| Cross-language ABI contract | C header + versioned contract | Rust and C++ implement it | Private, drifting declarations |
+
+### 23.1 Forbidden-responsibility rules
+
+A change is architecturally invalid and must not merge into Beta if it does any of the following without a reviewed ADR changing this masterplan:
+
+1. Adds a second timeline, project model, render-graph planner or project scheduler in C++ or Kotlin.
+2. Lets Rust allocate/free FFmpeg objects or retain raw FFmpeg struct pointers beyond a documented opaque handle.
+3. Lets C++ independently decide project-level job order, queue policy or global memory budgets.
+4. Lets Kotlin own native worker threads or coordinate media pipeline stages directly.
+5. Lets C++ or Rust request Android runtime permissions or own persisted SAF grants.
+6. Adds a second authoritative export/session state machine.
+7. Shares mutable ownership of a packet, frame, descriptor, callback context or native handle across languages without a single owner and explicit borrow/lifetime contract.
+8. Exposes C++/Rust implementation types, exceptions, panics, STL/Rust containers or FFmpeg structs through the public ABI.
+9. Silently falls back to a different processing backend after an error.
+10. Introduces an independent scheduler/runtime solely because a module is written in another language.
+
+### 23.2 Change-control rule
+
+Any proposed exception must include an Architecture Decision Record containing: exact responsibility being moved, reason, alternatives considered, resource/lifetime implications, concurrency implications, migration plan, tests and rollback plan. Until that ADR is approved and this matrix is updated, the existing owner remains authoritative.
+
+---
+
+## 24. Required cross-language API contracts
+
+Before the first production media operation crosses a boundary, document and test these contracts in `docs/RUST_CPP_BOUNDARY.md`.
+
+### 24.1 ABI header requirements
+
+- One canonical C-compatible header is the source of truth; do not hand-maintain divergent Rust and C++ copies.
+- Every public function has explicit input/output types, nullability, ownership, thread-safety and error behavior.
+- Every extensible struct begins with `struct_size` and `abi_version`.
+- Use fixed-width integer types; do not use platform-dependent `long`, C++ `bool` or implicit enum widths in the ABI.
+- Strings are UTF-8 byte spans with explicit lengths; no implicit NUL-termination assumption.
+- Buffers specify pointer, capacity and actual length; validate all arithmetic and bounds.
+- Handles are opaque, generation-checked and invalidated on destroy.
+- Every allocated result has exactly one matching release function.
+- No callback is invoked after unregister returns or session destruction completes.
+- Every API declares whether concurrent calls are allowed, serialized or rejected.
+
+### 24.2 Minimum API surface
+
+The initial API should remain deliberately small and include equivalents of:
+
+- `dx_get_abi_version`
+- `dx_get_capabilities`
+- `dx_engine_create` / `dx_engine_destroy`
+- `dx_session_create` / `dx_session_destroy`
+- `dx_session_cancel`
+- `dx_session_get_state`
+- `dx_session_set_callbacks` / `dx_session_clear_callbacks`
+- `dx_media_probe`
+- `dx_operation_start`
+- `dx_operation_get_progress`
+- `dx_buffer_release` (only if the ABI allocates returned buffers)
+
+Names are illustrative until the canonical header is reviewed. Do not implement speculative APIs before their ownership and behavior are defined.
+
+### 24.3 Canonical error contract
+
+Use stable numeric error categories, including invalid argument, incompatible ABI, invalid/stale handle, unsupported input/operation, permission or I/O failure, resource limit, cancellation, media decode/encode failure and internal failure. Preserve native/FFmpeg diagnostic codes as secondary metadata. Never use localized display text as a machine-readable error.
+
+### 24.4 Ownership transfer template
+
+For every handle/buffer/descriptor/callback, the contract must answer all five questions:
+
+1. Who creates it?
+2. Who owns and destroys it?
+3. Who may borrow it, and for how long?
+4. Which thread(s) may access it?
+5. What happens on cancellation, failure and session destruction?
+
+An unanswered question blocks implementation of that interface.
+
+---
+
+## 25. Automated architecture and branch-isolation enforcement
+
+The following checks are required gates, not optional advisory jobs. They must run on Beta and must fail closed.
+
+### 25.1 Branch policy gate
+
+- Pull requests targeting this line must have base branch `Beta`.
+- A PR whose head branch is `Alpha` is rejected.
+- No merge commits are allowed in the proposed Beta change range; use reviewed fast-forward/linear history.
+- Push workflows must run only for `Beta`.
+- The policy check must not checkout, fetch, merge or use Alpha as an input.
+- A repository administrator must separately configure hosting rules to restrict Beta deletion/force-push and reject cross-line PRs in both directions, if the available GitHub plan/permissions support it.
+- The CI check is not proof that hosting-side rules are configured. Record a separate administrative verification.
+
+### 25.2 Responsibility boundary gate
+
+Once source code exists, add automated checks that:
+
+- Restrict FFmpeg headers and direct `av*` calls to the approved C++ FFmpeg adapter directories.
+- Restrict exported C ABI symbols to the canonical ABI implementation/header.
+- Reject Rust `unsafe` outside explicitly allowlisted FFI/platform modules unless reviewed.
+- Reject JNI references and Android framework APIs from Rust core crates.
+- Reject project/timeline/scheduler implementations from C++ adapter directories.
+- Reject Android permission/SAF APIs from Rust and C++ core/media modules.
+- Reject new scheduler/runtime dependencies unless approved in an ADR.
+- Detect duplicate definitions of authoritative project/timeline state types.
+- Verify each native resource wrapper has one owner and a tested release path.
+
+Use AST-aware tooling where practical; text grep is only a preliminary guard and must not be treated as a complete semantic proof.
+
+### 25.3 ABI contract gate
+
+- Compile the canonical header as both C and C++.
+- Compile Rust bindings against that header using the selected binding-generation strategy.
+- Compare exported symbols against an allowlist.
+- Test ABI version mismatch and struct-size forward/backward compatibility.
+- Run FFI ownership, stale-handle, callback lifetime and concurrent-call tests.
+- Fail on unreviewed public ABI changes.
+
+### 25.4 Required review evidence
+
+Every architecture-affecting PR must state: owner for each changed responsibility, resources created/destroyed, thread/cancellation behavior, ABI impact, tests executed and whether an ADR is required. Reviewers must reject unclear ownership rather than infer it.
+
+---
+
+## 26. Enforcement status and limitations
+
+- The ownership matrix and API rules in Sections 23–25 are mandatory design constraints from this revision onward.
+- The Beta policy workflow and script are the first executable repository guard; they do not constitute a native implementation or prove the full architecture checks are already available.
+- Semantic Rust/C++/JNI ownership checks become enforceable as source modules are added; until then they remain explicitly pending gates, not falsely green checks.
+- Hosting-side branch protection/ruleset configuration is separate from repository code. It must be independently configured and verified by a repository administrator. If API permissions do not permit reading or changing those settings, report that limitation rather than claiming protection.
+- No workflow on Beta can technically prevent a repository administrator from force-pushing or creating a PR from Beta to another branch. Administrative rules are needed for that final control.
+- No change in this revision authorizes any operation on Alpha.
+
+**Status after this revision:** Architecture ownership and interface constraints are normative. Executable branch-policy checks are being added. Native semantic architecture checks remain pending until implementation files exist.
