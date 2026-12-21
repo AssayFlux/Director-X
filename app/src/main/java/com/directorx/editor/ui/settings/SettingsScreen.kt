@@ -252,18 +252,22 @@ fun SettingsScreen(
                 )
             }
 
-            // This is both the bounded viewport and the scroll semantics
-            // ancestor. Applying verticalScroll directly to the weighted Column
-            // avoids a fillMaxSize child being measured with unbounded scroll
-            // constraints (which can collapse the content/viewport in Compose).
-            Column(
+            // The viewport is bounded independently from its scroll content.
+            // Keep the tag on the viewport for stable geometry checks, while the
+            // inner Column owns the single vertical-scroll semantics/action.
+            Box(
                 modifier = Modifier
                     .weight(1f, fill = true)
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(bottom = 24.dp)
+                    .clipToBounds()
                     .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(bottom = 24.dp)
+                ) {
 
         aiModelStorage.feedbackMessage?.let { message ->
             SettingsFeedbackBanner(
@@ -902,7 +906,68 @@ fun SettingsScreen(
     
         }
 
+            if (selectedCategory == SettingsCategory.APPEARANCE) {
+                // Use the settings page's single parent scroll container. A nested,
+                // fixed-height viewport clipped the customization controls on phones
+                // and created competing scroll gestures in landscape.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(DirectorXTestTags.SETTINGS_APPEARANCE_SCROLL)
+                ) {
+                    SettingsSection(
+                        title = stringResource(R.string.settings_appearance),
+                        description = stringResource(R.string.settings_appearance_description)
+                    ) {
+                        val appearanceModes = com.directorx.editor.ui.theme.DirectorXThemeDefaults.availableThemes
+                        Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)) {
+                            Text(
+                                text = stringResource(R.string.settings_appearance_mode_description),
+                                color = LocalDirectorXColors.current.subtext,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                appearanceModes.forEach { mode ->
+                                    DirectorXFilterChip(
+                                        text = mode.displayLabel(),
+                                        selected = appearanceModeDraft == mode,
+                                        onClick = { appearanceModeDraft = mode },
+                                        accent = LocalDirectorXColors.current.accent,
+                                        icon = if (appearanceModeDraft == mode) Icons.Default.Check else null,
+                                        modifier = Modifier.testTag(
+                                            DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + mode.name.lowercase()
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    SettingsSection(
+                        title = stringResource(R.string.settings_customization_title),
+                        description = stringResource(R.string.settings_customization_description)
+                    ) {
+                        Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)) {
+                            AppearanceCustomizationPanel(
+                                value = appearanceDraft,
+                                onChange = { appearanceDraft = it },
+                                onPreset = { appearanceDraft = UiCustomization.defaultsFor(it) },
+                                onReset = { appearanceDraft = UiCustomization() },
+                                selectedSection = selectedAppearanceSection,
+                                onSectionSelected = { selectedAppearanceSection = it },
+                            )
+                        }
+                    }
+                }
+            }
+
+
             Spacer(Modifier.height(Spacing.xxl))
+                }
             }
         }
 
@@ -989,64 +1054,6 @@ fun SettingsScreen(
             }
         }
 
-        if (selectedCategory == SettingsCategory.APPEARANCE) {
-            // Use the settings page's single parent scroll container. A nested,
-            // fixed-height viewport clipped the customization controls on phones
-            // and created competing scroll gestures in landscape.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(DirectorXTestTags.SETTINGS_APPEARANCE_SCROLL)
-            ) {
-                SettingsSection(
-                    title = stringResource(R.string.settings_appearance),
-                    description = stringResource(R.string.settings_appearance_description)
-                ) {
-                    val appearanceModes = com.directorx.editor.ui.theme.DirectorXThemeDefaults.availableThemes
-                    Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)) {
-                        Text(
-                            text = stringResource(R.string.settings_appearance_mode_description),
-                            color = LocalDirectorXColors.current.subtext,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            appearanceModes.forEach { mode ->
-                                DirectorXFilterChip(
-                                    text = mode.displayLabel(),
-                                    selected = appearanceModeDraft == mode,
-                                    onClick = { appearanceModeDraft = mode },
-                                    accent = LocalDirectorXColors.current.accent,
-                                    icon = if (appearanceModeDraft == mode) Icons.Default.Check else null,
-                                    modifier = Modifier.testTag(
-                                        DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + mode.name.lowercase()
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                SettingsSection(
-                    title = stringResource(R.string.settings_customization_title),
-                    description = stringResource(R.string.settings_customization_description)
-                ) {
-                    Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)) {
-                        AppearanceCustomizationPanel(
-                            value = appearanceDraft,
-                            onChange = { appearanceDraft = it },
-                            onPreset = { appearanceDraft = UiCustomization.defaultsFor(it) },
-                            onReset = { appearanceDraft = UiCustomization() },
-                            selectedSection = selectedAppearanceSection,
-                            onSectionSelected = { selectedAppearanceSection = it },
-                        )
-                    }
-                }
-            }
-        }
 
         if (showOpenSourceLicenses) {
             androidx.compose.ui.window.Dialog(
