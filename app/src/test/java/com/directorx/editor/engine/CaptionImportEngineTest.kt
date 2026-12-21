@@ -111,6 +111,24 @@ class CaptionImportEngineTest {
         assertEquals("Caf\u00E9 d\u00E9j\u00E0", preview.cues.single().text)
     }
 
+
+    @Test
+    fun srtImportDetectsBomlessUtf16WhenAsciiStructureIsPresent() {
+        val text = "1\\n00:00:01,000 --> 00:00:02,000\\nবাংলা subtitle"
+        val littleEndian = text.toByteArray(Charsets.UTF_16LE)
+        val bigEndian = text.toByteArray(Charsets.UTF_16BE)
+
+        val lePreview = CaptionImportEngine.analyze(littleEndian, CaptionImportEngine.Format.SRT)
+        val bePreview = CaptionImportEngine.analyze(bigEndian, CaptionImportEngine.Format.SRT)
+
+        assertTrue(lePreview.isValid)
+        assertEquals(CaptionImportEngine.Encoding.UTF_16_LE, lePreview.encoding)
+        assertEquals("বাংলা subtitle", lePreview.cues.single().text)
+        assertTrue(bePreview.isValid)
+        assertEquals(CaptionImportEngine.Encoding.UTF_16_BE, bePreview.encoding)
+        assertEquals("বাংলা subtitle", bePreview.cues.single().text)
+    }
+
     @Test
     fun utf16AndOffsetMappingClipCuesAndReportSkippedWork() {
         val text = "1\n00:00:01,000 --> 00:00:03,000\nhello"
