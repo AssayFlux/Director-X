@@ -252,7 +252,7 @@ internal fun AppearanceCustomizationPanel(
                     Text(stringResource(R.string.appearance_press_feedback), color = colors.text)
                     EnumChoices(value.pressFeedback.name, UiPressFeedback.entries.map { it.name }) { onChange(value.copy(pressFeedback = UiPressFeedback.valueOf(it))) }
                     Text(stringResource(R.string.appearance_shadows), color = colors.text)
-                    EnumChoices(value.shadow.name, UiShadow.entries.map { it.name }) { onChange(value.copy(shadow = UiShadow.valueOf(it))) }
+                    EnumChoices(value.shadow.name, UiShadow.entries.map { it.name }, testTagPrefix = "settings.appearance.enum.shadow.") { onChange(value.copy(shadow = UiShadow.valueOf(it))) }
                 }
                 AppearanceCustomizationSection.COLOR_OVERRIDES -> CustomizationGroup(
                     "Color overrides",
