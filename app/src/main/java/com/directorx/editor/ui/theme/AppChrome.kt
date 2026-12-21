@@ -106,7 +106,8 @@ fun DirectorXPrimaryButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.lg, vertical = 16.dp)
+    contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.lg, vertical = 16.dp),
+    compact: Boolean = false,
 ) {
     val colors = LocalDirectorXColors.current
     val customization = LocalUiCustomization.current
@@ -151,8 +152,8 @@ fun DirectorXPrimaryButton(
             // Keep the clickable surface itself comfortably above the 48dp
             // accessibility minimum. A parent-constrained 52dp target was reported
             // below 48dp by API 35's accessibility validator.
-            .requiredSizeIn(minHeight = TouchTarget.minimum + 16.dp)
-            .requiredHeightIn(min = TouchTarget.minimum + 16.dp)
+            .requiredSizeIn(minHeight = if (compact) TouchTarget.minimum else TouchTarget.minimum + 16.dp)
+            .requiredHeightIn(min = if (compact) TouchTarget.minimum else TouchTarget.minimum + 16.dp)
     ) {
         if (icon != null) {
             Icon(
@@ -181,7 +182,8 @@ fun DirectorXSecondaryButton(
     icon: ImageVector? = null,
     contentColor: Color = Color.Unspecified,
     enabled: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.lg, vertical = 16.dp)
+    contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.lg, vertical = 16.dp),
+    compact: Boolean = false,
 ) {
     val colors = LocalDirectorXColors.current
     val customization = LocalUiCustomization.current
@@ -240,7 +242,10 @@ fun DirectorXSecondaryButton(
             }
             .semantics(mergeDescendants = true) { contentDescription = text }
             .defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
-            .requiredSizeIn(minWidth = TouchTarget.minimum + 4.dp, minHeight = TouchTarget.minimum + 4.dp)
+            .requiredSizeIn(
+                minWidth = TouchTarget.minimum + 4.dp,
+                minHeight = if (compact) TouchTarget.minimum else TouchTarget.minimum + 4.dp,
+            )
     ) {
         if (icon != null) {
             Icon(
