@@ -157,7 +157,6 @@ fun ProjectTemplateSheet(
             .fillMaxWidth()
             .fillMaxHeight(0.92f)
             .testTag(DirectorXTestTags.TEMPLATE_SHEET)
-            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .background(LocalDirectorXColors.current.panel, RoundedCornerShape(topStart = Radius.xxl, topEnd = Radius.xxl))
             .padding(horizontal = Spacing.lg, vertical = 14.dp)

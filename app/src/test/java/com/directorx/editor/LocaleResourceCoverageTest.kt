@@ -176,10 +176,15 @@ class LocaleResourceCoverageTest {
         assertTrue("Screen-size changes must use normal Activity recreation.", "screenSize" !in handled)
         val settings = File(repoRoot, "app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt").readText()
         val bottomSheet = File(repoRoot, "app/src/main/java/com/directorx/editor/ui/editor/BottomSheetSlot.kt").readText()
+        val projectTemplateSheet = File(
+            repoRoot,
+            "app/src/main/java/com/directorx/editor/ui/projects/ProjectTemplateSheet.kt"
+        ).readText()
         assertTrue("Settings must rely on root safe-area insets.", ".statusBarsPadding()" !in settings)
         assertTrue("Settings must not apply a second navigation inset.", ".navigationBarsPadding()" !in settings)
         assertTrue("Editor sheets must not apply a second navigation inset.", ".navigationBarsPadding()" !in bottomSheet)
         assertTrue("Editor sheets must not apply a second IME inset.", ".imePadding()" !in bottomSheet)
+        assertTrue("Project sheets must not apply a second navigation inset.", ".navigationBarsPadding()" !in projectTemplateSheet)
     }
 
     private data class ResourceContracts(
