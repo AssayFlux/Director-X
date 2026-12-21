@@ -1,18 +1,16 @@
 package com.directorx.editor.ui.settings
 
+import android.app.Activity
 import android.app.ActivityManager
 import android.Manifest
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.LocaleList
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -60,6 +58,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.ContextCompat
+import com.directorx.editor.AppLanguagePreferences
 import com.directorx.editor.BuildConfig
 import com.directorx.editor.R
 import com.directorx.editor.engine.AppearanceMode
@@ -115,11 +114,11 @@ private val APP_LANGUAGE_OPTIONS = listOf(
     AppLanguageOption("it", "Italiano"),
 )
 
-private fun Context.findSettingsActivity(): Activity? {
+private fun Context.findSettingsActivityForLanguageChange(): Activity? {
     var current: Context = this
     while (true) {
         if (current is Activity) return current
-        if (current !is ContextWrapper || current.baseContext === current) return null
+        if (current !is android.content.ContextWrapper || current.baseContext === current) return null
         current = current.baseContext
     }
 }
@@ -173,8 +172,15 @@ fun SettingsScreen(
     val whisperModelState by viewModel.whisperModelState.collectAsStateWithLifecycle()
     val segmentationModelState by viewModel.segmentationModelState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val selectedLanguageTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-        .substringBefore(',')
+    val selectedLanguageTag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        context.getSystemService(android.app.LocaleManager::class.java)
+            .applicationLocales.toLanguageTags().substringBefore(',')
+    } else {
+        context.getSharedPreferences(
+            AppLanguagePreferences.PREFERENCES_NAME,
+            Context.MODE_PRIVATE,
+        ).getString(AppLanguagePreferences.LANGUAGE_TAG_KEY, "").orEmpty()
+    }
     val selectedLanguage = APP_LANGUAGE_OPTIONS.firstOrNull { it.tag == selectedLanguageTag }
         ?: APP_LANGUAGE_OPTIONS.first()
     val editorModeOptions = listOf(
@@ -660,17 +666,20 @@ fun SettingsScreen(
                 options = APP_LANGUAGE_OPTIONS.map { it.label },
                 onSelected = { index ->
                     val selected = APP_LANGUAGE_OPTIONS[index]
-                    val locales = if (selected.tag.isBlank()) {
-                        LocaleListCompat.getEmptyLocaleList()
+                    context.getSharedPreferences(
+                        AppLanguagePreferences.PREFERENCES_NAME,
+                        Context.MODE_PRIVATE,
+                    ).edit().putString(AppLanguagePreferences.LANGUAGE_TAG_KEY, selected.tag).apply()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        val locales = if (selected.tag.isBlank()) {
+                            LocaleList.getEmptyLocaleList()
+                        } else {
+                            LocaleList.forLanguageTags(selected.tag)
+                        }
+                        context.getSystemService(android.app.LocaleManager::class.java)
+                            .applicationLocales = locales
                     } else {
-                        LocaleListCompat.forLanguageTags(selected.tag)
-                    }
-                    AppCompatDelegate.setApplicationLocales(locales)
-                    // ComponentActivity is not AppCompatActivity. On Android 12
-                    // and lower explicitly recreate to refresh app-specific resources;
-                    // Android 13+ receives the framework locale configuration change.
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        context.findSettingsActivity()?.recreate()
+                        context.findSettingsActivityForLanguageChange()?.recreate()
                     }
                 }
             )
