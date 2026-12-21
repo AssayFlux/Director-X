@@ -1,6 +1,7 @@
 package com.directorx.editor
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -129,8 +131,21 @@ class AppearanceCustomizationEndToEndTest {
             compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_BACK)
                 .performScrollTo().performClick()
         }
-        compose.onNodeWithTag("settings.appearance.live_preview").assertIsDisplayed()
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_FIXED_HEADER).assertIsDisplayed()
+        val header = compose.onNodeWithTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+        val preview = compose.onNodeWithTag("settings.appearance.live_preview")
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+        val footer = compose.onNodeWithTag("settings.appearance.apply_bar")
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+        val discard = compose.onNodeWithTag("settings.appearance.discard")
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+        val apply = compose.onNodeWithTag("settings.appearance.apply")
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+
+        assertTrue("The pinned preview must remain below the fixed Settings top bar.", header.bottom <= preview.top)
+        assertTrue("The fixed Apply/Discard footer must remain below the complete preview.", preview.bottom <= footer.top)
+        assertEquals("Apply and Discard must have equal widths.", discard.width, apply.width, 1f)
+        assertEquals("Apply and Discard must have equal heights.", discard.height, apply.height, 1f)
     }
 
     @Test
