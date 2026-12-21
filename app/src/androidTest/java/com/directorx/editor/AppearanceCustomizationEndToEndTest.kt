@@ -1,6 +1,7 @@
 package com.directorx.editor
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -163,6 +164,9 @@ class AppearanceCustomizationEndToEndTest {
         (0..4).forEach { index ->
             compose.onNodeWithTag("settings.appearance.preview.shape.$index").assertIsDisplayed()
         }
+        compose.onNodeWithTag("settings.appearance.preview.press_feedback_sample")
+            .assertIsDisplayed()
+            .assertHasClickAction()
         assertEquals("Apply and Discard must have equal widths.", discard.width, apply.width, 1f)
         assertEquals("Apply and Discard must have equal heights.", discard.height, apply.height, 1f)
     }
