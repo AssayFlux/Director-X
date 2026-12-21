@@ -204,14 +204,18 @@ class JvmVisualVerificationTest {
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION).assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + "themes")
+            .assertIsDisplayed()
+            .performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES).assertIsDisplayed()
         assertTrue(
-            "At least one Appearance theme option must be exposed",
+            "At least one Appearance theme option must be exposed inside the Themes subsetting",
             compose.onAllNodesWithTag(
                 DirectorXTestTags.SETTINGS_APPEARANCE_THEME_PREFIX + "primary_brand"
             ).fetchSemanticsNodes().isNotEmpty()
         )
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION).assertIsDisplayed()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_BACK).performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APP).assertIsDisplayed().performClick()
@@ -229,6 +233,7 @@ class JvmVisualVerificationTest {
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE).performClick()
 
         val destinations = listOf(
+            "themes" to "Themes",
             "quick_presets" to "Quick presets",
             "scale_density" to "Scale & density",
             "component_shapes" to "Component shapes",
@@ -286,9 +291,9 @@ class JvmVisualVerificationTest {
             viewportBoundsBefore.top >= headerBoundsBefore.bottom - 1f
         )
         assertTrue(
-            "Appearance themes control must exist in the shared scroll content",
+            "Theme choices must not be expanded on the Appearance overview",
             compose.onAllNodesWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)
-                .fetchSemanticsNodes().isNotEmpty()
+                .fetchSemanticsNodes().isEmpty()
         )
 
         // Exercise scrolling from both the viewport and the customization
