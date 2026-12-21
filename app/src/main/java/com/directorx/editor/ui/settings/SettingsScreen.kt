@@ -1250,7 +1250,7 @@ private fun AppearanceSettingsLivePreview(
                         shape = RoundedCornerShape(customization.chipRadiusDp.dp),
                     ) {
                         Text(
-                            text = appearanceMode.displayLabel(),
+                            text = appearanceMode.name.displayName(),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             color = colors.text,
                             style = MaterialTheme.typography.labelSmall,
