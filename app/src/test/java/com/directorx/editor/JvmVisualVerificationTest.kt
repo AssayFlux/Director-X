@@ -322,6 +322,11 @@ class JvmVisualVerificationTest {
             .assertIsDisplayed()
             .performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT).assertIsDisplayed()
+        assertTrue(
+            "Appearance theme choices must be scoped to the Appearance category",
+            compose.onAllNodesWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)
+                .fetchSemanticsNodes().isEmpty()
+        )
         compose.onNodeWithText("Default Mode").performScrollTo().assertIsDisplayed()
     }
 
