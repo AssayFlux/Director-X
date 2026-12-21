@@ -26,6 +26,7 @@ object CaptionImportEngine {
         UTF_8("UTF-8"),
         UTF_16_LE("UTF-16LE"),
         UTF_16_BE("UTF-16BE"),
+        WINDOWS_1252("Windows-1252"),
     }
 
     enum class Failure(val displayName: String) {
@@ -210,28 +211,41 @@ object CaptionImportEngine {
     private data class LanguageGuess(val code: String, val confidence: Float)
 
     private fun decode(bytes: ByteArray): DecodedText? {
-        val (encoding, body) = when {
+        val encodingWithBom = when {
             bytes.startsWith(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())) ->
                 Encoding.UTF_8 to bytes.copyOfRange(3, bytes.size)
             bytes.startsWith(byteArrayOf(0xFF.toByte(), 0xFE.toByte())) ->
                 Encoding.UTF_16_LE to bytes.copyOfRange(2, bytes.size)
             bytes.startsWith(byteArrayOf(0xFE.toByte(), 0xFF.toByte())) ->
                 Encoding.UTF_16_BE to bytes.copyOfRange(2, bytes.size)
-            else -> Encoding.UTF_8 to bytes
+            else -> null
         }
-        return try {
+
+        fun decodeWith(encoding: Encoding, body: ByteArray): DecodedText? {
             val charset = when (encoding) {
                 Encoding.UTF_8 -> Charsets.UTF_8
                 Encoding.UTF_16_LE -> Charsets.UTF_16LE
                 Encoding.UTF_16_BE -> Charsets.UTF_16BE
+                Encoding.WINDOWS_1252 -> java.nio.charset.Charset.forName("windows-1252")
             }
-            val decoder = charset.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-            DecodedText(decoder.decode(ByteBuffer.wrap(body)).toString(), encoding)
-        } catch (_: CharacterCodingException) {
-            null
+            return try {
+                val decoder = charset.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                DecodedText(decoder.decode(ByteBuffer.wrap(body)).toString(), encoding)
+            } catch (_: CharacterCodingException) {
+                null
+            }
         }
+
+        if (encodingWithBom != null) {
+            return decodeWith(encodingWithBom.first, encodingWithBom.second)
+        }
+
+        // Prefer UTF-8. Only fall back to Windows-1252 when the byte sequence
+        // is not valid UTF-8; valid UTF-8 is never reinterpreted as a legacy codepage.
+        return decodeWith(Encoding.UTF_8, bytes)
+            ?: decodeWith(Encoding.WINDOWS_1252, bytes)
     }
 
     private fun looksBinary(text: String): Boolean {
