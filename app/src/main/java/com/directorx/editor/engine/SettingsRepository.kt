@@ -543,16 +543,17 @@ class SettingsRepository internal constructor(
         cacheAppearanceMode(value)
     }
 
-    /** Atomically persist a complete customization snapshot without changing the theme. */
-    suspend fun updateUiCustomization(value: UiCustomization) {
+    private fun normalizedCustomizationForStorage(value: UiCustomization): UiCustomization {
         val normalized = value.normalized()
         // A control edit that no longer matches its named preset becomes Custom even
         // when a caller forgets to flip the preset selector explicitly.
-        val safe = if (
+        return if (
             normalized.preset != CustomizationPreset.CUSTOM &&
             normalized != UiCustomization.defaultsFor(normalized.preset).normalized()
         ) normalized.copy(preset = CustomizationPreset.CUSTOM) else normalized
-        dataStore.edit { prefs ->
+    }
+
+    private fun writeUiCustomization(prefs: MutablePreferences, safe: UiCustomization) {
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_PRESET] = safe.preset.name
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_OVERALL_SCALE] = safe.overallScalePercent
             prefs[SettingsPreferenceKeys.CUSTOMIZATION_TEXT_SCALE] = safe.textScalePercent
@@ -590,7 +591,22 @@ class SettingsRepository internal constructor(
             putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_CARD_COLOR, safe.cardColorHex)
             putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_BORDER_COLOR, safe.borderColorHex)
             putOptionalColor(prefs, SettingsPreferenceKeys.CUSTOMIZATION_SELECTED_COLOR, safe.selectedColorHex)
+    }
+
+    /** Atomically apply the theme and the complete customization snapshot. */
+    suspend fun updateAppearanceSettings(mode: AppearanceMode, customization: UiCustomization) {
+        val safe = normalizedCustomizationForStorage(customization)
+        dataStore.edit { prefs ->
+            prefs[SettingsPreferenceKeys.APPEARANCE_MODE] = mode.name
+            writeUiCustomization(prefs, safe)
         }
+        cacheAppearanceMode(mode)
+    }
+
+    /** Atomically persist a complete customization snapshot without changing the theme. */
+    suspend fun updateUiCustomization(value: UiCustomization) {
+        val safe = normalizedCustomizationForStorage(value)
+        dataStore.edit { prefs -> writeUiCustomization(prefs, safe) }
     }
 
     suspend fun updateCustomizationPreset(preset: CustomizationPreset) {
