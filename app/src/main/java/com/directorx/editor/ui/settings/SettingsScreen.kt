@@ -241,6 +241,9 @@ fun SettingsScreen(
                     // elevated content/cards in the scrolling sibling can
                     // visually show through the header during scroll and in
                     // edge-to-edge/landscape layouts.
+                    // Keep the fixed header below the system status bar in
+                    // edge-to-edge portrait and landscape layouts.
+                    .statusBarsPadding()
                     .background(LocalDirectorXColors.current.background)
                     .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
             )
@@ -249,7 +252,10 @@ fun SettingsScreen(
                 AppearanceSettingsLivePreview(
                     appearanceMode = appearanceModeDraft,
                     customization = appearanceDraft,
-                    modifier = Modifier.fillMaxWidth().testTag("settings.appearance.live_preview"),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .testTag("settings.appearance.live_preview"),
                 )
             }
 
@@ -1065,26 +1071,37 @@ fun SettingsScreen(
             }
 
         if (selectedCategory == SettingsCategory.APPEARANCE) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .background(LocalDirectorXColors.current.background)
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
                     .testTag("settings.appearance.apply_bar"),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                DirectorXSecondaryButton(
-                    text = stringResource(R.string.appearance_discard),
-                    onClick = { confirmDiscardAppearance = true },
-                    modifier = Modifier.weight(1f).testTag("settings.appearance.discard"),
-                )
-                DirectorXPrimaryButton(
-                    text = stringResource(R.string.appearance_color_apply),
-                    onClick = { viewModel.applyAppearanceSettings(appearanceModeDraft, appearanceDraft) },
-                    enabled = appearanceHasChanges,
-                    modifier = Modifier.weight(1f).testTag("settings.appearance.apply"),
-                )
+                HorizontalDivider(color = LocalDirectorXColors.current.cardStroke)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DirectorXSecondaryButton(
+                        text = stringResource(R.string.appearance_discard),
+                        onClick = { confirmDiscardAppearance = true },
+                        compact = true,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.discard"),
+                    )
+                    DirectorXPrimaryButton(
+                        text = stringResource(R.string.appearance_color_apply),
+                        onClick = { viewModel.applyAppearanceSettings(appearanceModeDraft, appearanceDraft) },
+                        enabled = appearanceHasChanges,
+                        compact = true,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.apply"),
+                    )
+                }
             }
         }
 
