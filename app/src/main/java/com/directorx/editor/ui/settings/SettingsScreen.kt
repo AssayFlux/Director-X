@@ -1101,12 +1101,12 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DirectorXSecondaryButton(
-                    text = stringResource(R.string.settings_discard_changes),
+                    text = stringResource(R.string.appearance_color_cancel),
                     onClick = { confirmDiscardAppearance = true },
                     modifier = Modifier.weight(1f).testTag("settings.appearance.discard"),
                 )
                 DirectorXPrimaryButton(
-                    text = stringResource(R.string.settings_apply_changes),
+                    text = stringResource(R.string.appearance_color_apply),
                     onClick = { viewModel.applyAppearanceSettings(appearanceModeDraft, appearanceDraft) },
                     enabled = appearanceHasChanges,
                     modifier = Modifier.weight(1f).testTag("settings.appearance.apply"),
@@ -1117,8 +1117,8 @@ fun SettingsScreen(
         if (confirmDiscardAppearance) {
             AlertDialog(
                 onDismissRequest = { confirmDiscardAppearance = false },
-                title = { Text(stringResource(R.string.settings_discard_changes_title)) },
-                text = { Text(stringResource(R.string.settings_discard_changes_message)) },
+                title = { Text(stringResource(R.string.appearance_color_cancel_title)) },
+                text = { Text(stringResource(R.string.appearance_color_cancel_message)) },
                 confirmButton = {
                     TextButton(onClick = {
                         appearanceDraft = settings.uiCustomization
@@ -1126,11 +1126,11 @@ fun SettingsScreen(
                         confirmDiscardAppearance = false
                         selectedAppearanceSection = null
                         selectedCategory = null
-                    }) { Text(stringResource(R.string.settings_discard_changes)) }
+                    }) { Text(stringResource(R.string.appearance_color_cancel)) }
                 },
                 dismissButton = {
                     TextButton(onClick = { confirmDiscardAppearance = false }) {
-                        Text(stringResource(R.string.settings_keep_editing))
+                        Text(stringResource(R.string.appearance_color_cancel))
                     }
                 },
             )
@@ -1160,13 +1160,13 @@ private fun AppearanceSettingsLivePreview(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = stringResource(R.string.appearance_preview_title),
+                        text = stringResource(R.string.settings_customization_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.subtext,
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = stringResource(R.string.appearance_preview_live),
+                        text = stringResource(R.string.appearance_section_open),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.accent,
                     )
@@ -1181,7 +1181,7 @@ private fun AppearanceSettingsLivePreview(
                         shape = RoundedCornerShape(customization.chipRadiusDp.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.appearance_preview_selected),
+                            text = stringResource(R.string.appearance_font_family),
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                             color = colors.text,
                             style = MaterialTheme.typography.labelSmall,
@@ -1189,13 +1189,13 @@ private fun AppearanceSettingsLivePreview(
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
-                            text = stringResource(R.string.appearance_preview_heading),
+                            text = stringResource(R.string.appearance_font_preview_sample),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.text,
                             maxLines = 1,
                         )
                         Text(
-                            text = stringResource(R.string.appearance_preview_body),
+                            text = stringResource(R.string.appearance_customization_intro),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.subtext,
                             maxLines = 1,
@@ -1206,7 +1206,7 @@ private fun AppearanceSettingsLivePreview(
                         shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.appearance_preview_button),
+                            text = stringResource(R.string.appearance_color_apply),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             color = colors.onAccent,
                             style = MaterialTheme.typography.labelSmall,
