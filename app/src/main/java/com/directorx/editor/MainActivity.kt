@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
             Context.MODE_PRIVATE,
         ).getString(AppLanguagePreferences.LANGUAGE_TAG_KEY, "").orEmpty()
         if (languageTag.isBlank()) {
+            Locale.setDefault(newBase.resources.configuration.locales[0])
             super.attachBaseContext(newBase)
             return
         }
