@@ -3559,6 +3559,7 @@
 <string name="appearance_color_opacity">Opacidad · %1$d%%</string>
 <string name="appearance_color_apply">Aplicar</string>
 <string name="appearance_color_cancel">Cancelar</string>
+<string name="appearance_discard">Descartar</string>
 <string name="appearance_customization_intro">Personaliza cada parte de la interfaz de forma independiente.</string>
 <string name="appearance_section_open">›</string>
 <string name="appearance_customization_restore_defaults">Restablece todos los valores de personalización a sus valores predeterminados.</string>
