@@ -1365,7 +1365,7 @@ private fun AppearanceSettingsLivePreview(
                         modifier = Modifier
                             .weight(1f)
                             .height(25.dp),
-                        color = colors.card,
+                        color = colors.surfaceHigh,
                         shape = RoundedCornerShape(customization.editorPanelRadiusDp.dp),
                         border = BorderStroke(1.dp, colors.cardStroke),
                     ) {
