@@ -150,8 +150,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { repo.updateIncludeDiagnosticTimelineShape(v) }
     fun setAppearanceMode(v: AppearanceMode) = viewModelScope.launch { repo.updateAppearanceMode(v) }
     fun applyAppearanceSettings(mode: AppearanceMode, customization: UiCustomization) = viewModelScope.launch {
-        repo.updateAppearanceMode(mode)
-        repo.updateUiCustomization(customization.normalized())
+        repo.updateAppearanceSettings(mode, customization.normalized())
     }
     fun setUiCustomization(value: UiCustomization) =
         viewModelScope.launch { repo.updateUiCustomization(value) }
