@@ -45,7 +45,7 @@ jobs:
         uses: google-github-actions/auth@71f986410dfbc7added4569d411d040a91dc6935
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DIRECTOR_X }}
-          project_id: director-xnlzps3083
+          project_id: director-xnlzps3083q
           create_credentials_file: true
           export_environment_variables: true
 
@@ -54,5 +54,5 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
         run: |
           npx --yes firebase-tools@15.38.1 deploy \
-            --project director-xnlzps3083 \
+            --project director-xnlzps3083q \
             --only functions,firestore:rules,firestore:indexes
