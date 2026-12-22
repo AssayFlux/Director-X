@@ -44,7 +44,7 @@ jobs:
         id: auth
         uses: google-github-actions/auth@71f986410dfbc7added4569d411d040a91dc6935
         with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DIRECTOR_X }}
+          credentials_json: ${{ secrets.FIREBASE_SA_KEY }}
           project_id: director-xnlzps3083q
           create_credentials_file: true
           export_environment_variables: true
