@@ -243,6 +243,7 @@ fun SettingsScreen(
         )
     }
     val uriHandler = LocalUriHandler.current
+    val compactHeightLayout = LocalConfiguration.current.screenHeightDp < 500
     val lifecycleOwner = LocalLifecycleOwner.current
     val canRemoveWhisperModel = whisperModelState == WhisperModelState.READY && aiModelStorage.whisperBytes > 0L
     val canRemoveSegmentationModel = segmentationModelState == SegmentationModelState.READY && aiModelStorage.segmentationBytes > 0L
@@ -291,20 +292,20 @@ fun SettingsScreen(
                     .background(LocalDirectorXColors.current.background)
                     .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
             )
+
             if (selectedCategory == SettingsCategory.APPEARANCE) {
                 val configuration = LocalConfiguration.current
                 val compactLandscape = configuration.screenWidthDp > configuration.screenHeightDp &&
                     configuration.screenHeightDp < 500
-                if (compactLandscape) {
-                    CompactAppearanceSettingsLivePreview(
+                when {
+                    compactLandscape -> CompactAppearanceSettingsLivePreview(
                         appearanceMode = appearanceModeDraft,
                         customization = appearanceDraft,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("settings.appearance.live_preview"),
                     )
-                } else {
-                    AppearanceSettingsLivePreview(
+                    !compactHeightLayout -> AppearanceSettingsLivePreview(
                         appearanceMode = appearanceModeDraft,
                         customization = appearanceDraft,
                         modifier = Modifier
@@ -1219,6 +1220,7 @@ private fun settingsDisplayName(value: String): String =
     value.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 @Composable
+@Composable
 private fun CompactAppearanceSettingsLivePreview(
     appearanceMode: AppearanceMode,
     customization: UiCustomization,
@@ -1267,7 +1269,6 @@ private fun CompactAppearanceSettingsLivePreview(
     }
 }
 
-@Composable
 private fun AppearanceSettingsLivePreview(
     appearanceMode: AppearanceMode,
     customization: UiCustomization,
