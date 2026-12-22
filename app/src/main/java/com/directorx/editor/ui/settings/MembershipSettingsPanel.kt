@@ -216,7 +216,10 @@ fun MembershipSettingsPanel(
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("${stringResource(R.string.membership_subscribe)} · ${offer.formattedPrice}")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.membership_subscribe))
+                    Text(offer.formattedPrice)
+                }
             }
         }
 
