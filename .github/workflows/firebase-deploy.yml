@@ -51,7 +51,7 @@ jobs:
 
       - name: Write Firebase Functions parameters
         run: |
-          printf '%s\\n' \
+          printf '%s\n' \
             'PLAY_PACKAGE_NAME=com.directorx.editor' \
             'PLAY_RTDN_TOPIC=projects/director-xnlzps3083q/topics/directorx-play-rtdn' \
             > backend/functions/.env.director-xnlzps3083q
