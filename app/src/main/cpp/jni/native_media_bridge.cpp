@@ -1189,7 +1189,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeFilterCapabilitie
         ",\\"loudnorm\\":" + (loudnorm ? "true" : "false") + "}";
     return env->NewStringUTF(result.c_str());
 #else
-    return env->NewStringUTF("{\\"reverse\\":false,\\"areverse\\":false,\\"subtitles\\":false,\\"loudnorm\\":false}");
+    return env->NewStringUTF("{\"reverse\":false,\"areverse\":false,\"subtitles\":false,\"loudnorm\":false}");
 #endif
 }
 extern "C" JNIEXPORT jlong JNICALL
