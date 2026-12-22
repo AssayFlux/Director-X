@@ -22,7 +22,6 @@ on:
       - "scripts/prepare_ffmpeg_kit_next_9_source.sh"
       - "third_party/ffmpeg/**"
       - "third_party/ffmpeg-kit-next/**"
-      - ".github/workflows/ffmpeg-native-build.yml"
 
 permissions:
   contents: read
