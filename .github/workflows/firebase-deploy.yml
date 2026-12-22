@@ -52,6 +52,8 @@ jobs:
       - name: Deploy Functions, Firestore rules and indexes
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
+          PLAY_PACKAGE_NAME: com.directorx.editor
+          PLAY_RTDN_TOPIC: projects/director-xnlzps3083q/topics/directorx-play-rtdn
         run: |
           npx --yes firebase-tools@15.38.1 deploy \
             --project director-xnlzps3083q \
