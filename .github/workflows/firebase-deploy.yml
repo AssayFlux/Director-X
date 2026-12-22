@@ -83,6 +83,6 @@ jobs:
             echo "Deploying function: $function_name"
             npx --yes firebase-tools@15.38.1 deploy \
               --project director-xnlzps3083q \
-              --only "functions:$function_name" \
+              --only "functions:directorx:$function_name" \
               --force
           done
