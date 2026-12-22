@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.directorx.editor.R
+import com.directorx.editor.engine.billing.BillingOffer
 import com.directorx.editor.engine.billing.SubscriptionTier
 
 @Composable
