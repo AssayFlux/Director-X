@@ -2,8 +2,9 @@
 
 **Document status:** Architecture and delivery masterplan  
 **Target branch:** `Beta` only  
-**Implementation status:** Planning only; no native engine implementation is claimed by this document  
-**Architecture:** Kotlin Android shell + C++ JNI/platform/FFmpeg adapter + Rust engine core + FFmpeg shared libraries  
+**Implementation status:** Partial C++/JNI + standalone FFmpeg runtime implementation exists; Rust control plane, four media operations, feature parity, and device validation remain incomplete  
+**Target architecture:** Kotlin Android shell + C++ JNI/platform/FFmpeg adapter + Rust engine core + FFmpeg shared libraries
+**Current implementation baseline:** Kotlin + C++ JNI + standalone FFmpeg C libraries; Rust is not yet integrated  
 **Branch relationship:** Permanently independent from `Alpha`; no merge, pull request, rebase, cherry-pick, synchronization or shared-history transfer
 
 ---
@@ -938,7 +939,7 @@ Do not begin by writing a large engine implementation. Execute these in order:
 7. Build only the minimal proof-of-load runtime.
 8. Pass Phase 1 exit criteria before implementing the media pipeline.
 
-**Current status:** This commit establishes the masterplan only. It does not claim that Rust, C++, JNI, FFmpeg libraries, workflows or media-processing features have been implemented or tested.
+**Historical status note:** The original masterplan was authored before the current native implementation. Sections 27–29 below supersede its initial planning-only status and immediate-action sequence where they conflict. The target architecture and isolation charter remain the long-term design; the repository baseline is not yet at that target.
 
 ---
 
@@ -1093,3 +1094,158 @@ Every architecture-affecting PR must state: owner for each changed responsibilit
 - No change in this revision authorizes any operation on Alpha.
 
 **Status after this revision:** Architecture ownership and interface constraints are normative. Executable branch-policy checks are being added. Native semantic architecture checks remain pending until implementation files exist.
+
+
+---
+
+## 27. Current repository baseline and architecture reconciliation (2026-12-22)
+
+This section is authoritative for the current implementation state. The target architecture in earlier sections remains the intended long-term architecture, not a claim about code already present.
+
+### 27.1 Implemented baseline
+
+- Android media operations have a Kotlin compatibility/feature layer and a C++ JNI bridge.
+- The C++ bridge directly integrates the standalone FFmpeg C APIs.
+- The native runtime is described by `third_party/ffmpeg/native-lock.json` and `third_party/ffmpeg/LOCKED_ABI_ARTIFACTS.json`.
+- The application has typed native operation contracts and native job lifecycle/cancellation paths.
+- Existing native operations include probe, stream-copy trim, subtitle extraction, concatenate, WAV/PCM extraction, PCM-to-M4A, editing proxy/transcode, and frame-rate normalization (subject to runtime and device validation).
+- The legacy FFmpegKit Java/AAR execution path is intended to remain removed. Raw command-string execution must remain unavailable.
+- Media3 remains a separate application composition path; do not silently replace it with the native bridge.
+
+### 27.2 Not implemented or not proven
+
+- Rust workspace, Rust engine core, Rust/C++ C ABI and Rust-owned scheduler: **not present/proven in the current baseline**.
+- Reverse video/audio, image-sequence encoding, subtitle burn-in, loudness normalization: **not implemented**.
+- Full feature-consumer migration and behavior parity: **not proven**.
+- All-ABI native runtime loading and real-device media acceptance: **not proven by source inspection**.
+- Instrumentation execution on physical devices/emulators: **not proven**.
+- Production-quality progress reporting for every native operation: **incomplete**.
+- SAF output destination support across the typed dispatcher: **incomplete; verify operation by operation**.
+
+Until Rust is integrated, C++/Kotlin implementation must not pretend that the Rust ownership matrix is already enforced. The current implementation is a transitional C++/JNI baseline. A reviewed ADR is required before promoting that transitional ownership model as the permanent architecture.
+
+### 27.3 Conflicts that must be resolved
+
+1. **Native library identity:** Phase 1 documentation names `libdirectorx_media.so`; the masterplan target names `libdirectorx_native.so`. Current CMake project/target uses `directorx_media`. Treat `libdirectorx_media.so` as the current artifact; any rename requires a coordinated Gradle, JNI, keep-rule, test and documentation change.
+2. **Media3 boundary:** Phase 1/3 says Media3 retains preview/final composition/export; the masterplan's broader target assigns export orchestration to Rust/C++ while Kotlin presents state. Keep the current Media3 behavior until a separately reviewed migration proves parity. Do not infer that all export is already native.
+3. **Rust ownership matrix:** The normative Rust ownership rules are target-state constraints. They are not current executable architecture because Rust sources and FFI integration are absent.
+4. **FFmpeg dependency inventory:** The six-library set is currently configured in CMake. The final shipped set must still be checked against actual DT_NEEDED closure, enabled filters/codecs, and each ABI's immutable artifact.
+5. **Phase completion language:** Phase 0/1/2/3 documents are implementation notes, not acceptance certificates. Their unchecked build/device gates remain open.
+
+### 27.4 CI and runtime integration state
+
+- Android CI now includes Beta in push and pull-request branch filters and invokes the existing `scripts/guard_no_legacy_ffmpeg_api.py`.
+- Native integration CI now includes Beta and is configured to download immutable FFmpeg ABI artifacts from `AssayFluxIndia/Director-X`.
+- Native artifact download requires the destination repository Actions secret `SOURCE_REPO_ARTIFACT_TOKEN`, with Actions read permission on the source repository. Until configured and a run passes, cross-repository artifact retrieval is **configured but unverified**.
+- The native workflow selects `ffmpeg-abi-armeabi-v7a-neon` for packaged `armeabi-v7a`, matching the artifact lock's NEON variant. This mapping still requires workflow execution.
+- The ordinary Android QA workflow does not download the locked FFmpeg runtime before `:app:assembleQa`; CMake can therefore build its diagnostic-only stub in non-Release configurations. That job is not proof of a linked FFmpeg runtime.
+- The CMake configuration currently fails closed for Release when the complete six-library runtime is absent, but debug/QA stub mode remains possible. Native-runtime validation must be a distinct required CI gate.
+
+### 27.5 Packaging test repair
+
+The Beta test suite referenced `scripts/package_ffmpeg_native_runtime.py`, which was absent. A helper module has now been added to provide ELF identity, LOAD segment alignment, and ARMv7 NEON AAR naming validation helpers. This repair is not considered validated until the packaging test suite runs successfully in CI.
+
+---
+
+## 28. Beta delivery plan — execution order
+
+This execution plan supplements, and does not discard, the original target architecture.
+
+### Gate 0 — Baseline and branch integrity
+- Keep all work on Beta; do not merge, rebase, cherry-pick or synchronize with Alpha.
+- Keep the original backup branch untouched.
+- Run repository audit and record exact commit SHA, source tree state and toolchain versions.
+- Resolve documentation naming and ownership contradictions before expanding architecture.
+**Exit:** reproducible baseline report; no cross-line history dependency.
+
+### Gate 1 — CI and locked runtime delivery
+- Configure `SOURCE_REPO_ARTIFACT_TOKEN` with source-repository Actions read permission.
+- Run native integration workflow and verify all four ABI artifacts, artifact IDs, checksums and ARMv7 NEON selection.
+- Require real FFmpeg libraries/headers in native QA integration; fail instead of accepting a stub for native-enabled jobs.
+- Run Android QA assembly, unit tests, lint and migration guard.
+- Run `scripts/test_ffmpeg_native_runtime.py` and the installed-runtime verification tests.
+- Retain artifact provenance and workflow evidence.
+**Exit:** green CI with actual FFmpeg linked for all four ABIs; no stub accepted as native success.
+
+### Gate 2 — JNI and runtime contract
+- Verify Kotlin external declarations against C++ JNI exports.
+- Test library load and `nativeBuildInfo` for each ABI on emulator/device.
+- Verify all six required libraries and their transitive dependencies; inspect SONAME/DT_NEEDED and 16 KB page alignment.
+- Test UTF-8 paths including non-BMP characters, SAF descriptors, seekability, descriptor ownership, cancellation and repeated create/destroy.
+- Add runtime capability checks; filter presence alone must not imply operation support.
+**Exit:** no unresolved JNI mismatch, missing symbol, loader error, descriptor leak or lifecycle crash.
+
+### Gate 3 — Complete the four deferred media operations
+Implement each operation as a typed Kotlin → JNI → C++ operation. No command-string fallback.
+
+1. Reverse video/audio: define trim/timebase behavior; decode and spool bounded frames/audio; reverse presentation order and sample order; re-encode/mux; preserve A/V sync and optional-audio semantics.
+2. Image-sequence encoding: typed ordered frame descriptors, rational PTS, explicit frame rate/dimensions, gap/duplicate policy, optional audio mapping and offset; safe validation and bounded decode/encode.
+3. Subtitle burn-in: staged inputs, libavfilter subtitles/libass availability, ASS/SSA styling, font fallback, safe path escaping, audio preservation and video re-encode.
+4. Loudness normalization: define EBU R128 target semantics (integrated LUFS, true peak, LRA), two-pass/one-pass policy, silence behavior, clipping limits, channel layouts and audio/video handling.
+
+For every operation:
+- Use RAII for FFmpeg contexts/frames/packets/filter graphs.
+- Use explicit time bases and timestamp rescaling.
+- Bound memory/disk staging and queue sizes.
+- Make cancellation interrupt demux/decode/filter/encode loops.
+- Write to temporary output and atomically publish only after mux finalization and output validation.
+- Return stable typed errors and truthful progress.
+- Reject unsupported codecs/filters with a typed error; never silently route to another engine.
+
+**Exit:** native unit/instrumentation tests and real media fixture parity pass for each operation on supported ABIs.
+
+### Gate 4 — Existing operation hardening and consumer migration
+- Audit every FFmpegEngine caller and map it to a typed native operation or explicitly retained Media3 path.
+- Verify no caller depends on removed raw command execution.
+- Test VFR, non-zero start times, B-frame timestamps, rotation metadata, odd dimensions, HDR/10-bit, AAC encoder availability, audio channel layouts, malformed/truncated files, large files and cancellation races.
+- Verify SAF input and output separately; document provider limitations.
+- Ensure output metadata, timestamps, audio sync, orientation and destination preservation.
+**Exit:** feature-level regression suite and project workflows pass; no silent unsupported behavior.
+
+### Gate 5 — Rust control-plane decision and integration
+- Do not add Rust merely to satisfy a diagram. First write an ADR describing measurable value and migration cost against the working C++/JNI baseline.
+- If approved, introduce the canonical versioned C ABI and Rust workspace in small steps: types/errors → project/time model → scheduler/cancellation → render graph/export orchestration.
+- Keep all FFmpeg resource ownership in C++ behind opaque handles.
+- Add ABI compatibility, panic containment, stale-handle, callback lifetime and concurrency tests.
+**Exit:** Rust is either deliberately deferred with an approved ADR or integrated with proven ownership boundaries. Documentation must reflect the actual choice.
+
+### Gate 6 — Acceptance and release-quality evidence
+- Full Android QA build, unit tests, lint, native packaging tests, native instrumentation tests and device matrix.
+- Verify ABI packaging, 16 KB page compatibility, symbols, SBOM, license notices and source offer.
+- Stress memory, thermal behavior, concurrent jobs, process death and cancellation cleanup.
+- Publish a final acceptance report with exact commit SHA and workflow links.
+**Exit:** every supported feature/ABI has test evidence. No release claim from compile-only evidence.
+
+### Required status vocabulary
+Use only:
+- **Implemented:** code path exists.
+- **Compiled:** relevant target built successfully.
+- **Unit-tested:** named tests passed.
+- **Instrumented:** Android instrumentation test passed.
+- **Device-verified:** real device test evidence exists.
+- **Accepted:** all operation-specific acceptance criteria passed.
+
+Never use “complete”, “ready” or “production-ready” as a synonym for source code existing.
+
+---
+
+## 29. Current action ledger (2026-12-22)
+
+| Item | Status | Evidence / next action |
+|---|---|---|
+| Beta-only work | Active | Keep all changes on Beta |
+| Native C++/JNI baseline | Implemented in source | Runtime/device behavior still requires validation |
+| Standalone FFmpeg lock and ABI manifest | Present | Verify exact artifact checksums and provenance in CI |
+| Android CI Beta trigger | Updated | Await successful Beta workflow |
+| FFmpeg migration guard path | Updated | Await successful Beta workflow |
+| Native CI Beta trigger | Updated | Await successful Beta workflow |
+| Cross-repository FFmpeg artifact retrieval | Configured, unverified | Add `SOURCE_REPO_ARTIFACT_TOKEN`, then run workflow |
+| ARMv7 NEON artifact selection | Updated | Verify download and link in native CI |
+| Missing packaging helper | Restored | Run packaging tests |
+| Reverse video/audio | Not implemented | Gate 3 |
+| Image-sequence encoding | Not implemented | Gate 3 |
+| Subtitle burn-in | Not implemented | Gate 3 |
+| Loudness normalization | Not implemented | Gate 3 |
+| Rust control plane | Not integrated | ADR and Gate 5 |
+| Device-level validation | Not evidenced | Gate 2–6 |
+
