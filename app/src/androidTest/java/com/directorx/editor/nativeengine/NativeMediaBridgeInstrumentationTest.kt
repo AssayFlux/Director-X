@@ -14,6 +14,21 @@ class NativeMediaBridgeInstrumentationTest {
         assertTrue(info.contains("phase=3"))
         assertTrue(info.contains("jni=ready"))
     }
+
+    @Test fun capabilityReportSeparatesFilterPresenceFromImplementedOperations() {
+        val report = NativeMediaBridge.filterCapabilities()
+        val filters = report.getJSONObject("filters")
+        val operations = report.getJSONObject("operations")
+        assertTrue(filters.has("reverse"))
+        assertTrue(filters.has("areverse"))
+        assertTrue(filters.has("subtitles"))
+        assertTrue(filters.has("loudnorm"))
+        assertFalse("Filter presence must not claim reverse operation is implemented", operations.getBoolean("reverse"))
+        assertFalse("Image sequence remains explicitly unsupported", operations.getBoolean("encodeImageSequence"))
+        assertFalse("Subtitle burn-in remains explicitly unsupported", operations.getBoolean("burnSubtitles"))
+        assertFalse("Loudness normalization remains explicitly unsupported", operations.getBoolean("normalizeLoudness"))
+    }
+
     @Test fun nativeJobLifecycleSupportsCancelAndRelease() {
         val id = NativeMediaBridge.nativeCreateJob()
         assertTrue(id > 0L)
