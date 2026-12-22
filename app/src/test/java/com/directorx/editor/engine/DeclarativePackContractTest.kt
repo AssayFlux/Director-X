@@ -82,7 +82,7 @@ class DeclarativePackContractTest {
             put("packType", "style")
             put("schemaVersion", DeclarativePackContract.CURRENT_SCHEMA_VERSION)
             put("id", "pack")
-            put("minAppVersion", BuildConfig.VERSION_NAME)
+            put("minAppVersion", "0.1.1")
             put("requiredCapabilities", org.json.JSONArray().put(DeclarativePackContract.STYLE_PACK_CAPABILITY))
         }
 
