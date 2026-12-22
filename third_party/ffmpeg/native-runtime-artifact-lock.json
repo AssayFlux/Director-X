@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "status": "abi-builds-verified-in-github-actions",
+  "ffmpegVersion": "9.0.2",
+  "sourceRepository": "AssayFlux/Director-X",
+  "sourceBranch": "Beta",
+  "sourceCommit": "a1195798a3a1a6c7f9637bb5b3d15e69d5fbca6f",
+  "workflowRunId": 51183506652,
+  "workflowRunUrl": "https://github.com/AssayFlux/Director-X/actions/runs/51183506652",
+  "packagedAndroidAbis": ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"],
+  "buildVariants": [
+    {
+      "variant": "armeabi-v7a",
+      "artifactId": 17599978671,
+      "artifactName": "ffmpeg-abi-armeabi-v7a",
+      "sizeBytes": 26601195,
+      "sha256": "27471ab2b731ec7e085ac8c6d1651601b9fc54ce292e3e7cfa12016745914b2c",
+      "expiresAt": "2027-01-21T22:27:54Z"
+    },
+    {
+      "variant": "armeabi-v7a-neon",
+      "artifactId": 17601221879,
+      "artifactName": "ffmpeg-abi-armeabi-v7a-neon",
+      "sizeBytes": 26796033,
+      "sha256": "03bf008f9639931d22580054e5424fdbeb48e1a8dfcd31ff67818c47f27fb38c",
+      "expiresAt": "2027-01-21T22:30:47Z"
+    },
+    {
+      "variant": "arm64-v8a",
+      "artifactId": 17603165881,
+      "artifactName": "ffmpeg-abi-arm64-v8a",
+      "sizeBytes": 28221689,
+      "sha256": "906b389640fdd0dabbf1c47b20c81dcb8319ab1393346bb04f055c43af6decdc",
+      "expiresAt": "2027-01-21T22:44:38Z"
+    },
+    {
+      "variant": "x86",
+      "artifactId": 17601494013,
+      "artifactName": "ffmpeg-abi-x86",
+      "sizeBytes": 29173654,
+      "sha256": "448880e5c69c8ac94b6432d0baafa405624e1adb31bcc1a85aab75389a3437ef",
+      "expiresAt": "2027-01-21T22:49:05Z"
+    },
+    {
+      "variant": "x86_64",
+      "artifactId": 17605195932,
+      "artifactName": "ffmpeg-abi-x86_64",
+      "sizeBytes": 29602109,
+      "sha256": "7ccbb4481b944b22f3254b57a753fea041522b573877f8430efb5c24700d0565",
+      "expiresAt": "2027-01-21T23:04:06Z"
+    }
+  ],
+  "notes": [
+    "All five variant build jobs succeeded and uploaded their ABI artifacts.",
+    "Four packaged Android ABIs were assembled and JNI compiled successfully in workflow run 51183506652.",
+    "The integration job failed later in Gradle QA because launcher icon generation lacked CairoSVG and Pillow.",
+    "The workflow run did not upload the combined 90-day runtime ZIP, manifest, or checksum file.",
+    "GitHub artifact digests are recorded here as returned by the GitHub Actions artifact API; artifact expiry remains governed by GitHub."
+  ]
+}
