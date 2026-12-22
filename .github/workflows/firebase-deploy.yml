@@ -41,6 +41,7 @@ jobs:
         run: npm test
 
       - name: Authenticate to Google Cloud
+        id: auth
         uses: google-github-actions/auth@71f986410dfbc7added4569d411d040a91dc6935
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DIRECTOR_X }}
