@@ -62,5 +62,27 @@ jobs:
         run: |
           npx --yes firebase-tools@15.38.1 deploy \
             --project director-xnlzps3083q \
-            --only functions,firestore:rules,firestore:indexes \
+            --only firestore:rules,firestore:indexes \
             --force
+
+          # Deploy Gen 2 functions one at a time. Parallel Cloud Run revisions
+          # exceeded this project's regional CPU quota during the bulk deploy.
+          for function_name in \
+            preparePlayPurchaseAccount \
+            verifyWatermarkFreeRental \
+            prepareWatermarkRentalRepurchase \
+            verifyPlayPurchase \
+            restorePlayPurchases \
+            getMyEntitlements \
+            createDeviceChallenge \
+            redeemSecretCode \
+            adminGenerateSecretCodes \
+            adminRevokeSecretCode \
+            deleteMyAccountData \
+            playRtdn; do
+            echo "Deploying function: $function_name"
+            npx --yes firebase-tools@15.38.1 deploy \
+              --project director-xnlzps3083q \
+              --only "functions:$function_name" \
+              --force
+          done
