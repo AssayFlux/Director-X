@@ -53,7 +53,7 @@ jobs:
         run: |
           printf '%s\n' \
             'PLAY_PACKAGE_NAME=com.directorx.editor' \
-            'PLAY_RTDN_TOPIC=projects/director-xnlzps3083q/topics/directorx-play-rtdn' \
+            'PLAY_RTDN_TOPIC=directorx-play-rtdn' \
             > backend/functions/.env.director-xnlzps3083q
 
       - name: Deploy Functions, Firestore rules and indexes
