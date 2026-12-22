@@ -66,7 +66,7 @@ class NativeMediaPhase1ContractsTest {
         )
         val request = NativeMediaOperationRequest.EncodeImageSequence(descriptor, output).toNativeMediaRequest()
         assertSame(descriptor, request.options.imageSequence)
-        assertEquals(2, request.sources.size)
+        assertEquals(3, request.sources.size)
     }
 
     @Test fun terminalJobStateCannotBeOverwritten() {
