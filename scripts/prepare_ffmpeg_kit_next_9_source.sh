@@ -265,6 +265,28 @@ for fix in "${FFMPEG_SECURITY_COMMITS[@]}"; do
     echo "Deferring VVC allocation-overflow fix to the verified source-level port: $fix"
     continue
   fi
+  # The DOVI fix is a one-line null guard. The pinned FFmpeg fork has nearby
+  # Director X edits in this function, so git-apply's surrounding context can
+  # fail even when the target line is safely identifiable. Apply this exact
+  # one-line change with a fail-closed source check instead.
+  if [[ "$fix" == "971ea9d6a2a9ae4c770936f0569cf40720d4c304" ]]; then
+    python3 - "$ffmpeg_source_dir/libavcodec/dovi_rpuenc.c" <<'DOVI_FIX_PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+source = path.read_text(encoding="utf-8")
+old = "        if (!cmp_dm_level0(s->dm, color) && try_reuse_ext(s->ext_blocks, metadata))"
+new = "        if (s->dm && !cmp_dm_level0(s->dm, color) && try_reuse_ext(s->ext_blocks, metadata))"
+if source.count(new) == 1:
+    print("FFmpeg DOVI null-dereference fix already present.")
+elif source.count(old) == 1:
+    path.write_text(source.replace(old, new), encoding="utf-8")
+    print("Applied FFmpeg DOVI null-dereference fix.")
+else:
+    raise SystemExit("DOVI security fix has an unknown source shape; refusing to continue.")
+DOVI_FIX_PY
+    continue
+  fi
   patch_file="$(mktemp)"
   git -C "${ffmpeg_source_dir}" show --format= "${fix}" > "$patch_file"
   if git -C "${ffmpeg_source_dir}" apply --check "$patch_file"; then
