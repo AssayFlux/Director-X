@@ -29,6 +29,7 @@ extern "C" {
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 }
+#include "../core/ffmpeg_raii.h"
 #endif
 
 namespace {
@@ -76,15 +77,14 @@ std::string probeResult(AVFormatContext* format) {
 }
 std::string probePath(const std::string& path, const std::shared_ptr<JobState>& job) {
     if (interruptJob(job.get())) return failureResult(AVERROR_EXIT);
-    AVFormatContext* format = avformat_alloc_context();
-    if (format == nullptr) return failureResult(AVERROR(ENOMEM));
-    format->interrupt_callback.callback = interruptJob;
-    format->interrupt_callback.opaque = job.get();
-    int status = avformat_open_input(&format, path.c_str(), nullptr, nullptr);
-    if (status >= 0) status = avformat_find_stream_info(format, nullptr);
-    const std::string result = status < 0 ? failureResult(status) : probeResult(format);
-    if (format != nullptr) avformat_close_input(&format);
-    return result;
+    AVFormatContext* raw_format = avformat_alloc_context();
+    if (raw_format == nullptr) return failureResult(AVERROR(ENOMEM));
+    raw_format->interrupt_callback.callback = interruptJob;
+    raw_format->interrupt_callback.opaque = job.get();
+    int status = avformat_open_input(&raw_format, path.c_str(), nullptr, nullptr);
+    directorx::media::InputFormatPtr format(raw_format);
+    if (status >= 0) status = avformat_find_stream_info(format.get(), nullptr);
+    return status < 0 ? failureResult(status) : probeResult(format.get());
 }
 struct DescriptorIo {
     int fd;
