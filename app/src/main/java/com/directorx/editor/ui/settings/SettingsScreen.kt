@@ -1220,7 +1220,6 @@ private fun settingsDisplayName(value: String): String =
     value.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 @Composable
-@Composable
 private fun CompactAppearanceSettingsLivePreview(
     appearanceMode: AppearanceMode,
     customization: UiCustomization,
@@ -1269,6 +1268,7 @@ private fun CompactAppearanceSettingsLivePreview(
     }
 }
 
+@Composable
 private fun AppearanceSettingsLivePreview(
     appearanceMode: AppearanceMode,
     customization: UiCustomization,
