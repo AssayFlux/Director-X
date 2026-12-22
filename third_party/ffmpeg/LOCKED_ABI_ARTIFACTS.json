@@ -1,56 +1,42 @@
 {
-  "schemaVersion": 1,
-  "status": "LOCKED_PRESERVED",
-  "policy": "Do not rebuild FFmpeg or regenerate ABI payloads. Consume only the immutable standalone FFmpeg C library artifacts listed below unless the repository owner explicitly authorizes a new build.",
+  "schemaVersion": 2,
+  "status": "BUILD_FROM_PINNED_SOURCE",
+  "policy": "FFmpeg ABI artifacts are built by this repository's ffmpeg-native-build.yml workflow. Never download ABI payloads from another repository. Each run checks out the pinned FFmpegKitNext build wrapper and FFmpeg 9.0.2 source, applies reviewed Director X hardening, validates ELF identity and 16 KB PT_LOAD alignment, then assembles four Android package ABIs from five build variants.",
   "source": {
-    "workflowRunId": 50595668425,
-    "workflowRunUrl": "https://github.com/AssayFluxIndia/Director-X/actions/runs/50595668425",
-    "branch": "native/complete-four-media-operations",
-    "commit": "209ca54f51f25a9326d4adae7045c70ca2d8eab4"
+    "buildWrapperRepository": "https://github.com/arthenica/ffmpeg-kit-next",
+    "buildWrapperCommit": "9f04bf1e3c97def70b98e198cb80a57b43ef5b45",
+    "ffmpegRepository": "https://github.com/FFmpeg/FFmpeg",
+    "ffmpegCommit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8",
+    "ffmpegVersion": "9.0.2",
+    "workflow": ".github/workflows/ffmpeg-native-build.yml",
+    "securityPatch": "third_party/ffmpeg-kit-next/directorx-security.patch",
+    "ndk": "27.3.13750724",
+    "androidApi": 24,
+    "buildVariants": [
+      "armeabi-v7a",
+      "armeabi-v7a-neon",
+      "arm64-v8a",
+      "x86",
+      "x86_64"
+    ],
+    "packagedAbis": [
+      "armeabi-v7a",
+      "arm64-v8a",
+      "x86",
+      "x86_64"
+    ],
+    "armv7PackagedVariant": "armeabi-v7a-neon"
   },
-  "abiArtifacts": [
-    {
-      "abi": "armeabi-v7a",
-      "artifactId": 17354366874,
-      "name": "ffmpeg-abi-armeabi-v7a",
-      "sha256": "45f582fdceaaeafa541f66638d1adf8fad880fc255aa9f400c9b5eeab4e74e4f"
-    },
-    {
-      "abi": "armeabi-v7a-neon",
-      "artifactId": 17353809373,
-      "name": "ffmpeg-abi-armeabi-v7a-neon",
-      "sha256": "46e3c7f7221e64c5209fa0702837838ffea252400a48d74cafb331dbeacaa2da"
-    },
-    {
-      "abi": "arm64-v8a",
-      "artifactId": 17354479025,
-      "name": "ffmpeg-abi-arm64-v8a",
-      "sha256": "0f3362219e133db6c55999cefee7ed0c1128635a848ea7043a972fbcf3612a2e"
-    },
-    {
-      "abi": "x86",
-      "artifactId": 17354996322,
-      "name": "ffmpeg-abi-x86",
-      "sha256": "8eb9bf77f0912828a739c8671ab8e4234038fafd92b08034d3693acfab7810b0"
-    },
-    {
-      "abi": "x86_64",
-      "artifactId": 17355750199,
-      "name": "ffmpeg-abi-x86_64",
-      "sha256": "224b8eb61096504569b0a2ce2304ff8b8af1ffc60bbfd653b805d657984c5c43"
-    }
-  ],
-  "combinedArtifacts": [
-    {
-      "artifactId": 17355685556,
-      "name": "directorx-ffmpeg-native-promotion",
-      "sha256": "1c0ed7ae2d1d2b5d51124d5098a8cd10c9d3d18161909fd2e959705c1acbb83b"
-    },
-    {
-      "artifactId": 17354774985,
-      "name": "directorx-ffmpeg-native-runtime",
-      "sha256": "ffb46b55db919d12ac3f7b2066909ce694a16e9c15cac1d6ed47f27764932e4f"
-    }
-  ],
-  "retentionWarning": "GitHub Actions artifacts are temporary and expire according to their listed retention dates. This manifest locks their identities and digests but does not make GitHub-hosted artifact storage permanent."
+  "artifactPolicy": {
+    "artifactNames": [
+      "ffmpeg-abi-armeabi-v7a",
+      "ffmpeg-abi-armeabi-v7a-neon",
+      "ffmpeg-abi-arm64-v8a",
+      "ffmpeg-abi-x86",
+      "ffmpeg-abi-x86_64"
+    ],
+    "finalArtifact": "directorx-ffmpeg-native-runtime",
+    "retentionDays": 90,
+    "digests": "Generated and verified per workflow run; never copied from another repository."
+  }
 }
