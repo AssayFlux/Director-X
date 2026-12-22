@@ -23,8 +23,36 @@ internal object NativeMediaBridge {
     external fun nativeExtractAudioPcm16le(jobId: Long, inputPath: String, outputPath: String, sampleRate: Int, channels: Int): String
     external fun nativeEncodePcm16leToM4a(jobId: Long, inputPath: String, outputPath: String, sampleRate: Int, channels: Int, bitrate: Int): String
     external fun nativeTranscodeVideo(jobId: Long, inputPath: String, outputPath: String, targetHeight: Int, targetFps: Int): String
+    external fun nativeReverseClip(jobId: Long, inputPath: String, outputPath: String, startMs: Long, endMs: Long, playbackSpeed: Double, includeAudio: Boolean): String
+    external fun nativeEncodeImageSequence(jobId: Long, framePaths: Array<String>, frameTimesMs: LongArray, width: Int, height: Int, frameRate: Int, audioPath: String?, audioOffsetMs: Long, audioDurationMs: Long, outputPath: String): String
+    external fun nativeBurnSubtitles(jobId: Long, inputPath: String, subtitlePath: String, outputPath: String, fontsDirectory: String): String
+    external fun nativeNormalizeLoudness(jobId: Long, inputPath: String, outputPath: String, targetLufs: Double, truePeakDb: Double): String
 
     fun diagnostics(): String = nativeBuildInfo()
+
+    fun reverseClip(jobId: Long, inputPath: String, outputPath: String, startMs: Long, endMs: Long, playbackSpeed: Double, includeAudio: Boolean): String {
+        require(inputPath.isNotBlank() && outputPath.isNotBlank() && startMs >= 0L && endMs > startMs)
+        require(playbackSpeed.isFinite() && playbackSpeed > 0.0)
+        return nativeReverseClip(jobId, inputPath, outputPath, startMs, endMs, playbackSpeed, includeAudio)
+    }
+
+    fun encodeImageSequence(jobId: Long, framePaths: Array<String>, frameTimesMs: LongArray, width: Int, height: Int, frameRate: Int, audioPath: String?, audioOffsetMs: Long, audioDurationMs: Long, outputPath: String): String {
+        require(framePaths.isNotEmpty() && framePaths.size == frameTimesMs.size && framePaths.all { it.isNotBlank() })
+        require(width in 1..8192 && height in 1..8192 && frameRate in 1..120 && audioOffsetMs >= 0L && audioDurationMs >= -1L)
+        require(outputPath.isNotBlank())
+        return nativeEncodeImageSequence(jobId, framePaths, frameTimesMs, width, height, frameRate, audioPath, audioOffsetMs, audioDurationMs, outputPath)
+    }
+
+    fun burnSubtitles(jobId: Long, inputPath: String, subtitlePath: String, outputPath: String, fontsDirectory: String): String {
+        require(inputPath.isNotBlank() && subtitlePath.isNotBlank() && outputPath.isNotBlank() && fontsDirectory.isNotBlank())
+        return nativeBurnSubtitles(jobId, inputPath, subtitlePath, outputPath, fontsDirectory)
+    }
+
+    fun normalizeLoudness(jobId: Long, inputPath: String, outputPath: String, targetLufs: Double, truePeakDb: Double): String {
+        require(inputPath.isNotBlank() && outputPath.isNotBlank())
+        require(targetLufs.isFinite() && targetLufs in -36.0..-5.0 && truePeakDb.isFinite() && truePeakDb in -9.0..0.0)
+        return nativeNormalizeLoudness(jobId, inputPath, outputPath, targetLufs, truePeakDb)
+    }
 
     fun filterCapabilities(): org.json.JSONObject = org.json.JSONObject(nativeFilterCapabilities())
 
