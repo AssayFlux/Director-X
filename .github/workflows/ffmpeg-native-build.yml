@@ -2,6 +2,17 @@ name: Director X — Build FFmpeg 9.0.2 for Android ABIs
 
 on:
   workflow_dispatch:
+    inputs:
+      reuse_abi_artifacts:
+        description: Reuse already-built FFmpeg ABI artifacts from a previous run
+        required: false
+        type: boolean
+        default: false
+      source_run_id:
+        description: Successful ABI build workflow run ID to reuse when reuse_abi_artifacts is true
+        required: false
+        type: string
+        default: '51183506652'
   push:
     branches: [Beta]
     paths:
@@ -15,6 +26,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: directorx-ffmpeg-native-build-${{ github.ref }}
@@ -37,6 +49,7 @@ jobs:
           python3 -m unittest scripts/test_ffmpeg_native_runtime.py scripts/test_verify_installed_ffmpeg_runtime.py
 
   build-abi:
+    if: ${{ !inputs.reuse_abi_artifacts }}
     needs: validate
     name: Build FFmpeg 9.0.2 — ${{ matrix.abi }}
     runs-on: ubuntu-24.04
@@ -141,7 +154,8 @@ jobs:
 
   assemble-and-integrate:
     name: Assemble and compile Director X against locally built FFmpeg
-    needs: build-abi
+    needs: [validate, build-abi]
+    if: ${{ always() && needs.validate.result == 'success' && (needs.build-abi.result == 'success' || needs.build-abi.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -155,6 +169,9 @@ jobs:
           pattern: ffmpeg-abi-*
           path: abi-artifacts
           merge-multiple: false
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.reuse_abi_artifacts && inputs.source_run_id || github.run_id }}
       - name: Assemble four packaged Android ABIs from five verified variants
         run: |
           set -euo pipefail
@@ -195,6 +212,13 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Install launcher artwork rendering dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/directorx-python"
+          "$RUNNER_TEMP/directorx-python/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          echo "$RUNNER_TEMP/directorx-python/bin" >> "$GITHUB_PATH"
       - name: Build Android QA variant and compile instrumentation tests
         run: ./gradlew --no-daemon :app:assembleQa :app:compileQaAndroidTestKotlin --stacktrace
       - name: Upload repository-owned FFmpeg runtime and checksums
