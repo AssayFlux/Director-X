@@ -63,7 +63,7 @@ def verify_aab(path: Path) -> None:
         raise RuntimeError(f"AAB does not exist: {path}")
     with zipfile.ZipFile(path) as archive:
         dex_names = [name for name in archive.namelist()
-                     if re.fullmatch(r"base/dex/classes(?:[0-9]+)?\\.dex", name)]
+                     if re.fullmatch(r"base/dex/classes(?:[0-9]+)?\.dex", name)]
         if not dex_names:
             raise RuntimeError("AAB contains no base DEX files.")
         dex = b"".join(archive.read(name) for name in dex_names)
