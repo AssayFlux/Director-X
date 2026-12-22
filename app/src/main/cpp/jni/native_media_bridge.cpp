@@ -30,6 +30,7 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 #include "../core/ffmpeg_raii.h"
+#include "../core/subtitle_filter.h"
 #endif
 
 namespace {
