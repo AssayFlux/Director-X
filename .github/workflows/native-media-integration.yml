@@ -3,7 +3,7 @@ name: Director X Native Integration and FFmpeg ABI Cache
 on:
   workflow_dispatch:
   push:
-    branches: [Alpha, native/complete-four-media-operations]
+    branches: [Alpha, Beta, native/complete-four-media-operations]
     paths:
       - "app/src/main/cpp/**"
       - "app/src/main/java/com/directorx/editor/nativeengine/**"
@@ -33,11 +33,15 @@ jobs:
       - name: Select the immutable ABI artifact run from the lock
         id: source
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.SOURCE_REPO_ARTIFACT_TOKEN }}
+          REPOSITORY: AssayFluxIndia/Director-X
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "SOURCE_REPO_ARTIFACT_TOKEN secret is required to read locked FFmpeg artifacts from AssayFluxIndia/Director-X." >&2
+            exit 1
+          fi
           source_run_id="$(jq -r '.source.workflowRunId' third_party/ffmpeg/LOCKED_ABI_ARTIFACTS.json)"
           test -n "$source_run_id" && test "$source_run_id" != "null"
           artifacts="$(gh api "repos/$REPOSITORY/actions/runs/$source_run_id/artifacts?per_page=100")"
@@ -54,9 +58,9 @@ jobs:
           pattern: ffmpeg-abi-*
           path: abi-artifacts
           merge-multiple: false
-          repository: ${{ github.repository }}
+          repository: AssayFluxIndia/Director-X
           run-id: ${{ steps.source.outputs.run_id }}
-          github-token: ${{ github.token }}
+          github-token: ${{ secrets.SOURCE_REPO_ARTIFACT_TOKEN }}
 
       - name: Install pinned Android NDK and CMake
         shell: bash
@@ -82,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           export ANDROID_SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          for pair in "armeabi-v7a ffmpeg-abi-armeabi-v7a" "arm64-v8a ffmpeg-abi-arm64-v8a" "x86 ffmpeg-abi-x86" "x86_64 ffmpeg-abi-x86_64"; do
+          for pair in "armeabi-v7a ffmpeg-abi-armeabi-v7a-neon" "arm64-v8a ffmpeg-abi-arm64-v8a" "x86 ffmpeg-abi-x86" "x86_64 ffmpeg-abi-x86_64"; do
             read -r abi artifact <<< "$pair"
             runtime="abi-artifacts/$artifact/native-runtime"
             test -d "$runtime/lib"
