@@ -49,11 +49,16 @@ jobs:
           create_credentials_file: true
           export_environment_variables: true
 
+      - name: Write Firebase Functions parameters
+        run: |
+          printf '%s\\n' \
+            'PLAY_PACKAGE_NAME=com.directorx.editor' \
+            'PLAY_RTDN_TOPIC=projects/director-xnlzps3083q/topics/directorx-play-rtdn' \
+            > backend/functions/.env.director-xnlzps3083q
+
       - name: Deploy Functions, Firestore rules and indexes
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
-          PLAY_PACKAGE_NAME: com.directorx.editor
-          PLAY_RTDN_TOPIC: projects/director-xnlzps3083q/topics/directorx-play-rtdn
         run: |
           npx --yes firebase-tools@15.38.1 deploy \
             --project director-xnlzps3083q \
