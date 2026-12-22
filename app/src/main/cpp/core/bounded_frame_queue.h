@@ -1,11 +1,13 @@
 #pragma once
 
+#include <cerrno>
 #include <cstddef>
 #include <deque>
 #include <limits>
 #include <utility>
 
 extern "C" {
+#include <libavutil/error.h>
 #include <libavutil/frame.h>
 #include <libavutil/mem.h>
 }
