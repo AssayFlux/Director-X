@@ -212,6 +212,10 @@ class PlayBillingRepository @Inject constructor(
                 }
             }.distinctBy { it.productId to it.basePlanId }
 
+            // Publish subscription offers independently. A missing or misconfigured
+            // one-time rental product must never hide valid Plus/Pro subscriptions.
+            state.value = state.value.copy(offers = offers)
+
             val rentalParams = QueryProductDetailsParams.newBuilder()
                 .setProductList(listOf(
                     QueryProductDetailsParams.Product.newBuilder()
