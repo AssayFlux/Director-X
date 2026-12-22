@@ -11,7 +11,7 @@
     "reviewUntil": "2027-02-19"
   },
   "build": {
-    "command": "Locked FFmpeg C/C++ shared-library payload; artifact identities and SHA-256 digests are recorded in third_party/ffmpeg/LOCKED_ABI_ARTIFACTS.json.",
+    "command": "nix develop .#android-r27d -c ./android.sh --arch=<ABI> --enable-lib-libass --enable-lib-libjxl --enable-lib-android-media-codec --enable-lib-android-zlib --enable-lib-openh264 --jobs=8",
     "androidNdk": "27.3.13750724",
     "androidApi": 24,
     "abis": [
@@ -29,7 +29,13 @@
       "x86_64"
     ],
     "armv7PackagedVariant": "armeabi-v7a-neon",
-    "nativeLibraryCount": 40
+    "nativeLibraryCount": 40,
+    "buildWrapper": {
+      "repository": "https://github.com/arthenica/ffmpeg-kit-next",
+      "commit": "9f04bf1e3c97def70b98e198cb80a57b43ef5b45",
+      "securityPatch": "third_party/ffmpeg-kit-next/directorx-security.patch"
+    },
+    "artifactOwnership": "Built in AssayFlux/Director-X by .github/workflows/ffmpeg-native-build.yml; no cross-repository ABI artifact download."
   },
   "components": [
     {
