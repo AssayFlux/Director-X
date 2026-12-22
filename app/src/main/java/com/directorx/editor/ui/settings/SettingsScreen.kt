@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -242,6 +243,7 @@ fun SettingsScreen(
         )
     }
     val uriHandler = LocalUriHandler.current
+    val compactHeightLayout = LocalConfiguration.current.screenHeightDp < 500
     val lifecycleOwner = LocalLifecycleOwner.current
     val canRemoveWhisperModel = whisperModelState == WhisperModelState.READY && aiModelStorage.whisperBytes > 0L
     val canRemoveSegmentationModel = segmentationModelState == SegmentationModelState.READY && aiModelStorage.segmentationBytes > 0L
@@ -291,7 +293,7 @@ fun SettingsScreen(
                     .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
             )
 
-            if (selectedCategory == SettingsCategory.APPEARANCE) {
+            if (selectedCategory == SettingsCategory.APPEARANCE && !compactHeightLayout) {
                 AppearanceSettingsLivePreview(
                     appearanceMode = appearanceModeDraft,
                     customization = appearanceDraft,
