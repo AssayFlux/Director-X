@@ -81,6 +81,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Verify Play subscription and rental release contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify_play_billing_release.py
+
       - name: Set up Java 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
@@ -201,6 +207,7 @@ jobs:
           test "${#bundles[@]}" -eq 1
           AAB="${bundles[0]}"
           test -s "$AAB"
+          python3 scripts/verify_play_billing_release.py --aab "$AAB"
 
           # Validate the actual signed AAB, not only the QA APKs, for 16 KB
           # native ELF LOAD-segment alignment before it can be published.
