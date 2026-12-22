@@ -141,7 +141,7 @@ class DeclarativePackContractTest {
         put("schemaVersion", DeclarativePackContract.CURRENT_SCHEMA_VERSION)
         put("packType", "style")
         put("provenance", JSONObject().put("source", "test"))
-        put("minAppVersion", BuildConfig.VERSION_NAME)
+        put("minAppVersion", "0.1.1")
         put("requiredCapabilities", org.json.JSONArray().put(DeclarativePackContract.STYLE_PACK_CAPABILITY))
         put("id", "pack")
         put("styles", org.json.JSONArray().put(JSONObject().put("id", "style-a")))
