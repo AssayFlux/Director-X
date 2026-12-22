@@ -30,6 +30,32 @@ class BoundedIoTest {
     }
 
     @Test
+    fun readUtf8WithByteLimit_preservesMultilingualTextAndStripsUtf8Bom() {
+        val text = "বাংলা हिन्दी 日本語 café"
+        val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) +
+            text.toByteArray(Charsets.UTF_8)
+
+        assertEquals(text, readUtf8WithByteLimit(ByteArrayInputStream(bytes), maxBytes = 256))
+    }
+
+    @Test
+    fun readUtf8WithByteLimit_rejectsMalformedOrTruncatedUtf8() {
+        val malformedInputs = listOf(
+            byteArrayOf(0xC3.toByte(), 0x28), // Invalid continuation byte.
+            byteArrayOf(0xE2.toByte(), 0x82.toByte()), // Truncated three-byte sequence.
+            byteArrayOf(0xC0.toByte(), 0xAF.toByte()), // Overlong encoding.
+        )
+
+        malformedInputs.forEach { bytes ->
+            val error = runCatching {
+                readUtf8WithByteLimit(ByteArrayInputStream(bytes), maxBytes = 16)
+            }.exceptionOrNull()
+
+            assertTrue("Malformed UTF-8 must fail rather than insert replacement characters", error is IOException)
+        }
+    }
+
+    @Test
     fun copyWithLimit_copiesBytesAndReturnsCount() {
         val input = ByteArrayInputStream(byteArrayOf(1, 2, 3, 4))
         val output = ByteArrayOutputStream()

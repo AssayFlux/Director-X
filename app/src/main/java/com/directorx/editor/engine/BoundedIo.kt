@@ -4,11 +4,33 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
 
 fun readUtf8WithByteLimit(input: InputStream, maxBytes: Long): String {
     val buffer = ByteArrayOutputStream()
     copyWithLimit(input, buffer, maxBytes)
-    return buffer.toString(Charsets.UTF_8.name())
+    val bytes = buffer.toByteArray()
+    val content = if (
+        bytes.size >= 3 &&
+        bytes[0] == 0xEF.toByte() &&
+        bytes[1] == 0xBB.toByte() &&
+        bytes[2] == 0xBF.toByte()
+    ) {
+        bytes.copyOfRange(3, bytes.size)
+    } else {
+        bytes
+    }
+    return try {
+        Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(content))
+            .toString()
+    } catch (error: CharacterCodingException) {
+        throw IOException("Input is not valid UTF-8 text", error)
+    }
 }
 
 fun copyWithLimit(
