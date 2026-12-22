@@ -1,0 +1,57 @@
+name: Director X Firebase Deployment
+
+on:
+  push:
+    branches:
+      - Alpha
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directorx-firebase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Test and deploy Firebase backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out Alpha
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/functions/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend/functions
+        run: npm ci
+
+      - name: Build and test backend
+        working-directory: backend/functions
+        run: npm test
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@71f986410dfbc7added4569d411d040a91dc6935
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DIRECTOR_X }}
+          project_id: director-xnlzps3083
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Deploy Functions, Firestore rules and indexes
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
+        run: |
+          npx --yes firebase-tools@15.38.1 deploy \
+            --project director-xnlzps3083 \
+            --only functions,firestore:rules,firestore:indexes
