@@ -62,4 +62,5 @@ jobs:
         run: |
           npx --yes firebase-tools@15.38.1 deploy \
             --project director-xnlzps3083q \
-            --only functions,firestore:rules,firestore:indexes
+            --only functions,firestore:rules,firestore:indexes \
+            --force
