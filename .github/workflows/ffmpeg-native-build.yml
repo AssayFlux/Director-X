@@ -123,6 +123,7 @@ jobs:
           set -euo pipefail
           mapfile -t aars < <(find ffmpeg-kit-next/prebuilt -type f -path '*/com/arthenica/ffmpeg-kit-next/9.0.2/ffmpeg-kit-next-9.0.2.aar')
           test "${#aars[@]}" -eq 1
+          test "$(git -C ffmpeg-kit-next/src/ffmpeg rev-parse HEAD)" = "946fcce07b6dcd0331c8cc609192aeff5e1924f8"
           mkdir -p "build-output/$ABI"
           cp "${aars[0]}" "build-output/$ABI/ffmpeg-kit-next-9.0.2.aar"
           python3 scripts/package_ffmpeg_native_runtime.py \
