@@ -1183,13 +1183,19 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeFilterCapabilitie
     const bool areverse = avfilter_get_by_name("areverse") != nullptr;
     const bool subtitles = avfilter_get_by_name("subtitles") != nullptr;
     const bool loudnorm = avfilter_get_by_name("loudnorm") != nullptr;
-    const std::string result = std::string("{\\"reverse\\":") + (reverse ? "true" : "false") +
+    const std::string result =
+        std::string("{\\"filters\\":{\\"reverse\\":") + (reverse ? "true" : "false") +
         ",\\"areverse\\":" + (areverse ? "true" : "false") +
         ",\\"subtitles\\":" + (subtitles ? "true" : "false") +
-        ",\\"loudnorm\\":" + (loudnorm ? "true" : "false") + "}";
+        ",\\"loudnorm\\":" + (loudnorm ? "true" : "false") +
+        "},\\"operations\\":{\\"probe\\":true,\\"streamCopyTrim\\":true," +
+        "\\"extractSubtitles\\":true,\\"concatenate\\":true,\\"extractAudioWav\\":true," +
+        "\\"extractAudioPcm16le\\":true,\\"encodePcm16leToM4a\\":true,\\"transcodeVideo\\":true," +
+        "\\"reverse\\":false,\\"encodeImageSequence\\":false,\\"burnSubtitles\\":false," +
+        "\\"normalizeLoudness\\":false}}";
     return env->NewStringUTF(result.c_str());
 #else
-    return env->NewStringUTF("{\"reverse\":false,\"areverse\":false,\"subtitles\":false,\"loudnorm\":false}");
+    return env->NewStringUTF("{\\"filters\\":{\\"reverse\\":false,\\"areverse\\":false,\\"subtitles\\":false,\\"loudnorm\\":false},\\"operations\\":{\\"probe\\":false,\\"streamCopyTrim\\":false,\\"extractSubtitles\\":false,\\"concatenate\\":false,\\"extractAudioWav\\":false,\\"extractAudioPcm16le\\":false,\\"encodePcm16leToM4a\\":false,\\"transcodeVideo\\":false,\\"reverse\\":false,\\"encodeImageSequence\\":false,\\"burnSubtitles\\":false,\\"normalizeLoudness\\":false}}");
 #endif
 }
 extern "C" JNIEXPORT jlong JNICALL
