@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    match /entitlements/{grantId} {
+      allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+    match /customers/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+    match /purchases/{document=**} { allow read, write: if false; }
+    match /playAccountBindings/{document=**} { allow read, write: if false; }
+    match /secretCodes/{document=**} { allow read, write: if false; }
+    match /deviceChallenges/{document=**} { allow read, write: if false; }
+    match /redemptionRateLimits/{document=**} { allow read, write: if false; }
+    match /adminAuditLogs/{document=**} { allow read, write: if false; }
+    match /subscriptionEvents/{document=**} { allow read, write: if false; }
+    match /voidedPurchaseTokens/{document=**} { allow read, write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

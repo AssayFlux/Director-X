@@ -1,0 +1,13 @@
+{
+  "_comment": [
+    "Pinned identity for the private upload key used to sign Director X production Android App Bundles before upload to Google Play.",
+    "This fingerprint is calculated from app/Sign-In/certificate.pem, the public X.509 certificate exported from that upload key.",
+    "Google Play App Signing certificates are separate: Google uses its app-signing key to sign APKs delivered to users.",
+    "The private keystore, passwords, and local key alias are never stored in this repository."
+  ],
+  "certificateSha256": "7cebe24a677e3426319e9d0b6277b8f2691fc997d0dabf7ccff06aa39c63806a",
+  "certificateFile": "app/Sign-In/certificate.pem",
+  "subject": "C=91, ST=WEST BENGAL, L=KOLKATA, O=ASSAYFLUX, OU=ASSAYFLUX, CN=MD SAFARUJJAMAN",
+  "notBefore": "2026-12-13T10:22:39Z",
+  "notAfter": "2054-04-30T10:22:39Z"
+}

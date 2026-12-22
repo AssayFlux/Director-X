@@ -1,0 +1,95 @@
+package com.directorx.editor
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.directorx.editor.engine.CustomizationPreset
+import com.directorx.editor.ui.DirectorXTestTags
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AppearanceCustomizationEndToEndTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun presetSelectionPersistsAcrossActivityRecreationAndResetRestoresDefaults() {
+        val initialRepository = compose.activity.settingsRepository
+        val initialAppearanceMode = runBlocking {
+            withTimeout(20_000L) { initialRepository.settings.first().appearanceMode }
+        }
+        runBlocking {
+            withTimeout(20_000L) {
+                initialRepository.resetUiCustomization()
+                initialRepository.settings.first {
+                    it.uiCustomization == com.directorx.editor.engine.UiCustomization()
+                }
+            }
+        }
+
+        compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS)
+            .assertIsDisplayed()
+            .performClick()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE)
+            .performScrollTo()
+            .performClick()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithTag(
+            DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX + "compact_studio"
+        ).performScrollTo().performClick()
+
+        runBlocking {
+            withTimeout(20_000L) {
+                compose.activity.settingsRepository.settings.first {
+                    it.uiCustomization.preset == CustomizationPreset.COMPACT_STUDIO
+                }
+            }
+        }
+
+        compose.activity.recreate()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)
+        runBlocking {
+            withTimeout(20_000L) {
+                compose.activity.settingsRepository.settings.first {
+                    it.uiCustomization.preset == CustomizationPreset.COMPACT_STUDIO
+                }
+            }
+        }
+
+        runBlocking {
+            withTimeout(20_000L) {
+                compose.activity.settingsRepository.resetUiCustomization()
+                compose.activity.settingsRepository.settings.first {
+                    it.uiCustomization == com.directorx.editor.engine.UiCustomization()
+                }
+            }
+        }
+        runBlocking {
+            withTimeout(20_000L) {
+                val restored = compose.activity.settingsRepository.settings.first()
+                assertEquals(
+                    com.directorx.editor.engine.UiCustomization(),
+                    restored.uiCustomization,
+                )
+                assertEquals(
+                    "Resetting customization must not change the selected theme.",
+                    initialAppearanceMode,
+                    restored.appearanceMode,
+                )
+            }
+        }
+    }
+}

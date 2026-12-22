@@ -1,0 +1,2089 @@
+package com.directorx.editor.ui.editor
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.net.Uri
+import com.directorx.editor.engine.AppLog
+import com.directorx.editor.R
+import com.directorx.editor.ai.AiFeatures
+import com.directorx.editor.ai.TrackingRegion
+import com.directorx.editor.ai.CaptionEntry
+import com.directorx.editor.ai.CaptionOutcome
+import com.directorx.editor.ai.CaptionSource
+import com.directorx.editor.engine.*
+import com.directorx.editor.engine.billing.AiToolEntitlementPolicy
+import com.directorx.editor.engine.billing.EntitlementFeature
+import com.directorx.editor.engine.billing.EntitlementSnapshot
+
+import com.directorx.editor.model.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * Delegate handling all AI tool operations: model downloads, runAiTool dispatch,
+ * and Tier 3 ML engine wrappers.
+ * Extracted from EditorViewModel to reduce its size (~285 lines of AI logic).
+ */
+class AiToolsDelegate(
+    private val stateFlow: MutableStateFlow<EditorState>,
+    private val aiFeatures: AiFeatures,
+    private val templateManager: TemplateManager,
+    private val frameInterpolationEngine: FrameInterpolationEngine,
+    private val styleTransferEngine: StyleTransferEngine,
+    private val tapToSegmentEngine: TapToSegmentEngine,
+    private val inpaintingEngine: InpaintingEngine,
+    private val upscaleEngine: UpscaleEngine,
+    private val videoMattingEngine: VideoMattingEngine,
+    private val stabilizationEngine: StabilizationEngine,
+    private val stabilizationProfileManager: StabilizationProfileManager,
+    private val appContext: Context,
+    private val scope: CoroutineScope,
+    private val saveUndoState: (String) -> Unit,
+    private val showToast: (String) -> Unit,
+    private val getSelectedClip: () -> Clip?,
+    private val getPlayheadMs: () -> Long,
+    private val getSelectedMask: () -> Mask?,
+    private val setClipTransform: (String, Float?, Float?, Float?, Float?, Float?) -> Unit,
+    private val rebuildPlayerTimeline: () -> Unit,
+    private val saveProject: () -> Unit,
+    private val videoEngine: VideoEngine,
+    private val recalculateDuration: (EditorState) -> EditorState,
+    private val settingsRepo: SettingsRepository,
+    private val recordAiUsage: (AiUsageLedger.Entry) -> Unit,
+    private val productHealthLedger: ProductHealthLedger? = null,
+    private val entitlementSnapshotProvider: () -> EntitlementSnapshot = { EntitlementSnapshot() },
+) {
+    private var aiJob: Job? = null
+    private var upscaleDownloadJob: Job? = null
+    private var frameInterpolationDownloadJob: Job? = null
+    private var styleDownloadJob: Job? = null
+    private var tapSegmentDownloadJob: Job? = null
+    private var mattingDownloadJob: Job? = null
+
+    init {
+        // Verify optional model files off the main thread before any tool is
+        // advertised as ready. File length alone is never a readiness signal.
+        scope.launch(Dispatchers.IO) {
+            upscaleEngine.verifyModel()
+            frameInterpolationEngine.verifyModel()
+            styleTransferEngine.verifyStyleModel()
+            tapToSegmentEngine.verifyModel()
+            videoMattingEngine.verifyModel()
+        }
+    }
+
+    private data class ObjectRemovalOutput(
+        val outputUri: Uri,
+        val framesProcessed: Int
+    )
+
+    private fun text(resId: Int, vararg args: Any): String =
+        appContext.getString(resId, *args)
+
+    private val audioRequiredTools = setOf(
+        "auto_captions",
+        "denoise"
+    )
+
+    private val motionVideoRequiredTools = setOf(
+        "scene_detect",
+        "stabilize",
+        "track_motion",
+        "ai_stabilize"
+    )
+
+    private val visualRequiredTools = setOf(
+        "scene_detect",
+        "smart_crop",
+        "auto_color",
+        "stabilize",
+        "remove_bg",
+        "track_motion",
+        "style_transfer",
+        "face_track",
+        "smart_reframe",
+        "upscale",
+        "frame_interp",
+        "object_remove",
+        "video_upscale",
+        "ai_background",
+        "ai_stabilize",
+        "ai_style_transfer",
+        "bg_replace",
+        "tap_segment"
+    )
+
+    private val strictRequirementTools = setOf(
+        "frame_interp",
+        "object_remove",
+        "video_upscale",
+        "ai_background",
+        "ai_style_transfer",
+        "tap_segment"
+    )
+
+    // Whisper model state (exposed for UI binding)
+    val whisperModelState get() = aiFeatures.whisperEngine.modelState
+    val whisperDownloadProgress get() = aiFeatures.whisperEngine.downloadProgress
+    val segmentationModelState get() = aiFeatures.segmentationEngine.modelState
+    val segmentationDownloadProgress get() = aiFeatures.segmentationEngine.downloadProgress
+    val inpaintingModelState get() = inpaintingEngine.modelState
+    val inpaintingDownloadProgress get() = inpaintingEngine.downloadProgress
+    val upscaleModelState get() = upscaleEngine.modelState
+    val upscaleDownloadProgress get() = upscaleEngine.downloadProgress
+    val frameInterpolationModelState get() = frameInterpolationEngine.modelState
+    val frameInterpolationDownloadProgress get() = frameInterpolationEngine.downloadProgress
+    val styleModelState get() = styleTransferEngine.modelState
+    val styleDownloadProgress get() = styleTransferEngine.downloadProgress
+    val tapSegmentModelState get() = tapToSegmentEngine.modelState
+    val tapSegmentDownloadProgress get() = tapToSegmentEngine.downloadProgress
+    val mattingModelState get() = videoMattingEngine.modelState
+    val mattingDownloadProgress get() = videoMattingEngine.downloadProgress
+
+    fun downloadUpscaleModel() {
+        upscaleDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
+            try {
+                val success = upscaleEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (upscaleDownloadJob === job) upscaleDownloadJob = null
+            }
+        }
+        upscaleDownloadJob = job
+    }
+
+    fun cancelUpscaleModelDownload() {
+        upscaleDownloadJob?.cancel()
+        upscaleDownloadJob = null
+    }
+
+    fun deleteUpscaleModel() {
+        scope.launch {
+            val removed = withContext(Dispatchers.IO) { upscaleEngine.deleteModel() }
+            if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
+        }
+    }
+
+    fun downloadFrameInterpolationModel() {
+        frameInterpolationDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
+            try {
+                val success = frameInterpolationEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (frameInterpolationDownloadJob === job) frameInterpolationDownloadJob = null
+            }
+        }
+        frameInterpolationDownloadJob = job
+    }
+
+    fun cancelFrameInterpolationModelDownload() {
+        frameInterpolationDownloadJob?.cancel()
+        frameInterpolationDownloadJob = null
+    }
+
+    fun deleteFrameInterpolationModel() {
+        scope.launch {
+            val removed = withContext(Dispatchers.IO) { frameInterpolationEngine.deleteModel() }
+            if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
+        }
+    }
+
+    fun downloadStyleTransferModel() {
+        styleDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
+            try {
+                val success = styleTransferEngine.downloadStyle(
+                    style = StyleTransferEngine.StylePreset.UDNIE,
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (styleDownloadJob === job) styleDownloadJob = null
+            }
+        }
+        styleDownloadJob = job
+    }
+
+    fun cancelStyleTransferModelDownload() {
+        styleDownloadJob?.cancel()
+        styleDownloadJob = null
+    }
+
+    fun deleteStyleTransferModel() {
+        scope.launch {
+            val removed = withContext(Dispatchers.IO) { styleTransferEngine.deleteStyleModel() }
+            if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
+        }
+    }
+
+    fun downloadMattingModel() {
+        mattingDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
+            try {
+                val success = videoMattingEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (mattingDownloadJob === job) mattingDownloadJob = null
+            }
+        }
+        mattingDownloadJob = job
+    }
+
+    fun cancelMattingModelDownload() {
+        mattingDownloadJob?.cancel()
+        mattingDownloadJob = null
+    }
+
+    fun downloadTapSegmentModel() {
+        tapSegmentDownloadJob?.cancel()
+        lateinit var job: Job
+        job = scope.launch {
+            try {
+                val success = tapToSegmentEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            } finally {
+                if (tapSegmentDownloadJob === job) tapSegmentDownloadJob = null
+            }
+        }
+        tapSegmentDownloadJob = job
+    }
+
+    fun cancelTapSegmentModelDownload() {
+        tapSegmentDownloadJob?.cancel()
+        tapSegmentDownloadJob = null
+    }
+
+    fun deleteTapSegmentModel() {
+        scope.launch {
+            val removed = withContext(Dispatchers.IO) { tapToSegmentEngine.deleteModel() }
+            if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
+        }
+    }
+
+    private fun beginTapToSegment() {
+        if (!tapToSegmentEngine.isModelReady()) {
+            showAiRequirementPrompt("tap_segment")
+            return
+        }
+        stateFlow.update { it.copyAi { ai -> ai.copy(tapSegmentMode = true) } }
+        showToast(text(R.string.ai_tap_segment_prompt_toast))
+    }
+
+    fun cancelTapToSegment() {
+        stateFlow.update { it.copyAi { ai -> ai.copy(tapSegmentMode = false) } }
+    }
+
+    fun completeTapToSegment(normalizedX: Float, normalizedY: Float) {
+        if (!stateFlow.value.ai.tapSegmentMode) return
+        val clip = getSelectedClip()
+        if (clip == null || !normalizedX.isFinite() || !normalizedY.isFinite()) {
+            cancelTapToSegment()
+            showToast(text(R.string.ai_clip_missing_toast))
+            return
+        }
+        val isVideo = videoEngine.isMotionVideo(clip.sourceUri)
+        val selectedOffset = (getPlayheadMs() - clip.timelineStartMs)
+            .coerceIn(0L, clip.durationMs.coerceAtLeast(0L))
+        val selectedSourceTime = clip.timelineOffsetToSourceMs(selectedOffset)
+        stateFlow.update {
+            it.copyAi { ai ->
+                ai.copy(tapSegmentMode = false, processingTool = "tap_segment", processingProgress = 0f)
+            }
+        }
+        aiJob?.cancel()
+        lateinit var thisJob: Job
+        thisJob = scope.launch {
+            var source: android.graphics.Bitmap? = null
+            var initialMaskBitmap: android.graphics.Bitmap? = null
+            try {
+                source = decodeTapFrame(clip, selectedSourceTime)
+                    ?: error("Could not decode the selected preview frame")
+
+                // Undo the clip's display transform so the prompt is expressed in
+                // source-frame coordinates rather than timeline-canvas coordinates.
+                val scaleX = clip.scaleX.takeIf { it.isFinite() && kotlin.math.abs(it) > 0.001f } ?: 1f
+                val scaleY = clip.scaleY.takeIf { it.isFinite() && kotlin.math.abs(it) > 0.001f } ?: 1f
+                val anchorX = clip.anchorX
+                val anchorY = clip.anchorY
+                val dx = (normalizedX - anchorX - clip.positionX) / scaleX
+                val dy = (normalizedY - anchorY - clip.positionY) / scaleY
+                val radians = Math.toRadians((-clip.rotation).toDouble())
+                var sourceNormalizedX = (dx * kotlin.math.cos(radians) - dy * kotlin.math.sin(radians) + anchorX)
+                    .toFloat().coerceIn(0f, 1f)
+                var sourceNormalizedY = (dx * kotlin.math.sin(radians) + dy * kotlin.math.cos(radians) + anchorY)
+                    .toFloat().coerceIn(0f, 1f)
+                if (clip.flipHorizontal) sourceNormalizedX = 1f - sourceNormalizedX
+                if (clip.flipVertical) sourceNormalizedY = 1f - sourceNormalizedY
+                val sourceX = sourceNormalizedX * (source!!.width - 1)
+                val sourceY = sourceNormalizedY * (source!!.height - 1)
+
+                val initialResult = tapToSegmentEngine.segment(
+                    source!!,
+                    listOf(TapToSegmentEngine.PointPrompt(sourceX, sourceY, isPositive = true))
+                ) ?: error("SAM 2.1 could not segment the selected object")
+                initialMaskBitmap = initialResult.maskBitmap
+                if (initialResult.confidence < 0.12f) {
+                    error("SAM confidence was too low at the selected point")
+                }
+                val initialPolygon = SegmentationMaskVectorizer.toNormalizedPolygon(initialMaskBitmap!!)
+                    ?: error("The selected object mask could not be converted to an editable contour")
+                initialMaskBitmap?.recycle()
+                initialMaskBitmap = null
+                source?.recycle()
+                source = null
+
+                val maskKeyframes = if (isVideo && clip.durationMs > 0L) {
+                    val sampleIntervalMs = maxOf(
+                        500L,
+                        kotlin.math.ceil(clip.durationMs.toDouble() / 58.0).toLong()
+                    )
+                    val offsets = buildList {
+                        add(0L)
+                        var offset = sampleIntervalMs
+                        while (offset < clip.durationMs) {
+                            add(offset)
+                            offset += sampleIntervalMs
+                        }
+                        add(clip.durationMs)
+                    }.distinct().sorted()
+                    val before = offsets.filter { it < selectedOffset }.sortedDescending()
+                    val after = offsets.filter { it > selectedOffset }.sorted()
+                    val initialRegion = trackingRegionFor(initialPolygon)
+                    val backward = collectTapSegmentKeyframes(
+                        clip = clip,
+                        initialRegion = initialRegion,
+                        initialPolygon = initialPolygon,
+                        initialSourceTimeMs = selectedSourceTime,
+                        targetOffsets = before,
+                        progressStart = 0.08f,
+                        progressEnd = if (after.isEmpty()) 0.9f else 0.48f
+                    )
+                    val forward = collectTapSegmentKeyframes(
+                        clip = clip,
+                        initialRegion = initialRegion,
+                        initialPolygon = initialPolygon,
+                        initialSourceTimeMs = selectedSourceTime,
+                        targetOffsets = after,
+                        progressStart = 0.5f,
+                        progressEnd = 0.9f
+                    )
+                    (backward + listOf(MaskKeyframe(selectedOffset, initialPolygon, Easing.LINEAR)) + forward)
+                        .distinctBy { it.timeOffsetMs }
+                        .sortedBy { it.timeOffsetMs }
+                } else {
+                    emptyList()
+                }
+
+                val generatedMask = Mask(
+                    type = MaskType.FREEHAND,
+                    points = initialPolygon,
+                    keyframes = maskKeyframes,
+                    trackToMotion = isVideo && maskKeyframes.isNotEmpty()
+                )
+                saveUndoState("Tap to segment object")
+                val latestClip = stateFlow.value.tracks.asSequence()
+                    .flatMap { it.clips.asSequence() }
+                    .firstOrNull { it.id == clip.id }
+                    ?: error("The selected clip no longer exists")
+                stateFlow.update { state ->
+                    state.copy(
+                        selectedMaskId = generatedMask.id,
+                        tracks = state.tracks.map { track ->
+                            track.copy(clips = track.clips.map { current ->
+                                if (current.id == latestClip.id) current.copy(masks = current.masks + generatedMask)
+                                else current
+                            })
+                        }
+                    )
+                }
+                rebuildPlayerTimeline()
+                saveProject()
+                showToast(text(R.string.ai_tap_segment_applied_toast))
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                AppLog.e("AiToolsDelegate", "Tap-to-segment failed", failure)
+                showToast(text(R.string.ai_tap_segment_failed_toast))
+            } finally {
+                initialMaskBitmap?.recycle()
+                source?.recycle()
+                if (aiJob === thisJob) {
+                    stateFlow.update { it.copyAi { ai -> ai.copy(processingTool = null, processingProgress = 0f) } }
+                    aiJob = null
+                }
+            }
+        }
+        aiJob = thisJob
+    }
+
+    private suspend fun decodeTapFrame(clip: Clip, sourceTimeMs: Long): android.graphics.Bitmap? =
+        withContext(Dispatchers.IO) {
+            if (!videoEngine.isMotionVideo(clip.sourceUri)) {
+                return@withContext decodeBitmap(clip.sourceUri)
+            }
+            val lease = CodecInstanceBudget.acquireRetriever(appContext.contentResolver.getType(clip.sourceUri))
+            val retriever = lease.resource
+            try {
+                retriever.setDataSource(appContext, clip.sourceUri)
+                val encodedWidth = retriever.extractMetadata(
+                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+                )?.toIntOrNull() ?: 0
+                val encodedHeight = retriever.extractMetadata(
+                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+                )?.toIntOrNull() ?: 0
+                val rotation = retriever.extractMetadata(
+                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION
+                )?.toIntOrNull() ?: 0
+                val decoded = retriever.getFrameAtTime(
+                    sourceTimeMs.coerceAtLeast(0L) * 1_000L,
+                    android.media.MediaMetadataRetriever.OPTION_CLOSEST
+                ) ?: return@withContext null
+                try {
+                    VideoFrameOrientation.normalize(decoded, rotation, encodedWidth, encodedHeight)
+                        .also { if (it !== decoded) decoded.recycle() }
+                } catch (failure: Exception) {
+                    decoded.recycle()
+                    throw failure
+                }
+            } finally {
+                lease.close()
+            }
+        }
+
+    private fun trackingRegionFor(points: List<MaskPoint>): TrackingRegion {
+        val minX = points.minOf { it.x }
+        val maxX = points.maxOf { it.x }
+        val minY = points.minOf { it.y }
+        val maxY = points.maxOf { it.y }
+        return TrackingRegion(
+            centerX = ((minX + maxX) / 2f).coerceIn(0f, 1f),
+            centerY = ((minY + maxY) / 2f).coerceIn(0f, 1f),
+            width = (maxX - minX).coerceIn(0.04f, 0.95f),
+            height = (maxY - minY).coerceIn(0.04f, 0.95f)
+        )
+    }
+
+    private suspend fun collectTapSegmentKeyframes(
+        clip: Clip,
+        initialRegion: TrackingRegion,
+        initialPolygon: List<MaskPoint>,
+        initialSourceTimeMs: Long,
+        targetOffsets: List<Long>,
+        progressStart: Float,
+        progressEnd: Float
+    ): List<MaskKeyframe> {
+        if (targetOffsets.isEmpty()) return emptyList()
+        val keyframes = ArrayList<MaskKeyframe>(targetOffsets.size)
+        var region = initialRegion
+        var polygon = initialPolygon
+        var currentSourceTimeMs = initialSourceTimeMs
+
+        targetOffsets.forEachIndexed { index, targetOffset ->
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            val targetSourceTimeMs = clip.timelineOffsetToSourceMs(targetOffset)
+            val trackedRegion = if (targetSourceTimeMs == currentSourceTimeMs) {
+                region
+            } else {
+                aiFeatures.trackMotion(
+                    videoUri = clip.sourceUri,
+                    initialRegion = region,
+                    startMs = currentSourceTimeMs,
+                    endMs = targetSourceTimeMs,
+                    stepMs = 100L
+                ).lastOrNull()?.region ?: region
+            }
+            val deltaX = trackedRegion.centerX - region.centerX
+            val deltaY = trackedRegion.centerY - region.centerY
+            val frame = decodeTapFrame(clip, targetSourceTimeMs)
+            if (frame != null) {
+                var maskBitmap: android.graphics.Bitmap? = null
+                try {
+                    val promptX = trackedRegion.centerX.coerceIn(0f, 1f) * (frame.width - 1)
+                    val promptY = trackedRegion.centerY.coerceIn(0f, 1f) * (frame.height - 1)
+                    val result = tapToSegmentEngine.segment(
+                        frame,
+                        listOf(TapToSegmentEngine.PointPrompt(promptX, promptY, isPositive = true))
+                    )
+                    maskBitmap = result?.maskBitmap
+                    val nextPolygon = if (result != null && result.confidence >= 0.12f) {
+                        maskBitmap?.let { SegmentationMaskVectorizer.toNormalizedPolygon(it) }
+                    } else null
+                    if (nextPolygon != null) {
+                        polygon = nextPolygon
+                        region = trackingRegionFor(nextPolygon)
+                    } else {
+                        polygon = polygon.map { point ->
+                            point.copy(
+                                x = (point.x + deltaX).coerceIn(0f, 1f),
+                                y = (point.y + deltaY).coerceIn(0f, 1f)
+                            )
+                        }
+                        region = trackedRegion
+                    }
+                    keyframes += MaskKeyframe(targetOffset, polygon, Easing.LINEAR)
+                } finally {
+                    maskBitmap?.recycle()
+                    frame.recycle()
+                }
+            } else {
+                polygon = polygon.map { point ->
+                    point.copy(
+                        x = (point.x + deltaX).coerceIn(0f, 1f),
+                        y = (point.y + deltaY).coerceIn(0f, 1f)
+                    )
+                }
+                region = trackedRegion
+                keyframes += MaskKeyframe(targetOffset, polygon, Easing.LINEAR)
+            }
+            currentSourceTimeMs = targetSourceTimeMs
+            val fraction = (index + 1).toFloat() / targetOffsets.size
+            val progress = progressStart + (progressEnd - progressStart) * fraction
+            stateFlow.update { it.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) } }
+        }
+        return keyframes
+    }
+    fun downloadWhisperModel() {
+        scope.launch {
+            showToast(text(R.string.ai_whisper_downloading_toast))
+            try {
+                val success = aiFeatures.whisperEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                showToast(
+                    text(
+                        if (success) {
+                            R.string.ai_whisper_ready_toast
+                        } else {
+                            R.string.ai_model_download_failed_toast
+                        }
+                    )
+                )
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            }
+        }
+    }
+
+    fun deleteWhisperModel() {
+        scope.launch {
+            val success = withContext(Dispatchers.IO) {
+                runCatching {
+                    aiFeatures.whisperEngine.deleteModel()
+                }.isSuccess
+            }
+            showToast(
+                appContext.getString(
+                    if (success) {
+                        R.string.ai_whisper_removed_toast
+                    } else {
+                        R.string.ai_model_remove_failed_toast
+                    }
+                )
+            )
+        }
+    }
+
+    fun downloadSegmentationModel() {
+        scope.launch {
+            showToast(text(R.string.ai_segmentation_downloading_toast))
+            try {
+                val success = aiFeatures.segmentationEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                showToast(
+                    text(
+                        if (success) {
+                            R.string.ai_segmentation_ready_toast
+                        } else {
+                            R.string.ai_model_download_failed_toast
+                        }
+                    )
+                )
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            }
+        }
+    }
+
+    fun deleteSegmentationModel() {
+        scope.launch {
+            val success = withContext(Dispatchers.IO) {
+                runCatching {
+                    aiFeatures.segmentationEngine.deleteModel()
+                }.isSuccess
+            }
+            showToast(
+                appContext.getString(
+                    if (success) {
+                        R.string.ai_segmentation_removed_toast
+                    } else {
+                        R.string.ai_model_remove_failed_toast
+                    }
+                )
+            )
+        }
+    }
+
+    fun downloadInpaintingModel() {
+        scope.launch {
+            showToast(text(R.string.ai_inpainting_downloading_toast))
+            try {
+                val success = inpaintingEngine.downloadModel(
+                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                )
+                showToast(
+                    text(
+                        if (success) {
+                            R.string.ai_inpainting_ready_toast
+                        } else {
+                            R.string.ai_model_download_failed_toast
+                        }
+                    )
+                )
+            } catch (_: ModelDownloadManager.OfflineNetworkException) {
+                showToast(text(R.string.settings_model_offline))
+            } catch (_: ModelDownloadManager.MeteredNetworkException) {
+                showToast(text(R.string.settings_model_wifi_only_feedback))
+            }
+        }
+    }
+
+    fun deleteInpaintingModel() {
+        scope.launch {
+            val success = withContext(Dispatchers.IO) {
+                runCatching { inpaintingEngine.deleteModel() }.isSuccess
+            }
+            showToast(
+                appContext.getString(
+                    if (success) {
+                        R.string.ai_inpainting_removed_toast
+                    } else {
+                        R.string.ai_model_remove_failed_toast
+                    }
+                )
+            )
+        }
+    }
+
+    fun saveAsTemplate(name: String) {
+        scope.launch {
+            try {
+                val s = stateFlow.value
+                val template = templateManager.saveTemplate(
+                    name = name,
+                    description = "${s.tracks.size} tracks, ${s.textOverlays.size} text overlays",
+                    project = s.project,
+                    tracks = s.tracks,
+                    textOverlays = s.textOverlays
+                )
+                showToast(text(R.string.ai_template_saved_toast, template.name))
+            } catch (e: Exception) {
+                AppLog.e("AiToolsDelegate", "Failed to save template", e)
+                showToast(text(R.string.ai_template_save_failed_toast))
+            }
+        }
+    }
+
+    fun runAiTool(toolId: String) {
+        runAiTool(toolId = toolId, requirePreflight = true)
+    }
+
+    /**
+     * The requirement sheet's Run action. The tool is marked as already acknowledged so
+     * that a still-unmet requirement reports itself rather than re-opening the sheet
+     * the user just acted on.
+     */
+    fun runAiToolAfterRequirement(toolId: String) {
+        acknowledgedRequirementToolId = toolId
+        runAiTool(toolId = toolId, requirePreflight = false)
+    }
+
+    /** The tool whose requirement sheet the user has just pressed Run in, if any. */
+    private var acknowledgedRequirementToolId: String? = null
+
+    /** Name the specific thing that is still missing, in the user's language. */
+    private fun unmetRequirementMessage(
+        requirement: AiToolRequirements.ToolRequirement
+    ): String = when (requirement.availability) {
+        AiToolRequirements.Availability.MODEL_DOWNLOAD_REQUIRED ->
+            text(R.string.ai_requirement_unmet_download, requirement.modelDisplayName)
+        AiToolRequirements.Availability.DEPENDENCY_MISSING ->
+            text(R.string.ai_requirement_unmet_dependency, requirement.modelDisplayName)
+        else -> text(R.string.ai_requirement_unmet_generic, requirement.modelDisplayName)
+    }
+
+    fun showAiModelRequirement(toolId: String) {
+        val requirement = resolveAiModelRequirement(toolId) ?: return
+        showAiModelRequirement(requirement)
+    }
+
+    private fun requiredEntitlementForAiTool(toolId: String) =
+        AiToolEntitlementPolicy.requiredEntitlement(toolId)
+
+    private fun runAiTool(toolId: String, requirePreflight: Boolean) {
+        if (!AiToolEntitlementPolicy.isSupportedTool(toolId)) {
+            AppLog.w("AiToolsDelegate", "Rejected unknown AI tool id: $toolId")
+            showToast(text(R.string.ai_requirement_unknown_tool_body))
+            return
+        }
+        val requiredEntitlement = requiredEntitlementForAiTool(toolId)
+        if (requiredEntitlement != null && !entitlementSnapshotProvider().allows(requiredEntitlement)) {
+            val tierName = if (
+                requiredEntitlement == EntitlementFeature.PRO_AI ||
+                requiredEntitlement == EntitlementFeature.BACKGROUND_REMOVAL
+            ) "Pro" else "Plus or Pro"
+            showToast(text(R.string.ai_tool_tier_required, tierName))
+            return
+        }
+        val clip = getSelectedClip()
+        if (clip == null) {
+            showToast(text(R.string.ai_select_clip_first_toast))
+            return
+        }
+        getToolCompatibilityMessage(toolId, clip)?.let { incompatibilityMessage ->
+            showToast(incompatibilityMessage)
+            return
+        }
+
+        val clipId = clip.id
+
+        if (requirePreflight && toolId in strictRequirementTools) {
+            val requirement = resolveAiModelRequirement(toolId)
+            if (requirement != null && requirement.availability != AiToolRequirements.Availability.READY) {
+                showAiModelRequirement(requirement)
+                return
+            }
+        }
+
+        // EU AI Act Article 50: show a one-time per-session disclosure notice before the
+        // first in-scope AI tool use. Exempt tools (captions, colour, denoise) skip this.
+        if (AiDisclosurePolicy.isInScope(toolId) && !stateFlow.value.ai.hasShownArticle50Disclosure) {
+            stateFlow.update { it.copyAi { ai -> ai.copy(hasShownArticle50Disclosure = true) } }
+            showToast(text(R.string.ai_disclosure_notice))
+        }
+
+        // Cancel the previous job FIRST so its finally block (which clears aiProcessingTool)
+        // runs before we publish our new state — otherwise a trailing `aiProcessingTool = null`
+        // from the cancelled job could race-overwrite our own update and hide the progress indicator.
+        aiJob?.cancel()
+        stateFlow.update {
+            it.copyAi { ai ->
+                ai.copy(processingTool = toolId, processingProgress = 0f)
+            }
+        }
+
+        lateinit var thisJob: kotlinx.coroutines.Job
+        thisJob = scope.launch {
+            try {
+                // Re-validate clip still exists (user may have deleted it)
+                val currentClip = stateFlow.value.tracks.flatMap { it.clips }.firstOrNull { it.id == clipId }
+                if (currentClip == null) {
+                    showToast(text(R.string.ai_clip_missing_toast))
+                    return@launch
+                }
+                // Entitlements may expire or be revoked while this coroutine is
+                // waiting to start. Re-check at the actual dispatch boundary.
+                val dispatchEntitlement = requiredEntitlementForAiTool(toolId)
+                if (dispatchEntitlement != null &&
+                    !entitlementSnapshotProvider().allows(dispatchEntitlement)
+                ) {
+                    val tierName = if (dispatchEntitlement == EntitlementFeature.PRO_AI ||
+                        dispatchEntitlement == EntitlementFeature.BACKGROUND_REMOVAL
+                    ) "Pro" else "Plus or Pro"
+                    showToast(text(R.string.ai_tool_tier_required, tierName))
+                    return@launch
+                }
+                productHealthLedger?.record(HealthEvent.AI_TOOL_INVOKED)
+                when (toolId) {
+                    "scene_detect" -> runSceneDetect(currentClip)
+                    "auto_captions" -> runAutoCaptions(currentClip)
+                    "smart_crop" -> runSmartCrop(currentClip)
+                    "auto_color" -> runAutoColor(currentClip)
+                    "stabilize" -> applyStabilization(currentClip)
+                    "denoise" -> runDenoise(currentClip)
+                    "remove_bg" -> runRemoveBg(currentClip)
+                    "track_motion" -> runTrackMotion(currentClip)
+                    "style_transfer" -> runStyleTransfer(currentClip)
+                    "face_track" -> runFaceTrack(currentClip)
+                    "smart_reframe" -> runSmartReframe(currentClip)
+                    "upscale" -> runUpscale(currentClip)
+                    "frame_interp" -> applyFrameInterpolation(currentClip)
+                    "object_remove" -> applyObjectRemoval(currentClip)
+                    "video_upscale" -> applyVideoUpscale(currentClip)
+                    "ai_background" -> applyAiBackground(currentClip)
+                    "ai_stabilize" -> applyStabilization(currentClip)
+                    "ai_style_transfer" -> applyStyleTransfer(currentClip)
+                    "tap_segment" -> beginTapToSegment()
+                    "bg_replace" -> runBgReplace(currentClip)
+                    else -> showToast(text(R.string.ai_unknown_tool_toast))
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                showToast(text(R.string.ai_tool_cancelled_toast))
+                throw e
+            } catch (e: Exception) {
+                AppLog.e("AiToolsDelegate", "AI tool failed", e)
+                showToast(text(R.string.ai_tool_failed_toast))
+            } finally {
+                // Only clear progress state if we are still the active job — protects against
+                // a stale cancelled job overwriting the newly-launched one's progress indicator.
+                if (aiJob === thisJob) {
+                    stateFlow.update {
+                        it.copyAi { ai ->
+                            ai.copy(processingTool = null, processingProgress = 0f)
+                        }
+                    }
+                    aiJob = null
+                }
+            }
+        }
+        aiJob = thisJob
+    }
+
+    fun cancelAiTool() {
+        aiJob?.cancel()
+    }
+
+    private fun recordAiUsageForClip(
+        clip: Clip,
+        effectKind: AiUsageLedger.EffectKind,
+        modelName: String
+    ) {
+        recordAiUsage(AiUsageRecordFactory.forClip(clip, effectKind, modelName))
+    }
+
+    private fun getToolCompatibilityMessage(toolId: String, clip: Clip): String? {
+        return when {
+            toolId in audioRequiredTools && !videoEngine.hasAudioTrack(clip.sourceUri) -> {
+                if (toolId == "auto_captions") {
+                    text(R.string.ai_auto_captions_audio_required_toast)
+                } else {
+                    text(R.string.ai_denoise_audio_required_toast)
+                }
+            }
+            toolId in motionVideoRequiredTools && !videoEngine.isMotionVideo(clip.sourceUri) -> {
+                text(R.string.ai_video_clip_required_toast)
+            }
+            toolId in visualRequiredTools && !videoEngine.hasVisualTrack(clip.sourceUri) -> {
+                text(R.string.ai_visual_clip_required_toast)
+            }
+            else -> null
+        }
+    }
+
+    // --- Individual AI tool implementations ---
+
+    private suspend fun runSceneDetect(clip: Clip) {
+        val scenes = withContext(Dispatchers.Default) { aiFeatures.detectScenes(clip.sourceUri) }
+        val splitOffsets = scenes
+            .asSequence()
+            .filter { safeConfidence(it.confidence) >= 0.1f }
+            .mapNotNull { clip.sourceTimeToTimelineOffsetMs(it.timestampMs, includeBoundaries = false) }
+            .filter { it in 1 until clip.durationMs }
+            .distinct()
+            .sortedDescending()
+            .toList()
+        if (splitOffsets.isEmpty()) {
+            showToast(text(R.string.ai_no_scene_changes_toast))
+            return
+        }
+        saveUndoState("AI scene detect")
+        stateFlow.update { state ->
+            var tracks = state.tracks
+            for (splitOffset in splitOffsets) {
+                val splitMs = clip.timelineStartMs + splitOffset
+                tracks = tracks.map { track ->
+                    val idx = track.clips.indexOfFirst { it.id == clip.id }
+                    if (idx < 0) return@map track
+                    val c = track.clips[idx]
+                    if (splitMs <= c.timelineStartMs || splitMs >= c.timelineEndMs) return@map track
+                    val relPos = splitMs - c.timelineStartMs
+                    val srcSplit = c.timelineOffsetToSourceMs(relPos)
+                    if (srcSplit <= c.trimStartMs || srcSplit >= c.trimEndMs) return@map track
+                    val trimRange = (c.trimEndMs - c.trimStartMs).coerceAtLeast(0L)
+                    val splitFraction = if (trimRange > 0L) {
+                        ((srcSplit - c.trimStartMs).toFloat() / trimRange.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                    val first = c.copy(
+                        trimEndMs = srcSplit,
+                        speedCurve = c.speedCurve?.restrictTo(0f, splitFraction, trimRange)
+                    )
+                    val second = c.copy(
+                        id = java.util.UUID.randomUUID().toString(),
+                        timelineStartMs = splitMs,
+                        trimStartMs = srcSplit,
+                        speedCurve = c.speedCurve?.restrictTo(splitFraction, 1f, trimRange)
+                    )
+                    val newClips = buildList {
+                        addAll(track.clips.subList(0, idx))
+                        add(first)
+                        add(second)
+                        addAll(track.clips.subList(idx + 1, track.clips.size))
+                    }
+                    track.copy(clips = newClips)
+                }
+            }
+            recalculateDuration(state.copy(tracks = tracks))
+        }
+        rebuildPlayerTimeline()
+        saveProject()
+        showToast(text(R.string.ai_scene_split_toast, splitOffsets.size + 1))
+    }
+
+    private suspend fun runAutoCaptions(clip: Clip) {
+        val useWhisper = aiFeatures.whisperEngine.isReady()
+        if (useWhisper) showToast(text(R.string.ai_transcribing_whisper_toast))
+        val outcome = withContext(Dispatchers.Default) { aiFeatures.generateAutoCaptions(clip.sourceUri) }
+        // A transcription that crashed is not silence. Reporting the two the same way
+        // told the user their audio was empty when in fact nothing was ever heard.
+        val captions = when (outcome) {
+            is CaptionOutcome.Failed -> {
+                showToast(text(R.string.ai_caption_analysis_failed_toast, outcome.reason))
+                return
+            }
+            is CaptionOutcome.Analyzed -> outcome.captions
+        }
+        if (captions.isEmpty()) {
+            showToast(text(R.string.ai_no_speech_detected_toast))
+            return
+        }
+        // Energy segmentation measures when the audio got loud. It produces no words
+        // at all, and it used to fabricate numbered placeholder text to fill the gap.
+        // That invented text was saved into the project, drawn in the preview, burned into the
+        // exported video and written to the SRT. The timing is a real measurement, so
+        // it is committed as timeline markers, and the missing transcript is said out
+        // loud rather than papered over.
+        if (captions.all { it.source == CaptionSource.TIMING_ONLY }) {
+            commitSpeechTimingMarkers(captions)
+            return
+        }
+
+        saveUndoState("AI auto captions")
+        val overlays = withContext(Dispatchers.Default) { AiFeatures.captionsToOverlays(captions) }
+        stateFlow.update { state ->
+            val existing = state.textOverlays
+            val deduped = overlays.filter { new ->
+                existing.none { old ->
+                    old.startTimeMs < new.endTimeMs && old.endTimeMs > new.startTimeMs
+                }
+            }
+            state.copy(textOverlays = existing + deduped)
+        }
+        saveProject()
+        val source = if (useWhisper) {
+            text(R.string.ai_caption_source_whisper)
+        } else {
+            text(R.string.ai_caption_source_energy_detection)
+        }
+        showToast(text(R.string.ai_captions_added_toast, captions.size, source))
+    }
+
+    /**
+     * Commit timing-only speech segments as timeline markers. This is everything the
+     * energy detector actually knows: where speech starts. No caption, no overlay, no
+     * subtitle cue — nothing that would read as a transcript downstream.
+     */
+    private fun commitSpeechTimingMarkers(captions: List<CaptionEntry>) {
+        val label = text(R.string.ai_speech_marker_label)
+        val existing = stateFlow.value.timelineMarkers
+        val markers = captions
+            .filter { caption -> existing.none { it.timeMs == caption.startMs && it.label == label } }
+            .map { caption ->
+                TimelineMarker(timeMs = caption.startMs, label = label, color = MarkerColor.YELLOW)
+            }
+        if (markers.isEmpty()) {
+            showToast(text(R.string.ai_caption_timing_only_no_new_toast))
+            return
+        }
+        saveUndoState("AI speech timing markers")
+        stateFlow.update { state ->
+            state.copy(
+                timelineMarkers = (state.timelineMarkers + markers).sortedBy { it.timeMs }
+            )
+        }
+        saveProject()
+        showToast(text(R.string.ai_caption_timing_only_toast, markers.size))
+    }
+
+    private suspend fun runSmartCrop(clip: Clip) {
+        val suggestion = withContext(Dispatchers.Default) { aiFeatures.suggestCrop(
+            clip.sourceUri, stateFlow.value.project.canvasDimensions.let { it.width.toFloat() / it.height }
+        ) }
+        val confidence = safeConfidence(suggestion.confidence)
+        if (confidence < 0.1f) {
+            showToast(text(R.string.ai_crop_analyze_failed_toast))
+            return
+        }
+        val centerX = safeAiFloat(suggestion.centerX, 0.5f, 0f, 1f)
+        val centerY = safeAiFloat(suggestion.centerY, 0.5f, 0f, 1f)
+        saveUndoState("AI smart crop")
+        setClipTransform(clip.id, centerX - 0.5f, centerY - 0.5f, null, null, null)
+        // setClipTransform no longer auto-saves (it's called per-tick from drag); AI
+        // tool invocations are one-shot, so persist explicitly after the change.
+        saveProject()
+        showToast(text(R.string.ai_smart_crop_applied_toast, confidence * 100))
+    }
+
+    private suspend fun runAutoColor(clip: Clip) {
+        val correction = withContext(Dispatchers.Default) { aiFeatures.autoColorCorrect(clip.sourceUri) }
+        if (safeConfidence(correction.confidence) < 0.1f) {
+            showToast(text(R.string.ai_color_analyze_failed_toast))
+            return
+        }
+        saveUndoState("AI auto color")
+        val brightness = safeAiFloat(correction.brightness, 0f, -1f, 1f)
+        val contrast = safeAiFloat(correction.contrast, 1f, 0f, 4f)
+        val saturation = safeAiFloat(correction.saturation, 1f, 0f, 4f)
+        val temperature = safeAiFloat(correction.temperature, 0f, -1f, 1f)
+        val newEffects = buildList {
+            if (kotlin.math.abs(brightness) > 0.02f)
+                add(Effect(type = EffectType.BRIGHTNESS, params = mapOf("value" to brightness)))
+            if (kotlin.math.abs(contrast - 1f) > 0.05f)
+                add(Effect(type = EffectType.CONTRAST, params = mapOf("value" to contrast)))
+            if (kotlin.math.abs(saturation - 1f) > 0.05f)
+                add(Effect(type = EffectType.SATURATION, params = mapOf("value" to saturation)))
+            if (kotlin.math.abs(temperature) > 0.05f)
+                add(Effect(type = EffectType.TEMPERATURE, params = mapOf("value" to temperature)))
+        }
+        if (newEffects.isEmpty()) {
+            showToast(text(R.string.ai_colors_ok_toast))
+            return
+        }
+        stateFlow.update { state ->
+            val tracks = state.tracks.map { track ->
+                val idx = track.clips.indexOfFirst { it.id == clip.id }
+                if (idx < 0) return@map track
+                val c = track.clips[idx]
+                val autoTypes = newEffects.map { it.type }.toSet()
+                val filteredEffects = c.effects.filter { it.type !in autoTypes }
+                val updatedClip = c.copy(effects = filteredEffects + newEffects)
+                track.copy(clips = track.clips.toMutableList().apply { set(idx, updatedClip) })
+            }
+            recalculateDuration(state.copy(tracks = tracks))
+        }
+        rebuildPlayerTimeline()
+        saveProject()
+        showToast(text(R.string.ai_color_corrections_applied_toast, newEffects.size))
+    }
+
+    private suspend fun runDenoise(clip: Clip) {
+        val profile = withContext(Dispatchers.Default) { aiFeatures.analyzeAudioNoise(clip.sourceUri) }
+        val confidence = safeConfidence(profile.confidence)
+        val signalToNoiseDb = safeAiFloat(profile.signalToNoiseDb, 60f, -120f, 120f)
+        val recommendedReduction = safeAiFloat(profile.recommendedReduction, 0f, 0f, 1f)
+        if (confidence < 0.1f) {
+            showToast(text(R.string.ai_audio_noise_analyze_failed_toast))
+            return
+        }
+        if (signalToNoiseDb > 40f) {
+            showToast(text(R.string.ai_audio_clean_toast, signalToNoiseDb))
+            return
+        }
+        saveUndoState("AI denoise")
+        val volumeBoost = (1f + recommendedReduction * 0.3f).coerceIn(1f, 1.5f)
+        stateFlow.update { state ->
+            val tracks = state.tracks.map { track ->
+                val idx = track.clips.indexOfFirst { it.id == clip.id }
+                if (idx < 0) return@map track
+                val c = track.clips[idx]
+                val denoised = c.copy(
+                    volume = (c.volume * volumeBoost).coerceIn(0f, 2f),
+                    fadeInMs = if (c.fadeInMs < 50) 50L else c.fadeInMs,
+                    fadeOutMs = if (c.fadeOutMs < 50) 50L else c.fadeOutMs
+                )
+                track.copy(clips = track.clips.toMutableList().apply { set(idx, denoised) })
+            }
+            recalculateDuration(state.copy(tracks = tracks))
+        }
+        rebuildPlayerTimeline()
+        saveProject()
+        showToast(text(R.string.ai_denoised_summary_toast, signalToNoiseDb, recommendedReduction * 100))
+    }
+
+    private suspend fun runRemoveBg(clip: Clip) {
+        val segEngine = aiFeatures.segmentationEngine
+        if (segEngine.isReady()) {
+            val result = withContext(Dispatchers.Default) { segEngine.segmentVideoFrame(clip.sourceUri) }
+            if (result == null || safeConfidence(result.confidence) < 0.05f) {
+                showToast(text(R.string.ai_subject_not_detected_toast))
+                return
+            }
+            saveUndoState("AI remove background")
+            val bgEffect = Effect(type = EffectType.BG_REMOVAL, params = mapOf("threshold" to 0.5f))
+            updateClipEffect(clip, bgEffect, setOf(EffectType.BG_REMOVAL, EffectType.CHROMA_KEY))
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.BACKGROUND_REMOVAL_LOCAL,
+                modelName = "MediaPipe Selfie Segmenter"
+            )
+            showToast(text(R.string.ai_background_removed_toast, safeConfidence(result.confidence) * 100))
+        } else {
+            applyChromaKeyFallback(clip, "removal")
+        }
+    }
+
+    private suspend fun runBgReplace(clip: Clip) {
+        val segEngine = aiFeatures.segmentationEngine
+        if (segEngine.isReady()) {
+            val result = withContext(Dispatchers.Default) { segEngine.segmentVideoFrame(clip.sourceUri) }
+            if (result != null && safeConfidence(result.confidence) >= 0.05f) {
+                saveUndoState("AI background replace")
+                val bgEffect = Effect(type = EffectType.BG_REMOVAL, params = mapOf("threshold" to 0.5f))
+                updateClipEffect(clip, bgEffect, setOf(EffectType.BG_REMOVAL, EffectType.CHROMA_KEY))
+                recordAiUsageForClip(
+                    clip = clip,
+                    effectKind = AiUsageLedger.EffectKind.BACKGROUND_REMOVAL_LOCAL,
+                    modelName = "MediaPipe Selfie Segmenter"
+                )
+                showToast(text(R.string.ai_background_replace_ready_toast))
+            } else {
+                showToast(text(R.string.ai_subject_not_detected_toast))
+            }
+        } else {
+            applyChromaKeyFallback(clip, "replace")
+        }
+    }
+
+    private suspend fun applyChromaKeyFallback(clip: Clip, action: String) {
+        val analysis = withContext(Dispatchers.Default) { aiFeatures.analyzeBackground(clip.sourceUri) }
+        val confidence = safeConfidence(analysis.confidence)
+        if (confidence < 0.1f) {
+            showToast(text(R.string.ai_background_not_detected_toast))
+            return
+        }
+        saveUndoState("AI background $action")
+        val chromaKeyEffect = Effect(
+            type = EffectType.CHROMA_KEY,
+            params = mapOf(
+                "similarity" to safeAiFloat(analysis.recommendedSimilarity, 0.4f, 0f, 1f),
+                "smoothness" to safeAiFloat(analysis.recommendedSmoothness, 0.1f, 0f, 1f),
+                "spill" to safeAiFloat(analysis.recommendedSpill, 0.1f, 0f, 1f)
+            )
+        )
+        updateClipEffect(clip, chromaKeyEffect, setOf(EffectType.CHROMA_KEY))
+        recordAiUsageForClip(
+            clip = clip,
+            effectKind = AiUsageLedger.EffectKind.BACKGROUND_REMOVAL_LOCAL,
+            modelName = "Director X background analyzer"
+        )
+        val bgType = when {
+            analysis.isGreenScreen -> text(R.string.ai_bg_type_green_screen)
+            analysis.isBlueScreen -> text(R.string.ai_bg_type_blue_screen)
+            else -> text(R.string.ai_bg_type_background)
+        }
+        val actionText = when (action) {
+            "replace" -> text(R.string.ai_bg_action_replace)
+            else -> text(R.string.ai_bg_action_removal)
+        }
+        showToast(text(R.string.ai_background_fallback_applied_toast, bgType, actionText, confidence * 100))
+    }
+
+    private fun updateClipEffect(clip: Clip, newEffect: Effect, replaceTypes: Set<EffectType>) {
+        stateFlow.update { state ->
+            val tracks = state.tracks.map { track ->
+                val idx = track.clips.indexOfFirst { it.id == clip.id }
+                if (idx < 0) return@map track
+                val c = track.clips[idx]
+                val filtered = c.effects.filter { it.type !in replaceTypes }
+                val updated = c.copy(effects = filtered + newEffect)
+                track.copy(clips = track.clips.toMutableList().apply { set(idx, updated) })
+            }
+            recalculateDuration(state.copy(tracks = tracks))
+        }
+        rebuildPlayerTimeline()
+        saveProject()
+    }
+
+    private suspend fun runTrackMotion(clip: Clip) {
+        try {
+            val region = com.directorx.editor.ai.TrackingRegion()
+            val results = withContext(Dispatchers.Default) { aiFeatures.trackMotion(clip.sourceUri, region, clip.trimStartMs, clip.trimEndMs) }
+            if (results.isEmpty()) {
+                showToast(text(R.string.ai_motion_tracking_empty_toast))
+                return
+            }
+            saveUndoState("AI motion track")
+            val posKeyframes = buildTrackingKeyframes(results, clip, invertSign = false, yBaseline = 0.5f)
+            addPositionKeyframes(clip, posKeyframes)
+            showToast(text(R.string.ai_motion_tracking_applied_toast, results.size))
+        } catch (e: Exception) {
+            AppLog.e("AiToolsDelegate", "Motion tracking failed", e)
+            showToast(text(R.string.ai_motion_tracking_failed_toast))
+        }
+    }
+
+    private suspend fun runStyleTransfer(clip: Clip) {
+        try {
+            showToast(text(R.string.ai_style_analyzing_toast))
+            val style = withContext(Dispatchers.Default) { aiFeatures.analyzeAndApplyStyle(clip.sourceUri) }
+            if (safeConfidence(style.confidence) < 0.1f) {
+                showToast(text(R.string.ai_frame_style_analyze_failed_toast))
+                return
+            }
+            saveUndoState("AI style transfer")
+            val contrast = safeAiFloat(style.contrast, 1f, 0f, 4f)
+            val temperature = safeAiFloat(style.temperature, 0f, -1f, 1f)
+            val saturation = safeAiFloat(style.saturation, 1f, 0f, 4f)
+            val exposure = safeAiFloat(style.exposure, 0f, -1f, 1f)
+            val vignetteIntensity = safeAiFloat(style.vignetteIntensity, 0f, 0f, 1f)
+            val vignetteRadius = safeAiFloat(style.vignetteRadius, 0.8f, 0f, 1f)
+            val filmGrain = safeAiFloat(style.filmGrain, 0f, 0f, 1f)
+            val newEffects = buildList {
+                if (kotlin.math.abs(contrast - 1f) > 0.02f)
+                    add(Effect(type = EffectType.CONTRAST, params = mapOf("value" to contrast)))
+                if (kotlin.math.abs(temperature) > 0.01f)
+                    add(Effect(type = EffectType.TEMPERATURE, params = mapOf("value" to temperature)))
+                if (kotlin.math.abs(saturation - 1f) > 0.02f)
+                    add(Effect(type = EffectType.SATURATION, params = mapOf("value" to saturation)))
+                if (kotlin.math.abs(exposure) > 0.01f)
+                    add(Effect(type = EffectType.EXPOSURE, params = mapOf("value" to exposure)))
+                if (vignetteIntensity > 0.01f)
+                    add(Effect(type = EffectType.VIGNETTE, params = mapOf("intensity" to vignetteIntensity, "radius" to vignetteRadius)))
+                if (filmGrain > 0.01f)
+                    add(Effect(type = EffectType.FILM_GRAIN, params = mapOf("intensity" to filmGrain)))
+            }
+            if (newEffects.isEmpty()) {
+                showToast(text(R.string.ai_style_adjustments_not_needed_toast, style.styleName))
+                return
+            }
+            stateFlow.update { state ->
+                val tracks = state.tracks.map { track ->
+                    val idx = track.clips.indexOfFirst { it.id == clip.id }
+                    if (idx < 0) return@map track
+                    val c = track.clips[idx]
+                    val updated = c.copy(effects = c.effects + newEffects)
+                    track.copy(clips = track.clips.toMutableList().apply { set(idx, updated) })
+                }
+                state.copy(tracks = tracks)
+            }
+            rebuildPlayerTimeline()
+            saveProject()
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.STYLE_TRANSFER_LOCAL,
+                modelName = "Director X style analyzer"
+            )
+            showToast(text(R.string.ai_style_applied_toast, style.styleName, newEffects.size))
+        } catch (e: Exception) {
+            AppLog.e("AiToolsDelegate", "Style transfer failed", e)
+            showToast(text(R.string.ai_style_transfer_failed_toast))
+        }
+    }
+
+    private suspend fun runFaceTrack(clip: Clip) {
+        try {
+            showToast(text(R.string.ai_face_tracking_detecting_toast))
+            val region = com.directorx.editor.ai.TrackingRegion(centerX = 0.5f, centerY = 0.35f, width = 0.3f, height = 0.3f)
+            val results = withContext(Dispatchers.Default) { aiFeatures.trackMotion(clip.sourceUri, region, clip.trimStartMs, clip.trimEndMs) }
+            if (results.isNotEmpty()) {
+                saveUndoState("AI face track")
+                val posKeyframes = buildTrackingKeyframes(results, clip, invertSign = true, yBaseline = 0.35f)
+                addPositionKeyframes(clip, posKeyframes)
+                showToast(text(R.string.ai_face_tracked_toast, results.size))
+            } else {
+                showToast(text(R.string.ai_face_not_detected_toast))
+            }
+        } catch (e: Exception) {
+            AppLog.e("AiToolsDelegate", "Face tracking failed", e)
+            showToast(text(R.string.ai_face_tracking_failed_toast))
+        }
+    }
+
+    /**
+     * Build position keyframes from tracking results.
+     * Shared between runTrackMotion and runFaceTrack to avoid duplication.
+     */
+    private fun buildTrackingKeyframes(
+        results: List<com.directorx.editor.ai.TrackingResult>,
+        clip: Clip,
+        invertSign: Boolean,
+        yBaseline: Float
+    ): List<Keyframe> {
+        val sign = if (invertSign) -1f else 1f
+        val baseline = safeAiFloat(yBaseline, 0.5f, 0f, 1f)
+        return results.mapNotNull { tr ->
+            if (safeConfidence(tr.confidence) <= 0f) return@mapNotNull null
+            val timeOffset = clip.sourceTimeToTimelineOffsetMs(tr.timestampMs) ?: return@mapNotNull null
+            val centerX = safeAiFloat(tr.region.centerX, 0.5f, 0f, 1f)
+            val centerY = safeAiFloat(tr.region.centerY, baseline, 0f, 1f)
+            listOf(
+                Keyframe(timeOffsetMs = timeOffset, property = KeyframeProperty.POSITION_X,
+                    value = safeAiFloat(sign * (centerX - 0.5f) * 2f, 0f, -2f, 2f), easing = Easing.EASE_IN_OUT),
+                Keyframe(timeOffsetMs = timeOffset, property = KeyframeProperty.POSITION_Y,
+                    value = safeAiFloat(sign * (centerY - baseline) * 2f, 0f, -2f, 2f), easing = Easing.EASE_IN_OUT)
+            )
+        }.flatten()
+    }
+
+    private suspend fun runSmartReframe(clip: Clip) {
+        try {
+            val suggestion = withContext(Dispatchers.Default) { aiFeatures.suggestCrop(clip.sourceUri, 9f / 16f) }
+            val confidence = safeConfidence(suggestion.confidence)
+            if (confidence > 0.1f) {
+                val centerX = safeAiFloat(suggestion.centerX, 0.5f, 0f, 1f)
+                val centerY = safeAiFloat(suggestion.centerY, 0.5f, 0f, 1f)
+                val width = safeAiFloat(suggestion.width, 1f, 0.05f, 1f)
+                val height = safeAiFloat(suggestion.height, 1f, 0.05f, 1f)
+                saveUndoState("AI smart reframe")
+                setClipTransform(clip.id,
+                    safeAiFloat((centerX - 0.5f) * 2f, 0f, -1f, 1f),
+                    safeAiFloat((centerY - 0.5f) * 2f, 0f, -1f, 1f),
+                    safeAiFloat(1f / width, 1f, 0.1f, 5f),
+                    safeAiFloat(1f / height, 1f, 0.1f, 5f),
+                    null
+                )
+                saveProject() // one-shot AI op; setClipTransform no longer auto-saves.
+                showToast(text(R.string.ai_smart_reframe_applied_toast, confidence * 100))
+            } else {
+                showToast(text(R.string.ai_smart_reframe_region_failed_toast))
+            }
+        } catch (e: Exception) {
+            AppLog.e("AiToolsDelegate", "Smart reframe failed", e)
+            showToast(text(R.string.ai_smart_reframe_failed_toast))
+        }
+    }
+
+    private suspend fun runUpscale(clip: Clip) {
+        try {
+            showToast(text(R.string.ai_upscale_analyzing_toast))
+            val result = withContext(Dispatchers.Default) { aiFeatures.analyzeForUpscale(clip.sourceUri) }
+            if (result.targetResolution == null) {
+                showToast(text(R.string.ai_upscale_max_resolution_toast, result.sourceWidth, result.sourceHeight))
+                return
+            }
+            saveUndoState("AI upscale")
+            stateFlow.update { it.copy(project = it.project.copy(resolution = result.targetResolution)) }
+            val sharpenEffect = Effect(
+                type = EffectType.SHARPEN,
+                params = mapOf("strength" to safeAiFloat(result.sharpenStrength, 0.5f, 0f, 1f))
+            )
+            updateClipEffect(clip, sharpenEffect, setOf(EffectType.SHARPEN))
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.UPSCALING_LOCAL,
+                modelName = "Director X upscale assistant"
+            )
+            showToast(text(R.string.ai_upscale_applied_toast, result.targetResolution.label))
+        } catch (e: Exception) {
+            AppLog.e("AiToolsDelegate", "Upscale failed", e)
+            showToast(text(R.string.ai_upscale_failed_toast))
+        }
+    }
+
+    private fun addPositionKeyframes(clip: Clip, newKeyframes: List<Keyframe>) {
+        stateFlow.update { state ->
+            val tracks = state.tracks.map { track ->
+                val idx = track.clips.indexOfFirst { it.id == clip.id }
+                if (idx < 0) return@map track
+                val c = track.clips[idx]
+                val trackedProps = setOf(KeyframeProperty.POSITION_X, KeyframeProperty.POSITION_Y)
+                val existing = c.keyframes.filter { it.property !in trackedProps }
+                val updated = c.copy(keyframes = existing + newKeyframes)
+                track.copy(clips = track.clips.toMutableList().apply { set(idx, updated) })
+            }
+            recalculateDuration(state.copy(tracks = tracks))
+        }
+        rebuildPlayerTimeline()
+        saveProject()
+    }
+
+    private fun resolveAiModelRequirement(toolId: String): AiToolRequirements.ToolRequirement? {
+        val requirement = AiToolRequirements.requirementFor(toolId) ?: return null
+        val availability = when (toolId) {
+            // A downloaded model is not sufficient: the editor's complete
+            // video decode/inference/encode path must be operational before
+            // these tools can pass preflight.
+            "frame_interp" -> if (frameInterpolationEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
+            "video_upscale" -> if (upscaleEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
+            "ai_style_transfer" -> if (styleTransferEngine.isStyleReady(StyleTransferEngine.StylePreset.UDNIE)) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
+            "tap_segment" -> if (tapToSegmentEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
+            "ai_background" -> if (videoMattingEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else requirement.availability
+            "object_remove" -> if (inpaintingEngine.isModelReady()) {
+                AiToolRequirements.Availability.READY
+            } else {
+                requirement.availability
+            }
+            "ai_stabilize" -> AiToolRequirements.Availability.READY
+            else -> requirement.availability
+        }
+        return requirement.copy(availability = availability)
+    }
+
+    private fun showAiModelRequirement(requirement: AiToolRequirements.ToolRequirement) {
+        stateFlow.update {
+            it.copyAi { ai ->
+                ai.copy(
+                    modelRequirement = requirement,
+                    requirementPrompt = null
+                )
+            }
+        }
+    }
+
+    /**
+     * Present the requirement for [toolId].
+     *
+     * Every caller names a tool the registry knows, so the registry sheet is what the
+     * user sees. The title/body/model/size text these calls used to pass was hardcoded
+     * English that the registry path never read -- it is gone rather than translated.
+     * The generic prompt below remains the fallback for a tool id the registry does not
+     * cover, and now says so in a localized string.
+     */
+    private fun showAiRequirementPrompt(toolId: String) {
+        val requirement = resolveAiModelRequirement(toolId)
+        if (requirement != null) {
+            // The requirement sheet's Run button routes back here. Re-presenting the
+            // same sheet made Run a loop with no exit: press it, get the sheet you
+            // just pressed Run in. When the user has already seen this sheet, say
+            // which requirement is still unmet instead of asking again.
+            if (acknowledgedRequirementToolId == toolId) {
+                acknowledgedRequirementToolId = null
+                showToast(unmetRequirementMessage(requirement))
+                return
+            }
+            showAiModelRequirement(requirement)
+            return
+        }
+        stateFlow.update {
+            it.copyAi { ai ->
+                ai.copy(
+                    modelRequirement = null,
+                    requirementPrompt = AiRequirementPrompt(
+                        title = text(R.string.ai_requirement_unknown_tool_title),
+                        body = text(R.string.ai_requirement_unknown_tool_body),
+                        modelName = text(R.string.ai_model_size_not_available),
+                        estimatedSize = text(R.string.ai_model_size_not_available),
+                        actionLabel = text(R.string.ai_requirement_review_models)
+                    )
+                )
+            }
+        }
+    }
+
+    // --- Tier 3: ML Engine Wrapper Methods ---
+
+    private suspend fun applyFrameInterpolation(clip: Clip) {
+        if (!frameInterpolationEngine.isModelReady()) {
+            showAiRequirementPrompt(toolId = "frame_interp")
+            return
+        }
+        if (!withContext(Dispatchers.IO) { videoEngine.isMotionVideo(clip.sourceUri) }) {
+            showToast(text(R.string.ai_frame_interpolation_failed_toast))
+            return
+        }
+
+        var outputFile: File? = null
+        try {
+            showToast(text(R.string.ai_frame_interpolation_processing_toast))
+            val output = withContext(Dispatchers.IO) {
+                val directory = managedMediaDir(appContext).also { it.mkdirs() }
+                outputFile = File.createTempFile("directorx-rife-", ".mp4", directory)
+                frameInterpolationEngine.interpolateFrames(
+                    inputUri = clip.sourceUri,
+                    outputUri = Uri.fromFile(requireNotNull(outputFile)),
+                    config = FrameInterpolationEngine.SlowMotionConfig(
+                        multiplier = 2,
+                        quality = FrameInterpolationEngine.SlowMotionConfig.Quality.EXPORT
+                    ),
+                    onProgress = { progress ->
+                        stateFlow.update { state ->
+                            state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
+                        }
+                    }
+                )
+            }
+            if (output == null) {
+                outputFile?.delete()
+                showToast(text(R.string.ai_frame_interpolation_failed_toast))
+                return
+            }
+            saveUndoState("AI frame interpolation")
+            stateFlow.update { state ->
+                state.copy(
+                    tracks = state.tracks.map { track ->
+                        track.copy(clips = track.clips.map { current ->
+                            if (current.id == clip.id) current.copy(sourceUri = output.outputUri, proxyUri = null)
+                            else current
+                        })
+                    }
+                )
+            }
+            rebuildPlayerTimeline()
+            saveProject()
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.FRAME_INTERPOLATION_LOCAL,
+                modelName = "RIFE 4.9"
+            )
+            showToast(text(R.string.ai_frame_interpolation_applied_toast, output.interpolatedFrameCount))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            outputFile?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e("AiToolsDelegate", "Frame interpolation failed", failure)
+            outputFile?.delete()
+            showToast(text(R.string.ai_frame_interpolation_failed_toast))
+        } finally {
+            stateFlow.update { state -> state.copyAi { ai -> ai.copy(processingProgress = 0f) } }
+        }
+    }
+
+    private suspend fun applyObjectRemoval(clip: Clip) {
+        if (!inpaintingEngine.isModelReady()) {
+            showAiRequirementPrompt(toolId = "object_remove")
+            return
+        }
+
+        val mask = getSelectedMask()
+        if (mask == null) {
+            showToast(text(R.string.ai_object_removal_mask_required_toast))
+            return
+        }
+        if (!InpaintingMaskRenderer.supports(mask)) {
+            showToast(text(R.string.ai_object_removal_unsupported_mask_toast))
+            return
+        }
+
+        showToast(text(R.string.ai_object_removal_processing_toast))
+        val output = processObjectRemoval(clip, mask)
+        if (output == null) {
+            showToast(text(R.string.ai_object_removal_failed_toast))
+            return
+        }
+
+        saveUndoState("AI object removal")
+        stateFlow.update { state ->
+            state.copy(
+                selectedMaskId = null,
+                tracks = state.tracks.map { track ->
+                    track.copy(clips = track.clips.map { current ->
+                        if (current.id == clip.id) {
+                            current.copy(
+                                sourceUri = output.outputUri,
+                                proxyUri = null,
+                                // The selected geometry has been baked into the
+                                // new source. Keeping it would apply a second
+                                // mask during preview/export.
+                                masks = current.masks.filterNot { it.id == mask.id }
+                            )
+                        } else {
+                            current
+                        }
+                    })
+                }
+            )
+        }
+        rebuildPlayerTimeline()
+        saveProject()
+        recordAiUsageForClip(
+            clip = clip,
+            effectKind = AiUsageLedger.EffectKind.INPAINTING_LOCAL_LARGE,
+            modelName = "LaMa-Dilated"
+        )
+        showToast(text(R.string.ai_object_removal_applied_toast, output.framesProcessed))
+    }
+
+    private suspend fun processObjectRemoval(clip: Clip, mask: Mask): ObjectRemovalOutput? =
+        withContext(Dispatchers.IO) {
+            val outputDir = managedMediaDir(appContext).also { it.mkdirs() }
+            if (videoEngine.isMotionVideo(clip.sourceUri)) {
+                val outputFile = File.createTempFile("directorx-object-removal-", ".mp4", outputDir)
+                val outputUri = Uri.fromFile(outputFile)
+                val result = inpaintingEngine.inpaintVideo(
+                    uri = clip.sourceUri,
+                    mask = mask,
+                    outputUri = outputUri
+                )
+                if (result == null) {
+                    outputFile.delete()
+                    null
+                } else {
+                    ObjectRemovalOutput(result.outputUri, result.framesProcessed)
+                }
+            } else {
+                val source = decodeBitmap(clip.sourceUri) ?: return@withContext null
+                val maskBitmap = InpaintingMaskRenderer.render(
+                    mask = mask,
+                    timeOffsetMs = 0L,
+                    width = source.width,
+                    height = source.height
+                ) ?: run {
+                    source.recycle()
+                    return@withContext null
+                }
+                val outputFile = File.createTempFile("directorx-object-removal-", ".png", outputDir)
+                var outputBitmap: android.graphics.Bitmap? = null
+                try {
+                    val result = inpaintingEngine.inpaintFrame(source, maskBitmap)
+                    if (result == null) {
+                        outputFile.delete()
+                        return@withContext null
+                    }
+                    val renderedBitmap = result.outputBitmap
+                    outputBitmap = renderedBitmap
+                    val written = outputFile.outputStream().use { stream ->
+                        renderedBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)
+                    }
+                    if (!written || outputFile.length() <= 0L) {
+                        outputFile.delete()
+                        return@withContext null
+                    }
+                    ObjectRemovalOutput(Uri.fromFile(outputFile), 1)
+                } finally {
+                    outputBitmap?.recycle()
+                    maskBitmap.recycle()
+                    source.recycle()
+                }
+            }
+        }
+
+    private fun decodeBitmap(uri: Uri): android.graphics.Bitmap? {
+        return runCatching {
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                BitmapFactory.decodeStream(input)
+            }
+        }.getOrNull() ?: uri.path?.let(BitmapFactory::decodeFile)
+    }
+
+    private suspend fun applyVideoUpscale(clip: Clip) {
+        if (!upscaleEngine.isModelReady()) {
+            showAiRequirementPrompt(toolId = "video_upscale")
+            return
+        }
+        if (!withContext(Dispatchers.IO) { videoEngine.isMotionVideo(clip.sourceUri) }) {
+            showToast(text(R.string.ai_video_upscale_failed_toast))
+            return
+        }
+
+        var outputFile: File? = null
+        try {
+            showToast(text(R.string.ai_video_upscale_processing_toast))
+            val output = withContext(Dispatchers.IO) {
+                val directory = managedMediaDir(appContext).also { it.mkdirs() }
+                outputFile = File.createTempFile("directorx-realesrgan-", ".mp4", directory)
+                upscaleEngine.upscaleVideo(
+                    uri = clip.sourceUri,
+                    config = UpscaleEngine.UpscaleConfig(
+                        scaleFactor = 4,
+                        modelVariant = UpscaleEngine.UpscaleConfig.ModelVariant.X4PLUS,
+                        quality = UpscaleEngine.UpscaleConfig.Quality.HIGH
+                    ),
+                    outputUri = Uri.fromFile(requireNotNull(outputFile)),
+                    onProgress = { progress ->
+                        stateFlow.update { state ->
+                            state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
+                        }
+                    }
+                )
+            }
+            if (output == null) {
+                outputFile?.delete()
+                showToast(text(R.string.ai_video_upscale_failed_toast))
+                return
+            }
+            saveUndoState("AI video upscale")
+            stateFlow.update { state ->
+                state.copy(
+                    tracks = state.tracks.map { track ->
+                        track.copy(clips = track.clips.map { current ->
+                            if (current.id == clip.id) current.copy(sourceUri = output.outputUri, proxyUri = null)
+                            else current
+                        })
+                    }
+                )
+            }
+            rebuildPlayerTimeline()
+            saveProject()
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.UPSCALING_LOCAL,
+                modelName = "Real-ESRGAN x4plus"
+            )
+            showToast(text(R.string.ai_video_upscale_applied_toast, output.outputWidth, output.outputHeight))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            outputFile?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e("AiToolsDelegate", "Video upscale failed", failure)
+            outputFile?.delete()
+            showToast(text(R.string.ai_video_upscale_failed_toast))
+        } finally {
+            stateFlow.update { state -> state.copyAi { ai -> ai.copy(processingProgress = 0f) } }
+        }
+    }
+
+    private suspend fun applyAiBackground(clip: Clip) {
+        if (!videoMattingEngine.isModelReady()) {
+            showAiRequirementPrompt(toolId = "ai_background")
+            return
+        }
+        saveUndoState("AI MODNet background removal")
+        val effect = Effect(
+            type = EffectType.BG_REMOVAL,
+            params = mapOf("threshold" to 0.5f, "feather" to 0.10f, "shrink" to 0f, "matting_model" to 1f),
+        )
+        updateClipEffect(clip, effect, setOf(EffectType.BG_REMOVAL, EffectType.CHROMA_KEY))
+        recordAiUsageForClip(
+            clip = clip,
+            effectKind = AiUsageLedger.EffectKind.BACKGROUND_REMOVAL_LOCAL,
+            modelName = "MODNet portrait matting (ONNX)",
+        )
+        showToast(text(R.string.ai_background_removed_toast, 100f))
+    }
+
+    private suspend fun applyStabilization(clip: Clip) {
+        val importedProfile = stabilizationProfileManager.activeProfile()
+        val profileForAnalysis = importedProfile ?: StabilizationProfile(
+            name = "Device default",
+            cropScale = 1.1f,
+        )
+        val config = stabilizationProfileManager.configFor(profileForAnalysis)
+        val capability = withContext(Dispatchers.Default) {
+            stabilizationEngine.capability(clip.sourceUri, config)
+        }
+        if (!capability.supported) {
+            showToast(
+                text(
+                    R.string.ai_stabilization_unavailable_reason,
+                    capability.reason ?: text(R.string.ai_stabilization_unavailable_toast),
+                )
+            )
+            return
+        }
+        showToast(text(R.string.ai_camera_motion_analyzing_toast))
+        val motionData = stabilizationEngine.analyzeMotion(
+            uri = clip.sourceUri,
+            config = config,
+            onProgress = { progress ->
+                stateFlow.update { state ->
+                    state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
+                }
+            },
+        )
+        if (motionData == null) {
+            showToast(text(R.string.ai_motion_analysis_failed_toast))
+            return
+        }
+        if (motionData.frameCount < 2 || motionData.smoothedTransforms.isEmpty()) {
+            showToast(text(R.string.ai_motion_analysis_failed_toast))
+            return
+        }
+        val previewProfile = profileForAnalysis.copy(
+            cropScale = importedProfile?.cropScale
+                ?: motionData.recommendedCropScale.coerceIn(1f, 1.3f),
+        )
+        val profileMotionData = motionData.copy(
+            lensProfile = stabilizationProfileManager.lensFor(previewProfile),
+            syncOffsetMs = previewProfile.syncOffsetMs,
+            recommendedCropScale = previewProfile.cropScale,
+        )
+        stateFlow.update {
+            it.copyAi { ai ->
+                ai.copy(
+                    stabilizationPreview = StabilizationPreview(
+                        clipId = clip.id,
+                        sourceName = clip.name ?: clip.sourceUri.lastPathSegment ?: "clip",
+                        motionData = profileMotionData,
+                        config = config,
+                        profile = previewProfile,
+                    ),
+                    processingProgress = 1f,
+                )
+            }
+        }
+        showToast(text(R.string.ai_stabilization_preview_ready_toast))
+    }
+
+    fun dismissStabilizationPreview() {
+        stateFlow.update { it.copyAi { ai -> ai.copy(stabilizationPreview = null) } }
+    }
+
+    fun previewStabilizationProfile(uri: Uri) {
+        scope.launch {
+            val validation = stabilizationProfileManager.validateUri(uri)
+            stateFlow.update { it.copyAi { ai -> ai.copy(stabilizationProfileImportPreview = validation) } }
+        }
+    }
+
+    fun applyStabilizationProfileImport() {
+        val validation = stateFlow.value.stabilizationProfileImportPreview ?: return
+        if (!validation.isValid) {
+            dismissStabilizationProfileImport()
+            showToast(text(R.string.ai_stabilization_profile_import_failed))
+            return
+        }
+        val installed = stabilizationProfileManager.install(validation)
+        stateFlow.update { it.copyAi { ai -> ai.copy(stabilizationProfileImportPreview = null) } }
+        if (installed.isValid) {
+            showToast(text(R.string.ai_stabilization_profile_activated, installed.profile?.name.orEmpty()))
+        } else {
+            showToast(text(R.string.ai_stabilization_profile_import_failed))
+        }
+    }
+
+    fun dismissStabilizationProfileImport() {
+        stateFlow.update { it.copyAi { ai -> ai.copy(stabilizationProfileImportPreview = null) } }
+    }
+
+    fun exportStabilizationProfile() {
+        scope.launch(Dispatchers.IO) {
+            val profile = stateFlow.value.stabilizationPreview?.profile
+                ?: stabilizationProfileManager.activeProfile()
+                ?: StabilizationProfileManager.DEFAULT_PROFILE
+            val file = stabilizationProfileManager.exportProfileFile(profile)
+            if (file == null) {
+                showToast(text(R.string.ai_stabilization_profile_export_failed))
+                return@launch
+            }
+            try {
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    appContext,
+                    "${appContext.packageName}.fileprovider",
+                    file,
+                )
+                val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "application/json"
+                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                withContext(Dispatchers.Main) {
+                    appContext.startActivity(
+                        android.content.Intent.createChooser(shareIntent, text(R.string.ai_stabilization_profile_share_title))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                    showToast(text(R.string.ai_stabilization_profile_exported, profile.name))
+                }
+            } catch (error: Exception) {
+                AppLog.w("AiToolsDelegate", "Could not share stabilization profile", error)
+                showToast(text(R.string.ai_stabilization_profile_export_failed))
+            }
+        }
+    }
+
+    fun applyStabilizationPreview() {
+        val preview = stateFlow.value.ai.stabilizationPreview ?: return
+        val clip = stateFlow.value.tracks
+            .asSequence()
+            .flatMap { it.clips.asSequence() }
+            .firstOrNull { it.id == preview.clipId }
+        if (clip == null) {
+            dismissStabilizationPreview()
+            showToast(text(R.string.ai_clip_missing_toast))
+            return
+        }
+
+        val stabilizationData = StabilizationData(
+            motion = preview.motionData.smoothedTransforms.map { transform ->
+                StabilizationMotionPoint(
+                    timestampMs = transform.timestampMs,
+                    dx = transform.dx.coerceIn(-1f, 1f),
+                    dy = transform.dy.coerceIn(-1f, 1f),
+                    confidence = transform.confidence.coerceIn(0f, 1f),
+                )
+            },
+            lensProfile = StabilizationLensProfile(
+                name = preview.profile.lens.name,
+                focalLengthMm = preview.profile.lens.focalLengthMm,
+                distortionK1 = preview.profile.lens.distortionK1,
+                distortionK2 = preview.profile.lens.distortionK2,
+            ),
+            syncOffsetMs = preview.profile.syncOffsetMs,
+            cropScale = preview.profile.cropScale.coerceIn(1f, 1.3f),
+            sourceDurationMs = preview.motionData.sourceDurationMs.coerceAtLeast(0L),
+        )
+        if (!stabilizationData.isUsable) {
+            dismissStabilizationPreview()
+            showToast(text(R.string.ai_motion_analysis_failed_toast))
+            return
+        }
+
+        saveUndoState("Apply offline stabilization")
+        stateFlow.update { state ->
+            val updatedTracks = state.tracks.map { track ->
+                track.copy(clips = track.clips.map { current ->
+                    if (current.id == clip.id) current.copy(stabilizationData = stabilizationData) else current
+                })
+            }
+            recalculateDuration(
+                state.copyAi { ai -> ai.copy(stabilizationPreview = null) }
+                    .copy(tracks = updatedTracks)
+            )
+        }
+        rebuildPlayerTimeline()
+        saveProject()
+        recordAiUsageForClip(
+            clip = clip,
+            effectKind = AiUsageLedger.EffectKind.STABILIZATION_LOCAL,
+            modelName = "Director X offline motion stabilization",
+        )
+        showToast(
+            text(
+                R.string.ai_stabilized_summary_toast,
+                preview.motionData.averageShakeMagnitude * 100f,
+                (preview.motionData.recommendedCropScale - 1f) * 100f,
+            )
+        )
+    }
+
+    private suspend fun applyStyleTransfer(clip: Clip) {
+        val style = StyleTransferEngine.StylePreset.UDNIE
+        if (!styleTransferEngine.isStyleReady(style)) {
+            showAiRequirementPrompt(toolId = "ai_style_transfer")
+            return
+        }
+        var outputFile: File? = null
+        try {
+            showToast(text(R.string.ai_style_transfer_processing_toast))
+            val isVideo = withContext(Dispatchers.IO) { videoEngine.isMotionVideo(clip.sourceUri) }
+            val outputUri = withContext(Dispatchers.IO) {
+                val directory = managedMediaDir(appContext).also { it.mkdirs() }
+                outputFile = File.createTempFile(
+                    "directorx-style-",
+                    if (isVideo) ".mp4" else ".png",
+                    directory
+                )
+                Uri.fromFile(requireNotNull(outputFile))
+            }
+            val applied = if (isVideo) {
+                styleTransferEngine.applyStyleToVideo(
+                    uri = clip.sourceUri,
+                    style = style,
+                    outputUri = outputUri,
+                    onProgress = { progress ->
+                        stateFlow.update { state ->
+                            state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
+                        }
+                    }
+                ) != null
+            } else {
+                val source = decodeBitmap(clip.sourceUri)
+                if (source == null) {
+                    outputFile?.delete()
+                    showToast(text(R.string.ai_style_transfer_failed_toast))
+                    return
+                }
+                try {
+                    val result = styleTransferEngine.applyStyle(source, style) { progress ->
+                        stateFlow.update { state ->
+                            state.copyAi { ai -> ai.copy(processingProgress = progress.coerceIn(0f, 1f)) }
+                        }
+                    }
+                    if (result == null) {
+                        outputFile?.delete()
+                        showToast(text(R.string.ai_style_transfer_failed_toast))
+                        return
+                    }
+                    try {
+                        outputFile!!.outputStream().use { stream ->
+                            check(result.outputBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+                        }
+                    } finally {
+                        result.outputBitmap.recycle()
+                    }
+                    outputFile!!.isFile && outputFile!!.length() > 0L
+                } finally {
+                    source.recycle()
+                }
+            }
+            if (!applied) {
+                outputFile?.delete()
+                showToast(text(R.string.ai_style_transfer_failed_toast))
+                return
+            }
+            saveUndoState("AI style transfer")
+            stateFlow.update { state ->
+                state.copy(
+                    tracks = state.tracks.map { track ->
+                        track.copy(clips = track.clips.map { current ->
+                            if (current.id == clip.id) current.copy(sourceUri = outputUri, proxyUri = null)
+                            else current
+                        })
+                    }
+                )
+            }
+            rebuildPlayerTimeline()
+            saveProject()
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.STYLE_TRANSFER_LOCAL,
+                modelName = "Fast Neural Style Transfer — Udnie"
+            )
+            showToast(text(R.string.ai_style_transfer_applied_toast))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            outputFile?.delete()
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e("AiToolsDelegate", "Style transfer failed", failure)
+            outputFile?.delete()
+            showToast(text(R.string.ai_style_transfer_failed_toast))
+        } finally {
+            stateFlow.update { state -> state.copyAi { ai -> ai.copy(processingProgress = 0f) } }
+        }
+    }
+
+}
+
+private fun safeAiFloat(value: Float, fallback: Float, min: Float, max: Float): Float {
+    val safeFallback = if (fallback.isFinite()) fallback.coerceIn(min, max) else min
+    return if (value.isFinite()) value.coerceIn(min, max) else safeFallback
+}
+
+private fun safeConfidence(value: Float): Float = safeAiFloat(value, 0f, 0f, 1f)
