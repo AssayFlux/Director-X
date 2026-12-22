@@ -79,10 +79,25 @@ internal object NativeMediaBridge {
         return nativeStreamCopyTrim(jobId, inputPath, outputPath, startMs, endMs)
     }
 
-    /** Native duplicates the descriptor; the ParcelFileDescriptor remains Kotlin-owned. */
+    /**
+     * Stage SAF content before probing. Document providers may expose pipe-backed
+     * or non-seekable descriptors; FFmpeg's custom AVIO probe requires reliable
+     * seeking. Android owns URI access and staging, while native C++ owns probing.
+     */
     fun probeContentUri(context: Context, uri: Uri, jobId: Long): String {
-        val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
-            ?: throw IllegalArgumentException("Unable to open media document")
-        return descriptor.use { nativeProbeFd(jobId, it.fd) }
+        val staged = java.io.File.createTempFile("directorx-native-probe-", ".media", context.cacheDir)
+        try {
+            val source = context.contentResolver.openInputStream(uri)
+                ?: throw IllegalArgumentException("Unable to open media document")
+            source.use { input ->
+                staged.outputStream().buffered().use { output -> input.copyTo(output, 64 * 1024) }
+            }
+            if (!staged.isFile || staged.length() <= 0L) {
+                throw IllegalArgumentException("Selected media document is empty")
+            }
+            return nativeProbeFile(jobId, staged.absolutePath)
+        } finally {
+            staged.delete()
+        }
     }
 }
