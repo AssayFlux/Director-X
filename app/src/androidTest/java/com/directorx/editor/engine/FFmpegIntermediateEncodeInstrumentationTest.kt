@@ -118,10 +118,10 @@ class FFmpegIntermediateEncodeInstrumentationTest {
     }
 
     @Test
-    fun loudnessNormalizationProducesPlayableAudioOnlyOutput() = runBlocking {
-        val output = File(workDir, "normalized-loudness.m4a")
+    fun loudnessNormalizationPreservesVideoAndProducesPlayableAudio() = runBlocking {
+        val output = File(workDir, "normalized-loudness.mp4")
         assertTrue(ffmpeg.normalizeLoudness(source, output, targetLufs = -16f, truePeakDb = -1.5f))
-        assertPlayable(output, expectedDurationMs = 30_000L, expectAudio = true, expectVideo = false)
+        assertPlayable(output, expectedDurationMs = 30_000L, expectAudio = true)
     }
 
     private fun assertPlayable(
