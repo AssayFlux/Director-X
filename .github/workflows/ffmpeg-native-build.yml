@@ -16,7 +16,6 @@ on:
   push:
     branches: [Beta]
     paths:
-      - "app/src/main/cpp/**"
       - "app/src/main/java/com/directorx/editor/nativeengine/**"
       - "app/src/test/**"
       - "app/src/androidTest/**"
