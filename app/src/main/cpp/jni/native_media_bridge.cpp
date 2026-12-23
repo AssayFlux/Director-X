@@ -2,6 +2,7 @@
 #include <atomic>
 #include <algorithm>
 #include <cstring>
+#include <cmath>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
@@ -1893,9 +1894,250 @@ cleanup_loudnorm:
     return status;
 }
 
+
+
+int reverseClipNative(const std::string& input_path, const std::string& output_path,
+                      int64_t start_ms, int64_t end_ms, double speed, bool with_audio,
+                      const std::shared_ptr<JobState>& job) {
+    if (start_ms < 0 || end_ms <= start_ms || !std::isfinite(speed) || speed <= 0.0 || speed > 8.0)
+        return AVERROR(EINVAL);
+    constexpr uint64_t kMemoryLimit = 256ULL * 1024ULL * 1024ULL;
+    AVFormatContext* in = avformat_alloc_context();
+    AVFormatContext* out = nullptr;
+    AVCodecContext *vd = nullptr, *ad = nullptr, *ve = nullptr, *ae = nullptr;
+    AVFilterGraph *vg = nullptr, *ag = nullptr;
+    AVFilterContext *vs = nullptr, *vr = nullptr, *vpts = nullptr, *vset = nullptr;
+    AVFilterContext *as = nullptr, *ar = nullptr, *apts = nullptr, *aspeed = nullptr;
+    AVFilterContext *vout = nullptr, *aout = nullptr;
+    AVPacket *pkt = nullptr, *enc = nullptr;
+    AVFrame *frame = nullptr, *filtered = nullptr;
+    int vi = -1, ai = -1, voi = -1, aoi = -1, status = 0;
+    uint64_t vframes = 0, aframes = 0;
+    if (!in) return AVERROR(ENOMEM);
+    in->interrupt_callback.callback = interruptJob;
+    in->interrupt_callback.opaque = job.get();
+    status = avformat_open_input(&in, input_path.c_str(), nullptr, nullptr);
+    if (status < 0) goto reverse_cleanup;
+    status = avformat_find_stream_info(in, nullptr);
+    if (status < 0) goto reverse_cleanup;
+    vi = av_find_best_stream(in, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+    if (vi < 0) { status = vi; goto reverse_cleanup; }
+    ai = with_audio ? av_find_best_stream(in, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0) : AVERROR_STREAM_NOT_FOUND;
+    if (with_audio && ai < 0) { status = ai; goto reverse_cleanup; }
+    {
+        const AVCodec* c = avcodec_find_decoder(in->streams[vi]->codecpar->codec_id);
+        if (!c) { status = AVERROR_DECODER_NOT_FOUND; goto reverse_cleanup; }
+        vd = avcodec_alloc_context3(c);
+        if (!vd) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
+        status = avcodec_parameters_to_context(vd, in->streams[vi]->codecpar);
+        if (status >= 0) status = avcodec_open2(vd, c, nullptr);
+        if (status < 0) goto reverse_cleanup;
+    }
+    if (with_audio) {
+        const AVCodec* c = avcodec_find_decoder(in->streams[ai]->codecpar->codec_id);
+        if (!c) { status = AVERROR_DECODER_NOT_FOUND; goto reverse_cleanup; }
+        ad = avcodec_alloc_context3(c);
+        if (!ad) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
+        status = avcodec_parameters_to_context(ad, in->streams[ai]->codecpar);
+        if (status >= 0) status = avcodec_open2(ad, c, nullptr);
+        if (status < 0) goto reverse_cleanup;
+    }
+    {
+        AVRational rate = av_guess_frame_rate(in, in->streams[vi], nullptr);
+        if (rate.num <= 0 || rate.den <= 0) rate = AVRational{30,1};
+        const uint64_t count = static_cast<uint64_t>(static_cast<long double>(end_ms-start_ms) *
+            rate.num / (1000.0L * rate.den) + 2);
+        const uint64_t frame_bytes = static_cast<uint64_t>(vd->width) * vd->height * 4ULL;
+        if (vd->width <= 0 || vd->height <= 0 || count > kMemoryLimit / std::max<uint64_t>(1,frame_bytes)) {
+            status = AVERROR(ENOMEM); goto reverse_cleanup;
+        }
+        uint64_t estimate = count * frame_bytes;
+        if (with_audio) {
+            const uint64_t samples = static_cast<uint64_t>(end_ms-start_ms) *
+                static_cast<uint64_t>(std::max(1,ad->sample_rate)) / 1000ULL + 4096ULL;
+            const uint64_t audio_bytes = samples * static_cast<uint64_t>(std::max(1,ad->ch_layout.nb_channels)) * 4ULL;
+            if (audio_bytes > kMemoryLimit || estimate > kMemoryLimit-audio_bytes) {
+                status = AVERROR(ENOMEM); goto reverse_cleanup;
+            }
+        }
+    }
+    {
+        const AVCodec* c = avcodec_find_encoder(AV_CODEC_ID_MPEG4);
+        if (!c) { status = AVERROR_ENCODER_NOT_FOUND; goto reverse_cleanup; }
+        ve = avcodec_alloc_context3(c);
+        if (!ve) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
+        ve->width = vd->width; ve->height = vd->height; ve->pix_fmt = AV_PIX_FMT_YUV420P;
+        AVRational rate = av_guess_frame_rate(in, in->streams[vi], nullptr);
+        if (rate.num <= 0 || rate.den <= 0) rate = AVRational{30,1};
+        ve->framerate = rate; ve->time_base = av_inv_q(rate); ve->bit_rate = 8'000'000;
+        ve->gop_size = std::max(1, rate.num*2/rate.den); ve->max_b_frames = 0;
+    }
+    if (with_audio) {
+        const AVCodec* c = avcodec_find_encoder(AV_CODEC_ID_AAC);
+        if (!c) { status = AVERROR_ENCODER_NOT_FOUND; goto reverse_cleanup; }
+        ae = avcodec_alloc_context3(c);
+        if (!ae) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
+        ae->sample_rate = ad->sample_rate > 0 ? ad->sample_rate : 48000;
+        if (c->supported_samplerates) {
+            bool ok=false; for (const int* p=c->supported_samplerates; *p; ++p) if (*p==ae->sample_rate) ok=true;
+            if (!ok) ae->sample_rate=48000;
+        }
+        ae->sample_fmt = c->sample_fmts ? c->sample_fmts[0] : AV_SAMPLE_FMT_FLTP;
+        ae->time_base = AVRational{1,ae->sample_rate}; ae->bit_rate=192000;
+        status = ad->ch_layout.nb_channels > 0 ? av_channel_layout_copy(&ae->ch_layout,&ad->ch_layout) : 0;
+        if (status < 0) goto reverse_cleanup;
+        if (ad->ch_layout.nb_channels <= 0) av_channel_layout_default(&ae->ch_layout,2);
+    }
+    status = avformat_alloc_output_context2(&out,nullptr,nullptr,output_path.c_str());
+    if (status<0 || !out) { if(status>=0) status=AVERROR(EINVAL); goto reverse_cleanup; }
+    out->interrupt_callback.callback=interruptJob; out->interrupt_callback.opaque=job.get();
+    {
+        AVStream* st=avformat_new_stream(out,nullptr); if(!st){status=AVERROR(ENOMEM);goto reverse_cleanup;}
+        if(out->oformat->flags&AVFMT_GLOBALHEADER) ve->flags|=AV_CODEC_FLAG_GLOBAL_HEADER;
+        status=avcodec_open2(ve,avcodec_find_encoder(AV_CODEC_ID_MPEG4),nullptr); if(status<0)goto reverse_cleanup;
+        status=avcodec_parameters_from_context(st->codecpar,ve); if(status<0)goto reverse_cleanup;
+        st->time_base=ve->time_base; voi=st->index;
+    }
+    if(with_audio){
+        AVStream* st=avformat_new_stream(out,nullptr); if(!st){status=AVERROR(ENOMEM);goto reverse_cleanup;}
+        if(out->oformat->flags&AVFMT_GLOBALHEADER) ae->flags|=AV_CODEC_FLAG_GLOBAL_HEADER;
+        status=avcodec_open2(ae,avcodec_find_encoder(AV_CODEC_ID_AAC),nullptr); if(status<0)goto reverse_cleanup;
+        status=avcodec_parameters_from_context(st->codecpar,ae); if(status<0)goto reverse_cleanup;
+        st->time_base=ae->time_base; aoi=st->index;
+    }
+    if(!(out->oformat->flags&AVFMT_NOFILE)){status=avio_open(&out->pb,output_path.c_str(),AVIO_FLAG_WRITE);if(status<0)goto reverse_cleanup;}
+    status=avformat_write_header(out,nullptr); if(status<0)goto reverse_cleanup;
+
+    vg=avfilter_graph_alloc(); if(!vg){status=AVERROR(ENOMEM);goto reverse_cleanup;}
+    {
+        const AVFilter* bf=avfilter_get_by_name("buffer");
+        const AVFilter* rf=avfilter_get_by_name("reverse");
+        const AVFilter* sf=avfilter_get_by_name("setpts");
+        const AVFilter* sk=avfilter_get_by_name("buffersink");
+        if(!bf||!rf||!sf||!sk){status=AVERROR_FILTER_NOT_FOUND;goto reverse_cleanup;}
+        AVRational tb=in->streams[vi]->time_base;
+        AVRational sar=vd->sample_aspect_ratio.num>0?vd->sample_aspect_ratio:AVRational{1,1};
+        char args[512]; std::snprintf(args,sizeof(args),"video_size=%dx%d:pix_fmt=%d:time_base=%d/%d:pixel_aspect=%d/%d",
+            vd->width,vd->height,vd->pix_fmt,tb.num,tb.den,sar.num,sar.den);
+        status=avfilter_graph_create_filter(&vs,bf,"vsrc",args,nullptr,vg);if(status<0)goto reverse_cleanup;
+        status=avfilter_graph_create_filter(&vr,rf,"reverse",nullptr,nullptr,vg);if(status<0)goto reverse_cleanup;
+        status=avfilter_graph_create_filter(&vpts,sf,"vpts","expr=PTS-STARTPTS",nullptr,vg);if(status<0)goto reverse_cleanup;
+        char speed_arg[64];std::snprintf(speed_arg,sizeof(speed_arg),"expr=PTS/%.9f",speed);
+        status=avfilter_graph_create_filter(&vset,sf,"vspeed",speed_arg,nullptr,vg);if(status<0)goto reverse_cleanup;
+        status=avfilter_graph_create_filter(&vout,sk,"vsink",nullptr,nullptr,vg);if(status<0)goto reverse_cleanup;
+        const enum AVPixelFormat fmts[]={AV_PIX_FMT_YUV420P,AV_PIX_FMT_NONE};
+        status=av_opt_set_int_list(vout,"pix_fmts",fmts,AV_PIX_FMT_NONE,AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
+        status=avfilter_link(vs,0,vr,0);if(status>=0)status=avfilter_link(vr,0,vpts,0);
+        if(status>=0)status=avfilter_link(vpts,0,vset,0);if(status>=0)status=avfilter_link(vset,0,vout,0);
+        if(status>=0)status=avfilter_graph_config(vg,nullptr);if(status<0)goto reverse_cleanup;
+    }
+    if(with_audio){
+        ag=avfilter_graph_alloc();if(!ag){status=AVERROR(ENOMEM);goto reverse_cleanup;}
+        const AVFilter* bf=avfilter_get_by_name("abuffer");const AVFilter* rf=avfilter_get_by_name("areverse");
+        const AVFilter* sf=avfilter_get_by_name("asetpts");const AVFilter* tf=avfilter_get_by_name("atempo");
+        const AVFilter* sk=avfilter_get_by_name("abuffersink");
+        if(!bf||!rf||!sf||!tf||!sk){status=AVERROR_FILTER_NOT_FOUND;goto reverse_cleanup;}
+        char layout[128]={};status=av_channel_layout_describe(&ad->ch_layout,layout,sizeof(layout));if(status<0)goto reverse_cleanup;
+        char args[512];std::snprintf(args,sizeof(args),"time_base=1/%d:sample_rate=%d:sample_fmt=%s:channel_layout=%s",
+            ad->sample_rate,ad->sample_rate,av_get_sample_fmt_name(ad->sample_fmt),layout);
+        status=avfilter_graph_create_filter(&as,bf,"asrc",args,nullptr,ag);if(status<0)goto reverse_cleanup;
+        status=avfilter_graph_create_filter(&ar,rf,"areverse",nullptr,nullptr,ag);if(status<0)goto reverse_cleanup;
+        status=avfilter_graph_create_filter(&apts,sf,"apts","expr=PTS-STARTPTS",nullptr,ag);if(status<0)goto reverse_cleanup;
+        char tempo[64];std::snprintf(tempo,sizeof(tempo),"tempo=%.6f",std::min(2.0,std::max(0.5,speed)));
+        status=avfilter_graph_create_filter(&aspeed,tf,"aspeed",tempo,nullptr,ag);if(status<0)goto reverse_cleanup;
+        status=avfilter_graph_create_filter(&aout,sk,"asink",nullptr,nullptr,ag);if(status<0)goto reverse_cleanup;
+        const enum AVSampleFormat fmts[]={ae->sample_fmt,AV_SAMPLE_FMT_NONE};
+        status=av_opt_set_int_list(aout,"sample_fmts",fmts,AV_SAMPLE_FMT_NONE,AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
+        const int rates[]={ae->sample_rate,-1};status=av_opt_set_int_list(aout,"sample_rates",rates,-1,AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
+        status=avfilter_link(as,0,ar,0);if(status>=0)status=avfilter_link(ar,0,apts,0);
+        if(status>=0)status=avfilter_link(apts,0,aspeed,0);if(status>=0)status=avfilter_link(aspeed,0,aout,0);
+        if(status>=0)status=avfilter_graph_config(ag,nullptr);if(status<0)goto reverse_cleanup;
+    }
+    pkt=av_packet_alloc();enc=av_packet_alloc();frame=av_frame_alloc();filtered=av_frame_alloc();
+    if(!pkt||!enc||!frame||!filtered){status=AVERROR(ENOMEM);goto reverse_cleanup;}
+    {
+        auto drain_enc=[&](AVCodecContext* codec,int out_index)->int{
+            while(true){int r=avcodec_receive_packet(codec,enc);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
+                av_packet_rescale_ts(enc,codec->time_base,out->streams[out_index]->time_base);enc->stream_index=out_index;
+                r=av_interleaved_write_frame(out,enc);av_packet_unref(enc);if(r<0)return r;}
+        };
+        auto drain_sink=[&](AVFilterContext* sink,AVCodecContext* codec,int out_index,uint64_t* count)->int{
+            while(true){int r=av_buffersink_get_frame(sink,filtered);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
+                r=avcodec_send_frame(codec,filtered);av_frame_unref(filtered);if(r<0)return r;
+                r=drain_enc(codec,out_index);if(r<0)return r;++*count;}
+        };
+        auto decode=[&](AVCodecContext* decoder,AVFilterContext* src,AVFilterContext* sink,
+                        AVCodecContext* encoder,int out_index,uint64_t* count,AVStream* stream)->int{
+            while(true){int r=avcodec_receive_frame(decoder,frame);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
+                int64_t ts=frame->best_effort_timestamp;
+                if(ts==AV_NOPTS_VALUE)ts=frame->pts;
+                const int64_t origin=stream->start_time==AV_NOPTS_VALUE?0:stream->start_time;
+                const int64_t start=origin+av_rescale_q(start_ms,AVRational{1,1000},stream->time_base);
+                const int64_t end=origin+av_rescale_q(end_ms,AVRational{1,1000},stream->time_base);
+                if(ts!=AV_NOPTS_VALUE && (ts<start || ts>=end)){av_frame_unref(frame);continue;}
+                if(ts!=AV_NOPTS_VALUE) frame->pts=ts;
+                r=av_buffersrc_add_frame_flags(src,frame,AV_BUFFERSRC_FLAG_KEEP_REF);av_frame_unref(frame);
+                if(r>=0)r=drain_sink(sink,encoder,out_index,count);if(r<0)return r;}
+        };
+        // Seek close to the requested start, then discard pre-roll frames by timestamp.
+        const int64_t seek_ts=av_rescale_q(start_ms,AVRational{1,1000},AV_TIME_BASE_Q);
+        status=avformat_seek_file(in,-1,INT64_MIN,seek_ts,seek_ts,AVSEEK_FLAG_BACKWARD);
+        if(status<0){avformat_flush(in);status=0;}else avformat_flush(in);
+        while(!interruptJob(job.get())){
+            status=av_read_frame(in,pkt);if(status==AVERROR_EOF){status=0;break;}if(status<0)break;
+            if(pkt->stream_index==vi){status=avcodec_send_packet(vd,pkt);av_packet_unref(pkt);
+                if(status>=0)status=decode(vd,vs,vout,ve,voi,&vframes,in->streams[vi]);}
+            else if(with_audio&&pkt->stream_index==ai){status=avcodec_send_packet(ad,pkt);av_packet_unref(pkt);
+                if(status>=0)status=decode(ad,as,aout,ae,aoi,&aframes,in->streams[ai]);}
+            else{av_packet_unref(pkt);status=0;}
+            if(status<0)break;
+        }
+        if(interruptJob(job.get()))status=AVERROR_EXIT;
+        if(status>=0){status=avcodec_send_packet(vd,nullptr);if(status>=0||status==AVERROR_EOF)status=decode(vd,vs,vout,ve,voi,&vframes,in->streams[vi]);}
+        if(with_audio&&status>=0){status=avcodec_send_packet(ad,nullptr);if(status>=0||status==AVERROR_EOF)status=decode(ad,as,aout,ae,aoi,&aframes,in->streams[ai]);}
+        if(status>=0)status=av_buffersrc_add_frame_flags(vs,nullptr,0);
+        if(status>=0)status=drain_sink(vout,ve,voi,&vframes);
+        if(with_audio&&status>=0)status=av_buffersrc_add_frame_flags(as,nullptr,0);
+        if(with_audio&&status>=0)status=drain_sink(aout,ae,aoi,&aframes);
+        if(status>=0)status=avcodec_send_frame(ve,nullptr);
+        if(status>=0||status==AVERROR_EOF){if(status>=0)status=drain_enc(ve,voi);}
+        if(with_audio&&status>=0){status=avcodec_send_frame(ae,nullptr);if(status>=0||status==AVERROR_EOF){if(status>=0)status=drain_enc(ae,aoi);}}
+    }
+    if(status>=0&&vframes==0)status=AVERROR_INVALIDDATA;
+    if(status>=0&&with_audio&&aframes==0)status=AVERROR_INVALIDDATA;
+    if(status>=0)status=av_write_trailer(out);
+reverse_cleanup:
+    if(pkt)av_packet_free(&pkt);if(enc)av_packet_free(&enc);if(frame)av_frame_free(&frame);if(filtered)av_frame_free(&filtered);
+    if(vg)avfilter_graph_free(&vg);if(ag)avfilter_graph_free(&ag);
+    if(vd)avcodec_free_context(&vd);if(ad)avcodec_free_context(&ad);if(ve)avcodec_free_context(&ve);if(ae)avcodec_free_context(&ae);
+    if(out&&out->oformat&&!(out->oformat->flags&AVFMT_NOFILE)&&out->pb)avio_closep(&out->pb);
+    if(out)avformat_free_context(out);if(in)avformat_close_input(&in);
+    if(status<0)std::remove(output_path.c_str());return status;
+}
+
 #endif
 } // namespace
 
+
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeReverseClip(
+    JNIEnv* env, jobject, jlong job_id, jstring java_input, jstring java_output,
+    jlong start_ms, jlong end_ms, jdouble speed, jboolean include_audio) {
+    if(!java_input||!java_output){throwIllegalArgument(env,"Input and output paths are required");return nullptr;}
+    if(start_ms<0||end_ms<=start_ms||!std::isfinite(speed)||speed<=0.0||speed>8.0){
+        throwIllegalArgument(env,"Invalid reverse range or speed");return nullptr;}
+    auto job=findJob(env,job_id);if(!job)return nullptr;
+    const char* a=env->GetStringUTFChars(java_input,nullptr);if(!a)return nullptr;std::string input(a);env->ReleaseStringUTFChars(java_input,a);
+    const char* b=env->GetStringUTFChars(java_output,nullptr);if(!b)return nullptr;std::string output(b);env->ReleaseStringUTFChars(java_output,b);
+#if DIRECTORX_FFMPEG_AVAILABLE
+    int result_code=reverseClipNative(input,output,start_ms,end_ms,speed,include_audio==JNI_TRUE,job);
+    const std::string result=result_code<0?failureResult(result_code):"{\"success\":true}";
+    return env->NewStringUTF(result.c_str());
+#else
+    return env->NewStringUTF("{\"success\":false,\"errorCode\":-1}");
+#endif
+}
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeBurnSubtitles(
