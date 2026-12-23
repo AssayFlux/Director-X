@@ -1,9 +1,12 @@
 package com.directorx.editor
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.LocaleList
 import android.widget.Toast
 import android.graphics.drawable.ColorDrawable
 import android.provider.OpenableColumns
@@ -79,10 +82,32 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import java.util.Locale
 import java.util.UUID
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            super.attachBaseContext(newBase)
+            return
+        }
+        val languageTag = newBase.getSharedPreferences(
+            AppLanguagePreferences.PREFERENCES_NAME,
+            Context.MODE_PRIVATE,
+        ).getString(AppLanguagePreferences.LANGUAGE_TAG_KEY, "").orEmpty()
+        if (languageTag.isBlank()) {
+            Locale.setDefault(newBase.resources.configuration.locales[0])
+            super.attachBaseContext(newBase)
+            return
+        }
+        val appLocales = LocaleList.forLanguageTags(languageTag)
+        val localizedConfiguration = Configuration(newBase.resources.configuration)
+        localizedConfiguration.setLocales(appLocales)
+        Locale.setDefault(appLocales[0])
+        super.attachBaseContext(newBase.createConfigurationContext(localizedConfiguration))
+    }
 
     @Inject
     lateinit var settingsRepository: SettingsRepository
