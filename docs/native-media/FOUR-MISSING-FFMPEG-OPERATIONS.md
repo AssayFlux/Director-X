@@ -1,87 +1,111 @@
-# Four Missing Native FFmpeg Operations
+# Four Native FFmpeg Operations
 
-Status: implementation work in progress on Beta. FFmpeg remains pinned to 9.0.2.
-This document is a contract and test plan; it does not claim the four operations are implemented.
+Status: **C++ implementation, JNI declarations/exports, typed-engine dispatch, and
+feature compatibility routing are present on Beta. End-to-end acceptance is still
+pending CI and Android emulator/device execution.** FFmpeg remains pinned to 9.0.2.
+
+This document tracks implementation evidence separately from validation. A source
+implementation is not considered complete until the real FFmpeg 9.0.2 runtime,
+instrumentation tests, output verification, cancellation and resource limits pass.
 
 ## Alpha behavior to preserve
 
-The Alpha implementation is the behavioral reference:
-
-| Operation | Alpha behavior |
+| Operation | Required behavior |
 |---|---|
-| Reverse | Apply `reverse` to video and `areverse` to audio when audio exists; preserve video-only inputs; honor optional trim bounds. |
-| Image sequence | Encode the generated frame sequence at the requested 1–120 fps, map video from the sequence, retain optional source audio, encode audio as AAC, and stop at the shorter stream. |
-| Subtitle burn-in | Burn ASS/SSA subtitles into video using the FFmpeg subtitles/libass filter and Android system font fallback directory; copy audio; explicitly select a video encoder. |
-| Loudness normalization | Apply single-pass EBU R128 `loudnorm=I=<target>:TP=<truePeak>:LRA=11`; copy video and re-encode audio. |
+| Reverse | Reverse video and audio when the selected range contains audio; preserve valid silent/video-only ranges; honor trim bounds and playback speed. |
+| Image sequence | Encode the ordered frame sequence at the requested 1–120 fps, retain optional source audio, honor audio offset/duration and stop at the shorter stream. |
+| Subtitle burn-in | Burn ASS/SSA subtitles into video with the FFmpeg subtitles/libass filter and Android font fallback; preserve audio. |
+| Loudness normalization | Apply single-pass EBU R128 `loudnorm=I=<target>:TP=<truePeak>:LRA=11`; re-encode audio and stream-copy video/subtitle streams where supported. |
 
-The Beta typed request models already exist for these operations. The current JNI bridge and
-`NativeMediaEngineImpl` do not yet implement or dispatch them.
+## Current Beta implementation map
 
-## Native implementation requirements
+| Layer | Current source |
+|---|---|
+| Typed operation IDs and options | `NativeMediaContracts.kt` |
+| Image frame/audio descriptors and operation-specific requests | `NativeMediaOperationRequests.kt` |
+| JNI declarations and parameter validation | `NativeMediaBridge.kt` |
+| Kotlin staging, cancellation, atomic output and output probing | `NativeMediaOperations.kt` |
+| Typed job dispatch | `NativeMediaEngineImpl.kt` |
+| Feature-facing compatibility methods | `FFmpegEngine.kt` |
+| C++ implementations | `native_media_bridge.cpp` |
+| Build and FFmpeg C-library linkage | `app/src/main/cpp/CMakeLists.txt` |
 
-1. Implement processing in C++ against the pinned FFmpeg 9.0.2 C API. Do not shell out to an
-   FFmpeg executable and do not reintroduce FFmpegKit.
-2. Keep JNI as parameter/result transport. The C++ operation owns decode, filter, encode,
-   mux, cancellation checks and output finalization.
-3. Keep Kotlin limited to request validation, Android URI permission/staging, temporary output
-   management, and presentation of job events.
-4. Every operation writes to a unique temporary output and publishes it only after the muxer
-   trailer succeeds and output validation passes.
-5. Every long-running read/decode/filter/encode loop checks the job cancellation token.
-6. FFmpeg objects use the RAII wrappers in `app/src/main/cpp/core/ffmpeg_raii.h`. Native
-   exceptions must be caught before crossing JNI.
-7. Do not silently fall back to Kotlin, Media3, or an external process.
-8. Report capability only when the operation implementation is linked and tested. The mere
-   presence of `reverse`, `areverse`, `subtitles`, or `loudnorm` filters is not sufficient.
+C++ functions and JNI exports now exist for all four operations:
 
-## Operation-specific acceptance
+- `reverseClipNative` / `nativeReverseClip`
+- `encodeImageSequenceNative` / `nativeEncodeImageSequence`
+- `burnSubtitlesNative` / `nativeBurnSubtitles`
+- `normalizeLoudnessNative` / `nativeNormalizeLoudness`
+
+The typed dispatcher has branches for all four. The existing `FFmpegEngine`
+compatibility methods now route reverse, image-sequence encoding, subtitle burn-in
+and loudness normalization into `NativeMediaOperations`; there is no Kotlin/FFmpegKit
+or shell-process fallback for these calls.
+
+## Capability policy
+
+The native capability response deliberately continues to report all four operations
+as `false`. Do not change those flags until the real-runtime tests below pass. Filter
+presence alone is not sufficient evidence of an application operation.
+
+## Implementation notes and risks to validate
 
 ### Reverse video/audio
-- Decode and reverse video presentation order.
-- Reverse audio samples in time when an audio stream exists.
-- Preserve video-only support.
-- Honor trim start/end and positive playback speed semantics from the typed request.
-- Preserve orientation, dimensions, frame cadence, audio sample rate/channel layout and
-  reasonable A/V synchronization.
-- Avoid unbounded decoded-frame accumulation. Use a bounded strategy or explicit preflight
-  budget and fail with a structured resource-limit error rather than risking process OOM.
+- Uses FFmpeg decode/filter/encode with `reverse` and optional `areverse`.
+- Has a 256 MiB preflight memory budget for the decoded range.
+- The Kotlin wrapper now honors the caller's explicit audio-track selection.
+- C++ now treats a missing audio stream or a selected range wholly after a known
+  audio-stream duration as a valid silent reverse instead of failing the video render.
+- Validate ranges with unknown audio duration, non-zero stream start times, VFR,
+  B-frames, speed changes, long-GOP inputs and cancellation.
 
 ### Image-sequence encoding
-- Consume the exact ordered frame descriptor and presentation timestamps.
-- Reject missing, unreadable, inconsistent-size or invalid image frames.
-- Produce monotonic timestamps at the requested frame rate without silently dropping
-  descriptor frames.
-- If an audio descriptor is supplied, honor its offset and optional duration, encode a
-  supported audio stream, and define output duration as the shorter valid stream as in Alpha.
-- Support cancellation and remove incomplete temporary output.
+- Receives explicit ordered paths and presentation timestamps over JNI.
+- The compatibility wrapper resolves the existing `%0Nd` frame-pattern call sites
+  into a contiguous, zero-based frame descriptor and reads the first frame's size.
+- Optional source audio is probed and attached only when the source has an audio stream.
+- Validate missing frames, corrupt images, mixed frame sizes, odd dimensions,
+  non-zero first timestamps, long sequences, audio offsets and cancellation.
 
 ### Subtitle burn-in
-- Accept validated ASS/SSA subtitle files.
-- Use the subtitles/libass filter only when the pinned runtime was built with it.
-- Preserve source audio by stream-copy where the output container permits it.
-- Fail clearly when the filter or required font configuration is unavailable.
-- Escape/quote paths through a tested filter-option builder; never concatenate unchecked
-  user paths into a filter expression.
+- Uses the FFmpeg subtitles/libass filter with an app-private font directory.
+- Kotlin stages SAF input and subtitle URIs before native execution.
+- Validate ASS/SSA styling, font fallback, paths with special characters, subtitle
+  files without video, missing libass, source audio preservation and cancellation.
 
 ### Loudness normalization
-- Preserve video by stream-copy.
-- Decode, filter and encode audio with the Alpha single-pass loudnorm parameters.
-- Preserve metadata where supported and validate that the result contains audio and video
-  streams as expected.
-- Handle inputs with no audio as a structured unsupported-input failure.
+- Uses the FFmpeg `loudnorm` filter and AAC encoding.
+- C++ stream-copies video and subtitle streams while processing audio.
+- Validate LUFS/true-peak output, silence, clipping, mono/multichannel input,
+  metadata, unsupported containers and cancellation.
 
-## Test matrix
+## Instrumentation coverage added
 
-Each operation needs:
-- native happy-path instrumentation test using a checked-in fixture;
-- video-only/audio-bearing variants where applicable;
-- malformed/missing-input test;
-- cancellation during processing;
-- existing-destination preservation and overwrite tests;
-- output probe test (stream types, dimensions, duration, sample rate/channel layout);
-- repeated-run resource-release test;
-- all-ABI compile and runtime smoke test.
+`FFmpegIntermediateEncodeInstrumentationTest.kt` now includes real-runtime tests for:
 
-The four-operation milestone is complete only when the JNI operations are dispatched by the
-typed engine, all acceptance tests pass, the FFmpeg 9.0.2 Android ABI package is validated,
-and no legacy Kotlin processing fallback is used.
+- reverse video/audio;
+- a reverse range after the source audio has ended (video-only output);
+- image-sequence encoding with source audio;
+- subtitle burn-in;
+- loudness normalization preserving video and producing processed audio.
+
+These tests are present but **have not yet been reported passing**. The native
+validation workflow must download and reuse the already locked FFmpeg ABI artifacts;
+it must not rebuild FFmpeg ABI packages.
+
+## Acceptance gates
+
+Each operation must pass on the real FFmpeg 9.0.2 runtime:
+
+1. Android instrumentation happy-path test with a checked-in fixture.
+2. Video-only/audio-bearing variants where applicable.
+3. Invalid/missing/corrupt input tests.
+4. Cancellation during native processing and cancellation-race cleanup.
+5. Existing-destination preservation and overwrite tests.
+6. Output probe verification (streams, dimensions, duration, sample rate/channel layout).
+7. Repeated-run native resource-release test.
+8. All packaged ABI CMake compile and runtime smoke checks.
+
+The four-operation milestone is complete only when all acceptance gates pass, the
+capability response can safely be enabled for the tested operations, and existing
+feature callers no longer rely on legacy Kotlin processing.
