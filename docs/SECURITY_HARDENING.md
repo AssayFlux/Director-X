@@ -18,8 +18,8 @@ for every published version. Upload the matching mapping file to Play Console
 when publishing so Java/Kotlin crash reports can be de-obfuscated. Never reuse
 a mapping file from another build.
 
-The workflow is manual-only and runs on `Beta` or
-`beta/security-hardening`. It uses the protected GitHub Environment
+The workflow runs after changes to the release build, R8 rules, or app-language
+implementation are pushed to `Beta`. It uses the protected GitHub Environment
 `directorx-production-signing-v2`. Configure these environment secrets before
 dispatching it:
 
