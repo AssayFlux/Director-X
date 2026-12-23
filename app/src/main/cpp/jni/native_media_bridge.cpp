@@ -1193,6 +1193,7 @@ int encodeImageSequenceNative(const std::vector<std::string>& frame_paths,
     int64_t last_pts = AV_NOPTS_VALUE;
     uint64_t encoded_count = 0;
     int64_t video_duration_ms = 0;
+    int64_t video_duration_ms = 0;
 
     status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
     if (status < 0 || output == nullptr) {
@@ -1232,7 +1233,7 @@ int encodeImageSequenceNative(const std::vector<std::string>& frame_paths,
             status = AVERROR(EINVAL);
             goto cleanup_image_sequence;
         }
-        video_duration_ms = std::max(video_duration_ms, frame_times_ms[i] + 1000LL / frame_rate);
+        video_duration_ms = std::max<int64_t>(video_duration_ms, frame_times_ms[i] + static_cast<int64_t>(1000 / frame_rate));
     }
     if (!audio_path.empty()) {
         status = avformat_open_input(&audio_input, audio_path.c_str(), nullptr, nullptr);
