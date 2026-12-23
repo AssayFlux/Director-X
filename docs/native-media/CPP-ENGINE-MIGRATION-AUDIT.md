@@ -340,3 +340,42 @@ Beta is not “C++ media engine complete” until:
 - Alpha's recorded SHA and tree are unchanged.
 
 **Current status:** foundation prototype only. The four missing operations, native orchestration, audio migration, video/timeline/render migration, device validation and final Kotlin retirement remain open.
+
+
+---
+
+## 13. Source-status refresh — 2026-12-23
+
+This addendum updates operation status without rewriting the historical audit snapshot above.
+
+### 13.1 Four-operation implementation status
+
+Since the initial audit, Beta now contains C++ implementations and JNI exports for:
+- reverse video/audio (`reverseClipNative` / `nativeReverseClip`);
+- ordered image-sequence encoding with optional audio (`encodeImageSequenceNative` / `nativeEncodeImageSequence`);
+- ASS/SSA subtitle burn-in (`burnSubtitlesNative` / `nativeBurnSubtitles`);
+- loudness normalization with video/subtitle stream copy (`normalizeLoudnessNative` / `nativeNormalizeLoudness`).
+
+The typed Kotlin dispatcher has branches for all four, and `FFmpegEngine` compatibility methods now route existing feature callers into the typed native operations. The image-sequence compatibility adapter resolves the existing `%0Nd` frame-pattern callers into an explicit ordered frame descriptor. Reverse rendering now honors the caller's audio-track selection and handles a known trim range wholly after the audio stream as a silent video reverse.
+
+Instrumentation tests have been added for reverse, silent-range reverse, image sequence with source audio, subtitle burn-in, and loudness normalization preserving video/audio. These tests are **not yet proven passing**. Native capability flags remain false for all four until the retained FFmpeg 9.0.2 runtime tests pass.
+
+### 13.2 Remaining architectural gaps
+
+The four operations do not complete the C++ media-engine migration. Kotlin still owns or substantially coordinates:
+- media operation dispatch, admission/semaphore and job lifecycle/state;
+- SAF URI staging, Android file access, temporary file policy and output publication;
+- timeline composition/render graph, transitions, effects and export coordination;
+- audio mixing, effects, mastering and DSP workflows;
+- proxy creation and several preview/thumbnail/contact-sheet paths;
+- subtitle/timeline interchange parsing and portions of render planning.
+
+The next migration should be staged behind typed contracts. Move media algorithms and media-job orchestration into C++ while keeping Android permissions, SAF/MediaStore, lifecycle, UI and foreground-service integration in Kotlin. Do not mechanically translate Android shell code or overwrite Beta's current back-navigation, accessibility or editor behavior.
+
+### 13.3 Validation status at this refresh
+
+- Beta-only policy workflow passed for the workflow-rename commit; later commits have their own policy run.
+- Android QA CI is compiling the latest Beta changes; JVM tests and lint are still pending at the time of this source refresh.
+- Native media validation is configured to download and reuse retained FFmpeg ABI artifacts from run `51183506652`; it must not rebuild FFmpeg ABI packages automatically.
+- No real-device acceptance, capability enablement, billing production readiness or signed production AAB is claimed.
+
