@@ -3572,4 +3572,6 @@
     <string name="settings_language_section_description">Elige el idioma que se usa en Director X.</string>
     <string name="settings_language_label">Idioma de la aplicación</string>
     <string name="settings_language_description">Elige un idioma. Inglés y español tienen traducciones completas; los demás usan inglés hasta que sus traducciones estén listas.</string>
+    <string name="membership_plan_price_unavailable">Google Play mostrará el precio cuando estén disponibles la aplicación de producción y su catálogo.</string>
+    <string name="membership_checkout_requires_production">Aquí puedes seleccionar un plan; el pago requiere el paquete de producción y el servicio de verificación de Firebase configurado.</string>
 </resources>
