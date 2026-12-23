@@ -1,17 +1,17 @@
 # Beta Documentation and Native Integration Audit
 
-**Audit date:** 2026-12-22  
+**Audit date:** 2026-12-23 (source-status refresh)  
 **Repository/branch:** `AssayFlux/Director-X` / `Beta`  
 **Scope:** Every tracked Markdown document under `docs/`, root `BETA_PLAN.md`, and their claims compared with native-media source/workflow integration.  
 **Method:** Static GitHub tree and source inspection. No Android/NDK build, Python test execution, emulator/device test, or media-fixture execution is claimed.
 
 ## 1. Executive assessment
 
-Beta contains a substantial C++/JNI + standalone FFmpeg implementation baseline, but its documentation had drifted from repository reality. The original `BETA_PLAN.md` describes a future Rust+C++ architecture and said implementation was planning-only. The Phase 0–3 documents describe the newer C++/JNI implementation while leaving four operations and device acceptance open.
+Beta contains a substantial C++/JNI + standalone FFmpeg implementation baseline, but its documentation had drifted from repository reality. The original `BETA_PLAN.md` describes a future Rust+C++ architecture and said implementation was planning-only. The Phase 0–3 documents describe the C++/JNI baseline. Since the original audit, all four deferred operations have gained C++ implementations, JNI exports, typed dispatch branches and compatibility-layer routing; device acceptance remains open.
 
 The original masterplan has been preserved and updated with a current-state reconciliation and staged delivery plan. This document is its detailed companion audit.
 
-**Overall status: partially integrated; end-to-end acceptance is not established.** Four media operations remain unimplemented. CI source wiring has been corrected, but the cross-repository artifact secret and successful workflow evidence remain outstanding.
+**Overall status: implementation integrated; end-to-end acceptance is not established.** All four operations now have C++ implementations, JNI declarations/exports, typed-engine dispatch and feature-facing compatibility routing. Capability flags remain false pending real-runtime instrumentation results. Native CI downloads the locked FFmpeg ABI artifacts from this repository's retained source run; no cross-repository artifact secret is required.
 
 ## 2. Documents reviewed
 
@@ -19,11 +19,11 @@ The original masterplan has been preserved and updated with a current-state reco
 |---|---|---|
 | `BETA_PLAN.md` | Original isolated Rust+C++ target architecture | Valuable long-term charter; planning-only status was stale. Updated without removing the original architecture. |
 | `docs/native-media/PHASE-0-3-AUDIT-BASELINE.md` | Audit scope and commands | Consistent with C++/JNI baseline and four deferred operations. Commands are proposed checks, not evidence they passed. |
-| `docs/native-media/PHASE-0-3-EXECUTION-LEDGER.md` | Current architecture and operation coverage | Useful concise ledger; correctly lists four deferred operations. |
+| `docs/native-media/PHASE-0-3-EXECUTION-LEDGER.md` | Current architecture and operation coverage | Useful concise ledger; refresh its four-operation status against the implementation map in `FOUR-MISSING-FFMPEG-OPERATIONS.md`. |
 | `docs/native-media/PHASE-0-COMPLETION-REPORT.md` | Phase 0 audit and wrapper removal | Correctly separates source changes from outstanding build/device validation. |
 | `docs/native-media/PHASE-1-ARCHITECTURE.md` | Kotlin/JNI/C++ boundary | Mostly consistent; retains Media3 composition/export and names `libdirectorx_media.so`. Device/build acceptance remains open. |
 | `docs/native-media/PHASE-2-NATIVE-BUILD.md` | Standalone FFmpeg runtime | Consistent with locked ABI artifacts; correctly separates runtime packaging from operation completion. |
-| `docs/native-media/PHASE-3-NATIVE-OPERATIONS.md` | Operation status and deferred features | Best operation-status reference; explicitly lists the four missing operations and acceptance gates. |
+| `docs/native-media/PHASE-3-NATIVE-OPERATIONS.md` | Operation status and deferred features | Operation-status reference; its four-operation section must reflect implementation present but acceptance pending. |
 
 No other tracked Markdown documents were present under `docs/` at the audited Beta tree. Root `BETA_PLAN.md` was reviewed separately.
 
@@ -45,15 +45,16 @@ The native path calls FFmpeg C APIs directly. FFmpegKit is not the intended runt
 
 Phase 3 reports dispatcher support for probe, stream-copy trim, subtitle extraction, concatenate, WAV extraction, PCM S16LE extraction, PCM16LE-to-M4A, editing proxy/transcode, and frame-rate normalization. These are source-level coverage claims; each still needs real-runtime execution, output checks and device regression evidence.
 
-### 3.3 Four missing operations
+### 3.3 Four native operations
 
-The Kotlin compatibility layer has fail-closed placeholders for:
-1. Reverse video/audio.
-2. Image-sequence encoding.
-3. Subtitle burn-in.
-4. Loudness normalization.
+All four operations now have source-level implementations and application routing:
 
-A library/filter being present does not make an application operation implemented. Each needs typed contract, JNI declaration, C++ implementation, consumer integration, cancellation/resource policy and media-fixture tests.
+1. Reverse video/audio — bounded-memory C++ decode/filter/encode path; caller audio selection is honored, and known silent trim ranges fall back to video-only output.
+2. Image-sequence encoding — C++ encoder consumes ordered frame paths/timestamps and optional audio; existing `%0Nd` feature call sites are translated into typed frame descriptors.
+3. Subtitle burn-in — C++ subtitles/libass filter path with app-private font directory and staged Android inputs.
+4. Loudness normalization — C++ loudnorm filter path; video and subtitle streams are copied while audio is re-encoded.
+
+The Kotlin typed dispatcher, JNI declarations/exports and `FFmpegEngine` compatibility methods are connected. Instrumentation coverage has been added for all four. The C++ capability response intentionally remains false for these operations until the real-runtime tests pass. Source presence is not acceptance evidence.
 
 ### 3.4 CI and runtime delivery
 
@@ -61,10 +62,11 @@ Source changes now present on Beta:
 - Android CI push and pull-request filters include Beta.
 - Android CI invokes `scripts/guard_no_legacy_ffmpeg_api.py`.
 - Native integration CI includes Beta.
-- Native integration CI is configured to retrieve locked ABI artifacts from `AssayFluxIndia/Director-X`.
+- Native integration CI downloads the retained ABI artifacts from this repository's successful build run `51183506652`.
 - ARMv7 packaging selects `ffmpeg-abi-armeabi-v7a-neon`.
+- FFmpeg ABI build remains manual-only; native integration compiles against retained artifacts and does not rebuild FFmpeg.
 
-**Blocking configuration:** native integration requires Actions secret `SOURCE_REPO_ARTIFACT_TOKEN` with Actions read permission on `AssayFluxIndia/Director-X`. Until configured and a workflow run passes, cross-repository retrieval is configured but unverified.
+**Current validation state:** the latest native validation run is queued/pending and the Android CI compile is in progress. No native ABI or device acceptance result is claimed.
 
 The ordinary Android QA workflow does not fetch the locked FFmpeg runtime before `:app:assembleQa`. CMake permits a diagnostic-only stub in non-Release builds when runtime inputs are absent. A green QA compile alone is not proof that FFmpeg was linked. The native integration workflow is the intended real-runtime compile gate.
 
@@ -91,7 +93,7 @@ These conflicts are reconciled in Sections 27–29 of `BETA_PLAN.md`. Original t
 - Run repository audit and verify the source tree.
 
 ### Gate 1 — CI and runtime supply chain
-- Configure `SOURCE_REPO_ARTIFACT_TOKEN` with source-repository Actions read access.
+- Reuse retained ABI artifacts from run `51183506652`; do not rebuild ABI packages automatically.
 - Run native integration and verify artifact IDs, checksums, ABI coverage and ARMv7 NEON selection.
 - Make native-enabled QA fail if it builds the diagnostic stub.
 - Run Android QA assembly, unit tests, lint, migration guard and native packaging tests.
@@ -102,12 +104,11 @@ These conflicts are reconciled in Sections 27–29 of `BETA_PLAN.md`. Original t
 - Verify DT_NEEDED closure, SONAMEs, symbols and 16 KB page alignment.
 - Test SAF descriptors, Unicode/non-BMP paths, cancellation, lifecycle and cleanup.
 
-### Gate 3 — Four missing operations
-- Reverse video/audio with bounded frame/audio spooling, timestamp correctness and A/V sync.
-- Image-sequence encoding with ordered frame descriptors, rational PTS, gap/duplicate policy and optional audio mapping.
-- Subtitle burn-in with libass/subtitles capability, ASS/SSA styling, font fallback and audio preservation.
-- EBU R128 loudness normalization with defined integrated LUFS, true-peak, LRA, silence and pass strategy.
-- Each operation needs typed Kotlin/JNI/C++ implementation, cancellation, bounded resources, temporary output/atomic publish and deterministic fixture tests.
+### Gate 3 — Four native operations
+- Source implementations and consumer routing are present for reverse, image sequence, subtitle burn-in and loudness normalization.
+- Run the new fixture-based instrumentation tests on the retained FFmpeg runtime.
+- Fix any C++/JNI/media-output failures; test cancellation, bounded memory, output atomicity and repeated-run cleanup.
+- Enable each capability flag only after its own acceptance tests pass.
 
 ### Gate 4 — Feature parity
 - Audit every compatibility-engine consumer.
@@ -141,7 +142,7 @@ A completion report must include:
 
 ## 7. Audit limitations
 
-This is a static documentation/source audit. No build or test result is implied. No secret was read or created. No external source artifact was downloaded. An authorized repository maintainer must configure the cross-repository credential.
+This is a static documentation/source audit. No build or test result is implied. No repository secret was read or created. Native CI is configured to download retained ABI artifacts from this repository; its successful execution and artifact verification must still be confirmed.
 
 ## 8. Change record
 
