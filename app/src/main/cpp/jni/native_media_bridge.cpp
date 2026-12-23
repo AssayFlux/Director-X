@@ -30,6 +30,7 @@ extern "C" {
 #include <libavformat/avio.h>
 #include <libavutil/error.h>
 #include <libavutil/channel_layout.h>
+#include <libavutil/imgutils.h>
 #include <libavutil/samplefmt.h>
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
@@ -1969,15 +1970,22 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if (rate.num <= 0 || rate.den <= 0) rate = AVRational{30,1};
         const uint64_t count = static_cast<uint64_t>(static_cast<long double>(end_ms-start_ms) *
             rate.num / (1000.0L * rate.den) + 2);
-        const uint64_t frame_bytes = static_cast<uint64_t>(vd->width) * vd->height * 4ULL;
-        if (vd->width <= 0 || vd->height <= 0 || count > kMemoryLimit / std::max<uint64_t>(1,frame_bytes)) {
+        const int frame_bytes_result = av_image_get_buffer_size(vd->pix_fmt, vd->width, vd->height, 32);
+        const uint64_t frame_bytes = frame_bytes_result > 0
+            ? static_cast<uint64_t>(std::max(frame_bytes_result, vd->width * vd->height * 4))
+            : 0ULL;
+        if (vd->width <= 0 || vd->height <= 0 || frame_bytes == 0 ||
+            count > kMemoryLimit / std::max<uint64_t>(1,frame_bytes)) {
             status = AVERROR(ENOSPC); goto reverse_cleanup;
         }
         uint64_t estimate = count * frame_bytes;
         if (with_audio) {
             const uint64_t samples = static_cast<uint64_t>(end_ms-start_ms) *
                 static_cast<uint64_t>(std::max(1,ad->sample_rate)) / 1000ULL + 4096ULL;
-            const uint64_t audio_bytes = samples * static_cast<uint64_t>(std::max(1,ad->ch_layout.nb_channels)) * 4ULL;
+            const uint64_t bytes_per_sample = static_cast<uint64_t>(
+                std::max(4, av_get_bytes_per_sample(ad->sample_fmt)));
+            const uint64_t audio_bytes = samples *
+                static_cast<uint64_t>(std::max(1,ad->ch_layout.nb_channels)) * bytes_per_sample;
             if (audio_bytes > kMemoryLimit || estimate > kMemoryLimit-audio_bytes) {
                 status = AVERROR(ENOSPC); goto reverse_cleanup;
             }
