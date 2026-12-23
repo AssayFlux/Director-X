@@ -1651,8 +1651,311 @@ cleanup_burn:
     return status;
 }
 
+
+
+int normalizeLoudnessNative(const std::string& input_path, const std::string& output_path,
+                            double target_lufs, double true_peak_db,
+                            const std::shared_ptr<JobState>& job) {
+    if (!std::isfinite(target_lufs) || target_lufs < -36.0 || target_lufs > -5.0 ||
+        !std::isfinite(true_peak_db) || true_peak_db < -9.0 || true_peak_db > 0.0)
+        return AVERROR(EINVAL);
+    AVFormatContext* input = avformat_alloc_context();
+    AVFormatContext* output = nullptr;
+    AVCodecContext* decoder = nullptr;
+    AVCodecContext* encoder = nullptr;
+    AVFilterGraph* graph = nullptr;
+    AVFilterContext* source = nullptr;
+    AVFilterContext* loudnorm = nullptr;
+    AVFilterContext* sink = nullptr;
+    AVPacket* packet = nullptr;
+    AVPacket* encoded = nullptr;
+    AVFrame* decoded = nullptr;
+    AVFrame* filtered = nullptr;
+    int audio_index = -1;
+    int output_audio_index = -1;
+    int status = 0;
+    uint64_t audio_frames = 0;
+    std::vector<int> stream_map;
+    if (input == nullptr) return AVERROR(ENOMEM);
+    input->interrupt_callback.callback = interruptJob;
+    input->interrupt_callback.opaque = job.get();
+    status = avformat_open_input(&input, input_path.c_str(), nullptr, nullptr);
+    if (status < 0) goto cleanup_loudnorm;
+    status = avformat_find_stream_info(input, nullptr);
+    if (status < 0) goto cleanup_loudnorm;
+    audio_index = av_find_best_stream(input, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+    if (audio_index < 0) { status = audio_index; goto cleanup_loudnorm; }
+    {
+        const AVCodec* codec = avcodec_find_decoder(input->streams[audio_index]->codecpar->codec_id);
+        if (codec == nullptr) { status = AVERROR_DECODER_NOT_FOUND; goto cleanup_loudnorm; }
+        decoder = avcodec_alloc_context3(codec);
+        if (decoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
+        status = avcodec_parameters_to_context(decoder, input->streams[audio_index]->codecpar);
+        if (status < 0) goto cleanup_loudnorm;
+        status = avcodec_open2(decoder, codec, nullptr);
+        if (status < 0) goto cleanup_loudnorm;
+    }
+    {
+        const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_AAC);
+        if (codec == nullptr) { status = AVERROR_ENCODER_NOT_FOUND; goto cleanup_loudnorm; }
+        encoder = avcodec_alloc_context3(codec);
+        if (encoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
+        encoder->sample_rate = decoder->sample_rate > 0 ? decoder->sample_rate : 48000;
+        if (codec->supported_samplerates != nullptr) {
+            bool supported = false;
+            for (const int* rate = codec->supported_samplerates; *rate != 0; ++rate)
+                if (*rate == encoder->sample_rate) supported = true;
+            if (!supported) encoder->sample_rate = 48000;
+        }
+        encoder->sample_fmt = codec->sample_fmts != nullptr ? codec->sample_fmts[0] : AV_SAMPLE_FMT_FLTP;
+        encoder->time_base = AVRational{1, encoder->sample_rate};
+        if (decoder->ch_layout.nb_channels > 0)
+            status = av_channel_layout_copy(&encoder->ch_layout, &decoder->ch_layout);
+        else
+            av_channel_layout_default(&encoder->ch_layout, 2);
+        if (status < 0) goto cleanup_loudnorm;
+        encoder->bit_rate = 192000;
+    }
+    status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
+    if (status < 0 || output == nullptr) {
+        if (status >= 0) status = AVERROR(EINVAL);
+        goto cleanup_loudnorm;
+    }
+    output->interrupt_callback.callback = interruptJob;
+    output->interrupt_callback.opaque = job.get();
+    stream_map.assign(input->nb_streams, -1);
+    for (unsigned int i = 0; i < input->nb_streams; ++i) {
+        AVStream* in_stream = input->streams[i];
+        if (static_cast<int>(i) == audio_index) {
+            AVStream* out_stream = avformat_new_stream(output, nullptr);
+            if (out_stream == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
+            if (output->oformat->flags & AVFMT_GLOBALHEADER) encoder->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+            status = avcodec_open2(encoder, avcodec_find_encoder(AV_CODEC_ID_AAC), nullptr);
+            if (status < 0) goto cleanup_loudnorm;
+            status = avcodec_parameters_from_context(out_stream->codecpar, encoder);
+            if (status < 0) goto cleanup_loudnorm;
+            out_stream->time_base = encoder->time_base;
+            output_audio_index = out_stream->index;
+            stream_map[i] = out_stream->index;
+        } else if (in_stream->codecpar->codec_type == AVMEDIA_TYPE_VIDEO ||
+                   in_stream->codecpar->codec_type == AVMEDIA_TYPE_SUBTITLE) {
+            AVStream* out_stream = avformat_new_stream(output, nullptr);
+            if (out_stream == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
+            status = avcodec_parameters_copy(out_stream->codecpar, in_stream->codecpar);
+            if (status < 0) goto cleanup_loudnorm;
+            out_stream->codecpar->codec_tag = 0;
+            out_stream->time_base = in_stream->time_base;
+            stream_map[i] = out_stream->index;
+        }
+    }
+    av_dict_copy(&output->metadata, input->metadata, 0);
+    if (!(output->oformat->flags & AVFMT_NOFILE)) {
+        status = avio_open(&output->pb, output_path.c_str(), AVIO_FLAG_WRITE);
+        if (status < 0) goto cleanup_loudnorm;
+    }
+    status = avformat_write_header(output, nullptr);
+    if (status < 0) goto cleanup_loudnorm;
+
+    graph = avfilter_graph_alloc();
+    if (graph == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
+    {
+        const AVFilter* abuffer = avfilter_get_by_name("abuffer");
+        const AVFilter* loudnorm_filter = avfilter_get_by_name("loudnorm");
+        const AVFilter* abuffersink = avfilter_get_by_name("abuffersink");
+        if (abuffer == nullptr || loudnorm_filter == nullptr || abuffersink == nullptr) {
+            status = AVERROR_FILTER_NOT_FOUND;
+            goto cleanup_loudnorm;
+        }
+        char layout[128] = {};
+        status = av_channel_layout_describe(&decoder->ch_layout, layout, sizeof(layout));
+        if (status < 0) goto cleanup_loudnorm;
+        const AVRational tb{1, decoder->sample_rate};
+        char args[512];
+        std::snprintf(args, sizeof(args), "time_base=%d/%d:sample_rate=%d:sample_fmt=%s:channel_layout=%s",
+                      tb.num, tb.den, decoder->sample_rate,
+                      av_get_sample_fmt_name(decoder->sample_fmt), layout);
+        status = avfilter_graph_create_filter(&source, abuffer, "audio_in", args, nullptr, graph);
+        if (status < 0) goto cleanup_loudnorm;
+        char options[256];
+        std::snprintf(options, sizeof(options), "I=%.2f:TP=%.2f:LRA=11:linear=true:print_format=summary",
+                      target_lufs, true_peak_db);
+        status = avfilter_graph_create_filter(&loudnorm, loudnorm_filter, "ebu_r128", options, nullptr, graph);
+        if (status < 0) goto cleanup_loudnorm;
+        status = avfilter_graph_create_filter(&sink, abuffersink, "audio_out", nullptr, nullptr, graph);
+        if (status < 0) goto cleanup_loudnorm;
+        const enum AVSampleFormat sample_formats[] = {encoder->sample_fmt, AV_SAMPLE_FMT_NONE};
+        status = av_opt_set_int_list(sink, "sample_fmts", sample_formats, AV_SAMPLE_FMT_NONE, AV_OPT_SEARCH_CHILDREN);
+        if (status < 0) goto cleanup_loudnorm;
+        const int sample_rates[] = {encoder->sample_rate, -1};
+        status = av_opt_set_int_list(sink, "sample_rates", sample_rates, -1, AV_OPT_SEARCH_CHILDREN);
+        if (status < 0) goto cleanup_loudnorm;
+        status = avfilter_link(source, 0, loudnorm, 0);
+        if (status >= 0) status = avfilter_link(loudnorm, 0, sink, 0);
+        if (status >= 0) status = avfilter_graph_config(graph, nullptr);
+        if (status < 0) goto cleanup_loudnorm;
+    }
+    packet = av_packet_alloc();
+    encoded = av_packet_alloc();
+    decoded = av_frame_alloc();
+    filtered = av_frame_alloc();
+    if (packet == nullptr || encoded == nullptr || decoded == nullptr || filtered == nullptr) {
+        status = AVERROR(ENOMEM);
+        goto cleanup_loudnorm;
+    }
+    {
+        auto drain_encoder = [&]() -> int {
+            while (true) {
+                int ret = avcodec_receive_packet(encoder, encoded);
+                if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
+                if (ret < 0) return ret;
+                av_packet_rescale_ts(encoded, encoder->time_base, output->streams[output_audio_index]->time_base);
+                encoded->stream_index = output_audio_index;
+                ret = av_interleaved_write_frame(output, encoded);
+                av_packet_unref(encoded);
+                if (ret < 0) return ret;
+            }
+        };
+        auto drain_sink = [&]() -> int {
+            while (true) {
+                int ret = av_buffersink_get_frame(sink, filtered);
+                if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
+                if (ret < 0) return ret;
+                ret = avcodec_send_frame(encoder, filtered);
+                av_frame_unref(filtered);
+                if (ret < 0) return ret;
+                ret = drain_encoder();
+                if (ret < 0) return ret;
+                ++audio_frames;
+            }
+        };
+        auto drain_decoder = [&]() -> int {
+            while (true) {
+                int ret = avcodec_receive_frame(decoder, decoded);
+                if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
+                if (ret < 0) return ret;
+                ret = av_buffersrc_add_frame_flags(source, decoded, AV_BUFFERSRC_FLAG_KEEP_REF);
+                av_frame_unref(decoded);
+                if (ret >= 0) ret = drain_sink();
+                if (ret < 0) return ret;
+            }
+        };
+        while (!interruptJob(job.get())) {
+            status = av_read_frame(input, packet);
+            if (status == AVERROR_EOF) { status = 0; break; }
+            if (status < 0) break;
+            const int stream_index = packet->stream_index;
+            if (stream_index == audio_index) {
+                status = avcodec_send_packet(decoder, packet);
+                av_packet_unref(packet);
+                if (status >= 0) status = drain_decoder();
+                if (status < 0) break;
+            } else if (stream_index >= 0 && static_cast<unsigned int>(stream_index) < input->nb_streams &&
+                       stream_map[stream_index] >= 0) {
+                AVStream* in_stream = input->streams[stream_index];
+                AVStream* out_stream = output->streams[stream_map[stream_index]];
+                packet->stream_index = out_stream->index;
+                packet->pos = -1;
+                av_packet_rescale_ts(packet, in_stream->time_base, out_stream->time_base);
+                status = av_interleaved_write_frame(output, packet);
+                av_packet_unref(packet);
+                if (status < 0) break;
+            } else {
+                av_packet_unref(packet);
+            }
+        }
+        if (interruptJob(job.get())) status = AVERROR_EXIT;
+        if (status >= 0) {
+            status = avcodec_send_packet(decoder, nullptr);
+            if (status >= 0 || status == AVERROR_EOF) status = drain_decoder();
+        }
+        if (status >= 0) status = av_buffersrc_add_frame_flags(source, nullptr, 0);
+        if (status >= 0) status = drain_sink();
+        if (status >= 0) {
+            status = avcodec_send_frame(encoder, nullptr);
+            if (status >= 0 || status == AVERROR_EOF) status = drain_encoder();
+        }
+    }
+    if (status >= 0 && audio_frames == 0) status = AVERROR_INVALIDDATA;
+    if (status >= 0) status = av_write_trailer(output);
+cleanup_loudnorm:
+    if (packet != nullptr) av_packet_free(&packet);
+    if (encoded != nullptr) av_packet_free(&encoded);
+    if (decoded != nullptr) av_frame_free(&decoded);
+    if (filtered != nullptr) av_frame_free(&filtered);
+    if (graph != nullptr) avfilter_graph_free(&graph);
+    if (decoder != nullptr) avcodec_free_context(&decoder);
+    if (encoder != nullptr) avcodec_free_context(&encoder);
+    if (output != nullptr && output->oformat != nullptr &&
+        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
+    if (output != nullptr) avformat_free_context(output);
+    if (input != nullptr) avformat_close_input(&input);
+    if (status < 0) std::remove(output_path.c_str());
+    return status;
+}
+
 #endif
 } // namespace
+
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeBurnSubtitles(
+    JNIEnv* env, jobject, jlong job_id, jstring java_input, jstring java_subtitles,
+    jstring java_output, jstring java_fonts) {
+    if (java_input == nullptr || java_subtitles == nullptr || java_output == nullptr || java_fonts == nullptr) {
+        throwIllegalArgument(env, "Input, subtitle, output and font paths are required");
+        return nullptr;
+    }
+    auto job = findJob(env, job_id);
+    if (!job) return nullptr;
+    auto read_string = [&](jstring value, std::string* target) -> bool {
+        const char* chars = env->GetStringUTFChars(value, nullptr);
+        if (chars == nullptr) return false;
+        target->assign(chars);
+        env->ReleaseStringUTFChars(value, chars);
+        return true;
+    };
+    std::string input_path, subtitle_path, output_path, fonts_path;
+    if (!read_string(java_input, &input_path) || !read_string(java_subtitles, &subtitle_path) ||
+        !read_string(java_output, &output_path) || !read_string(java_fonts, &fonts_path)) return nullptr;
+#if DIRECTORX_FFMPEG_AVAILABLE
+    const int status = burnSubtitlesNative(input_path, subtitle_path, output_path, fonts_path, job);
+    const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
+    return env->NewStringUTF(result.c_str());
+#else
+    return env->NewStringUTF("{\"success\":false,\"errorCode\":-1}");
+#endif
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeNormalizeLoudness(
+    JNIEnv* env, jobject, jlong job_id, jstring java_input, jstring java_output,
+    jdouble target_lufs, jdouble true_peak_db) {
+    if (java_input == nullptr || java_output == nullptr) {
+        throwIllegalArgument(env, "Input and output paths must not be null");
+        return nullptr;
+    }
+    if (!std::isfinite(target_lufs) || !std::isfinite(true_peak_db)) {
+        throwIllegalArgument(env, "Loudness targets must be finite");
+        return nullptr;
+    }
+    auto job = findJob(env, job_id);
+    if (!job) return nullptr;
+    const char* input_chars = env->GetStringUTFChars(java_input, nullptr);
+    if (input_chars == nullptr) return nullptr;
+    const std::string input_path(input_chars);
+    env->ReleaseStringUTFChars(java_input, input_chars);
+    const char* output_chars = env->GetStringUTFChars(java_output, nullptr);
+    if (output_chars == nullptr) return nullptr;
+    const std::string output_path(output_chars);
+    env->ReleaseStringUTFChars(java_output, output_chars);
+#if DIRECTORX_FFMPEG_AVAILABLE
+    const int status = normalizeLoudnessNative(input_path, output_path, target_lufs, true_peak_db, job);
+    const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
+    return env->NewStringUTF(result.c_str());
+#else
+    return env->NewStringUTF("{\"success\":false,\"errorCode\":-1}");
+#endif
+}
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeBuildInfo(JNIEnv* env, jobject) {
