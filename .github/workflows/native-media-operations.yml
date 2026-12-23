@@ -1,0 +1,124 @@
+name: Director X — Native media operations validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Beta]
+    paths:
+      - "app/src/main/cpp/**"
+      - "app/src/main/java/com/directorx/editor/nativeengine/**"
+      - "app/src/test/**"
+      - "app/src/androidTest/**"
+      - "app/build.gradle.kts"
+      - "app/src/main/AndroidManifest.xml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: directorx-native-media-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-and-android:
+    name: Compile native engine and run QA tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out Beta
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download locked FFmpeg 9.0.2 ABI artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ffmpeg-abi-*
+          path: abi-artifacts
+          merge-multiple: false
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 51183506652
+
+      - name: Assemble the four packaged Android runtimes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/assemble_ffmpeg_native_runtime.py --input-root abi-artifacts --output-dir build-output
+          python3 -m unittest scripts/test_ffmpeg_native_runtime.py scripts/test_verify_installed_ffmpeg_runtime.py
+
+      - name: Install Android NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
+          "$SDKMANAGER" --install "ndk;27.3.13750724" "cmake;3.22.1"
+
+      - name: Install locked FFmpeg headers and libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            variant="$abi"
+            if [[ "$abi" == "armeabi-v7a" ]]; then variant="armeabi-v7a-neon"; fi
+            runtime="abi-artifacts/ffmpeg-abi-$variant/native-runtime"
+            test -d "$runtime/lib"
+            test -d "$runtime/include"
+            mkdir -p "app/src/main/jniLibs/$abi" "app/src/main/cpp/third_party/ffmpeg/$abi/include"
+            cp -a "$runtime/lib/." "app/src/main/jniLibs/$abi/"
+            cp -a "$runtime/include/." "app/src/main/cpp/third_party/ffmpeg/$abi/include/"
+          done
+          python3 scripts/verify_installed_ffmpeg_runtime.py
+
+      - name: Compile JNI against FFmpeg 9.0.2 for every packaged ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            cmake -S app/src/main/cpp -B "$RUNNER_TEMP/directorx-native-$abi" \
+              -DCMAKE_TOOLCHAIN_FILE="$SDK/ndk/27.3.13750724/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_shared
+            cmake --build "$RUNNER_TEMP/directorx-native-$abi" --parallel 2
+          done
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install launcher artwork rendering dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/directorx-python"
+          "$RUNNER_TEMP/directorx-python/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          echo "$RUNNER_TEMP/directorx-python/bin" >> "$GITHUB_PATH"
+
+      - name: Run QA unit tests and build QA APK
+        run: ./gradlew --no-daemon :app:testQaUnitTest :app:assembleQa --stacktrace
+
+      - name: Compile Android instrumentation tests
+        run: ./gradlew --no-daemon :app:compileQaAndroidTestKotlin --stacktrace
+
+      - name: Upload native build diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-media-validation-${{ github.sha }}
+          path: |
+            app/build/outputs/apk/qa/
+            app/build/reports/tests/testQaUnitTest/
+            app/build/test-results/testQaUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
