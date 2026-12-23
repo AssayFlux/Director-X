@@ -20,8 +20,8 @@ a mapping file from another build.
 
 The workflow runs after changes to the release build, R8 rules, or app-language
 implementation are pushed to `Beta`. It uses the protected GitHub Environment
-`directorx-production-signing-v2`. Configure these environment secrets before
-dispatching it:
+`directorx-production-signing-v2`. Configure these environment secrets in that GitHub Environment before
+the protected Beta build is approved:
 
 - `DIRECTORX_KEYSTORE_BASE64`: base64-encoded PKCS#12 upload keystore.
 - `DIRECTORX_STORE_PASSWORD`
