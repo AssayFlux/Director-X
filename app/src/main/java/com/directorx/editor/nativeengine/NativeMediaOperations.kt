@@ -715,10 +715,19 @@ class NativeMediaOperations(context: Context) {
             val result = JSONObject(response)
             if (!result.optBoolean("success", false)) {
                 val code = result.optInt("errorCode", -1)
+                val failureKind = result.optString("failure")
                 throw NativeMediaException(
                     NativeMediaFailure(
-                        code = if (code == -1414092869) "CANCELLED" else "${operation.uppercase().replace('-', '_')}_FAILED",
-                        message = "Native $operation operation failed (FFmpeg error $code).",
+                        code = when {
+                            code == -1414092869 -> "CANCELLED"
+                            failureKind == "RESOURCE_LIMIT" -> "RESOURCE_LIMIT"
+                            else -> "${operation.uppercase().replace('-', '_')}_FAILED"
+                        },
+                        message = if (failureKind == "RESOURCE_LIMIT") {
+                            "Native $operation exceeded its bounded processing-memory budget."
+                        } else {
+                            "Native $operation operation failed (FFmpeg error $code)."
+                        },
                         recoverable = true,
                     )
                 )
