@@ -1,6 +1,8 @@
 package com.directorx.editor.engine
 
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.directorx.editor.model.Caption
@@ -89,10 +91,48 @@ class FFmpegIntermediateEncodeInstrumentationTest {
         assertPlayable(output, expectedDurationMs = 3_000L, expectAudio = false)
     }
 
-    private fun assertPlayable(output: File, expectedDurationMs: Long, expectAudio: Boolean = true) {
+    @Test
+    fun imageSequenceEncodingProducesVideoAndKeepsSourceAudio() = runBlocking {
+        val frameDirectory = File(workDir, "sequence").apply { mkdirs() }
+        val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        try {
+            repeat(30) { index ->
+                bitmap.eraseColor(Color.rgb((index * 7) % 255, (index * 11) % 255, (index * 13) % 255))
+                File(frameDirectory, "frame_%05d.png".format(index)).outputStream().use { output ->
+                    assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        val output = File(workDir, "image-sequence.mp4")
+        assertTrue(
+            ffmpeg.encodeImageSequenceWithAudio(
+                inputUri = Uri.fromFile(source),
+                framePattern = File(frameDirectory, "frame_%05d.png").absolutePath,
+                fps = 30,
+                outputFile = output,
+            )
+        )
+        assertPlayable(output, expectedDurationMs = 1_000L, expectAudio = true)
+    }
+
+    @Test
+    fun loudnessNormalizationProducesPlayableAudioOnlyOutput() = runBlocking {
+        val output = File(workDir, "normalized-loudness.m4a")
+        assertTrue(ffmpeg.normalizeLoudness(source, output, targetLufs = -16f, truePeakDb = -1.5f))
+        assertPlayable(output, expectedDurationMs = 30_000L, expectAudio = true, expectVideo = false)
+    }
+
+    private fun assertPlayable(
+        output: File,
+        expectedDurationMs: Long,
+        expectAudio: Boolean = true,
+        expectVideo: Boolean = true,
+    ) {
         val verification = ExportOutputVerifier.verify(
             outputFile = output,
-            expectVideo = true,
+            expectVideo = expectVideo,
             expectAudio = expectAudio,
             expectedDurationMs = expectedDurationMs,
         )
