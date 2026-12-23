@@ -13,14 +13,6 @@ on:
         required: false
         type: string
         default: '51183506652'
-  push:
-    branches: [Beta]
-    paths:
-      - "scripts/assemble_ffmpeg_native_runtime.py"
-      - "scripts/package_ffmpeg_native_runtime.py"
-      - "scripts/prepare_ffmpeg_kit_next_9_source.sh"
-      - "third_party/ffmpeg/**"
-      - "third_party/ffmpeg-kit-next/**"
 
 permissions:
   contents: read
@@ -148,7 +140,7 @@ jobs:
           name: ffmpeg-abi-${{ matrix.abi }}
           path: build-output/${{ matrix.abi }}/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
 
   assemble-and-integrate:
     name: Assemble and compile Director X against locally built FFmpeg
