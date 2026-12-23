@@ -101,6 +101,21 @@ class LocaleResourceCoverageTest {
     }
 
     @Test
+    fun onlyLocalesWithCompleteBundledTranslationsAreOfferedSystemWide() {
+        val repoRoot = locateRepoRoot()
+        val resourceRoot = File(repoRoot, "app/src/main/res")
+        val localeTags = readLocaleConfigTags(File(resourceRoot, "xml/locales_config.xml"))
+        val translatedLocaleTags = resourceRoot.listFiles()
+            .orEmpty()
+            .filter { it.isDirectory && isTranslatedLocaleDirectory(it.name) }
+            .map { androidLocaleTag(it.name) }
+            .toSet()
+
+        assertEquals(setOf("en", "es"), localeTags)
+        assertEquals(setOf("es"), translatedLocaleTags)
+    }
+
+    @Test
     fun debugBuildGeneratesXaAndXbPseudoLocales() {
         val repoRoot = locateRepoRoot()
         val buildFile = File(repoRoot, "app/build.gradle.kts").readText()
