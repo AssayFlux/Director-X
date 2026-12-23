@@ -71,11 +71,21 @@ sealed interface NativeMediaOperationRequest {
         val destination: NativeMediaDestination,
         val playbackSpeed: Double = 1.0,
         val overwrite: Boolean = false,
+        val trimStartMs: Long = 0L,
+        val trimEndMs: Long = Long.MAX_VALUE,
     ) : NativeMediaOperationRequest {
-        init { require(playbackSpeed.isFinite() && playbackSpeed > 0.0) }
+        init {
+            require(playbackSpeed.isFinite() && playbackSpeed in 0.125..8.0)
+            require(trimStartMs >= 0L && trimEndMs > trimStartMs)
+        }
         override fun toNativeMediaRequest() = NativeMediaRequest(
             NativeMediaOperation.REVERSE_CLIP, listOf(source), destination,
-            NativeMediaOptions(playbackSpeed = playbackSpeed, overwrite = overwrite),
+            NativeMediaOptions(
+                trimStartMs = trimStartMs,
+                trimEndMs = trimEndMs,
+                playbackSpeed = playbackSpeed,
+                overwrite = overwrite,
+            ),
         )
     }
 
