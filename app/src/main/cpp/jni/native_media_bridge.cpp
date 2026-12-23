@@ -1569,6 +1569,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
     {
         auto drain_encoder = [&]() -> int {
             while (true) {
+                if (interruptJob(job.get())) return AVERROR_EXIT;
                 int ret = avcodec_receive_packet(encoder, encoded);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
@@ -1581,6 +1582,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         };
         auto drain_sink = [&]() -> int {
             while (true) {
+                if (interruptJob(job.get())) return AVERROR_EXIT;
                 int ret = av_buffersink_get_frame(sink, filtered);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
@@ -1596,6 +1598,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         };
         auto drain_decoder = [&]() -> int {
             while (true) {
+                if (interruptJob(job.get())) return AVERROR_EXIT;
                 int ret = avcodec_receive_frame(decoder, decoded);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
@@ -1808,6 +1811,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
     {
         auto drain_encoder = [&]() -> int {
             while (true) {
+                if (interruptJob(job.get())) return AVERROR_EXIT;
                 int ret = avcodec_receive_packet(encoder, encoded);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
@@ -1820,6 +1824,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         };
         auto drain_sink = [&]() -> int {
             while (true) {
+                if (interruptJob(job.get())) return AVERROR_EXIT;
                 int ret = av_buffersink_get_frame(sink, filtered);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
@@ -1835,6 +1840,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         };
         auto drain_decoder = [&]() -> int {
             while (true) {
+                if (interruptJob(job.get())) return AVERROR_EXIT;
                 int ret = avcodec_receive_frame(decoder, decoded);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
@@ -2099,19 +2105,19 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if(!pkt||!enc||!frame||!filtered){status=AVERROR(ENOMEM);goto reverse_cleanup;}
     {
         auto drain_enc=[&](AVCodecContext* codec,int out_index)->int{
-            while(true){int r=avcodec_receive_packet(codec,enc);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
+            while(true){if(interruptJob(job.get()))return AVERROR_EXIT;int r=avcodec_receive_packet(codec,enc);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
                 av_packet_rescale_ts(enc,codec->time_base,out->streams[out_index]->time_base);enc->stream_index=out_index;
                 r=av_interleaved_write_frame(out,enc);av_packet_unref(enc);if(r<0)return r;}
         };
         auto drain_sink=[&](AVFilterContext* sink,AVCodecContext* codec,int out_index,uint64_t* count)->int{
-            while(true){int r=av_buffersink_get_frame(sink,filtered);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
+            while(true){if(interruptJob(job.get()))return AVERROR_EXIT;int r=av_buffersink_get_frame(sink,filtered);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
                 if(filtered->pts!=AV_NOPTS_VALUE)filtered->pts=av_rescale_q(filtered->pts,av_buffersink_get_time_base(sink),codec->time_base);
                 r=avcodec_send_frame(codec,filtered);av_frame_unref(filtered);if(r<0)return r;
                 r=drain_enc(codec,out_index);if(r<0)return r;++*count;}
         };
         auto decode=[&](AVCodecContext* decoder,AVFilterContext* src,AVFilterContext* sink,
                         AVCodecContext* encoder,int out_index,uint64_t* count,AVStream* stream)->int{
-            while(true){int r=avcodec_receive_frame(decoder,frame);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
+            while(true){if(interruptJob(job.get()))return AVERROR_EXIT;int r=avcodec_receive_frame(decoder,frame);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
                 int64_t ts=frame->best_effort_timestamp;
                 if(ts==AV_NOPTS_VALUE)ts=frame->pts;
                 const int64_t origin=stream->start_time==AV_NOPTS_VALUE?0:stream->start_time;
