@@ -63,7 +63,10 @@ int interruptJob(void* opaque) {
     return state != nullptr && state->cancelled.load(std::memory_order_acquire) ? 1 : 0;
 }
 std::string failureResult(int code) {
-    return "{\"success\":false,\"errorCode\":" + std::to_string(code) + "}";
+    std::string result = "{\"success\":false,\"errorCode\":" + std::to_string(code);
+    if (code == AVERROR(ENOSPC)) result += ",\"failure\":\"RESOURCE_LIMIT\"";
+    result += "}";
+    return result;
 }
 std::string probeResult(AVFormatContext* format) {
     const int vi = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
@@ -1968,7 +1971,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
             rate.num / (1000.0L * rate.den) + 2);
         const uint64_t frame_bytes = static_cast<uint64_t>(vd->width) * vd->height * 4ULL;
         if (vd->width <= 0 || vd->height <= 0 || count > kMemoryLimit / std::max<uint64_t>(1,frame_bytes)) {
-            status = AVERROR(ENOMEM); goto reverse_cleanup;
+            status = AVERROR(ENOSPC); goto reverse_cleanup;
         }
         uint64_t estimate = count * frame_bytes;
         if (with_audio) {
@@ -1976,7 +1979,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
                 static_cast<uint64_t>(std::max(1,ad->sample_rate)) / 1000ULL + 4096ULL;
             const uint64_t audio_bytes = samples * static_cast<uint64_t>(std::max(1,ad->ch_layout.nb_channels)) * 4ULL;
             if (audio_bytes > kMemoryLimit || estimate > kMemoryLimit-audio_bytes) {
-                status = AVERROR(ENOMEM); goto reverse_cleanup;
+                status = AVERROR(ENOSPC); goto reverse_cleanup;
             }
         }
     }
