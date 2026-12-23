@@ -606,7 +606,7 @@ class NativeMediaOperations(context: Context) {
         overwrite: Boolean = false,
     ): File {
         require(startMs >= 0L && endMs > startMs)
-        require(playbackSpeed.isFinite() && playbackSpeed > 0.0)
+        require(playbackSpeed.isFinite() && playbackSpeed in 0.125..8.0)
         val probeId = NativeMediaBridge.nativeCreateJob()
         val includeAudio = try {
             executeNativeProbe(appContext, input, probeId).hasAudio
