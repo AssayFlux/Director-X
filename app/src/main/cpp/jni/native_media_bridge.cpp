@@ -1968,16 +1968,21 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     {
         AVRational rate = av_guess_frame_rate(in, in->streams[vi], nullptr);
         if (rate.num <= 0 || rate.den <= 0) rate = AVRational{30,1};
-        const uint64_t count = static_cast<uint64_t>(static_cast<long double>(end_ms-start_ms) *
-            rate.num / (1000.0L * rate.den) + 2);
+        if (vd->width <= 0 || vd->height <= 0) {
+            status = AVERROR(EINVAL); goto reverse_cleanup;
+        }
         const int frame_bytes_result = av_image_get_buffer_size(vd->pix_fmt, vd->width, vd->height, 32);
-        const uint64_t frame_bytes = frame_bytes_result > 0
-            ? static_cast<uint64_t>(std::max(frame_bytes_result, vd->width * vd->height * 4))
-            : 0ULL;
-        if (vd->width <= 0 || vd->height <= 0 || frame_bytes == 0 ||
-            count > kMemoryLimit / std::max<uint64_t>(1,frame_bytes)) {
+        if (frame_bytes_result <= 0) { status = AVERROR(EINVAL); goto reverse_cleanup; }
+        const uint64_t conservative_frame_bytes = static_cast<uint64_t>(vd->width) *
+            static_cast<uint64_t>(vd->height) * 4ULL;
+        const uint64_t frame_bytes = std::max<uint64_t>(
+            static_cast<uint64_t>(frame_bytes_result), conservative_frame_bytes);
+        const long double estimated_count = static_cast<long double>(end_ms-start_ms) *
+            rate.num / (1000.0L * rate.den) + 2.0L;
+        if (estimated_count > static_cast<long double>(kMemoryLimit / frame_bytes)) {
             status = AVERROR(ENOSPC); goto reverse_cleanup;
         }
+        const uint64_t count = static_cast<uint64_t>(estimated_count);
         uint64_t estimate = count * frame_bytes;
         if (with_audio) {
             const uint64_t samples = static_cast<uint64_t>(end_ms-start_ms) *
