@@ -100,19 +100,6 @@ private val APP_LANGUAGE_OPTIONS = listOf(
     AppLanguageOption("", "Follow device language"),
     AppLanguageOption("en", "English"),
     AppLanguageOption("es", "Español"),
-    AppLanguageOption("hi", "हिन्दी"),
-    AppLanguageOption("bn", "বাংলা"),
-    AppLanguageOption("pt-BR", "Português (Brasil)"),
-    AppLanguageOption("fr", "Français"),
-    AppLanguageOption("de", "Deutsch"),
-    AppLanguageOption("ja", "日本語"),
-    AppLanguageOption("ko", "한국어"),
-    AppLanguageOption("zh-Hans", "简体中文"),
-    AppLanguageOption("ar", "العربية"),
-    AppLanguageOption("id", "Bahasa Indonesia"),
-    AppLanguageOption("ru", "Русский"),
-    AppLanguageOption("tr", "Türkçe"),
-    AppLanguageOption("it", "Italiano"),
 )
 
 private fun Context.findSettingsActivityForLanguageChange(): Activity? {
