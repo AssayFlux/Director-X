@@ -1580,6 +1580,8 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
                 int ret = av_buffersink_get_frame(sink, filtered);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
+                if (filtered->pts != AV_NOPTS_VALUE)
+                    filtered->pts = av_rescale_q(filtered->pts, av_buffersink_get_time_base(sink), encoder->time_base);
                 ret = avcodec_send_frame(encoder, filtered);
                 av_frame_unref(filtered);
                 if (ret < 0) return ret;
@@ -2085,6 +2087,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         };
         auto drain_sink=[&](AVFilterContext* sink,AVCodecContext* codec,int out_index,uint64_t* count)->int{
             while(true){int r=av_buffersink_get_frame(sink,filtered);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
+                if(filtered->pts!=AV_NOPTS_VALUE)filtered->pts=av_rescale_q(filtered->pts,av_buffersink_get_time_base(sink),codec->time_base);
                 r=avcodec_send_frame(codec,filtered);av_frame_unref(filtered);if(r<0)return r;
                 r=drain_enc(codec,out_index);if(r<0)return r;++*count;}
         };
