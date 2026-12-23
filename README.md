@@ -90,7 +90,7 @@ Android application — Kotlin
              |
              v
 C++20 media adapter — libdirectorx_media.so
-  ├── Request validation and native job/resource ownership
+  ├── Typed operation validation and FFmpeg resource ownership
   ├── FFmpeg libav* API integration
   ├── Decode, filter, encode, mux and probe paths
   └── RAII cleanup and structured native results
