@@ -16,9 +16,6 @@ on:
   push:
     branches: [Beta]
     paths:
-      - "app/src/main/java/com/directorx/editor/nativeengine/**"
-      - "app/src/test/**"
-      - "app/src/androidTest/**"
       - "scripts/assemble_ffmpeg_native_runtime.py"
       - "scripts/package_ffmpeg_native_runtime.py"
       - "scripts/prepare_ffmpeg_kit_next_9_source.sh"
