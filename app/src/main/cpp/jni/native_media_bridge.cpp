@@ -1783,7 +1783,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         status = avfilter_graph_create_filter(&source, abuffer, "audio_in", args, nullptr, graph);
         if (status < 0) goto cleanup_loudnorm;
         char options[256];
-        std::snprintf(options, sizeof(options), "I=%.2f:TP=%.2f:LRA=11:linear=true:print_format=summary",
+        std::snprintf(options, sizeof(options), "I=%.2f:TP=%.2f:LRA=11",
                       target_lufs, true_peak_db);
         status = avfilter_graph_create_filter(&loudnorm, loudnorm_filter, "ebu_r128", options, nullptr, graph);
         if (status < 0) goto cleanup_loudnorm;
