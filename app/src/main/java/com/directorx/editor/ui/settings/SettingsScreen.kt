@@ -1,5 +1,6 @@
 package com.directorx.editor.ui.settings
 
+import android.app.Activity
 import android.app.ActivityManager
 import android.Manifest
 import android.content.Context
@@ -7,13 +8,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.LocaleList
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -56,9 +59,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.ContextCompat
+import com.directorx.editor.AppLanguagePreferences
 import com.directorx.editor.BuildConfig
 import com.directorx.editor.R
 import com.directorx.editor.engine.AppearanceMode
+import com.directorx.editor.engine.CustomizationPreset
+import com.directorx.editor.engine.UiCustomization
 import com.directorx.editor.engine.EncoderCapabilityProbe
 import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.PrivacyDashboard
@@ -77,6 +83,7 @@ import com.directorx.editor.ui.theme.DirectorXMetricPill
 import com.directorx.editor.ui.theme.DirectorXPrimaryButton
 import com.directorx.editor.ui.theme.DirectorXScreenBackground
 import com.directorx.editor.ui.theme.DirectorXSecondaryButton
+import com.directorx.editor.ui.theme.DirectorXTheme
 import com.directorx.editor.ui.theme.Motion
 import com.directorx.editor.ui.theme.Radius
 import com.directorx.editor.ui.theme.Spacing
@@ -85,6 +92,36 @@ import java.io.File
 
 private enum class SettingsCategory {
     EXPORT, EDITING, AI_STORAGE, APPEARANCE, APP, MEMBERSHIP
+}
+
+private data class AppLanguageOption(val tag: String, val label: String)
+
+private val APP_LANGUAGE_OPTIONS = listOf(
+    AppLanguageOption("", "Follow device language"),
+    AppLanguageOption("en", "English"),
+    AppLanguageOption("es", "Español"),
+    AppLanguageOption("hi", "हिन्दी"),
+    AppLanguageOption("bn", "বাংলা"),
+    AppLanguageOption("pt-BR", "Português (Brasil)"),
+    AppLanguageOption("fr", "Français"),
+    AppLanguageOption("de", "Deutsch"),
+    AppLanguageOption("ja", "日本語"),
+    AppLanguageOption("ko", "한국어"),
+    AppLanguageOption("zh-Hans", "简体中文"),
+    AppLanguageOption("ar", "العربية"),
+    AppLanguageOption("id", "Bahasa Indonesia"),
+    AppLanguageOption("ru", "Русский"),
+    AppLanguageOption("tr", "Türkçe"),
+    AppLanguageOption("it", "Italiano"),
+)
+
+private fun Context.findSettingsActivityForLanguageChange(): Activity? {
+    var current: Context = this
+    while (true) {
+        if (current is Activity) return current
+        if (current !is android.content.ContextWrapper || current.baseContext === current) return null
+        current = current.baseContext
+    }
 }
 
 private enum class SettingsAiModelRemovalTarget {
@@ -111,12 +148,23 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     var selectedCategory by remember { mutableStateOf<SettingsCategory?>(null) }
-    BackHandler {
-        if (selectedCategory != null) selectedCategory = null else onBack()
-    }
-    // Each settings category is a separate destination with a fresh top-of-page scroll position.
-    val scrollState = remember(selectedCategory) { ScrollState(0) }
+    var selectedAppearanceSection by remember { mutableStateOf<AppearanceCustomizationSection?>(null) }
+    var confirmDiscardAppearance by remember { mutableStateOf(false) }
+    // A fresh scroll position belongs to each Settings category and each Appearance subpage.
+    val scrollState = remember(selectedCategory, selectedAppearanceSection) { ScrollState(0) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    var appearanceDraft by remember(settings.uiCustomization) { mutableStateOf(settings.uiCustomization) }
+    var appearanceModeDraft by remember(settings.appearanceMode) { mutableStateOf(settings.appearanceMode) }
+    val appearanceHasChanges = appearanceDraft != settings.uiCustomization || appearanceModeDraft != settings.appearanceMode
+    val leaveSettingsCategory: () -> Unit = {
+        when {
+            selectedCategory == SettingsCategory.APPEARANCE && selectedAppearanceSection != null -> selectedAppearanceSection = null
+            selectedCategory == SettingsCategory.APPEARANCE && appearanceHasChanges -> confirmDiscardAppearance = true
+            selectedCategory != null -> { selectedCategory = null; selectedAppearanceSection = null }
+            else -> onBack()
+        }
+    }
+    BackHandler { leaveSettingsCategory() }
     val aiModelStorage by viewModel.aiModelStorage.collectAsStateWithLifecycle()
     val diagnosticExport by viewModel.diagnosticExport.collectAsStateWithLifecycle()
     val settingsResetNotice by viewModel.settingsResetNotice.collectAsStateWithLifecycle()
@@ -125,6 +173,17 @@ fun SettingsScreen(
     val whisperModelState by viewModel.whisperModelState.collectAsStateWithLifecycle()
     val segmentationModelState by viewModel.segmentationModelState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val selectedLanguageTag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        context.getSystemService(android.app.LocaleManager::class.java)
+            .applicationLocales.toLanguageTags().substringBefore(',')
+    } else {
+        context.getSharedPreferences(
+            AppLanguagePreferences.PREFERENCES_NAME,
+            Context.MODE_PRIVATE,
+        ).getString(AppLanguagePreferences.LANGUAGE_TAG_KEY, "").orEmpty()
+    }
+    val selectedLanguage = APP_LANGUAGE_OPTIONS.firstOrNull { it.tag == selectedLanguageTag }
+        ?: APP_LANGUAGE_OPTIONS.first()
     val editorModeOptions = listOf(
         SettingsEditorModeOption("Easy", stringResource(R.string.settings_mode_easy)),
         SettingsEditorModeOption("Pro", stringResource(R.string.settings_mode_pro))
@@ -184,6 +243,7 @@ fun SettingsScreen(
         )
     }
     val uriHandler = LocalUriHandler.current
+    val compactHeightLayout = LocalConfiguration.current.screenHeightDp < 500
     val lifecycleOwner = LocalLifecycleOwner.current
     val canRemoveWhisperModel = whisperModelState == WhisperModelState.READY && aiModelStorage.whisperBytes > 0L
     val canRemoveSegmentationModel = segmentationModelState == SegmentationModelState.READY && aiModelStorage.segmentationBytes > 0L
@@ -219,15 +279,59 @@ fun SettingsScreen(
             SettingsHero(
                 settings = settings,
                 editorModeLabel = selectedEditorMode.label,
-                onBack = { if (selectedCategory != null) selectedCategory = null else onBack() }
-            )
-
-            Column(
+                compact = selectedCategory != null,
+                onBack = leaveSettingsCategory,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(scrollState)
+                    // The fixed chrome owns an opaque surface. Without it,
+                    // elevated content/cards in the scrolling sibling can
+                    // visually show through the header during scroll and in
+                    // edge-to-edge/landscape layouts.
+                    // Keep the fixed header below the system status bar in
+                    // edge-to-edge portrait and landscape layouts.
+                    .background(LocalDirectorXColors.current.background)
+                    .testTag(DirectorXTestTags.SETTINGS_FIXED_HEADER)
+            )
+
+            if (selectedCategory == SettingsCategory.APPEARANCE) {
+                val configuration = LocalConfiguration.current
+                val compactLandscape = configuration.screenWidthDp > configuration.screenHeightDp &&
+                    configuration.screenHeightDp < 500
+                when {
+                    compactLandscape -> CompactAppearanceSettingsLivePreview(
+                        appearanceMode = appearanceModeDraft,
+                        customization = appearanceDraft,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings.appearance.live_preview"),
+                    )
+                    !compactHeightLayout -> AppearanceSettingsLivePreview(
+                        appearanceMode = appearanceModeDraft,
+                        customization = appearanceDraft,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight()
+                            .testTag("settings.appearance.live_preview"),
+                    )
+                }
+            }
+
+            // The viewport is bounded independently from its scroll content.
+            // Keep the tag on the viewport for stable geometry checks, while the
+            // inner Column owns the single vertical-scroll semantics/action.
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = true)
+                    .fillMaxWidth()
+                    .clipToBounds()
+                    .testTag(DirectorXTestTags.SETTINGS_SCROLL_VIEWPORT)
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(bottom = 24.dp)
+                ) {
 
         aiModelStorage.feedbackMessage?.let { message ->
             SettingsFeedbackBanner(
@@ -563,6 +667,38 @@ fun SettingsScreen(
 
         }
         if (selectedCategory == SettingsCategory.APP) {
+        SettingsSection(
+            title = stringResource(R.string.settings_language_section_title),
+            description = stringResource(R.string.settings_language_section_description)
+        ) {
+            SettingsDropdown(
+                icon = Icons.Default.Language,
+                accent = LocalDirectorXColors.current.accentTertiary,
+                label = stringResource(R.string.settings_language_label),
+                description = stringResource(R.string.settings_language_description),
+                value = selectedLanguage.label,
+                options = APP_LANGUAGE_OPTIONS.map { it.label },
+                onSelected = { index ->
+                    val selected = APP_LANGUAGE_OPTIONS[index]
+                    context.getSharedPreferences(
+                        AppLanguagePreferences.PREFERENCES_NAME,
+                        Context.MODE_PRIVATE,
+                    ).edit().putString(AppLanguagePreferences.LANGUAGE_TAG_KEY, selected.tag).apply()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        val locales = if (selected.tag.isBlank()) {
+                            LocaleList.getEmptyLocaleList()
+                        } else {
+                            LocaleList.forLanguageTags(selected.tag)
+                        }
+                        context.getSystemService(android.app.LocaleManager::class.java)
+                            .applicationLocales = locales
+                    } else {
+                        context.findSettingsActivityForLanguageChange()?.recreate()
+                    }
+                }
+            )
+        }
+
         // Editor
         SettingsSection(
             title = stringResource(R.string.settings_editor),
@@ -795,74 +931,143 @@ fun SettingsScreen(
             }
         }
 
-        // About
-        SettingsSection(
-            title = stringResource(R.string.settings_about),
-            description = stringResource(R.string.settings_about_description)
-        ) {
-            SettingsInfo(Icons.Default.Info, stringResource(R.string.settings_version), BuildConfig.VERSION_NAME, LocalDirectorXColors.current.accent)
-            SettingsInfo(Icons.Default.AutoAwesome, stringResource(R.string.brand_credit), "AssayFlux", LocalDirectorXColors.current.accentTertiary)
+        } // End SettingsCategory.APP content
+
+        // About is shown only on the main Settings overview, at the very bottom.
+        if (selectedCategory == null) {
+            // About
+            SettingsSection(
+                title = stringResource(R.string.settings_about),
+                description = stringResource(R.string.settings_about_description)
+            ) {
+                SettingsInfo(Icons.Default.Info, stringResource(R.string.settings_version), BuildConfig.VERSION_NAME, LocalDirectorXColors.current.accent)
+                SettingsInfo(Icons.Default.AutoAwesome, stringResource(R.string.brand_credit), "AssayFlux", LocalDirectorXColors.current.accentTertiary)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 14.dp, start = 4.dp, end = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_author_section_heading),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_author_section_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .padding(top = 14.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        val signatureIsDarkAppearance = LocalDirectorXColors.current.mode in setOf(
+                            AppearanceMode.MIDNIGHT_CINEMA,
+                            AppearanceMode.GRAPHITE_LUXE,
+                        )
+                        Image(
+                            painter = painterResource(R.drawable.assayflux_signature),
+                            contentDescription = "Md Safarujjaman's signature",
+                            contentScale = ContentScale.Fit,
+                            colorFilter = if (signatureIsDarkAppearance) {
+                                ColorFilter.tint(LocalDirectorXColors.current.subtextStrong)
+                            } else {
+                                null
+                            },
+                            modifier = Modifier
+                                .width(112.dp)
+                                .height(56.dp)
+                        )
+                        Text(
+                            text = "Md Safarujjaman",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+            }
+    
+        }
+
+            if (selectedCategory == SettingsCategory.APPEARANCE) {
+                // Use the settings page's single parent scroll container. A nested,
+                // fixed-height viewport clipped the customization controls on phones
+                // and created competing scroll gestures in landscape.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(DirectorXTestTags.SETTINGS_APPEARANCE_SCROLL)
+                ) {
+                    SettingsSection(
+                        title = stringResource(R.string.settings_customization_title),
+                        description = stringResource(R.string.settings_customization_description)
+                    ) {
+                        Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)) {
+                            AppearanceCustomizationPanel(
+                                value = appearanceDraft,
+                                onChange = { appearanceDraft = it },
+                                onPreset = { appearanceDraft = UiCustomization.defaultsFor(it) },
+                                onReset = { appearanceDraft = UiCustomization() },
+                                appearanceMode = appearanceModeDraft,
+                                onAppearanceModeChange = { appearanceModeDraft = it },
+                                selectedSection = selectedAppearanceSection,
+                                onSectionSelected = { selectedAppearanceSection = it },
+                            )
+                        }
+                    }
+                }
+            }
+
+
+            Spacer(Modifier.height(Spacing.xxl))
+                }
+            }
+        if (selectedCategory == SettingsCategory.APPEARANCE) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 14.dp, start = 4.dp, end = 4.dp)
+                    .background(LocalDirectorXColors.current.background)
+                    .testTag("settings.appearance.apply_bar"),
             ) {
-                Text(
-                    text = stringResource(R.string.settings_author_section_heading),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = stringResource(R.string.settings_author_section_description),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                HorizontalDivider(color = LocalDirectorXColors.current.cardStroke)
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp)
-                )
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .padding(top = 14.dp),
-                    horizontalAlignment = Alignment.End
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val signatureIsDarkAppearance = LocalDirectorXColors.current.mode in setOf(
-                        AppearanceMode.MIDNIGHT_CINEMA,
-                        AppearanceMode.GRAPHITE_LUXE,
+                    DirectorXSecondaryButton(
+                        text = stringResource(R.string.appearance_discard),
+                        onClick = { confirmDiscardAppearance = true },
+                        compact = true,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.discard"),
                     )
-                    Image(
-                        painter = painterResource(R.drawable.assayflux_signature),
-                        contentDescription = "Md Safarujjaman's signature",
-                        contentScale = ContentScale.Fit,
-                        colorFilter = if (signatureIsDarkAppearance) {
-                            ColorFilter.tint(LocalDirectorXColors.current.subtextStrong)
-                        } else {
-                            null
-                        },
-                        modifier = Modifier
-                            .width(112.dp)
-                            .height(56.dp)
-                    )
-                    Text(
-                        text = "Md Safarujjaman",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                        modifier = Modifier.padding(top = 2.dp)
+                    DirectorXPrimaryButton(
+                        text = stringResource(R.string.appearance_color_apply),
+                        onClick = { viewModel.applyAppearanceSettings(appearanceModeDraft, appearanceDraft) },
+                        enabled = appearanceHasChanges,
+                        compact = true,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.apply"),
                     )
                 }
             }
         }
-        } // End SettingsCategory.APP content
-
-            Spacer(Modifier.height(Spacing.xxl))
-            }
         }
 
 
@@ -948,39 +1153,6 @@ fun SettingsScreen(
             }
         }
 
-        if (selectedCategory == SettingsCategory.APPEARANCE) {
-            SettingsSection(
-                title = stringResource(R.string.settings_appearance),
-                description = stringResource(R.string.settings_appearance_description)
-            ) {
-                val appearanceModes = com.directorx.editor.ui.theme.DirectorXThemeDefaults.availableThemes
-                Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)) {
-                    SettingsDropdown(
-                        icon = Icons.Default.Contrast,
-                        accent = LocalDirectorXColors.current.accent,
-                        label = stringResource(R.string.settings_appearance_mode),
-                        description = stringResource(R.string.settings_appearance_mode_description),
-                        value = settings.appearanceMode.displayLabel(),
-                        options = appearanceModes.map { it.displayLabel() },
-                        onSelected = { index -> viewModel.setAppearanceMode(appearanceModes[index]) }
-                    )
-                }
-            }
-
-            SettingsSection(
-                title = stringResource(R.string.settings_customization_title),
-                description = stringResource(R.string.settings_customization_description)
-            ) {
-                Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)) {
-                    AppearanceCustomizationPanel(
-                        value = settings.uiCustomization,
-                        onChange = viewModel::setUiCustomization,
-                        onPreset = viewModel::setCustomizationPreset,
-                        onReset = viewModel::resetUiCustomization,
-                    )
-                }
-            }
-        }
 
         if (showOpenSourceLicenses) {
             androidx.compose.ui.window.Dialog(
@@ -1017,10 +1189,428 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            }
+
+        if (confirmDiscardAppearance) {
+            AlertDialog(
+                onDismissRequest = { confirmDiscardAppearance = false },
+                title = { Text(stringResource(R.string.auto_edit_discard)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        appearanceDraft = settings.uiCustomization
+                        appearanceModeDraft = settings.appearanceMode
+                        confirmDiscardAppearance = false
+                        selectedAppearanceSection = null
+                        selectedCategory = null
+                    }) { Text(stringResource(R.string.auto_edit_discard)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDiscardAppearance = false }) {
+                        Text(stringResource(R.string.appearance_color_cancel))
+                    }
+                },
+            )
         }
     }
 }
 
+
+private fun settingsDisplayName(value: String): String =
+    value.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+@Composable
+private fun CompactAppearanceSettingsLivePreview(
+    appearanceMode: AppearanceMode,
+    customization: UiCustomization,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalDirectorXColors.current
+    Surface(
+        modifier = modifier
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .height(58.dp),
+        color = colors.panel,
+        shape = RoundedCornerShape(customization.cardRadiusDp.dp),
+        shadowElevation = customizationShadowElevation(),
+        border = BorderStroke(1.dp, colors.cardStroke),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_customization_title),
+                    color = colors.text,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+                Text(
+                    text = settingsDisplayName(appearanceMode.name),
+                    color = colors.subtext,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                )
+            }
+            listOf(colors.accent, colors.accentSecondary, colors.surface, colors.panelHighest).forEach { swatch ->
+                Surface(
+                    modifier = Modifier.size(18.dp),
+                    color = swatch,
+                    shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
+                    border = BorderStroke(1.dp, colors.cardStroke),
+                ) {}
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppearanceSettingsLivePreview(
+    appearanceMode: AppearanceMode,
+    customization: UiCustomization,
+    modifier: Modifier = Modifier,
+) {
+    DirectorXTheme(appearanceMode = appearanceMode, uiCustomization = customization) {
+        val colors = LocalDirectorXColors.current
+        val densityScale = customization.overallScalePercent / 100f *
+            customization.spacingScalePercent / 100f *
+            when (customization.density) {
+                com.directorx.editor.engine.UiDensity.COMPACT -> 0.9f
+                com.directorx.editor.engine.UiDensity.STANDARD -> 1f
+                com.directorx.editor.engine.UiDensity.SPACIOUS -> 1.1f
+            }
+        val buttonScale = customization.buttonScalePercent / 100f
+        val iconScale = customization.iconScalePercent / 100f
+        val toolbarScale = customization.toolbarScalePercent / 100f
+        val cardPaddingScale = customization.cardPaddingScalePercent / 100f
+        val tinyGap = (5.dp * densityScale).coerceAtLeast(2.dp)
+        Surface(
+            modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            color = colors.panel,
+            shape = RoundedCornerShape(customization.cardRadiusDp.dp),
+            shadowElevation = customizationShadowElevation(),
+            border = BorderStroke(1.dp, colors.cardStroke),
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = (10.dp * cardPaddingScale * densityScale).coerceAtLeast(6.dp),
+                    vertical = (7.dp * cardPaddingScale * densityScale).coerceAtLeast(4.dp),
+                ),
+                verticalArrangement = Arrangement.spacedBy(tinyGap),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_customization_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.text,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = stringResource(R.string.appearance_customization_intro),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.subtext,
+                            maxLines = 1,
+                        )
+                    }
+                    Surface(
+                        color = colors.selectedSurface,
+                        shape = RoundedCornerShape(customization.chipRadiusDp.dp),
+                    ) {
+                        Text(
+                            text = settingsDisplayName(appearanceMode.name),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            color = colors.text,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                // A miniature toolbar exposes toolbar and icon scale plus the
+                // independent icon-button radius without consuming much height.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height((29.dp * toolbarScale).coerceAtLeast(22.dp))
+                        .background(colors.surface, RoundedCornerShape(customization.editorPanelRadiusDp.dp))
+                        .padding(horizontal = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Default.Tune,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size((15.dp * iconScale).coerceIn(11.dp, 20.dp)),
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_customization_title),
+                        modifier = Modifier.weight(1f),
+                        color = colors.text,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
+                    Surface(
+                        color = colors.selectedSurface,
+                        shape = RoundedCornerShape(customization.iconButtonRadiusDp.dp),
+                    ) {
+                        androidx.compose.material3.Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier
+                                .padding(4.dp)
+                                .size((13.dp * iconScale).coerceIn(10.dp, 18.dp)),
+                        )
+                    }
+                }
+
+                // Heading, body and label samples use the actual customized
+                // Material typography, including family, weight, tracking and line height.
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text(
+                        text = stringResource(R.string.appearance_font_preview_sample),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.text,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("settings.appearance.preview.typography.heading"),
+                    )
+                    Text(
+                        text = stringResource(R.string.appearance_customization_intro),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.subtext,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("settings.appearance.preview.typography.body"),
+                    )
+                    Text(
+                        text = stringResource(R.string.appearance_font_weight),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.accent,
+                        maxLines = 1,
+                        modifier = Modifier.testTag("settings.appearance.preview.typography.label"),
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        color = colors.accent,
+                        shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.appearance_color_apply),
+                            modifier = Modifier.padding(
+                                horizontal = (9.dp * buttonScale).coerceAtLeast(6.dp),
+                                vertical = (5.dp * buttonScale).coerceAtLeast(3.dp),
+                            ),
+                            color = colors.onAccent,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                        )
+                    }
+                    Surface(
+                        color = colors.selectedSurface,
+                        shape = RoundedCornerShape(customization.chipRadiusDp.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.appearance_section_open),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                            color = colors.accent,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier.weight(1f).height((25.dp * buttonScale).coerceAtLeast(19.dp)),
+                        color = colors.surfaceHigh,
+                        shape = RoundedCornerShape(customization.fieldRadiusDp.dp),
+                        border = BorderStroke(1.dp, colors.cardStroke),
+                    ) {
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            Text(
+                                text = stringResource(R.string.appearance_font_weight),
+                                modifier = Modifier.padding(horizontal = 6.dp),
+                                color = colors.subtext,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+
+                // All seven override channels are shown independently, including
+                // surface and card, which were previously conflated or omitted.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    listOf(
+                        colors.accent,
+                        colors.accentSecondary,
+                        colors.background,
+                        colors.surface,
+                        colors.panelHighest,
+                        colors.cardStroke,
+                        colors.selectedSurface,
+                    ).forEachIndexed { index, swatch ->
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(13.dp)
+                                .testTag("settings.appearance.preview.color.$index"),
+                            color = swatch,
+                            shape = RoundedCornerShape(
+                                when (index) {
+                                    0 -> customization.buttonRadiusDp.dp
+                                    1 -> customization.chipRadiusDp.dp
+                                    2 -> customization.cardRadiusDp.dp
+                                    3 -> customization.fieldRadiusDp.dp
+                                    4 -> customization.dialogRadiusDp.dp
+                                    5 -> customization.bottomSheetRadiusDp.dp
+                                    else -> customization.navigationRadiusDp.dp
+                                }
+                            ),
+                            border = BorderStroke(1.dp, colors.cardStroke),
+                        ) {}
+                    }
+                }
+
+                // Individual component geometries and shadow are represented
+                // with dedicated samples instead of assuming one radius fits all.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf(
+                        customization.iconButtonRadiusDp,
+                        customization.dialogRadiusDp,
+                        customization.bottomSheetRadiusDp,
+                        customization.editorPanelRadiusDp,
+                        customization.navigationRadiusDp,
+                    ).forEachIndexed { index, radius ->
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(19.dp)
+                                .testTag("settings.appearance.preview.shape.$index"),
+                            color = if (index % 2 == 0) colors.panelHighest else colors.selectedSurface,
+                            shape = RoundedCornerShape(radius.dp),
+                            shadowElevation = customizationShadowElevation(),
+                            border = BorderStroke(1.dp, colors.cardStroke),
+                        ) {}
+                    }
+                }
+
+                // A real, tappable sample makes the selected press-feedback policy observable.
+                // Ripple uses the app indication; Highlight animates the sample surface;
+                // None deliberately suppresses both visual responses.
+                val previewInteraction = remember { MutableInteractionSource() }
+                val previewPressed by previewInteraction.collectIsPressedAsState()
+                val feedbackHighlight = customization.pressFeedback ==
+                    com.directorx.editor.engine.UiPressFeedback.HIGHLIGHT && previewPressed
+                val previewMotionEnabled = customization.motion != com.directorx.editor.engine.UiMotion.NONE
+                val previewPressColor by animateColorAsState(
+                    targetValue = if (feedbackHighlight) colors.selectedSurface else colors.surface,
+                    animationSpec = tween(
+                        durationMillis = if (previewMotionEnabled) {
+                            (90 * customization.transitionDurationScalePercent / 100).coerceAtLeast(1)
+                        } else 0,
+                    ),
+                    label = "appearancePreviewPressColor",
+                )
+                val previewPressScale by animateFloatAsState(
+                    targetValue = if (previewPressed && customization.pressFeedback !=
+                        com.directorx.editor.engine.UiPressFeedback.NONE) {
+                        1f - (0.015f * customization.motionIntensityPercent / 100f)
+                    } else 1f,
+                    animationSpec = tween(
+                        durationMillis = if (previewMotionEnabled) {
+                            (90 * customization.transitionDurationScalePercent / 100).coerceAtLeast(1)
+                        } else 0,
+                    ),
+                    label = "appearancePreviewPressScale",
+                )
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(30.dp)
+                        .graphicsLayer {
+                            scaleX = previewPressScale
+                            scaleY = previewPressScale
+                        }
+                        .clickable(
+                            interactionSource = previewInteraction,
+                            indication = if (customization.pressFeedback ==
+                                com.directorx.editor.engine.UiPressFeedback.RIPPLE) {
+                                LocalIndication.current
+                            } else null,
+                            role = Role.Button,
+                            onClick = {},
+                        )
+                        .testTag("settings.appearance.preview.press_feedback_sample"),
+                    color = previewPressColor,
+                    shape = RoundedCornerShape(customization.buttonRadiusDp.dp),
+                    border = BorderStroke(1.dp, colors.cardStroke),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.appearance_color_apply),
+                            color = colors.text,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                // Motion and feedback have no meaningful still-frame animation;
+                // show their exact selected policies and timing so they are not hidden.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Motion: ${settingsDisplayName(customization.motion.name)}",
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.preview.motion"),
+                        color = colors.subtext,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "Feedback: ${settingsDisplayName(customization.pressFeedback.name)}",
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.preview.feedback"),
+                        color = colors.subtext,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "Shadow: ${settingsDisplayName(customization.shadow.name)}",
+                        modifier = Modifier.weight(1f).testTag("settings.appearance.preview.shadow"),
+                        color = colors.subtext,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                }
+                Text(
+                    text = "Motion ${customization.motionIntensityPercent}% · Duration ${customization.transitionDurationScalePercent}%",
+                    modifier = Modifier.testTag("settings.appearance.preview.motion_timing"),
+                    color = colors.subtext,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
@@ -1134,10 +1724,10 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                         tint = colors.subtext
                     )
                 }
+                }
             }
         }
     }
-}
 
 @Composable
 private fun SettingsAiModelRemovalConfirmDialog(
@@ -1203,40 +1793,28 @@ private fun SettingsAiModelRemovalConfirmDialog(
 private fun SettingsHero(
     settings: AppSettings,
     editorModeLabel: String,
-    onBack: () -> Unit
+    compact: Boolean,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.settings_title),
-                    color = LocalDirectorXColors.current.text,
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.settings_subtitle),
-                    color = LocalDirectorXColors.current.subtext,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    stringResource(R.string.assayflux_developer_credit),
-                    color = LocalDirectorXColors.current.subtext,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
+            Text(
+                stringResource(R.string.settings_title),
+                modifier = Modifier.weight(1f),
+                color = LocalDirectorXColors.current.text,
+                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             DirectorXChromeIconButton(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.back),
@@ -1248,35 +1826,52 @@ private fun SettingsHero(
             )
         }
 
+        if (!compact) {
+            Text(
+                stringResource(R.string.settings_subtitle),
+                color = LocalDirectorXColors.current.subtext,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                stringResource(R.string.assayflux_developer_credit),
+                color = LocalDirectorXColors.current.subtext,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+
         HorizontalDivider(
-            modifier = Modifier.padding(top = Spacing.lg),
+            modifier = Modifier.padding(top = if (compact) 4.dp else Spacing.lg),
             color = LocalDirectorXColors.current.cardStroke
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SettingsOverviewStat(
-                icon = Icons.Default.Tune,
-                label = stringResource(R.string.settings_editor),
-                value = editorModeLabel,
-                accent = LocalDirectorXColors.current.accentTertiary,
-                modifier = Modifier.weight(1f)
-            )
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(56.dp)
-                    .background(LocalDirectorXColors.current.cardStroke)
-            )
-            SettingsOverviewStat(
-                icon = Icons.Default.Schedule,
-                label = stringResource(R.string.settings_auto_save),
-                value = if (settings.autoSaveEnabled) "${settings.autoSaveIntervalSec}s" else stringResource(R.string.settings_off),
-                accent = LocalDirectorXColors.current.success,
-                modifier = Modifier.weight(1f)
-            )
+        if (!compact) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SettingsOverviewStat(
+                    icon = Icons.Default.Tune,
+                    label = stringResource(R.string.settings_editor),
+                    value = editorModeLabel,
+                    accent = LocalDirectorXColors.current.accentTertiary,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(56.dp)
+                        .background(LocalDirectorXColors.current.cardStroke)
+                )
+                SettingsOverviewStat(
+                    icon = Icons.Default.Schedule,
+                    label = stringResource(R.string.settings_auto_save),
+                    value = if (settings.autoSaveEnabled) "${settings.autoSaveIntervalSec}s" else stringResource(R.string.settings_off),
+                    accent = LocalDirectorXColors.current.success,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -1698,7 +2293,7 @@ private fun SegmentationModelState.displayLabel(): String = when (this) {
 }
 
 @Composable
-private fun AppearanceMode.displayLabel(): String = when (this) {
+internal fun AppearanceMode.displayLabel(): String = when (this) {
     AppearanceMode.PRIMARY_BRAND -> "Primary Brand"
     AppearanceMode.MIDNIGHT_CINEMA -> "Midnight Cinema"
     AppearanceMode.FOREST_ATELIER -> "Forest Atelier"
@@ -1709,7 +2304,8 @@ private fun AppearanceMode.displayLabel(): String = when (this) {
     AppearanceMode.LAVENDER_FILM -> "Lavender Film"
     AppearanceMode.COPPER_STUDIO -> "Copper Studio"
     AppearanceMode.ARCTIC_MINIMAL -> "Arctic Minimal"
-    AppearanceMode.HIGH_CONTRAST, AppearanceMode.HIGH_CONTRAST_DARK -> "High Contrast (legacy)"
+    AppearanceMode.HIGH_CONTRAST -> "High Contrast Light"
+    AppearanceMode.HIGH_CONTRAST_DARK -> "High Contrast Dark"
     AppearanceMode.DARK -> "Primary Brand (legacy)"
 }
 
@@ -1777,7 +2373,10 @@ private fun SettingsSection(
                 )
             }
             Column(
-                modifier = Modifier.animateContentSize(),
+                // Keep the content's measured height synchronous with its children. The
+                // page-level scroll viewport must receive the full height of long
+                // settings sections immediately, including Appearance controls.
+                modifier = Modifier,
                 content = content
             )
         }
