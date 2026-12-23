@@ -402,4 +402,97 @@ class NativeMediaOperationsInstrumentationTest {
         }
     }
 
+    @Test fun reversePipelineProducesReadableVideoFromAvFixture() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val source = File(context.cacheDir, "native-reverse-source-${System.nanoTime()}.mp4")
+        val output = File(context.cacheDir, "native-reverse-output-${System.nanoTime()}.mp4")
+        instrumentation.context.assets.open("export-30s-av.mp4").use { input ->
+            source.outputStream().use(input::copyTo)
+        }
+        try {
+            NativeMediaOperations(context).reverseClip(
+                NativeMediaSource.FilePath(source.absolutePath),
+                output,
+                startMs = 0L,
+                endMs = 1_500L,
+                playbackSpeed = 1.0,
+            )
+            assertTrue("reverse output missing or empty", output.isFile && output.length() > 0L)
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(output.absolutePath)
+                val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                assertTrue("reverse output duration is unreadable", duration > 0L)
+                assertTrue("reverse output exceeded requested segment: $duration ms", duration <= 2_500L)
+            } finally {
+                retriever.release()
+            }
+        } finally {
+            source.delete()
+            output.delete()
+        }
+    }
+
+    @Test fun subtitleBurnInPipelineProducesReadableVideo() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val source = File(context.cacheDir, "native-burn-source-${System.nanoTime()}.mp4")
+        val subtitles = File(context.cacheDir, "native-burn-${System.nanoTime()}.srt")
+        val output = File(context.cacheDir, "native-burn-output-${System.nanoTime()}.mp4")
+        instrumentation.context.assets.open("export-30s-av.mp4").use { input ->
+            source.outputStream().use(input::copyTo)
+        }
+        subtitles.writeText("1\n00:00:00,000 --> 00:00:01,200\nDirector X native subtitle test\n")
+        try {
+            NativeMediaOperations(context).burnSubtitles(
+                NativeMediaSource.FilePath(source.absolutePath),
+                NativeMediaSource.FilePath(subtitles.absolutePath),
+                output,
+            )
+            assertTrue("subtitle-burn output missing or empty", output.isFile && output.length() > 0L)
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(output.absolutePath)
+                assertTrue("burned subtitle output has no readable video",
+                    (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0) > 0)
+            } finally {
+                retriever.release()
+            }
+        } finally {
+            source.delete()
+            subtitles.delete()
+            output.delete()
+        }
+    }
+
+    @Test fun loudnessNormalizationPipelineProducesReadableAvOutput() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val source = File(context.cacheDir, "native-loudness-source-${System.nanoTime()}.mp4")
+        val output = File(context.cacheDir, "native-loudness-output-${System.nanoTime()}.mp4")
+        instrumentation.context.assets.open("export-30s-av.mp4").use { input ->
+            source.outputStream().use(input::copyTo)
+        }
+        try {
+            NativeMediaOperations(context).normalizeLoudness(
+                NativeMediaSource.FilePath(source.absolutePath),
+                output,
+                targetLufs = -16.0,
+                truePeakDb = -1.5,
+            )
+            assertTrue("loudness output missing or empty", output.isFile && output.length() > 0L)
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(output.absolutePath)
+                assertTrue("normalized output has no readable audio",
+                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes")
+                assertTrue("normalized output has no readable video",
+                    (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0) > 0)
+            } finally {
+                retriever.release()
+            }
+        } finally {
+            source.delete()
+            output.delete()
+        }
+    }
+
 }
