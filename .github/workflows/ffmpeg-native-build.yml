@@ -17,6 +17,9 @@ on:
     branches: [Beta]
     paths:
       - "app/src/main/cpp/**"
+      - "app/src/main/java/com/directorx/editor/nativeengine/**"
+      - "app/src/test/**"
+      - "app/src/androidTest/**"
       - "scripts/assemble_ffmpeg_native_runtime.py"
       - "scripts/package_ffmpeg_native_runtime.py"
       - "scripts/prepare_ffmpeg_kit_next_9_source.sh"
@@ -218,8 +221,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/directorx-python"
           "$RUNNER_TEMP/directorx-python/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
           echo "$RUNNER_TEMP/directorx-python/bin" >> "$GITHUB_PATH"
-      - name: Build Android QA variant and compile instrumentation tests
-        run: ./gradlew --no-daemon :app:assembleQa :app:compileQaAndroidTestKotlin --stacktrace
+      - name: Run QA JVM unit tests and build Android QA variant
+        run: ./gradlew --no-daemon :app:testQaUnitTest :app:assembleQa --stacktrace
+      - name: Compile Android instrumentation tests
+        run: ./gradlew --no-daemon :app:compileQaAndroidTestKotlin --stacktrace
       - name: Upload repository-owned FFmpeg runtime and checksums
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
