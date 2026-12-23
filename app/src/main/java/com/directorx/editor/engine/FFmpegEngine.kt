@@ -193,6 +193,7 @@ class FFmpegEngine @Inject constructor(
                 startMs = trimStartMs,
                 endMs = trimEndMs,
                 playbackSpeed = 1.0,
+                includeAudio = hasAudio,
                 overwrite = true,
             )
             onProgress(1f)
