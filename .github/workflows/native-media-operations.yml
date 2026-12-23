@@ -11,6 +11,7 @@ on:
       - "app/src/androidTest/**"
       - "app/build.gradle.kts"
       - "app/src/main/AndroidManifest.xml"
+      - ".github/workflows/native-media-operations.yml"
 
 permissions:
   contents: read
@@ -110,6 +111,16 @@ jobs:
 
       - name: Compile Android instrumentation tests
         run: ./gradlew --no-daemon :app:compileQaAndroidTestKotlin --stacktrace
+
+      - name: Run QA instrumentation tests on Android API 35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          script: ./gradlew --no-daemon :app:connectedQaAndroidTest --stacktrace
 
       - name: Upload native build diagnostics
         if: always()
