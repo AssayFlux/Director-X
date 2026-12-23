@@ -1959,7 +1959,25 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     vi = av_find_best_stream(in, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
     if (vi < 0) { status = vi; goto reverse_cleanup; }
     ai = with_audio ? av_find_best_stream(in, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0) : AVERROR_STREAM_NOT_FOUND;
-    if (with_audio && ai < 0) { status = ai; goto reverse_cleanup; }
+    if (with_audio && ai < 0) {
+        // The caller may have observed an audio track before trimming. Treat a
+        // missing stream as video-only rather than failing an otherwise valid
+        // reverse render.
+        with_audio = false;
+    }
+    if (with_audio && ai >= 0) {
+        const AVStream* audio_stream = in->streams[ai];
+        if (audio_stream->duration != AV_NOPTS_VALUE) {
+            const int64_t audio_duration_ms = av_rescale_q(
+                audio_stream->duration, audio_stream->time_base, AVRational{1, 1000});
+            // A selected range wholly after the audio stream has ended must
+            // remain a valid silent video reverse, not fail at the audio drain.
+            if (audio_duration_ms > 0 && start_ms >= audio_duration_ms) {
+                with_audio = false;
+                ai = AVERROR_STREAM_NOT_FOUND;
+            }
+        }
+    }
     {
         const AVCodec* c = avcodec_find_decoder(in->streams[vi]->codecpar->codec_id);
         if (!c) { status = AVERROR_DECODER_NOT_FOUND; goto reverse_cleanup; }
