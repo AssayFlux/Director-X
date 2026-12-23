@@ -32,7 +32,7 @@ internal object NativeMediaBridge {
 
     fun reverseClip(jobId: Long, inputPath: String, outputPath: String, startMs: Long, endMs: Long, playbackSpeed: Double, includeAudio: Boolean): String {
         require(inputPath.isNotBlank() && outputPath.isNotBlank() && startMs >= 0L && endMs > startMs)
-        require(playbackSpeed.isFinite() && playbackSpeed > 0.0)
+        require(playbackSpeed.isFinite() && playbackSpeed in 0.125..8.0)
         return nativeReverseClip(jobId, inputPath, outputPath, startMs, endMs, playbackSpeed, includeAudio)
     }
 
