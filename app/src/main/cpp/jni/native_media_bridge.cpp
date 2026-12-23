@@ -9,6 +9,7 @@
 #include <utility>
 #include <sys/types.h>
 #include <memory>
+#include <limits>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -1919,6 +1920,19 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if (status < 0) goto reverse_cleanup;
     status = avformat_find_stream_info(in, nullptr);
     if (status < 0) goto reverse_cleanup;
+    if (end_ms == std::numeric_limits<int64_t>::max()) {
+        int64_t duration = AV_NOPTS_VALUE;
+        const int candidate = av_find_best_stream(in, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+        if (candidate >= 0 && in->streams[candidate]->duration != AV_NOPTS_VALUE) {
+            duration = av_rescale_q(in->streams[candidate]->duration,
+                in->streams[candidate]->time_base, AVRational{1, 1000});
+        } else if (in->duration != AV_NOPTS_VALUE) {
+            duration = av_rescale_q(in->duration, AV_TIME_BASE_Q, AVRational{1, 1000});
+        }
+        if (duration <= 0) { status = AVERROR_INVALIDDATA; goto reverse_cleanup; }
+        end_ms = duration;
+    }
+    if (end_ms <= start_ms) { status = AVERROR(EINVAL); goto reverse_cleanup; }
     vi = av_find_best_stream(in, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
     if (vi < 0) { status = vi; goto reverse_cleanup; }
     ai = with_audio ? av_find_best_stream(in, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0) : AVERROR_STREAM_NOT_FOUND;
