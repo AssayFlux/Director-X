@@ -1192,6 +1192,7 @@ int encodeImageSequenceNative(const std::vector<std::string>& frame_paths,
     int status = 0;
     int64_t last_pts = AV_NOPTS_VALUE;
     uint64_t encoded_count = 0;
+    int64_t video_duration_ms = 0;
 
     status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
     if (status < 0 || output == nullptr) {
@@ -1226,7 +1227,6 @@ int encodeImageSequenceNative(const std::vector<std::string>& frame_paths,
         video_stream->time_base = encoder->time_base;
     }
 
-    int64_t video_duration_ms = 0;
     for (size_t i = 0; i < frame_times_ms.size(); ++i) {
         if (frame_times_ms[i] < 0 || (i > 0 && frame_times_ms[i] <= frame_times_ms[i - 1])) {
             status = AVERROR(EINVAL);
@@ -1725,3 +1725,63 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeTranscodeVideo(
 #endif
 }
 
+
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeEncodeImageSequence(
+    JNIEnv* env, jobject, jlong job_id, jobjectArray java_frame_paths, jlongArray java_frame_times,
+    jint width, jint height, jint frame_rate, jstring java_audio_path,
+    jlong audio_offset_ms, jlong audio_duration_ms, jstring java_output) {
+    if (java_frame_paths == nullptr || java_frame_times == nullptr || java_output == nullptr) {
+        throwIllegalArgument(env, "Frame paths, frame timestamps, and output path are required");
+        return nullptr;
+    }
+    const jsize count = env->GetArrayLength(java_frame_paths);
+    if (count <= 0 || count > 100000 || env->GetArrayLength(java_frame_times) != count) {
+        throwIllegalArgument(env, "Image sequence must contain 1 to 100000 matching frames and timestamps");
+        return nullptr;
+    }
+    if (width <= 0 || height <= 0 || width > 8192 || height > 8192 ||
+        frame_rate < 1 || frame_rate > 120 || audio_offset_ms < 0 || audio_duration_ms < -1) {
+        throwIllegalArgument(env, "Invalid image sequence encoding parameters");
+        return nullptr;
+    }
+    auto job = findJob(env, job_id);
+    if (!job) return nullptr;
+    std::vector<std::string> paths;
+    std::vector<int64_t> times(static_cast<size_t>(count));
+    paths.reserve(static_cast<size_t>(count));
+    env->GetLongArrayRegion(java_frame_times, 0, count, reinterpret_cast<jlong*>(times.data()));
+    if (env->ExceptionCheck()) return nullptr;
+    for (jsize i = 0; i < count; ++i) {
+        auto item = static_cast<jstring>(env->GetObjectArrayElement(java_frame_paths, i));
+        if (item == nullptr) {
+            throwIllegalArgument(env, "Image sequence frame paths cannot be null");
+            return nullptr;
+        }
+        const char* chars = env->GetStringUTFChars(item, nullptr);
+        if (chars == nullptr) { env->DeleteLocalRef(item); return nullptr; }
+        paths.emplace_back(chars);
+        env->ReleaseStringUTFChars(item, chars);
+        env->DeleteLocalRef(item);
+    }
+    std::string audio_path;
+    if (java_audio_path != nullptr) {
+        const char* chars = env->GetStringUTFChars(java_audio_path, nullptr);
+        if (chars == nullptr) return nullptr;
+        audio_path.assign(chars);
+        env->ReleaseStringUTFChars(java_audio_path, chars);
+    }
+    const char* output_chars = env->GetStringUTFChars(java_output, nullptr);
+    if (output_chars == nullptr) return nullptr;
+    const std::string output_path(output_chars);
+    env->ReleaseStringUTFChars(java_output, output_chars);
+#if DIRECTORX_FFMPEG_AVAILABLE
+    const int status = encodeImageSequenceNative(paths, times, width, height, frame_rate,
+        audio_path, audio_offset_ms, audio_duration_ms, output_path, job);
+    const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
+    return env->NewStringUTF(result.c_str());
+#else
+    return env->NewStringUTF("{\"success\":false,\"errorCode\":-1}");
+#endif
+}
