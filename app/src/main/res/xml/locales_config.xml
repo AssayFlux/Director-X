@@ -1,21 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- English and Spanish have complete bundled strings today. The other choices
-     are registered for per-app selection and use English fallback until their
-     reviewed translation resources are shipped. -->
+<!-- Only locales with complete bundled UI translations are offered as app languages. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="es" />
-    <locale android:name="hi" />
-    <locale android:name="bn" />
-    <locale android:name="pt-BR" />
-    <locale android:name="fr" />
-    <locale android:name="de" />
-    <locale android:name="ja" />
-    <locale android:name="ko" />
-    <locale android:name="zh-Hans" />
-    <locale android:name="ar" />
-    <locale android:name="id" />
-    <locale android:name="ru" />
-    <locale android:name="tr" />
-    <locale android:name="it" />
 </locale-config>
