@@ -1499,8 +1499,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
             out_stream->time_base = encoder->time_base;
             output_video_index = out_stream->index;
             stream_map[i] = out_stream->index;
-        } else if (in_stream->codecpar->codec_type == AVMEDIA_TYPE_AUDIO ||
-                   in_stream->codecpar->codec_type == AVMEDIA_TYPE_SUBTITLE) {
+        } else if (in_stream->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) {
             AVStream* out_stream = avformat_new_stream(output, nullptr);
             if (out_stream == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
             status = avcodec_parameters_copy(out_stream->codecpar, in_stream->codecpar);
@@ -2043,14 +2042,25 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         status=avfilter_graph_create_filter(&as,bf,"asrc",args,nullptr,ag);if(status<0)goto reverse_cleanup;
         status=avfilter_graph_create_filter(&ar,rf,"areverse",nullptr,nullptr,ag);if(status<0)goto reverse_cleanup;
         status=avfilter_graph_create_filter(&apts,sf,"apts","expr=PTS-STARTPTS",nullptr,ag);if(status<0)goto reverse_cleanup;
-        char tempo[64];std::snprintf(tempo,sizeof(tempo),"tempo=%.6f",std::min(2.0,std::max(0.5,speed)));
+        char tempo[64];AVFilterContext* previous_audio = apts;
+        double remaining_speed = speed;
+        while (remaining_speed > 2.0 + 1e-9 || remaining_speed < 0.5 - 1e-9) {
+            const double factor = remaining_speed > 2.0 ? 2.0 : 0.5;
+            char factor_arg[64]; std::snprintf(factor_arg,sizeof(factor_arg),"tempo=%.6f",factor);
+            AVFilterContext* tempo_node = nullptr;
+            status=avfilter_graph_create_filter(&tempo_node,tf,nullptr,factor_arg,nullptr,ag);
+            if(status<0)goto reverse_cleanup;
+            status=avfilter_link(previous_audio,0,tempo_node,0);if(status<0)goto reverse_cleanup;
+            previous_audio=tempo_node;remaining_speed/=factor;
+        }
+        std::snprintf(tempo,sizeof(tempo),"tempo=%.6f",remaining_speed);
         status=avfilter_graph_create_filter(&aspeed,tf,"aspeed",tempo,nullptr,ag);if(status<0)goto reverse_cleanup;
         status=avfilter_graph_create_filter(&aout,sk,"asink",nullptr,nullptr,ag);if(status<0)goto reverse_cleanup;
         const enum AVSampleFormat fmts[]={ae->sample_fmt,AV_SAMPLE_FMT_NONE};
         status=av_opt_set_int_list(aout,"sample_fmts",fmts,AV_SAMPLE_FMT_NONE,AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         const int rates[]={ae->sample_rate,-1};status=av_opt_set_int_list(aout,"sample_rates",rates,-1,AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         status=avfilter_link(as,0,ar,0);if(status>=0)status=avfilter_link(ar,0,apts,0);
-        if(status>=0)status=avfilter_link(apts,0,aspeed,0);if(status>=0)status=avfilter_link(aspeed,0,aout,0);
+        if(status>=0)status=avfilter_link(previous_audio,0,aspeed,0);if(status>=0)status=avfilter_link(aspeed,0,aout,0);
         if(status>=0)status=avfilter_graph_config(ag,nullptr);if(status<0)goto reverse_cleanup;
     }
     pkt=av_packet_alloc();enc=av_packet_alloc();frame=av_frame_alloc();filtered=av_frame_alloc();
@@ -2075,7 +2085,11 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
                 const int64_t start=origin+av_rescale_q(start_ms,AVRational{1,1000},stream->time_base);
                 const int64_t end=origin+av_rescale_q(end_ms,AVRational{1,1000},stream->time_base);
                 if(ts!=AV_NOPTS_VALUE && (ts<start || ts>=end)){av_frame_unref(frame);continue;}
-                if(ts!=AV_NOPTS_VALUE) frame->pts=ts;
+                if(ts!=AV_NOPTS_VALUE) {
+                    frame->pts = stream->codecpar->codec_type == AVMEDIA_TYPE_AUDIO
+                        ? av_rescale_q(ts, stream->time_base, AVRational{1, std::max(1, decoder->sample_rate)})
+                        : ts;
+                }
                 r=av_buffersrc_add_frame_flags(src,frame,AV_BUFFERSRC_FLAG_KEEP_REF);av_frame_unref(frame);
                 if(r>=0)r=drain_sink(sink,encoder,out_index,count);if(r<0)return r;}
         };
