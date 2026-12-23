@@ -165,6 +165,48 @@ fun MembershipSettingsPanel(
             ?: orderedOffers.firstOrNull()
         if (orderedOffers.isEmpty()) {
             Text(stringResource(R.string.membership_plans_unavailable))
+            // QA builds use the .qa application ID and are not eligible to query
+            // the production Play catalogue. Keep the four real base-plan choices
+            // visible without inventing prices or enabling an unverifiable checkout.
+            listOf("plus-monthly", "plus-yearly", "pro-monthly", "pro-yearly").forEach { basePlanId ->
+                val selected = basePlanId == selectedBasePlanId
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !state.busy) { selectedBasePlanId = basePlanId },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(
+                        width = if (selected) 2.dp else 1.dp,
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RadioButton(selected = selected, onClick = { selectedBasePlanId = basePlanId }, enabled = !state.busy)
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                if (basePlanId.startsWith("pro-")) stringResource(R.string.membership_tier_pro)
+                                else stringResource(R.string.membership_tier_plus),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                if (basePlanId.endsWith("-yearly")) stringResource(R.string.membership_plan_yearly)
+                                else stringResource(R.string.membership_plan_monthly),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Text(stringResource(R.string.membership_plan_price_unavailable), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            Text(stringResource(R.string.membership_checkout_requires_production), style = MaterialTheme.typography.bodySmall)
         }
         orderedOffers.forEach { offer ->
             val selected = offer.basePlanId == selectedOffer?.basePlanId
