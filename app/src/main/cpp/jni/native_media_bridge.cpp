@@ -1547,7 +1547,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         status = avfilter_graph_create_filter(&sink, buffersink, "out", nullptr, nullptr, graph);
         if (status < 0) goto cleanup_burn;
         const enum AVPixelFormat formats[] = {AV_PIX_FMT_YUV420P, AV_PIX_FMT_NONE};
-        status = av_opt_set_bin(sink, "pix_fmts", reinterpret_cast<const uint8_t*>(formats), sizeof(formats), AV_OPT_SEARCH_CHILDREN);
+        status = av_opt_set_bin(sink, "pix_fmts", reinterpret_cast<const uint8_t*>(formats), static_cast<int>(sizeof(formats)), AV_OPT_SEARCH_CHILDREN);
         if (status < 0) goto cleanup_burn;
         status = avfilter_link(source, 0, subtitle_filter, 0);
         if (status >= 0) status = avfilter_link(subtitle_filter, 0, sink, 0);
@@ -1781,10 +1781,10 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         status = avfilter_graph_create_filter(&sink, abuffersink, "audio_out", nullptr, nullptr, graph);
         if (status < 0) goto cleanup_loudnorm;
         const enum AVSampleFormat sample_formats[] = {encoder->sample_fmt, AV_SAMPLE_FMT_NONE};
-        status = av_opt_set_bin(sink, "sample_fmts", reinterpret_cast<const uint8_t*>(sample_formats), sizeof(sample_formats), AV_OPT_SEARCH_CHILDREN);
+        status = av_opt_set_bin(sink, "sample_fmts", reinterpret_cast<const uint8_t*>(sample_formats), static_cast<int>(sizeof(sample_formats)), AV_OPT_SEARCH_CHILDREN);
         if (status < 0) goto cleanup_loudnorm;
         const int sample_rates[] = {encoder->sample_rate, -1};
-        status = av_opt_set_bin(sink, "sample_rates", reinterpret_cast<const uint8_t*>(sample_rates), sizeof(sample_rates), AV_OPT_SEARCH_CHILDREN);
+        status = av_opt_set_bin(sink, "sample_rates", reinterpret_cast<const uint8_t*>(sample_rates), static_cast<int>(sizeof(sample_rates)), AV_OPT_SEARCH_CHILDREN);
         if (status < 0) goto cleanup_loudnorm;
         status = avfilter_link(source, 0, loudnorm, 0);
         if (status >= 0) status = avfilter_link(loudnorm, 0, sink, 0);
@@ -1899,7 +1899,7 @@ cleanup_loudnorm:
 int reverseClipNative(const std::string& input_path, const std::string& output_path,
                       int64_t start_ms, int64_t end_ms, double speed, bool with_audio,
                       const std::shared_ptr<JobState>& job) {
-    if (start_ms < 0 || end_ms <= start_ms || !std::isfinite(speed) || speed <= 0.0 || speed > 8.0)
+    if (start_ms < 0 || end_ms <= start_ms || !std::isfinite(speed) || speed < 0.125 || speed > 8.0)
         return AVERROR(EINVAL);
     constexpr uint64_t kMemoryLimit = 256ULL * 1024ULL * 1024ULL;
     AVFormatContext* in = avformat_alloc_context();
@@ -2037,7 +2037,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         status=avfilter_graph_create_filter(&vset,sf,"vspeed",speed_arg,nullptr,vg);if(status<0)goto reverse_cleanup;
         status=avfilter_graph_create_filter(&vout,sk,"vsink",nullptr,nullptr,vg);if(status<0)goto reverse_cleanup;
         const enum AVPixelFormat fmts[]={AV_PIX_FMT_YUV420P,AV_PIX_FMT_NONE};
-        status=av_opt_set_bin(vout,"pix_fmts",reinterpret_cast<const uint8_t*>(fmts),sizeof(fmts),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
+        status=av_opt_set_bin(vout,"pix_fmts",reinterpret_cast<const uint8_t*>(fmts),static_cast<int>(sizeof(fmts)),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         status=avfilter_link(vs,0,vr,0);if(status>=0)status=avfilter_link(vr,0,vpts,0);
         if(status>=0)status=avfilter_link(vpts,0,vset,0);if(status>=0)status=avfilter_link(vset,0,vout,0);
         if(status>=0)status=avfilter_graph_config(vg,nullptr);if(status<0)goto reverse_cleanup;
@@ -2070,7 +2070,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         status=avfilter_graph_create_filter(&aout,sk,"asink",nullptr,nullptr,ag);if(status<0)goto reverse_cleanup;
         const enum AVSampleFormat fmts[]={ae->sample_fmt,AV_SAMPLE_FMT_NONE};
         status=av_opt_set_bin(aout,"sample_fmts",reinterpret_cast<const uint8_t*>(fmts),sizeof(fmts),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
-        const int rates[]={ae->sample_rate,-1};status=av_opt_set_bin(aout,"sample_rates",reinterpret_cast<const uint8_t*>(rates),sizeof(rates),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
+        const int rates[]={ae->sample_rate,-1};status=av_opt_set_bin(aout,"sample_rates",reinterpret_cast<const uint8_t*>(rates),static_cast<int>(sizeof(rates)),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         status=avfilter_link(as,0,ar,0);if(status>=0)status=avfilter_link(ar,0,apts,0);
         if(status>=0)status=avfilter_link(previous_audio,0,aspeed,0);if(status>=0)status=avfilter_link(aspeed,0,aout,0);
         if(status>=0)status=avfilter_graph_config(ag,nullptr);if(status<0)goto reverse_cleanup;
@@ -2151,7 +2151,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeReverseClip(
     JNIEnv* env, jobject, jlong job_id, jstring java_input, jstring java_output,
     jlong start_ms, jlong end_ms, jdouble speed, jboolean include_audio) {
     if(!java_input||!java_output){throwIllegalArgument(env,"Input and output paths are required");return nullptr;}
-    if(start_ms<0||end_ms<=start_ms||!std::isfinite(speed)||speed<=0.0||speed>8.0){
+    if(start_ms<0||end_ms<=start_ms||!std::isfinite(speed)||speed<0.125||speed>8.0){
         throwIllegalArgument(env,"Invalid reverse range or speed");return nullptr;}
     auto job=findJob(env,job_id);if(!job)return nullptr;
     const char* a=env->GetStringUTFChars(java_input,nullptr);if(!a)return nullptr;std::string input(a);env->ReleaseStringUTFChars(java_input,a);
