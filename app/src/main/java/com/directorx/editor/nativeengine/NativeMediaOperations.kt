@@ -735,6 +735,26 @@ class NativeMediaOperations(context: Context) {
             if (!temp.isFile || temp.length() <= 0L) {
                 throw NativeMediaException(NativeMediaFailure("INVALID_OUTPUT", "Native $operation produced an empty output.", true))
             }
+            val verificationJobId = NativeMediaBridge.nativeCreateJob()
+            val verification = try {
+                executeNativeProbe(
+                    appContext,
+                    NativeMediaSource.FilePath(temp.absolutePath),
+                    verificationJobId,
+                )
+            } finally {
+                runCatching { NativeMediaBridge.nativeReleaseJob(verificationJobId) }
+            }
+            val hasRequiredStream = if (operation == "loudness") verification.hasAudio else verification.hasVideo
+            if (!hasRequiredStream) {
+                throw NativeMediaException(
+                    NativeMediaFailure(
+                        "INVALID_OUTPUT_STREAMS",
+                        "Native $operation output did not contain its required media stream.",
+                        true,
+                    )
+                )
+            }
             if (overwrite) Os.rename(temp.absolutePath, output.absolutePath)
             else {
                 Os.link(temp.absolutePath, output.absolutePath)
