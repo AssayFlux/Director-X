@@ -1,4 +1,4 @@
-name: Director X — Build FFmpeg 9.0.2 for Android ABIs
+name: Beta — Build FFmpeg 9.0.2 for Android ABIs
 
 on:
   workflow_dispatch:
