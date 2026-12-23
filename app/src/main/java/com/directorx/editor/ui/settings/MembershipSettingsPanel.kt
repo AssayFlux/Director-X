@@ -3,6 +3,8 @@ package com.directorx.editor.ui.settings
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.directorx.editor.R
+import com.directorx.editor.engine.billing.BillingOffer
 import com.directorx.editor.engine.billing.SubscriptionTier
 
 @Composable
@@ -153,21 +157,41 @@ fun MembershipSettingsPanel(
         }
 
         Text(stringResource(R.string.membership_choose_subscription), style = MaterialTheme.typography.titleLarge)
-        val orderedOffers = state.offers.sortedWith(compareBy({ it.productId }, { it.basePlanId }))
+        val orderedOffers = state.offers.sortedWith(
+            compareBy<BillingOffer>({ if (it.basePlanId.startsWith("plus-")) 0 else 1 }, { it.basePlanId })
+        )
+        var selectedBasePlanId by rememberSaveable { mutableStateOf("plus-monthly") }
+        val selectedOffer = orderedOffers.firstOrNull { it.basePlanId == selectedBasePlanId }
+            ?: orderedOffers.firstOrNull()
         if (orderedOffers.isEmpty()) {
             Text(stringResource(R.string.membership_plans_unavailable))
         }
         orderedOffers.forEach { offer ->
+            val selected = offer.basePlanId == selectedOffer?.basePlanId
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !state.busy) { selectedBasePlanId = offer.basePlanId },
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                border = BorderStroke(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                ),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainer,
+                ),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    RadioButton(
+                        selected = selected,
+                        onClick = { selectedBasePlanId = offer.basePlanId },
+                        enabled = !state.busy,
+                    )
                     Column(Modifier.weight(1f)) {
                         Text(
                             if (offer.basePlanId.startsWith("pro-")) stringResource(R.string.membership_tier_pro)
@@ -181,12 +205,20 @@ fun MembershipSettingsPanel(
                         )
                         Text(offer.formattedPrice, style = MaterialTheme.typography.titleMedium)
                     }
-                    Button(
-                        enabled = state.backendConfigured && !state.busy,
-                        onClick = {
-                            (context as? Activity)?.let { viewModel.purchase(it, offer.productId, offer.basePlanId) }
-                        },
-                    ) { Text(stringResource(R.string.membership_subscribe)) }
+                }
+            }
+        }
+        selectedOffer?.let { offer ->
+            Button(
+                enabled = state.backendConfigured && !state.busy,
+                onClick = {
+                    (context as? Activity)?.let { viewModel.purchase(it, offer.productId, offer.basePlanId) }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.membership_subscribe))
+                    Text(offer.formattedPrice)
                 }
             }
         }
