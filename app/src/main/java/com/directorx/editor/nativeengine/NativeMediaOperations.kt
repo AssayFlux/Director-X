@@ -630,7 +630,7 @@ class NativeMediaOperations(context: Context) {
             val frameTimes = sequence.frames.map { it.presentationTimeMs }.toLongArray()
             val audioPath = if (sequence.audio != null) paths.last() else null
             NativeMediaBridge.encodeImageSequence(
-                id = id,
+                jobId = id,
                 framePaths = framePaths,
                 frameTimesMs = frameTimes,
                 width = sequence.width,
