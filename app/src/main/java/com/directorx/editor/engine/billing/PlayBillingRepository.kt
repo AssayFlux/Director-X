@@ -36,6 +36,10 @@ import kotlin.coroutines.resumeWithException
  * interpreted as an empty owned-purchase list: doing so could start a second
  * subscription while the customer's existing ownership is unknown.
  */
+internal fun billingCheckoutUnavailableMessage(backendConfigured: Boolean): String? =
+    if (backendConfigured) null else
+        "Checkout is disabled until the trusted payment-verification backend is configured."
+
 internal fun billingQueryFailureMessage(
     responseCode: Int,
     okResponseCode: Int,
@@ -268,6 +272,7 @@ class PlayBillingRepository @Inject constructor(
 
     suspend fun purchase(activity: Activity, productId: String, basePlanId: String) {
         try {
+            billingCheckoutUnavailableMessage(backend.isConfigured)?.let { error(it) }
             ensureConnected()
             val uid = backend.ensureAnonymousUid()
             backend.preparePlayPurchaseAccount()
@@ -333,6 +338,7 @@ class PlayBillingRepository @Inject constructor(
  
     suspend fun purchaseWatermarkRental(activity: Activity) {
         try {
+            billingCheckoutUnavailableMessage(backend.isConfigured)?.let { error(it) }
             ensureConnected()
             val uid = backend.ensureAnonymousUid()
             backend.preparePlayPurchaseAccount()
