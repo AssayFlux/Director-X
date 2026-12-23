@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.directorx.editor.engine.AppearanceMode
@@ -262,8 +263,8 @@ val LocalDirectorXColors = staticCompositionLocalOf {
 
 
 /**
- * Ten independent Director X palettes. Semantic roles are deliberately centralized so
- * every Compose screen using LocalDirectorXColors / MaterialTheme follows the selection.
+ * Ten base palettes plus light/dark high-contrast appearances. Semantic roles are centralized
+ * so every Compose screen using LocalDirectorXColors / MaterialTheme follows the selection.
  */
 private data class DirectorXPalette(
     val canvas: Color, val panel: Color, val raised: Color, val highest: Color,
@@ -277,7 +278,8 @@ object DirectorXThemeDefaults {
         AppearanceMode.FOREST_ATELIER, AppearanceMode.BURGUNDY_EDITORIAL,
         AppearanceMode.OCEAN_STUDIO, AppearanceMode.GRAPHITE_LUXE,
         AppearanceMode.SANDSTONE, AppearanceMode.LAVENDER_FILM,
-        AppearanceMode.COPPER_STUDIO, AppearanceMode.ARCTIC_MINIMAL
+        AppearanceMode.COPPER_STUDIO, AppearanceMode.ARCTIC_MINIMAL,
+        AppearanceMode.HIGH_CONTRAST, AppearanceMode.HIGH_CONTRAST_DARK,
     )
 
     private fun palette(mode: AppearanceMode): DirectorXPalette = when (mode) {
@@ -293,9 +295,10 @@ object DirectorXThemeDefaults {
         else -> DirectorXPalette(Color(0xFFF5F0E6),Color(0xFFEAE3D2),Color(0xFFE2D8C5),Color(0xFFD9CDB7),Color(0xFF2C2621),Color(0xFF655B50),Color(0xFFC29B38),Color(0xFF5A6B57),Color(0xFF805C40))
     }
 
-    /** Legacy DARK identifiers resolve to the new primary brand theme. */
+    /** Legacy DARK resolves to the primary brand; high-contrast variants retain light/dark palettes. */
     fun resolveMode(mode: AppearanceMode): AppearanceMode = when (mode) {
-        AppearanceMode.DARK, AppearanceMode.HIGH_CONTRAST_DARK, AppearanceMode.HIGH_CONTRAST -> AppearanceMode.PRIMARY_BRAND
+        AppearanceMode.DARK, AppearanceMode.HIGH_CONTRAST -> AppearanceMode.PRIMARY_BRAND
+        AppearanceMode.HIGH_CONTRAST_DARK -> AppearanceMode.MIDNIGHT_CINEMA
         else -> mode
     }
 
@@ -386,13 +389,25 @@ object DirectorXThemeDefaults {
     fun colorsFor(resolvedMode: AppearanceMode): DirectorXSemanticColors {
         val mode=resolveMode(resolvedMode); val p=accessiblePalette(resolvedMode)
         val hc=resolvedMode==AppearanceMode.HIGH_CONTRAST || resolvedMode==AppearanceMode.HIGH_CONTRAST_DARK
-        val text=if(hc) Color(0xFF17130F) else p.text
-        val sub=if(hc) Color(0xFF302922) else p.subtext
-        val stroke=if(hc) Color(0xFF554D45) else p.highest
+        val text = when {
+            hc && p.dark -> Color(0xFFFFFFFF)
+            hc -> Color(0xFF17130F)
+            else -> p.text
+        }
+        val sub = when {
+            hc && p.dark -> Color(0xFFE0E5EB)
+            hc -> Color(0xFF302922)
+            else -> p.subtext
+        }
+        val stroke = when {
+            hc && p.dark -> Color(0xFFB8C2CE)
+            hc -> Color(0xFF554D45)
+            else -> p.highest
+        }
         return DirectorXSemanticColors(
             mode=mode,highContrast=hc,background=p.canvas,backgroundMid=p.panel,panel=p.panel,
             panelRaised=p.raised,panelHighest=p.highest,cardStroke=stroke,cardStrokeStrong=if(hc) text else p.subtext,
-            text=text,subtext=sub,subtextStrong=p.subtext,disabledText=if(hc) Color(0xFF4B4238) else p.subtext,
+            text=text,subtext=sub,subtextStrong=p.subtext,disabledText=if(hc && p.dark) Color(0xFFCAD3DE) else if(hc) Color(0xFF4B4238) else p.subtext,
             accent=p.accent,accentSecondary=p.secondary,accentTertiary=p.tertiary,
             success=accessibleAccent(blendAccent(Color(0xFF47734B), p.secondary, 0.24f), p, hc),
             warning=accessibleAccent(blendAccent(Color(0xFF946B12), p.accent, 0.22f), p, hc),
@@ -562,11 +577,25 @@ internal fun customizationColor(value: String?): Color? {
     }.getOrNull()
 }
 
+internal fun roundedUiFontFamily(): FontFamily {
+    val typeface = runCatching {
+        android.graphics.Typeface.create(
+            "sans-serif-rounded",
+            android.graphics.Typeface.NORMAL,
+        )
+    }.getOrNull()
+    // Android devices provide this system family. Robolectric's framework stub
+    // can return null, so keep a distinct Compose fallback for JVM verification.
+    return typeface?.let { FontFamily(it) } ?: FontFamily.Cursive
+}
+
 internal fun customizedTypography(value: UiCustomization): Typography {
     val family = when (value.fontFamily) {
         UiFontFamily.SYSTEM_SANS, UiFontFamily.SANS_SERIF -> FontFamily.SansSerif
         UiFontFamily.SERIF -> FontFamily.Serif
         UiFontFamily.MONOSPACE -> FontFamily.Monospace
+        UiFontFamily.ROUNDED -> roundedUiFontFamily()
+        UiFontFamily.CURSIVE -> FontFamily.Cursive
     }
     val weight = when (value.fontWeight) {
         UiFontWeight.NORMAL -> FontWeight.Normal
@@ -584,9 +613,9 @@ internal fun customizedTypography(value: UiCustomization): Typography {
     fun androidx.compose.ui.text.TextStyle.scaled(scale: Float) = copy(
         fontFamily = family,
         fontWeight = weight,
-        fontSize = fontSize * (overall * text * scale),
-        lineHeight = lineHeight * line,
-        letterSpacing = letterSpacing * tracking,
+        fontSize = if (fontSize == TextUnit.Unspecified) fontSize else fontSize * (overall * text * scale),
+        lineHeight = if (lineHeight == TextUnit.Unspecified) lineHeight else lineHeight * line,
+        letterSpacing = if (letterSpacing == TextUnit.Unspecified) letterSpacing else letterSpacing * tracking,
     )
     return DirectorXTypography.copy(
         displayLarge = DirectorXTypography.displayLarge.scaled(heading),
