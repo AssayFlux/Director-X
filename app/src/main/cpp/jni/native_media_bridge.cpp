@@ -1458,6 +1458,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         decoder = avcodec_alloc_context3(codec);
         if (decoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
         status = avcodec_parameters_to_context(decoder, input->streams[video_index]->codecpar);
+        decoder->pkt_timebase = input->streams[video_index]->time_base;
         if (status < 0) goto cleanup_burn;
         status = avcodec_open2(decoder, codec, nullptr);
         if (status < 0) goto cleanup_burn;
@@ -1691,6 +1692,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         decoder = avcodec_alloc_context3(codec);
         if (decoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
         status = avcodec_parameters_to_context(decoder, input->streams[audio_index]->codecpar);
+        decoder->pkt_timebase = input->streams[audio_index]->time_base;
         if (status < 0) goto cleanup_loudnorm;
         status = avcodec_open2(decoder, codec, nullptr);
         if (status < 0) goto cleanup_loudnorm;
@@ -1833,6 +1835,10 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
                 int ret = avcodec_receive_frame(decoder, decoded);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
+                if (decoded->pts != AV_NOPTS_VALUE) {
+                    decoded->pts = av_rescale_q(decoded->pts,
+                        input->streams[audio_index]->time_base, AVRational{1, decoder->sample_rate});
+                }
                 ret = av_buffersrc_add_frame_flags(source, decoded, AV_BUFFERSRC_FLAG_KEEP_REF);
                 av_frame_unref(decoded);
                 if (ret >= 0) ret = drain_sink();
@@ -1929,6 +1935,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         vd = avcodec_alloc_context3(c);
         if (!vd) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
         status = avcodec_parameters_to_context(vd, in->streams[vi]->codecpar);
+        vd->pkt_timebase = in->streams[vi]->time_base;
         if (status >= 0) status = avcodec_open2(vd, c, nullptr);
         if (status < 0) goto reverse_cleanup;
     }
@@ -1938,6 +1945,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         ad = avcodec_alloc_context3(c);
         if (!ad) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
         status = avcodec_parameters_to_context(ad, in->streams[ai]->codecpar);
+        ad->pkt_timebase = in->streams[ai]->time_base;
         if (status >= 0) status = avcodec_open2(ad, c, nullptr);
         if (status < 0) goto reverse_cleanup;
     }
