@@ -128,9 +128,14 @@ class PlayBillingRepository @Inject constructor(
         if (!backend.isConfigured) {
             state.value = state.value.copy(
                 backendConfigured = false,
-                message = "Payments are not configured for this build.",
+                message = "Payments are not configured for this build. Available Google Play plans can still be viewed.",
                 isError = true,
             )
+            // ProductDetails are owned by Google Play, not Firebase. Query them
+            // even in QA builds so the membership screen can display the real
+            // catalogue and prices. Checkout remains disabled until the trusted
+            // Firebase purchase-verification backend is configured.
+            loadOffers()
             return
         }
         state.value = state.value.copy(busy = true, isError = false, message = null)
@@ -172,7 +177,6 @@ class PlayBillingRepository @Inject constructor(
     }
 
     suspend fun loadOffers() {
-        if (!backend.isConfigured) return
         try {
             ensureConnected()
             val subscriptionParams = QueryProductDetailsParams.newBuilder()
