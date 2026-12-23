@@ -185,20 +185,21 @@ class NativeMediaOperationsInstrumentationTest {
         }
     }
 
-    @Test fun typedNativeEngineRejectsUnimplementedOperationExplicitly() = runBlocking {
+    @Test fun typedNativeEngineDispatchesReverseAndRejectsMissingSource() = runBlocking {
         val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
-            try {
-                NativeMediaEngineImpl(context, engineScope).submit(
-                    NativeMediaRequest(
-                        operation = NativeMediaOperation.REVERSE_CLIP,
-                        sources = listOf(NativeMediaSource.FilePath("/unused/input.mp4")),
-                        destination = NativeMediaDestination.FilePath(File(context.cacheDir, "unused.mp4").absolutePath),
-                    )
+            val job = NativeMediaEngineImpl(context, engineScope).submit(
+                NativeMediaRequest(
+                    operation = NativeMediaOperation.REVERSE_CLIP,
+                    sources = listOf(NativeMediaSource.FilePath("/unused/input.mp4")),
+                    destination = NativeMediaDestination.FilePath(File(context.cacheDir, "unused.mp4").absolutePath),
                 )
-                throw AssertionError("Unimplemented operation must fail closed")
+            )
+            try {
+                job.await()
+                throw AssertionError("Reverse must reject a missing source file")
             } catch (error: NativeMediaException) {
-                assertEquals("UNSUPPORTED_OPERATION", error.failure.code)
+                assertEquals("NATIVE_PROBE_FAILED", error.failure.code)
             }
         } finally {
             engineScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
