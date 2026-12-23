@@ -1546,7 +1546,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         status = avfilter_graph_create_filter(&sink, buffersink, "out", nullptr, nullptr, graph);
         if (status < 0) goto cleanup_burn;
         const enum AVPixelFormat formats[] = {AV_PIX_FMT_YUV420P, AV_PIX_FMT_NONE};
-        status = av_opt_set_int_list(sink, "pix_fmts", formats, AV_PIX_FMT_NONE, AV_OPT_SEARCH_CHILDREN);
+        status = av_opt_set_bin(sink, "pix_fmts", reinterpret_cast<const uint8_t*>(formats), sizeof(formats), AV_OPT_SEARCH_CHILDREN);
         if (status < 0) goto cleanup_burn;
         status = avfilter_link(source, 0, subtitle_filter, 0);
         if (status >= 0) status = avfilter_link(subtitle_filter, 0, sink, 0);
@@ -1702,14 +1702,8 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         if (codec == nullptr) { status = AVERROR_ENCODER_NOT_FOUND; goto cleanup_loudnorm; }
         encoder = avcodec_alloc_context3(codec);
         if (encoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
-        encoder->sample_rate = decoder->sample_rate > 0 ? decoder->sample_rate : 48000;
-        if (codec->supported_samplerates != nullptr) {
-            bool supported = false;
-            for (const int* rate = codec->supported_samplerates; *rate != 0; ++rate)
-                if (*rate == encoder->sample_rate) supported = true;
-            if (!supported) encoder->sample_rate = 48000;
-        }
-        encoder->sample_fmt = codec->sample_fmts != nullptr ? codec->sample_fmts[0] : AV_SAMPLE_FMT_FLTP;
+        encoder->sample_rate = 48000;
+        encoder->sample_fmt = AV_SAMPLE_FMT_FLTP;
         encoder->time_base = AVRational{1, encoder->sample_rate};
         if (decoder->ch_layout.nb_channels > 0)
             status = av_channel_layout_copy(&encoder->ch_layout, &decoder->ch_layout);
@@ -1786,10 +1780,10 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         status = avfilter_graph_create_filter(&sink, abuffersink, "audio_out", nullptr, nullptr, graph);
         if (status < 0) goto cleanup_loudnorm;
         const enum AVSampleFormat sample_formats[] = {encoder->sample_fmt, AV_SAMPLE_FMT_NONE};
-        status = av_opt_set_int_list(sink, "sample_fmts", sample_formats, AV_SAMPLE_FMT_NONE, AV_OPT_SEARCH_CHILDREN);
+        status = av_opt_set_bin(sink, "sample_fmts", reinterpret_cast<const uint8_t*>(sample_formats), sizeof(sample_formats), AV_OPT_SEARCH_CHILDREN);
         if (status < 0) goto cleanup_loudnorm;
         const int sample_rates[] = {encoder->sample_rate, -1};
-        status = av_opt_set_int_list(sink, "sample_rates", sample_rates, -1, AV_OPT_SEARCH_CHILDREN);
+        status = av_opt_set_bin(sink, "sample_rates", reinterpret_cast<const uint8_t*>(sample_rates), sizeof(sample_rates), AV_OPT_SEARCH_CHILDREN);
         if (status < 0) goto cleanup_loudnorm;
         status = avfilter_link(source, 0, loudnorm, 0);
         if (status >= 0) status = avfilter_link(loudnorm, 0, sink, 0);
@@ -1984,12 +1978,8 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if (!c) { status = AVERROR_ENCODER_NOT_FOUND; goto reverse_cleanup; }
         ae = avcodec_alloc_context3(c);
         if (!ae) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
-        ae->sample_rate = ad->sample_rate > 0 ? ad->sample_rate : 48000;
-        if (c->supported_samplerates) {
-            bool ok=false; for (const int* p=c->supported_samplerates; *p; ++p) if (*p==ae->sample_rate) ok=true;
-            if (!ok) ae->sample_rate=48000;
-        }
-        ae->sample_fmt = c->sample_fmts ? c->sample_fmts[0] : AV_SAMPLE_FMT_FLTP;
+        ae->sample_rate = 48000;
+        ae->sample_fmt = AV_SAMPLE_FMT_FLTP;
         ae->time_base = AVRational{1,ae->sample_rate}; ae->bit_rate=192000;
         status = ad->ch_layout.nb_channels > 0 ? av_channel_layout_copy(&ae->ch_layout,&ad->ch_layout) : 0;
         if (status < 0) goto reverse_cleanup;
@@ -2033,7 +2023,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         status=avfilter_graph_create_filter(&vset,sf,"vspeed",speed_arg,nullptr,vg);if(status<0)goto reverse_cleanup;
         status=avfilter_graph_create_filter(&vout,sk,"vsink",nullptr,nullptr,vg);if(status<0)goto reverse_cleanup;
         const enum AVPixelFormat fmts[]={AV_PIX_FMT_YUV420P,AV_PIX_FMT_NONE};
-        status=av_opt_set_int_list(vout,"pix_fmts",fmts,AV_PIX_FMT_NONE,AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
+        status=av_opt_set_bin(vout,"pix_fmts",reinterpret_cast<const uint8_t*>(fmts),sizeof(fmts),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         status=avfilter_link(vs,0,vr,0);if(status>=0)status=avfilter_link(vr,0,vpts,0);
         if(status>=0)status=avfilter_link(vpts,0,vset,0);if(status>=0)status=avfilter_link(vset,0,vout,0);
         if(status>=0)status=avfilter_graph_config(vg,nullptr);if(status<0)goto reverse_cleanup;
@@ -2065,8 +2055,8 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         status=avfilter_graph_create_filter(&aspeed,tf,"aspeed",tempo,nullptr,ag);if(status<0)goto reverse_cleanup;
         status=avfilter_graph_create_filter(&aout,sk,"asink",nullptr,nullptr,ag);if(status<0)goto reverse_cleanup;
         const enum AVSampleFormat fmts[]={ae->sample_fmt,AV_SAMPLE_FMT_NONE};
-        status=av_opt_set_int_list(aout,"sample_fmts",fmts,AV_SAMPLE_FMT_NONE,AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
-        const int rates[]={ae->sample_rate,-1};status=av_opt_set_int_list(aout,"sample_rates",rates,-1,AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
+        status=av_opt_set_bin(aout,"sample_fmts",reinterpret_cast<const uint8_t*>(fmts),sizeof(fmts),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
+        const int rates[]={ae->sample_rate,-1};status=av_opt_set_bin(aout,"sample_rates",reinterpret_cast<const uint8_t*>(rates),sizeof(rates),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         status=avfilter_link(as,0,ar,0);if(status>=0)status=avfilter_link(ar,0,apts,0);
         if(status>=0)status=avfilter_link(previous_audio,0,aspeed,0);if(status>=0)status=avfilter_link(aspeed,0,aout,0);
         if(status>=0)status=avfilter_graph_config(ag,nullptr);if(status<0)goto reverse_cleanup;
