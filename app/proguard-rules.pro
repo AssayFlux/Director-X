@@ -4,6 +4,10 @@
 # retaining every annotation-shaped attribute.
 -keepattributes AnnotationDefault,EnclosingMethod,InnerClasses,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,RuntimeVisibleTypeAnnotations,Signature
 
+# Preserve useful obfuscated stack traces without exposing original source paths.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute ""
+
 # Room's generated ProjectDatabase_Impl is constructed by RoomDatabase's
 # generated-implementation lookup. The equivalent consumer rule is also
 # shipped by room-runtime; keep this app-side declaration close to the usage
@@ -40,11 +44,12 @@
 -dontwarn javax.lang.model.**
 -dontwarn autovalue.shaded.**
 
-# Strip verbose/debug logging from release builds. Warning/error logs are kept
-# deliberately — they carry the failure diagnostics used during release troubleshooting.
+# Strip verbose/debug/info logging from release builds. Warning/error logs are
+# deliberately retained for release troubleshooting.
 -assumenosideeffects class android.util.Log {
     public static int v(...);
     public static int d(...);
+    public static int i(...);
 }
 
 # App Check provider is loaded reflectively according to the build type.

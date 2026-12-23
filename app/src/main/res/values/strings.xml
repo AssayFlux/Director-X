@@ -3842,7 +3842,7 @@
 <string name="settings_language_section_title">Language &amp; Region</string>
 <string name="settings_language_section_description">Choose the language used throughout Director X.</string>
 <string name="settings_language_label">App language</string>
-<string name="settings_language_description">Choose a language. English and Spanish have complete translations; other choices currently use English until their translations are ready.</string>
+<string name="settings_language_description">Choose English or Spanish. Other languages will appear when their complete translations are ready.</string>
     <string name="membership_plan_price_unavailable">Price is provided by Google Play when the production app and catalogue are available.</string>
     <string name="membership_checkout_requires_production">Plan selection is available here; checkout requires the production package and configured Firebase verification service.</string>
 </resources>
