@@ -596,6 +596,180 @@ class NativeMediaOperations(context: Context) {
         }
     }
 
+
+    suspend fun reverseClip(
+        input: NativeMediaSource,
+        output: File,
+        startMs: Long = 0L,
+        endMs: Long = Long.MAX_VALUE,
+        playbackSpeed: Double = 1.0,
+        overwrite: Boolean = false,
+    ): File {
+        require(startMs >= 0L && endMs > startMs)
+        require(playbackSpeed.isFinite() && playbackSpeed > 0.0)
+        val probeId = NativeMediaBridge.nativeCreateJob()
+        val includeAudio = try {
+            executeNativeProbe(appContext, input, probeId).hasAudio
+        } finally {
+            runCatching { NativeMediaBridge.nativeReleaseJob(probeId) }
+        }
+        return executeAtomicNativeOutput(listOf(input), output, overwrite, "reverse") { id, paths, temp ->
+            NativeMediaBridge.reverseClip(id, paths.single(), temp, startMs, endMs, playbackSpeed, includeAudio)
+        }
+    }
+
+    suspend fun encodeImageSequence(
+        sequence: NativeImageSequenceDescriptor,
+        output: File,
+        overwrite: Boolean = false,
+    ): File {
+        val sources = sequence.frames.map { it.source } + listOfNotNull(sequence.audio?.source)
+        return executeAtomicNativeOutput(sources, output, overwrite, "image-sequence") { id, paths, temp ->
+            val frameCount = sequence.frames.size
+            val framePaths = paths.take(frameCount).toTypedArray()
+            val frameTimes = sequence.frames.map { it.presentationTimeMs }.toLongArray()
+            val audioPath = if (sequence.audio != null) paths.last() else null
+            NativeMediaBridge.encodeImageSequence(
+                id = id,
+                framePaths = framePaths,
+                frameTimesMs = frameTimes,
+                width = sequence.width,
+                height = sequence.height,
+                frameRate = sequence.frameRate,
+                audioPath = audioPath,
+                audioOffsetMs = sequence.audio?.offsetMs ?: 0L,
+                audioDurationMs = sequence.audio?.durationMs ?: -1L,
+                outputPath = temp,
+            )
+        }
+    }
+
+    suspend fun burnSubtitles(
+        input: NativeMediaSource,
+        subtitles: NativeMediaSource,
+        output: File,
+        overwrite: Boolean = false,
+    ): File {
+        val fonts = File(appContext.filesDir, "fonts")
+        if (!fonts.exists() && !fonts.mkdirs()) throw IOException("Unable to create subtitle font directory")
+        if (!fonts.isDirectory) throw IOException("Subtitle font path is not a directory")
+        return executeAtomicNativeOutput(listOf(input, subtitles), output, overwrite, "subtitle-burn") { id, paths, temp ->
+            NativeMediaBridge.burnSubtitles(id, paths[0], paths[1], temp, fonts.absolutePath)
+        }
+    }
+
+    suspend fun normalizeLoudness(
+        input: NativeMediaSource,
+        output: File,
+        targetLufs: Double = -16.0,
+        truePeakDb: Double = -1.5,
+        overwrite: Boolean = false,
+    ): File {
+        require(targetLufs.isFinite() && targetLufs in -36.0..-5.0)
+        require(truePeakDb.isFinite() && truePeakDb in -9.0..0.0)
+        return executeAtomicNativeOutput(listOf(input), output, overwrite, "loudness") { id, paths, temp ->
+            NativeMediaBridge.normalizeLoudness(id, paths.single(), temp, targetLufs, truePeakDb)
+        }
+    }
+
+    private suspend fun executeAtomicNativeOutput(
+        sources: List<NativeMediaSource>,
+        output: File,
+        overwrite: Boolean,
+        operation: String,
+        invoke: (Long, List<String>, String) -> String,
+    ): File = withContext(Dispatchers.IO) {
+        require(sources.isNotEmpty()) { "At least one input is required" }
+        val parent = output.absoluteFile.parentFile ?: throw IOException("Output must have a parent directory")
+        if (!parent.exists() && !parent.mkdirs()) throw IOException("Unable to create output directory")
+        if (!parent.isDirectory) throw IOException("Output parent is not a directory")
+        if (output.exists() && !overwrite) throw IOException("Output already exists and overwrite is disabled")
+        val id = NativeMediaBridge.nativeCreateJob()
+        val extension = output.extension.ifBlank { "mp4" }
+        val stem = output.nameWithoutExtension.ifBlank { operation }
+        val temp = File(parent, ".$stem.$operation-$id.$extension")
+        val staged = mutableListOf<File>()
+        try {
+            val paths = sources.map { source ->
+                val file = when (source) {
+                    is NativeMediaSource.FilePath -> File(source.absolutePath).also {
+                        require(it.isAbsolute && it.isFile && it.canRead() && it.length() > 0L) {
+                            "Native media input is unavailable"
+                        }
+                    }
+                    is NativeMediaSource.ContentUri -> stageContentUri(source.uri).also(staged::add)
+                }
+                if (runCatching { file.canonicalFile == output.canonicalFile }.getOrDefault(true)) {
+                    throw IllegalArgumentException("Input and output must be different files")
+                }
+                file.absolutePath
+            }
+            val finished = CompletableDeferred<Unit>()
+            val dispatched = AtomicBoolean(false)
+            val response = try {
+                runNativeOperation(id, finished, dispatched) { invoke(id, paths, temp.absolutePath) }
+            } catch (cancelled: CancellationException) {
+                if (dispatched.get()) withContext(NonCancellable) { finished.await() }
+                throw cancelled
+            }
+            val result = JSONObject(response)
+            if (!result.optBoolean("success", false)) {
+                val code = result.optInt("errorCode", -1)
+                throw NativeMediaException(
+                    NativeMediaFailure(
+                        code = if (code == -1414092869) "CANCELLED" else "${operation.uppercase().replace('-', '_')}_FAILED",
+                        message = "Native $operation operation failed (FFmpeg error $code).",
+                        recoverable = true,
+                    )
+                )
+            }
+            if (!temp.isFile || temp.length() <= 0L) {
+                throw NativeMediaException(NativeMediaFailure("INVALID_OUTPUT", "Native $operation produced an empty output.", true))
+            }
+            if (overwrite) Os.rename(temp.absolutePath, output.absolutePath)
+            else {
+                Os.link(temp.absolutePath, output.absolutePath)
+                temp.delete()
+            }
+            output
+        } finally {
+            temp.delete()
+            staged.forEach(File::delete)
+            runCatching { NativeMediaBridge.nativeReleaseJob(id) }
+        }
+    }
+
+    private suspend fun runNativeOperation(
+        jobId: Long,
+        nativeFinished: CompletableDeferred<Unit>,
+        workerDispatched: AtomicBoolean,
+        invoke: () -> String,
+    ): String = suspendCancellableCoroutine { continuation ->
+        val cancellationSent = AtomicBoolean(false)
+        continuation.invokeOnCancellation {
+            if (cancellationSent.compareAndSet(false, true)) {
+                runCatching { NativeMediaBridge.nativeCancelJob(jobId) }
+            }
+        }
+        try {
+            workerDispatched.set(true)
+            Dispatchers.IO.dispatch(continuation.context) {
+                try {
+                    if (!continuation.isActive) return@dispatch
+                    val response = invoke()
+                    if (continuation.isActive) continuation.resume(response)
+                } catch (error: Throwable) {
+                    if (continuation.isActive) continuation.resumeWithException(error)
+                } finally {
+                    nativeFinished.complete(Unit)
+                }
+            }
+        } catch (error: Throwable) {
+            nativeFinished.complete(Unit)
+            throw error
+        }
+    }
+
     private suspend fun stageContentUri(uri: Uri): File = withContext(Dispatchers.IO) {
         val staged = File.createTempFile("directorx-native-input-", ".media", appContext.cacheDir)
         try {
