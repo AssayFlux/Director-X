@@ -1193,7 +1193,6 @@ int encodeImageSequenceNative(const std::vector<std::string>& frame_paths,
     int64_t last_pts = AV_NOPTS_VALUE;
     uint64_t encoded_count = 0;
     int64_t video_duration_ms = 0;
-    int64_t video_duration_ms = 0;
 
     status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
     if (status < 0 || output == nullptr) {
