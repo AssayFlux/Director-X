@@ -24,6 +24,32 @@ class NativeMediaPhase1ContractsTest {
     }
 
 
+    @Test fun reverseRequestCarriesTrimBoundsAndSpeedIntoNativeOptions() {
+        val request = NativeMediaOperationRequest.ReverseClip(
+            source = file,
+            destination = output,
+            playbackSpeed = 1.5,
+            trimStartMs = 2_000,
+            trimEndMs = 8_000,
+        ).toNativeMediaRequest()
+        assertEquals(NativeMediaOperation.REVERSE_CLIP, request.operation)
+        assertEquals(2_000L, request.options.trimStartMs)
+        assertEquals(8_000L, request.options.trimEndMs)
+        assertEquals(1.5, request.options.playbackSpeed!!, 0.0)
+    }
+
+    @Test fun reverseRequestRejectsInvalidTrimRange() {
+        try {
+            NativeMediaOperationRequest.ReverseClip(
+                source = file,
+                destination = output,
+                trimStartMs = 5_000,
+                trimEndMs = 5_000,
+            )
+            fail("reverse trim end must be greater than trim start")
+        } catch (_: IllegalArgumentException) { }
+    }
+
     @Test fun operationSpecificSubtitleRequestPreservesStreamSelection() {
         val request = NativeMediaOperationRequest.ExtractSubtitles(file, output, streamIndex = 3).toNativeMediaRequest()
         assertEquals(NativeMediaOperation.EXTRACT_SUBTITLES, request.operation)
