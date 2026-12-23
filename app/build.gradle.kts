@@ -133,8 +133,8 @@ android {
         applicationId = "com.directorx.editor"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "v0.1.0"
+        versionCode = 3
+        versionName = "v0.1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testBuildType = "qa"
 
