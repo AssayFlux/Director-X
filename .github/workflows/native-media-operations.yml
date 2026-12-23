@@ -1,4 +1,4 @@
-name: Director X — Native media operations validation
+name: Beta — Native media operations validation
 
 on:
   workflow_dispatch:
