@@ -1443,6 +1443,12 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
     AVPacket* encoded = nullptr;
     AVFrame* decoded = nullptr;
     AVFrame* filtered = nullptr;
+    directorx::media::InputFormatPtr input_guard;
+    directorx::media::OutputFormatPtr output_guard;
+    directorx::media::CodecContextPtr decoder_guard, encoder_guard;
+    directorx::media::FilterGraphPtr graph_guard;
+    directorx::media::PacketPtr packet_guard, encoded_guard;
+    directorx::media::FramePtr decoded_guard, filtered_guard;
     int video_index = -1;
     int output_video_index = -1;
     std::vector<int> stream_map;
@@ -1452,6 +1458,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
     input->interrupt_callback.callback = interruptJob;
     input->interrupt_callback.opaque = job.get();
     status = avformat_open_input(&input, input_path.c_str(), nullptr, nullptr);
+    input_guard.reset(input);
     if (status < 0) goto cleanup_burn;
     status = avformat_find_stream_info(input, nullptr);
     if (status < 0) goto cleanup_burn;
@@ -1461,6 +1468,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         const AVCodec* codec = avcodec_find_decoder(input->streams[video_index]->codecpar->codec_id);
         if (codec == nullptr) { status = AVERROR_DECODER_NOT_FOUND; goto cleanup_burn; }
         decoder = avcodec_alloc_context3(codec);
+        decoder_guard.reset(decoder);
         if (decoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
         status = avcodec_parameters_to_context(decoder, input->streams[video_index]->codecpar);
         decoder->pkt_timebase = input->streams[video_index]->time_base;
@@ -1472,6 +1480,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_MPEG4);
         if (codec == nullptr) { status = AVERROR_ENCODER_NOT_FOUND; goto cleanup_burn; }
         encoder = avcodec_alloc_context3(codec);
+        encoder_guard.reset(encoder);
         if (encoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
         encoder->width = decoder->width;
         encoder->height = decoder->height;
@@ -1485,6 +1494,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         encoder->max_b_frames = 0;
     }
     status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
+    output_guard.reset(output);
     if (status < 0 || output == nullptr) {
         if (status >= 0) status = AVERROR(EINVAL);
         goto cleanup_burn;
@@ -1524,6 +1534,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
     if (status < 0) goto cleanup_burn;
 
     graph = avfilter_graph_alloc();
+    graph_guard.reset(graph);
     if (graph == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
     {
         const AVFilter* buffer_filter = avfilter_get_by_name("buffer");
@@ -1558,10 +1569,10 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         if (status >= 0) status = avfilter_graph_config(graph, nullptr);
         if (status < 0) goto cleanup_burn;
     }
-    packet = av_packet_alloc();
-    encoded = av_packet_alloc();
-    decoded = av_frame_alloc();
-    filtered = av_frame_alloc();
+    packet = av_packet_alloc(); packet_guard.reset(packet);
+    encoded = av_packet_alloc(); encoded_guard.reset(encoded);
+    decoded = av_frame_alloc(); decoded_guard.reset(decoded);
+    filtered = av_frame_alloc(); filtered_guard.reset(filtered);
     if (packet == nullptr || encoded == nullptr || decoded == nullptr || filtered == nullptr) {
         status = AVERROR(ENOMEM);
         goto cleanup_burn;
@@ -1647,17 +1658,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
     if (status >= 0 && video_frames == 0) status = AVERROR_INVALIDDATA;
     if (status >= 0) status = av_write_trailer(output);
 cleanup_burn:
-    if (packet != nullptr) av_packet_free(&packet);
-    if (encoded != nullptr) av_packet_free(&encoded);
-    if (decoded != nullptr) av_frame_free(&decoded);
-    if (filtered != nullptr) av_frame_free(&filtered);
-    if (graph != nullptr) avfilter_graph_free(&graph);
-    if (decoder != nullptr) avcodec_free_context(&decoder);
-    if (encoder != nullptr) avcodec_free_context(&encoder);
-    if (output != nullptr && output->oformat != nullptr &&
-        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
-    if (output != nullptr) avformat_free_context(output);
-    if (input != nullptr) avformat_close_input(&input);
+
     if (status < 0) std::remove(output_path.c_str());
     return status;
 }
@@ -1682,6 +1683,12 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
     AVPacket* encoded = nullptr;
     AVFrame* decoded = nullptr;
     AVFrame* filtered = nullptr;
+    directorx::media::InputFormatPtr input_guard;
+    directorx::media::OutputFormatPtr output_guard;
+    directorx::media::CodecContextPtr decoder_guard, encoder_guard;
+    directorx::media::FilterGraphPtr graph_guard;
+    directorx::media::PacketPtr packet_guard, encoded_guard;
+    directorx::media::FramePtr decoded_guard, filtered_guard;
     int audio_index = -1;
     int output_audio_index = -1;
     int status = 0;
@@ -1691,6 +1698,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
     input->interrupt_callback.callback = interruptJob;
     input->interrupt_callback.opaque = job.get();
     status = avformat_open_input(&input, input_path.c_str(), nullptr, nullptr);
+    input_guard.reset(input);
     if (status < 0) goto cleanup_loudnorm;
     status = avformat_find_stream_info(input, nullptr);
     if (status < 0) goto cleanup_loudnorm;
@@ -1700,6 +1708,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         const AVCodec* codec = avcodec_find_decoder(input->streams[audio_index]->codecpar->codec_id);
         if (codec == nullptr) { status = AVERROR_DECODER_NOT_FOUND; goto cleanup_loudnorm; }
         decoder = avcodec_alloc_context3(codec);
+        decoder_guard.reset(decoder);
         if (decoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
         status = avcodec_parameters_to_context(decoder, input->streams[audio_index]->codecpar);
         decoder->pkt_timebase = input->streams[audio_index]->time_base;
@@ -1711,6 +1720,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_AAC);
         if (codec == nullptr) { status = AVERROR_ENCODER_NOT_FOUND; goto cleanup_loudnorm; }
         encoder = avcodec_alloc_context3(codec);
+        encoder_guard.reset(encoder);
         if (encoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
         encoder->sample_rate = 48000;
         encoder->sample_fmt = AV_SAMPLE_FMT_FLTP;
@@ -1723,6 +1733,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         encoder->bit_rate = 192000;
     }
     status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
+    output_guard.reset(output);
     if (status < 0 || output == nullptr) {
         if (status >= 0) status = AVERROR(EINVAL);
         goto cleanup_loudnorm;
@@ -1763,6 +1774,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
     if (status < 0) goto cleanup_loudnorm;
 
     graph = avfilter_graph_alloc();
+    graph_guard.reset(graph);
     if (graph == nullptr) { status = AVERROR(ENOMEM); goto cleanup_loudnorm; }
     {
         const AVFilter* abuffer = avfilter_get_by_name("abuffer");
@@ -1800,10 +1812,10 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
         if (status >= 0) status = avfilter_graph_config(graph, nullptr);
         if (status < 0) goto cleanup_loudnorm;
     }
-    packet = av_packet_alloc();
-    encoded = av_packet_alloc();
-    decoded = av_frame_alloc();
-    filtered = av_frame_alloc();
+    packet = av_packet_alloc(); packet_guard.reset(packet);
+    encoded = av_packet_alloc(); encoded_guard.reset(encoded);
+    decoded = av_frame_alloc(); decoded_guard.reset(decoded);
+    filtered = av_frame_alloc(); filtered_guard.reset(filtered);
     if (packet == nullptr || encoded == nullptr || decoded == nullptr || filtered == nullptr) {
         status = AVERROR(ENOMEM);
         goto cleanup_loudnorm;
@@ -1893,17 +1905,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
     if (status >= 0 && audio_frames == 0) status = AVERROR_INVALIDDATA;
     if (status >= 0) status = av_write_trailer(output);
 cleanup_loudnorm:
-    if (packet != nullptr) av_packet_free(&packet);
-    if (encoded != nullptr) av_packet_free(&encoded);
-    if (decoded != nullptr) av_frame_free(&decoded);
-    if (filtered != nullptr) av_frame_free(&filtered);
-    if (graph != nullptr) avfilter_graph_free(&graph);
-    if (decoder != nullptr) avcodec_free_context(&decoder);
-    if (encoder != nullptr) avcodec_free_context(&encoder);
-    if (output != nullptr && output->oformat != nullptr &&
-        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
-    if (output != nullptr) avformat_free_context(output);
-    if (input != nullptr) avformat_close_input(&input);
+
     if (status < 0) std::remove(output_path.c_str());
     return status;
 }
@@ -1925,12 +1927,19 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     AVFilterContext *vout = nullptr, *aout = nullptr;
     AVPacket *pkt = nullptr, *enc = nullptr;
     AVFrame *frame = nullptr, *filtered = nullptr;
+    directorx::media::InputFormatPtr input_guard;
+    directorx::media::OutputFormatPtr output_guard;
+    directorx::media::CodecContextPtr vd_guard, ad_guard, ve_guard, ae_guard;
+    directorx::media::FilterGraphPtr vg_guard, ag_guard;
+    directorx::media::PacketPtr pkt_guard, enc_guard;
+    directorx::media::FramePtr frame_guard, filtered_guard;
     int vi = -1, ai = -1, voi = -1, aoi = -1, status = 0;
     uint64_t vframes = 0, aframes = 0;
     if (!in) return AVERROR(ENOMEM);
     in->interrupt_callback.callback = interruptJob;
     in->interrupt_callback.opaque = job.get();
     status = avformat_open_input(&in, input_path.c_str(), nullptr, nullptr);
+    input_guard.reset(in);
     if (status < 0) goto reverse_cleanup;
     status = avformat_find_stream_info(in, nullptr);
     if (status < 0) goto reverse_cleanup;
@@ -1954,7 +1963,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     {
         const AVCodec* c = avcodec_find_decoder(in->streams[vi]->codecpar->codec_id);
         if (!c) { status = AVERROR_DECODER_NOT_FOUND; goto reverse_cleanup; }
-        vd = avcodec_alloc_context3(c);
+        vd = avcodec_alloc_context3(c); vd_guard.reset(vd);
         if (!vd) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
         status = avcodec_parameters_to_context(vd, in->streams[vi]->codecpar);
         vd->pkt_timebase = in->streams[vi]->time_base;
@@ -1964,7 +1973,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if (with_audio) {
         const AVCodec* c = avcodec_find_decoder(in->streams[ai]->codecpar->codec_id);
         if (!c) { status = AVERROR_DECODER_NOT_FOUND; goto reverse_cleanup; }
-        ad = avcodec_alloc_context3(c);
+        ad = avcodec_alloc_context3(c); ad_guard.reset(ad);
         if (!ad) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
         status = avcodec_parameters_to_context(ad, in->streams[ai]->codecpar);
         ad->pkt_timebase = in->streams[ai]->time_base;
@@ -2005,7 +2014,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     {
         const AVCodec* c = avcodec_find_encoder(AV_CODEC_ID_MPEG4);
         if (!c) { status = AVERROR_ENCODER_NOT_FOUND; goto reverse_cleanup; }
-        ve = avcodec_alloc_context3(c);
+        ve = avcodec_alloc_context3(c); ve_guard.reset(ve);
         if (!ve) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
         ve->width = vd->width; ve->height = vd->height; ve->pix_fmt = AV_PIX_FMT_YUV420P;
         AVRational rate = av_guess_frame_rate(in, in->streams[vi], nullptr);
@@ -2016,7 +2025,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if (with_audio) {
         const AVCodec* c = avcodec_find_encoder(AV_CODEC_ID_AAC);
         if (!c) { status = AVERROR_ENCODER_NOT_FOUND; goto reverse_cleanup; }
-        ae = avcodec_alloc_context3(c);
+        ae = avcodec_alloc_context3(c); ae_guard.reset(ae);
         if (!ae) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
         ae->sample_rate = 48000;
         ae->sample_fmt = AV_SAMPLE_FMT_FLTP;
@@ -2026,6 +2035,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if (ad->ch_layout.nb_channels <= 0) av_channel_layout_default(&ae->ch_layout,2);
     }
     status = avformat_alloc_output_context2(&out,nullptr,nullptr,output_path.c_str());
+    output_guard.reset(out);
     if (status<0 || !out) { if(status>=0) status=AVERROR(EINVAL); goto reverse_cleanup; }
     out->interrupt_callback.callback=interruptJob; out->interrupt_callback.opaque=job.get();
     {
@@ -2045,7 +2055,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if(!(out->oformat->flags&AVFMT_NOFILE)){status=avio_open(&out->pb,output_path.c_str(),AVIO_FLAG_WRITE);if(status<0)goto reverse_cleanup;}
     status=avformat_write_header(out,nullptr); if(status<0)goto reverse_cleanup;
 
-    vg=avfilter_graph_alloc(); if(!vg){status=AVERROR(ENOMEM);goto reverse_cleanup;}
+    vg=avfilter_graph_alloc(); vg_guard.reset(vg); if(!vg){status=AVERROR(ENOMEM);goto reverse_cleanup;}
     {
         const AVFilter* bf=avfilter_get_by_name("buffer");
         const AVFilter* rf=avfilter_get_by_name("reverse");
@@ -2069,7 +2079,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if(status>=0)status=avfilter_graph_config(vg,nullptr);if(status<0)goto reverse_cleanup;
     }
     if(with_audio){
-        ag=avfilter_graph_alloc();if(!ag){status=AVERROR(ENOMEM);goto reverse_cleanup;}
+        ag=avfilter_graph_alloc();ag_guard.reset(ag);if(!ag){status=AVERROR(ENOMEM);goto reverse_cleanup;}
         const AVFilter* bf=avfilter_get_by_name("abuffer");const AVFilter* rf=avfilter_get_by_name("areverse");
         const AVFilter* sf=avfilter_get_by_name("asetpts");const AVFilter* tf=avfilter_get_by_name("atempo");
         const AVFilter* sk=avfilter_get_by_name("abuffersink");
@@ -2101,7 +2111,8 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if(status>=0)status=avfilter_link(previous_audio,0,aspeed,0);if(status>=0)status=avfilter_link(aspeed,0,aout,0);
         if(status>=0)status=avfilter_graph_config(ag,nullptr);if(status<0)goto reverse_cleanup;
     }
-    pkt=av_packet_alloc();enc=av_packet_alloc();frame=av_frame_alloc();filtered=av_frame_alloc();
+    pkt=av_packet_alloc();pkt_guard.reset(pkt);enc=av_packet_alloc();enc_guard.reset(enc);
+    frame=av_frame_alloc();frame_guard.reset(frame);filtered=av_frame_alloc();filtered_guard.reset(filtered);
     if(!pkt||!enc||!frame||!filtered){status=AVERROR(ENOMEM);goto reverse_cleanup;}
     {
         auto drain_enc=[&](AVCodecContext* codec,int out_index)->int{
@@ -2162,11 +2173,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if(status>=0&&with_audio&&aframes==0)status=AVERROR_INVALIDDATA;
     if(status>=0)status=av_write_trailer(out);
 reverse_cleanup:
-    if(pkt)av_packet_free(&pkt);if(enc)av_packet_free(&enc);if(frame)av_frame_free(&frame);if(filtered)av_frame_free(&filtered);
-    if(vg)avfilter_graph_free(&vg);if(ag)avfilter_graph_free(&ag);
-    if(vd)avcodec_free_context(&vd);if(ad)avcodec_free_context(&ad);if(ve)avcodec_free_context(&ve);if(ae)avcodec_free_context(&ae);
-    if(out&&out->oformat&&!(out->oformat->flags&AVFMT_NOFILE)&&out->pb)avio_closep(&out->pb);
-    if(out)avformat_free_context(out);if(in)avformat_close_input(&in);
+
     if(status<0)std::remove(output_path.c_str());return status;
 }
 
