@@ -454,6 +454,8 @@ class NativeMediaOperationsInstrumentationTest {
             val retriever = MediaMetadataRetriever()
             try {
                 retriever.setDataSource(output.absolutePath)
+                assertEquals("subtitle burn-in should preserve source audio", "yes",
+                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO))
                 assertTrue("burned subtitle output has no readable video",
                     (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0) > 0)
             } finally {
