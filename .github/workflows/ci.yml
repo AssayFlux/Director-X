@@ -1,4 +1,4 @@
-name: Director X — Android and Native CI
+name: Beta — Android and Native CI
 
 on:
   push:
