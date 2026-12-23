@@ -422,6 +422,8 @@ class NativeMediaOperationsInstrumentationTest {
             try {
                 retriever.setDataSource(output.absolutePath)
                 val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                assertEquals("reverse output should preserve reversed audio", "yes",
+                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO))
                 assertTrue("reverse output duration is unreadable", duration > 0L)
                 assertTrue("reverse output exceeded requested segment: $duration ms", duration <= 2_500L)
             } finally {
