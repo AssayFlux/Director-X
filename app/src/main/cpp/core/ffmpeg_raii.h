@@ -11,7 +11,7 @@ extern "C" {
 #include <libavfilter/avfilter.h>
 #include <libavutil/buffer.h>
 #include <libavutil/frame.h>
-#include <libavutil/packet.h>
+#include <libavcodec/packet.h>
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 }
