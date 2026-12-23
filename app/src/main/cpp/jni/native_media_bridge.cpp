@@ -21,6 +21,9 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavfilter/avfilter.h>
+#include <libavfilter/buffersrc.h>
+#include <libavfilter/buffersink.h>
+#include <libavutil/opt.h>
 #include <libavformat/avformat.h>
 #include <libavformat/avio.h>
 #include <libavutil/error.h>
@@ -1405,6 +1408,245 @@ cleanup_image_sequence:
     if (output != nullptr && output->oformat != nullptr &&
         !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
     if (output != nullptr) avformat_free_context(output);
+    if (status < 0) std::remove(output_path.c_str());
+    return status;
+}
+
+
+
+int burnSubtitlesNative(const std::string& input_path, const std::string& subtitle_path,
+                        const std::string& output_path, const std::string& fonts_directory,
+                        const std::shared_ptr<JobState>& job) {
+    if (!directorx::media::isSafeFilterPath(subtitle_path) ||
+        !directorx::media::isSafeFilterPath(fonts_directory)) return AVERROR(EINVAL);
+    struct stat subtitle_stat {};
+    struct stat fonts_stat {};
+    if (stat(subtitle_path.c_str(), &subtitle_stat) != 0 || !S_ISREG(subtitle_stat.st_mode) ||
+        stat(fonts_directory.c_str(), &fonts_stat) != 0 || !S_ISDIR(fonts_stat.st_mode))
+        return AVERROR(ENOENT);
+
+    AVFormatContext* input = avformat_alloc_context();
+    AVFormatContext* output = nullptr;
+    AVCodecContext* decoder = nullptr;
+    AVCodecContext* encoder = nullptr;
+    AVFilterGraph* graph = nullptr;
+    AVFilterContext* source = nullptr;
+    AVFilterContext* subtitle_filter = nullptr;
+    AVFilterContext* sink = nullptr;
+    AVPacket* packet = nullptr;
+    AVPacket* encoded = nullptr;
+    AVFrame* decoded = nullptr;
+    AVFrame* filtered = nullptr;
+    int video_index = -1;
+    int output_video_index = -1;
+    std::vector<int> stream_map;
+    int status = 0;
+    uint64_t video_frames = 0;
+    if (input == nullptr) return AVERROR(ENOMEM);
+    input->interrupt_callback.callback = interruptJob;
+    input->interrupt_callback.opaque = job.get();
+    status = avformat_open_input(&input, input_path.c_str(), nullptr, nullptr);
+    if (status < 0) goto cleanup_burn;
+    status = avformat_find_stream_info(input, nullptr);
+    if (status < 0) goto cleanup_burn;
+    video_index = av_find_best_stream(input, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+    if (video_index < 0) { status = video_index; goto cleanup_burn; }
+    {
+        const AVCodec* codec = avcodec_find_decoder(input->streams[video_index]->codecpar->codec_id);
+        if (codec == nullptr) { status = AVERROR_DECODER_NOT_FOUND; goto cleanup_burn; }
+        decoder = avcodec_alloc_context3(codec);
+        if (decoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
+        status = avcodec_parameters_to_context(decoder, input->streams[video_index]->codecpar);
+        if (status < 0) goto cleanup_burn;
+        status = avcodec_open2(decoder, codec, nullptr);
+        if (status < 0) goto cleanup_burn;
+    }
+    {
+        const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_MPEG4);
+        if (codec == nullptr) { status = AVERROR_ENCODER_NOT_FOUND; goto cleanup_burn; }
+        encoder = avcodec_alloc_context3(codec);
+        if (encoder == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
+        encoder->width = decoder->width;
+        encoder->height = decoder->height;
+        encoder->pix_fmt = AV_PIX_FMT_YUV420P;
+        AVRational rate = av_guess_frame_rate(input, input->streams[video_index], nullptr);
+        if (rate.num <= 0 || rate.den <= 0) rate = AVRational{30, 1};
+        encoder->framerate = rate;
+        encoder->time_base = av_inv_q(rate);
+        encoder->bit_rate = std::max<int64_t>(2'000'000, static_cast<int64_t>(encoder->width) * encoder->height * rate.num / rate.den / 3);
+        encoder->gop_size = std::max(1, rate.num * 2 / rate.den);
+        encoder->max_b_frames = 0;
+    }
+    status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
+    if (status < 0 || output == nullptr) {
+        if (status >= 0) status = AVERROR(EINVAL);
+        goto cleanup_burn;
+    }
+    output->interrupt_callback.callback = interruptJob;
+    output->interrupt_callback.opaque = job.get();
+    stream_map.assign(input->nb_streams, -1);
+    for (unsigned int i = 0; i < input->nb_streams; ++i) {
+        AVStream* in_stream = input->streams[i];
+        if (static_cast<int>(i) == video_index) {
+            AVStream* out_stream = avformat_new_stream(output, nullptr);
+            if (out_stream == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
+            if (output->oformat->flags & AVFMT_GLOBALHEADER) encoder->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+            status = avcodec_open2(encoder, avcodec_find_encoder(AV_CODEC_ID_MPEG4), nullptr);
+            if (status < 0) goto cleanup_burn;
+            status = avcodec_parameters_from_context(out_stream->codecpar, encoder);
+            if (status < 0) goto cleanup_burn;
+            out_stream->time_base = encoder->time_base;
+            output_video_index = out_stream->index;
+            stream_map[i] = out_stream->index;
+        } else if (in_stream->codecpar->codec_type == AVMEDIA_TYPE_AUDIO ||
+                   in_stream->codecpar->codec_type == AVMEDIA_TYPE_SUBTITLE) {
+            AVStream* out_stream = avformat_new_stream(output, nullptr);
+            if (out_stream == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
+            status = avcodec_parameters_copy(out_stream->codecpar, in_stream->codecpar);
+            if (status < 0) goto cleanup_burn;
+            out_stream->codecpar->codec_tag = 0;
+            out_stream->time_base = in_stream->time_base;
+            stream_map[i] = out_stream->index;
+        }
+    }
+    av_dict_copy(&output->metadata, input->metadata, 0);
+    if (!(output->oformat->flags & AVFMT_NOFILE)) {
+        status = avio_open(&output->pb, output_path.c_str(), AVIO_FLAG_WRITE);
+        if (status < 0) goto cleanup_burn;
+    }
+    status = avformat_write_header(output, nullptr);
+    if (status < 0) goto cleanup_burn;
+
+    graph = avfilter_graph_alloc();
+    if (graph == nullptr) { status = AVERROR(ENOMEM); goto cleanup_burn; }
+    {
+        const AVFilter* buffer_filter = avfilter_get_by_name("buffer");
+        const AVFilter* subtitles = avfilter_get_by_name("subtitles");
+        const AVFilter* buffersink = avfilter_get_by_name("buffersink");
+        if (buffer_filter == nullptr || subtitles == nullptr || buffersink == nullptr) {
+            status = AVERROR_FILTER_NOT_FOUND;
+            goto cleanup_burn;
+        }
+        AVRational sar = decoder->sample_aspect_ratio.num > 0
+            ? decoder->sample_aspect_ratio : AVRational{1, 1};
+        char args[512];
+        std::snprintf(args, sizeof(args),
+            "video_size=%dx%d:pix_fmt=%d:time_base=%d/%d:pixel_aspect=%d/%d",
+            decoder->width, decoder->height, decoder->pix_fmt,
+            input->streams[video_index]->time_base.num, input->streams[video_index]->time_base.den,
+            sar.num, sar.den);
+        status = avfilter_graph_create_filter(&source, buffer_filter, "in", args, nullptr, graph);
+        if (status < 0) goto cleanup_burn;
+        std::string subtitle_args = "filename=" + directorx::media::quoteFilterValue(subtitle_path) +
+            ":fontsdir=" + directorx::media::quoteFilterValue(fonts_directory);
+        status = avfilter_graph_create_filter(&subtitle_filter, subtitles, "burn_subtitles",
+                                              subtitle_args.c_str(), nullptr, graph);
+        if (status < 0) goto cleanup_burn;
+        status = avfilter_graph_create_filter(&sink, buffersink, "out", nullptr, nullptr, graph);
+        if (status < 0) goto cleanup_burn;
+        const enum AVPixelFormat formats[] = {AV_PIX_FMT_YUV420P, AV_PIX_FMT_NONE};
+        status = av_opt_set_int_list(sink, "pix_fmts", formats, AV_PIX_FMT_NONE, AV_OPT_SEARCH_CHILDREN);
+        if (status < 0) goto cleanup_burn;
+        status = avfilter_link(source, 0, subtitle_filter, 0);
+        if (status >= 0) status = avfilter_link(subtitle_filter, 0, sink, 0);
+        if (status >= 0) status = avfilter_graph_config(graph, nullptr);
+        if (status < 0) goto cleanup_burn;
+    }
+    packet = av_packet_alloc();
+    encoded = av_packet_alloc();
+    decoded = av_frame_alloc();
+    filtered = av_frame_alloc();
+    if (packet == nullptr || encoded == nullptr || decoded == nullptr || filtered == nullptr) {
+        status = AVERROR(ENOMEM);
+        goto cleanup_burn;
+    }
+    {
+        auto drain_encoder = [&]() -> int {
+            while (true) {
+                int ret = avcodec_receive_packet(encoder, encoded);
+                if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
+                if (ret < 0) return ret;
+                av_packet_rescale_ts(encoded, encoder->time_base, output->streams[output_video_index]->time_base);
+                encoded->stream_index = output_video_index;
+                ret = av_interleaved_write_frame(output, encoded);
+                av_packet_unref(encoded);
+                if (ret < 0) return ret;
+            }
+        };
+        auto drain_sink = [&]() -> int {
+            while (true) {
+                int ret = av_buffersink_get_frame(sink, filtered);
+                if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
+                if (ret < 0) return ret;
+                ret = avcodec_send_frame(encoder, filtered);
+                av_frame_unref(filtered);
+                if (ret < 0) return ret;
+                ret = drain_encoder();
+                if (ret < 0) return ret;
+                ++video_frames;
+            }
+        };
+        auto drain_decoder = [&]() -> int {
+            while (true) {
+                int ret = avcodec_receive_frame(decoder, decoded);
+                if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
+                if (ret < 0) return ret;
+                ret = av_buffersrc_add_frame_flags(source, decoded, AV_BUFFERSRC_FLAG_KEEP_REF);
+                av_frame_unref(decoded);
+                if (ret >= 0) ret = drain_sink();
+                if (ret < 0) return ret;
+            }
+        };
+        while (!interruptJob(job.get())) {
+            status = av_read_frame(input, packet);
+            if (status == AVERROR_EOF) { status = 0; break; }
+            if (status < 0) break;
+            const int stream_index = packet->stream_index;
+            if (stream_index == video_index) {
+                status = avcodec_send_packet(decoder, packet);
+                av_packet_unref(packet);
+                if (status >= 0) status = drain_decoder();
+                if (status < 0) break;
+            } else if (stream_index >= 0 && static_cast<unsigned int>(stream_index) < input->nb_streams &&
+                       stream_map[stream_index] >= 0) {
+                AVStream* in_stream = input->streams[stream_index];
+                AVStream* out_stream = output->streams[stream_map[stream_index]];
+                packet->stream_index = out_stream->index;
+                packet->pos = -1;
+                av_packet_rescale_ts(packet, in_stream->time_base, out_stream->time_base);
+                status = av_interleaved_write_frame(output, packet);
+                av_packet_unref(packet);
+                if (status < 0) break;
+            } else {
+                av_packet_unref(packet);
+            }
+        }
+        if (interruptJob(job.get())) status = AVERROR_EXIT;
+        if (status >= 0) {
+            status = avcodec_send_packet(decoder, nullptr);
+            if (status >= 0 || status == AVERROR_EOF) status = drain_decoder();
+        }
+        if (status >= 0) status = av_buffersrc_add_frame_flags(source, nullptr, 0);
+        if (status >= 0) status = drain_sink();
+        if (status >= 0) {
+            status = avcodec_send_frame(encoder, nullptr);
+            if (status >= 0 || status == AVERROR_EOF) status = drain_encoder();
+        }
+    }
+    if (status >= 0 && video_frames == 0) status = AVERROR_INVALIDDATA;
+    if (status >= 0) status = av_write_trailer(output);
+cleanup_burn:
+    if (packet != nullptr) av_packet_free(&packet);
+    if (encoded != nullptr) av_packet_free(&encoded);
+    if (decoded != nullptr) av_frame_free(&decoded);
+    if (filtered != nullptr) av_frame_free(&filtered);
+    if (graph != nullptr) avfilter_graph_free(&graph);
+    if (decoder != nullptr) avcodec_free_context(&decoder);
+    if (encoder != nullptr) avcodec_free_context(&encoder);
+    if (output != nullptr && output->oformat != nullptr &&
+        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
+    if (output != nullptr) avformat_free_context(output);
+    if (input != nullptr) avformat_close_input(&input);
     if (status < 0) std::remove(output_path.c_str());
     return status;
 }
