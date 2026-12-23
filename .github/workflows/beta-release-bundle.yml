@@ -1,7 +1,17 @@
 name: Beta — Signed release bundle and R8 mapping
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [Beta]
+    paths:
+      - "app/build.gradle.kts"
+      - "app/proguard-rules.pro"
+      - "app/src/main/java/com/directorx/editor/MainActivity.kt"
+      - "app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt"
+      - "app/src/main/res/values/strings.xml"
+      - "app/src/main/res/values-es/strings.xml"
+      - "app/src/main/res/xml/locales_config.xml"
+      - ".github/workflows/beta-release-bundle.yml"
 
 permissions:
   contents: read
@@ -12,7 +22,7 @@ concurrency:
 
 jobs:
   bundle-release:
-    if: github.ref == 'refs/heads/Beta' || github.ref == 'refs/heads/beta/security-hardening'
+    if: github.ref == 'refs/heads/Beta'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     environment: directorx-production-signing-v2
