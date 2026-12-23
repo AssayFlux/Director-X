@@ -7,6 +7,20 @@ import org.junit.Test
 class PlayBillingRepositoryTest {
 
     @Test
+    fun checkoutIsBlockedWhenTrustedBackendIsNotConfigured() {
+        assertEquals(
+            "Checkout is disabled until the trusted payment-verification backend is configured.",
+            billingCheckoutUnavailableMessage(backendConfigured = false),
+        )
+    }
+
+    @Test
+    fun checkoutIsAllowedToProceedWhenTrustedBackendIsConfigured() {
+        assertNull(billingCheckoutUnavailableMessage(backendConfigured = true))
+    }
+
+
+    @Test
     fun successfulOwnedPurchaseQueryHasNoFailure() {
         assertNull(
             billingQueryFailureMessage(
