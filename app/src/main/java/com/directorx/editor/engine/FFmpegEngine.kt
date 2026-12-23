@@ -1,11 +1,15 @@
 package com.directorx.editor.engine
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import com.directorx.editor.engine.AppLog
 import com.directorx.editor.nativeengine.NativeMediaBridge
 import com.directorx.editor.nativeengine.NativeMediaOperations
 import com.directorx.editor.nativeengine.NativeMediaSource
+import com.directorx.editor.nativeengine.NativeImageSequenceAudio
+import com.directorx.editor.nativeengine.NativeImageSequenceDescriptor
+import com.directorx.editor.nativeengine.NativeImageSequenceFrame
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -44,7 +48,8 @@ internal fun buildEditingProxyArguments(
  * Java wrapper, or implicit legacy fallback exists in this class.
  *
  * Reverse, subtitle burn-in, loudness normalization, and image-sequence encoding
- * deliberately fail closed until their native C++ implementations are added.
+ * are routed through the typed native C++ operations. This compatibility layer
+ * preserves existing feature call sites while keeping processing out of Kotlin.
  */
 @Singleton
 class FFmpegEngine @Inject constructor(
@@ -75,7 +80,66 @@ class FFmpegEngine @Inject constructor(
     suspend fun encodeImageSequenceWithAudio(
         inputUri: Uri, framePattern: String, fps: Int, outputFile: File,
         onProgress: (Float) -> Unit = {},
-    ): Boolean = unsupported("Image-sequence encoding with audio")
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!nativeReady() || fps !in 1..120 || framePattern.isBlank()) return@withContext false
+        try {
+            val marker = Regex("%0?(\\d*)d")
+            val matches = marker.findAll(framePattern).toList()
+            require(matches.size == 1) { "Frame pattern must contain exactly one printf integer placeholder" }
+            val patternFile = File(framePattern)
+            val directory = patternFile.absoluteFile.parentFile
+                ?: throw IllegalArgumentException("Frame pattern must have a parent directory")
+            val fileName = patternFile.name
+            val match = marker.find(fileName)
+                ?: throw IllegalArgumentException("Frame pattern placeholder must be in the file name")
+            val widthText = match.groupValues[1]
+            val digitPattern = if (widthText.isNotEmpty()) "\\d{$widthText}" else "\\d+"
+            val frameRegex = Regex(
+                "^" + Regex.escape(fileName.substring(0, match.range.first)) +
+                    "(" + digitPattern + ")" + Regex.escape(fileName.substring(match.range.last + 1)) + "$"
+            )
+            val frames = directory.listFiles().orEmpty().mapNotNull { file ->
+                val number = frameRegex.matchEntire(file.name)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                if (number != null && file.isFile && file.length() > 0L) number to file else null
+            }.sortedBy { it.first }
+            require(frames.isNotEmpty() && frames.size <= 100_000) { "Image sequence is empty or exceeds the frame limit" }
+            require(frames.first().first == 0 && frames.withIndex().all { (index, item) -> item.first == index }) {
+                "Image sequence must start at frame zero and contain no missing frames"
+            }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(frames.first().second.absolutePath, bounds)
+            require(bounds.outWidth in 1..8192 && bounds.outHeight in 1..8192) {
+                "First image-sequence frame has invalid dimensions"
+            }
+            val audioSource = source(inputUri)
+            val probeId = NativeMediaBridge.nativeCreateJob()
+            val hasAudio = try {
+                executeNativeProbe(context, audioSource, probeId).hasAudio
+            } finally {
+                runCatching { NativeMediaBridge.nativeReleaseJob(probeId) }
+            }
+            val descriptor = NativeImageSequenceDescriptor(
+                frames = frames.map { (index, file) ->
+                    NativeImageSequenceFrame(
+                        source = NativeMediaSource.FilePath(file.absolutePath),
+                        presentationTimeMs = index.toLong() * 1_000L / fps,
+                    )
+                },
+                frameRate = fps,
+                width = bounds.outWidth,
+                height = bounds.outHeight,
+                audio = if (hasAudio) NativeImageSequenceAudio(audioSource) else null,
+            )
+            NativeMediaOperations(context).encodeImageSequence(descriptor, outputFile, overwrite = true)
+            onProgress(1f)
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            logFailure("Image-sequence encoding", failure)
+            false
+        }
+    }
 
     suspend fun extractAudioToWav(
         inputUri: String, outputFile: File, sampleRate: Int = 16000, channels: Int = 1,
@@ -120,7 +184,21 @@ class FFmpegEngine @Inject constructor(
         inputUri: Uri, outputFile: File, trimStartMs: Long = 0L,
         trimEndMs: Long = Long.MAX_VALUE, hasAudio: Boolean = true,
         onProgress: (Float) -> Unit = {},
-    ): Boolean = unsupported("Reverse video/audio")
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!nativeReady() || trimStartMs < 0L || trimEndMs <= trimStartMs) return@withContext false
+        runCatching {
+            NativeMediaOperations(context).reverseClip(
+                input = source(inputUri),
+                output = outputFile,
+                startMs = trimStartMs,
+                endMs = trimEndMs,
+                playbackSpeed = 1.0,
+                overwrite = true,
+            )
+            onProgress(1f)
+            true
+        }.getOrElse { logFailure("Reverse video/audio", it); false }
+    }
 
     suspend fun normalizeVideoFrameRate(
         inputUri: Uri, outputFile: File, frameRate: Int, onProgress: (Float) -> Unit = {},
@@ -167,7 +245,19 @@ class FFmpegEngine @Inject constructor(
 
     suspend fun burnSubtitles(
         inputFile: File, subtitleFile: File, outputFile: File, onProgress: (Float) -> Unit = {},
-    ): Boolean = unsupported("Subtitle burn-in")
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!nativeReady() || !inputFile.isFile || !subtitleFile.isFile) return@withContext false
+        runCatching {
+            NativeMediaOperations(context).burnSubtitles(
+                input = NativeMediaSource.FilePath(inputFile.absolutePath),
+                subtitles = NativeMediaSource.FilePath(subtitleFile.absolutePath),
+                output = outputFile,
+                overwrite = true,
+            )
+            onProgress(1f)
+            true
+        }.getOrElse { logFailure("Subtitle burn-in", it); false }
+    }
 
     suspend fun extractSubtitleTrack(
         inputUri: Uri, trackIndex: Int, format: MetadataSidecarFormat, outputFile: File,
@@ -184,7 +274,20 @@ class FFmpegEngine @Inject constructor(
     suspend fun normalizeLoudness(
         inputFile: File, outputFile: File, targetLufs: Float = -14f,
         truePeakDb: Float = -1f, onProgress: (Float) -> Unit = {},
-    ): Boolean = unsupported("Loudness normalization")
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (!nativeReady() || !inputFile.isFile) return@withContext false
+        runCatching {
+            NativeMediaOperations(context).normalizeLoudness(
+                input = NativeMediaSource.FilePath(inputFile.absolutePath),
+                output = outputFile,
+                targetLufs = targetLufs.toDouble(),
+                truePeakDb = truePeakDb.toDouble(),
+                overwrite = true,
+            )
+            onProgress(1f)
+            true
+        }.getOrElse { logFailure("Loudness normalization", it); false }
+    }
 
     fun isAvailable(): Boolean = nativeReady()
 
