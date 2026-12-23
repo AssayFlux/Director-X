@@ -226,6 +226,94 @@ class NativeMediaEngineImpl(
                     }
                     task
                 }
+                NativeMediaOperation.REVERSE_CLIP -> {
+                    requireSources(request, 1)
+                    val destination = request.destination as? NativeMediaDestination.FilePath
+                        ?: throw invalidRequest("Reverse clip requires a file-path destination.")
+                    val output = File(destination.absolutePath)
+                    if (output.exists() && !request.options.overwrite) {
+                        throw invalidRequest("Destination already exists; set overwrite=true to replace it.")
+                    }
+                    val source = request.sources.single()
+                    val task: suspend () -> NativeMediaResult = {
+                        NativeMediaOperations(appContext).reverseClip(
+                            input = source,
+                            output = output,
+                            startMs = request.options.trimStartMs ?: 0L,
+                            endMs = request.options.trimEndMs ?: Long.MAX_VALUE,
+                            playbackSpeed = request.options.playbackSpeed ?: 1.0,
+                            overwrite = request.options.overwrite,
+                        )
+                        executeNativeProbe(appContext, NativeMediaSource.FilePath(output.absolutePath), id)
+                            .copy(output = destination)
+                    }
+                    task
+                }
+                NativeMediaOperation.ENCODE_IMAGE_SEQUENCE -> {
+                    val destination = request.destination as? NativeMediaDestination.FilePath
+                        ?: throw invalidRequest("Image-sequence encoding requires a file-path destination.")
+                    val sequence = request.options.imageSequence
+                        ?: throw invalidRequest("Image-sequence encoding requires its frame descriptor.")
+                    val output = File(destination.absolutePath)
+                    if (output.exists() && !request.options.overwrite) {
+                        throw invalidRequest("Destination already exists; set overwrite=true to replace it.")
+                    }
+                    val task: suspend () -> NativeMediaResult = {
+                        NativeMediaOperations(appContext).encodeImageSequence(
+                            sequence = sequence,
+                            output = output,
+                            overwrite = request.options.overwrite,
+                        )
+                        executeNativeProbe(appContext, NativeMediaSource.FilePath(output.absolutePath), id)
+                            .copy(output = destination)
+                    }
+                    task
+                }
+                NativeMediaOperation.BURN_SUBTITLES -> {
+                    requireSources(request, 1)
+                    val destination = request.destination as? NativeMediaDestination.FilePath
+                        ?: throw invalidRequest("Subtitle burn-in requires a file-path destination.")
+                    val subtitles = request.options.subtitleSource
+                        ?: throw invalidRequest("Subtitle burn-in requires a subtitle source.")
+                    val output = File(destination.absolutePath)
+                    if (output.exists() && !request.options.overwrite) {
+                        throw invalidRequest("Destination already exists; set overwrite=true to replace it.")
+                    }
+                    val source = request.sources.single()
+                    val task: suspend () -> NativeMediaResult = {
+                        NativeMediaOperations(appContext).burnSubtitles(
+                            input = source,
+                            subtitles = subtitles,
+                            output = output,
+                            overwrite = request.options.overwrite,
+                        )
+                        executeNativeProbe(appContext, NativeMediaSource.FilePath(output.absolutePath), id)
+                            .copy(output = destination)
+                    }
+                    task
+                }
+                NativeMediaOperation.NORMALIZE_LOUDNESS -> {
+                    requireSources(request, 1)
+                    val destination = request.destination as? NativeMediaDestination.FilePath
+                        ?: throw invalidRequest("Loudness normalization requires a file-path destination.")
+                    val output = File(destination.absolutePath)
+                    if (output.exists() && !request.options.overwrite) {
+                        throw invalidRequest("Destination already exists; set overwrite=true to replace it.")
+                    }
+                    val source = request.sources.single()
+                    val task: suspend () -> NativeMediaResult = {
+                        NativeMediaOperations(appContext).normalizeLoudness(
+                            input = source,
+                            output = output,
+                            targetLufs = request.options.targetLufs ?: -16.0,
+                            truePeakDb = request.options.truePeakDb ?: -1.5,
+                            overwrite = request.options.overwrite,
+                        )
+                        executeNativeProbe(appContext, NativeMediaSource.FilePath(output.absolutePath), id)
+                            .copy(output = destination)
+                    }
+                    task
+                }
                 else -> throw NativeMediaException(
                     NativeMediaFailure(
                         code = "UNSUPPORTED_OPERATION",
