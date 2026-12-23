@@ -2133,7 +2133,9 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
                 if(r>=0)r=drain_sink(sink,encoder,out_index,count);if(r<0)return r;}
         };
         // Seek close to the requested start, then discard pre-roll frames by timestamp.
-        const int64_t seek_ts=av_rescale_q(start_ms,AVRational{1,1000},AV_TIME_BASE_Q);
+        const int64_t input_origin = in->start_time == AV_NOPTS_VALUE ? 0 : in->start_time;
+        const int64_t seek_ts = input_origin +
+            av_rescale_q(start_ms, AVRational{1,1000}, AV_TIME_BASE_Q);
         status=avformat_seek_file(in,-1,INT64_MIN,seek_ts,seek_ts,AVSEEK_FLAG_BACKWARD);
         if(status<0){avformat_flush(in);status=0;}else avformat_flush(in);
         while(!interruptJob(job.get())){
