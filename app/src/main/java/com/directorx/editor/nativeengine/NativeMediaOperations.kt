@@ -603,18 +603,21 @@ class NativeMediaOperations(context: Context) {
         startMs: Long = 0L,
         endMs: Long = Long.MAX_VALUE,
         playbackSpeed: Double = 1.0,
+        includeAudio: Boolean? = null,
         overwrite: Boolean = false,
     ): File {
         require(startMs >= 0L && endMs > startMs)
         require(playbackSpeed.isFinite() && playbackSpeed in 0.125..8.0)
-        val probeId = NativeMediaBridge.nativeCreateJob()
-        val includeAudio = try {
-            executeNativeProbe(appContext, input, probeId).hasAudio
-        } finally {
-            runCatching { NativeMediaBridge.nativeReleaseJob(probeId) }
+        val shouldIncludeAudio = includeAudio ?: run {
+            val probeId = NativeMediaBridge.nativeCreateJob()
+            try {
+                executeNativeProbe(appContext, input, probeId).hasAudio
+            } finally {
+                runCatching { NativeMediaBridge.nativeReleaseJob(probeId) }
+            }
         }
         return executeAtomicNativeOutput(listOf(input), output, overwrite, "reverse") { id, paths, temp ->
-            NativeMediaBridge.reverseClip(id, paths.single(), temp, startMs, endMs, playbackSpeed, includeAudio)
+            NativeMediaBridge.reverseClip(id, paths.single(), temp, startMs, endMs, playbackSpeed, shouldIncludeAudio)
         }
     }
 
