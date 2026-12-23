@@ -3813,4 +3813,34 @@
     <string name="ai_tap_segment_mode_title">Tap an object to select it</string>
     <string name="ai_tap_segment_mode_description">Tap inside the object in the preview. SAM creates an editable mask with sampled tracking keyframes across the clip.</string>
 
+  <!-- Restored Alpha appearance and language controls -->
+<string name="appearance_current_format">Current: %1$s</string>
+<string name="appearance_font_family">Font family</string>
+<string name="appearance_font_weight">Font weight</string>
+<string name="appearance_motion">Motion</string>
+<string name="appearance_press_feedback">Press feedback</string>
+<string name="appearance_shadows">Shadows</string>
+<string name="appearance_reset_customization">Reset customization</string>
+<string name="appearance_slider_value_format">%1$s: %2$d</string>
+<string name="appearance_font_preview_sample">The quick brown fox jumps over the lazy dog · 0123456789</string>
+<string name="appearance_color_reset">Reset</string>
+<string name="appearance_color_choose">Choose</string>
+<string name="appearance_color_dialog_title">Choose color</string>
+<string name="appearance_color_hue">Hue · %1$d°</string>
+<string name="appearance_color_saturation">Saturation · %1$d%%</string>
+<string name="appearance_color_brightness">Brightness · %1$d%%</string>
+<string name="appearance_color_opacity">Opacity · %1$d%%</string>
+<string name="appearance_color_apply">Apply</string>
+<string name="appearance_color_cancel">Cancel</string>
+<string name="appearance_discard">Discard</string>
+<string name="appearance_customization_intro">Customize each part of the interface independently.</string>
+<string name="appearance_section_open">›</string>
+<string name="appearance_customization_restore_defaults">Restore all customization values to their defaults.</string>
+<string name="appearance_customization_back">← Appearance customization</string>
+<string name="appearance_customization_reset_title">Reset appearance customization?</string>
+<string name="appearance_customization_reset_message">All custom scales, shapes, typography, motion and color overrides will return to their defaults.</string>
+<string name="settings_language_section_title">Language &amp; Region</string>
+<string name="settings_language_section_description">Choose the language used throughout Director X.</string>
+<string name="settings_language_label">App language</string>
+<string name="settings_language_description">Choose a language. English and Spanish have complete translations; other choices currently use English until their translations are ready.</string>
 </resources>
