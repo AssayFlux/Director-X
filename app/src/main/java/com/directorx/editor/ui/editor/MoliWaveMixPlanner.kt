@@ -20,6 +20,7 @@ internal data class MoliWaveMixPlan(
         TOO_MANY_CLIPS,
         NO_AUDIBLE_AUDIO,
         OUTPUT_TOO_LONG,
+        STAGING_TOO_LARGE,
     }
 }
 
@@ -51,6 +52,8 @@ internal object MoliWaveMixPlanner {
         val inputs = ArrayList<MoliWaveTrack>(sourceClips.size)
         val maximumFrames = (128L * 1024L * 1024L - 44L) / 4L
         val maximumDurationMs = maximumFrames * 1_000L / 48_000L
+        val maximumStagedBytes = 512L * 1024L * 1024L
+        var estimatedStagedBytes = 0L
         for ((track, clip) in sourceClips) {
             val multiplier = track.volume.toDouble() * clip.volume.toDouble()
             if (multiplier <= 0.0) continue
@@ -63,6 +66,11 @@ internal object MoliWaveMixPlanner {
             if (offsetMs + clip.durationMs > maximumDurationMs) {
                 return unavailable(MoliWaveMixPlan.Reason.OUTPUT_TOO_LONG)
             }
+            val decodedBytes = clip.sourceDurationMs * 192L + 44L
+            if (decodedBytes > maximumStagedBytes - estimatedStagedBytes) {
+                return unavailable(MoliWaveMixPlan.Reason.STAGING_TOO_LARGE)
+            }
+            estimatedStagedBytes += decodedBytes
             inputs += MoliWaveTrack(clip.sourceUri, gainDb, offsetMs)
         }
         if (inputs.isEmpty()) return unavailable(MoliWaveMixPlan.Reason.NO_AUDIBLE_AUDIO)
