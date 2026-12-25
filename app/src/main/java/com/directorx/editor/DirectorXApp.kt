@@ -19,6 +19,9 @@ import com.directorx.editor.engine.HdrDeviceSupport
 import com.directorx.editor.engine.HealthEvent
 import com.directorx.editor.engine.MemoryTrimDispatcher
 import com.directorx.editor.engine.GraniteTtmForecaster
+import com.directorx.editor.engine.BundledModelAssets
+import com.directorx.editor.engine.whisper.WhisperEngine
+import com.directorx.editor.engine.segmentation.SegmentationEngine
 import com.directorx.editor.engine.MediaStorePendingRowSweeper
 import com.directorx.editor.engine.ProcessExitRecorder
 import com.directorx.editor.engine.ProductHealthLedger
@@ -42,6 +45,12 @@ class DirectorXApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var graniteTtmForecaster: GraniteTtmForecaster
+
+    @Inject
+    lateinit var whisperEngineProvider: Provider<WhisperEngine>
+
+    @Inject
+    lateinit var segmentationEngineProvider: Provider<SegmentationEngine>
 
     @Inject
     lateinit var processExitRecorder: ProcessExitRecorder
@@ -104,10 +113,22 @@ class DirectorXApp : Application(), Configuration.Provider {
         CrashRecordStore(this).installGlobalHandler(VERSION)
         processExitRecorder.recordStartupExitReasons()
         processExitRecorder.startMemoryCapture()
-        // Optional Granite TTM-R2 forecasts use bounded in-memory OS telemetry only.
-        // With no verified model installed, the sampler is inert and MAAM's native
-        // deterministic memory governor remains the sole enforcement path.
-        applicationScope.launch { graniteTtmForecaster.runTelemetrySampler() }
+        // Extract verified model payloads shipped in the APK/AAB into app-private
+        // storage before AI engines initialize. This is offline and requires no
+        // model picker, import step, or first-run network transfer.
+        applicationScope.launch {
+            val result = BundledModelAssets.install(this@DirectorXApp)
+            AppLog.i(
+                "BundledModelAssets",
+                "Model assets installed=" + result.installed.size + ", cached=" + result.alreadyPresent.size + ", unavailable=" + result.unavailable,
+            )
+            runCatching { whisperEngineProvider.get().refreshModelState() }
+                .onFailure { AppLog.w("BundledModelAssets", "Whisper model state refresh failed", it) }
+            runCatching { segmentationEngineProvider.get().refreshModelState() }
+                .onFailure { AppLog.w("BundledModelAssets", "Segmentation model state refresh failed", it) }
+            // Granite remains advisory; native deterministic admission is authoritative.
+            graniteTtmForecaster.runTelemetrySampler()
+        }
         createNotificationChannels()
         applicationScope.launch {
             mediaStorePendingRowSweeper.sweep()
