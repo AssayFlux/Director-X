@@ -2,11 +2,13 @@ package com.directorx.editor.nativeengine
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.Keep
 import com.directorx.editor.model.Caption
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -43,6 +45,29 @@ internal class MoliMediaOrchestrator @Inject constructor(
     private val phaseTwoWorkers: MoliPhaseTwoWorkerHost,
 ) {
     private val appContext = context.applicationContext
+
+    init {
+        if (MoliEngineBridge.isLoaded()) {
+            MoliEngineBridge.attachHostDispatcher(this)
+        }
+    }
+
+    /**
+     * Synchronous JNI boundary. Native MOLI calls this only from its dedicated
+     * job thread; runBlocking bridges into the existing suspend-based Android engines.
+     */
+    @Keep
+    fun executeNativeWorker(codename: String, inputsJson: String): String =
+        runBlocking(Dispatchers.IO) {
+            val inputs = JSONObject(inputsJson)
+            when (codename.uppercase()) {
+                "PIXEL", "VOX", "VISION" ->
+                    executePhaseOneWorker(codename, inputs).toString()
+                "TRACK", "FLOW", "UPSCALE" ->
+                    executePhaseTwoWorker(codename, inputs).toString()
+                else -> throw IllegalArgumentException("No Android host adapter for $codename")
+            }
+        }
 
     /** Execute SCRIBE through MOLI and return the private SRT artifact. */
     suspend fun writeSubtitles(
