@@ -234,7 +234,6 @@ class FFmpegEngine @Inject constructor(
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "extractSubtitleTrack")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
-        outputFile.delete()
         withReadablePath(inputUri) { path ->
             runNative { id ->
                 NativeMediaBridge.extractSubtitleTrack(id, path, outputFile.absolutePath, trackIndex)
