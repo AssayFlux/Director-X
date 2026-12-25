@@ -1,3 +1,5 @@
+> **Gamma integration note:** The source inventory below is based on the historical Alpha source baseline. It is not a verified description of Gamma or a completed Play Console declaration. Rebuild the inventory from Gamma's exact merged release manifest, resolved SDK graph, deployed backend and observed network traffic before submission.
+
 > **Engineering worksheet — not a final Play declaration:** The live source/CI baseline is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). Complete this worksheet only from the exact release merged manifest, resolved SDK inventory, observed device network traffic and owner/legal review. Do not submit draft answers as verified facts.
 
 # Director X — Google Play Data Safety engineering worksheet
