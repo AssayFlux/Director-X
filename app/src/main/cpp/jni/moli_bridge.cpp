@@ -362,6 +362,7 @@ public:
         std::size_t cursor = 12, data_offset = 0, data_size = 0;
         std::uint16_t format = 0, channels = 0, bits = 0, block_align = 0;
         std::uint32_t sample_rate = 0;
+        std::uint32_t sample_rate = 0;
         while (cursor + 8 <= bytes.size()) {
             const std::uint32_t chunk_size = u32(cursor + 4);
             const std::size_t payload = cursor + 8;
