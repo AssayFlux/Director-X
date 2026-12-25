@@ -37,8 +37,15 @@ class ForecastWrapper(torch.nn.Module):
         self.model = model
 
     def forward(self, past_values: torch.Tensor) -> torch.Tensor:
-        result = self.model(past_values=past_values, return_loss=False)
-        return result.prediction_outputs
+        # The pinned TTM-R2 checkpoint is univariate (num_input_channels=1).
+        # Apply its shared channel-independent model to each telemetry feature,
+        # then restore the public [batch, horizon, feature] contract.
+        context_length = past_values.shape[1]
+        channels = past_values.shape[2]
+        per_channel = past_values.permute(0, 2, 1).reshape(-1, context_length, 1)
+        result = self.model(past_values=per_channel, return_loss=False)
+        forecast = result.prediction_outputs.squeeze(-1)
+        return forecast.reshape(-1, channels, self.model.config.prediction_length).transpose(1, 2)
 
 
 def sha256(path: Path) -> str:
@@ -99,8 +106,12 @@ def main() -> int:
             str(staging),
             local_files_only=True,
             use_safetensors=True,
-            num_input_channels=len(features),
         ).cpu().eval()
+        if int(model.config.num_input_channels) != 1:
+            raise RuntimeError(
+                "Pinned Granite TTM-R2 checkpoint must be univariate; "
+                f"got num_input_channels={model.config.num_input_channels}"
+            )
 
         context = int(model.config.context_length)
         horizon = int(model.config.prediction_length)
