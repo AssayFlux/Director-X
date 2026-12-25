@@ -2,6 +2,10 @@
 
 The canonical repository-side model catalogue is `Models/`. It stores version-pinned artifacts and provenance; it is **not** an Android assets directory. Runtime engines download models into feature-owned app-private storage and verify SHA-256 before inference. Do not package these weights in the APK or copy them into `app/src/main/assets` or `res/raw`.
 
+## Canonical model locations
+
+The canonical repository-side location for each model family is the model catalogue directory below. MAAM-owned Granite TTM-R2 remains at `MAAM/models/GraniteTTM/`; it is a separate advisory telemetry model and is not an editor effect model.
+
 ## Catalogue layout
 
 | Model | Catalogue directory | Runtime engine | App-private runtime destination |
@@ -28,6 +32,10 @@ Each model directory contains `Source.txt` and `Sha256Sums.txt`. Model files use
 ## Whisper vocabulary exception
 
 The uploaded `vocab.json` was excluded because it does not match the vocabulary pinned for the encoder/decoder revision. `WhisperEngine` downloads the vocabulary from the matching pinned Hugging Face revision and verifies its expected SHA-256 before activation. Do not restore the mismatched upload.
+
+## Model activation record
+
+A model catalogue entry is a candidate until its activation record contains all of the following evidence: immutable revision, SHA-256, Model-weight licence, Input/output tensor contract, target-device compatibility, and capability gate. A checksum match alone does not establish that a model is installed, runtime-integrated, or enabled.
 
 ## Separate MAAM model
 
