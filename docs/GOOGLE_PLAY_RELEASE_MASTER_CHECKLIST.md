@@ -118,8 +118,8 @@ If billing is intentionally deferred for the first free release, remove/disable 
 
 - [ ] Replace every legal placeholder in root `LICENSE` only after the rights holder supplies/approves the legal entity, jurisdiction, contact and ownership schedule.
 - [ ] Confirm chain of title for original code, design, logos, fonts, music, screenshots, models, voices and contributor submissions.
-- [ ] Preserve ClearCut MIT copyright/permission notice for inherited portions and accurately identify the exact upstream revision. The root LICENSE copyright line now matches upstream; `ACKNOWLEDGMENTS.md` was added as an attribution index.
-- [ ] Reconcile root LICENSE, NOTICE, UPSTREAM-LICENSE-MIT.txt, generated runtime notices, dependency graph and model registry.
+- [ ] Preserve ClearCut MIT copyright/permission notice for inherited portions and accurately identify the exact upstream revision. The root LICENSE copyright line now matches upstream; `Acknowledgements/README.md` was added as an attribution index.
+- [ ] Reconcile root LICENSE, `Notices/DirectorX/NOTICE.md`, `Licences/Upstream/ClearCut/UPSTREAM-LICENSE-MIT.txt`, generated runtime notices, dependency graph and model registry.
 - [ ] Review all model/voice licenses and attribution; Qualcomm LaMa model metadata currently requires a separate terms review.
 - [ ] Meet FFmpegKitNext/FFmpeg LGPL obligations for the exact shipped build, including corresponding source and source-offer/access obligations where applicable.
 - [ ] Verify DeepFilterNet and all native AAR notices.
