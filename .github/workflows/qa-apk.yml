@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: directorx-qa-apk-\${{ github.ref }}
+  group: directorx-qa-apk-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
@@ -47,7 +47,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SDK_ROOT="\${ANDROID_SDK_ROOT:-\${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x 2>/dev/null | sort -V | tail -n 1)"
           test -n "$SDKMANAGER" || { echo "::error::sdkmanager not found"; exit 1; }
           yes | "$SDKMANAGER" --licenses >/dev/null || true
@@ -64,14 +64,14 @@ jobs:
         run: ./gradlew :app:assembleQa --no-daemon --console=plain --stacktrace
       - name: Validate APK set, package identity and alignment
         env:
-          CHECK_ALIGNMENT: \${{ inputs.verify_16kb_alignment }}
+          CHECK_ALIGNMENT: ${{ inputs.verify_16kb_alignment }}
         shell: bash
         run: |
           set -euo pipefail
           python scripts/validate_apk_outputs.py qa
           mapfile -t apks < <(find app/build/outputs/apk/qa -type f -name '*.apk' -print | sort)
-          test "\${#apks[@]}" -gt 0
-          for apk in "\${apks[@]}"; do
+          test "${#apks[@]}" -gt 0
+          for apk in "${apks[@]}"; do
             "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" | grep -F "package: name='com.directorx.editor.qa'"
             if [[ "$CHECK_ALIGNMENT" == "true" ]]; then
               python scripts/check_16kb_alignment.py "$apk"
@@ -79,11 +79,11 @@ jobs:
             fi
           done
           (cd app/build/outputs/apk/qa && find . -type f -name '*.apk' -print0 | sort -z | xargs -0 sha256sum) > app/build/outputs/apk/qa/SHA256SUMS
-          echo "QA APKs validated: \${#apks[@]}" >> "$GITHUB_STEP_SUMMARY"
+          echo "QA APKs validated: ${#apks[@]}" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload QA APKs and checksums
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: directorx-alpha-qa-apk-\${{ github.sha }}
+          name: directorx-alpha-qa-apk-${{ github.sha }}
           path: |
             app/build/outputs/apk/qa/**/*.apk
             app/build/outputs/apk/qa/SHA256SUMS
@@ -93,7 +93,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: directorx-alpha-qa-diagnostics-\${{ github.sha }}
+          name: directorx-alpha-qa-diagnostics-${{ github.sha }}
           path: |
             app/build/reports/
             app/build/test-results/
