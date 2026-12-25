@@ -1698,6 +1698,11 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
     }
     if (status >= 0 && video_frames == 0) status = AVERROR_INVALIDDATA;
     if (status >= 0) status = av_write_trailer(output);
+    if (output != nullptr && output->oformat != nullptr &&
+        !( output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) {
+        const int close_status = avio_closep(&output->pb);
+        if (status >= 0 && close_status < 0) status = close_status;
+    }
 cleanup_burn:
 
     if (status < 0) std::remove(output_path.c_str());
@@ -1945,6 +1950,11 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
     }
     if (status >= 0 && audio_frames == 0) status = AVERROR_INVALIDDATA;
     if (status >= 0) status = av_write_trailer(output);
+    if (output != nullptr && output->oformat != nullptr &&
+        !( output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) {
+        const int close_status = avio_closep(&output->pb);
+        if (status >= 0 && close_status < 0) status = close_status;
+    }
 cleanup_loudnorm:
 
     if (status < 0) std::remove(output_path.c_str());
@@ -2251,6 +2261,11 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if(status>=0&&vframes==0)status=AVERROR_INVALIDDATA;
     if(status>=0&&with_audio&&aframes==0)status=AVERROR_INVALIDDATA;
     if(status>=0)status=av_write_trailer(out);
+    if (out != nullptr && out->oformat != nullptr &&
+        !( out->oformat->flags & AVFMT_NOFILE) && out->pb != nullptr) {
+        const int close_status = avio_closep(&out->pb);
+        if (status >= 0 && close_status < 0) status = close_status;
+    }
 reverse_cleanup:
 
     if (status < 0) {
