@@ -84,53 +84,51 @@ class ClipEditingDelegate(
     private var preparedTrimRanges: Map<String, PreparedTrimRange> = emptyMap()
     // --- Add Clip ---
     fun addClipToTrack(uri: Uri, trackType: TrackType = TrackType.VIDEO) {
-        scope.launch {
-            val mediaInfo = try {
-                readMediaInfo(uri)
-            } catch (e: Exception) {
-                AppLog.e("ClipEditingDelegate", "Could not read media", e)
-                showToast(text(R.string.editor_media_read_failed_toast))
-                return@launch
-            }
-            val (duration, hasVisualTrack, hasAudioTrack, sourceColorMetadata) = mediaInfo
-            if (duration <= 0) {
-                showToast(text(R.string.editor_media_read_failed_toast))
-                return@launch
-            }
+        scope.launch { addClipToTrackAwait(uri, trackType) }
+    }
 
-            saveUndoState("Add clip")
-
-            // Create clip ID outside state update so follow-up hooks can reference it.
-            val clipId = UUID.randomUUID().toString()
-            val linkedAudioClipId = if (
-                trackType == TrackType.VIDEO &&
-                hasVisualTrack &&
-                hasAudioTrack
-            ) {
-                UUID.randomUUID().toString()
-            } else {
-                null
-            }
-
-            stateFlow.update {
-                appendImportedClip(
-                    state = it,
-                    prepared = PreparedClipInsertion(
-                        item = SequenceMediaItem(uri, trackType),
-                        mediaInfo = mediaInfo,
-                        clipId = clipId,
-                        linkedAudioClipId = linkedAudioClipId,
-                    ),
-                )
-            }
-
-            // Rebuild through the shared path so preview and normalization stay in sync.
-            rebuildPlayerTimeline()
-            saveProject()
-
-            // Notify ViewModel for proxy registration
-            onClipAdded?.invoke(clipId, uri)
+    /**
+     * Awaitable import boundary for workflows that must not publish or announce
+     * a generated artifact until the editor has accepted it into the project.
+     */
+    suspend fun addClipToTrackAwait(uri: Uri, trackType: TrackType = TrackType.VIDEO): Boolean {
+        val mediaInfo = try {
+            readMediaInfo(uri)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            AppLog.e("ClipEditingDelegate", "Could not read media", e)
+            showToast(text(R.string.editor_media_read_failed_toast))
+            return false
         }
+        val (duration, hasVisualTrack, hasAudioTrack, _) = mediaInfo
+        if (duration <= 0L || (trackType == TrackType.AUDIO && !hasAudioTrack) ||
+            (trackType == TrackType.VIDEO && !hasVisualTrack)) {
+            showToast(text(R.string.editor_media_read_failed_toast))
+            return false
+        }
+
+        saveUndoState("Add clip")
+        val clipId = UUID.randomUUID().toString()
+        val linkedAudioClipId = if (
+            trackType == TrackType.VIDEO && hasVisualTrack && hasAudioTrack
+        ) UUID.randomUUID().toString() else null
+
+        stateFlow.update {
+            appendImportedClip(
+                state = it,
+                prepared = PreparedClipInsertion(
+                    item = SequenceMediaItem(uri, trackType),
+                    mediaInfo = mediaInfo,
+                    clipId = clipId,
+                    linkedAudioClipId = linkedAudioClipId,
+                ),
+            )
+        }
+        rebuildPlayerTimeline()
+        saveProject()
+        onClipAdded?.invoke(clipId, uri)
+        return true
     }
 
     /**
