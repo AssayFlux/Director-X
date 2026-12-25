@@ -6,6 +6,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.File
 
 class OpenSourceLicensesTest {
     @Test
@@ -42,7 +43,7 @@ class OpenSourceLicensesTest {
     }
 
     @Test
-    fun generatedInventoryCoversResolvedRuntimeAndVendoredNativeComponents() {
+    fun generatedRuntimeInventoryAndVendoredNativeNoticesAreCovered() {
         val generatedArtifacts = RuntimeOpenSourceLicensesGenerated.notices.map { it.artifact }
 
         assertEquals(generatedArtifacts.size, generatedArtifacts.distinct().size)
