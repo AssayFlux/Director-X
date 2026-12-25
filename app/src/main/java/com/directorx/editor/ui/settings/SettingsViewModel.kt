@@ -16,6 +16,8 @@ import com.directorx.editor.engine.managedMediaDir
 import com.directorx.editor.engine.SettingsRepository
 import com.directorx.editor.engine.UpdateChecker
 import com.directorx.editor.engine.GraniteTtmForecaster
+import com.directorx.editor.engine.TapToSegmentEngine
+import com.directorx.editor.engine.TtsEngine
 import com.directorx.editor.engine.segmentation.SegmentationEngine
 import com.directorx.editor.engine.whisper.WhisperEngine
 import com.directorx.editor.model.*
@@ -89,6 +91,8 @@ class SettingsViewModel @Inject constructor(
     private val repo: SettingsRepository,
     private val whisperEngine: WhisperEngine,
     private val segmentationEngine: SegmentationEngine,
+    private val tapToSegmentEngine: TapToSegmentEngine,
+    private val ttsEngine: TtsEngine,
     private val mediaPipeGate: com.directorx.editor.engine.MediaPipeUsageGate,
     private val diagnosticBundleBuilder: DiagnosticBundleBuilder,
     private val updateChecker: UpdateChecker,
@@ -110,6 +114,7 @@ class SettingsViewModel @Inject constructor(
 
     val whisperModelState = whisperEngine.modelState
     val segmentationModelState = segmentationEngine.modelState
+    val tapSegmentModelState = tapToSegmentEngine.modelState
 
     private val _aiModelStorage = MutableStateFlow(AiModelStorageUiState())
     val aiModelStorage: StateFlow<AiModelStorageUiState> = _aiModelStorage.asStateFlow()
@@ -524,14 +529,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Install the pinned Granite TTM-R2 ONNX export selected by the user. */
-    suspend fun installGraniteTtmModel(modelUri: Uri, manifestUri: Uri): Boolean =
-        withContext(Dispatchers.IO) {
-            graniteTtmForecaster.install(modelUri, manifestUri)
-        }
 
     /** Reports true only after the model and manifest pass their pinned SHA-256 checks. */
     fun isGraniteTtmModelInstalled(): Boolean = graniteTtmForecaster.isInstalled()
+    fun isOfflineTtsModelInstalled(): Boolean = ttsEngine.isOfflineRuntimeAvailable()
 
 }
 
