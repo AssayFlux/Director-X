@@ -40,6 +40,7 @@ internal data class MoliOrbitAudioClip(
 internal class MoliMediaOrchestrator @Inject constructor(
     @ApplicationContext context: Context,
     private val phaseOneWorkers: MoliPhaseOneWorkerHost,
+    private val phaseTwoWorkers: MoliPhaseTwoWorkerHost,
 ) {
     private val appContext = context.applicationContext
 
@@ -324,6 +325,16 @@ internal class MoliMediaOrchestrator @Inject constructor(
 
     /** Current Android host-adapter state; distinct from the native C++ Tool registry. */
     fun phaseOneHostWorkerCatalog(): JSONArray = phaseOneWorkers.availability()
+
+    /** Current Android host-adapter state for the second MOLI worker group. */
+    suspend fun phaseTwoHostWorkerCatalog(): JSONArray = phaseTwoWorkers.availability()
+
+    /** Execute TRACK, FLOW or UPSCALE through the existing Android on-device engines. */
+    suspend fun executePhaseTwoWorker(
+        codename: String,
+        inputs: JSONObject,
+        onProgress: (Float) -> Unit = {},
+    ): JSONObject = phaseTwoWorkers.execute(codename, inputs, onProgress)
 
     /**
      * Execute one Android-hosted Phase 1 worker using the same codename/input-object
