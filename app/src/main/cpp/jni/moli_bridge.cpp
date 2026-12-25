@@ -916,6 +916,7 @@ struct AndroidMoliRuntime {
 #if DIRECTORX_FFMPEG_AVAILABLE
         workers.add(std::make_shared<AndroidLensWorker>());
         workers.add(std::make_shared<AndroidOrbitWorker>());
+        workers.add(std::make_shared<AndroidForgeWorker>());
 #endif
         workers.add(std::make_shared<AndroidScribeWorker>());
         workers.add(std::make_shared<AndroidWaveWorker>());
