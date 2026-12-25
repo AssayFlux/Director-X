@@ -183,6 +183,7 @@ def validate_translation(source_root: ET.Element, target_root: ET.Element, local
 def install_argos_translator(target_code: str, version: str):
     import argostranslate.package
     import argostranslate.translate
+    from argostranslate import settings as argos_settings
 
     available = argostranslate.package.get_available_packages()
     package = next(
@@ -218,11 +219,25 @@ def install_argos_translator(target_code: str, version: str):
         flush=True,
     )
     translator = argostranslate.translate.get_translation_from_codes("en", target_code)
+    if translator is None and installed_pair:
+        # Build the direct package translator as a fallback for Argos releases
+        # whose installed-language route cache is not refreshed after install.
+        from_lang = argostranslate.translate.Language(
+            installed_pair[0].from_code, installed_pair[0].from_name
+        )
+        to_lang = argostranslate.translate.Language(
+            installed_pair[0].to_code, installed_pair[0].to_name
+        )
+        translator = argostranslate.translate.PackageTranslation(
+            from_lang, to_lang, installed_pair[0]
+        )
     if translator is None:
         raise RuntimeError(
             f"Argos translator en->{target_code} did not install; "
+            f"chunk_type={argos_settings.chunk_type}; "
             f"installed package metadata={[(item.from_code, item.to_code, getattr(item, 'type', None)) for item in installed_pair]}"
         )
+    print(f"Using Argos translator en->{target_code} with chunk_type={argos_settings.chunk_type}", flush=True)
     return translator
 
 
