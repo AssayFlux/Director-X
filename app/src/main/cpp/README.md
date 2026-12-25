@@ -11,7 +11,7 @@ Gamma links the shared MOLI C++20 orchestration core into the Android applicatio
 | PIXEL, VOX, VISION | Registered JNI Tools dispatched into Phase 1 Kotlin hosts | Android dispatcher attached; verified models/consent where required |
 | TRACK, FLOW, UPSCALE | Registered JNI Tools dispatched into Phase 2 Kotlin hosts | Android dispatcher attached; FLOW/UPSCALE additionally require verified model/runtime |
 | CHROMA, DENOISE | Registered JNI Tools dispatched into Phase 3 Kotlin hosts | Android dispatcher attached; DENOISE audio additionally requires FFmpeg |
-| WAVE, SCRIBE | Native in-process PCM16 WAV and subtitle writers | Native MOLI library loaded |
+| WAVE, SCRIBE | Native PCM16 WAV Tool (including Android-dispatched MIX) and subtitle writer | Native MOLI library loaded; MIX additionally requires FFmpeg and attached Android host |
 | LENS, ORBIT, FORGE | Native in-process FFmpeg C API Tools | All pinned FFmpeg shared libraries, configured headers and manifest must pass CMake validation |
 
 The eight Kotlin-hosted Tools are PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE. The native Tools are WAVE, SCRIBE, GRANITE, plus LENS/ORBIT/FORGE when the FFmpeg runtime is linked. SAGE owns plan construction and is not counted as a Tool.
