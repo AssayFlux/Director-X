@@ -73,6 +73,15 @@ class MoliWaveMixPlannerTest {
         assertEquals(MoliWaveMixPlan.Reason.OUTPUT_TOO_LONG, plan.unavailableReason)
     }
     @Test
+    fun `refuses non SAF and non file source URIs`() {
+        val invalid = clip().copy(sourceUri = Uri.parse("https://example.com/audio.wav"))
+        val plan = MoliWaveMixPlanner.plan(listOf(
+            Track(type = TrackType.AUDIO, index = 0, clips = listOf(invalid))
+        ))
+        assertFalse(plan.isAvailable)
+        assertEquals(MoliWaveMixPlan.Reason.UNSUPPORTED_TIMELINE_FEATURES, plan.unavailableReason)
+    }
+    @Test
     fun `refuses more than sixteen clips`() {
         val track = Track(type = TrackType.AUDIO, index = 0, clips = (0..16).map { clip(startMs = it * 5_000L) })
         assertEquals(MoliWaveMixPlan.Reason.TOO_MANY_CLIPS, MoliWaveMixPlanner.plan(listOf(track)).unavailableReason)
