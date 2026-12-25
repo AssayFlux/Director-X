@@ -39,7 +39,7 @@ Gamma now has a consolidated filesystem with one shared MOLI core, a separate ho
 ## Next integration sequence
 
 1. Add Android memory telemetry and bounded job lifecycle ownership on top of the shared core.
-2. Port the Beta direct-libav* runtime and typed media contracts into Gamma using native FFmpeg C/JNI and descriptor-based SAF/MediaStore I/O.
+2. Complete the existing direct-libav* JNI path by supplying pinned per-ABI libraries and configured headers, then connect its typed operations to descriptor-based SAF/MediaStore I/O.
 3. Register the first in-process Android workers and connect Kotlin job submission, events, results and cancellation.
 4. Add upstream projects individually with pinned revisions, licence notices, ABI/model checks and runtime tests.
 5. Preserve the latest passing ABI artifacts; run native Android ABI builds only through the manual QA workflow.
