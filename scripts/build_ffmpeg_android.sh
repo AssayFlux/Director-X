@@ -6,7 +6,7 @@ case "$ABI" in
   arm64-v8a) ARCH=aarch64; CPU=armv8-a; TRIPLE=aarch64-linux-android; MACHINE='AArch64'; EXTRA=() ;;
   armeabi-v7a) ARCH=arm; CPU=armv7-a; TRIPLE=armv7a-linux-androideabi; MACHINE='ARM'; EXTRA=(--enable-neon --enable-thumb) ;;
   x86) ARCH=x86; CPU=i686; TRIPLE=i686-linux-android; MACHINE='Intel 80386'; EXTRA=(--disable-asm) ;;
-  x86_64) ARCH=x86_64; CPU=x86_64; TRIPLE=x86_64-linux-android; MACHINE='Advanced Micro Devices X86-64'; EXTRA=() ;;
+  x86_64) ARCH=x86_64; CPU=x86-64; TRIPLE=x86_64-linux-android; MACHINE='Advanced Micro Devices X86-64'; EXTRA=() ;;
   *) echo "Usage: $0 {arm64-v8a|armeabi-v7a|x86|x86_64}" >&2; exit 2 ;;
 esac
 
