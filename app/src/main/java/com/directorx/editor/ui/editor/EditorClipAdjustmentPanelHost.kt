@@ -144,7 +144,7 @@ fun BoxScope.EditorClipAdjustmentPanelHost(
                 onTrackAudioEffectParamChanged = viewModel::updateTrackAudioEffectParam,
                 vuLevels = state.vuLevels,
                 onClose = viewModel::hideAudioMixer,
-                onMoliMixRequested = viewModel::mixMoliAudioTracksIntoTimeline
+                onMoliMixRequested = { inputs -> viewModel.mixMoliAudioTracksIntoTimeline(inputs) }
             )
         }
     }
