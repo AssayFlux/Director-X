@@ -54,6 +54,32 @@ class MoliMediaOrchestratorTest {
         )
     }
 
+    @Test
+    fun waveGainRequestTargetsRegisteredWorkerWithBoundedGain() {
+        val request = JSONObject(MoliMediaOrchestrator.buildWaveGainRequest(
+            inputPath = "/data/user/0/com.directorx.editor/cache/moli-wave/input.wav",
+            outputPath = "/data/user/0/com.directorx.editor/cache/moli-wave/output.wav",
+            allowedRoot = "/data/user/0/com.directorx.editor/cache/moli-wave",
+            gainDb = 3.0
+        ))
+        val step = request.getJSONArray("steps").getJSONObject(0)
+        assertEquals("WAVE", step.getString("tool"))
+        assertEquals("apply-gain", step.getString("id"))
+        val inputs = step.getJSONObject("inputs")
+        assertEquals(3.0, inputs.getDouble("gain_db"), 0.0)
+        assertEquals(
+            "/data/user/0/com.directorx.editor/cache/moli-wave",
+            inputs.getString("allowed_root")
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun waveGainRequestRejectsOutOfRangeGain() {
+        MoliMediaOrchestrator.buildWaveGainRequest(
+            "/private/input.wav", "/private/output.wav", "/private", 13.0
+        )
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun scribeRequestRejectsEmptySegments() {
         MoliMediaOrchestrator.buildScribeRequest(
