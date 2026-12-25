@@ -20,17 +20,7 @@ internal class MoliMediaOrchestrator(context: Context) {
     private val appContext = context.applicationContext
 
     suspend fun probe(uri: Uri): JSONObject = withContext(Dispatchers.IO) {
-        check(MoliEngineBridge.isLoaded()) {
-            "MOLI native engine is unavailable on this device"
-        }
-
-        val lens = JSONArray(MoliEngineBridge.workerCatalog() ?: "[]")
-            .let { workers ->
-                (0 until workers.length())
-                    .map { workers.getJSONObject(it) }
-                    .firstOrNull { it.optString("codename") == "LENS" }
-            }
-        check(lens?.optBoolean("available", false) == true) {
+        check(isAvailable()) {
             "MOLI LENS is not registered; the direct FFmpeg runtime is not linked for this ABI"
         }
 
@@ -42,12 +32,23 @@ internal class MoliMediaOrchestrator(context: Context) {
         try {
             val source = appContext.contentResolver.openInputStream(uri)
                 ?: throw IllegalArgumentException("Unable to open selected media document")
+            var copied = 0L
             source.use { input ->
                 staged.outputStream().buffered().use { output ->
-                    input.copyTo(output, DEFAULT_BUFFER_SIZE)
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (count == 0) continue
+                        copied += count
+                        require(copied <= MAX_STAGED_MEDIA_BYTES) {
+                            "Selected media exceeds the MOLI staging limit"
+                        }
+                        output.write(buffer, 0, count)
+                    }
                 }
             }
-            require(staged.isFile && staged.length() > 0L) {
+            require(copied > 0L && staged.isFile) {
                 "Selected media document is empty"
             }
 
@@ -70,6 +71,19 @@ internal class MoliMediaOrchestrator(context: Context) {
     }
 
     companion object {
+        internal fun isAvailable(): Boolean {
+            if (!MoliEngineBridge.isLoaded()) return false
+            return runCatching {
+                val workers = JSONArray(MoliEngineBridge.workerCatalog() ?: "[]")
+                (0 until workers.length()).any { index ->
+                    val worker = workers.getJSONObject(index)
+                    worker.optString("codename") == "LENS" && worker.optBoolean("available", false)
+                }
+            }.getOrDefault(false)
+        }
+
+        private const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
+
         internal fun buildProbeRequest(inputPath: String, allowedRoot: String): String {
             require(inputPath.isNotBlank() && allowedRoot.isNotBlank())
             val step = JSONObject()
