@@ -15,7 +15,7 @@ jobs:
   import-and-commit:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Alpha
+      - name: Checkout latest Alpha
         uses: actions/checkout@v4
         with:
           ref: Alpha
@@ -55,11 +55,13 @@ jobs:
           assert manifest["validation"]["pytorch_parity"] == "passed"
           PY
 
-      - name: Commit model binaries to Alpha
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Commit model binaries to Alpha with race-safe push
         run: |
           set -euo pipefail
+          # Refresh to the current Alpha tip before staging model files.
+          git fetch origin Alpha
+          git reset --hard origin/Alpha
+
           DEST=MAAM/models/GraniteTTM
           install -D -m 0644 /tmp/granite-ttm-r2-export/model.onnx "$DEST/model.onnx"
           install -D -m 0644 /tmp/granite-ttm-r2-export/model.onnx.manifest.json "$DEST/model.onnx.manifest.json"
@@ -67,7 +69,23 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f "$DEST/model.onnx"
           git add "$DEST/model.onnx.manifest.json"
-          rm .github/workflows/granite-ttm-artifact-import.yml
-          git add .github/workflows/granite-ttm-artifact-import.yml
+
+          if git diff --cached --quiet; then
+            echo "Granite TTM-R2 binaries already match the validated artifact."
+            exit 0
+          fi
+
           git commit -m "Add validated Granite TTM-R2 ONNX model to Alpha"
-          git push origin HEAD:Alpha
+
+          # Retry if another Alpha commit lands between fetch and push.
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:Alpha; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "Push failed after five attempts." >&2
+              exit 1
+            fi
+            git fetch origin Alpha
+            git rebase origin/Alpha
+          done
