@@ -192,6 +192,7 @@ internal fun AppearanceCustomizationPanel(
                     EnumChoices(
                         selected = value.preset.name,
                         options = CustomizationPreset.entries.filterNot { it == CustomizationPreset.CUSTOM }.map { it.name },
+                        optionLabel = ::appearanceOptionLabel,
                         onSelected = { name -> onPreset(CustomizationPreset.valueOf(name)) },
                         testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX,
                     )
@@ -208,7 +209,7 @@ internal fun AppearanceCustomizationPanel(
                     CustomizationSlider(stringResource(R.string.appearance_scale_spacing), value.spacingScalePercent, 80..125) { onChange(value.copy(spacingScalePercent = it)) }
                     CustomizationSlider(stringResource(R.string.appearance_scale_card_padding), value.cardPaddingScalePercent, 80..125) { onChange(value.copy(cardPaddingScalePercent = it)) }
                     CustomizationSlider(stringResource(R.string.appearance_scale_toolbar), value.toolbarScalePercent, 85..120) { onChange(value.copy(toolbarScalePercent = it)) }
-                    EnumChoices(value.density.name, UiDensity.entries.map { it.name }) { onChange(value.copy(density = UiDensity.valueOf(it))) }
+                    EnumChoices(value.density.name, UiDensity.entries.map { it.name }, optionLabel = ::appearanceOptionLabel) { onChange(value.copy(density = UiDensity.valueOf(it))) }
                 }
                 AppearanceCustomizationSection.COMPONENT_SHAPES -> CustomizationGroup(
                     stringResource(R.string.appearance_section_shapes_title),
@@ -229,7 +230,7 @@ internal fun AppearanceCustomizationPanel(
                     stringResource(R.string.appearance_group_typography_description),
                 ) {
                     Text(stringResource(R.string.appearance_font_family), color = colors.text)
-                    EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }, testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREFIX) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
+                    EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }, testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREFIX, optionLabel = ::appearanceOptionLabel) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
                     Text(
                         text = stringResource(R.string.appearance_font_preview_sample),
                         fontFamily = previewFontFamily(value.fontFamily),
@@ -238,7 +239,7 @@ internal fun AppearanceCustomizationPanel(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag(DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREVIEW),
                     )
                     Text(stringResource(R.string.appearance_font_weight), color = colors.text)
-                    EnumChoices(value.fontWeight.name, UiFontWeight.entries.map { it.name }) { onChange(value.copy(fontWeight = UiFontWeight.valueOf(it))) }
+                    EnumChoices(value.fontWeight.name, UiFontWeight.entries.map { it.name }, optionLabel = ::appearanceOptionLabel) { onChange(value.copy(fontWeight = UiFontWeight.valueOf(it))) }
                     CustomizationSlider(stringResource(R.string.appearance_typography_letter_spacing), value.letterSpacingScalePercent, 75..150) { onChange(value.copy(letterSpacingScalePercent = it)) }
                     CustomizationSlider(stringResource(R.string.appearance_typography_line_height), value.lineHeightScalePercent, 90..150) { onChange(value.copy(lineHeightScalePercent = it)) }
                     CustomizationSlider(stringResource(R.string.appearance_typography_headings), value.headingScalePercent, 85..130) { onChange(value.copy(headingScalePercent = it)) }
@@ -250,13 +251,13 @@ internal fun AppearanceCustomizationPanel(
                     stringResource(R.string.appearance_group_motion_description),
                 ) {
                     Text(stringResource(R.string.appearance_motion), color = colors.text)
-                    EnumChoices(value.motion.name, UiMotion.entries.map { it.name }) { onChange(value.copy(motion = UiMotion.valueOf(it))) }
+                    EnumChoices(value.motion.name, UiMotion.entries.map { it.name }, optionLabel = ::appearanceOptionLabel) { onChange(value.copy(motion = UiMotion.valueOf(it))) }
                     CustomizationSlider(stringResource(R.string.appearance_motion_intensity), value.motionIntensityPercent, 0..100) { onChange(value.copy(motionIntensityPercent = it)) }
                     CustomizationSlider(stringResource(R.string.appearance_transition_duration), value.transitionDurationScalePercent, 50..200) { onChange(value.copy(transitionDurationScalePercent = it)) }
                     Text(stringResource(R.string.appearance_press_feedback), color = colors.text)
-                    EnumChoices(value.pressFeedback.name, UiPressFeedback.entries.map { it.name }) { onChange(value.copy(pressFeedback = UiPressFeedback.valueOf(it))) }
+                    EnumChoices(value.pressFeedback.name, UiPressFeedback.entries.map { it.name }, optionLabel = ::appearanceOptionLabel) { onChange(value.copy(pressFeedback = UiPressFeedback.valueOf(it))) }
                     Text(stringResource(R.string.appearance_shadows), color = colors.text)
-                    EnumChoices(value.shadow.name, UiShadow.entries.map { it.name }, testTagPrefix = "settings.appearance.enum.shadow.") { onChange(value.copy(shadow = UiShadow.valueOf(it))) }
+                    EnumChoices(value.shadow.name, UiShadow.entries.map { it.name }, testTagPrefix = "settings.appearance.enum.shadow.", optionLabel = ::appearanceOptionLabel) { onChange(value.copy(shadow = UiShadow.valueOf(it))) }
                 }
                 AppearanceCustomizationSection.COLOR_OVERRIDES -> CustomizationGroup(
                     stringResource(R.string.appearance_section_colors_title),
