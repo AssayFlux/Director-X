@@ -23,6 +23,7 @@ internal data class MoliJobEvent(
     val status: String,
     val attempt: Int,
     val message: String,
+    val progress: Float = 0f,
 )
 
 internal object MoliEngineBridge {
@@ -87,6 +88,7 @@ internal object MoliEngineBridge {
                     status = raw.optString("status", "unknown"),
                     attempt = raw.optInt("attempt", 0).coerceAtLeast(0),
                     message = raw.optString("message"),
+                    progress = raw.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f),
                 )
                 if (seenEvents.add(event)) runCatching { onEvent(event) }
             }
