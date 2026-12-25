@@ -34,6 +34,14 @@ def check_bridge(class_name: str, cpp_name: str) -> int:
 def main() -> None:
     native_media = check_bridge("NativeMediaBridge", "native_media_bridge.cpp")
     moli = check_bridge("MoliEngineBridge", "moli_bridge.cpp")
+    gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+    for source_root in (
+        'getByName("main").kotlin.directories.add("$rootDir/MAAM/platform/android/src/main/java")',
+        'getByName("test").kotlin.directories.add("$rootDir/MAAM/tests/android/src/test/java")',
+    ):
+        if source_root not in gradle:
+            fail(f"AGP 9 Kotlin source-set integration is missing {source_root}")
+    print("PASS: MAAM Android main and test Kotlin sources are included through AGP 9 Kotlin source sets")
     cmake = CMAKE.read_text(encoding="utf-8")
     required = [
         "add_library(moli_engine STATIC",
