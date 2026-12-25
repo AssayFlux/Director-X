@@ -36,9 +36,9 @@ target_link_options(directorx_moli PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,
 find_library(android-log-lib log)
 target_link_libraries(directorx_moli PRIVATE moli_engine ${android-log-lib})
 
-# Beta's direct libav* JNI implementation is staged separately. Until Gamma
-# has the pinned six-library runtime + configured headers for an ABI, this is
-# a diagnostic-only stub and MUST NOT be advertised as an available worker.
+# Gamma's direct libav* JNI implementation is staged separately. Until the
+# pinned six-library runtime and configured headers exist for an ABI, media
+# operations remain diagnostic-only and no FFmpeg-backed MOLI worker is registered.
 add_library(directorx_media SHARED jni/native_media_bridge.cpp)
 target_compile_features(directorx_media PRIVATE cxx_std_20)
 target_compile_options(directorx_media PRIVATE -Wall -Wextra -Werror -fvisibility=hidden)
@@ -75,8 +75,16 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
     target_link_libraries(directorx_media PRIVATE
         directorx_ffmpeg_avfilter directorx_ffmpeg_avformat directorx_ffmpeg_avcodec
         directorx_ffmpeg_swscale directorx_ffmpeg_swresample directorx_ffmpeg_avutil)
-    message(STATUS "Director X standalone FFmpeg C runtime linked for ${ANDROID_ABI}")
+
+    # MOLI's Android LENS adapter uses the same pinned in-process FFmpeg C API.
+    # It is only registered when all six runtime libraries and headers exist.
+    target_include_directories(directorx_moli PRIVATE "${DIRECTORX_FFMPEG_INCLUDE_DIR}")
+    target_compile_definitions(directorx_moli PRIVATE DIRECTORX_FFMPEG_AVAILABLE=1)
+    target_link_libraries(directorx_moli PRIVATE
+        directorx_ffmpeg_avformat directorx_ffmpeg_avcodec directorx_ffmpeg_avutil)
+    message(STATUS "Director X standalone FFmpeg C runtime linked for ${ANDROID_ABI}; MOLI LENS worker enabled")
 else()
     target_compile_definitions(directorx_media PRIVATE DIRECTORX_FFMPEG_AVAILABLE=0)
-    message(STATUS "Director X standalone FFmpeg C runtime absent; diagnostic-only JNI stub enabled for ${ANDROID_ABI}")
+    target_compile_definitions(directorx_moli PRIVATE DIRECTORX_FFMPEG_AVAILABLE=0)
+    message(STATUS "Director X standalone FFmpeg C runtime absent; diagnostic-only media bridge and no FFmpeg-backed MOLI workers for ${ANDROID_ABI}")
 endif()
