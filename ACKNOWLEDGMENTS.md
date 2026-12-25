@@ -1,29 +1,63 @@
-# Director X — Acknowledgments and third-party attribution
+# Director X — Upstream acknowledgments
 
-> **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](docs/REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. Full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; Firebase backend policy/type checks passed, while the other six jobs remain in progress. Historical statements below remain historical and are not results for this SHA.
+This file is the project-level attribution index for the Gamma integration branch. It is not a complete software bill of materials, a legal opinion, or proof that every component, model, or asset is cleared for redistribution. The exact release variant must be reconciled against its resolved dependencies, native build manifest, model inventory, and packaged notices.
 
+## Application lineage
 
-This file is a navigation and attribution record. It is not a complete bill of materials, a legal opinion, or confirmation that every asset is cleared for redistribution. The exact release dependency graph and packaged notices must be reviewed for each release.
+Director X incorporates portions of **ClearCut** (formerly NovaCut), authored by **SysAdminDoc**:
 
-## Upstream project
+- Source: https://github.com/SysAdminDoc/ClearCut
+- License: MIT
+- Preserve the original copyright and permission notice in [UPSTREAM-LICENSE-MIT.txt](UPSTREAM-LICENSE-MIT.txt) with all covered copies and substantial portions.
 
-Director X is derived in part from **ClearCut** (formerly NovaCut), by **SysAdminDoc**:
-https://github.com/SysAdminDoc/ClearCut
+The Alpha-derived application/UI lineage remains distinct from the third-party components listed below. AssayFlux ownership claims do not extend to upstream contributions.
 
-The upstream MIT copyright and permission notice is reproduced in [UPSTREAM-LICENSE-MIT.txt](UPSTREAM-LICENSE-MIT.txt). Preserve it with all copies or substantial portions of covered upstream code. Director X's own license does not replace or narrow the rights granted by the upstream MIT license.
+## MOLI engine and upstream catalogue
 
-## Third-party software and native components
+Gamma incorporates the MOLI C++ orchestration core and selected source mirrors. MOLI's upstream catalogue identifies these projects; a catalogue entry does not mean the project is built, linked, packaged, or enabled as an Android worker:
 
-See [NOTICE](NOTICE) for the project-level inventory and release obligations. In particular:
+1. GGML
+2. llama.cpp
+3. ONNX Runtime
+4. SentencePiece
+5. MediaPipe
+6. FAISS
+7. whisper.cpp
+8. Real-ESRGAN
+9. RIFE
+10. SAM2
+11. RNNoise
+12. spdlog
+13. FlatBuffers
+14. nlohmann/json
+15. fmt
+16. Google Benchmark
+17. CLI11
+18. GoogleTest
+19. Taskflow
+20. FFmpeg
+21. libplacebo
+22. XNNPACK
+23. OpenTimelineIO
+24. Open3D
+25. OpenCV
 
-- FFmpegKitNext 9.0.2 / FFmpeg 9.0.2 and bundled native components: see `third_party/ffmpeg-kit-next/native-lock.json`, the adjacent license texts, and `app/src/main/res/raw/ffmpeg_kit_next_source_offer.txt`.
-- Android libraries and transitive dependencies: inspect the generated runtime open-source notices for the exact release variant.
-- DeepFilterNet and other native/model components: verify the exact shipped artifacts, notices, model cards and redistribution terms before release.
+The source mirrors and copied upstream notices are under `third_party/` and `LICENSES/MOLI/`. The collected upstream licence texts are indexed in [LICENSES/MOLI/UPSTREAM_LICENSES.md](LICENSES/MOLI/UPSTREAM_LICENSES.md). Preserve per-file notices and nested third-party notices; the root licence of a project may not cover every file in its source tree.
 
-## Models, fonts, icons and media assets
+## FFmpeg — direct upstream source
 
-Model weights, voice assets, fonts, icons, textures, sample media and generated assets can carry licenses different from the source code that loads them. Their presence in the repository or app does not establish permission for commercial redistribution. Maintain a release-specific asset inventory and verify each upstream license and attribution.
+Gamma contains the FFmpeg source tree at `third_party/Media/Codecs/FFmpeg/`. Its `RELEASE` file identifies the checked-in source as `9.1.git`. The upstream `LICENSE.md` states that the default FFmpeg codebase is generally LGPL-2.1-or-later, while explicitly enabling certain optional components can change the resulting licence to GPL. The repository retains FFmpeg's LGPL and GPL licence texts under `LICENSES/MOLI/MOLI 03 - FFMPEG/`.
 
-## Release requirement
+The intended Gamma integration is a direct native libav* build and JNI bridge, not FFmpegKit. Do not infer that the Android runtime is ready merely because the source tree exists: the required per-ABI shared libraries, configured headers, build provenance, enabled-component list, and operation-level tests must all be present before release. Until that gate passes, do not claim FFmpeg is available in the Android app.
 
-Do not treat this file as release clearance. Generate and inspect the exact release notices, reconcile them against the dependency graph and native lock, confirm corresponding-source/source-offer obligations, and obtain owner/legal approval before publishing. The current legal review status is tracked in [docs/LICENSING_STATUS.md](docs/LICENSING_STATUS.md).
+## Other software, models, and assets
+
+- Android/Gradle runtime dependencies: generate notices from the exact resolved release dependency graph.
+- Native libraries: retain each upstream licence, third-party notice, build configuration, and source/provenance record.
+- Models, weights, datasets, fonts, icons, sample media, and generated assets: record their exact source and independent terms. A source-code licence does not automatically license model weights or media assets.
+
+See [NOTICE](NOTICE), [LICENSES/README.md](LICENSES/README.md), and [docs/LICENSING_STATUS.md](docs/LICENSING_STATUS.md).
+
+## Release requirements
+
+Before distributing a build, verify the exact components actually shipped, all applicable licence and attribution texts, source/corresponding-source availability, any required relinking materials or written offers, model/asset rights, and the release-specific notice bundle. Obtain owner and qualified legal review. This file alone is not release clearance.
