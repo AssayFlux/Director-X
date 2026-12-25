@@ -163,9 +163,298 @@ public:
         });
     }
 };
+
+json orbit_rational_time(double seconds, double rate) {
+    return {{"OTIO_SCHEMA", "RationalTime.1"}, {"value", seconds * rate}, {"rate", rate}};
+}
+json orbit_time_range(double start, double duration, double rate) {
+    return {
+        {"OTIO_SCHEMA", "TimeRange.1"},
+        {"start_time", orbit_rational_time(start, rate)},
+        {"duration", orbit_rational_time(duration, rate)}
+    };
+}
+
+class AndroidOrbitWorker final : public moli::engine::Tool {
+public:
+    std::string name() const override { return "timeline.project.build"; }
+    std::string codename() const override { return "ORBIT"; }
+    std::string description() const override {
+        return "Validate staged media ranges and build an OpenTimelineIO-compatible timeline";
+    }
+    moli::engine::Payload input_schema() const override {
+        return {
+            {"type", "object"},
+            {"required", {"allowed_root", "name", "frame_rate", "clips"}},
+            {"properties", {
+                {"allowed_root", {{"type", "string"}}},
+                {"name", {{"type", "string"}, {"minLength", 1}}},
+                {"frame_rate", {{"type", "number"}, {"minimum", 1.0}, {"maximum", 240.0}}},
+                {"clips", {{"type", "array"}, {"minItems", 1}, {"maxItems", 128}}},
+                {"audio_tracks", {{"type", "array"}, {"maxItems", 32}}}
+            }},
+            {"additionalProperties", false}
+        };
+    }
+    std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
+        return 96ULL * 1024ULL * 1024ULL;
+    }
+    moli::engine::ToolResult execute(
+        const moli::engine::ToolContext& context,
+        const moli::engine::Payload& inputs) override {
+        if (!inputs.is_object() || !inputs.contains("allowed_root") ||
+            !inputs["allowed_root"].is_string() || !inputs.contains("name") ||
+            !inputs["name"].is_string() || inputs["name"].get<std::string>().empty() ||
+            !inputs.contains("frame_rate") || !inputs["frame_rate"].is_number() ||
+            !inputs.contains("clips") || !inputs["clips"].is_array() ||
+            inputs["clips"].empty() || inputs["clips"].size() > 128)
+            return moli::engine::ToolResult::fail(
+                "ORBIT requires allowed_root, name, frame_rate and 1..128 video clips");
+
+        const double rate = inputs["frame_rate"].get<double>();
+        if (!std::isfinite(rate) || rate < 1.0 || rate > 240.0)
+            return moli::engine::ToolResult::fail("ORBIT frame_rate must be finite and within 1..240 fps");
+
+        std::error_code ec;
+        const fs::path root = fs::canonical(inputs["allowed_root"].get<std::string>(), ec);
+        if (ec || !fs::is_directory(root, ec) || ec)
+            return moli::engine::ToolResult::fail("ORBIT allowed_root must be an accessible directory");
+
+        auto resolve_source = [&](const json& clip, fs::path& source,
+                                  std::string& reference, std::string& error) -> bool {
+            if (!clip.is_object() || !clip.contains("input_path") ||
+                !clip["input_path"].is_string() || !clip.contains("reference_url") ||
+                !clip["reference_url"].is_string() || clip["reference_url"].get<std::string>().empty()) {
+                error = "Each ORBIT clip requires input_path and reference_url strings";
+                return false;
+            }
+            source = fs::canonical(clip["input_path"].get<std::string>(), ec);
+            if (ec || !fs::is_regular_file(source, ec) || ec) {
+                error = "An ORBIT source is unavailable or is not a regular file";
+                return false;
+            }
+            const fs::path relative = source.lexically_relative(root);
+            if (relative.empty() || relative.is_absolute() ||
+                (!relative.empty() && *relative.begin() == "..")) {
+                error = "ORBIT sources must remain inside allowed_root";
+                return false;
+            }
+            reference = clip["reference_url"].get<std::string>();
+            return true;
+        };
+
+        auto probe_source = [&](const fs::path& source, bool& has_video, bool& has_audio,
+                                double& duration_seconds, std::string& error) -> bool {
+            if (context.cancellation.stop_requested()) {
+                error = "ORBIT cancelled before media probing";
+                return false;
+            }
+            AVFormatContext* format = avformat_alloc_context();
+            if (format == nullptr) {
+                error = "ORBIT could not allocate an FFmpeg format context";
+                return false;
+            }
+            LensInterrupt interrupt{context.cancellation};
+            format->interrupt_callback.callback = interrupt_lens;
+            format->interrupt_callback.opaque = &interrupt;
+            int status = avformat_open_input(&format, source.c_str(), nullptr, nullptr);
+            if (status >= 0) status = avformat_find_stream_info(format, nullptr);
+            if (status < 0) {
+                error = context.cancellation.stop_requested()
+                    ? "ORBIT cancelled while probing media"
+                    : "ORBIT media probe failed: " + ffmpeg_error(status);
+                if (format != nullptr) avformat_close_input(&format);
+                return false;
+            }
+            has_video = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0) >= 0;
+            has_audio = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0) >= 0;
+            std::int64_t duration_us = format->duration;
+            if (duration_us == AV_NOPTS_VALUE) {
+                duration_us = 0;
+                for (unsigned int i = 0; i < format->nb_streams; ++i) {
+                    const AVStream* stream = format->streams[i];
+                    if (stream->duration == AV_NOPTS_VALUE) continue;
+                    const std::int64_t stream_duration = av_rescale_q(
+                        stream->duration, stream->time_base, AV_TIME_BASE_Q);
+                    duration_us = std::max(duration_us, stream_duration);
+                }
+            }
+            duration_seconds = duration_us > 0
+                ? static_cast<double>(duration_us) / static_cast<double>(AV_TIME_BASE)
+                : 0.0;
+            avformat_close_input(&format);
+            if (context.cancellation.stop_requested()) {
+                error = "ORBIT cancelled after media probing";
+                return false;
+            }
+            if (duration_seconds <= 0.0 || !std::isfinite(duration_seconds)) {
+                error = "ORBIT could not determine a finite source duration";
+                return false;
+            }
+            return true;
+        };
+
+        json video_children = json::array();
+        json normalized_video = json::array();
+        double video_cursor = 0.0;
+        std::size_t video_index = 0;
+        const double frame_tolerance = 1.0 / rate;
+        for (const auto& clip : inputs["clips"]) {
+            if (context.cancellation.stop_requested())
+                return moli::engine::ToolResult::fail("ORBIT timeline construction cancelled");
+            fs::path source;
+            std::string reference, error;
+            if (!resolve_source(clip, source, reference, error))
+                return moli::engine::ToolResult::fail(error);
+            if (!clip.contains("start_seconds") || !clip["start_seconds"].is_number() ||
+                !clip.contains("duration_seconds") || !clip["duration_seconds"].is_number())
+                return moli::engine::ToolResult::fail(
+                    "Each ORBIT video clip requires numeric start_seconds and duration_seconds");
+            const double source_start = clip["start_seconds"].get<double>();
+            const double duration = clip["duration_seconds"].get<double>();
+            if (!std::isfinite(source_start) || !std::isfinite(duration) ||
+                source_start < 0.0 || duration <= 0.0 || duration > 86400.0)
+                return moli::engine::ToolResult::fail("ORBIT video source range is outside supported bounds");
+
+            bool has_video = false, has_audio = false;
+            double source_duration = 0.0;
+            if (!probe_source(source, has_video, has_audio, source_duration, error))
+                return moli::engine::ToolResult::fail(error);
+            if (!has_video)
+                return moli::engine::ToolResult::fail("ORBIT video lane contains a source without a video stream");
+            if (source_start + duration > source_duration + frame_tolerance)
+                return moli::engine::ToolResult::fail("ORBIT video clip exceeds its probed source duration");
+
+            json media_reference{
+                {"OTIO_SCHEMA", "ExternalReference.1"},
+                {"target_url", reference},
+                {"available_range", orbit_time_range(0.0, source_duration, rate)},
+                {"metadata", json::object()}
+            };
+            video_children.push_back({
+                {"OTIO_SCHEMA", "Clip.2"},
+                {"name", source.stem().string()},
+                {"media_reference", std::move(media_reference)},
+                {"source_range", orbit_time_range(source_start, duration, rate)},
+                {"effects", json::array()}, {"markers", json::array()},
+                {"enabled", true}, {"metadata", json::object()}
+            });
+            normalized_video.push_back({
+                {"index", video_index++}, {"reference_url", reference},
+                {"start_seconds", source_start}, {"duration_seconds", duration},
+                {"timeline_start_seconds", video_cursor}
+            });
+            video_cursor += duration;
+        }
+
+        json track_children = json::array({
+            {
+                {"OTIO_SCHEMA", "Track.1"}, {"name", "Video 1"}, {"kind", "Video"},
+                {"children", std::move(video_children)}, {"effects", json::array()},
+                {"markers", json::array()}, {"metadata", json::object()}
+            }
+        });
+        json normalized_audio = json::array();
+        double timeline_duration = video_cursor;
+        if (inputs.contains("audio_tracks")) {
+            if (!inputs["audio_tracks"].is_array() || inputs["audio_tracks"].size() > 32)
+                return moli::engine::ToolResult::fail("ORBIT audio_tracks must contain at most 32 entries");
+            json audio_children = json::array();
+            double audio_cursor = 0.0;
+            std::size_t audio_index = 0;
+            for (const auto& audio : inputs["audio_tracks"]) {
+                if (context.cancellation.stop_requested())
+                    return moli::engine::ToolResult::fail("ORBIT audio timeline construction cancelled");
+                fs::path source;
+                std::string reference, error;
+                if (!resolve_source(audio, source, reference, error))
+                    return moli::engine::ToolResult::fail(error);
+                if (!audio.contains("start_seconds") || !audio["start_seconds"].is_number() ||
+                    !audio.contains("duration_seconds") || !audio["duration_seconds"].is_number() ||
+                    !audio.contains("timeline_start_seconds") || !audio["timeline_start_seconds"].is_number())
+                    return moli::engine::ToolResult::fail(
+                        "Each ORBIT audio clip requires source start, duration and timeline start");
+                const double source_start = audio["start_seconds"].get<double>();
+                const double duration = audio["duration_seconds"].get<double>();
+                const double timeline_start = audio["timeline_start_seconds"].get<double>();
+                if (!std::isfinite(source_start) || !std::isfinite(duration) ||
+                    !std::isfinite(timeline_start) || source_start < 0.0 ||
+                    duration <= 0.0 || duration > 86400.0 || timeline_start < 0.0 ||
+                    timeline_start + duration > 86400.0 ||
+                    timeline_start + frame_tolerance < audio_cursor)
+                    return moli::engine::ToolResult::fail("ORBIT audio source range or lane placement is invalid");
+
+                bool has_video = false, has_audio = false;
+                double source_duration = 0.0;
+                if (!probe_source(source, has_video, has_audio, source_duration, error))
+                    return moli::engine::ToolResult::fail(error);
+                if (!has_audio || source_start + duration > source_duration + frame_tolerance)
+                    return moli::engine::ToolResult::fail(
+                        "ORBIT audio source has no audio stream or exceeds its probed duration");
+
+                if (timeline_start > audio_cursor + frame_tolerance) {
+                    audio_children.push_back({
+                        {"OTIO_SCHEMA", "Gap.1"}, {"name", "Audio gap"},
+                        {"source_range", orbit_time_range(0.0, timeline_start - audio_cursor, rate)},
+                        {"effects", json::array()}, {"markers", json::array()},
+                        {"enabled", true}, {"metadata", json::object()}
+                    });
+                }
+                audio_children.push_back({
+                    {"OTIO_SCHEMA", "Clip.2"}, {"name", source.stem().string()},
+                    {"media_reference", {
+                        {"OTIO_SCHEMA", "ExternalReference.1"},
+                        {"target_url", reference},
+                        {"available_range", orbit_time_range(0.0, source_duration, rate)},
+                        {"metadata", json::object()}
+                    }},
+                    {"source_range", orbit_time_range(source_start, duration, rate)},
+                    {"effects", json::array()}, {"markers", json::array()},
+                    {"enabled", true}, {"metadata", json::object()}
+                });
+                normalized_audio.push_back({
+                    {"index", audio_index++}, {"reference_url", reference},
+                    {"start_seconds", source_start}, {"duration_seconds", duration},
+                    {"timeline_start_seconds", timeline_start}
+                });
+                audio_cursor = timeline_start + duration;
+                timeline_duration = std::max(timeline_duration, audio_cursor);
+            }
+            if (!normalized_audio.empty()) {
+                track_children.push_back({
+                    {"OTIO_SCHEMA", "Track.1"}, {"name", "Audio 1"}, {"kind", "Audio"},
+                    {"children", std::move(audio_children)}, {"effects", json::array()},
+                    {"markers", json::array()}, {"metadata", json::object()}
+                });
+            }
+        }
+
+        json timeline{
+            {"OTIO_SCHEMA", "Timeline.1"},
+            {"name", inputs["name"]},
+            {"global_start_time", nullptr},
+            {"tracks", {
+                {"OTIO_SCHEMA", "Stack.1"}, {"name", "Tracks"},
+                {"children", std::move(track_children)},
+                {"effects", json::array()}, {"markers", json::array()},
+                {"metadata", json::object()}
+            }},
+            {"metadata", {{"moli", {
+                {"format", "otio-json"}, {"version", 1}, {"frame_rate", rate}
+            }}}}
+        };
+        return moli::engine::ToolResult::ok({
+            {"worker", "ORBIT"}, {"timeline_name", inputs["name"]},
+            {"frame_rate", rate}, {"duration_seconds", timeline_duration},
+            {"clip_count", normalized_video.size()}, {"clips", std::move(normalized_video)},
+            {"audio_clip_count", normalized_audio.size()}, {"audio_clips", std::move(normalized_audio)},
+            {"otio_document", std::move(timeline)}, {"validated", true}
+        });
+    }
+};
 #endif
 
-// SCRIBE is a portable in-process Android worker: it converts validated
+// SCRIBE is a portable in-process Android worker: it converts validated timestamped segments
 // timestamped segments into an SRT artifact without a shell or external binary.
 class AndroidScribeWorker final : public moli::engine::Tool {
 public:
