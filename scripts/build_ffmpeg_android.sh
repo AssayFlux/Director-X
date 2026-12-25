@@ -94,7 +94,7 @@ printf '\n' >> "$BUILD_ROOT/configure-command.txt"
 make -j"$JOBS"
 make install
 
-declare -A FFMPEG_SONAMES=()
+declare -a FFMPEG_SONAMES=()
 for component in avutil swresample swscale avcodec avformat avfilter; do
   installed="$PREFIX/lib/lib${component}.so"
   [[ -f "$installed" ]] || { echo "Missing built library: $installed" >&2; exit 1; }
@@ -103,7 +103,7 @@ for component in avutil swresample swscale avcodec avformat avfilter; do
     echo "Unexpected FFmpeg SONAME for $component: ${soname:-missing}" >&2
     exit 1
   fi
-  FFMPEG_SONAMES["$component"]="$soname"
+  FFMPEG_SONAMES+=("$soname")
   # Android resolves DT_NEEDED by SONAME, not by the CMake import filename.
   cp -L "$installed" "$STAGE_LIB_DIR/lib${component}.so"
   cp -L "$installed" "$STAGE_LIB_DIR/$soname"
