@@ -109,7 +109,8 @@ public:
             // When VOX precedes SCRIBE, pass the transcript as the native
             // engine's previous_output instead of forcing the caller to copy
             // timestamped segments through an intermediate JSON round-trip.
-            if (code == "SCRIBE" && seen.contains("VOX") && !step_inputs.contains("segments"))
+            if (code == "SCRIBE" && !plan.steps.empty() && plan.steps.back().tool == "VOX" &&
+                !step_inputs.contains("segments"))
                 step_inputs["use_previous_transcript"] = true;
             const std::string step_id = "sage-" + std::to_string(plan.steps.size() + 1) + "-" + code;
             plan.steps.push_back(Step{step_id, code, std::move(step_inputs), 1});
