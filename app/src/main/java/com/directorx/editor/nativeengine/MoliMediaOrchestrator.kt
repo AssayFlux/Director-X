@@ -6,7 +6,9 @@ import androidx.annotation.Keep
 import com.directorx.editor.model.Caption
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -40,9 +42,9 @@ internal data class MoliOrbitAudioClip(
 /**
  * Android entry point for MOLI-managed media probing.
  *
- * SAF access remains in Android. The selected document is staged into a
- * private cache directory, then the LENS worker probes it through the
- * in-process FFmpeg C API. No command-line process or FFmpegKit is involved.
+ * SAF access and ML inference remain in Android. JNI-registered native MOLI
+ * Tool adapters dispatch PIXEL/VOX/VISION/TRACK/FLOW/UPSCALE plans into this
+ * orchestrator; FFmpeg-backed LENS/ORBIT/FORGE remain native C++ workers.
  */
 @Singleton
 internal class MoliMediaOrchestrator @Inject constructor(
@@ -73,7 +75,8 @@ internal class MoliMediaOrchestrator @Inject constructor(
             val cancellationMonitor = launch {
                 while (isActive) {
                     if (MoliEngineBridge.isNativeJobCancelled(jobId)) {
-                        throw CancellationException("MOLI job $jobId was cancelled")
+                        this@coroutineScope.cancel(CancellationException("MOLI job $jobId was cancelled"))
+                        return@launch
                     }
                     delay(40L)
                 }
@@ -93,7 +96,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
                     else -> throw IllegalArgumentException("No Android host adapter for $codename")
                 }
             } finally {
-                cancellationMonitor.cancelAndJoin()
+                withContext(NonCancellable) { cancellationMonitor.cancelAndJoin() }
             }
         }
     }
