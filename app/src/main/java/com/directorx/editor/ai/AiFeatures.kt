@@ -378,7 +378,7 @@ class AiFeatures @Inject constructor(
                 }
                 totalPixels += pixelCount
                 scaled.recycle()
-                runCatching { onProgress((i + 1).toFloat() / sampleCount) }
+                runCatching { onProgress((i + 1).toFloat() / sampleCount.toFloat()) }
             }
 
             if (totalPixels == 0L) return@withContext ColorCorrection()
