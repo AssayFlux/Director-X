@@ -892,6 +892,7 @@ public:
                 : "WAVE could not create its staging file");
         if (context.report_progress) context.report_progress(0.83, "Writing staged WAV artifact");
         std::size_t written = 0;
+        std::size_t last_progress_bytes = 0;
         bool ok = true;
         while (written < bytes.size()) {
             if (context.cancellation.stop_requested()) { ok = false; break; }
@@ -899,6 +900,13 @@ public:
             if (count < 0 && errno == EINTR) continue;
             if (count <= 0) { ok = false; break; }
             written += static_cast<std::size_t>(count);
+            if (context.report_progress &&
+                (written - last_progress_bytes >= 1024U * 1024U || written == bytes.size())) {
+                const double fraction = static_cast<double>(written) /
+                    static_cast<double>(bytes.size());
+                context.report_progress(0.83 + 0.12 * fraction, "Publishing WAV bytes");
+                last_progress_bytes = written;
+            }
         }
         if (::close(fd) != 0) ok = false;
         if (!ok)
