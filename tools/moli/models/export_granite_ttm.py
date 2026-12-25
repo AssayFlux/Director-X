@@ -142,10 +142,6 @@ def main() -> int:
             do_constant_folding=True,
             input_names=["past_values"],
             output_names=["prediction_outputs"],
-            dynamic_axes={
-                "past_values": {0: "batch"},
-                "prediction_outputs": {0: "batch"},
-            },
             dynamo=False,
         )
 
@@ -164,7 +160,7 @@ def main() -> int:
         raise RuntimeError(f"Unexpected ONNX outputs: {[item.name for item in output_meta]}")
 
     max_abs_error = 0.0
-    for batch in (1, 2):
+    for batch in (1,):
         sample = torch.randn((batch, context, channels), dtype=torch.float32)
         with torch.inference_mode():
             expected = wrapper(sample).cpu().numpy()
@@ -193,22 +189,22 @@ def main() -> int:
         "input": {
             "name": "past_values",
             "dtype": "float32",
-            "shape": ["batch", context, channels],
+            "shape": [1, context, channels],
             "context_length": context,
             "channels": channels,
             "features": features,
-            "channel_mode": "shared per-channel forecasting; cross-channel mixing is not enabled in this pretrained configuration",
+            "channel_mode": "independent per-channel forecasting; univariate checkpoint applied per feature",
         },
         "output": {
             "name": "prediction_outputs",
             "dtype": "float32",
-            "shape": ["batch", horizon, channels],
+            "shape": [1, horizon, channels],
             "forecast_horizon": horizon,
         },
         "validation": {
             "onnx_checker": "passed",
             "onnxruntime_cpu": "passed",
-            "batch_sizes": [1, 2],
+            "batch_sizes": [1],
             "pytorch_parity": "passed",
             "max_absolute_error": max_abs_error,
         },
