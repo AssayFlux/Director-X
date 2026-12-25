@@ -39,18 +39,18 @@ The Granite worker reuses the hardened `CommandWorker` boundary. Configure its p
 
 The input file must contain the exact ordered features `total_bytes,available_bytes,process_bytes` and exactly the context length declared by `model.onnx.manifest.json`. Each row contains finite byte-count values, oldest first. The host application or telemetry sampler must create this rolling window at a fixed cadence; the worker does not collect history itself.
 
-A Linux sampler is provided at `tools/engine/models/sample_memory_telemetry.py`. It reads the target MOLI process's `/proc/<pid>/status`, host memory metrics and cgroup v1/v2 limits/usage, retaining a rolling history at the requested interval. Example (replace the service unit and paths):
+A Linux sampler is provided at `tools/engine/models/sample_memory_telemetry.py`. It reads the Director X engine process's `/proc/<pid>/status`, host memory metrics and cgroup v1/v2 limits/usage, retaining a rolling history at the requested interval. Example (replace the service unit and paths):
 
 ```sh
-MOLI_PID="$(systemctl show -p MainPID --value moli-worker.service)"
+MOLI_PID="$(systemctl show -p MainPID --value directorx-worker.service)"
 python3 tools/engine/models/sample_memory_telemetry.py \
   --pid "$MOLI_PID" \
-  --manifest /opt/moli/Assets/Models/GraniteTTM/model.onnx.manifest.json \
-  --output /var/lib/moli/telemetry/window.json \
+  --manifest /opt/directorx/Assets/Models/GraniteTTM/model.onnx.manifest.json \
+  --output /var/lib/directorx/telemetry/window.json \
   --interval 1
 ```
 
-It writes the window only after enough samples have accumulated and then atomically refreshes it as new samples arrive. Run it under the same service identity or a dedicated read-only observer identity with permission to inspect the MOLI process and write only to the telemetry input directory. The sampling cadence and process PID must remain stable for each window.
+It writes the window only after enough samples have accumulated and then atomically refreshes it as new samples arrive. Run it under the same service identity or a dedicated read-only observer identity with permission to inspect the Director X engine process and write only to the telemetry input directory. The sampling cadence and process PID must remain stable for each window.
 
 Example configuration (adapt paths and resource estimates to the deployment):
 
@@ -63,15 +63,15 @@ granite.codename = "GRANITE";
 granite.description = "Advisory IBM Granite TTM-R2 memory telemetry forecast.";
 granite.command_id = "granite-python";
 granite.fixed_arguments = {
-    "/opt/moli/tools/engine/models/granite_infer.py",
-    "--model", "/opt/moli/Assets/Models/GraniteTTM/model.onnx",
-    "--manifest", "/opt/moli/Assets/Models/GraniteTTM/model.onnx.manifest.json",
+    "/opt/directorx/tools/engine/models/granite_infer.py",
+    "--model", "/opt/directorx/Assets/Models/GraniteTTM/model.onnx",
+    "--manifest", "/opt/directorx/Assets/Models/GraniteTTM/model.onnx.manifest.json",
     "--advisory-failure"
 };
 granite.input_flag = "--input";
 granite.output_flag = "--output";
-granite.input_roots = {"/var/lib/moli/telemetry"};
-granite.output_root = "/var/lib/moli/forecasts";
+granite.input_roots = {"/var/lib/directorx/telemetry"};
+granite.output_root = "/var/lib/directorx/forecasts";
 granite.timeout = std::chrono::minutes(2);
 granite.estimated_memory_bytes = 512ULL * 1024ULL * 1024ULL;
 granite.maximum_input_bytes = 16ULL * 1024ULL * 1024ULL;
@@ -98,4 +98,4 @@ SAGE asks the configured llama.cpp process for JSON steps and propagates the eng
 
 `CommandWorker` accepts `input_path`, `output_path` and optional allowlisted `options`. Input files must be regular files under configured input roots. Output files must be new files under an existing configured output root. Each invocation receives a unique private staging directory; only a verified non-empty regular artifact is hard-linked into the final destination. Input and output byte limits are enforced, but the output ceiling is checked after backend execution and is not a temporary-disk quota.
 
-The process runner's timeout and captured-output bounds are not hard CPU/RAM quotas. Apply OS-level cgroup CPU, memory, process and descriptor limits, read-only filesystem policy, and quota-controlled staging/output volumes. The systemd profile at `deploy/engine/systemd/moli-worker-hardening.conf` is a starting point, not an active sandbox until installed and verified on the deployment host. See [Deployment isolation](DeploymentIsolation.md).
+The process runner's timeout and captured-output bounds are not hard CPU/RAM quotas. Apply OS-level cgroup CPU, memory, process and descriptor limits, read-only filesystem policy, and quota-controlled staging/output volumes. The systemd profile at `deploy/engine/systemd/worker-hardening.conf` is a starting point, not an active sandbox until installed and verified on the deployment host. See [Deployment isolation](../security/deployment-isolation.md).
