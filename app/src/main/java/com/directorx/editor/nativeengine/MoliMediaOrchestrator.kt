@@ -51,6 +51,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
     @ApplicationContext context: Context,
     private val phaseOneWorkers: MoliPhaseOneWorkerHost,
     private val phaseTwoWorkers: MoliPhaseTwoWorkerHost,
+    private val phaseThreeWorkers: MoliPhaseThreeWorkerHost,
 ) {
     private val appContext = context.applicationContext
 
@@ -93,6 +94,8 @@ internal class MoliMediaOrchestrator @Inject constructor(
                         executePhaseOneWorker(codename, inputs, progress).toString()
                     "TRACK", "FLOW", "UPSCALE" ->
                         executePhaseTwoWorker(codename, inputs, progress).toString()
+                    "CHROMA", "DENOISE" ->
+                        phaseThreeWorkers.execute(codename, inputs, progress).toString()
                     else -> throw IllegalArgumentException("No Android host adapter for $codename")
                 }
             } finally {
@@ -385,6 +388,9 @@ internal class MoliMediaOrchestrator @Inject constructor(
 
     /** Current Android host-adapter state for the second MOLI worker group. */
     suspend fun phaseTwoHostWorkerCatalog(): JSONArray = phaseTwoWorkers.availability()
+
+    /** Current Android host-adapter state for the final MOLI worker group. */
+    fun phaseThreeHostWorkerCatalog(): JSONArray = phaseThreeWorkers.availability()
 
     /** Execute TRACK, FLOW or UPSCALE through the existing Android on-device engines. */
     suspend fun executePhaseTwoWorker(
