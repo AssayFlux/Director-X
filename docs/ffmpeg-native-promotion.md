@@ -37,9 +37,9 @@ If the libraries are absent, CMake deliberately builds a diagnostic-only stub wi
 6. Package the six shared libraries and matching configured headers for each ABI. Verify ELF architecture, dynamic dependencies, 16 KB page-size compatibility, symbol visibility, and loadability on Android.
 7. Retain corresponding source, patches, build scripts, licence texts, and any required relinking/source-access materials for every distributed binary.
 
-## Migration gates before removing FFmpegKit
+## Remaining migration work after FFmpegKit removal
 
-The Android app still has FFmpegKit call sites in `FFmpegEngine.kt` and Gradle still contains legacy FFmpegKit verification/dependency metadata. Do not delete those pieces independently. Complete these gates in order:
+The FFmpegKit Gradle/AAR/provenance integration and its dedicated build workflow/scripts have been removed from Gamma. `FFmpegEngine.kt` still contains legacy imports and call sites and must be migrated before the Android app can build against the new dependency set. Complete these gates in order:
 
 1. Build and package the direct FFmpeg runtime for all configured ABIs.
 2. Route each existing `FFmpegEngine` operation to a typed JNI/native operation or a documented Android platform API.
@@ -47,6 +47,6 @@ The Android app still has FFmpegKit call sites in `FFmpegEngine.kt` and Gradle s
 4. Add parity tests for trim, concatenate, probe, subtitle extraction/burn-in, audio extraction/encoding, reverse, proxy/transcode, image-sequence encoding, and loudness normalization.
 5. Verify cancellation, SAF/content-URI handling, atomic output, memory limits, error mapping, and progress reporting.
 6. Route the native media operations through a registered MOLI Android worker and the app's job lifecycle.
-7. Only after the above tests pass, remove the FFmpegKit AAR references, runtime notices, source-offer resource, legacy build workflow, promotion scripts, and FFmpegKit-specific tests together.
+7. Keep the obsolete FFmpegKit wrapper artifacts removed; do not reintroduce the AAR or promotion workflow. Close the remaining Kotlin migration debt.
 
 ABI builds remain manual. Do not trigger them automatically on ordinary commits, and do not replace any previously verified passing artifact without recording the new verification evidence.
