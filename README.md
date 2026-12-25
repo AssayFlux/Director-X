@@ -1,7 +1,7 @@
 <!-- DIRECTOR X · ASSAYFLUX -->
 
 <p align="center">
-  <img src="Assets/Branding/Splash Screen.png" alt="Splash Screen" width="700">
+  <img src="Assets/Branding/Splash Screen.png" alt="Splash Screen" width="300">
 </p>
 
 <p align="center">
