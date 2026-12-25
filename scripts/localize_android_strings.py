@@ -61,7 +61,7 @@ def mask_text(value: str) -> tuple[str, dict[str, str]]:
     protected: dict[str, str] = {}
 
     def keep(match: re.Match[str]) -> str:
-        token = f"ZXQKEEP{len(protected):05d}QXZ"
+        token = f"ZXQKEEP{len(protected):05d}"
         protected[token] = match.group(0)
         return token
 
