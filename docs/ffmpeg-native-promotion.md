@@ -56,9 +56,9 @@ If the libraries are absent, CMake deliberately builds a diagnostic-only stub wi
 
 `MoliEngineBridge.runJob(jobId, requestJson)` submits a bounded MOLI plan on `Dispatchers.IO`; `cancelJob(jobId)` requests cooperative cancellation. The JNI bridge parses the job/step plan, runs it through the shared `moli::engine::Engine`, and returns structured step status, outputs and errors.
 
-The initial concrete Android worker is `LENS` (media probe). It is registered only when the direct FFmpeg runtime is linked. It accepts an absolute staged input path plus an allowed app-private root, canonicalizes both paths, rejects paths outside that root, and uses FFmpeg's interrupt callback to honor job cancellation. Catalogue identities without registered adapters remain unavailable.
+The concrete Android MOLI workers are currently `LENS`, `SCRIBE`, and `WAVE`. `LENS` (media probe) is registered only when the direct FFmpeg runtime is linked; it accepts a staged input path plus an allowed app-private root, canonicalizes both paths, rejects paths outside that root, and uses FFmpeg's interrupt callback to honor job cancellation. `SCRIBE` writes bounded SRT artifacts and is now connected to the editor's SRT sidecar export with parser validation and the existing local exporter as fallback. `WAVE` applies bounded gain to PCM16 RIFF/WAVE inputs and refuses output overwrite. SAF staging for LENS and WAVE checks cancellation between bounded reads and removes partial staging files on failure. Catalogue identities without registered adapters remain unavailable.
 
-This is the first working native job vertical slice, not completion of every editor operation or all 15 MOLI catalogue roles.
+These three workers are the current native job vertical slice, not completion of every editor operation or all 15 MOLI catalogue roles.
 
 ## Remaining integration work after FFmpegKit removal
 
@@ -68,7 +68,7 @@ SAF content URIs are opened through Android file descriptors and passed to nativ
 
 The remaining gates are:
 
-1. **MOLI worker routing:** media operations currently call `directorx_media` directly. The Android MOLI registry still has the concrete `LENS` probe worker only. Register typed `WAVE` and `FORGE` Android adapters and route application media jobs through the MOLI job planner before calling the native media core.
+1. **MOLI worker routing:** most typed media operations still call `directorx_media` directly. The Android MOLI registry has concrete `LENS`, `SCRIBE`, and `WAVE` workers; SCRIBE is connected to SRT sidecar export, while WAVE is available through the Android orchestrator but is not yet the general editor audio-processing backend. Register typed `FORGE` and additional adapters, then route the remaining application media jobs through the MOLI job planner before calling the native media core.
 2. **Subtitle sidecar parity:** native subtitle extraction currently stream-copies the selected subtitle codec. It does not transcode arbitrary embedded subtitle codecs to VTT/SRT; reject unsupported source codecs or implement explicit conversion.
 3. **Native progress and error mapping:** add operation progress callbacks, stable error categories, and atomic output promotion.
 4. **Runtime promotion:** the six FFmpeg shared libraries and matching configured headers are not yet present for the Android ABI matrix. Until each ABI is manually built and promoted, CMake intentionally emits a diagnostic-only media stub.
