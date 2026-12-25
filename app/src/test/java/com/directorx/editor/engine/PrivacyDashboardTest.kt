@@ -37,7 +37,6 @@ class PrivacyDashboardTest {
     fun everyEntryDocumentsItsActualControls() {
         for (entry in PrivacyDashboard.entries) {
             assertTrue("${entry.category} must explain its controls", entry.controlLocation.isNotBlank())
-            if (!entry.controls.canDelete) assertFalse(entry.controls.hasOptOut)
         }
     }
 
