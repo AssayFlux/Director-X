@@ -19,7 +19,7 @@ import org.json.JSONObject
  * advisory telemetry Tool. PIXEL/VOX/VISION/TRACK/FLOW/UPSCALE/CHROMA/DENOISE
  * are concrete registered JNI Tools dispatched into existing Kotlin engines.
  */
-internal data class MoliJobEvent(
+data class MoliJobEvent(
     val jobId: String,
     val stepId: String,
     val status: String,
