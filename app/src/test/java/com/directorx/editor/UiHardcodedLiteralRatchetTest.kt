@@ -22,7 +22,7 @@ class UiHardcodedLiteralRatchetTest {
             "SpeedPresets.kt" to 0,
             "StickerPickerPanel.kt" to 0,
             "ToolPanel.kt" to 4,
-            "EditorViewModel.kt" to 14,
+            "EditorViewModel.kt" to 7,
         )
 
         budgets.forEach { (fileName, budget) ->
@@ -66,12 +66,12 @@ class UiHardcodedLiteralRatchetTest {
     }
 
     private companion object {
-        // Baseline measured across every Kotlin source file under ui/ on 2026-08-22; reviewed Alpha baseline rebased on 2026-12-25.
+        // Baseline measured across every Kotlin source file under ui/ on 2026-08-22; 2026-12-25 localization restored the measured total to this baseline.
         // Raise this only when a localized resource migration or a reviewed UI
         // addition changes the measured baseline.
         // The 2026-11-22 tier-gating pass adds five reviewed UI messages across
         // delegates; keep the August baseline plus only those measured additions.
-        const val UI_LITERAL_TOTAL_BUDGET = 111
+        const val UI_LITERAL_TOTAL_BUDGET = 102
 
         val UI_LITERAL_PATTERNS = listOf(
             Regex("(?m)^\\s*(?:text|title|subtitle|label|description|valueLabel)\\s*=\\s*\"(?:[^\"\\\\]|\\\\.)*\""),
