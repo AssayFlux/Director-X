@@ -5462,8 +5462,13 @@ class EditorViewModel @Inject constructor(
                 durableArtifact = destination
                 // Reuse the editor's normal media-import path: it probes duration,
                 // creates an undoable AUDIO clip, rebuilds playback, and autosaves.
-                check(clipEditingDelegate.addClipToTrackAwait(
-                    Uri.fromFile(destination), TrackType.AUDIO
+                val pcmDataBytes = destination.length() - 44L
+                check(pcmDataBytes > 0L && pcmDataBytes % 4L == 0L) {
+                    "Generated WAVE file has an invalid PCM16 stereo data length"
+                }
+                val durationMs = (pcmDataBytes / 4L) * 1_000L / 48_000L
+                check(clipEditingDelegate.addPcmAudioClipAwait(
+                    Uri.fromFile(destination), durationMs
                 )) { "The editor rejected the generated WAVE audio file" }
                 mixed.delete()
                 cacheArtifact = null
