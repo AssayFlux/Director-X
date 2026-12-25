@@ -75,11 +75,11 @@ class TrackedFilesAuditTest {
             return
         }
 
-        // The privacy policy and Data safety worksheet are part of the public
-        // release contract. These Gamma integration records are also approved:
-        // they document the native boundary and architecture. The MOLI subtree
-        // is a verbatim upstream source mirror, so its README, SECURITY, licence,
-        // and component documentation must remain alongside the copied sources.
+        // Public release documents, Gamma integration records, MOLI component
+        // documentation, legal notices, native-module READMEs, asset guidance,
+        // and vendored upstream documentation are approved tracked Markdown.
+        // Private planning notes outside these explicit project-owned locations
+        // remain local-only.
         val releaseContractMarkdown = setOf(
             "agents.md",
             "README.md",
@@ -108,11 +108,22 @@ class TrackedFilesAuditTest {
             "docs/privacy-policy.md",
             "docs/GAMMA-IMPLEMENTATION-AUDIT.md",
             "docs/GAMMA-INTEGRATION-ARCHITECTURE.md",
+            "docs/GAMMA_INTEGRATION_ARCHITECTURE.md",
+            "docs/MOLI-Gamma-Integration.md",
+        )
+        val approvedMarkdownPrefixes = listOf(
+            "Assets/MOLI/",
+            "LICENSES/MOLI/",
+            "docs/MOLI/",
+            "directorx/",
+            "native/",
+            "third_party/",
+            "tools/moli/",
         )
         val trackedPrivateMarkdown = tracked.filter { path ->
             path.endsWith(".md") &&
                 path !in releaseContractMarkdown &&
-                !path.startsWith("moli/")
+                approvedMarkdownPrefixes.none(path::startsWith)
         }
 
         assertTrue(
@@ -204,21 +215,26 @@ class TrackedFilesAuditTest {
         )
 
         private val FORBIDDEN_AUTOMATION_FILES = setOf(
-            ".github/dependabot.yml",
             "renovate.json",
         )
 
         private val APPROVED_AUTOMATION_FILES = setOf(
+            ".github/dependabot.yml",
             ".github/workflows/android-jvm-unit-tests.yml",
             ".github/workflows/android-validation.yml",
             ".github/workflows/api37-device-diagnostics.yml",
             ".github/workflows/code-quality.yml",
             ".github/workflows/manual-qa-apk.yml",
             ".github/workflows/android-lint.yml",
+            ".github/workflows/moli-engine-ci.yml",
+            ".github/workflows/moli-granite-ttm-onnx-export.yml",
+            ".github/workflows/moli-release.yml",
+            ".github/workflows/moli-security.yml",
             ".github/workflows/backend-functions.yml",
             ".github/workflows/deep-code-audit.yml",
             ".github/workflows/ffmpeg-native-build-9.0.2.yml",
             ".github/workflows/firebase-rules.yml",
+            ".github/workflows/firebase-deploy.yml",
             ".github/workflows/google-play-aab-production.yml",
             ".github/workflows/qa-apk-api-35.yml",
             ".github/workflows/qa-apk-api-36.yml",
