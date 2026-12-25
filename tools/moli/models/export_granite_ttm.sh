@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
 PYTHON="${PYTHON:-python3}"
 
@@ -14,7 +14,7 @@ PY
 "$PYTHON" -m pip install --upgrade pip
 "$PYTHON" -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 "$PYTHON" -m pip install -r tools/moli/models/requirements-granite-onnx.txt
-"$PYTHON" -m unittest discover -s tools/models -p 'test_*.py' -v
+"$PYTHON" -m unittest discover -s tools/moli/models -p 'test_*.py' -v
 "$PYTHON" tools/moli/models/export_granite_ttm.py \
   --feature-names "total_bytes,available_bytes,process_bytes"
 sha256sum \
