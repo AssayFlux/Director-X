@@ -1,38 +1,58 @@
-# Gamma native integration provenance
+# Gamma MOLI Android integration
 
-Gamma uses one shared MOLI engine core for both host and Android targets.
+Gamma links the shared MOLI C++20 orchestration core into the Android application. The catalogue contains 15 identities, but SAGE is a planner role rather than a Tool. Catalogue presence, Tool registration, Android dispatcher attachment, model readiness, and ABI runtime readiness are separate states.
 
-## Shared source of truth
+## Runtime registration
 
-- `native/moli-core/include/moli/engine/engine.hpp`: job, plan, tool, registry, planner, structured result, validation, retry, cancellation and event contracts.
-- `native/moli-core/include/moli/memory/memory_manager.hpp`: memory admission and reservation primitives.
-- `native/moli-core/include/moli/engine/workers.hpp`: stable 15-entry worker identity catalogue.
-- `native/moli-core/src/engine.cpp` and `native/moli-core/src/memory_manager.cpp`: portable C++20 implementations compiled by both host and Android CMake targets.
-- `third_party/Core/Serialization/nlohmann-json/single_include`: the canonical upstream JSON header and its licence notice.
+| Identity | Implementation | Availability gate |
+|---|---|---|
+| SAGE | Native deterministic intent/worker planner | Native MOLI library loaded; not an LLM backend |
+| GRANITE | Native bounded least-squares memory trend forecaster | Native MOLI library loaded; advisory only, not IBM Granite TTM-R2 |
+| PIXEL, VOX, VISION | Registered JNI Tools dispatched into Phase 1 Kotlin hosts | Android dispatcher attached; verified models/consent where required |
+| TRACK, FLOW, UPSCALE | Registered JNI Tools dispatched into Phase 2 Kotlin hosts | Android dispatcher attached; FLOW/UPSCALE additionally require verified model/runtime |
+| CHROMA, DENOISE | Registered JNI Tools dispatched into Phase 3 Kotlin hosts | Android dispatcher attached; DENOISE audio additionally requires FFmpeg |
+| WAVE, SCRIBE | Native in-process PCM16 WAV and subtitle writers | Native MOLI library loaded |
+| LENS, ORBIT, FORGE | Native in-process FFmpeg C API Tools | All pinned FFmpeg shared libraries, configured headers and manifest must pass CMake validation |
 
-## Platform separation
+The eight Kotlin-hosted Tools are PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE. The native Tools are WAVE, SCRIBE, GRANITE, plus LENS/ORBIT/FORGE when the FFmpeg runtime is linked. SAGE owns plan construction and is not counted as a Tool.
 
-- `native/moli-host/` adds POSIX process execution, host FFmpeg/ORBIT command adapters and host packaging. It is not linked into the Android APK.
-- `app/src/main/cpp/jni/` contains the Android JNI bridge and Android-specific native integrations.
-- Android workers must use in-process APIs, SAF/MediaStore descriptors, bounded payloads and lifecycle-aware cancellation. They must not shell out to host commands.
+## Android host lifecycle
 
-The shared core's upstream provenance is MOLI branch `1cc88ab0bced227f01e4517abcb952878f86b328`. The nlohmann/json header identifies version 3.12.0.
+MoliMediaOrchestrator is a Hilt singleton. Inject it into application/editor owners; do not instantiate it manually. Its initializer attaches the Kotlin dispatcher to MoliEngineBridge. Without that attachment, registered Android-hosted Tools fail closed rather than reporting success.
 
-## Current integration status
+The editor injects this singleton for LENS media probing, SCRIBE subtitle artifact creation, and ORBIT timeline preflight. CHROMA can be run through the registered MOLI Tool and its non-destructive descriptors can be committed to a selected clip as one undoable editor transaction through EditorViewModel.analyzeSelectedClipWithMoliChroma.
 
-The JNI worker catalogue is descriptive; only workers with concrete Android adapters, required ABI/model assets, lifecycle and cancellation behaviour, resource limits and device acceptance tests may be reported ready. The Kotlin-to-JNI MOLI job API executes plans through the shared Engine and supports cooperative cancellation. LENS is the first concrete Android adapter and is registered only when the pinned direct FFmpeg runtime is linked; it probes staged app-private media paths. SAGE remains a planner role, not a media worker. GRANITE remains optional and advisory.
+## Implemented Android workflows and boundaries
 
-The application-facing `FFmpegEngine` has been migrated away from FFmpegKit command execution to typed direct JNI operations for the native functions currently implemented in Gamma. Those operations are still invoked through `NativeMediaBridge`; they are not yet all submitted as MOLI jobs. Therefore, direct JNI availability must not be confused with MOLI worker availability, and the descriptive 15-entry catalogue must not be treated as 15 implemented Android workers.
+- **PIXEL:** SAF URI decode, bounded image transform, PNG staging and private-cache publication.
+- **VOX / SCRIBE:** timestamped transcription and SRT/WebVTT writing; the native SCRIBE Tool can consume the immediately preceding VOX output.
+- **VISION:** consent/model-gated smart-reframe analysis.
+- **TRACK:** object-region tracking and motion/stabilization analysis. The result is analysis data; callers still decide whether to apply stabilization.
+- **FLOW / UPSCALE:** RIFE interpolation and Real-ESRGAN x4plus video processing through existing Kotlin engines. Both remain unavailable until model files are verified.
+- **CHROMA:** auto-colour and background-key analysis. It returns bounded descriptors; the editor transaction applies them to the project. It does not itself render a flattened video.
+- **DENOISE:** bounded still-image spatial denoise; audio processing uses DeepFilterNet/spectral-gate through the FFmpeg audio path. Published artifacts are app-private; callers own editor replacement/export decisions.
+- **WAVE:** native PCM16 gain and peak normalization. The Android mixAudioTracks helper decodes up to 16 SAF sources with the verified FFmpeg runtime and performs bounded streaming PCM16 mixing. This helper is not yet a native WAVE Tool operation and SAGE cannot invoke it as a plan step.
+- **LENS:** staged app-private media probing; not a general-purpose decode/encode service.
+- **ORBIT:** validates staged source ranges and builds a structured OTIO document. The current editor path uses this as a preflight and retains the richer Kotlin OTIO exporter as the authoritative export, so ORBIT is not yet the editor's timeline commit path.
+- **FORGE:** validates a completed export artifact. It does not render or mux the export, and its validation helper must be explicitly called by an export owner.
+- **GRANITE:** bounded linear memory trend extrapolation with telemetry validation and fit-based confidence. It is advisory and never replaces the memory admission controller.
+- **SAGE:** deterministic local routing and explicit worker input validation. No llama.cpp runtime or language model is bundled.
 
-## Next integration gates
+## FFmpeg Android runtime
 
-1. Route the typed native media operations through concrete registered MOLI Android workers so editor jobs use the shared MOLI planner, registry, resource admission, cancellation and result contracts rather than bypassing the engine.
-2. Extend Android-safe worker adapters beyond LENS (including the supported FORGE, WAVE and CHROMA operations), with per-worker schemas, bounded inputs/outputs and acceptance tests.
-3. Complete descriptor-backed SAF/MediaStore input and atomic output staging for MOLI-managed worker jobs; preserve descriptor lifetime through native execution.
-4. Add progress/event delivery, persistent job lifecycle ownership and bounded Android memory telemetry.
-5. Run device-level tests for cancellation, resource limits, malformed media, output integrity and all enabled filters across supported ABIs.
-6. Add optional upstream projects individually, with pinned revisions, licence notices, ABI/model checks and runtime tests.
+The direct libav* integration is optional per ABI. scripts/build_ffmpeg_android.sh builds the pinned vendored source with the LGPL-only, offline, no-autodetect configuration. It requires Android NDK 27.3.13750724 and API level 26 or newer, validates the source tree is unmodified, checks the ELF machine and 16 KB LOAD alignment, and stages six shared libraries, configured headers and a SHA-256 build manifest.
 
-Native ABI builds remain manual. Do not rebuild ABI artifacts automatically on ordinary commits. A worker must remain unavailable until its required runtime assets and device acceptance tests pass.
+CMake rejects partial or unproven runtime packages. It verifies ABI, FFmpeg release, source-tree SHA, exact NDK/API, license profile, offline/no-autodetect flags, all six library hashes and required headers before enabling LENS/ORBIT/FORGE and the direct media bridge. Do not check in placeholder .so files or manifests. A worker remains unavailable when the runtime is absent.
 
-Native ABI builds remain manual. Do not rebuild ABI artifacts automatically on ordinary commits.
+## Remaining product gates
+
+1. Add a native WAVE MIX Tool contract so SAGE plans can call the Android multitrack mixer without bypassing the registry.
+2. Make ORBIT's OTIO result an explicit preview/import/commit workflow, preserving the existing canonical ProjectDocument and fidelity gates.
+3. Invoke FORGE from the actual final media-export owner after rendering and before user-facing publication; do not confuse validation with rendering.
+4. Complete MediaStore/SAF publication and recovery for all private-cache worker artifacts.
+5. Add native unit/contract tests for SAGE, GRANITE, WAVE, SCRIBE, LENS, ORBIT and FORGE, plus Android host tests for all eight Kotlin workers.
+6. Build every supported ABI with the pinned FFmpeg package, run Gradle/native tests, and perform device acceptance for cancellation, malformed media, memory admission, model readiness, thermal limits and output integrity.
+
+## Verification discipline
+
+Source integration is not build verification. A worker is production-ready only after its required runtime/model assets are present, native and Android builds pass, automated tests pass, and device acceptance passes on supported ABIs. Do not report those gates as complete based only on registration or source code.
