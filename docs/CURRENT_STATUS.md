@@ -16,7 +16,7 @@ Gamma is one Director X Android application. It combines Alpha's application exp
 - Engine development and model tools: `tools/engine/`.
 - Host-only deployment configuration: `deploy/engine/`.
 - First-party visual and model assets: `Assets/Branding/` and `Assets/Models/`.
-- Mirrored upstream source trees: `third_party/`; vendor licence texts: `LICENSES/Upstream/`.
+- Mirrored upstream source trees: `third_party/`; vendor licence texts: `Licences/Upstream/`.
 - Product and engineering documentation: `docs/architecture/`, `docs/integrations/`, `docs/development/`, `docs/security/`, and the existing product/release documents.
 
 The 25 upstream projects remain independent vendor source trees. Their presence does not mean they are all built, packaged, registered, or ready as Android workers.
