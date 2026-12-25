@@ -909,7 +909,8 @@ struct AndroidMoliRuntime {
         std::lock_guard<std::mutex> lock(g_job_events_mutex);
         g_job_events[event.job_id].push_back({
             {"jobId", event.job_id}, {"stepId", event.step_id},
-            {"status", status}, {"attempt", event.attempt}, {"message", event.message}
+            {"status", status}, {"attempt", event.attempt},
+            {"message", event.message}, {"progress", event.progress}
         });
     }) {
 #if DIRECTORX_FFMPEG_AVAILABLE
