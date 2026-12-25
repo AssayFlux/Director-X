@@ -93,6 +93,8 @@ jobs:
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
+          # Keep Gradle's supply-chain check enabled now that all wrapper JARs are verified.
+          validate-wrappers: true
           cache-cleanup: on-success
       - name: Execute Android quality gates
         run: ./gradlew :app:verifyFfmpegKitAar :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
