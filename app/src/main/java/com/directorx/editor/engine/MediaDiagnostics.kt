@@ -209,6 +209,18 @@ class MediaDiagnosticsProbe @Inject constructor(
     ): Long? {
         currentCoroutineContext().ensureActive()
 
+        val nativeProbe = if (MoliMediaOrchestrator.isAvailable()) {
+            try {
+                NativeMediaProbe.fromJson(moliMediaOrchestrator.probe(uri))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+
         val extractor = MediaExtractor()
         return try {
             extractor.setDataSource(context, uri, emptyMap())
