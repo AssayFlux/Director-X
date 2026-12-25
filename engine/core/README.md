@@ -1,6 +1,6 @@
-# MOLI shared core
+# Director X shared orchestration core
 
-This directory is the single source of truth for the portable MOLI orchestration engine and memory manager.
+This directory is the single source of truth for the portable orchestration engine and memory manager.
 
 - `include/moli/engine/`: job, plan, tool registry, event and worker-catalogue contracts.
 - `include/moli/memory/`: memory telemetry, admission and queue contracts.
