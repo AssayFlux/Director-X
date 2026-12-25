@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import com.directorx.editor.engine.AppLog
 import com.directorx.editor.nativeengine.MoliMediaOrchestrator
 import com.directorx.editor.nativeengine.MoliOrbitAudioClip
+import com.directorx.editor.nativeengine.MoliWaveTrack
 import com.directorx.editor.nativeengine.MoliOrbitVideoClip
 import com.directorx.editor.nativeengine.MoliEditorResultMapper
 import androidx.core.net.toUri
@@ -5407,6 +5408,88 @@ class EditorViewModel @Inject constructor(
                 tail,
             )
         )
+    }
+
+    /**
+     * Run the SAGE -> WAVE MIX pipeline, retain the result in durable app storage,
+     * place it on the editor's audio timeline, and publish a Gallery-visible copy.
+     * The timeline references the app-private durable copy so cache cleanup cannot
+     * invalidate the project. MediaStore publication is best-effort after import.
+     */
+    fun mixMoliAudioTracksIntoTimeline(
+        tracks: List<MoliWaveTrack>,
+        targetPeakDbfs: Double = -1.0,
+    ) {
+        if (tracks.isEmpty()) {
+            showToast("Add at least one audio source before mixing.")
+            return
+        }
+        viewModelScope.launch {
+            var cacheArtifact: File? = null
+            var durableArtifact: File? = null
+            try {
+                val mixed = moliMediaOrchestrator.runSageWaveMix(
+                    tracks = tracks,
+                    targetPeakDbfs = targetPeakDbfs,
+                    onEvent = { event ->
+                        if (event.status == "running") {
+                            AppLog.d(
+                                "MOLI WAVE",
+                                "job ${(event.jobProgress * 100f).toInt()}% / step ${(event.progress * 100f).toInt()}%: ${event.message}",
+                            )
+                        }
+                    },
+                )
+                cacheArtifact = mixed
+                val durableRoot = File(appContext.filesDir, "moli-audio")
+                check(durableRoot.isDirectory || durableRoot.mkdirs()) {
+                    "Unable to create durable MOLI audio storage"
+                }
+                val destination = File(durableRoot, "moli-mix-${UUID.randomUUID()}.wav")
+                val staging = File(durableRoot, ".${destination.name}.partial")
+                try {
+                    java.io.FileOutputStream(staging).use { output ->
+                        mixed.inputStream().use { input -> input.copyTo(output, 64 * 1024) }
+                        output.fd.sync()
+                    }
+                    check(staging.isFile && staging.length() in 44L..(128L * 1024L * 1024L) &&
+                        staging.renameTo(destination)) {
+                        "Unable to atomically retain the completed WAVE mix"
+                    }
+                } finally {
+                    staging.delete()
+                }
+                durableArtifact = destination
+                // Reuse the editor's normal media-import path: it probes duration,
+                // creates an undoable AUDIO clip, rebuilds playback, and autosaves.
+                addClipToTrack(Uri.fromFile(destination), TrackType.AUDIO)
+                mixed.delete()
+                cacheArtifact = null
+                showToast("MOLI WAVE mix added to the audio timeline.")
+                try {
+                    val published = saveExportedFileToMediaStore(appContext, destination)
+                    showToast(published)
+                } catch (publicationFailure: Exception) {
+                    AppLog.w(
+                        "MOLI WAVE",
+                        "Timeline mix is safe in the project, but MediaStore publication failed",
+                        publicationFailure,
+                    )
+                    showToast("Mix added to the timeline. Gallery copy could not be published.")
+                }
+            } catch (cancelled: CancellationException) {
+                cacheArtifact?.delete()
+                throw cancelled
+            } catch (failure: Exception) {
+                cacheArtifact?.delete()
+                durableArtifact?.takeIf { !it.exists() }?.delete()
+                AppLog.e("MOLI WAVE", "End-to-end audio mix failed", failure)
+                showToast(
+                    failure.message?.takeIf { it.isNotBlank() }
+                        ?: "MOLI WAVE could not complete the audio mix."
+                )
+            }
+        }
     }
 
     // --- Linked A/V ---
