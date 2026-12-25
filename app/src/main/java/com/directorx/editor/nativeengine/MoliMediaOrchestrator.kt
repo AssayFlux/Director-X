@@ -62,6 +62,77 @@ internal class MoliMediaOrchestrator @Inject constructor(
     }
 
     /**
+     * Ask SAGE to construct and execute a local deterministic media plan.
+     * Each selected worker's concrete inputs must be supplied in workerInputs;
+     * SAGE never guesses SAF URIs or invents paths. Set requestedWorkers to
+     * bypass intent matching and request an explicit ordered pipeline.
+     */
+    suspend fun runSagePlan(
+        goal: String,
+        workerInputs: JSONObject,
+        requestedWorkers: List<String>? = null,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): JSONObject = withContext(Dispatchers.IO) {
+        require(goal.isNotBlank()) { "SAGE goal must not be blank" }
+        require(workerInputs.length() <= 16) { "SAGE accepts at most 16 worker input objects" }
+        check(isWorkerAvailable("SAGE")) { "MOLI SAGE planner is unavailable" }
+        requestedWorkers?.let {
+            require(it.isNotEmpty() && it.size <= 16 && it.all(String::isNotBlank)) {
+                "SAGE requestedWorkers must contain 1..16 non-empty codenames"
+            }
+        }
+        val inputs = JSONObject().put("worker_inputs", workerInputs)
+        requestedWorkers?.let { workers ->
+            inputs.put("requested_workers", JSONArray().apply {
+                workers.forEach { put(it.trim().uppercase()) }
+            })
+        }
+        val request = JSONObject()
+            .put("planner", "SAGE")
+            .put("goal", goal)
+            .put("inputs", inputs)
+        val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request.toString(), onEvent))
+        check(result.optBoolean("success", false)) {
+            result.optString("error").ifBlank { "MOLI SAGE plan failed" }
+        }
+        result
+    }
+
+    /**
+     * Run GRANITE's bounded advisory memory forecast over chronological samples.
+     * Samples contain timestamp_ms, available_bytes and total_bytes. This
+     * forecast is informational and never replaces native memory admission.
+     */
+    suspend fun forecastMemoryPressure(
+        samples: JSONArray,
+        horizonMs: Long = 60_000L,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): JSONObject = withContext(Dispatchers.IO) {
+        require(samples.length() in 3..256) { "GRANITE requires 3..256 telemetry samples" }
+        require(horizonMs in 1_000L..3_600_000L) { "GRANITE horizon must be within 1 second..1 hour" }
+        check(isWorkerAvailable("GRANITE")) { "MOLI GRANITE forecaster is unavailable" }
+        val request = JSONObject()
+            .put("goal", "Forecast near-term memory pressure")
+            .put("inputs", JSONObject())
+            .put("steps", JSONArray().put(JSONObject()
+                .put("id", "granite-memory-forecast")
+                .put("tool", "GRANITE")
+                .put("inputs", JSONObject()
+                    .put("samples", samples)
+                    .put("horizon_ms", horizonMs))))
+        val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request.toString(), onEvent))
+        check(result.optBoolean("success", false)) {
+            result.optString("error").ifBlank { "MOLI GRANITE forecast failed" }
+        }
+        val step = result.optJSONArray("steps")?.optJSONObject(0)
+        check(step?.optString("status") == "succeeded") {
+            step?.optString("error").orEmpty().ifBlank { "MOLI GRANITE did not complete" }
+        }
+        step?.optJSONObject("outputs")
+            ?: throw IllegalStateException("MOLI GRANITE returned no forecast")
+    }
+
+    /**
      * Synchronous JNI boundary. Native MOLI calls this only from its dedicated
      * job thread; runBlocking bridges into the existing suspend-based Android engines.
      */
