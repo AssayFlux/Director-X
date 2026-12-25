@@ -1,5 +1,0 @@
-include scripts/*.py
-include inference_realesrgan.py
-include VERSION
-include LICENSE
-include requirements.txt

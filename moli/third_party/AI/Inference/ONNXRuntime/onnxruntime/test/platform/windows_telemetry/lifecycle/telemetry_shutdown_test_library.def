@@ -1,3 +1,0 @@
-LIBRARY onnxruntime_telemetry_shutdown_test_library
-EXPORTS
-  OrtTestTelemetryShutdown

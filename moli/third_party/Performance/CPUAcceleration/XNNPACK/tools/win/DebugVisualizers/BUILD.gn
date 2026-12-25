@@ -1,3 +1,0 @@
-# This is a stub to satisfy abseil's GN build on Windows.
-config("absl") {
-}

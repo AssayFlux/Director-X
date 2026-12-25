@@ -1,3 +1,0 @@
-dpcpp-cpp-rt==2026.0.0
-onemkl-sycl-blas==2026.0.0
-onemkl-sycl-lapack==2026.0.0

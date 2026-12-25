@@ -1,3 +1,0 @@
-[opentimelineio.plugins]
-mock_plugin = otio_mockplugin
-
