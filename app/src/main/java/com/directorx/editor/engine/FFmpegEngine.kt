@@ -5,6 +5,9 @@ import android.graphics.BitmapFactory
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import com.directorx.editor.nativeengine.NativeMediaBridge
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -410,7 +413,13 @@ class FFmpegEngine @Inject constructor(
         }
         return try {
             val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return false
-            if (descriptor.statSize > 0L) {
+            val isRegularFile = try {
+                val mode = Os.fstat(descriptor.fileDescriptor).st_mode
+                (mode and OsConstants.S_IFMT) == OsConstants.S_IFREG
+            } catch (_: ErrnoException) {
+                false
+            }
+            if (descriptor.statSize > 0L && isRegularFile) {
                 descriptor.use { operation("/proc/self/fd/${it.fd}") }
             } else {
                 // Some document providers return pipe-backed descriptors. FFmpeg
