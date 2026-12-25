@@ -1,6 +1,6 @@
-# MAAM — Memory Allocation, Assessment & Management
+# MAAM — Memory Allocation, Analytics & Management
 
-MAAM is Director X's single owner for memory telemetry, resource forecasting, deterministic admission and allocation, memory-pressure response, cache trimming, diagnostics, and platform integration.
+MAAM is Director X's single owner for memory telemetry and predictive analytics, deterministic admission and allocation, memory-pressure response, cache trimming, diagnostics, and platform integration.
 
 ## Canonical layout
 
