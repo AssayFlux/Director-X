@@ -25,6 +25,7 @@ internal object MoliEngineBridge {
 
     private external fun nativeEngineInfo(): String
     private external fun nativeWorkerCatalog(): String
+    private external fun nativeBeginJob(jobId: String): Boolean
     private external fun nativeRunJob(jobId: String, requestJson: String): String
     private external fun nativeCancelJob(jobId: String): Boolean
 
@@ -45,10 +46,9 @@ internal object MoliEngineBridge {
         check(loaded) { "MOLI native engine is not loaded" }
         require(jobId.isNotBlank()) { "jobId must not be blank" }
         require(requestJson.isNotBlank()) { "requestJson must not be blank" }
+        check(nativeBeginJob(jobId)) { "A MOLI job with this jobId is already active" }
         return suspendCancellableCoroutine { continuation ->
-            val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
             val worker = Thread({
-                if (cancelled.get()) return@Thread
                 try {
                     val result = nativeRunJob(jobId, requestJson)
                     if (continuation.isActive) continuation.resume(result)
@@ -57,11 +57,12 @@ internal object MoliEngineBridge {
                 }
             }, "DirectorX-MOLI-$jobId").apply { isDaemon = true }
             continuation.invokeOnCancellation {
-                cancelled.set(true)
                 runCatching { nativeCancelJob(jobId) }
-                worker.interrupt()
             }
-            if (continuation.isActive) worker.start()
+            // Always enter nativeRunJob after registration. If cancellation won
+            // the race, its stop token is already requested and nativeRunJob
+            // performs the normal registry cleanup before returning.
+            worker.start()
         }
     }
 
