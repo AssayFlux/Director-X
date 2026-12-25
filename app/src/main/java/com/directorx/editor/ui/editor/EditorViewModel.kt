@@ -5205,6 +5205,8 @@ class EditorViewModel @Inject constructor(
                     )
                 )
                 withContext(Dispatchers.Main) { publishTimelineExportResult(result) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 AppLog.e("EditorViewModel", "${format.name} export failed", e)
                 withContext(Dispatchers.Main) {
