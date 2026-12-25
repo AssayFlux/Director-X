@@ -1,0 +1,65 @@
+name: Generate Android translations
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_regenerate:
+        description: Regenerate existing translations from the current English resource file
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-localization
+  cancel-in-progress: false
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Alpha
+        uses: actions/checkout@v4
+        with:
+          ref: Alpha
+          fetch-depth: 0
+          lfs: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Argos Translate
+        run: python -m pip install --upgrade pip argostranslate
+
+      - name: Generate all 13 missing locale resources
+        env:
+          FORCE_REGENERATE: ${{ inputs.force_regenerate }}
+        run: |
+          set -euo pipefail
+          if [ "$FORCE_REGENERATE" = "true" ]; then
+            python scripts/localize_android_strings.py --force
+          else
+            python scripts/localize_android_strings.py
+          fi
+          python scripts/localize_android_strings.py --validate-only
+
+      - name: Commit and push generated Android translations
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/res/values-hi app/src/main/res/values-bn app/src/main/res/values-b+pt+BR app/src/main/res/values-fr app/src/main/res/values-de app/src/main/res/values-ja app/src/main/res/values-ko app/src/main/res/values-b+zh+Hans app/src/main/res/values-ar app/src/main/res/values-id app/src/main/res/values-ru app/src/main/res/values-tr app/src/main/res/values-it
+          if git diff --cached --quiet; then
+            echo 'All generated Android translations are already current.'
+            exit 0
+          fi
+          git commit -m 'i18n: add generated translations for all supported app languages'
+          git fetch origin Alpha
+          git rebase origin/Alpha
+          git push origin HEAD:Alpha
