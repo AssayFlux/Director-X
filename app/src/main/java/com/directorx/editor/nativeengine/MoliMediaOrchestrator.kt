@@ -2,6 +2,7 @@ package com.directorx.editor.nativeengine
 
 import android.content.Context
 import android.net.Uri
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -10,6 +11,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Android entry point for MOLI-managed media probing.
@@ -18,7 +21,10 @@ import java.util.UUID
  * private cache directory, then the LENS worker probes it through the
  * in-process FFmpeg C API. No command-line process or FFmpegKit is involved.
  */
-internal class MoliMediaOrchestrator(context: Context) {
+@Singleton
+internal class MoliMediaOrchestrator @Inject constructor(
+    @ApplicationContext context: Context,
+) {
     private val appContext = context.applicationContext
 
     /** Execute SCRIBE through MOLI and return the private SRT artifact. */
