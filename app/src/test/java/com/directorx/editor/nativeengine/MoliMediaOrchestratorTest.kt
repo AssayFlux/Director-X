@@ -159,7 +159,7 @@ class MoliMediaOrchestratorTest {
     }
     @Test
     fun waveOutputValidationChecksRiffBoundsAndPcmFormat() {
-        fun pcm16Wave(riffSizeOverride: Long? = null): ByteArray {
+        fun pcm16Wave(riffSizeOverride: Long? = null, appendTrailingByte: Boolean = false): ByteArray {
             val bytes = java.io.ByteArrayOutputStream()
             val out = java.io.DataOutputStream(bytes)
             fun ascii(value: String) = out.write(value.toByteArray(Charsets.US_ASCII))
@@ -186,19 +186,24 @@ class MoliMediaOrchestratorTest {
             u16(0)
             u16(0)
             out.flush()
+            if (appendTrailingByte) bytes.write(0x7f)
             return bytes.toByteArray()
         }
 
         val valid = java.io.File.createTempFile("moli-wave-valid", ".wav")
         val invalid = java.io.File.createTempFile("moli-wave-invalid", ".wav")
+        val trailing = java.io.File.createTempFile("moli-wave-trailing", ".wav")
         try {
             valid.writeBytes(pcm16Wave())
             invalid.writeBytes(pcm16Wave(riffSizeOverride = 39L))
+            trailing.writeBytes(pcm16Wave(appendTrailingByte = true))
             assertTrue(MoliMediaOrchestrator.isValidPcm16Wave(valid))
             assertTrue(!MoliMediaOrchestrator.isValidPcm16Wave(invalid))
+            assertTrue(!MoliMediaOrchestrator.isValidPcm16Wave(trailing))
         } finally {
             valid.delete()
             invalid.delete()
+            trailing.delete()
         }
     }
 
