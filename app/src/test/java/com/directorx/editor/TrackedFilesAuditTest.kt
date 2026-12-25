@@ -113,6 +113,7 @@ class TrackedFilesAuditTest {
             "docs/appearance-customization-stage-6.md",
             "docs/models.md",
             "docs/models/granite-ttm-r2.md",
+            "docs/models/granite-ttm-r2.md",
             "docs/play-data-safety.md",
             "docs/privacy-policy.md",
             "docs/GAMMA-IMPLEMENTATION-AUDIT.md",
