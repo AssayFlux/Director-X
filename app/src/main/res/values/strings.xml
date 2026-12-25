@@ -3936,4 +3936,12 @@
     <string name="privacy_dashboard_controls_cloud_generative">Settings → App &amp; Preferences → AI providers; disable cloud AI or disconnect the selected provider.</string>
     <string name="privacy_dashboard_controls_opt_in_telemetry">Settings → Privacy &amp; Data → Optional telemetry; turn it off at any time.</string>
     <string name="privacy_dashboard_location_device_internal">App-private storage</string>
+    <string name="ai_sam2_status_ready_title">SAM 2.1 object selection ready</string>
+    <string name="ai_sam2_status_preparing_title">Preparing bundled SAM 2.1 model</string>
+    <string name="ai_sam2_status_unavailable_title">Bundled SAM 2.1 model unavailable</string>
+    <string name="ai_sam2_status_bundled_title">SAM 2.1 object selection · bundled with app</string>
+    <string name="ai_sam2_status_ready_description">SAM 2.1 is bundled and verified. Image selection uses point prompts; video uses sampled per-frame masks and lightweight motion tracking, not SAM2 video-memory propagation.</string>
+    <string name="ai_sam2_status_preparing_description">The app is extracting and verifying the bundled model. No network download is required.</string>
+    <string name="ai_sam2_status_unavailable_description">The bundled model could not be verified. Restart or reinstall the app; manual model downloads are not required.</string>
+    <string name="ai_sam2_status_bundled_description">Included in the app and installed automatically on first launch. No manual download or import.</string>
 </resources>
