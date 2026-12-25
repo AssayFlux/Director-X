@@ -19,6 +19,7 @@ internal data class MoliOrbitVideoClip(
     val uri: Uri,
     val sourceStartSeconds: Double,
     val durationSeconds: Double,
+    val timelineStartSeconds: Double = 0.0,
 )
 
 internal data class MoliOrbitAudioClip(
@@ -152,7 +153,8 @@ internal class MoliMediaOrchestrator @Inject constructor(
             val videoInputs = JSONArray()
             clips.forEachIndexed { index, clip ->
                 require(clip.sourceStartSeconds.isFinite() && clip.sourceStartSeconds >= 0.0 &&
-                    clip.durationSeconds.isFinite() && clip.durationSeconds in 0.000001..86400.0) {
+                    clip.durationSeconds.isFinite() && clip.durationSeconds in 0.000001..86400.0 &&
+                    clip.timelineStartSeconds.isFinite() && clip.timelineStartSeconds in 0.0..86400.0) {
                     "ORBIT video clip $index has an invalid source range"
                 }
                 val staged = File.createTempFile("orbit-video-$index-", ".media", root)
@@ -173,7 +175,8 @@ internal class MoliMediaOrchestrator @Inject constructor(
                     .put("input_path", staged.canonicalPath)
                     .put("reference_url", clip.uri.toString())
                     .put("start_seconds", clip.sourceStartSeconds)
-                    .put("duration_seconds", clip.durationSeconds))
+                    .put("duration_seconds", clip.durationSeconds)
+                    .put("timeline_start_seconds", clip.timelineStartSeconds))
             }
 
             val audioInputs = JSONArray()
