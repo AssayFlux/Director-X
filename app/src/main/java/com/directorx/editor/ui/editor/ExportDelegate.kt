@@ -1757,9 +1757,14 @@ class ExportDelegate(
                                 "${outputFile.nameWithoutExtension}.${subtitleFormat.extension}"
                             )
                             val moliArtifact = if (subtitleFormat == SubtitleFormat.SRT) {
-                                runCatching { moliSrtArtifactWriter(captions) }
-                                    .onFailure { AppLog.w("ExportDelegate", "MOLI SCRIBE failed; using the local SRT exporter", it) }
-                                    .getOrNull()
+                                try {
+                                    moliSrtArtifactWriter(captions)
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    AppLog.w("ExportDelegate", "MOLI SCRIBE failed; using the local SRT exporter", failure)
+                                    null
+                                }
                             } else null
                             val publishedByMoli = try {
                                 if (moliArtifact == null || !moliArtifact.isFile ||
@@ -1777,6 +1782,8 @@ class ExportDelegate(
                                         sidecar.isFile && sidecar.length() > 0L
                                     }
                                 }
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
                             } catch (failure: Exception) {
                                 AppLog.w("ExportDelegate", "MOLI SCRIBE artifact validation failed; using the local SRT exporter", failure)
                                 false
@@ -1789,6 +1796,8 @@ class ExportDelegate(
                                 )
                             }
                         }
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         com.directorx.editor.engine.AppLog.w("ExportDelegate", "Subtitle sidecar write failed", e)
                     }
