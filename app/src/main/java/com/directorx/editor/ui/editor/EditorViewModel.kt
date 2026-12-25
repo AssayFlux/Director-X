@@ -5418,6 +5418,8 @@ class EditorViewModel @Inject constructor(
      * The timeline references the app-private durable copy so cache cleanup cannot
      * invalidate the project. MediaStore publication is best-effort after import.
      */
+    val isMoliWaveMixAvailable: Boolean get() = moliMediaOrchestrator.isWaveMixAvailable()
+
     fun mixMoliAudioTracksIntoTimeline(
         tracks: List<MoliWaveTrack>,
         targetPeakDbfs: Double = -1.0,
