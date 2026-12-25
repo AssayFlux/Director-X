@@ -259,8 +259,8 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 <!-- capability-registry:ai-tools:begin -->
 | Tool | Engine | On-Device? |
 |------|--------|------------|
-| **Auto Captions** | ONNX Runtime Whisper tiny.en (English; multilingual Sherpa/Whisper path gated) | Yes |
-| **Background Removal** | MediaPipe Selfie Segmentation (Free preview/export) + MODNet quantized ONNX (Pro portrait matting) | Yes |
+| **Auto Captions** | ONNX Runtime Whisper tiny.en English speech recognition; weights, decoder vocabulary and checksums are bundled and installed automatically | Yes (bundled; no manual download) |
+| **Background Removal** | MediaPipe Selfie Segmenter bundled TFLite inference for background removal; MODNet remains a separate Pro portrait-matting path | Yes (Selfie Segmenter bundled; no manual download) |
 | **AI Background / HD Portrait Matting** | MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback | Yes |
 | **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
 | **Video Upscaling** | Real-ESRGAN x4plus ONNX tiled frame inference and audio-aware video export; device acceptance pending | Yes (explicit 67 MB model download; device validation pending) |
@@ -268,12 +268,14 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 | **Style Transfer** | Udnie Fast Neural Style ONNX image and video inference; model notice review and device acceptance pending | Yes (explicit 6.7 MB model download; license review pending) |
 | **Stabilization** | Built-in offline motion analysis with bounded translation search and shared preview/export transforms | Yes |
 | **Smart Reframe** | MediaPipe BlazeFace detection, EMA-smoothed crop trajectory, 3 strategies (stationary/pan/track) | Yes |
-| **Tap-to-Segment** | SAM 2.1 Hiera Tiny image-mode point prompts and editable FREEHAND masks; video propagation and device acceptance pending | Yes (explicit 130 MB encoder/decoder download; image mode only) |
+| **Tap-to-Segment** | SAM 2.1 Hiera Tiny image-mode point prompts and editable FREEHAND masks; encoder/decoder are bundled and verified automatically; video memory propagation is not included | Yes (bundled; image-mode point prompts; no manual download) |
 | **Scene Detection** | Content-aware frame difference analysis with auto-split | Yes |
 | **Auto Color** | Histogram-based brightness/contrast/saturation/temperature | Yes |
 | **HDR Encoder Feature Gate** | MediaCodecInfo.CodecCapabilities FEATURE_HdrEditing / FEATURE_HlgEditing | Yes |
 | **Motion Tracking** | Template matching with position keyframe generation | Yes |
 | **Audio Denoise** | DeepFilterNet 3 with spectral-gate fallback | Yes |
+| **Offline Text-to-Speech** | Kokoro English and Piper Lessac VITS through Sherpa-ONNX; bundled ONNX inference, phoneme lexicon and WAV output | Yes (bundled English voices; offline after installation) |
+| **Granite TTM-R2 Memory Forecasting** | IBM Granite TTM-R2 ONNX with its manifest, SHA-256 validation and local ONNX Runtime inference; advisory only | Yes (ONNX model and manifest bundled; no manual import) |
 <!-- capability-registry:ai-tools:end -->
 
 <!-- capability-registry:dependencies:begin -->
@@ -288,8 +290,13 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 | Hilt / Dagger | 2.60.1 | Dependency injection |
 | Android DeepFilterNet | 0.0.8 | On-device voiceover noise reduction |
 | AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
-| Sherpa-ONNX | 1.13.2 target | Future native Moonshine v2 ASR path (target) |
-| SAM 2.1 ONNX | Targeted | Future tracked-mask path; MobileSAM fallback (target) |
+| Sherpa-ONNX Android | 2.0.4 | Offline Kokoro and Piper ONNX inference runtime |
+| SAM 2.1 Hiera Tiny ONNX | SAM 2.1 | Bundled point-prompt tap-to-segment model; image mode only |
+| Kokoro English TTS model | kokoro-int8-en-v0_19 | Bundled English Kokoro synthesis model and speaker embeddings |
+| Piper Lessac English voice | vits-piper-en_US-lessac-medium-int8 | Bundled English Piper VITS voice model |
+| Whisper tiny.en ONNX | onnx-community/whisper-tiny.en@2575352 | Bundled English speech recognition weights and vocabulary |
+| MediaPipe Selfie Segmenter model | Selfie Segmenter | Bundled on-device background removal model |
+| IBM Granite TTM-R2 ONNX | granite-timeseries-ttm-r2@5b53f7d | Bundled optional on-device memory trend forecasting model and manifest |
 <!-- capability-registry:dependencies:end -->
 
 ## Architecture
