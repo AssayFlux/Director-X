@@ -22,6 +22,7 @@ import com.directorx.editor.engine.GraniteTtmForecaster
 import com.directorx.editor.engine.BundledModelAssets
 import com.directorx.editor.engine.whisper.WhisperEngine
 import com.directorx.editor.engine.segmentation.SegmentationEngine
+import com.directorx.editor.engine.TapToSegmentEngine
 import com.directorx.editor.engine.MediaStorePendingRowSweeper
 import com.directorx.editor.engine.ProcessExitRecorder
 import com.directorx.editor.engine.ProductHealthLedger
@@ -51,6 +52,9 @@ class DirectorXApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var segmentationEngineProvider: Provider<SegmentationEngine>
+
+    @Inject
+    lateinit var tapToSegmentEngineProvider: Provider<TapToSegmentEngine>
 
     @Inject
     lateinit var processExitRecorder: ProcessExitRecorder
@@ -126,6 +130,8 @@ class DirectorXApp : Application(), Configuration.Provider {
                 .onFailure { AppLog.w("BundledModelAssets", "Whisper model state refresh failed", it) }
             runCatching { segmentationEngineProvider.get().refreshModelState() }
                 .onFailure { AppLog.w("BundledModelAssets", "Segmentation model state refresh failed", it) }
+            runCatching { tapToSegmentEngineProvider.get().verifyModel() }
+                .onFailure { AppLog.w("BundledModelAssets", "SAM 2.1 model verification failed", it) }
             // Granite remains advisory; native deterministic admission is authoritative.
             graniteTtmForecaster.runTelemetrySampler()
         }
