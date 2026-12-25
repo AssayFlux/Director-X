@@ -402,6 +402,13 @@ internal class MoliMediaOrchestrator @Inject constructor(
         onProgress: (Float) -> Unit = {},
     ): JSONObject = phaseTwoWorkers.execute(codename, inputs, onProgress)
 
+    /** Execute CHROMA or DENOISE through the final Android host-worker adapters. */
+    suspend fun executePhaseThreeWorker(
+        codename: String,
+        inputs: JSONObject,
+        onProgress: (Float) -> Unit = {},
+    ): JSONObject = phaseThreeWorkers.execute(codename, inputs, onProgress)
+
     /**
      * Execute one Android-hosted Phase 1 worker using the same codename/input-object
      * convention as a MOLI step. The URI remains a SAF capability, never a raw path.
