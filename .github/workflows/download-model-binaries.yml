@@ -116,6 +116,8 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git lfs track 'Models/**/*.onnx' 'Models/**/*.bin' 'MAAM/models/**/*.onnx' 'MAAM/models/**/*.safetensors'
+          git add .gitattributes
           git add Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json
           git diff --cached --quiet && exit 0
           git commit -m 'models: add verified Kokoro, Piper and Whisper assets'
