@@ -1,0 +1,10 @@
+# Development-time dependencies for the pinned TTM-R2 ONNX export.
+# Runtime remains C++ with ONNX Runtime; these packages are not shipped in MOLI.
+granite-tsfm==0.3.12
+transformers==4.57.6
+huggingface_hub==0.36.0
+safetensors==0.5.3
+numpy==2.5.5
+onnx==1.17.0
+onnxruntime==1.32.0
+onnxscript==0.7.2

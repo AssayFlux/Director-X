@@ -283,6 +283,8 @@ android {
 
     sourceSets {
         getByName("main").java.directories.add(runtimeNoticeGeneratedDir.get().asFile.absolutePath)
+        getByName("main").java.srcDir(file("../MAAM/android/src/main/java"))
+        getByName("test").java.srcDir(file("../MAAM/android/src/test/java"))
         getByName("main").java.srcDir("$rootDir/MAAM/platform/android/src/main/java")
         getByName("test").java.srcDir("$rootDir/MAAM/tests/android/src/test/java")
         getByName("main").assets.srcDir(assayFluxBrandAssetsDir.get().asFile)
