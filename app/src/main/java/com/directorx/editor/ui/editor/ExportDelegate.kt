@@ -63,6 +63,8 @@ import com.directorx.editor.engine.sanitizeFileName
 import com.directorx.editor.engine.timelineHasAudibleAudio
 import com.directorx.editor.engine.writeFileAtomically
 import com.directorx.editor.engine.writeUtf8TextAtomically
+import com.directorx.editor.model.Caption
+import com.directorx.editor.model.SubtitleFormat
 import com.directorx.editor.model.BatchExportItem
 import com.directorx.editor.model.BatchExportSourceRange
 import com.directorx.editor.model.BatchExportStatus
@@ -127,6 +129,8 @@ class ExportDelegate(
     /** Billing is supplied later; until then every install safely resolves to Free. */
     private val subscriptionTierProvider: () -> SubscriptionTier = { SubscriptionTier.FREE },
     private val watermarkFreeExportProvider: () -> Boolean = { false },
+    /** Optional MOLI SCRIBE artifact producer; the regular exporter remains the fallback. */
+    private val moliSrtArtifactWriter: suspend (List<Caption>) -> File? = { null },
 ) {
     private fun text(resId: Int, vararg args: Any): String =
         appContext.getString(resId, *args)
@@ -1752,9 +1756,38 @@ class ExportDelegate(
                                 outputFile.parentFile,
                                 "${outputFile.nameWithoutExtension}.${subtitleFormat.extension}"
                             )
-                            com.directorx.editor.engine.SubtitleExporter.export(
-                                captions, subtitleFormat, sidecar
-                            )
+                            val moliArtifact = if (subtitleFormat == SubtitleFormat.SRT) {
+                                runCatching { moliSrtArtifactWriter(captions) }
+                                    .onFailure { AppLog.w("ExportDelegate", "MOLI SCRIBE failed; using the local SRT exporter", it) }
+                                    .getOrNull()
+                            } else null
+                            val publishedByMoli = try {
+                                if (moliArtifact == null || !moliArtifact.isFile ||
+                                    moliArtifact.length() !in 1L..(4L * 1024L * 1024L)
+                                ) {
+                                    false
+                                } else {
+                                    val bytes = moliArtifact.readBytes()
+                                    val parsed = com.directorx.editor.engine.CaptionImportEngine.analyze(
+                                        bytes,
+                                        com.directorx.editor.engine.CaptionImportEngine.Format.SRT,
+                                    )
+                                    if (!parsed.isValid) false else {
+                                        writeUtf8TextAtomically(sidecar, String(bytes, Charsets.UTF_8))
+                                        sidecar.isFile && sidecar.length() > 0L
+                                    }
+                                }
+                            } catch (failure: Exception) {
+                                AppLog.w("ExportDelegate", "MOLI SCRIBE artifact validation failed; using the local SRT exporter", failure)
+                                false
+                            } finally {
+                                moliArtifact?.delete()
+                            }
+                            if (!publishedByMoli) {
+                                com.directorx.editor.engine.SubtitleExporter.export(
+                                    captions, subtitleFormat, sidecar
+                                )
+                            }
                         }
                     } catch (e: Exception) {
                         com.directorx.editor.engine.AppLog.w("ExportDelegate", "Subtitle sidecar write failed", e)
