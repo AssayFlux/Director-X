@@ -169,8 +169,8 @@
     <string name="settings_privacy_open_description">Tap to see every category Director X collects, where it lives, and how to control it.</string>
     <string name="settings_privacy_open_action">Open</string>
     <string name="settings_privacy_close">Close</string>
-    <string name="privacy_dashboard_title">Privacy</string>
-    <string name="privacy_dashboard_subtitle">What Director X collects, where it lives, and how to control it.</string>
+    <string name="privacy_dashboard_title">Privacy &amp; Data</string>
+    <string name="privacy_dashboard_subtitle">Review what stays on this device and which optional features contact a service. Cloud generative requests and opt-in telemetry are separate from on-device editing; use the controls below to manage them.</string>
     <string name="privacy_dashboard_section_cloud">Cloud and telemetry</string>
     <string name="privacy_dashboard_section_on_device">Stored on this device</string>
     <string name="privacy_dashboard_section_opt_in">Opt-in features (off by default)</string>
@@ -184,8 +184,8 @@
     <string name="privacy_dashboard_action_remove_segmentation">Delete segmentation model</string>
     <string name="privacy_dashboard_action_turn_off">Turn off</string>
     <string name="settings_open_source_licenses_section_title">Third-party notices</string>
-    <string name="settings_open_source_licenses_section_description">Review bundled dependency licenses and source-offer obligations.</string>
-    <string name="settings_open_source_licenses">Open source licenses</string>
+    <string name="settings_open_source_licenses_section_description">Review the libraries, native components and bundled AI models used by Director X, including their licenses and source links.</string>
+    <string name="settings_open_source_licenses">Third-party notices</string>
     <string name="settings_open_source_licenses_description">Lists shipped dependency notices and any applicable source-offer obligations.</string>
     <string name="settings_open_source_licenses_action">Open</string>
     <string name="settings_open_source_licenses_close">Close</string>
@@ -663,6 +663,12 @@
     <!-- SettingsScreen -->
     <string name="settings_title">Settings</string>
     <string name="settings_subtitle">Make Director X work your way.</string>
+    <string name="settings_privacy_category_title">Privacy &amp; Data</string>
+    <string name="settings_privacy_category_description">Local storage, optional cloud features and your data controls.</string>
+    <string name="settings_third_party_category_title">Third-party notices</string>
+    <string name="settings_third_party_category_description">Licenses and source information for bundled libraries, native code and AI models.</string>
+    <string name="settings_diagnostics_category_title">Diagnostics</string>
+    <string name="settings_diagnostics_category_description">Local diagnostics, export incidents and support bundles.</string>
     <string name="settings_export_defaults">Export Defaults</string>
     <string name="settings_export_defaults_description">Choose the defaults Director X reaches for when you start a new export.</string>
     <string name="settings_default_resolution">Default Resolution</string>
