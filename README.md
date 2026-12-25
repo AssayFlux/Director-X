@@ -244,7 +244,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Backend services | Firebase components for configured membership and related services |
 | Build system | Gradle Kotlin DSL |
 
-The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Third-party components retain their own licenses and notices.
+The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Direct upstream FFmpeg source is vendored under `third_party/Media/Codecs/FFmpeg/`, but its Android runtime libraries are not yet packaged and it is not a resolved runtime dependency. Third-party components retain their own licenses and notices.
 
 ## Runtime capability registry
 
@@ -281,7 +281,6 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 | Coil Compose | 3.5.0 | Image and video thumbnails |
 | Hilt / Dagger | 2.60.1 | Dependency injection |
 | Android DeepFilterNet | 0.0.8 | On-device voiceover noise reduction |
-| FFmpeg upstream source | 9.1.git (vendored source; Android runtime libraries not yet packaged) | Direct libav* JNI integration target; not yet runtime-ready |
 | AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
 | Sherpa-ONNX | 1.13.2 target | Future native Moonshine v2 ASR path (target) |
 | SAM 2.1 ONNX | Targeted | Future tracked-mask path; MobileSAM fallback (target) |
