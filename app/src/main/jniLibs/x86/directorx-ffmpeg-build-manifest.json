@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "abi": "x86",
+  "ffmpegRelease": "9.1.git",
+  "sourceTreeSha": "5815bd7d937b75fda5fc9233dfdaf8dae28d387e",
+  "ndkVersion": "27.3.13750724",
+  "androidApi": 26,
+  "licenseProfile": "LGPL-only; GPL/version3/nonfree disabled",
+  "autodetect": false,
+  "network": false,
+  "librariesSha256": {
+    "avutil": "150741ec0ffc8e5afe2fb669ed072e87c0b2dd9dbaf74c2f1cc2d45b0e38a390",
+    "swresample": "c14cc3956fddde5ec332b17893d78584ac444ebaf1314c5b418348b982719308",
+    "swscale": "fe920c7f8d14e4b14f76f7d8bb7c0a52dad088a11909d906492aca80d9151ae5",
+    "avcodec": "5a9e9294794768b4e86bacb682a730b91fbcd483b6cb33b06db1b87c4be9d047",
+    "avformat": "89fd805bc5a314a3dfbe4a510b3c05b10db8a84fc980887ddd7e7e4491a93a5e",
+    "avfilter": "e8774496626098f19b9a32d43e35db09596c8ddb022d1545bc92637141cfb13b"
+  },
+  "librariesSoname": {
+    "avutil": "libavutil.so",
+    "swresample": "libswresample.so",
+    "swscale": "libswscale.so",
+    "avcodec": "libavcodec.so",
+    "avformat": "libavformat.so",
+    "avfilter": "libavfilter.so"
+  },
+  "configureCommand": "/home/runner/work/Director-X/Director-X/third_party/Media/Codecs/FFmpeg/configure --prefix=/home/runner/work/Director-X/Director-X/build/ffmpeg-android/x86/install --target-os=android --arch=x86 --cpu=i686 --enable-cross-compile --sysroot=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/sysroot --cc=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/i686-linux-android26-clang --cxx=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/i686-linux-android26-clang++ --ar=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar --ranlib=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib --strip=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --nm=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm --enable-shared --disable-static --enable-pic --disable-programs --disable-doc --disable-debug --disable-autodetect --disable-network --disable-x86asm --disable-gpl --disable-version3 --disable-nonfree --enable-avutil --enable-swresample --enable-swscale --enable-avcodec --enable-avformat --enable-avfilter --extra-cflags=-fPIC\\ -DANDROID\\ -D__ANDROID_API__=26 --extra-ldflags=-Wl\\,-z\\,max-page-size=16384\\ -Wl\\,-z\\,common-page-size=16384 --disable-asm"
+}

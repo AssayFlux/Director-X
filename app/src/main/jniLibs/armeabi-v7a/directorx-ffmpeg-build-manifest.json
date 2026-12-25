@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "abi": "armeabi-v7a",
+  "ffmpegRelease": "9.1.git",
+  "sourceTreeSha": "5815bd7d937b75fda5fc9233dfdaf8dae28d387e",
+  "ndkVersion": "27.3.13750724",
+  "androidApi": 26,
+  "licenseProfile": "LGPL-only; GPL/version3/nonfree disabled",
+  "autodetect": false,
+  "network": false,
+  "librariesSha256": {
+    "avutil": "fdaab9cf04d524aa72ca021ae9e63733890d324c001522c807a469fbde03e0a0",
+    "swresample": "cbdc1dcba3e60db03f7835faa99562b17511a55fd71ba7ea83a8f3a647645da3",
+    "swscale": "96fad0d2adb8f105e3de8abb174511b2f83694292c466799bbd0d88d28ad41d7",
+    "avcodec": "db26bf30962d0d60a28e0efaa00b8d25a854369c17bbfb20aa366e059237d82b",
+    "avformat": "e63b0d642c2bd39b0552256cc072a365e47a45b16bfd4ae07bd16679f597dd28",
+    "avfilter": "2e06e6a2d7997e643efb4c6e50aec5ea2fce3cf1f63d004e2b47d8101acd803f"
+  },
+  "librariesSoname": {
+    "avutil": "libavutil.so",
+    "swresample": "libswresample.so",
+    "swscale": "libswscale.so",
+    "avcodec": "libavcodec.so",
+    "avformat": "libavformat.so",
+    "avfilter": "libavfilter.so"
+  },
+  "configureCommand": "/home/runner/work/Director-X/Director-X/third_party/Media/Codecs/FFmpeg/configure --prefix=/home/runner/work/Director-X/Director-X/build/ffmpeg-android/armeabi-v7a/install --target-os=android --arch=arm --cpu=armv7-a --enable-cross-compile --sysroot=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/sysroot --cc=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi26-clang --cxx=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi26-clang++ --ar=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar --ranlib=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib --strip=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --nm=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm --enable-shared --disable-static --enable-pic --disable-programs --disable-doc --disable-debug --disable-autodetect --disable-network --disable-x86asm --disable-gpl --disable-version3 --disable-nonfree --enable-avutil --enable-swresample --enable-swscale --enable-avcodec --enable-avformat --enable-avfilter --extra-cflags=-fPIC\\ -DANDROID\\ -D__ANDROID_API__=26 --extra-ldflags=-Wl\\,-z\\,max-page-size=16384\\ -Wl\\,-z\\,common-page-size=16384 --enable-neon --enable-thumb"
+}
