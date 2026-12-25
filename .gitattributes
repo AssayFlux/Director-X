@@ -5,3 +5,5 @@
 *.png binary
 *.ttf binary
 app/src/test/screenshots/** binary
+models/**/*.onnx filter=lfs diff=lfs merge=lfs -text
+models/**/*.tflite filter=lfs diff=lfs merge=lfs -text
