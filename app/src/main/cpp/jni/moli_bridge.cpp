@@ -940,6 +940,104 @@ std::unordered_map<std::string, std::stop_source> g_cancellations;
 std::mutex g_job_events_mutex;
 std::unordered_map<std::string, std::vector<json>> g_job_events;
 
+JavaVM* g_java_vm = nullptr;
+std::mutex g_host_dispatcher_mutex;
+jobject g_host_dispatcher = nullptr;
+jmethodID g_host_execute_method = nullptr;
+
+class AndroidHostWorker final : public moli::engine::Tool {
+public:
+    explicit AndroidHostWorker(std::string code) : code_(std::move(code)) {}
+    std::string name() const override { return "android.host." + code_; }
+    std::string codename() const override { return code_; }
+    std::string description() const override {
+        return "Dispatch a registered MOLI worker to its Android Kotlin engine adapter";
+    }
+    moli::engine::Payload input_schema() const override {
+        return {
+            {"type", "object"},
+            {"required", {"uri"}},
+            {"properties", {{"uri", {{"type", "string"}, {"minLength", 1}}}}},
+        };
+    }
+    std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
+        return 128ULL * 1024ULL * 1024ULL;
+    }
+    moli::engine::ToolResult execute(
+        const moli::engine::ToolContext& context,
+        const moli::engine::Payload& inputs) override {
+        if (context.cancellation.stop_requested())
+            return moli::engine::ToolResult::fail(code_ + " cancelled before Android dispatch");
+        JavaVM* vm = g_java_vm;
+        if (vm == nullptr)
+            return moli::engine::ToolResult::fail(code_ + " Android host runtime is not attached");
+        JNIEnv* env = nullptr;
+        bool attached = false;
+        const jint state = vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+        if (state == JNI_EDETACHED) {
+            if (vm->AttachCurrentThread(&env, nullptr) != JNI_OK)
+                return moli::engine::ToolResult::fail(code_ + " could not attach to the Android JVM");
+            attached = true;
+        } else if (state != JNI_OK || env == nullptr) {
+            return moli::engine::ToolResult::fail(code_ + " could not access the Android JVM");
+        }
+        jobject dispatcher = nullptr;
+        jmethodID method = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(g_host_dispatcher_mutex);
+            if (g_host_dispatcher != nullptr && g_host_execute_method != nullptr) {
+                dispatcher = env->NewLocalRef(g_host_dispatcher);
+                method = g_host_execute_method;
+            }
+        }
+        if (dispatcher == nullptr || method == nullptr) {
+            if (attached) vm->DetachCurrentThread();
+            return moli::engine::ToolResult::fail(code_ + " Android host adapter has not been initialized");
+        }
+        jstring code = env->NewStringUTF(code_.c_str());
+        const std::string payload = inputs.dump();
+        jstring encoded_inputs = env->NewStringUTF(payload.c_str());
+        if (context.report_progress) context.report_progress(0.05, "Dispatching to Android host engine");
+        jobject raw = env->CallObjectMethod(dispatcher, method, code, encoded_inputs);
+        env->DeleteLocalRef(code);
+        env->DeleteLocalRef(encoded_inputs);
+        env->DeleteLocalRef(dispatcher);
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            if (attached) vm->DetachCurrentThread();
+            return moli::engine::ToolResult::fail(code_ + " Android engine raised an exception");
+        }
+        if (raw == nullptr) {
+            if (attached) vm->DetachCurrentThread();
+            return moli::engine::ToolResult::fail(code_ + " Android engine returned no result");
+        }
+        const char* chars = env->GetStringUTFChars(static_cast<jstring>(raw), nullptr);
+        if (chars == nullptr) {
+            env->DeleteLocalRef(raw);
+            if (attached) vm->DetachCurrentThread();
+            return moli::engine::ToolResult::fail(code_ + " Android result could not be decoded");
+        }
+        const std::string result_text(chars);
+        env->ReleaseStringUTFChars(static_cast<jstring>(raw), chars);
+        env->DeleteLocalRef(raw);
+        if (attached) vm->DetachCurrentThread();
+        if (context.cancellation.stop_requested())
+            return moli::engine::ToolResult::fail(code_ + " cancelled after Android execution");
+        try {
+            const json result = json::parse(result_text);
+            if (!result.is_object())
+                return moli::engine::ToolResult::fail(code_ + " Android result is not a JSON object");
+            if (context.report_progress) context.report_progress(0.95, "Android worker completed");
+            return moli::engine::ToolResult::ok(result);
+        } catch (const std::exception&) {
+            return moli::engine::ToolResult::fail(code_ + " Android result is malformed JSON");
+        }
+    }
+private:
+    std::string code_;
+};
+
+
 std::vector<json> drain_job_events(const std::string& job_id) {
     std::lock_guard<std::mutex> lock(g_job_events_mutex);
     const auto found = g_job_events.find(job_id);
@@ -977,6 +1075,8 @@ struct AndroidMoliRuntime {
 #endif
         workers.add(std::make_shared<AndroidScribeWorker>());
         workers.add(std::make_shared<AndroidWaveWorker>());
+        for (const char* code : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW", "UPSCALE"})
+            workers.add(std::make_shared<AndroidHostWorker>(code));
     }
 };
 
@@ -1041,6 +1141,32 @@ std::string worker_catalog() {
     return result.dump();
 }
 } // namespace
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeAttachHostDispatcher(
+    JNIEnv* env, jobject, jobject dispatcher) {
+    if (dispatcher == nullptr) return;
+    jclass type = env->GetObjectClass(dispatcher);
+    if (type == nullptr) return;
+    jmethodID method = env->GetMethodID(type, "executeNativeWorker",
+        "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+    env->DeleteLocalRef(type);
+    if (method == nullptr || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return;
+    }
+    jobject global = env->NewGlobalRef(dispatcher);
+    if (global == nullptr) return;
+    std::lock_guard<std::mutex> lock(g_host_dispatcher_mutex);
+    if (g_host_dispatcher != nullptr) env->DeleteGlobalRef(g_host_dispatcher);
+    g_host_dispatcher = global;
+    g_host_execute_method = method;
+}
+
+extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
+    g_java_vm = vm;
+    return JNI_VERSION_1_6;
+}
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeEngineInfo(
