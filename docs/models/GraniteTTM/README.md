@@ -4,7 +4,7 @@ MOLI uses IBM Granite Time-Series TinyTimeMixer (TTM-R2) as an **advisory resour
 
 ## Source checkpoint
 
-The original IBM checkpoint is stored at `Assets/MOLI/Models/GraniteTTM/model.safetensors`. It is a Safetensors checkpoint, not an ONNX graph.
+The original IBM checkpoint is stored at `Assets/Models/GraniteTTM/model.safetensors`. It is a Safetensors checkpoint, not an ONNX graph.
 
 - Official model card: https://huggingface.co/ibm-granite/granite-timeseries-ttm-r2
 - Official source repository: https://github.com/ibm-granite/granite-tsfm
