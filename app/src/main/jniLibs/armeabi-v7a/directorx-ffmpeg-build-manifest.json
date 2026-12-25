@@ -4,17 +4,17 @@
   "ffmpegRelease": "9.1.git",
   "sourceTreeSha": "5815bd7d937b75fda5fc9233dfdaf8dae28d387e",
   "ndkVersion": "27.3.13750724",
-  "androidApi": 26,
+  "androidApi": 31,
   "licenseProfile": "LGPL-only; GPL/version3/nonfree disabled",
   "autodetect": false,
   "network": false,
   "librariesSha256": {
-    "avutil": "0e6fa41a4bd9a95277578eb11bfb1c0450fd4214d701b47cab3e4cf6041b50e3",
-    "swresample": "cda7f6d2791ffc9abfa4b3a006272282818cce7790b1dd3e8a9b2de8edeaa332",
-    "swscale": "96fad0d2adb8f105e3de8abb174511b2f83694292c466799bbd0d88d28ad41d7",
-    "avcodec": "ef28e6c6b9ed1278709b0d8b895802a19eb9855bb90314bb1d3bb664f8bd94ed",
-    "avformat": "9b09d4c93a98a71ffa45301cf3d71410822bfb64e57c9d47fdcb171aac58b540",
-    "avfilter": "31b7452f11abc26c72130743b8730760afe600e002c6aab7b454dc8867de15be"
+    "avutil": "2f3f0d500364e387c9c23e8558f5e7aace9c81308d6a494aaffe73855ab3d268",
+    "swresample": "48068cdc29a678545798afed6b47103c0ff92f37bb3a66df3dc80537e99f085f",
+    "swscale": "cc8d14d03365c1c17896ef9ec2ec8d168fc96fa187b61b8ae59379f2aebcf33c",
+    "avcodec": "0e3ef8196678261deaacafc5df04f98f74b8a89a76bc6c895a57786159e389c3",
+    "avformat": "852d6776126f0d2976351274bcc2ffe75a76eefbb6f41302ab773fb8d7c09882",
+    "avfilter": "7cb5d3ad58ce93744e7777c9fba4cf9731d94f638205fe431bab7abd502bad2d"
   },
   "librariesSoname": {
     "avutil": "libavutil.so",
@@ -24,5 +24,5 @@
     "avformat": "libavformat.so",
     "avfilter": "libavfilter.so"
   },
-  "configureCommand": "/home/runner/work/Director-X/Director-X/third_party/Media/Codecs/FFmpeg/configure --prefix=/home/runner/work/Director-X/Director-X/build/ffmpeg-android/armeabi-v7a/install --target-os=android --arch=arm --cpu=armv7-a --enable-cross-compile --sysroot=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/sysroot --cc=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi26-clang --cxx=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi26-clang++ --ar=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar --ranlib=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib --strip=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --nm=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm --enable-shared --disable-static --enable-pic --disable-programs --disable-doc --disable-debug --disable-autodetect --disable-network --disable-x86asm --disable-gpl --disable-version3 --disable-nonfree --enable-avutil --enable-swresample --enable-swscale --enable-avcodec --enable-avformat --enable-avfilter --extra-cflags=-fPIC\\ -DANDROID\\ -D__ANDROID_API__=26 --extra-ldflags=-Wl\\,-z\\,max-page-size=16384\\ -Wl\\,-z\\,common-page-size=16384 --enable-neon --enable-thumb"
+  "configureCommand": "/home/runner/work/Director-X/Director-X/third_party/Media/Codecs/FFmpeg/configure --prefix=/home/runner/work/Director-X/Director-X/build/ffmpeg-android/armeabi-v7a/install --target-os=android --arch=arm --cpu=armv7-a --enable-cross-compile --sysroot=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/sysroot --cc=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi31-clang --cxx=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi31-clang++ --ar=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar --ranlib=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib --strip=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --nm=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm --enable-shared --disable-static --enable-pic --disable-programs --disable-doc --disable-debug --disable-autodetect --disable-network --disable-x86asm --disable-gpl --disable-version3 --disable-nonfree --enable-avutil --enable-swresample --enable-swscale --enable-avcodec --enable-avformat --enable-avfilter --extra-cflags=-fPIC\\ -DANDROID\\ -D__ANDROID_API__=31 --extra-ldflags=-Wl\\,-z\\,max-page-size=16384\\ -Wl\\,-z\\,common-page-size=16384 --enable-neon --enable-thumb"
 }
