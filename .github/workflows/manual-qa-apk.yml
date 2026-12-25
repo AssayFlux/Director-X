@@ -64,11 +64,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
 
-      - name: Verify FFmpeg dependency and assemble QA APK
+      - name: Assemble QA APK with the configured native media backend
         shell: bash
         run: |
           set -o pipefail
-          bash scripts/run_gradle_with_retries.sh :app:verifyFfmpegKitAar :app:assembleQa 2>&1 | tee "$RUNNER_TEMP/qa-apk-build.log"
+          bash scripts/run_gradle_with_retries.sh :app:assembleQa 2>&1 | tee "$RUNNER_TEMP/qa-apk-build.log"
 
       - name: Verify APK outputs and native alignment
         shell: bash
