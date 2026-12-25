@@ -1,9 +1,9 @@
-# Director X Gamma — MOLI + Alpha Application Integration Architecture
+# Director X Gamma — Unified Application and Internal Engine Architecture
 
 **Target branch:** `Gamma`  
 **Starting point:** existing `Gamma` branch at Alpha UI/application baseline  
-**Purpose:** build one installable Android application that preserves Alpha's user experience and uses MOLI's central C++ orchestration model with reviewed, Android-compatible upstream workers.  
-**Status:** MOLI orchestration core, Android CMake target, JNI diagnostics, and Kotlin startup loading are integrated. No Android worker backend, full native media pipeline, or device acceptance is yet claimed complete.
+**Purpose:** build one installable Director X Android application that preserves Alpha's user experience and uses the AssayFlux MOLI engine as an internal orchestration subsystem with reviewed, Android-compatible upstream workers.  
+**Status:** Director X's internal orchestration core, Android CMake target, JNI diagnostics, and Kotlin startup loading are integrated. No Android worker backend, full native media pipeline, or device acceptance is yet claimed complete.
 
 ## 1. Branch and source boundaries
 
