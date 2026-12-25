@@ -2,11 +2,20 @@ package com.directorx.editor.engine
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
+import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
+import android.os.Debug
+import android.os.SystemClock
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -16,6 +25,7 @@ import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.roundToLong
+import java.util.ArrayDeque
 
 /**
  * Optional IBM Granite TTM-R2 inference adapter owned by MAAM.
@@ -43,6 +53,9 @@ class GraniteTtmForecaster @Inject constructor(
     private val lock = Any()
     @Volatile private var sessionHandle: OnnxSessionFactory.SessionHandle? = null
     @Volatile private var manifest: JSONObject? = null
+    private val telemetryWindow = ArrayDeque<JSONObject>()
+    private val _latestForecast = MutableStateFlow<JSONObject?>(null)
+    val latestForecast: StateFlow<JSONObject?> = _latestForecast.asStateFlow()
 
     /** Installs an export supplied by the owner; no model is silently downloaded or redistributed. */
     suspend fun install(modelUri: Uri, manifestUri: Uri): Boolean = withContext(Dispatchers.IO) {
@@ -61,6 +74,8 @@ class GraniteTtmForecaster @Inject constructor(
                 check(stagedModel.renameTo(modelFile)) { "Unable to atomically install Granite ONNX model" }
                 check(stagedManifest.renameTo(manifestFile)) { "Unable to install Granite manifest" }
                 manifest = parsed
+                telemetryWindow.clear()
+                _latestForecast.value = null
                 true
             } catch (failure: Exception) {
                 stagedModel.delete()
@@ -92,10 +107,13 @@ class GraniteTtmForecaster @Inject constructor(
                 val values = FloatArray(contextLength * FEATURES.size)
                 for (row in 0 until contextLength) {
                     val sample = samples.optJSONObject(row) ?: return@synchronized null
+                    val timestamp = sample.optLong("timestamp_ms", -1L)
                     val total = sample.optLong("total_bytes", -1L)
                     val available = sample.optLong("available_bytes", -1L)
                     val process = sample.optLong("process_bytes", -1L)
-                    if (total <= 0L || available < 0L || available > total || process < 0L) return@synchronized null
+                    if (timestamp < 0L || total <= 0L || available < 0L || available > total || process < 0L) return@synchronized null
+                    if (row > 0 && timestamp <= samples.getJSONObject(row - 1).optLong("timestamp_ms", -1L)) return@synchronized null
+                    if (row > 0 && timestamp - samples.getJSONObject(0).optLong("timestamp_ms", timestamp) > 86_400_000L) return@synchronized null
                     val offset = row * FEATURES.size
                     values[offset] = total.toFloat()
                     values[offset + 1] = available.toFloat()
@@ -153,6 +171,46 @@ class GraniteTtmForecaster @Inject constructor(
                 closeSessionLocked()
                 null
             }
+        }
+    }
+
+    /**
+     * Samples aggregate OS memory counters only while the verified model is installed.
+     * History stays in RAM, is bounded to the model context, and is never persisted.
+     */
+    suspend fun runTelemetrySampler(intervalMs: Long = 5_000L) {
+        require(intervalMs in 1_000L..60_000L)
+        val manager = appContext.getSystemService(ActivityManager::class.java)
+        val memoryInfo = ActivityManager.MemoryInfo()
+        while (currentCoroutineContext().isActive) {
+            if (isInstalled()) {
+                try {
+                    manager.getMemoryInfo(memoryInfo)
+                    val processInfo = Debug.MemoryInfo()
+                    Debug.getMemoryInfo(processInfo)
+                    val sample = JSONObject()
+                        .put("timestamp_ms", SystemClock.elapsedRealtime())
+                        .put("total_bytes", memoryInfo.totalMem.coerceAtLeast(1L))
+                        .put("available_bytes", memoryInfo.availMem.coerceIn(0L, memoryInfo.totalMem.coerceAtLeast(1L)))
+                        .put("process_bytes", processInfo.totalPss.toLong().coerceAtLeast(0L) * 1024L)
+                    val readyWindow = synchronized(lock) {
+                        val current = manifest ?: JSONObject(manifestFile.readText()).also { manifest = it }
+                        val contextLength = current.getJSONObject("input").getInt("context_length")
+                        telemetryWindow.addLast(sample)
+                        while (telemetryWindow.size > contextLength) telemetryWindow.removeFirst()
+                        if (telemetryWindow.size == contextLength) JSONArray().also { array ->
+                            telemetryWindow.forEach { array.put(JSONObject(it.toString())) }
+                        } else null
+                    }
+                    if (readyWindow != null) {
+                        val prediction = forecast(readyWindow)
+                        if (prediction != null) _latestForecast.value = prediction
+                    }
+                } catch (_: Exception) {
+                    // Forecast telemetry is optional; deterministic MAAM remains active.
+                }
+            }
+            delay(intervalMs)
         }
     }
 
