@@ -384,8 +384,11 @@ class FFmpegEngine @Inject constructor(
                         if (success) runCatching { onProgress(1f) }
                         continuation.resume(success)
                     }
-                } catch (error: Throwable) {
-                    AppLog.w(TAG, "Native FFmpeg operation raised an error", error)
+                } catch (error: Exception) {
+                    AppLog.w(TAG, "Native FFmpeg operation raised an exception", error)
+                    if (continuation.isActive) continuation.resume(false)
+                } catch (error: LinkageError) {
+                    AppLog.e(TAG, "Native FFmpeg runtime linkage failed", error)
                     if (continuation.isActive) continuation.resume(false)
                 } finally {
                     runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
