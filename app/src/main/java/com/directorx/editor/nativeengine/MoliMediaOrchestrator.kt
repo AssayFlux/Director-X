@@ -387,9 +387,13 @@ class MoliMediaOrchestrator @Inject internal constructor(
         val root = File(appContext.cacheDir, "moli-wave-mix")
         check(root.isDirectory || root.mkdirs()) { "Unable to create private WAVE mix directory" }
         val staged = mutableListOf<File>()
+        var totalDecodedBytes = 0L
         val output = File(root, "wave-mix-" + UUID.randomUUID().toString() + ".wav")
         try {
             val sources = tracks.mapIndexed { index, track ->
+                require(track.uri.scheme == "content" || track.uri.scheme == "file") {
+                    "WAVE track $index accepts only content:// or file:// URIs"
+                }
                 require(track.gainDb.isFinite() && track.gainDb in -24.0..12.0) {
                     "WAVE track $index gain must be within -24..12 dB"
                 }
@@ -404,6 +408,13 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     sampleRate = 48_000,
                     channels = 2,
                 )) { "WAVE could not decode audio track $index" }
+                check(decoded.isFile && decoded.length() in 44L..MAX_WAVE_MIX_TRACK_BYTES) {
+                    "WAVE decoded track $index exceeds the 256 MiB per-track staging limit"
+                }
+                totalDecodedBytes += decoded.length()
+                check(totalDecodedBytes <= MAX_WAVE_MIX_TOTAL_STAGED_BYTES) {
+                    "WAVE decoded tracks exceed the 512 MiB aggregate staging limit"
+                }
                 check(isValidPcm16Wave(decoded)) { "WAVE decoder returned an invalid PCM16 WAV for track $index" }
                 Pcm16WavSource(decoded, track.offsetMs, track.gainDb)
             }
@@ -942,6 +953,8 @@ class MoliMediaOrchestrator @Inject internal constructor(
     }
 
     companion object {
+        private const val MAX_WAVE_MIX_TRACK_BYTES = 256L * 1024L * 1024L
+        private const val MAX_WAVE_MIX_TOTAL_STAGED_BYTES = 512L * 1024L * 1024L
         internal fun isAvailable(): Boolean = isWorkerAvailable("LENS")
 
         internal fun isScribeAvailable(): Boolean = isWorkerAvailable("SCRIBE")
