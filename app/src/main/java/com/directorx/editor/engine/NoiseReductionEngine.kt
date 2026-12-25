@@ -399,6 +399,9 @@ class NoiseReductionEngine @Inject constructor(
         output
     }
 
+    /** True when the FFmpeg decode/encode path required by DENOISE is available. */
+    fun isAvailable(): Boolean = ffmpegEngine.isAvailable()
+
     /**
      * Check if DeepFilterNet ML library is available at runtime.
      *
