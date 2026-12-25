@@ -65,15 +65,38 @@ class GraniteTtmForecaster @Inject constructor(
             modelDirectory.mkdirs()
             val stagedModel = File(modelDirectory, "model.onnx.installing")
             val stagedManifest = File(modelDirectory, "manifest.installing")
+            val backupModel = File(modelDirectory, "model.onnx.previous")
+            val backupManifest = File(modelDirectory, "manifest.previous")
+            var modelBackedUp = false
+            var manifestBackedUp = false
+            var newModelInstalled = false
+            var newManifestInstalled = false
             try {
+                backupModel.delete()
+                backupManifest.delete()
                 appContext.contentResolver.openInputStream(modelUri).useInput(stagedModel, MAX_MODEL_BYTES)
                 appContext.contentResolver.openInputStream(manifestUri).useInput(stagedManifest, MAX_MANIFEST_BYTES)
                 val parsed = JSONObject(stagedManifest.readText(Charsets.UTF_8))
                 validateManifest(parsed, stagedModel)
-                if (modelFile.exists() && !modelFile.delete()) error("Unable to replace previous Granite model")
-                if (manifestFile.exists() && !manifestFile.delete()) error("Unable to replace previous Granite manifest")
-                check(stagedModel.renameTo(modelFile)) { "Unable to atomically install Granite ONNX model" }
+
+                // Preserve the last known-good pair until both staged files are in place.
+                if (modelFile.exists()) {
+                    check(modelFile.renameTo(backupModel)) { "Unable to preserve previous Granite model" }
+                    modelBackedUp = true
+                }
+                if (manifestFile.exists()) {
+                    check(manifestFile.renameTo(backupManifest)) { "Unable to preserve previous Granite manifest" }
+                    manifestBackedUp = true
+                }
+                check(stagedModel.renameTo(modelFile)) { "Unable to install Granite ONNX model" }
+                newModelInstalled = true
                 check(stagedManifest.renameTo(manifestFile)) { "Unable to install Granite manifest" }
+                newManifestInstalled = true
+
+                // Re-verify the final paths before discarding the rollback copies.
+                validateManifest(parsed, modelFile)
+                backupModel.delete()
+                backupManifest.delete()
                 manifest = parsed
                 verifiedInstall = true
                 telemetryWindow.clear()
@@ -82,8 +105,10 @@ class GraniteTtmForecaster @Inject constructor(
             } catch (failure: Exception) {
                 stagedModel.delete()
                 stagedManifest.delete()
-                modelFile.delete()
-                manifestFile.delete()
+                if (newModelInstalled) modelFile.delete()
+                if (newManifestInstalled) manifestFile.delete()
+                if (modelBackedUp) backupModel.renameTo(modelFile)
+                if (manifestBackedUp) backupManifest.renameTo(manifestFile)
                 manifest = null
                 verifiedInstall = false
                 false
