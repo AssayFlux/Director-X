@@ -55,6 +55,34 @@ class MoliMediaOrchestratorTest {
     }
 
     @Test
+    fun forgeRequestTargetsWorkerWithExplicitStreamContract() {
+        val request = JSONObject(MoliMediaOrchestrator.buildForgeRequest(
+            inputPath = "/private/exports/final.mp4",
+            allowedRoot = "/private/exports",
+            requireVideo = true,
+            requireAudio = true,
+            minimumDurationMs = 1200L,
+        ))
+        val step = request.getJSONArray("steps").getJSONObject(0)
+        assertEquals("FORGE", step.getString("tool"))
+        assertEquals("validate-export", step.getString("id"))
+        val inputs = step.getJSONObject("inputs")
+        assertEquals("/private/exports/final.mp4", inputs.getString("input_path"))
+        assertTrue(inputs.getBoolean("require_video"))
+        assertTrue(inputs.getBoolean("require_audio"))
+        assertEquals(1200L, inputs.getLong("minimum_duration_ms"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun forgeRequestRejectsDurationOutsideSupportedRange() {
+        MoliMediaOrchestrator.buildForgeRequest(
+            inputPath = "/private/exports/final.mp4",
+            allowedRoot = "/private/exports",
+            minimumDurationMs = 86_400_001L,
+        )
+    }
+
+    @Test
     fun orbitRequestTargetsRegisteredWorkerWithVideoAndAudioInputs() {
         val videos = org.json.JSONArray().put(
             JSONObject()
