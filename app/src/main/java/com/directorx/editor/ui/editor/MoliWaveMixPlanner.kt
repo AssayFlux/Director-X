@@ -63,8 +63,11 @@ internal object MoliWaveMixPlanner {
                 offsetMs !in 0L..3_600_000L) {
                 return unavailable(MoliWaveMixPlan.Reason.GAIN_OR_OFFSET_OUT_OF_RANGE)
             }
-            if (offsetMs + clip.durationMs > maximumDurationMs) {
+            if (offsetMs > maximumDurationMs || clip.durationMs > maximumDurationMs - offsetMs) {
                 return unavailable(MoliWaveMixPlan.Reason.OUTPUT_TOO_LONG)
+            }
+            if (clip.sourceDurationMs > (maximumStagedBytes - 44L) / 192L) {
+                return unavailable(MoliWaveMixPlan.Reason.STAGING_TOO_LARGE)
             }
             val decodedBytes = clip.sourceDurationMs * 192L + 44L
             if (decodedBytes > maximumStagedBytes - estimatedStagedBytes) {
