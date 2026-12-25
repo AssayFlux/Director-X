@@ -30,7 +30,7 @@ class Pcm16WavMixerTest {
 
             assertTrue(output.isFile)
             assertEquals(2L, result.frames)
-            assertEquals(2, result.channels)
+            assertEquals(1, result.channels)
             assertTrue(result.appliedGainDb > 0.0)
             RandomAccessFile(output, "r").use { file ->
                 file.seek(44L)
