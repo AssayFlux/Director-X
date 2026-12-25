@@ -252,8 +252,21 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
     env->ReleaseStringUTFChars(java_job_id, job_id_chars);
     env->ReleaseStringUTFChars(java_request, request_chars);
 
+    bool registered = false;
+    std::stop_source cancellation;
     try {
         if (job_id.empty()) throw std::invalid_argument("jobId must not be empty");
+        {
+            // Register before parsing the plan so cancellation can interrupt
+            // even a job that is still validating its request.
+            std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+            if (g_cancellations.contains(job_id)) {
+                throw std::invalid_argument("A job with this jobId is already running");
+            }
+            g_cancellations.emplace(job_id, cancellation);
+            registered = true;
+        }
+
         const json request = json::parse(request_text);
         if (!request.is_object() || !request.contains("steps") || !request["steps"].is_array()) {
             throw std::invalid_argument("requestJson must contain a steps array");
@@ -274,26 +287,11 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
             plan.steps.push_back(std::move(step));
         }
 
-        std::stop_source cancellation;
-        {
-            std::lock_guard<std::mutex> lock(g_cancellations_mutex);
-            if (g_cancellations.contains(job_id)) {
-                throw std::invalid_argument("A job with this jobId is already running");
-            }
-            g_cancellations.emplace(job_id, cancellation);
-        }
-
-        moli::engine::JobResult result;
-        try {
-            result = runtime().engine.run(job, plan, cancellation.get_token());
-        } catch (...) {
-            std::lock_guard<std::mutex> lock(g_cancellations_mutex);
-            g_cancellations.erase(job_id);
-            throw;
-        }
+        moli::engine::JobResult result = runtime().engine.run(job, plan, cancellation.get_token());
         {
             std::lock_guard<std::mutex> lock(g_cancellations_mutex);
             g_cancellations.erase(job_id);
+            registered = false;
         }
 
         json steps = json::array();
@@ -319,8 +317,16 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
             {"steps", std::move(steps)}, {"outputs", std::move(outputs)}
         }.dump());
     } catch (const std::exception& error) {
+        if (registered) {
+            std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+            g_cancellations.erase(job_id);
+        }
         return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", error.what()}}.dump());
     } catch (...) {
+        if (registered) {
+            std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+            g_cancellations.erase(job_id);
+        }
         return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", "Unknown native MOLI error"}}.dump());
     }
 }
