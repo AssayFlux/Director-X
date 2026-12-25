@@ -205,7 +205,7 @@ JobResult Engine::run(const JobRequest& job, JobPlanner& planner, CancellationTo
         return result;
     }
 }
-JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_token cancellation) const {
+JobResult Engine::run(const JobRequest& job, const JobPlan& plan, CancellationToken cancellation) const {
     JobResult result; result.job_id = job.id;
     if (job.id.empty()) { result.error = "Job id cannot be empty"; return result; }
     if (job.goal.empty()) { result.error = "Job goal cannot be empty"; return result; }
