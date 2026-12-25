@@ -63,9 +63,16 @@ def main() -> None:
     print("PASS: MOLI catalogue readiness is derived from registered Tool instances, not labels")
 
     kotlin_moli = (APP / "MoliEngineBridge.kt").read_text(encoding="utf-8")
-    for contract in ("suspend fun runJob(", "suspend fun probeMediaUri(", "fun cancelJob(", "nativeRunJob", "nativeCancelJob", "allowed_root", "MAX_STAGED_MEDIA_BYTES"):
+    for contract in (
+        "suspend fun runJob(", "suspend fun probeMediaUri(", "fun cancelJob(",
+        "nativeRunJob", "nativeCancelJob", "allowed_root", "MAX_STAGED_MEDIA_BYTES",
+        "suspendCancellableCoroutine", "invokeOnCancellation",
+    ):
         if contract not in kotlin_moli:
             fail(f"Kotlin MOLI job API is missing {contract}")
+    for contract in ("g_cancellations.emplace(job_id, cancellation)", "g_cancellations.erase(job_id)"):
+        if contract not in bridge:
+            fail(f"Native MOLI job cancellation lifecycle is missing {contract}")
     for contract in (
         "class AndroidLensWorker",
         "workers.add(std::make_shared<AndroidLensWorker>())",
