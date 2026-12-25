@@ -337,7 +337,8 @@ class AiFeatures @Inject constructor(
      * - Temperature bias (R/B channel imbalance)
      */
     suspend fun autoColorCorrect(
-        videoUri: Uri
+        videoUri: Uri,
+        onProgress: (Float) -> Unit = {}
     ): ColorCorrection = withContext(Dispatchers.IO) {
         val retrieverLease = CodecInstanceBudget.acquireRetriever(context.contentResolver.getType(videoUri))
         val retriever = retrieverLease.resource
@@ -377,6 +378,7 @@ class AiFeatures @Inject constructor(
                 }
                 totalPixels += pixelCount
                 scaled.recycle()
+                runCatching { onProgress((i + 1).toFloat() / sampleCount) }
             }
 
             if (totalPixels == 0L) return@withContext ColorCorrection()
