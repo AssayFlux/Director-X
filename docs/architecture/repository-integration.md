@@ -1,52 +1,44 @@
-# MOLI to Gamma repository integration map
+# Director X repository architecture
 
-Gamma now has a consolidated filesystem with one shared MOLI core, a separate host runtime, and Android-specific integration.
+Director X is one Android application with one integrated application and engine architecture. The AssayFlux MOLI engine is the internal orchestration layer; it is not a second app or a parallel project tree.
 
-## Canonical destinations
+## Canonical layout
 
-| Component | Gamma destination | Status |
-|---|---|---|
-| Shared engine contracts and memory manager | `native/moli-core/include/**`, `native/moli-core/src/**` | Single source of truth compiled by both host and Android targets. |
-| Host C++ runtime and POSIX workers | `native/moli-host/**` | Host-only process runner, FFmpeg/ORBIT command adapters and CMake package. |
-| Android JNI and platform adapters | `app/src/main/cpp/jni/**`, `app/src/main/cpp/core/**` | Android-specific integration; native ABI packaging remains manual. |
-| Android CMake entry point | `app/src/main/cpp/CMakeLists.txt` | Compiles the shared core from `native/moli-core`; does not compile host workers. |
-| Host tests | `tests/moli/**` | Compiled by `native/moli-host/CMakeLists.txt`. |
-| Upstream projects | `third_party/**` | One root source catalogue for all 25 projects, including FFmpeg. Root `.gitmodules` owns the seven submodule paths. |
-| Application assets | `Assets/MOLI/**` | Migrated from the old MOLI tree; model assets and inference contract are rooted here. |
-| Documentation | `docs/MOLI/**` | Gamma integration, Android boundary, deployment, workflow and worker documentation. |
-| GitHub Actions | `.github/workflows/moli-*.yml` | Gamma-native host CI, security, Granite export and release workflows. |
-| Dependabot | `.github/dependabot.yml` | Root configuration covers Actions and Python model tooling. |
-| Licences and notices | `LICENSES/MOLI/**` | Project and upstream notices centralized. |
-| Host tools | `tools/moli/**` | Upstream audit, model export, inference and telemetry utilities. |
-| Host deployment | `deploy/moli/**` | Systemd worker hardening configuration; not part of the Android APK. |
+| Responsibility | Canonical location |
+|---|---|
+| Android application and Alpha-derived UI/UX | `app/` |
+| Portable orchestration core | `engine/core/` |
+| Host-only runtime and process adapters | `engine/host/` |
+| Android JNI and platform adapters | `app/src/main/cpp/jni/`, `app/src/main/cpp/core/` |
+| Engine tests | `tests/engine/` |
+| Shared product branding and visual assets | `Assets/Branding/` |
+| Model artifacts and metadata | `Assets/Models/` |
+| Upstream source snapshots | `third_party/` |
+| Architecture, integrations, development and security docs | `docs/` |
+| Vendor licences and notices | `LICENSES/Upstream/` |
 
-## Source boundary
+## Integration boundaries
 
-- `native/moli-core` is the single source of truth for engine and memory-management code. Do not copy it into the Android module or host module again.
-- `native/moli-host` compiles the shared core and adds POSIX process execution and host command workers.
-- Android CMake compiles the same shared core and adds only Android-safe JNI/platform adapters.
-- The former root `moli/` project and the Android-local duplicate core tree have been removed.
-- Root `third_party/` is the only upstream source location. The former nested `moli/third_party` and Android-local JSON copies have been removed.
+- One Director X application entry point and product identity.
+- The engine is shared infrastructure behind application-level job APIs, not a second product surface.
+- Android builds compile only the portable engine core and Android-safe in-process adapters.
+- POSIX process runners, command-backed workers, systemd units and Python host tooling remain host-only.
+- `third_party/` retains upstream project boundaries, revisions and build metadata. Presence does not mean runtime readiness.
+- Model files are grouped by purpose under `Assets/Models/`; branding is grouped under `Assets/Branding/`.
+- Licence files are grouped by upstream vendor under `LICENSES/Upstream/`.
 
-## Verified integration boundaries
+## Runtime readiness
 
-- The upstream catalogue contains 25 expected project directories; presence does not mean every project is compiled or runtime-ready.
-- Root `.gitmodules` aligns with root `third_party`; nested submodule metadata is removed.
-- The direct FFmpeg JNI library remains diagnostic-only for an ABI until all six required shared libraries and configured headers are present and validated.
-- The FFmpegKit AAR/build/provenance integration has been removed from Gamma. Kotlin FFmpegKit call sites remain migration debt until replaced by the direct native API and MOLI worker contracts.
-- Host process runners and command-backed workers are not Android-ready and must not be linked into the APK.
+The Android JNI bridge currently provides engine diagnostics and a descriptive worker catalogue. A complete typed job lifecycle, concrete Android worker registration, cancellation/progress/result delivery and adapter-level acceptance tests remain required before workers can be advertised as available.
+
+The direct FFmpeg JNI target remains diagnostic-only for any ABI without all required shared libraries and configured headers. Host process adapters are not Android-ready. FFmpegKit AAR integration has been removed; remaining Kotlin FFmpegKit call sites are migration debt until replaced and parity-tested.
 
 ## Next integration sequence
 
-1. Add Android memory telemetry and bounded job lifecycle ownership on top of the shared core.
-2. Complete the existing direct-libav* JNI path by supplying pinned per-ABI libraries and configured headers, then connect its typed operations to descriptor-based SAF/MediaStore I/O.
-3. Register the first in-process Android workers and connect Kotlin job submission, events, results and cancellation.
-4. Add upstream projects individually with pinned revisions, licence notices, ABI/model checks and runtime tests.
-5. Preserve the latest passing ABI artifacts; run native Android ABI builds only through the manual QA workflow.
-6. Migrate all remaining Kotlin FFmpegKit call sites to direct libav* JNI operations and MOLI worker contracts; do not restore the obsolete wrapper integration.
+1. Complete the typed Android job lifecycle and ownership model.
+2. Register Android-safe workers incrementally with real adapters and acceptance tests.
+3. Complete direct FFmpeg JNI operations and SAF/MediaStore descriptor I/O.
+4. Integrate each upstream project only when pinned source, licence, build and runtime validation are complete.
+5. Preserve the latest passing ABI artifacts; Android ABI builds remain manual and are not run as part of this layout migration.
 
-## Safety boundaries
-
-- Do not import Linux/systemd/Python command execution into the Android app process.
-- Do not advertise placeholder JNI stubs or unregistered worker codenames as available capabilities.
-- Granite's memory forecast is advisory only; deterministic live memory checks remain authoritative.
+Do not infer runtime readiness from a source directory, catalogue entry, model checkpoint or placeholder JNI stub.
