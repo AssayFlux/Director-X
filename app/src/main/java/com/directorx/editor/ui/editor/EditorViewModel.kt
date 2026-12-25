@@ -5191,17 +5191,18 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             val s = _state.value
             try {
+                val videoTracks = s.tracks.filter { it.type == TrackType.VIDEO }
                 if (format == TimelineExportCoordinator.Format.OTIO &&
+                    videoTracks.size == 1 &&
                     MoliMediaOrchestrator.isWorkerAvailable("ORBIT")) {
-                    val videoClips = s.tracks
-                        .filter { it.type == TrackType.VIDEO }
-                        .flatMap { it.clips }
+                    val videoClips = videoTracks.single().clips
                         .sortedBy { it.timelineStartMs }
                         .map { clip ->
                             MoliOrbitVideoClip(
                                 uri = clip.sourceUri,
                                 sourceStartSeconds = clip.trimStartMs / 1000.0,
                                 durationSeconds = (clip.trimEndMs - clip.trimStartMs) / 1000.0,
+                                timelineStartSeconds = clip.timelineStartMs.coerceAtLeast(0L) / 1000.0,
                             )
                         }
                     val audioClips = s.tracks
@@ -5230,7 +5231,7 @@ class EditorViewModel @Inject constructor(
                             AppLog.w(
                                 "MOLI ORBIT",
                                 "Timeline preflight was unavailable; retaining the full-fidelity Kotlin OTIO exporter",
-                                failure,
+                                failure
                             )
                         }
                     }
