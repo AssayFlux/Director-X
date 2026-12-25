@@ -2,6 +2,10 @@
 #include <cstddef>
 #include <functional>
 #include <atomic>
+#include <utility>
+#if !defined(__ANDROID__)
+#include <stop_token>
+#endif
 #include <map>
 #include <memory>
 #include <nlohmann/json.hpp>
@@ -12,9 +16,10 @@
 
 namespace moli::engine {
 
-// Portable cooperative cancellation primitives. Android NDK r27 deliberately
-// disables libc++'s experimental CancellationToken; this small C++20-compatible
-// contract keeps cancellation available on both Android and host builds.
+// Keep the host implementation on the standard C++20 stop-token API.
+// Android NDK r27 intentionally disables libc++'s incomplete stop-token
+// implementation, so Android uses this small, shared-state cooperative token.
+#if defined(__ANDROID__)
 class CancellationToken {
 public:
     CancellationToken() = default;
@@ -40,8 +45,10 @@ public:
 private:
     std::shared_ptr<std::atomic_bool> state_;
 };
-using Payload = nlohmann::json;
-using StepOutputs = std::map<std::string, Payload>;
+#else
+using CancellationToken = std::stop_token;
+using CancellationSource = std::stop_source;
+#endif
 
 struct JobRequest { std::string id; std::string goal; Payload inputs{Payload::object()}; };
 struct Step { std::string id; std::string tool; Payload inputs{Payload::object()}; std::size_t max_attempts{1}; };
