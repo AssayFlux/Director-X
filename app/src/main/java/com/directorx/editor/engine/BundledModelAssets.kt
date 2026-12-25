@@ -52,12 +52,12 @@ object BundledModelAssets {
         ),
         Payload(
             "Sam21HieraTiny/Sam2Encoder.onnx",
-            "models/sam2/Sam2Encoder.onnx",
+            "models/sam2/encoder.onnx",
             "4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5",
         ),
         Payload(
             "Sam21HieraTiny/Sam2Decoder.onnx",
-            "models/sam2/Sam2Decoder.onnx",
+            "models/sam2/decoder.onnx",
             "0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247",
         ),
         Payload(
@@ -84,8 +84,7 @@ object BundledModelAssets {
         Payload(
             "GraniteTTM/model.onnx",
             "models/maam/granite/model.onnx",
-            // GraniteTtmForecaster validates this regenerated digest against the
-            // adjacent manifest after extraction.
+            "94e6170d28c02117797e861212eed3585588d5dc19b2f0c815966df023edc598",
         ),
         Payload("GraniteTTM/model.onnx.manifest.json", "models/maam/granite/model.onnx.manifest.json"),
     )
