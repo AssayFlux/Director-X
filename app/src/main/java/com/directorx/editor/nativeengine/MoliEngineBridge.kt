@@ -45,6 +45,7 @@ internal object MoliEngineBridge {
     }
 
     private external fun nativeEngineInfo(): String
+    private external fun nativeAttachHostDispatcher(dispatcher: Any)
     private external fun nativeWorkerCatalog(): String
     private external fun nativeBeginJob(jobId: String): Boolean
     private external fun nativeRunJob(jobId: String, requestJson: String): String
@@ -53,6 +54,12 @@ internal object MoliEngineBridge {
     private external fun nativeFinishJob(jobId: String)
 
     fun isLoaded(): Boolean = loaded
+
+    /** Attach the Android orchestrator so native Tool calls can enter Kotlin engines. */
+    fun attachHostDispatcher(dispatcher: Any) {
+        check(loaded) { "MOLI native engine is not loaded" }
+        nativeAttachHostDispatcher(dispatcher)
+    }
 
     private const val EVENT_POLL_INTERVAL_MS = 40L
     private const val MAX_PENDING_JOBS = 4
