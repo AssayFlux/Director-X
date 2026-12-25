@@ -887,7 +887,7 @@ fun SettingsScreen(
                         )
                         Image(
                             painter = painterResource(R.drawable.assayflux_signature),
-                            contentDescription = "Md Safarujjaman's signature",
+                            contentDescription = stringResource(R.string.brand_signature_content_description),
                             contentScale = ContentScale.Fit,
                             colorFilter = if (signatureIsDarkAppearance) {
                                 ColorFilter.tint(LocalDirectorXColors.current.subtextStrong)
@@ -1005,8 +1005,7 @@ fun SettingsScreen(
 }
 
 
-private fun settingsDisplayName(value: String): String =
-    value.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+
 
 @Composable
 private fun CompactAppearanceSettingsLivePreview(
@@ -1039,7 +1038,7 @@ private fun CompactAppearanceSettingsLivePreview(
                     maxLines = 1,
                 )
                 Text(
-                    text = settingsDisplayName(appearanceMode.name),
+                    text = appearanceMode.displayLabel(),
                     color = colors.subtext,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
@@ -1368,21 +1367,21 @@ private fun AppearanceSettingsLivePreview(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Motion: ${settingsDisplayName(customization.motion.name)}",
+                        text = stringResource(R.string.settings_appearance_preview_motion, customization.motion.displayLabel()),
                         modifier = Modifier.weight(1f).testTag("settings.appearance.preview.motion"),
                         color = colors.subtext,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                     )
                     Text(
-                        text = "Feedback: ${settingsDisplayName(customization.pressFeedback.name)}",
+                        text = stringResource(R.string.settings_appearance_preview_feedback, customization.pressFeedback.displayLabel()),
                         modifier = Modifier.weight(1f).testTag("settings.appearance.preview.feedback"),
                         color = colors.subtext,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                     )
                     Text(
-                        text = "Shadow: ${settingsDisplayName(customization.shadow.name)}",
+                        text = stringResource(R.string.settings_appearance_preview_shadow, customization.shadow.displayLabel()),
                         modifier = Modifier.weight(1f).testTag("settings.appearance.preview.shadow"),
                         color = colors.subtext,
                         style = MaterialTheme.typography.labelSmall,
@@ -1390,7 +1389,7 @@ private fun AppearanceSettingsLivePreview(
                     )
                 }
                 Text(
-                    text = "Motion ${customization.motionIntensityPercent}% · Duration ${customization.transitionDurationScalePercent}%",
+                    text = stringResource(R.string.settings_appearance_preview_motion_duration, customization.motionIntensityPercent, customization.transitionDurationScalePercent),
                     modifier = Modifier.testTag("settings.appearance.preview.motion_timing"),
                     color = colors.subtext,
                     style = MaterialTheme.typography.labelSmall,
@@ -1942,21 +1941,52 @@ private fun SegmentationModelState.displayLabel(): String = when (this) {
 }
 
 @Composable
-internal fun AppearanceMode.displayLabel(): String = when (this) {
-    AppearanceMode.PRIMARY_BRAND -> "Primary Brand"
-    AppearanceMode.MIDNIGHT_CINEMA -> "Midnight Cinema"
-    AppearanceMode.FOREST_ATELIER -> "Forest Atelier"
-    AppearanceMode.BURGUNDY_EDITORIAL -> "Burgundy Editorial"
-    AppearanceMode.OCEAN_STUDIO -> "Ocean Studio"
-    AppearanceMode.GRAPHITE_LUXE -> "Graphite Luxe"
-    AppearanceMode.SANDSTONE -> "Sandstone"
-    AppearanceMode.LAVENDER_FILM -> "Lavender Film"
-    AppearanceMode.COPPER_STUDIO -> "Copper Studio"
-    AppearanceMode.ARCTIC_MINIMAL -> "Arctic Minimal"
-    AppearanceMode.HIGH_CONTRAST -> "High Contrast Light"
-    AppearanceMode.HIGH_CONTRAST_DARK -> "High Contrast Dark"
-    AppearanceMode.DARK -> "Primary Brand (legacy)"
-}
+@Composable
+internal fun AppearanceMode.displayLabel(): String = stringResource(
+    when (this) {
+        AppearanceMode.PRIMARY_BRAND -> R.string.appearance_theme_primary_brand
+        AppearanceMode.MIDNIGHT_CINEMA -> R.string.appearance_theme_midnight_cinema
+        AppearanceMode.FOREST_ATELIER -> R.string.appearance_theme_forest_atelier
+        AppearanceMode.BURGUNDY_EDITORIAL -> R.string.appearance_theme_burgundy_editorial
+        AppearanceMode.OCEAN_STUDIO -> R.string.appearance_theme_ocean_studio
+        AppearanceMode.GRAPHITE_LUXE -> R.string.appearance_theme_graphite_luxe
+        AppearanceMode.SANDSTONE -> R.string.appearance_theme_sandstone
+        AppearanceMode.LAVENDER_FILM -> R.string.appearance_theme_lavender_film
+        AppearanceMode.COPPER_STUDIO -> R.string.appearance_theme_copper_studio
+        AppearanceMode.ARCTIC_MINIMAL -> R.string.appearance_theme_arctic_minimal
+        AppearanceMode.HIGH_CONTRAST -> R.string.appearance_theme_high_contrast_light
+        AppearanceMode.HIGH_CONTRAST_DARK -> R.string.appearance_theme_high_contrast_dark
+        AppearanceMode.DARK -> R.string.appearance_theme_primary_brand_legacy
+    },
+)
+
+@Composable
+private fun com.directorx.editor.engine.UiMotion.displayLabel(): String = stringResource(
+    when (this) {
+        com.directorx.editor.engine.UiMotion.STANDARD -> R.string.appearance_option_standard
+        com.directorx.editor.engine.UiMotion.REDUCED -> R.string.appearance_option_reduced
+        com.directorx.editor.engine.UiMotion.NONE -> R.string.appearance_option_none
+    },
+)
+
+@Composable
+private fun com.directorx.editor.engine.UiPressFeedback.displayLabel(): String = stringResource(
+    when (this) {
+        com.directorx.editor.engine.UiPressFeedback.RIPPLE -> R.string.appearance_option_ripple
+        com.directorx.editor.engine.UiPressFeedback.HIGHLIGHT -> R.string.appearance_option_highlight
+        com.directorx.editor.engine.UiPressFeedback.NONE -> R.string.appearance_option_none
+    },
+)
+
+@Composable
+private fun com.directorx.editor.engine.UiShadow.displayLabel(): String = stringResource(
+    when (this) {
+        com.directorx.editor.engine.UiShadow.OFF -> R.string.appearance_option_off
+        com.directorx.editor.engine.UiShadow.SUBTLE -> R.string.appearance_option_subtle
+        com.directorx.editor.engine.UiShadow.STANDARD -> R.string.appearance_option_standard
+        com.directorx.editor.engine.UiShadow.STRONG -> R.string.appearance_option_strong
+    },
+)
 
 @Composable
 private fun SettingsSection(
