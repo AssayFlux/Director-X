@@ -13,8 +13,8 @@ except ImportError as exc:
     raise SystemExit("Install build renderers with: python3 -m pip install CairoSVG Pillow") from exc
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "branding" / "branding.json"
-ASSETS = ROOT / "Assets"
+CONFIG = ROOT / "Assets" / "Branding" / "branding.json"
+ASSETS = ROOT / "Assets" / "Branding"
 DENSITIES = {"mdpi": (108, 48), "hdpi": (162, 72), "xhdpi": (216, 96),
              "xxhdpi": (324, 144), "xxxhdpi": (432, 192)}
 _SVG_CACHE: dict[Path, Image.Image] = {}

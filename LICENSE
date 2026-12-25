@@ -117,7 +117,7 @@ For a commercial license, any other permission, or to report a violation, contac
 
 AssayFlux's Original Work includes the following (illustrative, not exhaustive):
 
-- [LIST THE FOLDERS AND FILES YOU WROTE, for example: new feature modules, Pro/billing and entitlement code, new AI tool integrations, UI and branding assets such as `Assets/` and `branding/`, build and release scripts you added, documentation you wrote]
+- [LIST THE FOLDERS AND FILES YOU WROTE, for example: new feature modules, Pro/billing and entitlement code, new AI tool integrations, UI and branding assets such as `Assets/`, build and release scripts you added, documentation you wrote]
 
 ---
 
@@ -139,7 +139,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### FFmpeg (upstream source; build-dependent licence)
 
-Gamma contains the upstream FFmpeg source under `third_party/Media/Codecs/FFmpeg/`. The source's `LICENSE.md` states that the default codebase is generally under the GNU Lesser General Public License version 2.1 or later, while optional GPL components and external libraries can change the licence of a resulting build. Preserve and provide the applicable upstream licence texts and notices from `LICENSES/MOLI/MOLI 03 - FFMPEG/` and the FFmpeg source tree. The licence expression for any distributed binary depends on its exact configure options and enabled components; do not assume LGPL-only status without reviewing the actual build manifest. Nothing in Part 1 restricts rights granted by the applicable upstream FFmpeg licence.
+Gamma contains the upstream FFmpeg source under `third_party/Media/Codecs/FFmpeg/`. The source's `LICENSE.md` states that the default codebase is generally under the GNU Lesser General Public License version 2.1 or later, while optional GPL components and external libraries can change the licence of a resulting build. Preserve and provide the applicable upstream licence texts and notices from `LICENSES/Upstream/FFmpeg/` and the FFmpeg source tree. The licence expression for any distributed binary depends on its exact configure options and enabled components; do not assume LGPL-only status without reviewing the actual build manifest. Nothing in Part 1 restricts rights granted by the applicable upstream FFmpeg licence.
 
 ### Other dependencies and models
 

@@ -42,7 +42,7 @@
           "pattern": "^[^/\\\\]+\\.(svg|png|gif)$"
         },
         "sourceDirectory": {
-          "const": "Assets"
+          "const": "Assets/Branding"
         }
       },
       "additionalProperties": false

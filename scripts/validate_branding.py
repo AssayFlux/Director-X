@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "Assets"
-CONFIG = ROOT / "branding" / "branding.json"
+ASSETS = ROOT / "Assets" / "Branding"
+CONFIG = ROOT / "Assets" / "Branding" / "branding.json"
 
 def fail(message: str) -> None:
     print(f"[branding] ERROR: {message}", file=sys.stderr)

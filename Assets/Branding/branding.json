@@ -1,7 +1,7 @@
 {
   "$schema": "./branding.schema.json",
   "brand": {"appName": "Director X", "developer": "AssayFlux"},
-  "launcher": {"asset": "Director X Icon 1×1 Without Background.png", "sourceDirectory": "Assets"},
+  "launcher": {"asset": "Director X Icon 1×1 Without Background.png", "sourceDirectory": "Assets/Branding"},
   "splash": {
     "background": "#FFFFFF",
     "sequence": [{"asset": "Director X Logo Original.png", "durationMs": 700}],

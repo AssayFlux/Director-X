@@ -96,7 +96,7 @@ val prepareRobolectricAndroidAll by tasks.registering(Copy::class) {
 val validateDirectorXBranding by tasks.registering(Exec::class) {
     group = "branding"
     description = "Validates selected branding assets and repository configuration."
-    inputs.file(rootProject.file("branding/branding.json"))
+    inputs.file(rootProject.file("Assets/Branding/branding.json"))
     inputs.file(rootProject.file("scripts/validate_branding.py"))
     inputs.dir(rootProject.file("Assets"))
     commandLine("python3", rootProject.file("scripts/validate_branding.py").absolutePath)
