@@ -3,7 +3,7 @@
 **Target branch:** `Gamma`  
 **Starting point:** existing `Gamma` branch at Alpha UI/application baseline  
 **Purpose:** build one installable Director X Android application that preserves Alpha's user experience and uses the AssayFlux MOLI engine as an internal orchestration subsystem with reviewed, Android-compatible upstream workers.  
-**Status:** Director X's internal orchestration core, Android CMake target, JNI diagnostics, and Kotlin startup loading are integrated. No Android worker backend, full native media pipeline, or device acceptance is yet claimed complete.
+**Status:** Director X's internal orchestration core, Android CMake/JNI target, and two in-process Android MOLI workers (conditional FFmpeg-backed LENS and native SCRIBE SRT writer) are integrated at source level. Remaining worker backends, FFmpeg ABI promotion, full media pipeline routing, and device acceptance are not yet complete.
 
 ## 1. Branch and source boundaries
 
@@ -192,7 +192,7 @@ This status reflects source inspection of Gamma and the latest observed Gamma In
 - Stable 15-entry MOLI worker identity catalogue; availability is derived from concrete registered `Tool` instances.
 - Android CMake/JNI targets for the shared MOLI core and the direct FFmpeg media bridge. Host POSIX process runners and command-backed adapters remain excluded from the APK.
 - Kotlin MOLI job bridge with pre-registration, cooperative cancellation, and structured native job results.
-- One concrete Android MOLI worker: `LENS`, registered only when the pinned direct FFmpeg runtime is linked. It probes staged app-private media using libavformat/libavcodec and validates the input path remains within the allowed root.
+- Two concrete Android MOLI workers: `LENS`, registered only when the pinned direct FFmpeg runtime is linked, and `SCRIBE`, an always-available in-process SRT writer. LENS probes staged app-private media using libavformat/libavcodec and validates its input root. SCRIBE validates timestamped segments, bounds segment count/output size, writes only within the app-private output root, refuses overwrite, and supports cooperative cancellation.
 - Editor media import uses LENS metadata when that worker is ready, with Android metadata retrieval as the fallback. LENS staging is bounded.
 - `FFmpegEngine.kt` uses typed `NativeMediaBridge` operations for WAV/PCM extraction, PCM-to-M4A encoding, proxy/transcode, reverse, image-sequence encoding, subtitle burn/extraction, loudness normalization, stream-copy trim, and concatenation. FFmpegKit imports and AAR calls have been removed from this facade.
 - Non-seekable SAF descriptors are staged to a bounded app-private file before direct FFmpeg operations. Coroutine cancellation is forwarded to native media jobs.
@@ -200,8 +200,8 @@ This status reflects source inspection of Gamma and the latest observed Gamma In
 
 ### Not yet integrated or verified
 
-- Only `LENS` is a concrete Android MOLI worker today. `ORBIT`, `WAVE`, `FORGE`, `PIXEL`, `VOX`, `SCRIBE`, `VISION`, `TRACK`, `FLOW`, `UPSCALE`, `CHROMA`, `DENOISE`, and optional `GRANITE` remain unavailable until real Android adapters and acceptance tests are implemented. `SAGE` remains a separate planner and is not registered as a worker.
-- The Android editor's typed FFmpeg operations currently call `directorx_media` directly. Only media probing is routed through the MOLI job engine; the other operations still need typed WAVE/FORGE (and other applicable) worker routing through MOLI.
+- `LENS` and `SCRIBE` are the only concrete Android MOLI workers currently registered. `ORBIT`, `WAVE`, `FORGE`, `PIXEL`, `VOX`, `VISION`, `TRACK`, `FLOW`, `UPSCALE`, `CHROMA`, `DENOISE`, and optional `GRANITE` remain unavailable until real Android adapters and acceptance tests are implemented. `SAGE` remains a separate planner and is not registered as a worker.
+- The Android editor's typed FFmpeg operations currently call `directorx_media` directly. Media probing and SRT caption-file writing are routed through the MOLI job engine. The other media operations still need typed WAVE/FORGE (and other applicable) worker routing through MOLI.
 - The six pinned FFmpeg shared libraries and matching configured headers have not yet been promoted for the Android ABI matrix. Until a manual ABI build is verified and packaged, CMake deliberately builds a diagnostic-only media stub and no FFmpeg-backed worker is available.
 - The workflow's host syntax checks and host MOLI tests do not prove an Android ABI binary loads on a device. The manual ABI lane remains intentionally skipped unless explicitly dispatched for one ABI.
 - Native progress currently reports operation start/completion rather than granular progress events. Stable error categories, transactional output publication, and SAF/MediaStore output descriptors remain outstanding.
