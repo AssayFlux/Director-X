@@ -2155,7 +2155,7 @@ class EditorViewModel @Inject constructor(
     // Generic panel show/hide — standard panels use these directly
     private fun requireAdvancedKeyframes(): Boolean {
         if (entitlementStore.snapshot.value.allows(EntitlementFeature.ADVANCED_KEYFRAMES)) return true
-        showToast("Advanced keyframes and speed curves are available with Director X Plus or Pro.")
+        showToast(text(R.string.vm_advanced_keyframes_plus_pro_required))
         return false
     }
 
@@ -2821,7 +2821,7 @@ class EditorViewModel @Inject constructor(
                 is ProjectDocumentReadResult.Loaded -> {
                     if (decoded.report.isPartial) {
                         showToast(
-                            "Snapshot is incomplete (${partialRestoreSummary(appContext.resources, decoded.report)}) and was not applied.",
+                            text(R.string.vm_snapshot_incomplete_not_applied, partialRestoreSummary(appContext.resources, decoded.report)),
                             ToastSeverity.Error,
                         )
                         return
@@ -3105,7 +3105,7 @@ class EditorViewModel @Inject constructor(
                                 media.copy(
                                     backupImportFeedback = BackupImportFeedback(
                                         succeeded = true,
-                                        title = "Backup imported with notes",
+                                        title = text(R.string.vm_archive_imported_with_notes),
                                         body = "Director X restored the timeline, but this archive needs review before you export or hand it off.",
                                         report = report
                                     )
@@ -3121,7 +3121,7 @@ class EditorViewModel @Inject constructor(
                             media.copy(
                                 backupImportFeedback = BackupImportFeedback(
                                     succeeded = false,
-                                    title = "Backup import failed",
+                                    title = text(R.string.vm_archive_import_failed),
                                     body = "Director X left the current project unchanged.",
                                     report = result.report,
                                     errorMessage = reason
@@ -5352,7 +5352,7 @@ class EditorViewModel @Inject constructor(
                     media.copy(
                         timelineExchangeFeedback = TimelineExchangeFeedback(
                             succeeded = false,
-                            title = "$formatName export blocked",
+                            title = text(R.string.vm_timeline_export_blocked, formatName),
                             body = "Director X found a timeline issue that would make the handoff unreliable.",
                             outputFileName = null,
                             report = result.report,
@@ -5424,7 +5424,7 @@ class EditorViewModel @Inject constructor(
         targetPeakDbfs: Double = -1.0,
     ) {
         if (tracks.isEmpty()) {
-            showToast("Add at least one audio source before mixing.")
+            showToast(text(R.string.vm_add_audio_source_before_mixing))
             return
         }
         viewModelScope.launch {
@@ -5482,7 +5482,7 @@ class EditorViewModel @Inject constructor(
                 )) { "The editor rejected the generated WAVE audio file" }
                 withContext(Dispatchers.IO) { mixed.delete() }
                 cacheArtifact = null
-                showToast("MOLI WAVE mix added to the audio timeline.")
+                showToast(text(R.string.vm_moli_wave_mix_added))
                 try {
                     val published = withContext(Dispatchers.IO) {
                         saveExportedFileToMediaStore(appContext, destination)
@@ -5496,7 +5496,7 @@ class EditorViewModel @Inject constructor(
                         "Timeline mix is safe in the project, but MediaStore publication failed",
                         publicationFailure,
                     )
-                    showToast("Mix added to the timeline. Gallery copy could not be published.")
+                    showToast(text(R.string.vm_mix_added_gallery_copy_failed))
                 }
             } catch (cancelled: CancellationException) {
                 cacheArtifact?.delete()
@@ -5780,7 +5780,7 @@ class EditorViewModel @Inject constructor(
             return
         }
         if (location.first.isLocked) {
-            showToast("Unlock the selected track before applying CHROMA analysis.")
+            showToast(text(R.string.vm_unlock_track_before_chroma))
             return
         }
         val sourceUri = location.second.sourceUri
