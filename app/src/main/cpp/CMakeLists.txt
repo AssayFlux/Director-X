@@ -152,13 +152,13 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
         directorx_ffmpeg_avfilter directorx_ffmpeg_avformat directorx_ffmpeg_avcodec
         directorx_ffmpeg_swscale directorx_ffmpeg_swresample directorx_ffmpeg_avutil)
 
-    # MOLI's Android LENS adapter uses the same pinned in-process FFmpeg C API.
-    # It is only registered when all six runtime libraries and headers exist.
+    # MOLI's Android LENS, ORBIT and FORGE adapters use the same pinned in-process FFmpeg C API.
+    # They are only registered when all six runtime libraries and headers exist.
     target_include_directories(directorx_moli PRIVATE "${DIRECTORX_FFMPEG_INCLUDE_DIR}")
     target_compile_definitions(directorx_moli PRIVATE DIRECTORX_FFMPEG_AVAILABLE=1)
     target_link_libraries(directorx_moli PRIVATE
         directorx_ffmpeg_avformat directorx_ffmpeg_avcodec directorx_ffmpeg_avutil)
-    message(STATUS "Director X standalone FFmpeg C runtime linked for ${ANDROID_ABI}; MOLI LENS worker enabled")
+    message(STATUS "Director X standalone FFmpeg C runtime linked for ${ANDROID_ABI}; MOLI LENS/ORBIT/FORGE workers enabled")
 else()
     target_compile_definitions(directorx_media PRIVATE DIRECTORX_FFMPEG_AVAILABLE=0)
     target_compile_definitions(directorx_moli PRIVATE DIRECTORX_FFMPEG_AVAILABLE=0)
