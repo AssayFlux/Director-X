@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <vector>
 #include <cerrno>
@@ -380,20 +381,28 @@ public:
         std::size_t cursor = 12, data_offset = 0, data_size = 0;
         std::uint16_t format = 0, channels = 0, bits = 0, block_align = 0;
         std::uint32_t sample_rate = 0;
+        bool has_format_chunk = false;
+        bool has_data_chunk = false;
         while (cursor <= riff_end && riff_end - cursor >= 8) {
             const std::uint32_t chunk_size = u32(cursor + 4);
             const std::size_t payload = cursor + 8;
             if (chunk_size > riff_end - payload || (chunk_size & 1U) > riff_end - payload - chunk_size)
                 return moli::engine::ToolResult::fail("WAVE contains a truncated RIFF chunk");
             if (std::memcmp(bytes.data() + cursor, "fmt ", 4) == 0) {
+                if (has_format_chunk)
+                    return moli::engine::ToolResult::fail("WAVE contains duplicate format chunks");
                 if (chunk_size < 16)
                     return moli::engine::ToolResult::fail("WAVE format chunk is incomplete");
+                has_format_chunk = true;
                 format = u16(payload);
                 channels = u16(payload + 2);
                 sample_rate = u32(payload + 4);
                 block_align = u16(payload + 12);
                 bits = u16(payload + 14);
             } else if (std::memcmp(bytes.data() + cursor, "data", 4) == 0) {
+                if (has_data_chunk)
+                    return moli::engine::ToolResult::fail("WAVE contains duplicate data chunks");
+                has_data_chunk = true;
                 data_offset = payload;
                 data_size = chunk_size;
             }
@@ -401,7 +410,7 @@ public:
         }
         if (cursor != riff_end)
             return moli::engine::ToolResult::fail("WAVE RIFF chunk table is malformed");
-        if (format != 1 || bits != 16 || channels == 0 || channels > 8 ||
+        if (!has_format_chunk || !has_data_chunk || format != 1 || bits != 16 || channels == 0 || channels > 8 ||
             sample_rate < 8000 || sample_rate > 192000 ||
             block_align != channels * 2 || data_offset == 0 || data_size == 0 ||
             data_size % block_align != 0)
