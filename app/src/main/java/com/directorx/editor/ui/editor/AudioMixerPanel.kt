@@ -187,16 +187,16 @@ fun AudioMixerPanel(
                     else semanticColors.cardStroke)
             ) {
                 Text(
-                    text = androidx.compose.ui.res.stringResource(
-                        when {
-                            isMoliMixing -> R.string.mixer_moli_wave_running
-                            mixReady -> R.string.mixer_moli_wave_action
-                            else -> R.string.mixer_moli_wave_unavailable
-                        }
-                    ).let { label ->
-                        if (isMoliMixing) androidx.compose.ui.res.stringResource(
-                            R.string.mixer_moli_wave_running, (moliMixProgress * 100f).toInt()
-                        ) else label
+                    text = if (isMoliMixing) {
+                        androidx.compose.ui.res.stringResource(
+                            R.string.mixer_moli_wave_running,
+                            (moliMixProgress * 100f).toInt()
+                        )
+                    } else {
+                        androidx.compose.ui.res.stringResource(
+                            if (mixReady) R.string.mixer_moli_wave_action
+                            else R.string.mixer_moli_wave_unavailable
+                        )
                     },
                     style = MaterialTheme.typography.labelLarge,
                     color = if (mixReady) DirectorXAccents.Green else semanticColors.subtext,
