@@ -72,8 +72,8 @@ def main() -> None:
 
     kotlin_moli = (APP / "MoliEngineBridge.kt").read_text(encoding="utf-8")
     for contract in (
-        "suspend fun runJob(", "suspend fun probeMediaUri(", "fun cancelJob(",
-        "nativeBeginJob", "nativeRunJob", "nativeCancelJob", "allowed_root", "MAX_STAGED_MEDIA_BYTES",
+        "suspend fun runJob(", "fun cancelJob(",
+        "nativeBeginJob", "nativeRunJob", "nativeCancelJob",
         "suspendCancellableCoroutine", "invokeOnCancellation",
     ):
         if contract not in kotlin_moli:
@@ -117,7 +117,15 @@ def main() -> None:
             fail(f"Manual FFmpeg build policy is missing {contract}")
     print("PASS: cancellable Kotlin job API, conditional LENS and native SCRIBE/WAVE Android workers are registered")
     orchestrator = (APP / "MoliMediaOrchestrator.kt").read_text(encoding="utf-8")
-    for contract in ("suspend fun writeSubtitles(", "buildScribeRequest(", '"tool", "SCRIBE"'):
+    for contract in (
+        "suspend fun writeSubtitles(",
+        "buildScribeRequest(",
+        '"tool", "SCRIBE"',
+        "stageUriToPrivateFile(",
+        "currentCoroutineContext().ensureActive()",
+        "copied <= maxBytes - count",
+        "MAX_STAGED_MEDIA_BYTES",
+    ):
         if contract not in orchestrator:
             fail(f"Android MOLI SCRIBE orchestration is missing {contract}")
     for contract in (
@@ -133,13 +141,21 @@ def main() -> None:
         if contract not in wave_tests:
             fail(f"Android MOLI WAVE contract test is missing {contract}")
     editor = (ROOT / "app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt").read_text(encoding="utf-8")
-    for contract in ("MAX_STAGED_MEDIA_BYTES", "copied <= MAX_STAGED_MEDIA_BYTES", "internal fun isAvailable()"):
+    for contract in ("MAX_STAGED_MEDIA_BYTES", "internal fun isAvailable()"):
         if contract not in orchestrator:
             fail(f"MOLI LENS staging/readiness contract is missing {contract}")
     for contract in ("MoliMediaOrchestrator.isAvailable()", "MoliMediaOrchestrator(appContext).probe(uri)"):
         if contract not in editor:
             fail(f"Editor media import is not routed through MOLI LENS: {contract}")
     print("PASS: editor media import uses bounded MOLI LENS metadata probing with Android fallback")
+    export_delegate = (ROOT / "app/src/main/java/com/directorx/editor/ui/editor/ExportDelegate.kt").read_text(encoding="utf-8")
+    for contract in ("moliSrtArtifactWriter(captions)", "CaptionImportEngine.analyze", "SubtitleExporter.export"):
+        if contract not in export_delegate:
+            fail(f"Editor SRT export is not safely routed through MOLI SCRIBE with local fallback: {contract}")
+    for contract in ("moliSrtArtifactWriter = {", "MoliMediaOrchestrator(appContext).writeSubtitles(segments)"):
+        if contract not in editor:
+            fail(f"Editor does not connect SRT export to the MOLI SCRIBE worker: {contract}")
+    print("PASS: editor SRT sidecar uses validated MOLI SCRIBE output with the local exporter as fallback")
     ffmpeg_engine = (ROOT / "app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt").read_text(encoding="utf-8")
     # Enforce executable dependency removal below with syntax-oriented checks.
     # Do not reject explanatory comments that mention the retired library.
