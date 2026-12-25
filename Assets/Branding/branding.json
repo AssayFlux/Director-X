@@ -4,7 +4,7 @@
   "launcher": {"asset": "Director X Icon 1×1 Without Background.png", "sourceDirectory": "Assets/Branding"},
   "splash": {
     "background": "#FFFFFF",
-    "sequence": [{"asset": "Director X Logo Original.png", "durationMs": 700}],
+    "sequence": [{"asset": "Splash Screen.png", "durationMs": 2300}],
     "transitionDurationMs": 200
   },
   "about": {
