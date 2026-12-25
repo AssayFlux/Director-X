@@ -44,6 +44,7 @@ import kotlin.math.min
 import kotlin.math.PI
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import com.directorx.editor.R
 import com.directorx.editor.engine.AppearanceMode
 import com.directorx.editor.engine.CustomizationPreset
@@ -61,14 +62,17 @@ import com.directorx.editor.ui.theme.roundedUiFontFamily
 import com.directorx.editor.ui.DirectorXTestTags
 import kotlin.math.roundToInt
 
-internal enum class AppearanceCustomizationSection(val title: String, val description: String) {
-    THEMES("Themes", "Choose the colour and visual theme for Director-X."),
-    QUICK_PRESETS("Quick presets", "Choose a ready-made starting point."),
-    SCALE_DENSITY("Scale & density", "Adjust interface sizing, spacing and density."),
-    COMPONENT_SHAPES("Component shapes", "Set corner radii for individual interface components."),
-    TYPOGRAPHY("Typography", "Choose fonts, weights and text proportions."),
-    MOTION_EFFECTS("Motion & effects", "Control interface motion, feedback and shadows."),
-    COLOR_OVERRIDES("Color overrides", "Set custom colors or inherit them from the active theme."),
+internal enum class AppearanceCustomizationSection(
+    @StringRes val titleRes: Int,
+    @StringRes val descriptionRes: Int,
+) {
+    THEMES(R.string.appearance_section_themes_title, R.string.appearance_section_themes_description),
+    QUICK_PRESETS(R.string.appearance_section_presets_title, R.string.appearance_section_presets_description),
+    SCALE_DENSITY(R.string.appearance_section_scale_title, R.string.appearance_section_scale_description),
+    COMPONENT_SHAPES(R.string.appearance_section_shapes_title, R.string.appearance_section_shapes_description),
+    TYPOGRAPHY(R.string.appearance_section_typography_title, R.string.appearance_section_typography_description),
+    MOTION_EFFECTS(R.string.appearance_section_motion_title, R.string.appearance_section_motion_description),
+    COLOR_OVERRIDES(R.string.appearance_section_colors_title, R.string.appearance_section_colors_description),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -121,12 +125,12 @@ internal fun AppearanceCustomizationPanel(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = section.title,
+                                text = stringResource(section.titleRes),
                                 style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
                                 color = colors.text,
                             )
                             Text(
-                                text = section.description,
+                                text = stringResource(section.descriptionRes),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                                 color = colors.subtext,
                             )
@@ -159,8 +163,8 @@ internal fun AppearanceCustomizationPanel(
             }
             when (selectedSection) {
                 AppearanceCustomizationSection.THEMES -> CustomizationGroup(
-                    "Themes",
-                    "Choose one of the available visual themes. Changes remain a draft until you apply them.",
+                    stringResource(R.string.appearance_section_themes_title),
+                    stringResource(R.string.appearance_group_themes_description),
                 ) {
                     Column(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_APPEARANCE_THEMES)) {
                         FlowRow(
@@ -182,8 +186,8 @@ internal fun AppearanceCustomizationPanel(
                     }
                 }
                 AppearanceCustomizationSection.QUICK_PRESETS -> CustomizationGroup(
-                    "Quick presets",
-                    "Presets are starting points. Editing any value switches the selection to Custom.",
+                    stringResource(R.string.appearance_section_presets_title),
+                    stringResource(R.string.appearance_group_presets_description),
                 ) {
                     EnumChoices(
                         selected = value.preset.name,
@@ -191,38 +195,38 @@ internal fun AppearanceCustomizationPanel(
                         onSelected = { name -> onPreset(CustomizationPreset.valueOf(name)) },
                         testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX,
                     )
-                    Text(stringResource(R.string.appearance_current_format, value.preset.displayName()), color = colors.subtext)
+                    Text(stringResource(R.string.appearance_current_format, appearanceOptionLabel(value.preset.name)), color = colors.subtext)
                 }
                 AppearanceCustomizationSection.SCALE_DENSITY -> CustomizationGroup(
-                    "Scale & density",
-                    "Adjust the overall interface and individual control families.",
+                    stringResource(R.string.appearance_section_scale_title),
+                    stringResource(R.string.appearance_group_scale_description),
                 ) {
-                    CustomizationSlider("Overall interface", value.overallScalePercent, 85..125) { onChange(value.copy(overallScalePercent = it)) }
-                    CustomizationSlider("Text", value.textScalePercent, 85..130) { onChange(value.copy(textScalePercent = it)) }
-                    CustomizationSlider("Buttons", value.buttonScalePercent, 85..120) { onChange(value.copy(buttonScalePercent = it)) }
-                    CustomizationSlider("Icons", value.iconScalePercent, 85..125) { onChange(value.copy(iconScalePercent = it)) }
-                    CustomizationSlider("Spacing", value.spacingScalePercent, 80..125) { onChange(value.copy(spacingScalePercent = it)) }
-                    CustomizationSlider("Card padding", value.cardPaddingScalePercent, 80..125) { onChange(value.copy(cardPaddingScalePercent = it)) }
-                    CustomizationSlider("Toolbar", value.toolbarScalePercent, 85..120) { onChange(value.copy(toolbarScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_scale_overall_interface), value.overallScalePercent, 85..125) { onChange(value.copy(overallScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_scale_text), value.textScalePercent, 85..130) { onChange(value.copy(textScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_scale_buttons), value.buttonScalePercent, 85..120) { onChange(value.copy(buttonScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_scale_icons), value.iconScalePercent, 85..125) { onChange(value.copy(iconScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_scale_spacing), value.spacingScalePercent, 80..125) { onChange(value.copy(spacingScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_scale_card_padding), value.cardPaddingScalePercent, 80..125) { onChange(value.copy(cardPaddingScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_scale_toolbar), value.toolbarScalePercent, 85..120) { onChange(value.copy(toolbarScalePercent = it)) }
                     EnumChoices(value.density.name, UiDensity.entries.map { it.name }) { onChange(value.copy(density = UiDensity.valueOf(it))) }
                 }
                 AppearanceCustomizationSection.COMPONENT_SHAPES -> CustomizationGroup(
-                    "Component shapes",
-                    "Set independent corner radii. 0 dp is square; 12 dp is the current maximum.",
+                    stringResource(R.string.appearance_section_shapes_title),
+                    stringResource(R.string.appearance_group_shapes_description),
                 ) {
-                    CustomizationSlider("Buttons", value.buttonRadiusDp, 0..12) { onChange(value.copy(buttonRadiusDp = it)) }
-                    CustomizationSlider("Icon buttons", value.iconButtonRadiusDp, 0..12) { onChange(value.copy(iconButtonRadiusDp = it)) }
-                    CustomizationSlider("Cards", value.cardRadiusDp, 0..12) { onChange(value.copy(cardRadiusDp = it)) }
-                    CustomizationSlider("Fields", value.fieldRadiusDp, 0..12) { onChange(value.copy(fieldRadiusDp = it)) }
-                    CustomizationSlider("Chips", value.chipRadiusDp, 0..12) { onChange(value.copy(chipRadiusDp = it)) }
-                    CustomizationSlider("Dialogs", value.dialogRadiusDp, 0..12) { onChange(value.copy(dialogRadiusDp = it)) }
-                    CustomizationSlider("Bottom sheets", value.bottomSheetRadiusDp, 0..12) { onChange(value.copy(bottomSheetRadiusDp = it)) }
-                    CustomizationSlider("Navigation surfaces", value.navigationRadiusDp, 0..12) { onChange(value.copy(navigationRadiusDp = it)) }
-                    CustomizationSlider("Editor panels", value.editorPanelRadiusDp, 0..12) { onChange(value.copy(editorPanelRadiusDp = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_radius_buttons), value.buttonRadiusDp, 0..12) { onChange(value.copy(buttonRadiusDp = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_radius_icon_buttons), value.iconButtonRadiusDp, 0..12) { onChange(value.copy(iconButtonRadiusDp = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_radius_cards), value.cardRadiusDp, 0..12) { onChange(value.copy(cardRadiusDp = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_radius_fields), value.fieldRadiusDp, 0..12) { onChange(value.copy(fieldRadiusDp = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_radius_chips), value.chipRadiusDp, 0..12) { onChange(value.copy(chipRadiusDp = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_radius_dialogs), value.dialogRadiusDp, 0..12) { onChange(value.copy(dialogRadiusDp = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_radius_bottom_sheets), value.bottomSheetRadiusDp, 0..12) { onChange(value.copy(bottomSheetRadiusDp = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_radius_navigation_surfaces), value.navigationRadiusDp, 0..12) { onChange(value.copy(navigationRadiusDp = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_radius_editor_panels), value.editorPanelRadiusDp, 0..12) { onChange(value.copy(editorPanelRadiusDp = it)) }
                 }
                 AppearanceCustomizationSection.TYPOGRAPHY -> CustomizationGroup(
-                    "Typography",
-                    "Font preferences apply to Material typography throughout the app.",
+                    stringResource(R.string.appearance_section_typography_title),
+                    stringResource(R.string.appearance_group_typography_description),
                 ) {
                     Text(stringResource(R.string.appearance_font_family), color = colors.text)
                     EnumChoices(value.fontFamily.name, UiFontFamily.entries.map { it.name }, testTagPrefix = DirectorXTestTags.SETTINGS_CUSTOMIZATION_FONT_PREFIX) { onChange(value.copy(fontFamily = UiFontFamily.valueOf(it))) }
@@ -235,36 +239,36 @@ internal fun AppearanceCustomizationPanel(
                     )
                     Text(stringResource(R.string.appearance_font_weight), color = colors.text)
                     EnumChoices(value.fontWeight.name, UiFontWeight.entries.map { it.name }) { onChange(value.copy(fontWeight = UiFontWeight.valueOf(it))) }
-                    CustomizationSlider("Letter spacing", value.letterSpacingScalePercent, 75..150) { onChange(value.copy(letterSpacingScalePercent = it)) }
-                    CustomizationSlider("Line height", value.lineHeightScalePercent, 90..150) { onChange(value.copy(lineHeightScalePercent = it)) }
-                    CustomizationSlider("Headings", value.headingScalePercent, 85..130) { onChange(value.copy(headingScalePercent = it)) }
-                    CustomizationSlider("Body text", value.bodyScalePercent, 85..130) { onChange(value.copy(bodyScalePercent = it)) }
-                    CustomizationSlider("Labels", value.labelScalePercent, 85..130) { onChange(value.copy(labelScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_typography_letter_spacing), value.letterSpacingScalePercent, 75..150) { onChange(value.copy(letterSpacingScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_typography_line_height), value.lineHeightScalePercent, 90..150) { onChange(value.copy(lineHeightScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_typography_headings), value.headingScalePercent, 85..130) { onChange(value.copy(headingScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_typography_body_text), value.bodyScalePercent, 85..130) { onChange(value.copy(bodyScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_typography_labels), value.labelScalePercent, 85..130) { onChange(value.copy(labelScalePercent = it)) }
                 }
                 AppearanceCustomizationSection.MOTION_EFFECTS -> CustomizationGroup(
-                    "Motion & effects",
-                    "Reduce or remove interface motion independently of video playback and export.",
+                    stringResource(R.string.appearance_section_motion_title),
+                    stringResource(R.string.appearance_group_motion_description),
                 ) {
                     Text(stringResource(R.string.appearance_motion), color = colors.text)
                     EnumChoices(value.motion.name, UiMotion.entries.map { it.name }) { onChange(value.copy(motion = UiMotion.valueOf(it))) }
-                    CustomizationSlider("Motion intensity", value.motionIntensityPercent, 0..100) { onChange(value.copy(motionIntensityPercent = it)) }
-                    CustomizationSlider("Transition duration", value.transitionDurationScalePercent, 50..200) { onChange(value.copy(transitionDurationScalePercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_motion_intensity), value.motionIntensityPercent, 0..100) { onChange(value.copy(motionIntensityPercent = it)) }
+                    CustomizationSlider(stringResource(R.string.appearance_transition_duration), value.transitionDurationScalePercent, 50..200) { onChange(value.copy(transitionDurationScalePercent = it)) }
                     Text(stringResource(R.string.appearance_press_feedback), color = colors.text)
                     EnumChoices(value.pressFeedback.name, UiPressFeedback.entries.map { it.name }) { onChange(value.copy(pressFeedback = UiPressFeedback.valueOf(it))) }
                     Text(stringResource(R.string.appearance_shadows), color = colors.text)
                     EnumChoices(value.shadow.name, UiShadow.entries.map { it.name }, testTagPrefix = "settings.appearance.enum.shadow.") { onChange(value.copy(shadow = UiShadow.valueOf(it))) }
                 }
                 AppearanceCustomizationSection.COLOR_OVERRIDES -> CustomizationGroup(
-                    "Color overrides",
-                    "Leave a field blank to inherit that color from the selected theme. Enter #RRGGBB or #AARRGGBB.",
+                    stringResource(R.string.appearance_section_colors_title),
+                    stringResource(R.string.appearance_group_colors_description),
                 ) {
-                    CustomizationColorField("Primary accent", value.accentColorHex, "accent") { onChange(value.copy(accentColorHex = it)) }
-                    CustomizationColorField("Secondary accent", value.secondaryAccentColorHex, "secondary-accent") { onChange(value.copy(secondaryAccentColorHex = it)) }
-                    CustomizationColorField("Background", value.backgroundColorHex, "background") { onChange(value.copy(backgroundColorHex = it)) }
-                    CustomizationColorField("Surface", value.surfaceColorHex, "surface") { onChange(value.copy(surfaceColorHex = it)) }
-                    CustomizationColorField("Card", value.cardColorHex, "card") { onChange(value.copy(cardColorHex = it)) }
-                    CustomizationColorField("Border", value.borderColorHex, "border") { onChange(value.copy(borderColorHex = it)) }
-                    CustomizationColorField("Selected state", value.selectedColorHex, "selected") { onChange(value.copy(selectedColorHex = it)) }
+                    CustomizationColorField(stringResource(R.string.appearance_color_primary_accent), value.accentColorHex, "accent") { onChange(value.copy(accentColorHex = it)) }
+                    CustomizationColorField(stringResource(R.string.appearance_color_secondary_accent), value.secondaryAccentColorHex, "secondary-accent") { onChange(value.copy(secondaryAccentColorHex = it)) }
+                    CustomizationColorField(stringResource(R.string.appearance_color_background), value.backgroundColorHex, "background") { onChange(value.copy(backgroundColorHex = it)) }
+                    CustomizationColorField(stringResource(R.string.appearance_color_surface), value.surfaceColorHex, "surface") { onChange(value.copy(surfaceColorHex = it)) }
+                    CustomizationColorField(stringResource(R.string.appearance_color_card), value.cardColorHex, "card") { onChange(value.copy(cardColorHex = it)) }
+                    CustomizationColorField(stringResource(R.string.appearance_color_border), value.borderColorHex, "border") { onChange(value.copy(borderColorHex = it)) }
+                    CustomizationColorField(stringResource(R.string.appearance_color_selected_state), value.selectedColorHex, "selected") { onChange(value.copy(selectedColorHex = it)) }
                 }
             }
         }
@@ -323,6 +327,7 @@ private fun EnumChoices(
     selected: String,
     options: List<String>,
     testTagPrefix: String? = null,
+    optionLabel: @Composable (String) -> String = { it },
     onSelected: (String) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp * (LocalUiCustomization.current.spacingScalePercent / 100f)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -330,7 +335,7 @@ private fun EnumChoices(
             FilterChip(
                 selected = selected == option,
                 onClick = { onSelected(option) },
-                label = { Text(option.displayName()) },
+                label = { Text(optionLabel(option)) },
                 modifier = if (testTagPrefix == null) Modifier else Modifier.testTag(testTagPrefix + option.lowercase()),
             )
         }
@@ -385,7 +390,7 @@ private fun CustomizationColorField(
             singleLine = true,
             isError = !valid,
             supportingText = {
-                Text(if (valid) "Blank = theme default" else "Use #RRGGBB or #AARRGGBB.")
+                Text(if (valid) stringResource(R.string.appearance_color_blank_default) else stringResource(R.string.appearance_color_format_error))
             },
         )
         Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
@@ -523,5 +528,35 @@ private fun previewFontFamily(value: UiFontFamily): FontFamily = when (value) {
     UiFontFamily.CURSIVE -> FontFamily.Cursive
 }
 
-private fun String.displayName(): String = lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
-private fun CustomizationPreset.displayName(): String = name.displayName()
+@Composable
+private fun appearanceOptionLabel(value: String): String = stringResource(
+    when (value) {
+        "CLASSIC" -> R.string.appearance_preset_classic
+        "COMPACT_STUDIO" -> R.string.appearance_preset_compact_studio
+        "COMFORT_STUDIO" -> R.string.appearance_preset_comfort_studio
+        "MINIMAL_GEOMETRY" -> R.string.appearance_preset_minimal_geometry
+        "SOFT_STUDIO" -> R.string.appearance_preset_soft_studio
+        "CUSTOM" -> R.string.appearance_preset_custom
+        "COMPACT" -> R.string.appearance_option_compact
+        "STANDARD" -> R.string.appearance_option_standard
+        "SPACIOUS" -> R.string.appearance_option_spacious
+        "SYSTEM_SANS" -> R.string.appearance_option_system_sans
+        "SANS_SERIF" -> R.string.appearance_option_sans_serif
+        "SERIF" -> R.string.appearance_option_serif
+        "MONOSPACE" -> R.string.appearance_option_monospace
+        "ROUNDED" -> R.string.appearance_option_rounded
+        "CURSIVE" -> R.string.appearance_option_cursive
+        "NORMAL" -> R.string.appearance_option_normal
+        "MEDIUM" -> R.string.appearance_option_medium
+        "SEMIBOLD" -> R.string.appearance_option_semibold
+        "BOLD" -> R.string.appearance_option_bold
+        "REDUCED" -> R.string.appearance_option_reduced
+        "NONE" -> R.string.appearance_option_none
+        "RIPPLE" -> R.string.appearance_option_ripple
+        "HIGHLIGHT" -> R.string.appearance_option_highlight
+        "OFF" -> R.string.appearance_option_off
+        "SUBTLE" -> R.string.appearance_option_subtle
+        "STRONG" -> R.string.appearance_option_strong
+        else -> R.string.appearance_option_standard
+    },
+)
