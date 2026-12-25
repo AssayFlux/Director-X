@@ -31,7 +31,6 @@ fun BoxScope.EditorAiPanelHost(
     styleModelState: StyleTransferEngine.StyleModelState,
     styleDownloadProgress: Float,
     tapSegmentModelState: TapSegmentModelState,
-    tapSegmentDownloadProgress: Float,
     tapSegmentMode: Boolean,
     networkAvailable: Boolean,
 ) {
