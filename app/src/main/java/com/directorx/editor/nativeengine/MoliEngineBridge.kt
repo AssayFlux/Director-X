@@ -1,20 +1,15 @@
 package com.directorx.editor.nativeengine
 
-import kotlinx.coroutines.suspendCancellableCoroutine
-import org.json.JSONArray
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-
-internal data class MoliJobEvent(
-    val jobId: String,
-    val stepId: String,
-    val status: String,
-    val attempt: Int,
-    val message: String,
-)
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Minimal JNI visibility for the integrated MOLI core.
