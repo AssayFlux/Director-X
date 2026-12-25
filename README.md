@@ -238,7 +238,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Startup performance | AndroidX Benchmark 1.5.0-beta01 |
 | Database | Room 3.0.1 |
 | User interface | Jetpack Compose and Material 3 |
-| Additional media processing | FFmpegKitNext / FFmpeg 9.0.2 |
+| Additional media processing | Direct upstream FFmpeg C API via JNI (runtime integration pending) |
 | Dependency injection | Hilt 2.60.1 |
 | Asynchronous work | Kotlin Coroutines and WorkManager |
 | Backend services | Firebase components for configured membership and related services |
@@ -281,7 +281,7 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 | Coil Compose | 3.5.0 | Image and video thumbnails |
 | Hilt / Dagger | 2.60.1 | Dependency injection |
 | Android DeepFilterNet | 0.0.8 | On-device voiceover noise reduction |
-| FFmpegKitNext / FFmpeg | 9.0.2 (FFmpeg 9.0.2) | LGPL FFmpeg paths not covered by Media3 Transformer |
+| FFmpeg upstream source | 9.1.git (vendored source; Android runtime libraries not yet packaged) | Direct libav* JNI integration target; not yet runtime-ready |
 | AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
 | Sherpa-ONNX | 1.13.2 target | Future native Moonshine v2 ASR path (target) |
 | SAM 2.1 ONNX | Targeted | Future tracked-mask path; MobileSAM fallback (target) |
