@@ -62,6 +62,7 @@ class MoliMediaOrchestratorTest {
                 .put("reference_url", "content://media/video/1")
                 .put("start_seconds", 1.0)
                 .put("duration_seconds", 5.0)
+                .put("timeline_start_seconds", 3.0)
         )
         val audio = org.json.JSONArray().put(
             JSONObject()
@@ -85,6 +86,7 @@ class MoliMediaOrchestratorTest {
         assertEquals("Project timeline", inputs.getString("name"))
         assertEquals(29.97, inputs.getDouble("frame_rate"), 0.0)
         assertEquals(1, inputs.getJSONArray("clips").length())
+        assertEquals(3.0, inputs.getJSONArray("clips").getJSONObject(0).getDouble("timeline_start_seconds"), 0.0)
         assertEquals(1, inputs.getJSONArray("audio_tracks").length())
     }
 
