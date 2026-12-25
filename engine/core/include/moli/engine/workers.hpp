@@ -17,14 +17,14 @@ inline constexpr std::array<Codename, 15> catalog{{
     {"PIXEL", "Still-image crop, resize and PNG output", "Android Bitmap"},
     {"WAVE", "Bounded PCM16 WAV gain processing", "Native PCM16"},
     {"VOX", "Speech recognition and transcription", "whisper.cpp"},
-    {"SCRIBE", "Timestamped caption segment export to SRT", "Native SRT writer"},
+    {"SCRIBE", "Timestamped caption export with VOX handoff", "Native SRT / WebVTT writer"},
     {"SAGE", "Deterministic media-intent planning (local; model adapter optional)", "native planner"},
     {"VISION", "Consent-gated face analysis and smart reframe", "MediaPipe"},
-    {"TRACK", "Motion analysis and stabilization transforms", "Android StabilizationEngine"},
+    {"TRACK", "Object-region tracking and stabilization analysis", "Android AiFeatures / StabilizationEngine"},
     {"FLOW", "Frame interpolation and motion smoothing", "RIFE"},
     {"UPSCALE", "Super-resolution and restoration", "Real-ESRGAN"},
-    {"CHROMA", "Automatic color analysis and editor effect suggestions", "Android AiFeatures"},
-    {"DENOISE", "Audio noise reduction", "NoiseReductionEngine / FFmpeg"},
+    {"CHROMA", "Auto-colour analysis and chroma-key effect descriptors", "Android AiFeatures / Media3 shader"},
+    {"DENOISE", "Still-image bilateral and audio noise reduction", "Android bilateral filter / DeepFilterNet"},
     {"FORGE", "Final render, mux and export validation", "FFmpeg"},
     {"GRANITE", "Advisory memory telemetry forecasting (optional worker)", "native bounded trend forecaster"}
 }};
