@@ -15,19 +15,19 @@ Director X is one Android application with one integrated application and engine
 | Model artifacts and metadata | `Assets/Models/` |
 | Upstream source snapshots | `third_party/` |
 | Architecture, integrations, development and security docs | `docs/` |
-| Vendor licences and notices | `Licences/Upstream/` |
+| Vendor licence texts | `Licences/Upstream/` |\n| Per-tool notices | `Notices/Upstream/<tool>/` |\n| Per-tool acknowledgements | `Acknowledgements/Upstream/<tool>/` |\n| Memory management, telemetry and prediction | `MAAM/` |
 
 ## Integration boundaries
 
 - One Director X application entry point and product identity.
-- The engine is shared infrastructure behind application-level job APIs, not a second product surface.
+- The internal AssayFlux MOLI engine is shared infrastructure behind application-level job APIs, not a second product surface. MAAM is the single memory subsystem.
 - Android builds compile only the portable engine core and Android-safe in-process adapters.
 - POSIX process runners, command-backed workers, systemd units and Python host tooling remain host-only.
 - `third_party/` retains upstream project boundaries, revisions and build metadata. Presence does not mean runtime readiness.
 - Model files are grouped by purpose under `Assets/Models/`; branding is grouped under `Assets/Branding/`.
-- Licence files are grouped by upstream vendor under `Licences/Upstream/`.
+- Licence texts are grouped by upstream vendor under `Licences/Upstream/`; each tool has its own notice and acknowledgement record. All memory management and prediction belong under `MAAM/`.
 
-## Runtime readiness
+## Memory subsystem\n\n`MAAM/` is the canonical home for memory assessment, prediction, allocation, management, platform integration and model assets. Do not duplicate the memory governor. Relocate implementation files only after updating every source, build, JNI, package, test and CI reference.\n\n## Runtime readiness
 
 The Android JNI bridge currently provides engine diagnostics and a descriptive worker catalogue. A complete typed job lifecycle, concrete Android worker registration, cancellation/progress/result delivery and adapter-level acceptance tests remain required before workers can be advertised as available.
 
