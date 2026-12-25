@@ -3652,12 +3652,13 @@
     <string name="privacy_dashboard_category_project_content">Contenido del proyecto</string>
     <string name="privacy_dashboard_category_cloud_generative">Solicitudes de IA en la nube</string>
     <string name="privacy_dashboard_category_opt_in_telemetry">Telemetría opcional</string>
-    <string name="privacy_dashboard_retention_ai_usage_ledger">El historial de uso de IA se almacena localmente hasta que el usuario borra los datos de la aplicación. No se carga automáticamente.</string>
-    <string name="privacy_dashboard_retention_project_content">Los archivos de proyectos y documentos del editor permanecen en el almacenamiento privado hasta que el usuario elimina el proyecto o borra los datos de la aplicación.</string>
+    <string name="privacy_dashboard_retention_ai_usage_ledger">El historial de uso de IA asociado al proyecto se guarda con el autoguardado. El archivo .c2pa-draft-manifest.json permanece sin firmar, sin verificar y en local; la firma C2PA remota requiere un servicio externo.</string>
+    <string name="privacy_dashboard_retention_project_content">El contenido del proyecto incluye medios de origen importados y administrados, recursos superpuestos y perfiles de estabilización. Permanece en el almacenamiento privado hasta que se elimina el proyecto o se transfiere entre dispositivos; los archivos del proyecto conservan el contenido.</string>
     <string name="privacy_dashboard_retention_cloud_generative">Las solicitudes de IA en la nube solo se envían cuando el usuario elige un proveedor; la conservación en el proveedor sigue sus políticas.</string>
     <string name="privacy_dashboard_retention_opt_in_telemetry">La telemetría opcional no se envía a menos que el usuario la active expresamente; su conservación depende del ajuste elegido.</string>
-    <string name="privacy_dashboard_controls_ai_usage_ledger">El historial de uso de IA solo se guarda localmente en esta versión. Borra el almacenamiento de la aplicación para eliminarlo; no hay controles separados de exportación o borrado.</string>
-    <string name="privacy_dashboard_controls_project_content">Ajustes → Aplicación y preferencias → Almacenamiento de proyectos; elimina proyectos desde el explorador de proyectos.</string>
+    <string name="privacy_dashboard_controls_ai_usage_ledger">Exporta el proyecto con su manifiesto C2PA preliminar o elimina el proyecto desde el explorador para borrar el registro local.</string>
+    <string name="privacy_dashboard_controls_project_content">Elimina el proyecto desde el explorador o exporta un archivo del proyecto para transferirlo entre dispositivos.</string>
     <string name="privacy_dashboard_controls_cloud_generative">Ajustes → Aplicación y preferencias → Proveedores de IA; desactiva la IA en la nube o desconecta el proveedor.</string>
     <string name="privacy_dashboard_controls_opt_in_telemetry">Ajustes → Privacidad y datos → Telemetría opcional; puedes desactivarla en cualquier momento.</string>
+    <string name="privacy_dashboard_location_device_internal">Almacenamiento privado de la aplicación</string>
 </resources>
