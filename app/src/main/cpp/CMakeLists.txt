@@ -6,9 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Both Android and host targets compile the same portable MOLI core from
-# native/moli-core. Host-only POSIX runners remain in native/moli-host.
-set(MOLI_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../native/moli-core")
-set(MOLI_INCLUDE "${MOLI_ROOT}/include")
+# engine/core. Host-only POSIX runners remain in engine/host.
+set(ENGINE_CORE_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../engine/core")
+set(ENGINE_INCLUDE "${ENGINE_CORE_ROOT}/include")
 set(MOLI_JSON_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/../../../../third_party/Core/Serialization/nlohmann-json/single_include")
 if(NOT EXISTS "${MOLI_JSON_INCLUDE}/nlohmann/json.hpp")
     message(FATAL_ERROR "MOLI vendored nlohmann-json header is missing: ${MOLI_JSON_INCLUDE}")
@@ -18,16 +18,16 @@ endif()
 # adapters are deliberately excluded; Android workers must use in-process
 # APIs (JNI/NDK, SAF descriptors, and platform services), never shell tools.
 add_library(moli_engine STATIC
-    "${MOLI_ROOT}/src/engine.cpp"
-    "${MOLI_ROOT}/src/memory_manager.cpp"
+    "${ENGINE_CORE_ROOT}/src/engine.cpp"
+    "${ENGINE_CORE_ROOT}/src/memory_manager.cpp"
 )
 set_target_properties(moli_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_include_directories(moli_engine PUBLIC "${MOLI_INCLUDE}" "${MOLI_JSON_INCLUDE}")
+target_include_directories(moli_engine PUBLIC "${ENGINE_INCLUDE}" "${MOLI_JSON_INCLUDE}")
 target_compile_features(moli_engine PUBLIC cxx_std_20)
 target_compile_options(moli_engine PRIVATE -Wall -Wextra -Werror -fexceptions -frtti)
 
 add_library(directorx_moli SHARED jni/moli_bridge.cpp)
-target_include_directories(directorx_moli PRIVATE "${MOLI_INCLUDE}" "${MOLI_JSON_INCLUDE}")
+target_include_directories(directorx_moli PRIVATE "${ENGINE_INCLUDE}" "${MOLI_JSON_INCLUDE}")
 target_compile_features(directorx_moli PRIVATE cxx_std_20)
 target_compile_options(directorx_moli PRIVATE -Wall -Wextra -Werror -fexceptions -frtti -fvisibility=hidden)
 target_link_options(directorx_moli PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
