@@ -68,7 +68,7 @@ class WhisperEngine @Inject constructor(
 
     companion object {
         private const val BASE_URL =
-            "https://raw.githubusercontent.com/AssayFlux/Director-X/5399ea35dee230faa409481b08dc5614fabf80c4/Models/Speech/WhisperTinyEn"
+            "https://huggingface.co/onnx-community/whisper-tiny.en/resolve/$MODEL_REVISION"
         private const val ONNX_BASE_URL = BASE_URL
         private const val ENCODER_URL = "$ONNX_BASE_URL/encoder_model.onnx"
         private const val DECODER_URL = "$ONNX_BASE_URL/decoder_model.onnx"
