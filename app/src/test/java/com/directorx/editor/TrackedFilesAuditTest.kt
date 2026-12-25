@@ -116,6 +116,18 @@ class TrackedFilesAuditTest {
             "docs/GAMMA-IMPLEMENTATION-AUDIT.md",
             "docs/GAMMA-INTEGRATION-ARCHITECTURE.md",
             "docs/GAMMA_INTEGRATION_ARCHITECTURE.md",
+            "Assets/README.md",
+            "docs/architecture/engine-orchestration.md",
+            "docs/architecture/repository-integration.md",
+            "docs/development/repository-workflows.md",
+            "docs/integrations/android-engine.md",
+            "docs/integrations/worker-backends.md",
+            "docs/models/README.md",
+            "docs/security/deployment-isolation.md",
+            "docs/security/engine-security.md",
+            "engine/README.md",
+            "engine/core/README.md",
+            "engine/host/README.md",
 
         )
         val approvedMarkdownPrefixes = listOf(
@@ -246,11 +258,16 @@ class TrackedFilesAuditTest {
             ".github/workflows/qa-apk-api-37-pixel-6.yml",
             ".github/workflows/qa-apk-package.yml",
             ".github/workflows/static-supply-chain.yml",
+            ".github/workflows/directorx-engine-ci.yml",
+            ".github/workflows/directorx-engine-security.yml",
+            ".github/workflows/directorx-model-export.yml",
+            ".github/workflows/gamma-end-to-end.yml",
+            ".github/workflows/gamma-integration.yml",
         )
 
         private val REQUIRED_TRACKED = listOf(
             "README.md",
-            "LICENSE",
+            "Licences/DirectorX/LICENSE",
             "docs/privacy-policy.md",
             "docs/play-data-safety.md",
             "app/build.gradle.kts",
