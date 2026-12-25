@@ -183,25 +183,34 @@ Do not infer app readiness from source presence, successful compilation alone, o
 
 ## 10. Current evidence and limitations
 
-This architecture is based on source inspection of the existing Alpha, Beta, and MOLI refs.
+This status reflects source inspection of Gamma and the latest observed Gamma Integration workflow run. It distinguishes source integration from ABI/runtime and device acceptance.
 
 ### Integrated into Gamma
 
-- MOLI `Engine`, `ToolRegistry`, `JobPlanner`, job/step/result/event contracts, schema preflight, retry and cancellation source.
+- MOLI portable `Engine`, `ToolRegistry`, job/step/result/event contracts, schema preflight, retry and cancellation source.
 - MOLI memory governor/admission controller and Android-enabled `/proc` memory telemetry.
-- MOLI 15-entry worker identity catalogue.
-- nlohmann/json 3.12.0 single-header dependency with its MIT license.
-- Android CMake target, JNI diagnostics bridge, Kotlin loader, and application-startup diagnostics.
-- Four-ABI NDK configuration and Gamma Android-validation workflow trigger.
+- Stable 15-entry MOLI worker identity catalogue; availability is derived from concrete registered `Tool` instances.
+- Android CMake/JNI targets for the shared MOLI core and the direct FFmpeg media bridge. Host POSIX process runners and command-backed adapters remain excluded from the APK.
+- Kotlin MOLI job bridge with pre-registration, cooperative cancellation, and structured native job results.
+- One concrete Android MOLI worker: `LENS`, registered only when the pinned direct FFmpeg runtime is linked. It probes staged app-private media using libavformat/libavcodec and validates the input path remains within the allowed root.
+- Editor media import uses LENS metadata when that worker is ready, with Android metadata retrieval as the fallback. LENS staging is bounded.
+- `FFmpegEngine.kt` uses typed `NativeMediaBridge` operations for WAV/PCM extraction, PCM-to-M4A encoding, proxy/transcode, reverse, image-sequence encoding, subtitle burn/extraction, loudness normalization, stream-copy trim, and concatenation. FFmpegKit imports and AAR calls have been removed from this facade.
+- Non-seekable SAF descriptors are staged to a bounded app-private file before direct FFmpeg operations. Coroutine cancellation is forwarded to native media jobs.
+- Gamma-only `Gamma Integration` workflow: JNI contract validation, host FFmpeg-header syntax checks, MOLI host build/tests, Android QA unit tests/lint, QA APK assembly/artifact upload, and a manual one-ABI-at-a-time native build lane. Ordinary pushes do not trigger ABI builds.
 
 ### Not yet integrated or verified
 
-- No concrete MOLI Android `Tool` implementation has been registered; JNI reports zero registered workers and every catalogue entry unavailable.
-- Beta's direct-libav* JNI/media implementation and standalone FFmpeg runtime are not yet ported into Gamma.
-- No Android-native ORBIT/LENS/WAVE/FORGE workers are connected to the MOLI Engine.
-- POSIX process runner and command-backed worker adapters are intentionally excluded from the APK.
-- SAF/MediaStore descriptor-backed output, native progress aggregation, and end-to-end UI job submission remain open.
-- The current Gamma app still retains its Alpha-era Media3/FFmpegKitNext pipeline for existing editing behaviour.
-- The first Gamma CI run has started; its repository-contract job passed, but Android QA/Kotlin jobs are still in progress at the time of this update. This run does not yet prove the CMake target compiles because the current validation command does not invoke the external native build task.
+- Only `LENS` is a concrete Android MOLI worker today. `ORBIT`, `WAVE`, `FORGE`, `PIXEL`, `VOX`, `SCRIBE`, `VISION`, `TRACK`, `FLOW`, `UPSCALE`, `CHROMA`, `DENOISE`, and optional `GRANITE` remain unavailable until real Android adapters and acceptance tests are implemented. `SAGE` remains a separate planner and is not registered as a worker.
+- The Android editor's typed FFmpeg operations currently call `directorx_media` directly. Only media probing is routed through the MOLI job engine; the other operations still need typed WAVE/FORGE (and other applicable) worker routing through MOLI.
+- The six pinned FFmpeg shared libraries and matching configured headers have not yet been promoted for the Android ABI matrix. Until a manual ABI build is verified and packaged, CMake deliberately builds a diagnostic-only media stub and no FFmpeg-backed worker is available.
+- The workflow's host syntax checks and host MOLI tests do not prove an Android ABI binary loads on a device. The manual ABI lane remains intentionally skipped unless explicitly dispatched for one ABI.
+- Native progress currently reports operation start/completion rather than granular progress events. Stable error categories, transactional output publication, and SAF/MediaStore output descriptors remain outstanding.
+- Subtitle extraction currently stream-copies the selected subtitle codec; it does not convert arbitrary embedded subtitle codecs into VTT/SRT. Unsupported codecs must fail clearly until conversion is implemented.
+- Real-device acceptance is still required for SAF provider variants, cancellation during long jobs, reverse/transcode output validity, audio preservation, subtitle operations, memory pressure, lifecycle/process death, and supported ABI loading.
+- The 25 upstream source directories remain optional source mirrors, not 25 production-ready Android workers. Each requires its own build, ABI, model, licence, security, memory, and runtime acceptance review.
 
-The 25 upstream projects remain individually gated dependencies. Their source catalogue presence is not a build, ABI, license, security, model, or runtime acceptance result.
+### Latest test evidence
+
+The observed Gamma Integration run `51731667418` passed the JNI contract validator, both host FFmpeg JNI syntax checks, MOLI host engine build, and MOLI host tests. Its Android QA unit-test job was still running at the last status check. The manual ABI job was skipped by design. The newer Gamma commits have queued another run; do not describe the APK or ABI build as passing until that run reports success.
+
+A feature is complete only after its Android adapter, runtime dependencies, real-media tests, cancellation/error handling, and device acceptance gates pass. Source presence or host compilation alone is not sufficient.
