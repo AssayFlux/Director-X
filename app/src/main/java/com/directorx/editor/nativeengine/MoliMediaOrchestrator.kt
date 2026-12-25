@@ -19,6 +19,45 @@ import java.util.UUID
 internal class MoliMediaOrchestrator(context: Context) {
     private val appContext = context.applicationContext
 
+    /** Execute SCRIBE through MOLI and return the private SRT artifact. */
+    suspend fun writeSubtitles(segments: JSONArray): File = withContext(Dispatchers.IO) {
+        require(segments.length() in 1..10_000) { "SCRIBE requires 1..10000 caption segments" }
+        check(MoliEngineBridge.isLoaded()) { "MOLI native engine is not loaded" }
+        val outputRoot = File(appContext.cacheDir, "moli-outputs")
+        check(outputRoot.isDirectory || outputRoot.mkdirs()) {
+            "Unable to create private MOLI output directory"
+        }
+        val output = File(outputRoot, "captions-${UUID.randomUUID()}.srt")
+        val step = JSONObject()
+            .put("id", "write-subtitles")
+            .put("tool", "SCRIBE")
+            .put("inputs", JSONObject()
+                .put("allowed_root", outputRoot.canonicalPath)
+                .put("output_path", output.canonicalPath)
+                .put("segments", segments))
+        val request = JSONObject()
+            .put("goal", "Write timestamped captions as an SRT artifact")
+            .put("inputs", JSONObject())
+            .put("steps", JSONArray().put(step))
+        try {
+            val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request.toString()))
+            check(result.optBoolean("success", false)) {
+                result.optString("error").ifBlank { "MOLI SCRIBE failed" }
+            }
+            val stepResult = result.optJSONArray("steps")?.optJSONObject(0)
+            check(stepResult?.optString("status") == "succeeded") {
+                stepResult?.optString("error").orEmpty().ifBlank { "MOLI SCRIBE did not complete" }
+            }
+            check(output.isFile && output.length() > 0L) {
+                "MOLI SCRIBE reported success without publishing an SRT file"
+            }
+            output
+        } catch (failure: Throwable) {
+            output.delete()
+            throw failure
+        }
+    }
+
     suspend fun probe(uri: Uri): JSONObject = withContext(Dispatchers.IO) {
         check(isAvailable()) {
             "MOLI LENS is not registered; the direct FFmpeg runtime is not linked for this ABI"
