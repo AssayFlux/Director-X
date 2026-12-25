@@ -13,7 +13,7 @@ internal class MoliJobProgressAggregator(stepCount: Int) {
         val completedProgress = if (event.status == "succeeded" || event.status == "skipped") {
             1f
         } else {
-            event.progress.coerceIn(0f, 1f)
+            if (event.progress.isFinite()) event.progress.coerceIn(0f, 1f) else 0f
         }
         val previousProgress = progressByStep[event.stepId] ?: 0f
         progressByStep[event.stepId] = maxOf(previousProgress, completedProgress)
