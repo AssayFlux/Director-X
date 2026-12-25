@@ -9,12 +9,12 @@
   "autodetect": false,
   "network": false,
   "librariesSha256": {
-    "avutil": "a6407efa4a8327dfee09b2a65976decf87ec5a9b169d4921aa1a31cc49b4dc75",
-    "swresample": "9a1fd38cdff730646ba30d8055448ee02b9433ee97daaeb5f5d2af007be40fa3",
+    "avutil": "33ed6893a6f497f66428d51a90585c4bf779d19a00a49cc2e4876f00043cea69",
+    "swresample": "5eaf8066f86ce3daf592afe091d08e25c16937563a9b44e2c19740aa06701bc2",
     "swscale": "6c8daf88d8647849ced354e88adc7b97e2855a9456f152081dd6514153c024db",
-    "avcodec": "c3f2194a8b92f7823ceeeb3a9a2b19d633b8580377c420b68f369442311d6ba1",
-    "avformat": "419ad2d75df5c3ee267bf9b66c81205c9734f408486022fd20b6483c1d4f947c",
-    "avfilter": "5f31d4240a521c5f6fad2767d4ac8d8e5fe64ddbf403b45bbb98961dcd85c01a"
+    "avcodec": "9e2e9ab1f48381c5feba7130c593d90a557c3bc85e805368526f234221457e66",
+    "avformat": "c5f45c68b2a753d1820ec19ffbd308d11f519228809f721c1917e2918f284a77",
+    "avfilter": "a66a7525e484a7abd5134bbc932119ca4ddbbe3e1d45a3ceff8e4a48efa24c09"
   },
   "librariesSoname": {
     "avutil": "libavutil.so",
