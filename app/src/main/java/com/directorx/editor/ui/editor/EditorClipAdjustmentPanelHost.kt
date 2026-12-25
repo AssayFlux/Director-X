@@ -146,6 +146,7 @@ fun BoxScope.EditorClipAdjustmentPanelHost(
                 onClose = viewModel::hideAudioMixer,
                 onMoliMixRequested = { inputs -> viewModel.mixMoliAudioTracksIntoTimeline(inputs) },
                 isMoliMixing = state.isMoliWaveMixing,
+                moliWaveRuntimeAvailable = viewModel.isMoliWaveMixAvailable,
                 moliMixProgress = state.moliWaveMixProgress
             )
         }
