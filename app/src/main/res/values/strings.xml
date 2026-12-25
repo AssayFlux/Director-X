@@ -3944,4 +3944,8 @@
     <string name="ai_sam2_status_preparing_description">The app is extracting and verifying the bundled model. No network download is required.</string>
     <string name="ai_sam2_status_unavailable_description">The bundled model could not be verified. Restart or reinstall the app; manual model downloads are not required.</string>
     <string name="ai_sam2_status_bundled_description">Included in the app and installed automatically on first launch. No manual download or import.</string>
+    <string name="ai_tools_panel_subtitle">Use bundled on-device models and clip-aware AI tools. Models are installed automatically with the app.</string>
+    <string name="ai_tools_creative_stack">Creative stack</string>
+    <string name="ai_tools_ready_count">%1$d ready</string>
+    <string name="ai_tools_processing_now">Processing now</string>
 </resources>
