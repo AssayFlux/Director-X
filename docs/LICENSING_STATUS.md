@@ -22,7 +22,7 @@ The engine catalogue identifies 25 upstream tool projects. Their source mirrors 
 
 ## 4. FFmpeg source and Android runtime
 
-Gamma contains FFmpeg source at `third_party/Media/Codecs/FFmpeg/`. Its own upstream licence texts are retained under `Licences/Upstream/FFmpeg/`. The intended architecture is direct FFmpeg libav* integration through JNI, not FFmpegKit. This migration is not complete merely because upstream source is present.
+Gamma contains FFmpeg 9.1 source at `third_party/Media/Codecs/FFmpeg/`. Its own upstream licence texts are retained under `Licences/Upstream/FFmpeg/`. The intended architecture is direct FFmpeg libav* integration through JNI, not FFmpegKit. A Gamma-only manual workflow now builds the four Android ABIs using an LGPL-only, offline, no-autodetect profile and promotes libraries only with configured headers, loader SONAMEs and a hash/provenance manifest. The workflow has not yet been run; source presence and a build definition are not proof that runtime binaries exist or that distribution is legally cleared.
 
 Before shipping, verify:
 - exact upstream source revision and source provenance;
