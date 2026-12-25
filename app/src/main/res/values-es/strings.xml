@@ -3669,4 +3669,8 @@
     <string name="ai_sam2_status_preparing_description">La aplicación está extrayendo y verificando el modelo incluido. No se necesita descargarlo de la red.</string>
     <string name="ai_sam2_status_unavailable_description">No se pudo verificar el modelo incluido. Reinicia o reinstala la aplicación; no necesitas descargar modelos manualmente.</string>
     <string name="ai_sam2_status_bundled_description">Incluido en la aplicación y se instala automáticamente al iniciar por primera vez. No requiere descarga ni importación manual.</string>
+    <string name="ai_tools_panel_subtitle">Usa modelos incluidos en el dispositivo y herramientas de IA adaptadas al clip. Los modelos se instalan automáticamente con la aplicación.</string>
+    <string name="ai_tools_creative_stack">Herramientas creativas</string>
+    <string name="ai_tools_ready_count">%1$d listos</string>
+    <string name="ai_tools_processing_now">Procesando ahora</string>
 </resources>
