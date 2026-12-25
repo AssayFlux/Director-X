@@ -231,6 +231,10 @@ private fun categoryLabelRes(category: PrivacyDashboard.Category): Int = when (c
     PrivacyDashboard.Category.CRASH_RECORDS -> R.string.privacy_dashboard_category_crash_records
     PrivacyDashboard.Category.PROCESS_EXIT_HISTORY -> R.string.privacy_dashboard_category_process_exit_history
     PrivacyDashboard.Category.ML_MODELS -> R.string.privacy_dashboard_category_ml_models
+    PrivacyDashboard.Category.AI_USAGE_LEDGER -> R.string.privacy_dashboard_category_ai_usage_ledger
+    PrivacyDashboard.Category.PROJECT_CONTENT -> R.string.privacy_dashboard_category_project_content
+    PrivacyDashboard.Category.CLOUD_GENERATIVE -> R.string.privacy_dashboard_category_cloud_generative
+    PrivacyDashboard.Category.OPT_IN_TELEMETRY -> R.string.privacy_dashboard_category_opt_in_telemetry
     PrivacyDashboard.Category.MEDIAPIPE_METRICS -> R.string.privacy_dashboard_category_mediapipe_metrics
     PrivacyDashboard.Category.UPDATE_CHECK -> R.string.privacy_dashboard_category_update_check
     PrivacyDashboard.Category.CLOUD_PROJECT_SYNC -> R.string.privacy_dashboard_category_cloud_project_sync
@@ -249,6 +253,10 @@ private fun retentionPolicyRes(category: PrivacyDashboard.Category): Int = when 
     PrivacyDashboard.Category.CRASH_RECORDS -> R.string.privacy_dashboard_retention_crash_records
     PrivacyDashboard.Category.PROCESS_EXIT_HISTORY -> R.string.privacy_dashboard_retention_process_exit_history
     PrivacyDashboard.Category.ML_MODELS -> R.string.privacy_dashboard_retention_ml_models
+    PrivacyDashboard.Category.AI_USAGE_LEDGER -> R.string.privacy_dashboard_retention_ai_usage_ledger
+    PrivacyDashboard.Category.PROJECT_CONTENT -> R.string.privacy_dashboard_retention_project_content
+    PrivacyDashboard.Category.CLOUD_GENERATIVE -> R.string.privacy_dashboard_retention_cloud_generative
+    PrivacyDashboard.Category.OPT_IN_TELEMETRY -> R.string.privacy_dashboard_retention_opt_in_telemetry
     PrivacyDashboard.Category.MEDIAPIPE_METRICS -> R.string.privacy_dashboard_retention_mediapipe_metrics
     PrivacyDashboard.Category.UPDATE_CHECK -> R.string.privacy_dashboard_retention_update_check
     PrivacyDashboard.Category.CLOUD_PROJECT_SYNC -> R.string.privacy_dashboard_retention_cloud_project_sync
@@ -261,6 +269,10 @@ private fun controlLocationRes(category: PrivacyDashboard.Category): Int = when 
     PrivacyDashboard.Category.CRASH_RECORDS -> R.string.privacy_dashboard_controls_crash_records
     PrivacyDashboard.Category.PROCESS_EXIT_HISTORY -> R.string.privacy_dashboard_controls_process_exit_history
     PrivacyDashboard.Category.ML_MODELS -> R.string.privacy_dashboard_controls_ml_models
+    PrivacyDashboard.Category.AI_USAGE_LEDGER -> R.string.privacy_dashboard_controls_ai_usage_ledger
+    PrivacyDashboard.Category.PROJECT_CONTENT -> R.string.privacy_dashboard_controls_project_content
+    PrivacyDashboard.Category.CLOUD_GENERATIVE -> R.string.privacy_dashboard_controls_cloud_generative
+    PrivacyDashboard.Category.OPT_IN_TELEMETRY -> R.string.privacy_dashboard_controls_opt_in_telemetry
     PrivacyDashboard.Category.MEDIAPIPE_METRICS -> R.string.privacy_dashboard_controls_mediapipe_metrics
     PrivacyDashboard.Category.UPDATE_CHECK -> R.string.privacy_dashboard_controls_update_check
     PrivacyDashboard.Category.CLOUD_PROJECT_SYNC -> R.string.privacy_dashboard_controls_cloud_project_sync
