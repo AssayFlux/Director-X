@@ -30,7 +30,7 @@ Android runtime assets under `app/src/main/assets/` and Android resources under 
 
 ## Engine and Android integration status
 
-1. The Android Kotlin/JNI bridge supports typed MOLI job submission, cooperative cancellation, structured step results, worker-catalogue discovery, and per-step lifecycle-event history in the final native job response. Kotlin does not yet surface live event callbacks or granular progress while a job is running.
+1. The Android Kotlin/JNI bridge supports typed MOLI job submission, cooperative cancellation, structured step results, worker-catalogue discovery, and drainable per-step lifecycle events delivered to an optional Kotlin callback while a job runs. The current editor workflows do not yet connect those callbacks to visible progress/state, and events do not represent percentage completion.
 2. Three concrete Android MOLI tools are registered: conditional FFmpeg-backed LENS, native SCRIBE SRT generation, and bounded PCM16 RIFF/WAVE gain processing. LENS is used during media import when the direct FFmpeg runtime is linked. SCRIBE is connected to editor SRT sidecar export with output parsing and the existing local exporter as fallback. WAVE is available through the Android orchestrator but is not yet the general editor audio-processing backend.
 3. LENS and WAVE SAF staging uses bounded copies, cancellation checks between reads, and partial-file cleanup. Native WAVE parsing validates RIFF boundaries and rejects duplicate format/data chunks. These source-level checks do not replace Android runtime/device acceptance.
 4. The host runtime uses POSIX process execution and command-backed adapters. These are host-only and must not be linked into the Android APK.
