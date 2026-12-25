@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.provider.OpenableColumns
 import com.directorx.editor.engine.AppLog
+import com.directorx.editor.nativeengine.MoliMediaOrchestrator
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -716,7 +717,20 @@ class EditorViewModel @Inject constructor(
                 ?.proxyMediaVersion()
                 ?: "$clipId|$uri"
             viewModelScope.launch(Dispatchers.IO) {
-                val (w, h) = videoEngine.getVideoResolution(uri)
+                // Use the registered MOLI LENS worker as the first metadata
+                // probe when the direct FFmpeg runtime is available. Android's
+                // metadata retriever remains the safe fallback for unsupported
+                // ABIs or documents that exceed the bounded staging policy.
+                val moliMetadata = if (MoliMediaOrchestrator.isAvailable()) {
+                    runCatching { MoliMediaOrchestrator(appContext).probe(uri) }
+                        .onFailure {
+                            AppLog.w("MOLI", "LENS import probe failed; falling back to Android metadata", it)
+                        }
+                        .getOrNull()
+                } else null
+                val fallbackResolution = videoEngine.getVideoResolution(uri)
+                val w = moliMetadata?.optInt("width", 0)?.takeIf { it > 0 } ?: fallbackResolution.first
+                val h = moliMetadata?.optInt("height", 0)?.takeIf { it > 0 } ?: fallbackResolution.second
                 if (w > 0 && h > 0) {
                     proxyWorkflowEngine.registerMedia(
                         clipId = clipId,
