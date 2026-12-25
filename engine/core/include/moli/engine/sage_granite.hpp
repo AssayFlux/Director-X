@@ -43,7 +43,11 @@ public:
                 throw std::invalid_argument("SAGE requested_workers must contain 1..16 worker codenames");
             for (const auto& value : *explicit_workers) {
                 if (!value.is_string()) throw std::invalid_argument("SAGE worker codenames must be strings");
-                requested.push_back(normalize(value.get<std::string>()));
+                std::string code = normalize(value.get<std::string>());
+                std::transform(code.begin(), code.end(), code.begin(), [](unsigned char c) {
+                    return static_cast<char>(std::toupper(c));
+                });
+                requested.push_back(std::move(code));
             }
         } else {
             const std::string goal = normalize(job.goal);
