@@ -46,16 +46,16 @@ CMake rejects partial or unproven runtime packages. It verifies ABI, FFmpeg rele
 
 ## Gamma build workflows
 
-- `.github/workflows/gamma-ffmpeg-abi.yml` is a manual-only, Gamma-ref-guarded four-ABI FFmpeg build and promotion workflow. It commits only the validated native packages and configured headers back to Gamma.
-- `.github/workflows/gamma-android-verify.yml` is a manual-only, Gamma-ref-guarded Gradle/native verification workflow. It checks all four promoted manifests before running Android unit tests and building the debug APK matrix.
-- Neither workflow has been dispatched by this source update. FFmpeg remains unavailable until the promotion workflow has produced and committed its verified packages.
+- `.github/workflows/gamma-ffmpeg-abi.yml` is a Gamma-only push workflow scoped to its own definition, the FFmpeg build script and CMake gate. It builds four ABIs, validates the packages, commits only verified libraries/headers/manifests to Gamma, then runs Gradle/native verification.
+- `.github/workflows/gamma-android-verify.yml` is a Gamma-only push workflow scoped to application, JNI, resource, test and Gradle source changes. It checks all four promoted manifests before running Android unit tests and building the debug APK matrix.
+- Neither workflow runs on Alpha, Beta or pull requests. FFmpeg remains unavailable until the first promotion and verification run succeeds.
 
 ## Remaining product gates
 
 1. Make ORBIT's OTIO result an explicit preview/import/commit workflow, preserving the existing canonical ProjectDocument and fidelity gates.
 2. Complete MediaStore/SAF publication and recovery for private-cache artifacts outside the WAVE workflow, including retry/cleanup policy.
 3. Add native unit/contract tests for SAGE, GRANITE, WAVE, SCRIBE, LENS, ORBIT and FORGE, plus Android host tests for all eight Kotlin workers.
-4. Dispatch the manual Gamma-only FFmpeg promotion workflow to build and promote the four-ABI package; inspect the resulting manifests and commit. Then dispatch the Gamma-only Android verification workflow to run Gradle tests and compile/package all four ABIs. Device acceptance for cancellation, malformed media, memory admission, model readiness, thermal limits and output integrity remains a separate release gate.
+4. Inspect the Gamma-only FFmpeg workflow run, promoted four-ABI manifests and commit; then inspect the downstream Gradle/native verification job. Device acceptance for cancellation, malformed media, memory admission, model readiness, thermal limits and output integrity remains a separate release gate.
 
 ## Verification discipline
 
