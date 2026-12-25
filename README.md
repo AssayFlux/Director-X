@@ -246,7 +246,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Backend services | Firebase components for configured membership and related services |
 | Build system | Gradle Kotlin DSL |
 
-The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Direct upstream FFmpeg 9.1 source is vendored under `third_party/Media/Codecs/FFmpeg/`. Gamma now has a manual four-ABI build-and-promotion workflow; the runtime is enabled only after its six shared libraries, versioned Android loader SONAMEs, configured headers and schema-2 SHA-256 provenance manifest are built and promoted. Until that workflow succeeds, CMake deliberately keeps FFmpeg-backed native operations diagnostic-only. Third-party components retain their own licenses and notices.
+The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Direct upstream FFmpeg 9.1 source is vendored under `third_party/Media/Codecs/FFmpeg/`. Gamma now has a path-scoped four-ABI build-and-promotion workflow; the runtime is enabled only after its six shared libraries, versioned Android loader SONAMEs, configured headers and schema-2 SHA-256 provenance manifest are built and promoted. Until that workflow succeeds, CMake deliberately keeps FFmpeg-backed native operations diagnostic-only. Third-party components retain their own licenses and notices.
 
 ## Runtime capability registry
 
