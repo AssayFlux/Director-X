@@ -15,6 +15,19 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
+internal data class MoliOrbitVideoClip(
+    val uri: Uri,
+    val sourceStartSeconds: Double,
+    val durationSeconds: Double,
+)
+
+internal data class MoliOrbitAudioClip(
+    val uri: Uri,
+    val sourceStartSeconds: Double,
+    val durationSeconds: Double,
+    val timelineStartSeconds: Double,
+)
+
 /**
  * Android entry point for MOLI-managed media probing.
  *
@@ -110,6 +123,115 @@ internal class MoliMediaOrchestrator @Inject constructor(
             throw failure
         } finally {
             input.delete()
+        }
+    }
+
+    /** Validate staged media and build a structured OTIO timeline through MOLI ORBIT. */
+    suspend fun buildTimeline(
+        name: String,
+        frameRate: Double,
+        clips: List<MoliOrbitVideoClip>,
+        audioTracks: List<MoliOrbitAudioClip> = emptyList(),
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): JSONObject = withContext(Dispatchers.IO) {
+        require(name.isNotBlank()) { "ORBIT timeline name must not be blank" }
+        require(frameRate.isFinite() && frameRate in 1.0..240.0) {
+            "ORBIT frame rate must be finite and within 1..240 fps"
+        }
+        require(clips.size in 1..128) { "ORBIT requires 1..128 video clips" }
+        require(audioTracks.size <= 32) { "ORBIT accepts at most 32 audio clips" }
+        check(isWorkerAvailable("ORBIT")) {
+            "MOLI ORBIT is unavailable; the direct FFmpeg runtime is not linked for this ABI"
+        }
+
+        val root = File(appContext.cacheDir, "moli-orbit-${UUID.randomUUID()}")
+        check(root.isDirectory || root.mkdirs()) { "Unable to create private ORBIT staging directory" }
+        val stagedFiles = mutableListOf<File>()
+        var totalStagedBytes = 0L
+        try {
+            val videoInputs = JSONArray()
+            clips.forEachIndexed { index, clip ->
+                require(clip.sourceStartSeconds.isFinite() && clip.sourceStartSeconds >= 0.0 &&
+                    clip.durationSeconds.isFinite() && clip.durationSeconds in 0.000001..86400.0) {
+                    "ORBIT video clip $index has an invalid source range"
+                }
+                val staged = File.createTempFile("orbit-video-$index-", ".media", root)
+                stageUriToPrivateFile(
+                    uri = clip.uri,
+                    destination = staged,
+                    maxBytes = MAX_ORBIT_INPUT_BYTES,
+                    minBytes = 1L,
+                    tooLargeMessage = "ORBIT media input exceeds the 1 GiB per-file limit",
+                    emptyMessage = "ORBIT media input is empty",
+                )
+                totalStagedBytes += staged.length()
+                require(totalStagedBytes <= MAX_ORBIT_TOTAL_STAGED_BYTES) {
+                    "ORBIT staged media exceeds the 2 GiB per-job limit"
+                }
+                stagedFiles += staged
+                videoInputs.put(JSONObject()
+                    .put("input_path", staged.canonicalPath)
+                    .put("reference_url", clip.uri.toString())
+                    .put("start_seconds", clip.sourceStartSeconds)
+                    .put("duration_seconds", clip.durationSeconds))
+            }
+
+            val audioInputs = JSONArray()
+            audioTracks.forEachIndexed { index, clip ->
+                require(clip.sourceStartSeconds.isFinite() && clip.sourceStartSeconds >= 0.0 &&
+                    clip.durationSeconds.isFinite() && clip.durationSeconds in 0.000001..86400.0 &&
+                    clip.timelineStartSeconds.isFinite() && clip.timelineStartSeconds in 0.0..86400.0) {
+                    "ORBIT audio clip $index has an invalid source range or timeline position"
+                }
+                val staged = File.createTempFile("orbit-audio-$index-", ".media", root)
+                stageUriToPrivateFile(
+                    uri = clip.uri,
+                    destination = staged,
+                    maxBytes = MAX_ORBIT_INPUT_BYTES,
+                    minBytes = 1L,
+                    tooLargeMessage = "ORBIT media input exceeds the 1 GiB per-file limit",
+                    emptyMessage = "ORBIT media input is empty",
+                )
+                totalStagedBytes += staged.length()
+                require(totalStagedBytes <= MAX_ORBIT_TOTAL_STAGED_BYTES) {
+                    "ORBIT staged media exceeds the 2 GiB per-job limit"
+                }
+                stagedFiles += staged
+                audioInputs.put(JSONObject()
+                    .put("input_path", staged.canonicalPath)
+                    .put("reference_url", clip.uri.toString())
+                    .put("start_seconds", clip.sourceStartSeconds)
+                    .put("duration_seconds", clip.durationSeconds)
+                    .put("timeline_start_seconds", clip.timelineStartSeconds))
+            }
+
+            val request = buildOrbitRequest(
+                name = name,
+                frameRate = frameRate,
+                allowedRoot = root.canonicalPath,
+                clips = videoInputs,
+                audioTracks = audioInputs,
+            )
+            val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request, onEvent))
+            check(result.optBoolean("success", false)) {
+                result.optString("error").ifBlank { "MOLI ORBIT failed to build the timeline" }
+            }
+            val step = result.optJSONArray("steps")?.optJSONObject(0)
+            check(step?.optString("status") == "succeeded") {
+                step?.optString("error").orEmpty().ifBlank { "MOLI ORBIT did not complete" }
+            }
+            val outputs = step?.optJSONObject("outputs")
+                ?: throw IllegalStateException("MOLI ORBIT returned no timeline outputs")
+            check(outputs.optBoolean("validated", false)) {
+                "MOLI ORBIT returned an unvalidated timeline"
+            }
+            check(outputs.optJSONObject("otio_document") != null) {
+                "MOLI ORBIT returned no OpenTimelineIO document"
+            }
+            outputs
+        } finally {
+            stagedFiles.forEach { it.delete() }
+            root.delete()
         }
     }
 
@@ -212,6 +334,34 @@ internal class MoliMediaOrchestrator @Inject constructor(
 
         private const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
         private const val MAX_WAVE_INPUT_BYTES = 128L * 1024L * 1024L
+
+        private const val MAX_ORBIT_INPUT_BYTES = 1024L * 1024L * 1024L
+        private const val MAX_ORBIT_TOTAL_STAGED_BYTES = 2L * 1024L * 1024L * 1024L
+
+        internal fun buildOrbitRequest(
+            name: String,
+            frameRate: Double,
+            allowedRoot: String,
+            clips: JSONArray,
+            audioTracks: JSONArray = JSONArray(),
+        ): String {
+            require(name.isNotBlank() && allowedRoot.isNotBlank())
+            require(frameRate.isFinite() && frameRate in 1.0..240.0)
+            require(clips.length() in 1..128 && audioTracks.length() <= 32)
+            return JSONObject()
+                .put("goal", "Validate media and build an OpenTimelineIO timeline with MOLI ORBIT")
+                .put("inputs", JSONObject())
+                .put("steps", JSONArray().put(JSONObject()
+                    .put("id", "build-timeline")
+                    .put("tool", "ORBIT")
+                    .put("inputs", JSONObject()
+                        .put("allowed_root", allowedRoot)
+                        .put("name", name)
+                        .put("frame_rate", frameRate)
+                        .put("clips", clips)
+                        .put("audio_tracks", audioTracks))))
+                .toString()
+        }
 
         /**
          * Verify the complete PCM16 RIFF/WAVE artifact before exposing it to callers.
