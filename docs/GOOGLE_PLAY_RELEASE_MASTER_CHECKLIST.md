@@ -1,3 +1,5 @@
+> **Gamma branch note:** The audit rows and run IDs below describe the historical Alpha release baseline, not the current Gamma integration branch. Gamma is not release-cleared by this checklist. Before a Gamma release, reconcile every item against the exact Gamma commit, workflow refs, merged manifest, signed AAB, backend deployment and device acceptance evidence. Do not dispatch an Alpha-only production workflow from Gamma.
+
 # Director X — Google Play release master checklist
 
 > **Live status — 16 December 2026:** This is the release-owner checklist, not a current CI report. Current Beta engineering and verification state is tracked in [Beta completion status](CURRENT_STATUS.md). Alpha is unchanged by the current task; production release remains NO-GO until all applicable gates below are evidenced.
