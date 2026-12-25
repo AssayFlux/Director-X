@@ -3661,4 +3661,12 @@
     <string name="privacy_dashboard_controls_cloud_generative">Ajustes → Aplicación y preferencias → Proveedores de IA; desactiva la IA en la nube o desconecta el proveedor.</string>
     <string name="privacy_dashboard_controls_opt_in_telemetry">Ajustes → Privacidad y datos → Telemetría opcional; puedes desactivarla en cualquier momento.</string>
     <string name="privacy_dashboard_location_device_internal">Almacenamiento privado de la aplicación</string>
+    <string name="ai_sam2_status_ready_title">Selección de objetos SAM 2.1 lista</string>
+    <string name="ai_sam2_status_preparing_title">Preparando el modelo SAM 2.1 incluido</string>
+    <string name="ai_sam2_status_unavailable_title">Modelo SAM 2.1 incluido no disponible</string>
+    <string name="ai_sam2_status_bundled_title">Selección de objetos SAM 2.1 · incluida en la aplicación</string>
+    <string name="ai_sam2_status_ready_description">SAM 2.1 está incluido y verificado. La selección de imágenes usa puntos; el vídeo usa máscaras por fotograma y seguimiento de movimiento ligero, no propagación de memoria de vídeo de SAM2.</string>
+    <string name="ai_sam2_status_preparing_description">La aplicación está extrayendo y verificando el modelo incluido. No se necesita descargarlo de la red.</string>
+    <string name="ai_sam2_status_unavailable_description">No se pudo verificar el modelo incluido. Reinicia o reinstala la aplicación; no necesitas descargar modelos manualmente.</string>
+    <string name="ai_sam2_status_bundled_description">Incluido en la aplicación y se instala automáticamente al iniciar por primera vez. No requiere descarga ni importación manual.</string>
 </resources>
