@@ -1159,13 +1159,13 @@ std::string worker_catalog() {
             {"kind", code == "SAGE" ? "planner" : "worker"},
             {"optional", code == "GRANITE"},
             {"available", available},
-            {"availability", available ? "registered" :
+            {"availability", available ? (sage_planner ? "planner_ready" : "registered") :
                 (registered_tool ? "host_not_attached" : "not_integrated")},
-            {"registeredTool", registered_name},
-            {"reason", available ? "" :
-                (registered_tool
+            {"registeredTool", sage_planner ? "SAGE planner" : registered_name},
+            {"reason", sage_planner ? "Local deterministic planner is ready; llama.cpp model inference is not linked." :
+                (available ? "" : (registered_tool
                     ? "Native Tool is registered but the Android Kotlin host dispatcher is not attached."
-                    : "Catalogue identity only; no executable native Tool is registered.")}
+                    : "Catalogue identity only; no executable native Tool is registered."))}
         });
     }
     return result.dump();
@@ -1419,20 +1419,3 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeFinishJob(
     {
         std::lock_guard<std::mutex> lock(g_job_events_mutex);
         g_job_events.erase(job_id);
-    }
-}
-
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeCancelJob(
-    JNIEnv* env, jobject, jstring java_job_id) {
-    if (java_job_id == nullptr) return JNI_FALSE;
-    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
-    if (chars == nullptr) return JNI_FALSE;
-    const std::string job_id(chars);
-    env->ReleaseStringUTFChars(java_job_id, chars);
-    std::lock_guard<std::mutex> lock(g_cancellations_mutex);
-    const auto found = g_cancellations.find(job_id);
-    if (found == g_cancellations.end()) return JNI_FALSE;
-    found->second.request_stop();
-    return JNI_TRUE;
-}
