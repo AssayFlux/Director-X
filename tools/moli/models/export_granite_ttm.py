@@ -144,7 +144,7 @@ def main() -> int:
             do_constant_folding=True,
             input_names=["past_values"],
             output_names=["prediction_outputs"],
-            dynamo=False,
+            dynamo=True,
         )
 
     graph = onnx.load(str(output), load_external_data=True)
