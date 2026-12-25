@@ -23,16 +23,16 @@ Create a UTF-8 JSON file with exactly the number of context rows declared by the
 }
 ```
 
-The example shows one row only; the actual file must contain the full context length. The exporter obtains that length and the forecast horizon from the pinned checkpoint configuration. If GitHub-hosted Actions is unavailable, create the export locally with `bash tools/models/export_granite_ttm.sh` on Linux; it installs the pinned CPU export dependencies and runs the contract tests before exporting. Do not assume either dimension from this abbreviated example; inspect `model.onnx.manifest.json`.
+The example shows one row only; the actual file must contain the full context length. The exporter obtains that length and the forecast horizon from the pinned checkpoint configuration. If GitHub-hosted Actions is unavailable, create the export locally with `bash tools/moli/models/export_granite_ttm.sh` on Linux; it installs the pinned CPU export dependencies and runs the contract tests before exporting. Do not assume either dimension from this abbreviated example; inspect `model.onnx.manifest.json`.
 
 ## Live telemetry sampling
 
-For a Linux deployment, `tools/models/sample_memory_telemetry.py` can maintain the rolling input window from a MOLI process PID. It reads host memory and the process RSS, applies cgroup v1/v2 memory limits, and atomically refreshes the output file after the first complete context window:
+For a Linux deployment, `tools/moli/models/sample_memory_telemetry.py` can maintain the rolling input window from a MOLI process PID. It reads host memory and the process RSS, applies cgroup v1/v2 memory limits, and atomically refreshes the output file after the first complete context window:
 
 ```sh
-python3 tools/models/sample_memory_telemetry.py \
+python3 tools/moli/models/sample_memory_telemetry.py \
   --pid "$(systemctl show -p MainPID --value moli-worker.service)" \
-  --manifest Assets/Models/GraniteTTM/model.onnx.manifest.json \
+  --manifest Assets/MOLI/Models/GraniteTTM/model.onnx.manifest.json \
   --output /var/lib/moli/telemetry/window.json \
   --interval 1
 ```
@@ -41,13 +41,13 @@ Replace the example service name and paths. The sampler must be able to read the
 
 ## Run
 
-Install the lightweight runtime dependencies from `tools/models/requirements-granite-runtime.txt` in the Python environment used for inference, then run:
+Install the lightweight runtime dependencies from `tools/moli/models/requirements-granite-runtime.txt` in the Python environment used for inference, then run:
 
 ```sh
-python tools/models/granite_infer.py --input telemetry-window.json --output forecast.json --advisory-failure
+python tools/moli/models/granite_infer.py --input telemetry-window.json --output forecast.json --advisory-failure
 ```
 
-The default model and manifest paths are under `Assets/Models/GraniteTTM`; override them with `--model` and `--manifest` when the exported artifact is stored elsewhere. A successful result has `available: true` and a forecast matrix. With `--advisory-failure`, model, manifest, telemetry or runtime failures produce a valid artifact with `available: false`, `forecast: null`, and `reason: forecast_unavailable`; this allows a larger job to continue without relying on the prediction. Failure to launch the Python process or publish the output artifact remains a worker error.
+The default model and manifest paths are under `Assets/MOLI/Models/GraniteTTM`; override them with `--model` and `--manifest` when the exported artifact is stored elsewhere. A successful result has `available: true` and a forecast matrix. With `--advisory-failure`, model, manifest, telemetry or runtime failures produce a valid artifact with `available: false`, `forecast: null`, and `reason: forecast_unavailable`; this allows a larger job to continue without relying on the prediction. Failure to launch the Python process or publish the output artifact remains a worker error.
 
 ## Operational rules
 
