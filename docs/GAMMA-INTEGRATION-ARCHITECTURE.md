@@ -3,7 +3,7 @@
 **Target branch:** `Gamma`  
 **Starting point:** existing `Gamma` branch at Alpha UI/application baseline  
 **Purpose:** build one installable Android application that preserves Alpha's user experience and uses MOLI's central C++ orchestration model with reviewed, Android-compatible upstream workers.  
-**Status:** architecture baseline; no worker or app integration is claimed complete by this document.
+**Status:** MOLI orchestration core, Android CMake target, JNI diagnostics, and Kotlin startup loading are integrated. No Android worker backend, full native media pipeline, or device acceptance is yet claimed complete.
 
 ## 1. Branch and source boundaries
 
@@ -183,4 +183,25 @@ Do not infer app readiness from source presence, successful compilation alone, o
 
 ## 10. Current evidence and limitations
 
-This architecture is based on source inspection of the existing Alpha, Beta, and MOLI refs. It does not claim that Gamma has already integrated Beta's C++ code or MOLI's engine, that the 25 upstream projects all build for Android, or that any unverified worker is production-ready. The first implementation work must establish the exact source/ABI/license manifests and tests before copying or linking dependencies.
+This architecture is based on source inspection of the existing Alpha, Beta, and MOLI refs.
+
+### Integrated into Gamma
+
+- MOLI `Engine`, `ToolRegistry`, `JobPlanner`, job/step/result/event contracts, schema preflight, retry and cancellation source.
+- MOLI memory governor/admission controller and Android-enabled `/proc` memory telemetry.
+- MOLI 15-entry worker identity catalogue.
+- nlohmann/json 3.12.0 single-header dependency with its MIT license.
+- Android CMake target, JNI diagnostics bridge, Kotlin loader, and application-startup diagnostics.
+- Four-ABI NDK configuration and Gamma Android-validation workflow trigger.
+
+### Not yet integrated or verified
+
+- No concrete MOLI Android `Tool` implementation has been registered; JNI reports zero registered workers and every catalogue entry unavailable.
+- Beta's direct-libav* JNI/media implementation and standalone FFmpeg runtime are not yet ported into Gamma.
+- No Android-native ORBIT/LENS/WAVE/FORGE workers are connected to the MOLI Engine.
+- POSIX process runner and command-backed worker adapters are intentionally excluded from the APK.
+- SAF/MediaStore descriptor-backed output, native progress aggregation, and end-to-end UI job submission remain open.
+- The current Gamma app still retains its Alpha-era Media3/FFmpegKitNext pipeline for existing editing behaviour.
+- The first Gamma CI run has started; its repository-contract job passed, but Android QA/Kotlin jobs are still in progress at the time of this update. This run does not yet prove the CMake target compiles because the current validation command does not invoke the external native build task.
+
+The 25 upstream projects remain individually gated dependencies. Their source catalogue presence is not a build, ABI, license, security, model, or runtime acceptance result.
