@@ -15,7 +15,7 @@ import org.json.JSONObject
  * JNI boundary for the integrated MOLI core and Android host-worker adapters.
  *
  * Native C++ owns plan validation, ToolRegistry dispatch, admission and job
- * cancellation. PIXEL/VOX/VISION/TRACK/FLOW/UPSCALE are concrete registered
+ * cancellation. PIXEL/VOX/VISION/TRACK/FLOW/UPSCALE/CHROMA/DENOISE are concrete registered
  * JNI Tools that enter the existing Kotlin engines through MoliMediaOrchestrator.
  */
 internal data class MoliJobEvent(
