@@ -64,7 +64,9 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
             when (codename.uppercase()) {
                 "CHROMA" -> {
                     onProgress(0.05f)
-                    val correction = aiFeatures.autoColorCorrect(uri)
+                    val correction = aiFeatures.autoColorCorrect(uri) { progress ->
+                        onProgress((0.05f + progress * 0.9f).coerceIn(0f, 1f))
+                    }
                     currentCoroutineContext().ensureActive()
                     check(correction.confidence.isFinite() && correction.confidence >= 0.1f) {
                         "CHROMA could not obtain a reliable colour analysis from the selected media"
