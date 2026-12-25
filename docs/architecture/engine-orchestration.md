@@ -34,12 +34,12 @@ The repository includes a pinned IBM Granite TTM-R2 checkpoint and a GitHub Acti
 ### Build and test
 
 ~~~sh
-cmake -S native/moli-host -B build/moli-host -DMOLI_BUILD_TESTS=ON
-cmake --build build/moli-host --parallel
-ctest --test-dir build/moli-host --output-on-failure
+cmake -S engine/host -B build/engine-host -DMOLI_BUILD_TESTS=ON
+cmake --build build/engine-host --parallel
+ctest --test-dir build/engine-host --output-on-failure
 
 # Install the library, public headers, and CMake package config
-cmake --install build/moli-host --prefix "$PWD/stage"
+cmake --install build/engine-host --prefix "$PWD/stage"
 ~~~ 
 
 Downstream CMake projects can then use `find_package(MOLI CONFIG REQUIRED)` and link `MOLI::Engine` with `-DCMAKE_PREFIX_PATH=/path/to/stage`. CI includes a clean installed-package consumer smoke test; successful execution is still pending restoration of a working GitHub Actions runner.
@@ -97,7 +97,7 @@ These directories are source mirrors. Their presence does not mean a project is 
 MOLI does not relicense upstream projects under one common licence. Each project retains its original licence, copyright notices, attribution requirements, and applicable third-party terms.
 
 - Individual licence materials: corresponding per-project subdirectories under `LICENSES/`.
-- Consolidated upstream licence texts and notices: `LICENSES/MOLI/UPSTREAM_LICENSES.md`.
+- Consolidated upstream licence texts and notices: `LICENSES/Upstream/UPSTREAM_LICENSES.md`.
 
 Review applicable upstream terms and transitive dependencies before distributing binaries or modified source. The presence of a licence file is not a substitute for a distribution-specific compliance review.
 
