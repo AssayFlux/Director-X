@@ -678,7 +678,17 @@ class EditorViewModel @Inject constructor(
                         )
                     }
             }
-            MoliMediaOrchestrator(appContext).writeSubtitles(segments)
+            MoliMediaOrchestrator(appContext).writeSubtitles(
+                segments,
+                onEvent = { event ->
+                    if (event.status == "running") {
+                        AppLog.d(
+                            "MOLI SCRIBE",
+                            "job ${(event.jobProgress * 100f).toInt()}% / step ${(event.progress * 100f).toInt()}%: ${event.message}",
+                        )
+                    }
+                },
+            )
         },
     )
 
