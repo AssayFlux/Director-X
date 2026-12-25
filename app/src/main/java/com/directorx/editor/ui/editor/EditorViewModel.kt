@@ -5192,8 +5192,10 @@ class EditorViewModel @Inject constructor(
             val s = _state.value
             try {
                 val videoTracks = s.tracks.filter { it.type == TrackType.VIDEO }
+                val audioTracks = s.tracks.filter { it.type == TrackType.AUDIO }
                 if (format == TimelineExportCoordinator.Format.OTIO &&
                     videoTracks.size == 1 &&
+                    audioTracks.size <= 1 &&
                     MoliMediaOrchestrator.isWorkerAvailable("ORBIT")) {
                     val videoClips = videoTracks.single().clips
                         .sortedBy { it.timelineStartMs }
@@ -5205,8 +5207,7 @@ class EditorViewModel @Inject constructor(
                                 timelineStartSeconds = clip.timelineStartMs.coerceAtLeast(0L) / 1000.0,
                             )
                         }
-                    val audioClips = s.tracks
-                        .filter { it.type == TrackType.AUDIO }
+                    val audioClips = audioTracks
                         .flatMap { it.clips }
                         .sortedBy { it.timelineStartMs }
                         .map { clip ->
