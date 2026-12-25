@@ -288,7 +288,7 @@ void test_planning_cancellation() {
     Engine engine(registry);
     int calls = 0;
     CountingPlanner planner(calls);
-    std::stop_source cancellation;
+    CancellationSource cancellation;
     cancellation.request_stop();
     const auto result = engine.run(
         JobRequest{"cancel-planning", "cancel before planning", Payload::object()},
