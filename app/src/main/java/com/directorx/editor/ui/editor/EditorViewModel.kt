@@ -5462,7 +5462,9 @@ class EditorViewModel @Inject constructor(
                 durableArtifact = destination
                 // Reuse the editor's normal media-import path: it probes duration,
                 // creates an undoable AUDIO clip, rebuilds playback, and autosaves.
-                addClipToTrack(Uri.fromFile(destination), TrackType.AUDIO)
+                check(clipEditingDelegate.addClipToTrackAwait(
+                    Uri.fromFile(destination), TrackType.AUDIO
+                )) { "The editor rejected the generated WAVE audio file" }
                 mixed.delete()
                 cacheArtifact = null
                 showToast("MOLI WAVE mix added to the audio timeline.")
