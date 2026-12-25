@@ -813,8 +813,6 @@ fun SettingsScreen(
                 actionsFor = { entry ->
                     privacyDashboardActions(
                         entry = entry,
-                        mediaPipeConsentGranted = settings.mediaPipeConsentVersion >=
-                            com.directorx.editor.engine.MediaPipeUsageGate.CONSENT_VERSION,
                         updateCheckEnabled = settings.updateCheckEnabled,
                         onExportDiagnostics = { viewModel.exportDiagnosticBundle() },
                         onDisableUpdateCheck = { viewModel.setUpdateCheckEnabled(false) },
