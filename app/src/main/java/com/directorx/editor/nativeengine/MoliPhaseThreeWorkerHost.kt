@@ -111,6 +111,7 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
                     JSONObject()
                         .put("worker", "CHROMA")
                         .put("effect_type", EffectType.CHROMA_KEY.name)
+                        .put("source_uri", uri.toString())
                         .put("effect_scope", "clip_effect_descriptor")
                         .put("renderer", "EffectBuilder.CHROMA_KEY")
                         .put("rendered", false)
