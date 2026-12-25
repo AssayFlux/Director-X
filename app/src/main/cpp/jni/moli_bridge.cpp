@@ -678,7 +678,8 @@ public:
             document << "\n\n";
             if (document.tellp() > static_cast<std::streamoff>(4U * 1024U * 1024U))
                 return moli::engine::ToolResult::fail("SCRIBE output exceeds 4 MiB");
-            if (context.report_progress) {
+            if (context.report_progress &&
+                ((i + 1) % 50 == 0 || i + 1 == inputs["segments"].size())) {
                 const double fraction = static_cast<double>(i + 1) /
                     static_cast<double>(inputs["segments"].size());
                 context.report_progress(0.05 + 0.65 * fraction,
