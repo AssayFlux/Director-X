@@ -1,6 +1,6 @@
 Upstream: https://huggingface.co/onnx-community/whisper-tiny.en
 Pinned revision: 2575352d61be1bf7225cf8f8b268a4678025fc58
 License: Apache-2.0 upstream repository; model-weight license MIT (see docs/models.md).
-Repository artifacts: WhisperEncoder.onnx (upstream encoder_model.onnx) and WhisperDecoder.onnx (upstream decoder_model.onnx). These PascalCase names are intentional and match Sha256Sums.txt.
+Repository artifacts: WhisperEncoder.onnx (upstream onnx/encoder_model.onnx) and WhisperDecoder.onnx (upstream onnx/decoder_model.onnx). The pinned Hugging Face revision stores both ONNX files in its onnx/ subdirectory; WhisperEngine downloads those exact upstream filenames into its runtime filenames. The repository artifact names remain PascalCase and match Sha256Sums.txt.
 The uploaded vocab.json was rejected because its size/SHA-256 differ from this pinned revision. WhisperEngine obtains vocab.json from the pinned upstream revision and verifies its SHA-256 before activation.
 Runtime: WhisperEngine -> app-private filesDir/whisper/{encoder_model.onnx,decoder_model.onnx,vocab.json}; runtime filenames are independent of the repository artifact filenames.

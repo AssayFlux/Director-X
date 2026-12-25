@@ -68,10 +68,9 @@ class WhisperEngine @Inject constructor(
 
     companion object {
         private const val BASE_URL =
-            "https://huggingface.co/onnx-community/whisper-tiny.en/resolve/$MODEL_REVISION"
-        private const val ONNX_BASE_URL = BASE_URL
-        private const val ENCODER_URL = "$ONNX_BASE_URL/WhisperEncoder.onnx"
-        private const val DECODER_URL = "$ONNX_BASE_URL/WhisperDecoder.onnx"
+            "https://huggingface.co/onnx-community/whisper-tiny.en/resolve/$MODEL_REVISION/onnx"
+        private const val ENCODER_URL = "$BASE_URL/encoder_model.onnx"
+        private const val DECODER_URL = "$BASE_URL/decoder_model.onnx"
         private const val MODEL_REVISION = "2575352d61be1bf7225cf8f8b268a4678025fc58"
         private const val VOCAB_URL = "https://huggingface.co/onnx-community/whisper-tiny.en/resolve/$MODEL_REVISION/vocab.json"
         private const val ENCODER_SHA256 =
