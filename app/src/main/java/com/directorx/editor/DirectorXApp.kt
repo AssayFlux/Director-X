@@ -18,6 +18,7 @@ import com.directorx.editor.engine.DebugRuntimePolicy
 import com.directorx.editor.engine.HdrDeviceSupport
 import com.directorx.editor.engine.HealthEvent
 import com.directorx.editor.engine.MemoryTrimDispatcher
+import com.directorx.editor.engine.GraniteTtmForecaster
 import com.directorx.editor.engine.MediaStorePendingRowSweeper
 import com.directorx.editor.engine.ProcessExitRecorder
 import com.directorx.editor.engine.ProductHealthLedger
@@ -38,6 +39,9 @@ class DirectorXApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var memoryTrimDispatcher: MemoryTrimDispatcher
+
+    @Inject
+    lateinit var graniteTtmForecaster: GraniteTtmForecaster
 
     @Inject
     lateinit var processExitRecorder: ProcessExitRecorder
@@ -100,6 +104,10 @@ class DirectorXApp : Application(), Configuration.Provider {
         CrashRecordStore(this).installGlobalHandler(VERSION)
         processExitRecorder.recordStartupExitReasons()
         processExitRecorder.startMemoryCapture()
+        // Optional Granite TTM-R2 forecasts use bounded in-memory OS telemetry only.
+        // With no verified model installed, the sampler is inert and MAAM's native
+        // deterministic memory governor remains the sole enforcement path.
+        applicationScope.launch { graniteTtmForecaster.runTelemetrySampler() }
         createNotificationChannels()
         applicationScope.launch {
             mediaStorePendingRowSweeper.sweep()
