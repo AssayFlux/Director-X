@@ -21,14 +21,14 @@ target_include_directories(moli_engine PUBLIC
     "${MOLI_JSON_INCLUDE}"
 )
 target_compile_features(moli_engine PUBLIC cxx_std_20)
-target_compile_options(moli_engine PRIVATE -Wall -Wextra)
+target_compile_options(moli_engine PRIVATE -Wall -Wextra -fexceptions -frtti)
 
 add_library(directorx_moli SHARED
     jni/moli_bridge.cpp
 )
 target_include_directories(directorx_moli PRIVATE "${MOLI_INCLUDE}" "${MOLI_JSON_INCLUDE}")
 target_compile_features(directorx_moli PRIVATE cxx_std_20)
-target_compile_options(directorx_moli PRIVATE -Wall -Wextra -fvisibility=hidden)
+target_compile_options(directorx_moli PRIVATE -Wall -Wextra -fexceptions -frtti -fvisibility=hidden)
 target_link_options(directorx_moli PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
 
 find_library(android-log-lib log)
