@@ -359,14 +359,17 @@ public:
             std::memcmp(bytes.data() + 8, "WAVE", 4) != 0)
             return moli::engine::ToolResult::fail("WAVE accepts RIFF/WAVE containers only");
 
+        const std::uint32_t riff_payload_size = u32(4);
+        if (riff_payload_size < 4 || static_cast<std::uint64_t>(riff_payload_size) + 8ULL > bytes.size())
+            return moli::engine::ToolResult::fail("WAVE RIFF size is truncated or inconsistent");
+        const std::size_t riff_end = static_cast<std::size_t>(riff_payload_size) + 8U;
         std::size_t cursor = 12, data_offset = 0, data_size = 0;
         std::uint16_t format = 0, channels = 0, bits = 0, block_align = 0;
         std::uint32_t sample_rate = 0;
-        std::uint32_t sample_rate = 0;
-        while (cursor + 8 <= bytes.size()) {
+        while (cursor <= riff_end && riff_end - cursor >= 8) {
             const std::uint32_t chunk_size = u32(cursor + 4);
             const std::size_t payload = cursor + 8;
-            if (chunk_size > bytes.size() - payload)
+            if (chunk_size > riff_end - payload || (chunk_size & 1U) > riff_end - payload - chunk_size)
                 return moli::engine::ToolResult::fail("WAVE contains a truncated RIFF chunk");
             if (std::memcmp(bytes.data() + cursor, "fmt ", 4) == 0) {
                 if (chunk_size < 16)
@@ -382,6 +385,8 @@ public:
             }
             cursor = payload + chunk_size + (chunk_size & 1U);
         }
+        if (cursor != riff_end)
+            return moli::engine::ToolResult::fail("WAVE RIFF chunk table is malformed");
         if (format != 1 || bits != 16 || channels == 0 || channels > 8 ||
             sample_rate < 8000 || sample_rate > 192000 ||
             block_align != channels * 2 || data_offset == 0 || data_size == 0 ||
