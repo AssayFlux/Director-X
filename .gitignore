@@ -104,6 +104,9 @@ research/
 !README.md
 !CHANGELOG.md
 !docs/models.md
+!X/README.md
+!X/**/SOURCE.txt
+!X/**/SHA256SUMS.txt
 !docs/privacy-policy.md
 !docs/play-data-safety.md
 !docs/ENGINEERING_STATUS.md
