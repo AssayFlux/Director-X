@@ -4,19 +4,16 @@ MAAM is Director X's single owner for memory telemetry, resource forecasting, de
 
 ## Canonical layout
 
-- `models/GraniteTTM/` — pinned Granite TTM-R2 checkpoint and model-specific inference contract.
-- `native/include/`, `native/src/` — portable C++ memory snapshots, governor, admission controller and reservations.
-- `platform/android/src/main/java/` — Android memory budgets, cache policies, trim dispatch, process-exit memory diagnostics.
-- `prediction/` — model feature extraction, export, inference adapters and calibration.
-- `monitoring/` — process/device telemetry and pressure signals.
-- `allocation/` — deterministic budgets, admission control and reservations.
-- `management/` — trimming, reclamation, cache policies and recovery.
-- `tests/native/`, `tests/android/` — policy, model and integration tests.
-- `docs/` — MAAM design, model cards, operational and validation records.
+- `models/GraniteTTM/` — pinned Granite TTM-R2 checkpoint and inference contract.
+- `tools/` — model export, inference, telemetry sampling, requirements and contract tests.
+- `native/include/moli/memory/` and `native/src/` — portable C++ memory snapshot, governor, admission controller and reservations.
+- `native/tests/` — native memory-governor tests.
+- `platform/android/src/main/java/com/directorx/editor/engine/` — Android memory budgets, cache policies, trim dispatch and process-exit diagnostics.
+- `tests/android/src/test/java/com/directorx/editor/engine/` — JVM tests for MAAM Android policies and diagnostics.
 
 ## Android source integration
 
-Android sources are included in the existing app module through explicit Gradle source directories. Their Kotlin package is temporarily retained as `com.directorx.editor.engine` to preserve the established dependency-injection graph and call sites; path ownership is MAAM. This package compatibility does not create a second memory manager. New MAAM APIs should use the MAAM package boundary.
+Android sources are included in the existing app module through explicit Gradle source directories. Their Kotlin package is temporarily retained as `com.directorx.editor.engine` to preserve the established dependency-injection graph and call sites; path ownership is MAAM. This package compatibility does not create a second memory manager.
 
 ## Native integration
 
