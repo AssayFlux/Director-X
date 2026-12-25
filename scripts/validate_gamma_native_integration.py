@@ -92,6 +92,34 @@ def main() -> None:
             fail(f"Native FFmpeg capability reporting is missing runtime-backed contract: {contract}")
     print("PASS: native media capabilities reflect implemented operations and linked filter availability")
 
+    # The application-facing FFmpeg facade must use only typed direct JNI
+    # operations. A compatibility wrapper around FFmpegKit would conceal a
+    # broken migration and is explicitly forbidden on Gamma.
+    ffmpeg_engine = (ROOT / "app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt").read_text(encoding="utf-8")
+    if re.search(r"com\\.arthenica\\.ffmpegkit|FFmpegKit\\.", ffmpeg_engine):
+        fail("FFmpegEngine still depends on the removed FFmpegKit API")
+    if re.search(r"\\b(?:executeArguments|executeCommand|FFmpegKitConfig)\\b", ffmpeg_engine):
+        fail("FFmpegEngine still contains the legacy command-string execution path")
+    native_bridge = (APP / "NativeMediaBridge.kt").read_text(encoding="utf-8")
+    bridge_methods = set(re.findall(r"\\b(?:fun|external\\s+fun)\\s+([A-Za-z][A-Za-z0-9_]*)\\s*\\(", native_bridge))
+    bridge_calls = set(re.findall(r"NativeMediaBridge\\.([A-Za-z][A-Za-z0-9_]*)", ffmpeg_engine))
+    missing_calls = sorted(bridge_calls - bridge_methods)
+    if missing_calls:
+        fail(f"FFmpegEngine calls methods absent from NativeMediaBridge: {missing_calls}")
+    required_operations = (
+        "extractAudioWav", "extractAudioPcm16le", "encodePcm16leToM4a",
+        "transcodeVideo", "reverseClip", "encodeImageSequence", "burnSubtitles",
+        "normalizeLoudness", "extractSubtitleTrack", "streamCopyTrim", "concatenate",
+        "nativeCreateJob", "nativeCancelJob", "nativeReleaseJob", "isFfmpegLinked",
+    )
+    missing_operations = [name for name in required_operations if name not in bridge_calls]
+    if missing_operations:
+        fail(f"FFmpegEngine is not routed through required typed native operations: {missing_operations}")
+    for contract in ("openFileDescriptor", "/proc/self/fd/", "invokeOnCancellation", "nativeCancelJob"):
+        if contract not in ffmpeg_engine:
+            fail(f"FFmpegEngine is missing SAF/cancellation contract: {contract}")
+    print("PASS: FFmpegEngine uses typed direct JNI operations, SAF file descriptors and native cancellation")
+
     print(f"Gamma native boundary checked: {native_media + moli} JNI methods")
 
 if __name__ == "__main__":
