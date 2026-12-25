@@ -1,4 +1,6 @@
-[object Object]
+# Director X Firebase backend setup
+
+> **Branch applicability:** This operational guide is retained from the Alpha application/backend implementation. Gamma has not independently verified the deployed Firebase project, IAM, Play Console linkage, RTDN delivery or production data. Treat every cloud-console step as owner action and verify it against the exact Gamma release candidate before enabling paid access.
 
 ## 19 December 2026 — subscription and rental backend requirements
 
