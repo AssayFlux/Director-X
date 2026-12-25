@@ -1,6 +1,6 @@
-# MOLI automation in Gamma
+# Director X engine automation in Gamma
 
-MOLI automation is integrated into Gamma's repository-level GitHub Actions and Dependabot configuration. All workflows use Gamma-native paths; the standalone workflows under the old MOLI mirror are no longer authoritative.
+Engine automation is integrated into Gamma's repository-level GitHub Actions and Dependabot configuration. All workflows use Gamma-native paths; the standalone workflows under the old MOLI mirror are no longer authoritative.
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
