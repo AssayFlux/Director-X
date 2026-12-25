@@ -20,8 +20,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Android-hosted Phase 2 workers. These use the app's existing on-device engines;
- * they are not native C++ Tool registrations and are reported separately as such.
+ * Android-hosted Phase 2 workers. JNI-registered C++ Tool adapters dispatch
+ * native MOLI plan steps into the app's existing on-device engines.
  */
 @Singleton
 internal class MoliPhaseTwoWorkerHost @Inject constructor(
