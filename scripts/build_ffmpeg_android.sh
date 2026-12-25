@@ -120,17 +120,43 @@ for component in avutil swresample swscale avcodec avformat avfilter; do
   "$BIN/llvm-readelf" -l "$library" | grep -q '0x4000' || { echo "$library is missing a 16 KB LOAD alignment" >&2; exit 1; }
 done
 
-python3 - "$ROOT" "$ABI" "$SOURCE_TREE_SHA" "$FFMPEG_RELEASE" "$NDK" "$API" "$STAGE_LIB_DIR" "$BUILD_ROOT" <<'PY'
+# Reject unresolved DT_NEEDED dependencies before creating a promotable package.
+for library in "$STAGE_LIB_DIR"/*.so; do
+  while IFS= read -r needed; do
+    [[ -z "$needed" ]] && continue
+    case "$needed" in
+      libc.so|libm.so|libdl.so|liblog.so|libandroid.so|libz.so|libjnigraphics.so|libmediandk.so|libOpenSLES.so|libatomic.so) ;;
+      *)
+        resolved=false
+        for soname in "${FFMPEG_SONAMES[@]}"; do
+          [[ "$needed" == "$soname" ]] && resolved=true
+        done
+        [[ "$resolved" == true ]] || { echo "Unresolved/non-system dependency $needed in $library" >&2; exit 1; }
+        ;;
+    esac
+  done < <("$BIN/llvm-readelf" -d "$library" | sed -n 's/.*(NEEDED).*\\[\\(.*\\)\\].*/\\1/p')
+done
+
+python3 - "$ROOT" "$ABI" "$SOURCE_TREE_SHA" "$FFMPEG_RELEASE" "$NDK" "$API" "$STAGE_LIB_DIR" "$BUILD_ROOT" "$BIN/llvm-readelf" <<'PY'
 import hashlib, json, pathlib, sys
-root, abi, source_sha, release, ndk, api, lib_dir, build_root = sys.argv[1:]
+root, abi, source_sha, release, ndk, api, lib_dir, build_root, readelf = sys.argv[1:]
 lib_dir = pathlib.Path(lib_dir)
 components = ('avutil', 'swresample', 'swscale', 'avcodec', 'avformat', 'avfilter')
+import re, subprocess
 libraries = {name: hashlib.sha256((lib_dir / f'lib{name}.so').read_bytes()).hexdigest() for name in components}
+sonames = {}
+for name in components:
+    dynamic = subprocess.check_output([readelf, '-d', str(lib_dir / f'lib{name}.so')], text=True)
+    match = re.search(r'\\(SONAME\\).*?\\[([^]]+)\\]', dynamic)
+    if not match:
+        raise SystemExit(f'missing SONAME for lib{name}.so')
+    sonames[name] = match.group(1)
 manifest = {
-    'schemaVersion': 1, 'abi': abi, 'ffmpegRelease': release,
+    'schemaVersion': 2, 'abi': abi, 'ffmpegRelease': release,
     'sourceTreeSha': source_sha, 'ndkVersion': pathlib.Path(ndk).name,
     'androidApi': int(api), 'licenseProfile': 'LGPL-only; GPL/version3/nonfree disabled',
     'autodetect': False, 'network': False, 'librariesSha256': libraries,
+    'librariesSoname': sonames,
     'configureCommand': (pathlib.Path(build_root) / 'configure-command.txt').read_text().strip(),
 }
 (lib_dir / 'directorx-ffmpeg-build-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
