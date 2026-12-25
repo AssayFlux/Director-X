@@ -166,7 +166,7 @@ jobs:
         run: |
           set -euo pipefail
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
-          FFMPEG_BUILD_JOBS=2 scripts/build_ffmpeg_android.sh "${{ inputs.android_abi }}"
+          FFMPEG_BUILD_JOBS=2 bash scripts/build_ffmpeg_android.sh "${{ inputs.android_abi }}"
       - name: Configure Gamma Android JNI targets for selected ABI
         shell: bash
         run: |
