@@ -179,11 +179,11 @@
     <string name="settings_open_source_licenses_section_title">Avisos de terceros</string>
     <string name="settings_open_source_licenses_section_description">Revise las licencias de dependencia empaquetadas y las obligaciones de oferta de origen.</string>
     <string name="settings_open_source_licenses">Avisos de terceros</string>
-    <string name="settings_open_source_licenses_description">Enumera los avisos de las dependencias incluidas y las obligaciones de oferta de código fuente que correspondan.</string>
+    <string name="settings_open_source_licenses_description">Consulta las licencias y la información de origen de las bibliotecas, los componentes nativos y los modelos de IA incluidos.</string>
     <string name="settings_open_source_licenses_action">Abierto</string>
     <string name="settings_open_source_licenses_close">Cerrar</string>
-    <string name="opensource_licenses_title">Licencias de código abierto</string>
-    <string name="opensource_licenses_subtitle">%1$d avisos de dependencia incluidos utilizados por esta compilación.</string>
+    <string name="opensource_licenses_title">Avisos de terceros</string>
+    <string name="opensource_licenses_subtitle">Licencias y enlaces de origen de %1$d bibliotecas, componentes nativos y modelos de IA incluidos en esta compilación.</string>
     <string name="opensource_licenses_artifact_label">artefacto</string>
     <string name="opensource_licenses_license_label">Licencia</string>
     <string name="opensource_licenses_notice_label">Aviso</string>
