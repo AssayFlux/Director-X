@@ -71,7 +71,7 @@ jobs:
       - name: Install host engine build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg libavformat-dev libavcodec-dev libavutil-dev openjdk-17-jdk-headless
+          sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg libavformat-dev libavcodec-dev libavutil-dev libavfilter-dev libswresample-dev libswscale-dev openjdk-17-jdk-headless
       - name: Compile the Android MOLI JNI adapter against host FFmpeg headers
         shell: bash
         run: |
@@ -82,6 +82,15 @@ jobs:
             -Iengine/core/include -IMAAM/native/include \
             -Ithird_party/Core/Serialization/nlohmann-json/single_include \
             app/src/main/cpp/jni/moli_bridge.cpp
+      - name: Compile the direct FFmpeg media JNI bridge against host FFmpeg headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only \\
+            -DDIRECTORX_FFMPEG_AVAILABLE=1 \\
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \\
+            -Iapp/src/main/cpp/core \\
+            app/src/main/cpp/jni/native_media_bridge.cpp
       - name: Configure MOLI host tests
         run: cmake -S engine/host -B build/gamma-engine -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
       - name: Build MOLI host engine
