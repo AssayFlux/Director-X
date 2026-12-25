@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
  * looking could still slip them in. This test runs `git ls-files` and fails if
  * any tracked path matches the forbidden patterns.
  *
- * The test is a no-op when `git` is not on PATH (e.g. unusual CI environments)
+ * This test is a no-op when `git` is not on PATH (e.g. unusual CI environments)
  * so it never blocks builds for the wrong reason.
  */
 class TrackedFilesAuditTest {
@@ -48,10 +48,9 @@ class TrackedFilesAuditTest {
     }
 
     /**
-     * Sanity check: the public local-build/release contract files must remain
-     * tracked. Planning/research markdown remains local-only; the README,
-     * release-contract documents, approved public engineering audit reports, and
-     * explicitly approved Upgrade 2/3 delivery records are the tracked Markdown groups.
+     * Sanity check: the public local-build/release contract files must remain tracked.
+     * Vendored MOLI sources retain their upstream documentation and licence notices;
+     * Gamma's native integration records are approved engineering documentation.
      */
     @Test
     fun requiredPublicFilesRemainTracked() {
@@ -77,12 +76,15 @@ class TrackedFilesAuditTest {
         }
 
         // The privacy policy and Data safety worksheet are part of the public
-        // release contract: the Play listing's privacy URL points at the tracked
-        // GitHub blob, so they must not be swept up by the local-only *.md rule.
+        // release contract. These Gamma integration records are also approved:
+        // they document the native boundary and architecture. The MOLI subtree
+        // is a verbatim upstream source mirror, so its README, SECURITY, licence,
+        // and component documentation must remain alongside the copied sources.
         val releaseContractMarkdown = setOf(
             "agents.md",
             "README.md",
             "ACKNOWLEDGMENTS.md",
+            "app/src/main/cpp/README.md",
             "docs/README.md",
             "docs/CURRENT_STATUS.md",
             "docs/AI_MODEL_NOTICES.md",
@@ -104,14 +106,18 @@ class TrackedFilesAuditTest {
             "docs/models.md",
             "docs/play-data-safety.md",
             "docs/privacy-policy.md",
+            "docs/GAMMA-IMPLEMENTATION-AUDIT.md",
+            "docs/GAMMA-INTEGRATION-ARCHITECTURE.md",
         )
         val trackedPrivateMarkdown = tracked.filter { path ->
-            path.endsWith(".md") && path !in releaseContractMarkdown
+            path.endsWith(".md") &&
+                path !in releaseContractMarkdown &&
+                !path.startsWith("moli/")
         }
 
         assertTrue(
-            "Only public release-contract markdown may be tracked; private planning docs " +
-                "must stay local-only. Tracked private markdown: $trackedPrivateMarkdown",
+            "Only approved release, integration, and vendored-upstream Markdown may be tracked; " +
+                "private planning docs must stay local-only. Tracked private markdown: $trackedPrivateMarkdown",
             trackedPrivateMarkdown.isEmpty()
         )
     }
@@ -213,7 +219,6 @@ class TrackedFilesAuditTest {
             ".github/workflows/deep-code-audit.yml",
             ".github/workflows/ffmpeg-native-build-9.0.2.yml",
             ".github/workflows/firebase-rules.yml",
-            ".github/workflows/firebase-deploy.yml",
             ".github/workflows/google-play-aab-production.yml",
             ".github/workflows/qa-apk-api-35.yml",
             ".github/workflows/qa-apk-api-36.yml",
