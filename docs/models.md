@@ -1,5 +1,7 @@
 # Director X model registry — index
 
+Uploaded model mapping: [X staging assets → Android runtime engines](model-assets-integration.md).
+
 This page replaces the historical Beta/Alpha model inventory. It is an index and activation policy, not evidence that a model is bundled, licensed for redistribution, or validated on a target device.
 
 ## Canonical model locations
