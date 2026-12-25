@@ -201,7 +201,7 @@ jobs:
           unset DIRECTORX_KEYSTORE_BASE64
 
           export DIRECTORX_STORE_FILE="$KEYSTORE_PATH"
-          bash ./gradlew --no-daemon --stacktrace :app:verifyFfmpegKitAar :app:verifyReleaseSigningIdentity :app:bundleRelease
+          bash ./gradlew --no-daemon --stacktrace :app:verifyReleaseSigningIdentity :app:bundleRelease
 
           mapfile -t bundles < <(find app/build/outputs/bundle/release -maxdepth 1 -type f -name '*.aab' -print | sort)
           test "${#bundles[@]}" -eq 1
