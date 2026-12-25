@@ -3609,4 +3609,5 @@
     <string name="settings_sam21_model">SAM 2.1 Hiera Tiny (selección por toque)</string>
     <string name="settings_tts_models">Voz sin conexión Kokoro + Piper</string>
     <string name="settings_granite_model">Pronóstico Granite TTM-R2</string>
+    <string name="privacy_dashboard_section_bundled">Incluido en la aplicación</string>
 </resources>
