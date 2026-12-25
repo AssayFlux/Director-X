@@ -65,6 +65,7 @@ object BundledModelAssets {
         Payload("SherpaTts/Kokoro/tokens.txt", "models/tts/kokoro/tokens.txt"),
         Payload("SherpaTts/Piper/model.onnx", "models/tts/piper/model.onnx"),
         Payload("SherpaTts/Piper/tokens.txt", "models/tts/piper/tokens.txt"),
+        Payload("SherpaTts/lexicon-en-us.txt", "models/tts/lexicon-en-us.txt"),
         Payload(
             "GraniteTTM/model.onnx",
             "models/maam/granite/model.onnx",
