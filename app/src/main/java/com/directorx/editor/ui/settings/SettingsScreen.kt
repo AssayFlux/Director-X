@@ -1525,9 +1525,9 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                 stringResource(R.string.settings_membership_title),
                 stringResource(R.string.settings_membership_subtitle)
             ),
-            Triple(SettingsCategory.PRIVACY, "Privacy & Data", stringResource(R.string.privacy_dashboard_subtitle)),
-            Triple(SettingsCategory.THIRD_PARTY, "Third-party notices", stringResource(R.string.settings_open_source_licenses_section_description)),
-            Triple(SettingsCategory.DIAGNOSTICS, "Diagnostics", stringResource(R.string.settings_diagnostics_description))
+            Triple(SettingsCategory.PRIVACY, stringResource(R.string.settings_privacy_category_title), stringResource(R.string.settings_privacy_category_description)),
+            Triple(SettingsCategory.THIRD_PARTY, stringResource(R.string.settings_third_party_category_title), stringResource(R.string.settings_third_party_category_description)),
+            Triple(SettingsCategory.DIAGNOSTICS, stringResource(R.string.settings_diagnostics_category_title), stringResource(R.string.settings_diagnostics_category_description))
         ).forEach { (category, title, description) ->
             val (icon, accent) = when (category) {
                 SettingsCategory.EXPORT -> Icons.Default.Movie to LocalDirectorXColors.current.accentTertiary
