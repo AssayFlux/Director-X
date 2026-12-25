@@ -195,10 +195,6 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
                    int64_t start_ms, int64_t end_ms,
                    const std::shared_ptr<JobState>& job) {
     if (start_ms < 0 || end_ms <= start_ms) return AVERROR(EINVAL);
-    directorx::media::AtomicMediaOutput publication(
-        temporaryOutputPath(output_path), output_path, true);
-    if (!publication.valid()) return AVERROR(EEXIST);
-    const std::string& staged_output_path = publication.path();
     AVFormatContext* input = avformat_alloc_context();
     AVFormatContext* output = nullptr;
     AVPacket* packet = nullptr;
@@ -212,7 +208,7 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
     if (status < 0) goto cleanup;
     status = avformat_find_stream_info(input, nullptr);
     if (status < 0) goto cleanup;
-    status = avformat_alloc_output_context2(&output, nullptr, nullptr, staged_output_path.c_str());
+    status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
     if (status < 0 || output == nullptr) {
         if (status >= 0) status = AVERROR(EINVAL);
         goto cleanup;
@@ -234,7 +230,7 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
         stream_map[i] = out_stream->index;
     }
     if (!(output->oformat->flags & AVFMT_NOFILE)) {
-        status = avio_open(&output->pb, staged_output_path.c_str(), AVIO_FLAG_WRITE);
+        status = avio_open(&output->pb, output_path.c_str(), AVIO_FLAG_WRITE);
         if (status < 0) goto cleanup;
     }
     av_dict_copy(&output->metadata, input->metadata, 0);
@@ -314,12 +310,7 @@ cleanup:
     }
     if (output != nullptr) avformat_free_context(output);
     if (input != nullptr) avformat_close_input(&input);
-    if (status < 0) {
-        std::remove(staged_output_path.c_str());
-    } else {
-        const int publication_status = publication.publish();
-        if (publication_status < 0) status = publication_status;
-    }
+    if (status < 0) std::remove(output_path.c_str());
     return status;
 }
 
