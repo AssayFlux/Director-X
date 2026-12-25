@@ -490,7 +490,7 @@ def main() -> int:
     }
 
     # Reuse the owner-approved launcher icon for the Play listing; do not draw a second mark.
-    branding = json.loads((ROOT / "branding" / "branding.json").read_text(encoding="utf-8"))
+    branding = json.loads((ROOT / "Assets" / "Branding" / "branding.json").read_text(encoding="utf-8"))
     icon_source = ROOT / branding["launcher"]["sourceDirectory"] / branding["launcher"]["asset"]
     if not icon_source.is_file():
         raise SystemExit(f"selected launcher icon is missing: {icon_source}")
