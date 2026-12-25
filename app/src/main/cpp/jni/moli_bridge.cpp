@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <vector>
 #include <cerrno>
 #include <cstdint>
 #include <fcntl.h>
@@ -269,6 +271,163 @@ public:
     }
 };
 
+
+// WAVE is a real in-process PCM16 WAV gain processor. It intentionally starts
+// with a narrow, deterministic format contract; compressed audio remains the
+// responsibility of the direct FFmpeg media layer until a typed adapter is
+// added. Input/output are confined to app-private roots and publication never
+// replaces an existing file.
+class AndroidWaveWorker final : public moli::engine::Tool {
+public:
+    std::string name() const override { return "audio.pcm16.apply_gain"; }
+    std::string codename() const override { return "WAVE"; }
+    std::string description() const override {
+        return "Apply bounded gain to interleaved PCM16 WAV audio without an external process";
+    }
+    moli::engine::Payload input_schema() const override {
+        return {
+            {"type", "object"},
+            {"required", {"allowed_root", "input_path", "output_path", "gain_db"}},
+            {"properties", {
+                {"allowed_root", {{"type", "string"}}},
+                {"input_path", {{"type", "string"}}},
+                {"output_path", {{"type", "string"}}},
+                {"gain_db", {{"type", "number"}, {"minimum", -24.0}, {"maximum", 12.0}}}
+            }},
+            {"additionalProperties", false}
+        };
+    }
+    std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
+        return 256ULL * 1024ULL * 1024ULL;
+    }
+    moli::engine::ToolResult execute(
+        const moli::engine::ToolContext& context,
+        const moli::engine::Payload& inputs) override {
+        if (context.cancellation.stop_requested())
+            return moli::engine::ToolResult::fail("WAVE cancelled before processing");
+        if (!inputs.is_object() || !inputs.contains("allowed_root") ||
+            !inputs["allowed_root"].is_string() || !inputs.contains("input_path") ||
+            !inputs["input_path"].is_string() || !inputs.contains("output_path") ||
+            !inputs["output_path"].is_string() || !inputs.contains("gain_db") ||
+            !inputs["gain_db"].is_number())
+            return moli::engine::ToolResult::fail("WAVE requires allowed_root, input_path, output_path and gain_db");
+
+        const double gain_db = inputs["gain_db"].get<double>();
+        if (!std::isfinite(gain_db) || gain_db < -24.0 || gain_db > 12.0)
+            return moli::engine::ToolResult::fail("WAVE gain_db must be finite and within -24..12 dB");
+
+        std::error_code ec;
+        const fs::path root = fs::canonical(inputs["allowed_root"].get<std::string>(), ec);
+        if (ec || !fs::is_directory(root, ec) || ec)
+            return moli::engine::ToolResult::fail("WAVE allowed_root must be an accessible directory");
+        const fs::path input = fs::canonical(inputs["input_path"].get<std::string>(), ec);
+        if (ec || !fs::is_regular_file(input, ec) || ec)
+            return moli::engine::ToolResult::fail("WAVE input_path must be an accessible regular file");
+        const fs::path relative = input.lexically_relative(root);
+        if (relative.empty() || relative.is_absolute() ||
+            (!relative.empty() && *relative.begin() == ".."))
+            return moli::engine::ToolResult::fail("WAVE input must remain inside allowed_root");
+        const fs::path requested(inputs["output_path"].get<std::string>());
+        if (!requested.is_absolute() || requested.extension() != ".wav" || requested.filename().empty())
+            return moli::engine::ToolResult::fail("WAVE output_path must be an absolute .wav file");
+        const fs::path parent = fs::canonical(requested.parent_path(), ec);
+        if (ec || parent != root)
+            return moli::engine::ToolResult::fail("WAVE output must be a direct child of allowed_root");
+
+        constexpr std::uintmax_t kMaximumBytes = 128ULL * 1024ULL * 1024ULL;
+        const auto input_size = fs::file_size(input, ec);
+        if (ec || input_size < 44 || input_size > kMaximumBytes)
+            return moli::engine::ToolResult::fail("WAVE input must be a WAV file between 44 bytes and 128 MiB");
+        std::vector<std::uint8_t> bytes(static_cast<std::size_t>(input_size));
+        std::ifstream stream(input, std::ios::binary);
+        if (!stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())))
+            return moli::engine::ToolResult::fail("WAVE could not read the complete input file");
+        if (context.cancellation.stop_requested())
+            return moli::engine::ToolResult::fail("WAVE cancelled while reading input");
+
+        const auto u16 = [&bytes](std::size_t p) -> std::uint16_t {
+            return static_cast<std::uint16_t>(bytes[p]) |
+                static_cast<std::uint16_t>(static_cast<std::uint16_t>(bytes[p + 1]) << 8U);
+        };
+        const auto u32 = [&bytes](std::size_t p) -> std::uint32_t {
+            return static_cast<std::uint32_t>(bytes[p]) |
+                (static_cast<std::uint32_t>(bytes[p + 1]) << 8U) |
+                (static_cast<std::uint32_t>(bytes[p + 2]) << 16U) |
+                (static_cast<std::uint32_t>(bytes[p + 3]) << 24U);
+        };
+        if (std::memcmp(bytes.data(), "RIFF", 4) != 0 ||
+            std::memcmp(bytes.data() + 8, "WAVE", 4) != 0)
+            return moli::engine::ToolResult::fail("WAVE accepts RIFF/WAVE containers only");
+
+        std::size_t cursor = 12, data_offset = 0, data_size = 0;
+        std::uint16_t format = 0, channels = 0, bits = 0, block_align = 0;
+        while (cursor + 8 <= bytes.size()) {
+            const std::uint32_t chunk_size = u32(cursor + 4);
+            const std::size_t payload = cursor + 8;
+            if (chunk_size > bytes.size() - payload)
+                return moli::engine::ToolResult::fail("WAVE contains a truncated RIFF chunk");
+            if (std::memcmp(bytes.data() + cursor, "fmt ", 4) == 0) {
+                if (chunk_size < 16)
+                    return moli::engine::ToolResult::fail("WAVE format chunk is incomplete");
+                format = u16(payload);
+                channels = u16(payload + 2);
+                block_align = u16(payload + 12);
+                bits = u16(payload + 14);
+            } else if (std::memcmp(bytes.data() + cursor, "data", 4) == 0) {
+                data_offset = payload;
+                data_size = chunk_size;
+            }
+            cursor = payload + chunk_size + (chunk_size & 1U);
+        }
+        if (format != 1 || bits != 16 || channels == 0 || channels > 8 ||
+            block_align != channels * 2 || data_offset == 0 || data_size == 0 ||
+            data_size % block_align != 0)
+            return moli::engine::ToolResult::fail("WAVE supports PCM16 WAV with 1..8 channels only");
+
+        const double multiplier = std::pow(10.0, gain_db / 20.0);
+        const std::size_t sample_count = data_size / 2;
+        for (std::size_t i = 0; i < sample_count; ++i) {
+            if ((i & 0x3fffU) == 0 && context.cancellation.stop_requested())
+                return moli::engine::ToolResult::fail("WAVE cancelled while applying gain");
+            const std::size_t p = data_offset + i * 2;
+            const std::uint16_t raw = u16(p);
+            const auto sample = static_cast<std::int16_t>(raw);
+            const double scaled = std::clamp(static_cast<double>(sample) * multiplier, -32768.0, 32767.0);
+            const auto result = static_cast<std::int16_t>(std::lrint(scaled));
+            bytes[p] = static_cast<std::uint8_t>(result & 0xff);
+            bytes[p + 1] = static_cast<std::uint8_t>((static_cast<std::uint16_t>(result) >> 8U) & 0xff);
+        }
+
+        const fs::path output = parent / requested.filename();
+        const int fd = ::open(output.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC,
+                              S_IRUSR | S_IWUSR);
+        if (fd < 0)
+            return moli::engine::ToolResult::fail(errno == EEXIST
+                ? "WAVE refuses to overwrite an existing output"
+                : "WAVE could not create output");
+        std::size_t written = 0;
+        bool ok = true;
+        while (written < bytes.size()) {
+            if (context.cancellation.stop_requested()) { ok = false; break; }
+            const ssize_t count = ::write(fd, bytes.data() + written, bytes.size() - written);
+            if (count < 0 && errno == EINTR) continue;
+            if (count <= 0) { ok = false; break; }
+            written += static_cast<std::size_t>(count);
+        }
+        if (::close(fd) != 0) ok = false;
+        if (!ok) {
+            ::unlink(output.c_str());
+            return moli::engine::ToolResult::fail(context.cancellation.stop_requested()
+                ? "WAVE cancelled while publishing output" : "WAVE failed to write complete output");
+        }
+        return moli::engine::ToolResult::ok({
+            {"worker", "WAVE"}, {"output_path", output.string()},
+            {"gain_db", gain_db}, {"channels", channels}, {"sample_rate", u32(24)},
+            {"samples_processed", sample_count}, {"size_bytes", bytes.size()}
+        });
+    }
+};
+
 std::mutex g_cancellations_mutex;
 std::unordered_map<std::string, std::stop_source> g_cancellations;
 
@@ -282,6 +441,7 @@ struct AndroidMoliRuntime {
         workers.add(std::make_shared<AndroidLensWorker>());
 #endif
         workers.add(std::make_shared<AndroidScribeWorker>());
+        workers.add(std::make_shared<AndroidWaveWorker>());
     }
 };
 
