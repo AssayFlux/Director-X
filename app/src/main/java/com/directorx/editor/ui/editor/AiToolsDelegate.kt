@@ -70,7 +70,6 @@ class AiToolsDelegate(
     private var upscaleDownloadJob: Job? = null
     private var frameInterpolationDownloadJob: Job? = null
     private var styleDownloadJob: Job? = null
-    private var tapSegmentDownloadJob: Job? = null
     private var mattingDownloadJob: Job? = null
 
     init {
@@ -149,7 +148,6 @@ class AiToolsDelegate(
     val styleModelState get() = styleTransferEngine.modelState
     val styleDownloadProgress get() = styleTransferEngine.downloadProgress
     val tapSegmentModelState get() = tapToSegmentEngine.modelState
-    val tapSegmentDownloadProgress get() = tapToSegmentEngine.downloadProgress
     val mattingModelState get() = videoMattingEngine.modelState
     val mattingDownloadProgress get() = videoMattingEngine.downloadProgress
 
@@ -273,38 +271,6 @@ class AiToolsDelegate(
     fun cancelMattingModelDownload() {
         mattingDownloadJob?.cancel()
         mattingDownloadJob = null
-    }
-
-    fun downloadTapSegmentModel() {
-        tapSegmentDownloadJob?.cancel()
-        lateinit var job: Job
-        job = scope.launch {
-            try {
-                val success = tapToSegmentEngine.downloadModel(
-                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
-                )
-                if (!success) showToast(text(R.string.ai_model_download_failed_toast))
-            } catch (_: ModelDownloadManager.OfflineNetworkException) {
-                showToast(text(R.string.settings_model_offline))
-            } catch (_: ModelDownloadManager.MeteredNetworkException) {
-                showToast(text(R.string.settings_model_wifi_only_feedback))
-            } finally {
-                if (tapSegmentDownloadJob === job) tapSegmentDownloadJob = null
-            }
-        }
-        tapSegmentDownloadJob = job
-    }
-
-    fun cancelTapSegmentModelDownload() {
-        tapSegmentDownloadJob?.cancel()
-        tapSegmentDownloadJob = null
-    }
-
-    fun deleteTapSegmentModel() {
-        scope.launch {
-            val removed = withContext(Dispatchers.IO) { tapToSegmentEngine.deleteModel() }
-            if (!removed) showToast(text(R.string.ai_model_remove_failed_toast))
-        }
     }
 
     private fun beginTapToSegment() {
