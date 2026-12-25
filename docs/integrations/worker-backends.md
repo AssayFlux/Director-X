@@ -42,9 +42,9 @@ The input file must contain the exact ordered features `total_bytes,available_by
 A Linux sampler is provided at `tools/engine/models/sample_memory_telemetry.py`. It reads the Director X engine process's `/proc/<pid>/status`, host memory metrics and cgroup v1/v2 limits/usage, retaining a rolling history at the requested interval. Example (replace the service unit and paths):
 
 ```sh
-MOLI_PID="$(systemctl show -p MainPID --value directorx-worker.service)"
+DIRECTORX_PID="$(systemctl show -p MainPID --value directorx-worker.service)"
 python3 tools/engine/models/sample_memory_telemetry.py \
-  --pid "$MOLI_PID" \
+  --pid "$DIRECTORX_PID" \
   --manifest /opt/directorx/Assets/Models/GraniteTTM/model.onnx.manifest.json \
   --output /var/lib/directorx/telemetry/window.json \
   --interval 1
