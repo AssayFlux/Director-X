@@ -14,6 +14,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <filesystem>
 #include <unistd.h>
 #ifndef DIRECTORX_FFMPEG_AVAILABLE
 #define DIRECTORX_FFMPEG_AVAILABLE 0
@@ -36,6 +37,7 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 #include "../core/ffmpeg_raii.h"
+#include "../core/atomic_media_output.h"
 #include "../core/subtitle_filter.h"
 #endif
 
@@ -44,6 +46,7 @@ struct JobState { std::atomic<bool> cancelled{false}; };
 std::mutex g_jobs_mutex;
 std::unordered_map<jlong, std::shared_ptr<JobState>> g_jobs;
 std::atomic<jlong> g_next_job_id{1};
+std::atomic<std::uint64_t> g_output_sequence{0};
 
 void throwIllegalArgument(JNIEnv* env, const char* message) {
     jclass cls = env->FindClass("java/lang/IllegalArgumentException");
@@ -62,6 +65,14 @@ std::shared_ptr<JobState> findJob(JNIEnv* env, jlong id) {
 int interruptJob(void* opaque) {
     const auto* state = static_cast<JobState*>(opaque);
     return state != nullptr && state->cancelled.load(std::memory_order_acquire) ? 1 : 0;
+}
+std::string temporaryOutputPath(const std::string& destination) {
+    const std::filesystem::path path(destination);
+    const std::string filename = path.stem().string() + ".partial-" +
+        std::to_string(::getpid()) + "-" +
+        std::to_string(g_output_sequence.fetch_add(1, std::memory_order_relaxed)) +
+        path.extension().string();
+    return (path.parent_path() / filename).string();
 }
 std::string failureResult(int code) {
     std::string result = "{\"success\":false,\"errorCode\":" + std::to_string(code);
@@ -175,6 +186,10 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
                    int64_t start_ms, int64_t end_ms,
                    const std::shared_ptr<JobState>& job) {
     if (start_ms < 0 || end_ms <= start_ms) return AVERROR(EINVAL);
+    directorx::media::AtomicMediaOutput publication(
+        temporaryOutputPath(output_path), output_path, true);
+    if (!publication.valid()) return AVERROR(EEXIST);
+    const std::string& staged_output_path = publication.path();
     AVFormatContext* input = avformat_alloc_context();
     AVFormatContext* output = nullptr;
     AVPacket* packet = nullptr;
@@ -188,7 +203,7 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
     if (status < 0) goto cleanup;
     status = avformat_find_stream_info(input, nullptr);
     if (status < 0) goto cleanup;
-    status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
+    status = avformat_alloc_output_context2(&output, nullptr, nullptr, staged_output_path.c_str());
     if (status < 0 || output == nullptr) {
         if (status >= 0) status = AVERROR(EINVAL);
         goto cleanup;
@@ -210,7 +225,7 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
         stream_map[i] = out_stream->index;
     }
     if (!(output->oformat->flags & AVFMT_NOFILE)) {
-        status = avio_open(&output->pb, output_path.c_str(), AVIO_FLAG_WRITE);
+        status = avio_open(&output->pb, staged_output_path.c_str(), AVIO_FLAG_WRITE);
         if (status < 0) goto cleanup;
     }
     av_dict_copy(&output->metadata, input->metadata, 0);
@@ -287,7 +302,12 @@ cleanup:
         avio_closep(&output->pb);
     if (output != nullptr) avformat_free_context(output);
     if (input != nullptr) avformat_close_input(&input);
-    if (status < 0) std::remove(output_path.c_str());
+    if (status < 0) {
+        std::remove(staged_output_path.c_str());
+    } else {
+        const int publication_status = publication.publish();
+        if (publication_status < 0) status = publication_status;
+    }
     return status;
 }
 
