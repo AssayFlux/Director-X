@@ -47,7 +47,7 @@ jobs:
           set -o pipefail
           python -m unittest discover -s scripts -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/python-tests.log"
 
-      - name: Validate project identity, policy and dependency contracts
+      - name: Validate app identity, policy and distribution metadata
         shell: bash
         run: |
           set -euo pipefail
@@ -56,7 +56,7 @@ jobs:
           python scripts/validate_package_identity.py
           python scripts/validate_android_audio_api_policy.py
           python scripts/validate_readme_links.py
-          python scripts/verify_native_supply_chain.py --self-test
+          python scripts/validate_distribution_readiness.py --self-test
 
       - name: Audit source architecture
         if: always()
