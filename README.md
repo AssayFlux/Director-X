@@ -246,7 +246,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Backend services | Firebase components for configured membership and related services |
 | Build system | Gradle Kotlin DSL |
 
-The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Direct upstream FFmpeg 9.1 source is vendored under `third_party/Media/Codecs/FFmpeg/`. Gamma now has a path-scoped four-ABI build-and-promotion workflow; the runtime is enabled only after its six shared libraries, versioned Android loader SONAMEs, configured headers and schema-2 SHA-256 provenance manifest are built and promoted. Until that workflow succeeds, CMake deliberately keeps FFmpeg-backed native operations diagnostic-only. Third-party components retain their own licenses and notices.
+The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Direct upstream FFmpeg 9.1 source is vendored under `third_party/Media/Codecs/FFmpeg/`. Gamma now has a path-scoped four-ABI build-and-promotion workflow; the runtime is enabled only after its six shared libraries, exact Android loader SONAME filenames (major-versioned where upstream emits a suffix), configured headers and schema-2 SHA-256 provenance manifest are built and promoted. Until that workflow succeeds, CMake deliberately keeps FFmpeg-backed native operations diagnostic-only. Third-party components retain their own licenses and notices.
 
 ## Runtime capability registry
 
@@ -361,7 +361,7 @@ Gamma uses the upstream FFmpeg 9.1 source tree through a direct in-process libav
 | `x86` | Matrix build target | Included after verified promotion |
 | `x86_64` | Matrix build target | Included after verified promotion |
 
-Each ABI package contains `libavutil`, `libswresample`, `libswscale`, `libavcodec`, `libavformat` and `libavfilter`, plus the versioned SONAME filenames required by Android's dynamic loader. The build also retains configured public headers and a manifest binding the binaries to the exact FFmpeg source-tree object, NDK/API, LGPL-only configure policy, library hashes and SONAMEs. CMake rejects incomplete, mismatched or unverified packages rather than silently enabling a partial runtime.
+Each ABI package contains `libavutil`, `libswresample`, `libswscale`, `libavcodec`, `libavformat` and `libavfilter`, plus the exact SONAME filenames required by Android's dynamic loader (major-versioned when emitted upstream). The build also retains configured public headers and a manifest binding the binaries to the exact FFmpeg source-tree object, NDK/API, LGPL-only configure policy, library hashes and SONAMEs. CMake rejects incomplete, mismatched or unverified packages rather than silently enabling a partial runtime.
 
 ### Gamma-only GitHub Actions workflows
 
