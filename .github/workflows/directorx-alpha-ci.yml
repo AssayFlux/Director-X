@@ -63,8 +63,7 @@ jobs:
           python scripts/validate_package_identity.py
           python scripts/validate_android_audio_api_policy.py
           python scripts/validate_readme_links.py
-          python scripts/verify_native_supply_chain.py --self-test
-          python scripts/verify_ffmpeg_promotion_provenance.py --help >/dev/null
+          python scripts/validate_gamma_native_integration.py
 
   android-qa:
     name: Android QA tests, lint and optional QA APK
