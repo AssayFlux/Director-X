@@ -20,12 +20,12 @@ concurrency:
 env:
   ANDROID_HOME: /usr/local/lib/android/sdk
   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-  ANDROID_API_LEVEL: ${ inputs.android_api }
+  ANDROID_API_LEVEL: ${{ inputs.android_api }}
   FFMPEG_BUILD_JOBS: "2"
 
 jobs:
   build:
-    name: Build FFmpeg for ${ matrix.abi }
+    name: Build FFmpeg for ${{ matrix.abi }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     strategy:
@@ -37,7 +37,7 @@ jobs:
       - name: Checkout exact workflow revision
         uses: actions/checkout@v7
         with:
-          ref: ${ github.sha }
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Configure JDK
@@ -75,17 +75,24 @@ jobs:
             grep -q -- "$flag" scripts/build_ffmpeg_android.sh
           done
 
+      - name: Clear only this ABI's previous promoted outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          ABI="${{ matrix.abi }}"
+          rm -rf "app/src/main/jniLibs/$ABI" "app/src/main/cpp/third_party/ffmpeg/$ABI"
+
       - name: Build exactly one ABI
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/build_ffmpeg_android.sh "${ matrix.abi }"
+          bash scripts/build_ffmpeg_android.sh "${{ matrix.abi }}"
 
       - name: Verify ABI manifest, hashes and ELF architecture
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "${ matrix.abi }" <<'PY'
+          python3 - "${{ matrix.abi }}" <<'PY'
           import hashlib, json, pathlib, re, subprocess, sys
           abi = sys.argv[1]
           root = pathlib.Path("app/src/main/jniLibs") / abi
@@ -114,7 +121,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ABI="${ matrix.abi }"
+          ABI="${{ matrix.abi }}"
           mkdir -p "$RUNNER_TEMP/ffmpeg-abi"
           tar -czf "$RUNNER_TEMP/ffmpeg-abi/$ABI.tar.gz" \
             "app/src/main/jniLibs/$ABI" \
@@ -123,8 +130,8 @@ jobs:
       - name: Upload isolated ABI artifact
         uses: actions/upload-artifact@v6
         with:
-          name: directorx-ffmpeg-${ matrix.abi }-${ github.run_id }
-          path: ${ runner.temp }}/ffmpeg-abi/${ matrix.abi }.tar.gz
+          name: directorx-ffmpeg-${{ matrix.abi }}-${{ github.run_id }}
+          path: ${{ runner.temp }}}/ffmpeg-abi/${{ matrix.abi }}.tar.gz
           if-no-files-found: error
           retention-days: 3
 
@@ -132,7 +139,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: directorx-ffmpeg-${ matrix.abi }-diagnostics-${ github.run_id }
+          name: directorx-ffmpeg-${{ matrix.abi }}-diagnostics-${{ github.run_id }}
           path: build/ffmpeg-android/
           if-no-files-found: warn
           retention-days: 7
@@ -148,7 +155,7 @@ jobs:
       - name: Checkout exact workflow revision
         uses: actions/checkout@v7
         with:
-          ref: ${ github.sha }
+          ref: ${{ github.sha }}
           persist-credentials: true
 
       - name: Configure JDK
@@ -161,8 +168,8 @@ jobs:
       - name: Download all ABI artifacts
         uses: actions/download-artifact@v7
         with:
-          pattern: directorx-ffmpeg-*-${ github.run_id }
-          path: ${ runner.temp }}/ffmpeg-artifacts
+          pattern: directorx-ffmpeg-*-${{ github.run_id }}
+          path: ${{ runner.temp }}}/ffmpeg-artifacts
           merge-multiple: false
 
       - name: Assemble isolated ABI outputs
@@ -230,7 +237,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v6
         with:
-          name: directorx-ffmpeg-9.1-all-android-abis-${ github.run_id }
+          name: directorx-ffmpeg-9.1-all-android-abis-${{ github.run_id }}
           path: |
             app/src/main/jniLibs/
             app/src/main/cpp/third_party/ffmpeg/
@@ -241,7 +248,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: directorx-ffmpeg-integration-diagnostics-${ github.run_id }
+          name: directorx-ffmpeg-integration-diagnostics-${{ github.run_id }}
           path: |
             app/build/reports/
             app/build/test-results/
