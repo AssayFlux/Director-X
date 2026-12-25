@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.Keep
 import com.directorx.editor.model.Caption
+import com.directorx.editor.engine.FFmpegEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -39,6 +40,12 @@ internal data class MoliOrbitAudioClip(
     val timelineStartSeconds: Double,
 )
 
+internal data class MoliWaveTrack(
+    val uri: Uri,
+    val gainDb: Double = 0.0,
+    val offsetMs: Long = 0L,
+)
+
 /**
  * Android entry point for MOLI-managed media probing.
  *
@@ -52,6 +59,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
     private val phaseOneWorkers: MoliPhaseOneWorkerHost,
     private val phaseTwoWorkers: MoliPhaseTwoWorkerHost,
     private val phaseThreeWorkers: MoliPhaseThreeWorkerHost,
+    private val ffmpegEngine: FFmpegEngine,
 ) {
     private val appContext = context.applicationContext
 
@@ -242,6 +250,66 @@ internal class MoliMediaOrchestrator @Inject constructor(
                 .put("text", segment.text))
         }
         writeSubtitles(segments, onEvent, format)
+    }
+
+    /**
+     * Mix up to 16 SAF audio sources into one PCM16 stereo WAV artifact.
+     * FFmpeg is used only for typed decode; summing, offsets, gains, peak
+     * limiting and publication are performed by the bounded in-process mixer.
+     */
+    suspend fun mixAudioTracks(
+        tracks: List<MoliWaveTrack>,
+        targetPeakDbfs: Double = -1.0,
+        onProgress: (Float) -> Unit = {},
+    ): File = withContext(Dispatchers.IO) {
+        require(tracks.size in 1..16) { "WAVE mixing requires 1..16 audio tracks" }
+        require(targetPeakDbfs.isFinite() && targetPeakDbfs in -12.0..0.0) {
+            "WAVE target peak must be within -12..0 dBFS"
+        }
+        check(ffmpegEngine.isAvailable()) { "WAVE multitrack decode requires the verified FFmpeg runtime" }
+        val root = File(appContext.cacheDir, "moli-wave-mix")
+        check(root.isDirectory || root.mkdirs()) { "Unable to create private WAVE mix directory" }
+        val staged = mutableListOf<File>()
+        val output = File(root, "wave-mix-" + UUID.randomUUID().toString() + ".wav")
+        try {
+            val sources = tracks.mapIndexed { index, track ->
+                require(track.gainDb.isFinite() && track.gainDb in -24.0..12.0) {
+                    "WAVE track $index gain must be within -24..12 dB"
+                }
+                require(track.offsetMs in 0L..3_600_000L) {
+                    "WAVE track $index offset must be within 0..1 hour"
+                }
+                val decoded = File.createTempFile("wave-track-$index-", ".wav", root)
+                staged += decoded
+                check(ffmpegEngine.extractAudioToWav(
+                    inputUri = track.uri,
+                    outputFile = decoded,
+                    sampleRate = 48_000,
+                    channels = 2,
+                )) { "WAVE could not decode audio track $index" }
+                check(isValidPcm16Wave(decoded)) { "WAVE decoder returned an invalid PCM16 WAV for track $index" }
+                Pcm16WavSource(decoded, track.offsetMs, track.gainDb)
+            }
+            val coroutineContext = currentCoroutineContext()
+            Pcm16WavMixer.mix(
+                sources = sources,
+                output = output,
+                sampleRate = 48_000,
+                channels = 2,
+                targetPeakDbfs = targetPeakDbfs,
+                isCancelled = { !coroutineContext.isActive },
+                onProgress = onProgress,
+            )
+            check(output.isFile && isValidPcm16Wave(output)) {
+                "WAVE mixer did not publish a valid PCM16 stereo file"
+            }
+            output
+        } catch (failure: Throwable) {
+            output.delete()
+            throw failure
+        } finally {
+            staged.forEach { it.delete() }
+        }
     }
 
     /** Apply bounded PCM16 gain through the concrete MOLI WAVE worker. */
