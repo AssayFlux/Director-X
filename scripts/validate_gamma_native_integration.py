@@ -72,12 +72,20 @@ def main() -> None:
 
     kotlin_moli = (APP / "MoliEngineBridge.kt").read_text(encoding="utf-8")
     for contract in (
-        "suspend fun runJob(", "fun cancelJob(",
-        "nativeBeginJob", "nativeRunJob", "nativeCancelJob",
-        "suspendCancellableCoroutine", "invokeOnCancellation",
+        "suspend fun runJob(",
+        "fun cancelJob(",
+        "nativeBeginJob",
+        "nativeRunJob",
+        "nativeCancelJob",
+        "nativePollJobEvents",
+        "nativeFinishJob",
+        "CompletableDeferred",
+        "CancellationException",
+        "NonCancellable",
+        "onEvent: (MoliJobEvent) -> Unit = {}",
     ):
         if contract not in kotlin_moli:
-            fail(f"Kotlin MOLI job API is missing {contract}")
+            fail(f"Kotlin MOLI job/event/cancellation API is missing {contract}")
     for contract in (
         "nativeBeginJob",
         "g_cancellations.emplace(job_id, std::stop_source{})",
@@ -93,15 +101,14 @@ def main() -> None:
         if contract not in bridge:
             fail(f"Native MOLI job lifecycle/event history is missing {contract}")
     for contract in (
-        "if (!continuation.isActive)",
-        "if (!nativeBeginJob(jobId))",
-        "invokeOnCancellation",
-        "onEvent: ((MoliJobEvent) -> Unit)?",
-        "EVENT_POLL_INTERVAL_MS",
-        "nativePollJobEvents(jobId)",
+        "check(nativeBeginJob(jobId))",
+        "while (!completion.isCompleted)",
+        "pollEvents()",
+        "withContext(NonCancellable)",
+        "nativeFinishJob(jobId)",
     ):
         if contract not in kotlin_moli:
-            fail(f"Kotlin MOLI job registration/cancellation race protection is missing {contract}")
+            fail(f"Kotlin MOLI job event polling/cancellation cleanup is missing {contract}")
     for contract in (
         "class AndroidLensWorker",
         "workers.add(std::make_shared<AndroidLensWorker>())",
