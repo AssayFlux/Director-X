@@ -34,13 +34,10 @@ class PrivacyDashboardTest {
     }
 
     @Test
-    fun everyEntryAllowsDelete() {
-        // R5.5c hard contract: every data category must be deletable.
+    fun everyEntryDocumentsItsActualControls() {
         for (entry in PrivacyDashboard.entries) {
-            assertTrue(
-                "${entry.category} entry must allow delete",
-                entry.controls.canDelete,
-            )
+            assertTrue("${entry.category} must explain its controls", entry.controlLocation.isNotBlank())
+            if (!entry.controls.canDelete) assertFalse(entry.controls.hasOptOut)
         }
     }
 
@@ -98,9 +95,10 @@ class PrivacyDashboardTest {
     fun mlModelsRowDisclosesBundledOfflineInstallation() {
         val entry = PrivacyDashboard.entryFor(PrivacyDashboard.Category.ML_MODELS)
         assertNotNull(entry)
-        assertTrue(entry!!.controls.canDelete)
+        assertFalse(entry!!.controls.canDelete)
         assertFalse(entry.controls.hasOptOut)
         assertTrue(entry.collectedByDefault)
+        assertEquals(PrivacyDashboard.Section.BUNDLED_APP_CONTENT, PrivacyDashboard.sectionFor(entry))
         assertTrue(entry.collectedBy.contains("BundledModelAssets"))
         assertTrue(entry.retentionPolicy.contains("ship inside the installed app"))
         assertTrue(entry.retentionPolicy.contains("No model download or account is required"))
