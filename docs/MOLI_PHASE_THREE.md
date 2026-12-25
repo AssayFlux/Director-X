@@ -10,29 +10,31 @@ PIXEL, VOX, VISION, TRACK, FLOW and UPSCALE.
 - Uses the existing `NoiseReductionEngine` (DeepFilterNet when available,
   otherwise its measured spectral-gate backend).
 - Supports LIGHT, MODERATE, AGGRESSIVE and SPECTRAL_GATE modes.
-- Treats only `NoiseReductionOutcome.APPLIED` as success. NO_OP, UNAVAILABLE
-  and FAILED are surfaced as worker failures; an unchanged input is never
-  presented as a denoised artifact.
+- `APPLIED` returns a measured output artifact. `NO_OP` is a successful,
+  unchanged result with no output path. `UNAVAILABLE` and `FAILED` are surfaced
+  as failures; an unchanged input is never presented as a denoised artifact.
 - Copies the measured output to a unique app-cache destination through a
   same-directory partial file, fsync and rename. Returns measured SNR values,
   improvement, profile, byte count and output path.
 
 ## CHROMA
 
-- Validates normalized RGB key colour, similarity, smoothness and spill values.
-- Returns a source-bound, non-destructive `EffectType.CHROMA_KEY` descriptor
-  with the parameter names consumed by the existing
-  `EffectBuilder.CHROMA_KEY` GPU renderer.
-- `rendered=false` is intentional: this MOLI worker prepares a clip effect
-  for the Director X timeline/render pipeline; it does not independently
-  render or publish a replacement video. A caller must apply the returned
-  descriptor to the clip's effect stack and use the normal Media3 export path.
+- Runs the existing five-frame RGB histogram auto-colour analysis through
+  `AiFeatures.autoColorCorrect` and rejects low-confidence analysis.
+- Converts only meaningful brightness, contrast, saturation and temperature
+  recommendations into the existing Media3 `EffectBuilder` parameter contract;
+  values are clamped to the renderer's supported ranges.
+- `rendered=false` is intentional: CHROMA returns non-destructive clip-effect
+  descriptors. The editor must apply those descriptors as a project transaction
+  and use the normal Media3 export path; this worker does not publish a video.
 
 ## Native integration
 
 Both codenames are registered as native `AndroidHostWorker` tools, included
 in native worker availability checks, assigned explicit memory admission
 estimates, and dispatched by `MoliMediaOrchestrator.executeNativeWorker`.
+The Android host catalogue exposes Phase 3 readiness; DENOISE is gated on the
+FFmpeg audio decode/encode runtime while CHROMA uses the built-in analysis path.
 Progress and cancellation use the existing JNI bridge.
 
 ## Verification status
