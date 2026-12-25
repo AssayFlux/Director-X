@@ -84,7 +84,11 @@ object BundledModelAssets {
         // their own integrity checks before inference. A versionCode bump
         // invalidates this marker and causes a verified re-extraction.
         val installMarker = File(root, "bundled-model-assets-v${BuildConfig.VERSION_CODE}")
-        if (installMarker.isFile) {
+        if (installMarker.isFile && payloads.all { payload ->
+                val target = File(root, payload.targetPath)
+                target.isFile && target.length() > 0L
+            }
+        ) {
             return@withContext Result(
                 installed = emptyList(),
                 alreadyPresent = payloads.map { it.targetPath },
