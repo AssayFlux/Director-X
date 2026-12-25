@@ -54,6 +54,7 @@ jobs:
       - name: Generate all 13 missing locale resources
         env:
           FORCE_REGENERATE: ${{ inputs.force_regenerate }}
+          ARGOS_CHUNK_TYPE: NONE
         run: |
           set -euo pipefail
           if [ "$FORCE_REGENERATE" = "true" ]; then
