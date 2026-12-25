@@ -83,9 +83,32 @@ jobs:
       - name: Install Android SDK and pinned NDK
         shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --channel=0 --install "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.3.13750724" "system-images;android-37;google_apis;x86_64"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          sdkmanager="$(find "$sdk_root/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$sdkmanager" || { echo "Android sdkmanager is missing or not executable." >&2; exit 1; }
+
+          # API 37 is delivered on the preview channel on hosted runners.
+          # Channel 0 silently excludes the API 37 platform package, causing
+          # sdkmanager to fail before Gradle or the QA APK tasks can start.
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" --channel=3 --install \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0" \
+            "cmake;3.22.1" \
+            "ndk;27.3.13750724" \
+            "system-images;android-37;google_apis;x86_64"
+
+          # AGP resolves compileSdk 37 as android-37 on some runner images,
+          # while sdkmanager installs the preview package as android-37.0.
+          if [[ -d "$sdk_root/platforms/android-37.0" && ! -e "$sdk_root/platforms/android-37" ]]; then
+            ln -s android-37.0 "$sdk_root/platforms/android-37"
+          fi
+          test -f "$sdk_root/platforms/android-37/android.jar"
+          test -x "$sdk_root/build-tools/37.0.0/aapt"
+          test -x "$sdk_root/build-tools/37.0.0/aapt2"
+          test -d "$sdk_root/ndk/27.3.13750724"
+          echo "ANDROID_NDK_HOME=$sdk_root/ndk/27.3.13750724" >> "$GITHUB_ENV"
       - name: Install Python build-time branding renderers
         shell: bash
         run: |
