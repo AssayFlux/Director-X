@@ -3927,12 +3927,13 @@
     <string name="privacy_dashboard_category_project_content">Project content</string>
     <string name="privacy_dashboard_category_cloud_generative">Cloud AI requests</string>
     <string name="privacy_dashboard_category_opt_in_telemetry">Optional telemetry</string>
-    <string name="privacy_dashboard_retention_ai_usage_ledger">AI usage history is stored locally and retained until the user clears app data. It is not uploaded automatically.</string>
-    <string name="privacy_dashboard_retention_project_content">Project files and editor documents remain in app-private storage until the user deletes the project or clears app data.</string>
+    <string name="privacy_dashboard_retention_ai_usage_ledger">Project-scoped AI usage history is saved with project autosave. The .c2pa-draft-manifest.json remains unsigned, unverifiable and local; remote C2PA signing requires an external service.</string>
+    <string name="privacy_dashboard_retention_project_content">Project content includes imported managed source media, overlay assets and stabilization profiles. It remains in app-private storage until project deletion or device-to-device transfer; project archives preserve the content.</string>
     <string name="privacy_dashboard_retention_cloud_generative">Cloud AI prompts are sent only when the user chooses a cloud provider; provider-side retention follows that provider's policy.</string>
     <string name="privacy_dashboard_retention_opt_in_telemetry">Optional telemetry is not sent unless the user explicitly enables it; retention follows the selected telemetry setting.</string>
-    <string name="privacy_dashboard_controls_ai_usage_ledger">AI usage history is local-only in this build. Clear app storage to remove it; there is no separate export or delete control.</string>
-    <string name="privacy_dashboard_controls_project_content">Settings → App &amp; Preferences → Project storage; delete individual projects from the project browser.</string>
+    <string name="privacy_dashboard_controls_ai_usage_ledger">Export the project with its C2PA draft manifest, or delete the project from the project browser to remove the local ledger.</string>
+    <string name="privacy_dashboard_controls_project_content">Delete the project from the project browser or export a project archive for device-to-device transfer.</string>
     <string name="privacy_dashboard_controls_cloud_generative">Settings → App &amp; Preferences → AI providers; disable cloud AI or disconnect the selected provider.</string>
     <string name="privacy_dashboard_controls_opt_in_telemetry">Settings → Privacy &amp; Data → Optional telemetry; turn it off at any time.</string>
+    <string name="privacy_dashboard_location_device_internal">App-private storage</string>
 </resources>
