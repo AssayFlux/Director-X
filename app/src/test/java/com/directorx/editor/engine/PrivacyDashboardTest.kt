@@ -95,13 +95,15 @@ class PrivacyDashboardTest {
     }
 
     @Test
-    fun mlModelsRowAdvertisesOptOut() {
+    fun mlModelsRowDisclosesBundledOfflineInstallation() {
         val entry = PrivacyDashboard.entryFor(PrivacyDashboard.Category.ML_MODELS)
         assertNotNull(entry)
-        assertTrue(entry!!.controls.hasOptOut)
-        // ML models are NOT collected by default — they download only when
-        // the user explicitly accepts the per-model size disclosure.
-        assertFalse(entry.collectedByDefault)
+        assertTrue(entry!!.controls.canDelete)
+        assertFalse(entry.controls.hasOptOut)
+        assertTrue(entry.collectedByDefault)
+        assertTrue(entry.collectedBy.contains("BundledModelAssets"))
+        assertTrue(entry.retentionPolicy.contains("ship inside the installed app"))
+        assertTrue(entry.retentionPolicy.contains("No model download or account is required"))
     }
 
     @Test
