@@ -36,6 +36,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          lfs: true
       - name: Configure JDK
         uses: actions/setup-java@v6
         with:
