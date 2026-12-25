@@ -323,7 +323,6 @@ Director X application source
 │   ├── ExportService.kt
 │   ├── SmartReframeEngine.kt
 │   ├── AudioFocusPolicy.kt
-│   ├── AudioDecodeBudget.kt
 │   └── AutoChapterEngine.kt
 └── ui/
     ├── editor/
