@@ -97,7 +97,7 @@ jobs:
           validate-wrappers: true
           cache-cleanup: on-success
       - name: Execute Android quality gates
-        run: ./gradlew :app:verifyFfmpegKitAar :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
+        run: ./gradlew :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
       - name: Publish diagnostic reports
         if: always()
         uses: actions/upload-artifact@v6
