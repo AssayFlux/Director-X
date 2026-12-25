@@ -1,7 +1,7 @@
 package com.directorx.editor.engine
 
 private val stillImageExtensions = setOf("gif", "png", "jpg", "jpeg", "webp")
-private val audioExtensions = setOf("m4a", "aac")
+private val audioExtensions = setOf("m4a", "aac", "wav")
 
 internal fun exportMimeTypeFor(fileName: String): String {
     return when (fileName.substringAfterLast('.', "").lowercase()) {
@@ -12,6 +12,7 @@ internal fun exportMimeTypeFor(fileName: String): String {
         "webm" -> "video/webm"
         "m4a" -> "audio/mp4"
         "aac" -> "audio/aac"
+        "wav" -> "audio/wav"
         else -> "video/mp4"
     }
 }
