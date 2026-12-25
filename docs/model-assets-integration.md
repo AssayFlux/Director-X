@@ -12,7 +12,7 @@ The canonical model artifact catalogue is `Models/`; `X/` is upload staging/docu
 | `Models/Matting/ModNet/ModNetQuantized.onnx` | `VideoMattingEngine` | `filesDir/models/matting/modnet-portrait-quantized.onnx` | `92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a` |
 | `Models/StyleTransfer/Udnie/Udnie9.onnx` | `StyleTransferEngine` | `filesDir/models/style-transfer/udnie-9.onnx` | `8656b6ce7dec8f22ee13c2d557d6b67bd6f550dde88d0f2e7c9972aeb765cc0d` |
 | `Models/Upscaling/RealEsrganX4Plus/RealEsrganX4Plus128.onnx` | `UpscaleEngine` | `filesDir/models/upscale/real-esrgan-x4plus-128.onnx` | `6a6f4a3d58553d40fdd443d9e5f4b2deb9b52bef1ec2947700fc2167ac876c7d` |
-| `Models/Interpolation/Rife49/Rife49.onnx` | `FrameInterpolationEngine` | `filesDir/models/rife/rife49.onnx` | `76e4cef9ab42fa7dd2e1ec8cf27d00ca81d4873` |
+| `Models/Interpolation/Rife49/Rife49.onnx` | `FrameInterpolationEngine` | `filesDir/models/rife/rife49.onnx` | `76e4cef9ab42fa7dd2e8f6e4aba47462051e3faa969e4bca6479784fbab0ac6f` |
 | `Models/Inpainting/LamaDilated/LamaDilated.onnx` | `InpaintingEngine` | `filesDir/models/inpainting/lama_dilated.onnx` | `6f9e1d401eb67a63fb1be6c0cf3283d800bf4c20656028f96b044fedc382d762` |
 
 The uploaded Whisper vocabulary was intentionally excluded: its size and digest do not match the vocabulary pinned for this encoder/decoder revision. `WhisperEngine` fetches and verifies the correct vocabulary separately.
