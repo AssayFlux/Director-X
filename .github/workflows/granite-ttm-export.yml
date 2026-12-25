@@ -1,16 +1,8 @@
 name: Director X | Granite TTM-R2 Export
 
+# Deliberately manual-only: model export is an explicit maintainer operation.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - Alpha
-    paths:
-      - '.github/workflows/granite-ttm-export.yml'
-      - 'MAAM/tools/requirements-granite-onnx.txt'
-      - 'MAAM/tools/export_granite_ttm.py'
-      - 'MAAM/tools/test_*.py'
-      - 'MAAM/models/GraniteTTM/**'
 
 permissions:
   contents: read
