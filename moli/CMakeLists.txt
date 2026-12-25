@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/Core/Serialization/nlohmann-json/single_include")
+set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/Core/Serialization/nlohmann-json/single_include")
 set(MOLI_USE_SYSTEM_NLOHMANN_JSON OFF)
 add_library(moli_engine STATIC
   src/engine.cpp
