@@ -37,6 +37,7 @@ extern "C" {
 
 #include "../core/atomic_media_output.h"
 #include "moli/engine/engine.hpp"
+#include "moli/engine/sage_granite.hpp"
 #include "moli/engine/workers.hpp"
 #include <nlohmann/json.hpp>
 
@@ -1064,6 +1065,7 @@ std::vector<json> drain_job_events(const std::string& job_id) {
 // reference to the registry. This is the process-wide Android MOLI runtime.
 struct AndroidMoliRuntime {
     moli::engine::ToolRegistry workers;
+    moli::engine::SagePlanner sage_planner;
     moli::engine::Engine engine;
     AndroidMoliRuntime() : engine(workers, [](const moli::engine::EngineEvent& event) {
         std::string status;
@@ -1088,6 +1090,7 @@ struct AndroidMoliRuntime {
 #endif
         workers.add(std::make_shared<AndroidScribeWorker>());
         workers.add(std::make_shared<AndroidWaveWorker>());
+        workers.add(std::make_shared<moli::engine::GraniteTelemetryWorker>());
         for (const char* code : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE"})
             workers.add(std::make_shared<AndroidHostWorker>(code));
     }
@@ -1147,7 +1150,8 @@ std::string worker_catalog() {
             code == "PIXEL" || code == "VOX" || code == "VISION" ||
             code == "TRACK" || code == "FLOW" || code == "UPSCALE" ||
             code == "CHROMA" || code == "DENOISE";
-        const bool available = registered_tool && (!android_host_worker || host_dispatcher_ready);
+        const bool sage_planner = code == "SAGE";
+        const bool available = sage_planner || (registered_tool && (!android_host_worker || host_dispatcher_ready));
         result.push_back({
             {"codename", code},
             {"role", std::string(worker.role)},
@@ -1303,8 +1307,14 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
         }
 
         const json request = json::parse(request_text);
-        if (!request.is_object() || !request.contains("steps") || !request["steps"].is_array()) {
-            throw std::invalid_argument("requestJson must contain a steps array");
+        if (!request.is_object())
+            throw std::invalid_argument("requestJson must be a JSON object");
+        const bool use_sage = request.value("planner", std::string{}) == "SAGE";
+        if (use_sage) {
+            if (request.contains("steps"))
+                throw std::invalid_argument("SAGE requests must omit steps; the planner owns plan construction");
+        } else if (!request.contains("steps") || !request["steps"].is_array()) {
+            throw std::invalid_argument("requestJson must contain a steps array or planner=SAGE");
         }
 
         moli::engine::JobRequest job;
@@ -1312,17 +1322,24 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
         job.goal = request.value("goal", std::string("Director X Android media job"));
         job.inputs = request.value("inputs", json::object());
         moli::engine::JobPlan plan;
-        for (const auto& raw_step : request["steps"]) {
-            if (!raw_step.is_object()) throw std::invalid_argument("Every step must be an object");
-            moli::engine::Step step;
-            step.id = raw_step.value("id", std::string{});
-            step.tool = raw_step.value("tool", std::string{});
-            step.inputs = raw_step.value("inputs", json::object());
-            step.max_attempts = raw_step.value("maxAttempts", std::size_t{1});
-            plan.steps.push_back(std::move(step));
+        if (!use_sage) {
+            if (request["steps"].size() > 128)
+                throw std::invalid_argument("MOLI request exceeds the 128-step limit");
+            for (const auto& raw_step : request["steps"]) {
+                if (!raw_step.is_object()) throw std::invalid_argument("Every step must be an object");
+                moli::engine::Step step;
+                step.id = raw_step.value("id", std::string{});
+                step.tool = raw_step.value("tool", std::string{});
+                step.inputs = raw_step.value("inputs", json::object());
+                step.max_attempts = raw_step.value("maxAttempts", std::size_t{1});
+                plan.steps.push_back(std::move(step));
+            }
         }
 
-        moli::engine::JobResult result = runtime().engine.run(job, plan, cancellation.get_token());
+        auto& active_runtime = runtime();
+        moli::engine::JobResult result = use_sage
+            ? active_runtime.engine.run(job, active_runtime.sage_planner, cancellation.get_token())
+            : active_runtime.engine.run(job, plan, cancellation.get_token());
         const auto events = drain_job_events(job_id);
         {
             std::lock_guard<std::mutex> lock(g_cancellations_mutex);
