@@ -288,6 +288,37 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
         .put("backend", backend)
 }
 
+internal fun chromaKeyWorkerResult(inputs: JSONObject): JSONObject {
+    fun bounded(name: String, default: Double, min: Double, max: Double): Double {
+        val value = inputs.optDouble(name, default)
+        require(value.isFinite()) { "CHROMA $name must be finite" }
+        return value.coerceIn(min, max)
+    }
+    val keyR = bounded("key_r", 0.0, 0.0, 1.0)
+    val keyG = bounded("key_g", 1.0, 0.0, 1.0)
+    val keyB = bounded("key_b", 0.0, 0.0, 1.0)
+    val similarity = bounded("similarity", 0.4, 0.0, 1.0)
+    val smoothness = bounded("smoothness", 0.1, 0.0, 0.5)
+    val spill = bounded("spill", 0.1, 0.0, 1.0)
+    val effect = JSONObject()
+        .put("type", "CHROMA_KEY")
+        .put("params", JSONObject()
+            .put("keyR", keyR.toFloat())
+            .put("keyG", keyG.toFloat())
+            .put("keyB", keyB.toFloat())
+            .put("similarity", similarity.toFloat())
+            .put("smoothness", smoothness.toFloat())
+            .put("spill", spill.toFloat()))
+    return JSONObject()
+        .put("worker", "CHROMA")
+        .put("analysis", "explicit_key_color")
+        .put("effect_scope", "clip_effect_descriptors")
+        .put("renderer", "Media3 EffectBuilder / EffectShaders.chromaKey")
+        .put("rendered", false)
+        .put("changed", true)
+        .put("effects", JSONArray().put(effect))
+}
+
 internal fun chromaWorkerResult(correction: ColorCorrection): JSONObject {
     require(correction.confidence.isFinite() && correction.confidence in 0.1f..1f) {
         "CHROMA correction confidence must be finite and at least 0.1"
