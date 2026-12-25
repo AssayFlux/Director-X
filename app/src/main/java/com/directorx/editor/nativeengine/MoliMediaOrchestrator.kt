@@ -77,7 +77,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
         require(workerInputs.length() <= 16) { "SAGE accepts at most 16 worker input objects" }
         check(isWorkerAvailable("SAGE")) { "MOLI SAGE planner is unavailable" }
         requestedWorkers?.let {
-            require(it.isNotEmpty() && it.size <= 16 && it.all(String::isNotBlank)) {
+            require(it.isNotEmpty() && it.size <= 16 && it.all { worker -> worker.isNotBlank() }) {
                 "SAGE requestedWorkers must contain 1..16 non-empty codenames"
             }
         }
