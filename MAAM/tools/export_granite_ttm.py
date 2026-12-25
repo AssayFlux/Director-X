@@ -148,6 +148,13 @@ def main() -> int:
         )
 
     graph = onnx.load(str(output), load_external_data=True)
+    # Android packages a single model.onnx file. Re-serialize every initializer
+    # into the graph instead of leaving model.onnx.data sidecars that can be
+    # omitted from app assets or GitHub workflow artifacts.
+    onnx.save_model(graph, str(output), save_as_external_data=False)
+    graph = onnx.load(str(output), load_external_data=True)
+    if any(tensor.data_location == onnx.TensorProto.EXTERNAL for tensor in graph.graph.initializer):
+        raise RuntimeError("Granite export still references external tensor data")
     # TTM's patch Unfold/MatMul graph is not fully inferred by ONNX's checker.
     # Validate graph structure here and rely on ONNX Runtime execution plus
     # numerical parity below for executable-shape validation.
