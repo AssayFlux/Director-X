@@ -7,6 +7,7 @@ on:
       - .github/workflows/gamma-ffmpeg-abi.yml
       - scripts/build_ffmpeg_android.sh
       - app/src/main/cpp/CMakeLists.txt
+      - app/src/main/java/**
 
 permissions:
   contents: read
