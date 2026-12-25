@@ -81,6 +81,17 @@ def main() -> None:
         if contract not in ffmpeg_build:
             fail(f"Manual FFmpeg build policy is missing {contract}")
     print("PASS: cancellable Kotlin job API, conditional FFmpeg-backed LENS worker and LGPL-only manual build are wired")
+    media_bridge = (JNI / "native_media_bridge.cpp").read_text(encoding="utf-8")
+    for contract in (
+        '"encodeImageSequence":true',
+        '(reverse ? "true" : "false")',
+        '(subtitles ? "true" : "false")',
+        '(loudnorm ? "true" : "false")',
+    ):
+        if contract not in media_bridge:
+            fail(f"Native FFmpeg capability reporting is missing runtime-backed contract: {contract}")
+    print("PASS: native media capabilities reflect implemented operations and linked filter availability")
+
     print(f"Gamma native boundary checked: {native_media + moli} JNI methods")
 
 if __name__ == "__main__":
