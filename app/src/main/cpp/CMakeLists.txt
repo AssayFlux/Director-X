@@ -60,6 +60,73 @@ foreach(component IN LISTS DIRECTORX_FFMPEG_COMPONENTS)
 endforeach()
 
 if(DIRECTORX_FFMPEG_RUNTIME_READY)
+    # A set of six .so files is not sufficient provenance. Require the manifest
+    # emitted by scripts/build_ffmpeg_android.sh and verify its ABI, pinned source
+    # tree, LGPL-only profile, and every promoted library hash before linking.
+    set(DIRECTORX_FFMPEG_MANIFEST "${DIRECTORX_FFMPEG_LIB_DIR}/directorx-ffmpeg-build-manifest.json")
+    if(NOT EXISTS "${DIRECTORX_FFMPEG_MANIFEST}")
+        message(FATAL_ERROR "FFmpeg runtime libraries exist without a verified Director X build manifest.")
+    endif()
+    file(READ "${DIRECTORX_FFMPEG_MANIFEST}" DIRECTORX_FFMPEG_MANIFEST_JSON)
+    string(JSON DIRECTORX_FFMPEG_MANIFEST_ABI ERROR_VARIABLE DIRECTORX_FFMPEG_MANIFEST_ERROR
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" abi)
+    if(DIRECTORX_FFMPEG_MANIFEST_ERROR OR NOT DIRECTORX_FFMPEG_MANIFEST_ABI STREQUAL ANDROID_ABI)
+        message(FATAL_ERROR "FFmpeg build manifest ABI does not match Android ABI ${ANDROID_ABI}.")
+    endif()
+    string(JSON DIRECTORX_FFMPEG_MANIFEST_RELEASE ERROR_VARIABLE DIRECTORX_FFMPEG_MANIFEST_ERROR
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" ffmpegRelease)
+    file(READ "${CMAKE_CURRENT_LIST_DIR}/../../../../third_party/Media/Codecs/FFmpeg/RELEASE"
+        DIRECTORX_FFMPEG_SOURCE_RELEASE)
+    string(STRIP "${DIRECTORX_FFMPEG_SOURCE_RELEASE}" DIRECTORX_FFMPEG_SOURCE_RELEASE)
+    if(DIRECTORX_FFMPEG_MANIFEST_ERROR OR
+       NOT DIRECTORX_FFMPEG_MANIFEST_RELEASE STREQUAL DIRECTORX_FFMPEG_SOURCE_RELEASE)
+        message(FATAL_ERROR "FFmpeg build manifest does not match the vendored FFmpeg release.")
+    endif()
+    string(JSON DIRECTORX_FFMPEG_LICENSE_PROFILE ERROR_VARIABLE DIRECTORX_FFMPEG_MANIFEST_ERROR
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" licenseProfile)
+    string(JSON DIRECTORX_FFMPEG_AUTODETECT ERROR_VARIABLE DIRECTORX_FFMPEG_MANIFEST_ERROR
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" autodetect)
+    string(JSON DIRECTORX_FFMPEG_NETWORK ERROR_VARIABLE DIRECTORX_FFMPEG_MANIFEST_ERROR
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" network)
+    if(DIRECTORX_FFMPEG_MANIFEST_ERROR OR
+       NOT DIRECTORX_FFMPEG_LICENSE_PROFILE STREQUAL "LGPL-only; GPL/version3/nonfree disabled" OR
+       DIRECTORX_FFMPEG_AUTODETECT OR DIRECTORX_FFMPEG_NETWORK)
+        message(FATAL_ERROR "FFmpeg manifest violates Director X's LGPL-only, no-autodetect, offline build policy.")
+    endif()
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/../../../../" rev-parse "HEAD:third_party/Media/Codecs/FFmpeg"
+        RESULT_VARIABLE DIRECTORX_FFMPEG_GIT_RESULT
+        OUTPUT_VARIABLE DIRECTORX_FFMPEG_EXPECTED_SOURCE_SHA
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+    )
+    if(NOT DIRECTORX_FFMPEG_GIT_RESULT EQUAL 0)
+        message(FATAL_ERROR "Unable to verify the pinned FFmpeg source tree from Git.")
+    endif()
+    string(JSON DIRECTORX_FFMPEG_MANIFEST_SOURCE_SHA ERROR_VARIABLE DIRECTORX_FFMPEG_MANIFEST_ERROR
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" sourceTreeSha)
+    if(DIRECTORX_FFMPEG_MANIFEST_ERROR OR
+       NOT DIRECTORX_FFMPEG_MANIFEST_SOURCE_SHA STREQUAL DIRECTORX_FFMPEG_EXPECTED_SOURCE_SHA)
+        message(FATAL_ERROR "FFmpeg libraries were not built from the current pinned source tree.")
+    endif()
+    string(JSON DIRECTORX_FFMPEG_MANIFEST_NDK ERROR_VARIABLE DIRECTORX_FFMPEG_MANIFEST_ERROR
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" ndkVersion)
+    if(DEFINED CMAKE_ANDROID_NDK_VERSION AND
+       NOT DIRECTORX_FFMPEG_MANIFEST_NDK STREQUAL CMAKE_ANDROID_NDK_VERSION)
+        message(FATAL_ERROR "FFmpeg libraries were built with a different Android NDK version.")
+    endif()
+    foreach(component IN LISTS DIRECTORX_FFMPEG_COMPONENTS)
+        set(library_path "${DIRECTORX_FFMPEG_LIB_DIR}/lib${component}.so")
+        string(JSON expected_hash ERROR_VARIABLE hash_error
+            GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" librariesSha256 "${component}")
+        if(hash_error)
+            message(FATAL_ERROR "FFmpeg manifest is missing the SHA-256 for ${component}.")
+        endif()
+        file(SHA256 "${library_path}" actual_hash)
+        if(NOT actual_hash STREQUAL expected_hash)
+            message(FATAL_ERROR "FFmpeg library hash mismatch for ${component}; refusing to link unverified binaries.")
+        endif()
+    endforeach()
     if(NOT EXISTS "${DIRECTORX_FFMPEG_INCLUDE_DIR}/config.h")
         message(FATAL_ERROR "FFmpeg runtime libraries exist but configured headers are missing.")
     endif()
