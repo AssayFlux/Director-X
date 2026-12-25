@@ -711,7 +711,7 @@ fun AiToolsPanel(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Processing now",
+                                text = stringResource(R.string.ai_tools_processing_now),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = semanticColors.text
                             )
