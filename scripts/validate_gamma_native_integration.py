@@ -89,6 +89,17 @@ def main() -> None:
         if contract not in bridge:
             fail(f"Android LENS worker implementation is missing {contract}")
     for contract in (
+        "class AndroidWaveWorker",
+        "workers.add(std::make_shared<AndroidWaveWorker>())",
+        'return "WAVE";',
+        "sample_rate = u32(payload + 4);",
+        "sample_rate < 8000 || sample_rate > 192000",
+        "PCM16 WAV",
+        "WAVE refuses to overwrite an existing output",
+    ):
+        if contract not in bridge:
+            fail(f"Android WAVE worker implementation is missing {contract}")
+    for contract in (
         "class AndroidScribeWorker",
         "workers.add(std::make_shared<AndroidScribeWorker>())",
         'return "SCRIBE";',
@@ -104,7 +115,7 @@ def main() -> None:
     for contract in ("--disable-gpl", "--disable-version3", "--disable-nonfree", "--disable-autodetect", "sourceTreeSha"):
         if contract not in ffmpeg_build:
             fail(f"Manual FFmpeg build policy is missing {contract}")
-    print("PASS: cancellable Kotlin job API, conditional FFmpeg-backed LENS worker and LGPL-only manual build are wired")
+    print("PASS: cancellable Kotlin job API, conditional LENS and native SCRIBE/WAVE Android workers are registered")
     orchestrator = (APP / "MoliMediaOrchestrator.kt").read_text(encoding="utf-8")
     for contract in ("suspend fun writeSubtitles(", "buildScribeRequest(", '"tool", "SCRIBE"'):
         if contract not in orchestrator:
