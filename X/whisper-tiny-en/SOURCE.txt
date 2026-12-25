@@ -1,4 +1,6 @@
-Upstream: https://huggingface.co/onnx-community/whisper-tiny.en
+Upstream ONNX files: https://huggingface.co/onnx-community/whisper-tiny.en
 Pinned revision: 2575352d61be1bf7225cf8f8b268a4678025fc58
 License: Apache-2.0 upstream repository; model-weight license MIT (see docs/models.md).
+Mirrored files: encoder_model.onnx and decoder_model.onnx only.
+The uploaded vocab.json was rejected because its size/SHA-256 differ from this revision. WhisperEngine downloads vocab.json directly from the pinned upstream revision and verifies SHA-256 before activation.
 Runtime: WhisperEngine -> app-private filesDir/whisper/{encoder_model.onnx,decoder_model.onnx,vocab.json}.
