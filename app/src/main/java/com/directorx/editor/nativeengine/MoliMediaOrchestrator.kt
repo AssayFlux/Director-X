@@ -466,18 +466,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             }
         }
         check(ffmpegEngine.isAvailable()) { "WAVE multitrack decode requires the verified FFmpeg runtime" }
-        val trackInputs = JSONArray().apply {
-            tracks.forEach { track ->
-                put(JSONObject()
-                    .put("uri", track.uri.toString())
-                    .put("gain_db", track.gainDb)
-                    .put("offset_ms", track.offsetMs))
-            }
-        }
-        val workerInputs = JSONObject().put("WAVE", JSONObject()
-            .put("operation", "MIX")
-            .put("tracks", trackInputs)
-            .put("target_peak_dbfs", targetPeakDbfs))
+        val workerInputs = buildWaveMixWorkerInputs(tracks, targetPeakDbfs)
         val result = runSagePlan(
             goal = "mix audio tracks with bounded peak normalization",
             workerInputs = workerInputs,
@@ -1103,6 +1092,37 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 offset == riffEnd && validFormat && dataSize > 0L && dataSize % blockAlign == 0L
             }
         }.getOrDefault(false)
+
+        internal fun buildWaveMixWorkerInputs(
+            tracks: List<MoliWaveTrack>,
+            targetPeakDbfs: Double,
+        ): JSONObject {
+            require(tracks.size in 1..16) { "WAVE mixing requires 1..16 audio tracks" }
+            require(targetPeakDbfs.isFinite() && targetPeakDbfs in -12.0..0.0) {
+                "WAVE target peak must be within -12..0 dBFS"
+            }
+            val trackInputs = JSONArray().apply {
+                tracks.forEachIndexed { index, track ->
+                    require(track.uri.scheme == "content" || track.uri.scheme == "file") {
+                        "WAVE track $index accepts only content:// or file:// URIs"
+                    }
+                    require(track.gainDb.isFinite() && track.gainDb in -24.0..12.0) {
+                        "WAVE track $index gain must be within -24..12 dB"
+                    }
+                    require(track.offsetMs in 0L..3_600_000L) {
+                        "WAVE track $index offset must be within 0..1 hour"
+                    }
+                    put(JSONObject()
+                        .put("uri", track.uri.toString())
+                        .put("gain_db", track.gainDb)
+                        .put("offset_ms", track.offsetMs))
+                }
+            }
+            return JSONObject().put("WAVE", JSONObject()
+                .put("operation", "MIX")
+                .put("tracks", trackInputs)
+                .put("target_peak_dbfs", targetPeakDbfs))
+        }
 
         internal fun buildWaveGainRequest(
             inputPath: String,
