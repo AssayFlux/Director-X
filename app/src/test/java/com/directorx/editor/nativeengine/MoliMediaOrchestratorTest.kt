@@ -123,4 +123,38 @@ class MoliMediaOrchestratorTest {
             "/private"
         )
     }
+
+    @Test
+    fun scribeSegmentsAreSortedFilteredAndNormalized() {
+        val segments = MoliMediaOrchestrator.buildScribeSegments(
+            listOf(
+                com.directorx.editor.model.Caption(
+                    text = "later --> caption",
+                    startTimeMs = 2_000L,
+                    endTimeMs = 3_000L
+                ),
+                com.directorx.editor.model.Caption(
+                    text = "   ",
+                    startTimeMs = 0L,
+                    endTimeMs = 500L
+                ),
+                com.directorx.editor.model.Caption(
+                    text = "first",
+                    startTimeMs = 500L,
+                    endTimeMs = 1_000L
+                ),
+                com.directorx.editor.model.Caption(
+                    text = "invalid duration",
+                    startTimeMs = 1_000L,
+                    endTimeMs = 1_000L
+                )
+            )
+        )
+
+        assertEquals(2, segments.length())
+        assertEquals("first", segments.getJSONObject(0).getString("text"))
+        assertEquals(0.5, segments.getJSONObject(0).getDouble("start_seconds"), 0.0)
+        assertEquals("later -> caption", segments.getJSONObject(1).getString("text"))
+        assertEquals(2.0, segments.getJSONObject(1).getDouble("start_seconds"), 0.0)
+    }
 }
