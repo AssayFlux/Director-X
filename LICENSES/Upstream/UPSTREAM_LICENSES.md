@@ -1,6 +1,6 @@
 # Director X — upstream third-party licence texts
 
-This file reproduces the upstream license texts available in the vendored project roots. Each section identifies the original project and source path. The upstream source directories remain authoritative; preserve their notices and per-file licensing metadata. Some projects contain additional third-party components or file-specific exceptions not fully represented by a root license; consult the original project files before redistribution.
+This file reproduces the upstream license texts available in the vendored project roots. Each section identifies the original project and source path. The upstream source directories under `third_party/` remain authoritative; preserve their notices and per-file licensing metadata. Some projects contain additional third-party components or file-specific exceptions not fully represented by a root license; consult the original project files before redistribution.
 
 
 
