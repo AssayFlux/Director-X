@@ -5,36 +5,39 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# MOLI is the canonical engine source tree in Gamma. Keep its public headers
+# and vendored JSON dependency together so the Android build cannot silently
+# resolve a different or missing copy.
 set(MOLI_ROOT "${CMAKE_CURRENT_LIST_DIR}/moli")
 set(MOLI_INCLUDE "${MOLI_ROOT}/include")
-set(MOLI_JSON_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/third_party/nlohmann-json/include")
+set(MOLI_JSON_INCLUDE "${MOLI_ROOT}/third_party/Core/Serialization/nlohmann-json/single_include")
+if(NOT EXISTS "${MOLI_JSON_INCLUDE}/nlohmann/json.hpp")
+    message(FATAL_ERROR "MOLI vendored nlohmann-json header is missing: ${MOLI_JSON_INCLUDE}")
+endif()
 
-# Android-safe MOLI orchestration core only. POSIX process workers and
-# command-backed adapters are intentionally excluded from the APK.
+# Android-safe MOLI core. POSIX command runners and command-backed worker
+# adapters are deliberately excluded; Android workers must use in-process
+# APIs (JNI/NDK, SAF descriptors, and platform services), never shell tools.
 add_library(moli_engine STATIC
     moli/src/engine.cpp
     moli/src/memory_manager.cpp
 )
 set_target_properties(moli_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_include_directories(moli_engine PUBLIC
-    "${MOLI_INCLUDE}"
-    "${MOLI_JSON_INCLUDE}"
-)
+target_include_directories(moli_engine PUBLIC "${MOLI_INCLUDE}" "${MOLI_JSON_INCLUDE}")
 target_compile_features(moli_engine PUBLIC cxx_std_20)
-target_compile_options(moli_engine PRIVATE -Wall -Wextra -fexceptions -frtti)
+target_compile_options(moli_engine PRIVATE -Wall -Wextra -Werror -fexceptions -frtti)
 
-add_library(directorx_moli SHARED
-    jni/moli_bridge.cpp
-)
+add_library(directorx_moli SHARED jni/moli_bridge.cpp)
 target_include_directories(directorx_moli PRIVATE "${MOLI_INCLUDE}" "${MOLI_JSON_INCLUDE}")
 target_compile_features(directorx_moli PRIVATE cxx_std_20)
-target_compile_options(directorx_moli PRIVATE -Wall -Wextra -fexceptions -frtti -fvisibility=hidden)
+target_compile_options(directorx_moli PRIVATE -Wall -Wextra -Werror -fexceptions -frtti -fvisibility=hidden)
 target_link_options(directorx_moli PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
+find_library(android-log-lib log)
+target_link_libraries(directorx_moli PRIVATE moli_engine ${android-log-lib})
 
-# Beta's direct libav* JNI implementation is staged as a separate library.
-# Until Gamma has the pinned six-library runtime + configured headers for an
-# ABI, this compiles a diagnostic-only stub; it must not be treated as a
-# functional media backend or exposed as an available MOLI worker.
+# Beta's direct libav* JNI implementation is staged separately. Until Gamma
+# has the pinned six-library runtime + configured headers for an ABI, this is
+# a diagnostic-only stub and MUST NOT be advertised as an available worker.
 add_library(directorx_media SHARED jni/native_media_bridge.cpp)
 target_compile_features(directorx_media PRIVATE cxx_std_20)
 target_compile_options(directorx_media PRIVATE -Wall -Wextra -Werror -fvisibility=hidden)
@@ -60,25 +63,19 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
         message(FATAL_ERROR "FFmpeg runtime libraries exist but configured headers are missing.")
     endif()
     foreach(header IN ITEMS
-        libavformat/avformat.h
-        libavcodec/avcodec.h
-        libavutil/avutil.h
-        libavfilter/avfilter.h
-        libswresample/swresample.h
-        libswscale/swscale.h
-    )
+        libavformat/avformat.h libavcodec/avcodec.h libavutil/avutil.h
+        libavfilter/avfilter.h libswresample/swresample.h libswscale/swscale.h)
         if(NOT EXISTS "${DIRECTORX_FFMPEG_INCLUDE_DIR}/${header}")
             message(FATAL_ERROR "Required FFmpeg public header missing: ${header}")
         endif()
     endforeach()
     target_include_directories(directorx_media PRIVATE "${DIRECTORX_FFMPEG_INCLUDE_DIR}")
     target_compile_definitions(directorx_media PRIVATE DIRECTORX_FFMPEG_AVAILABLE=1)
-    target_link_libraries(directorx_media PRIVATE directorx_ffmpeg_avfilter directorx_ffmpeg_avformat directorx_ffmpeg_avcodec directorx_ffmpeg_swscale directorx_ffmpeg_swresample directorx_ffmpeg_avutil)
+    target_link_libraries(directorx_media PRIVATE
+        directorx_ffmpeg_avfilter directorx_ffmpeg_avformat directorx_ffmpeg_avcodec
+        directorx_ffmpeg_swscale directorx_ffmpeg_swresample directorx_ffmpeg_avutil)
     message(STATUS "Director X standalone FFmpeg C runtime linked for ${ANDROID_ABI}")
 else()
     target_compile_definitions(directorx_media PRIVATE DIRECTORX_FFMPEG_AVAILABLE=0)
     message(STATUS "Director X standalone FFmpeg C runtime absent; diagnostic-only JNI stub enabled for ${ANDROID_ABI}")
 endif()
-
-find_library(android-log-lib log)
-target_link_libraries(directorx_moli PRIVATE moli_engine ${android-log-lib})
