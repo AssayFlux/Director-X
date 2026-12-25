@@ -23,6 +23,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          lfs: true
 
       - name: Set up Python
         uses: actions/setup-python@v7
