@@ -92,8 +92,22 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
                         onProgress(it.coerceIn(0f, 1f))
                     }
                     currentCoroutineContext().ensureActive()
+                    if (result.outcome == NoiseReductionEngine.NoiseReductionOutcome.NO_OP) {
+                        check(result.outputFile == null) {
+                            "DENOISE returned an output file for a no-op result"
+                        }
+                        return@withContext JSONObject()
+                            .put("worker", "DENOISE")
+                            .put("outcome", result.outcome.name)
+                            .put("changed", false)
+                            .put("original_snr_db", result.originalSnrDb)
+                            .put("processed_snr_db", result.processedSnrDb)
+                            .put("improvement_db", result.improvementDb)
+                            .put("noise_profile", result.noiseProfile?.type)
+                            .put("detail", result.detail)
+                    }
                     check(result.outcome == NoiseReductionEngine.NoiseReductionOutcome.APPLIED) {
-                        "DENOISE did not produce an improved artifact (${result.outcome}): ${result.detail}"
+                        "DENOISE could not complete (${result.outcome}): ${result.detail}"
                     }
                     val source = result.outputFile
                         ?: throw IllegalStateException("DENOISE reported APPLIED without an output file")
@@ -104,7 +118,18 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
                     try {
                         FileInputStream(source).use { input ->
                             FileOutputStream(staging).use { target ->
-                                input.copyTo(target)
+                                val buffer = ByteArray(64 * 1024)
+                                var copied = 0L
+                                while (true) {
+                                    currentCoroutineContext().ensureActive()
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    copied += count
+                                    check(copied <= MAX_DENOISE_OUTPUT_BYTES) {
+                                        "DENOISE output exceeds the 1 GiB publication limit"
+                                    }
+                                    target.write(buffer, 0, count)
+                                }
                                 target.fd.sync()
                             }
                         }
@@ -134,6 +159,10 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
                 else -> throw IllegalArgumentException("Unsupported Phase 3 worker: $codename")
             }
         }
+
+    private companion object {
+        const val MAX_DENOISE_OUTPUT_BYTES = 1024L * 1024L * 1024L
+    }
 
     private fun capability(code: String, ready: Boolean, backend: String) = JSONObject()
         .put("codename", code)
