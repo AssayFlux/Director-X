@@ -1,0 +1,6 @@
+Director X v0.1.3
+
+- Incluye Whisper tiny.en, SAM 2.1, Kokoro, Piper y Granite TTM-R2. Los modelos y el manifiesto de Granite se instalan automáticamente; no se requiere importación manual.
+- Añade síntesis de voz sin conexión en inglés mediante Sherpa-ONNX, con TTS de Android para otros idiomas.
+- Conecta los puntos de SAM 2.1 con la selección de objetos.
+- Separa Privacidad y datos, Avisos de terceros y Diagnósticos en páginas propias de Ajustes.
