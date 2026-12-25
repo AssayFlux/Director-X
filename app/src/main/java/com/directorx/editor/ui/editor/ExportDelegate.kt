@@ -146,7 +146,7 @@ class ExportDelegate(
                 outputFile,
                 onEvent = { event ->
                     if (event.status == "running") {
-                        AppLog.d("FORGE", "${(event.progress * 100f).toInt()}% ${event.message}")
+                        AppLog.d("FORGE", "job ${(event.jobProgress * 100f).toInt()}% / step ${(event.progress * 100f).toInt()}%: ${event.message}")
                     }
                 },
             )
