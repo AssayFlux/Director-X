@@ -194,13 +194,17 @@ internal class MoliMediaOrchestrator @Inject constructor(
     }
 
     companion object {
-        internal fun isAvailable(): Boolean {
+        internal fun isAvailable(): Boolean = isWorkerAvailable("LENS")
+
+        internal fun isScribeAvailable(): Boolean = isWorkerAvailable("SCRIBE")
+
+        private fun isWorkerAvailable(codename: String): Boolean {
             if (!MoliEngineBridge.isLoaded()) return false
             return runCatching {
                 val workers = JSONArray(MoliEngineBridge.workerCatalog() ?: "[]")
                 (0 until workers.length()).any { index ->
                     val worker = workers.getJSONObject(index)
-                    worker.optString("codename") == "LENS" && worker.optBoolean("available", false)
+                    worker.optString("codename") == codename && worker.optBoolean("available", false)
                 }
             }.getOrDefault(false)
         }
