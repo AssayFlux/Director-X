@@ -1,0 +1,158 @@
+name: Gamma - FFmpeg Android ABI promotion
+
+on:
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: Promote all four verified ABI packages to Gamma after successful builds
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gamma-ffmpeg-abi-promotion
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build FFmpeg 9.1 for ${{ matrix.abi }}
+    if: github.ref == 'refs/heads/Gamma'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86, x86_64]
+    steps:
+      - name: Enforce Gamma-only execution
+        shell: bash
+        run: |
+          test "$GITHUB_REF" = "refs/heads/Gamma" || { echo 'This workflow is restricted to Gamma.' >&2; exit 1; }
+      - name: Checkout the dispatched Gamma commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install pinned Android NDK
+        shell: bash
+        run: |
+          sdkmanager --install "ndk;27.3.13750724"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+      - name: Build and validate LGPL-only FFmpeg
+        shell: bash
+        env:
+          ANDROID_API_LEVEL: '26'
+          FFMPEG_BUILD_JOBS: '2'
+        run: |
+          set -o pipefail
+          bash scripts/build_ffmpeg_android.sh "${{ matrix.abi }}" 2>&1 | tee "$RUNNER_TEMP/ffmpeg-${{ matrix.abi }}.log"
+      - name: Stage ABI package for promotion
+        shell: bash
+        run: |
+          abi='${{ matrix.abi }}'
+          mkdir -p "dist/$abi/app/src/main/jniLibs/$abi" "dist/$abi/app/src/main/cpp/third_party/ffmpeg/$abi/include"
+          cp -a "app/src/main/jniLibs/$abi/." "dist/$abi/app/src/main/jniLibs/$abi/"
+          cp -a "app/src/main/cpp/third_party/ffmpeg/$abi/include/." "dist/$abi/app/src/main/cpp/third_party/ffmpeg/$abi/include/"
+      - name: Upload verified ABI package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamma-ffmpeg-${{ matrix.abi }}
+          path: dist/${{ matrix.abi }}/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamma-ffmpeg-log-${{ matrix.abi }}
+          path: ${{ runner.temp }}/ffmpeg-${{ matrix.abi }}.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  promote:
+    name: Promote four verified runtimes to Gamma
+    if: ${{ inputs.promote == true }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Enforce Gamma-only promotion
+        shell: bash
+        run: |
+          test "$GITHUB_REF" = "refs/heads/Gamma" || { echo 'Promotion is restricted to Gamma.' >&2; exit 1; }
+      - name: Checkout current Gamma tip
+        uses: actions/checkout@v4
+        with:
+          ref: Gamma
+          fetch-depth: 0
+      - name: Download all four ABI packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: gamma-ffmpeg-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/ffmpeg-promotion
+      - name: Verify provenance, loader names, hashes and headers
+        shell: bash
+        run: |
+          python3 - "${{ runner.temp }}/ffmpeg-promotion" <<'PY'
+          import hashlib, json, pathlib, subprocess, sys
+          root = pathlib.Path(sys.argv[1])
+          repo = pathlib.Path.cwd()
+          expected_source = subprocess.check_output(['git', 'rev-parse', 'HEAD:third_party/Media/Codecs/FFmpeg'], text=True).strip()
+          abis = ('arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64')
+          components = ('avutil', 'swresample', 'swscale', 'avcodec', 'avformat', 'avfilter')
+          for abi in abis:
+              libdir = root / 'app/src/main/jniLibs' / abi
+              incdir = root / 'app/src/main/cpp/third_party/ffmpeg' / abi / 'include'
+              manifest = json.loads((libdir / 'directorx-ffmpeg-build-manifest.json').read_text())
+              assert manifest['schemaVersion'] == 2, (abi, 'manifest schema')
+              assert manifest['abi'] == abi, (abi, 'manifest ABI')
+              assert manifest['ffmpegRelease'] == '9.1.git', (abi, 'FFmpeg release')
+              assert manifest['sourceTreeSha'] == expected_source, (abi, 'source tree differs from current Gamma')
+              assert manifest['ndkVersion'] == '27.3.13750724', (abi, 'NDK version')
+              assert manifest['androidApi'] == 26, (abi, 'Android API')
+              assert manifest['licenseProfile'] == 'LGPL-only; GPL/version3/nonfree disabled', (abi, 'license profile')
+              assert manifest['autodetect'] is False and manifest['network'] is False, (abi, 'configure policy')
+              assert (incdir / 'config.h').is_file(), (abi, 'configured config.h missing')
+              for header in ('libavformat/avformat.h', 'libavcodec/avcodec.h', 'libavutil/avutil.h', 'libavfilter/avfilter.h', 'libswresample/swresample.h', 'libswscale/swscale.h'):
+                  assert (incdir / header).is_file(), (abi, 'missing header ' + header)
+              for name in components:
+                  base = libdir / f'lib{name}.so'
+                  digest = hashlib.sha256(base.read_bytes()).hexdigest()
+                  assert digest == manifest['librariesSha256'][name], (abi, name, 'hash mismatch')
+                  soname = manifest['librariesSoname'][name]
+                  assert soname.startswith(f'lib{name}.so.'), (abi, name, 'bad SONAME')
+                  alias = libdir / soname
+                  assert alias.is_file(), (abi, name, 'loader SONAME file missing')
+                  assert hashlib.sha256(alias.read_bytes()).hexdigest() == digest, (abi, name, 'SONAME hash mismatch')
+          print('All four ABI packages match the current Gamma FFmpeg source and pinned build policy.')
+          PY
+      - name: Promote native runtimes and configured headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle='${{ runner.temp }}/ffmpeg-promotion/app/src/main'
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            mkdir -p "app/src/main/jniLibs/$abi" "app/src/main/cpp/third_party/ffmpeg/$abi/include"
+            cp -a "$bundle/jniLibs/$abi/." "app/src/main/jniLibs/$abi/"
+            cp -a "$bundle/cpp/third_party/ffmpeg/$abi/include/." "app/src/main/cpp/third_party/ffmpeg/$abi/include/"
+          done
+          git add -f app/src/main/jniLibs app/src/main/cpp/third_party/ffmpeg
+          if git diff --cached --quiet; then
+            echo 'Gamma already contains the exact verified FFmpeg packages.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Promote verified FFmpeg 9.1 Android ABI runtimes'
+          git push origin HEAD:Gamma
