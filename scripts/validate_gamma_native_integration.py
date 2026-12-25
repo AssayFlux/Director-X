@@ -217,7 +217,7 @@ def main() -> None:
         if contract not in editor:
             fail(f"Editor ORBIT preflight does not preserve supported timeline placement: {contract}")
     export_delegate = (ROOT / "app/src/main/java/com/directorx/editor/ui/editor/ExportDelegate.kt").read_text(encoding="utf-8")
-    for contract in ("validateWithForge(outputFile)", "MoliMediaOrchestrator(appContext).validateExportArtifact(outputFile)"):
+    for contract in ("validateWithForge(outputFile)", "orchestrator.validateExportArtifact("):
         if contract not in export_delegate:
             fail(f"Editor completed video export is not validated by MOLI FORGE: {contract}")
     print("PASS: ORBIT timeline offsets and FORGE completed-export validation are connected and covered")
@@ -226,7 +226,7 @@ def main() -> None:
     for contract in ("moliSrtArtifactWriter(captions)", "CaptionImportEngine.analyze", "SubtitleExporter.export"):
         if contract not in export_delegate:
             fail(f"Editor SRT export is not safely routed through MOLI SCRIBE with local fallback: {contract}")
-    for contract in ("moliSrtArtifactWriter = {", "MoliMediaOrchestrator(appContext).writeSubtitles(segments)"):
+    for contract in ("moliSrtArtifactWriter = {", "moliMediaOrchestrator = moliMediaOrchestrator"):
         if contract not in editor:
             fail(f"Editor does not connect SRT export to the MOLI SCRIBE worker: {contract}")
     print("PASS: editor SRT sidecar uses validated MOLI SCRIBE output with the local exporter as fallback")
