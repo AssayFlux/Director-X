@@ -28,6 +28,7 @@ class MoliJobProgressAggregatorTest {
         assertEquals(0.5f, aggregator.update(secondStep).jobProgress, 0.0001f)
         assertEquals(0.65f, aggregator.update(firstStep.copy(progress = 0.8f)).jobProgress, 0.0001f)
         assertEquals(0.65f, aggregator.update(firstStep.copy(progress = 0.2f)).jobProgress, 0.0001f)
+        aggregator.update(firstStep.copy(status = "succeeded", progress = 0f))
         assertEquals(
             1f,
             aggregator.update(secondStep.copy(status = "succeeded", progress = 0f)).jobProgress,
