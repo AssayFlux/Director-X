@@ -466,6 +466,109 @@ public:
         });
     }
 };
+
+class AndroidForgeWorker final : public moli::engine::Tool {
+public:
+    std::string name() const override { return "export.artifact.validate"; }
+    std::string codename() const override { return "FORGE"; }
+    std::string description() const override {
+        return "Validate a completed export artifact and its required streams before publication";
+    }
+    moli::engine::Payload input_schema() const override {
+        return {
+            {"type", "object"},
+            {"required", {"input_path", "allowed_root"}},
+            {"properties", {
+                {"input_path", {{"type", "string"}, {"format", "absolute-path"}}},
+                {"allowed_root", {{"type", "string"}, {"format", "absolute-directory"}}},
+                {"require_video", {{"type", "boolean"}}},
+                {"require_audio", {{"type", "boolean"}}},
+                {"minimum_duration_ms", {{"type", "integer"}, {"minimum", 0}, {"maximum", 86400000}}}
+            }},
+            {"additionalProperties", false}
+        };
+    }
+    std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
+        return 48ULL * 1024ULL * 1024ULL;
+    }
+    moli::engine::ToolResult execute(
+        const moli::engine::ToolContext& context,
+        const moli::engine::Payload& inputs) override {
+        if (!inputs.is_object() || !inputs.contains("input_path") ||
+            !inputs["input_path"].is_string() || !inputs.contains("allowed_root") ||
+            !inputs["allowed_root"].is_string())
+            return moli::engine::ToolResult::fail("FORGE requires input_path and allowed_root");
+        const bool require_video = inputs.value("require_video", true);
+        const bool require_audio = inputs.value("require_audio", false);
+        const std::int64_t minimum_duration_ms = inputs.value("minimum_duration_ms", std::int64_t{1});
+        if (minimum_duration_ms < 0 || minimum_duration_ms > 86400000)
+            return moli::engine::ToolResult::fail("FORGE minimum_duration_ms is outside supported bounds");
+        if (context.cancellation.stop_requested())
+            return moli::engine::ToolResult::fail("FORGE cancelled before validation");
+
+        std::error_code ec;
+        const fs::path root = fs::canonical(inputs["allowed_root"].get<std::string>(), ec);
+        if (ec || !fs::is_directory(root, ec) || ec)
+            return moli::engine::ToolResult::fail("FORGE allowed_root is not an accessible directory");
+        const fs::path input = fs::canonical(inputs["input_path"].get<std::string>(), ec);
+        if (ec || !fs::is_regular_file(input, ec) || ec)
+            return moli::engine::ToolResult::fail("FORGE input_path is not an accessible regular file");
+        const fs::path relative = input.lexically_relative(root);
+        if (relative.empty() || relative.is_absolute() ||
+            (!relative.empty() && *relative.begin() == ".."))
+            return moli::engine::ToolResult::fail("FORGE export artifact must remain inside allowed_root");
+        const auto file_size = fs::file_size(input, ec);
+        if (ec || file_size == 0)
+            return moli::engine::ToolResult::fail("FORGE export artifact is empty or unreadable");
+
+        LensInterrupt interrupt{context.cancellation};
+        AVFormatContext* format = avformat_alloc_context();
+        if (format == nullptr)
+            return moli::engine::ToolResult::fail("FORGE could not allocate an FFmpeg format context");
+        format->interrupt_callback.callback = interrupt_lens;
+        format->interrupt_callback.opaque = &interrupt;
+        int status = avformat_open_input(&format, input.c_str(), nullptr, nullptr);
+        if (status >= 0) status = avformat_find_stream_info(format, nullptr);
+        if (status < 0) {
+            const std::string error = context.cancellation.stop_requested()
+                ? "FORGE validation cancelled"
+                : "FORGE could not parse the export artifact: " + ffmpeg_error(status);
+            if (format != nullptr) avformat_close_input(&format);
+            return moli::engine::ToolResult::fail(error);
+        }
+        const int video_index = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+        const int audio_index = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+        const std::int64_t duration_ms = format->duration == AV_NOPTS_VALUE
+            ? -1 : av_rescale_q(format->duration, AV_TIME_BASE_Q, AVRational{1, 1000});
+        const std::string container = format->iformat != nullptr ? format->iformat->name : "";
+        const std::string video_codec = video_index >= 0
+            ? avcodec_get_name(format->streams[video_index]->codecpar->codec_id) : "";
+        const std::string audio_codec = audio_index >= 0
+            ? avcodec_get_name(format->streams[audio_index]->codecpar->codec_id) : "";
+        const unsigned int stream_count = format->nb_streams;
+        avformat_close_input(&format);
+
+        if (context.cancellation.stop_requested())
+            return moli::engine::ToolResult::fail("FORGE validation cancelled after probing");
+        if (require_video && video_index < 0)
+            return moli::engine::ToolResult::fail("FORGE export is missing its required video stream");
+        if (require_audio && audio_index < 0)
+            return moli::engine::ToolResult::fail("FORGE export is missing its required audio stream");
+        if (duration_ms < minimum_duration_ms)
+            return moli::engine::ToolResult::fail("FORGE export duration is shorter than the required minimum");
+        if (stream_count == 0 || container.empty())
+            return moli::engine::ToolResult::fail("FORGE export has no recognized container streams");
+
+        return moli::engine::ToolResult::ok({
+            {"worker", "FORGE"}, {"validated", true},
+            {"input_path", input.string()}, {"file_size_bytes", file_size},
+            {"container", container}, {"duration_ms", duration_ms},
+            {"video_codec", video_codec}, {"audio_codec", audio_codec},
+            {"has_video", video_index >= 0}, {"has_audio", audio_index >= 0},
+            {"stream_count", stream_count}
+        });
+    }
+};
 #endif
 
 // SCRIBE is a portable in-process Android worker: it converts validated timestamped segments
