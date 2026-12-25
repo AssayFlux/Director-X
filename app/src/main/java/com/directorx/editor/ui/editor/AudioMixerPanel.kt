@@ -160,37 +160,9 @@ fun AudioMixerPanel(
             }
         }
 
-        val audioTracks = tracks.filter { it.type == TrackType.AUDIO }
-        val hasSoloTrack = audioTracks.any { it.isSolo && !it.isMuted }
-        val audibleTracks = audioTracks.filter { !it.isMuted && (!hasSoloTrack || it.isSolo) }
-        val sourceClips = audibleTracks.flatMap { track -> track.clips.map { track to it } }
-        val firstTimelineMs = sourceClips.minOfOrNull { (track, clip) ->
-            track.effectiveTimelineStartMs(clip)
-        } ?: 0L
-        val unsupportedMixFeatures = audibleTracks.any { track ->
-            abs(track.pan) > 0.001f || track.audioEffects.isNotEmpty() ||
-                track.clips.any { clip ->
-                    clip.trimStartMs != 0L || clip.trimEndMs != clip.sourceDurationMs ||
-                        clip.speed != 1f || clip.speedCurve != null || clip.isReversed || clip.fadeInMs > 0L ||
-                        clip.fadeOutMs > 0L || clip.audioEffects.isNotEmpty()
-                }
-        }
-        val mixInputs = if (unsupportedMixFeatures) {
-            emptyList()
-        } else {
-            sourceClips.mapNotNull { (track, clip) ->
-                val multiplier = track.volume.toDouble() * clip.volume.toDouble()
-                if (multiplier <= 0.0) return@mapNotNull null
-                val gainDb = 20.0 * log10(multiplier)
-                val offsetMs = track.effectiveTimelineStartMs(clip) - firstTimelineMs
-                if (!gainDb.isFinite() || gainDb !in -24.0..12.0 ||
-                    offsetMs !in 0L..3_600_000L) return@mapNotNull null
-                MoliWaveTrack(clip.sourceUri, gainDb, offsetMs)
-            }
-        }
-        val expectedMixInputs = sourceClips.count { (track, clip) -> track.volume > 0f && clip.volume > 0f }
-        val mixReady = !unsupportedMixFeatures && mixInputs.size in 1..16 &&
-            mixInputs.size == expectedMixInputs
+        val waveMixPlan = MoliWaveMixPlanner.plan(tracks)
+        val mixInputs = waveMixPlan.inputs
+        val mixReady = waveMixPlan.isAvailable
 
         PremiumPanelCard(accent = DirectorXAccents.Green) {
             Text(
