@@ -1,40 +1,18 @@
 # MOLI integration into Director X Gamma
 
-This is a staged migration into Gamma's existing repository layout, not a second
-standalone project. The original `moli/` tree remains intact until every file is
-relocated, references are updated, and validation passes.
+The filesystem migration is complete: the standalone root `moli/` directory has been removed. MOLI components now live in Gamma's existing application, native, documentation, workflow, asset, dependency, test, tool, deployment and licence locations.
 
-## Relocation map
+The canonical relocation map and source-boundary decisions are maintained in [`docs/MOLI/REPOSITORY_INTEGRATION_MAP.md`](MOLI/REPOSITORY_INTEGRATION_MAP.md).
 
-| MOLI source | Gamma destination | Rule |
-|---|---|---|
-| `moli/Assets/**` | `Assets/MOLI/**` | Preserve binary assets and directory structure. Model weights remain model artifacts; do not package them in the APK by default. |
-| `moli/docs/**` | `docs/MOLI/**` | Keep technical docs in the repository documentation tree. |
-| `moli/.github/workflows/**` | `.github/workflows/**` | Transfer only after adapting branch filters, path filters, and working directories for the monorepo. |
-| `moli/include/moli/**` | `app/src/main/cpp/moli/include/moli/**` | Integrate as the public native engine API. |
-| `moli/src/**` | `app/src/main/cpp/moli/src/**` | Separate portable orchestration from POSIX process/host workers before Android compilation. |
-| `moli/CMakeLists.txt` | Android CMake subdirectory/target | Do not import the Linux target wholesale into the Android APK. |
-| `moli/tests/**` | native host tests and Android tests | Preserve engine unit tests; add Android JNI/instrumentation coverage. |
-| `moli/third_party/**`, `moli/LICENSES/**`, `moli/.gitmodules` | root dependency/vendor and licence layout | Preserve pinned revisions, submodule metadata, notices, and per-platform build gates. |
-| `moli/tools/**` | `tools/moli/**` | Update workflow and script paths together. |
-| `moli/android/**` | Android app/native integration | Incorporate only Android-relevant material. |
-| `moli/deploy/systemd/**` | host deployment documentation | Keep Linux service deployment out of Android assets. |
+## Runtime status
 
-## Android build boundary
+Filesystem integration does not mean every MOLI upstream project is built or available in the Android app.
 
-MOLI's current standalone CMake project includes POSIX process execution and command
-workers. A successful Linux build is not proof of Android NDK compatibility. Gamma
-must compile a portable orchestration/memory/contracts target separately from host
-process execution. Android workers should use in-process native adapters/JNI or
-explicitly supported Android services. Do not report a worker available until its
-implementation is registered and tested.
+- Android compiles the portable orchestration and memory-management core under `app/src/main/cpp/moli`.
+- POSIX process execution and command-backed workers are host-only under `native/moli-host`.
+- Host tests and CMake package checks live under `tests/moli` and are run by MOLI Engine CI.
+- The 25 upstream projects are catalogued under root `third_party`; each requires its own platform, ABI, licence and runtime validation.
+- Android worker availability remains unavailable until a real in-process adapter is registered and passes initialization and device tests.
+- FFmpegKitNext remains until the native media implementation has full operation parity and no Kotlin callers remain.
 
-## Completion gates
-
-1. Relocate assets, docs, workflows, tools, upstream catalogue, and licence notices.
-2. Integrate portable MOLI headers/sources into Gamma's Android CMake graph.
-3. Isolate or replace host-only process execution for Android.
-4. Connect Kotlin job submission, lifecycle events, cancellation, progress, and results.
-5. Register real worker adapters and report truthful capability/availability.
-6. Run MOLI host tests plus Android Gradle/CMake builds and supported ABI validation.
-7. Remove the staging `moli/` directory only after all files and references are accounted for.
+The next work is runtime integration: typed Kotlin job APIs, Android worker adapters, JNI lifecycle and cancellation, and device-level validation.
