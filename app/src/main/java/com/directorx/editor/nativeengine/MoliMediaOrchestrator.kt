@@ -81,7 +81,13 @@ internal class MoliMediaOrchestrator @Inject constructor(
                 "SAGE requestedWorkers must contain 1..16 non-empty codenames"
             }
         }
-        val inputs = JSONObject().put("worker_inputs", workerInputs)
+        val normalizedWorkerInputs = JSONObject()
+        val inputKeys = workerInputs.keys()
+        while (inputKeys.hasNext()) {
+            val key = inputKeys.next()
+            normalizedWorkerInputs.put(key.trim().uppercase(), workerInputs.get(key))
+        }
+        val inputs = JSONObject().put("worker_inputs", normalizedWorkerInputs)
         requestedWorkers?.let { workers ->
             inputs.put("requested_workers", JSONArray().apply {
                 workers.forEach { put(it.trim().uppercase()) }
