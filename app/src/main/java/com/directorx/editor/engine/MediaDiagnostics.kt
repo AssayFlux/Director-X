@@ -10,6 +10,8 @@ import android.os.Build
 import android.webkit.MimeTypeMap
 import com.directorx.editor.nativeengine.MoliMediaOrchestrator
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 import androidx.core.net.toUri
 import com.directorx.editor.model.ImageOverlay
@@ -205,18 +207,7 @@ class MediaDiagnosticsProbe @Inject constructor(
         targetMs: Long,
         direction: SyncFrameDirection,
     ): Long? {
-        val nativeProbe = if (MoliMediaOrchestrator.isAvailable()) {
-            try {
-                NativeMediaProbe.fromJson(moliMediaOrchestrator.probe(uri))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                AppLog.w(TAG, "MOLI LENS probe unavailable for ${uri.redacted()}; using Android extractor", failure)
-                null
-            }
-        } else {
-            null
-        }
+        currentCoroutineContext().ensureActive()
 
         val extractor = MediaExtractor()
         return try {
@@ -234,7 +225,10 @@ class MediaDiagnosticsProbe @Inject constructor(
                     SyncFrameDirection.NEXT -> MediaExtractor.SEEK_TO_NEXT_SYNC
                 }
             )
+            currentCoroutineContext().ensureActive()
             extractor.sampleTime.takeIf { it >= 0L }?.div(1000L)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         } finally {
