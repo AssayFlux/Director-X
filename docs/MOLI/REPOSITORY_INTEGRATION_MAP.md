@@ -23,7 +23,7 @@ Gamma's repository layout is canonical. MOLI's application assets, docs, workflo
 
 - `native/moli-host/CMakeLists.txt` is the host build entry point. It consumes root `third_party` and `tests/moli`.
 - `app/src/main/cpp/CMakeLists.txt` builds the Android-portable engine from `app/src/main/cpp/moli` and uses the same root nlohmann-json dependency.
-- The old root `moli/` source directory is a temporary migration mirror. It must not remain a second build source; remove it only after host CI validates `native/moli-host` and all remaining references have been migrated.
+- The old root `moli/` source tree has been removed after its host code, tests, tools, assets, docs, workflows, licences and upstream dependencies were migrated. There is no parallel standalone MOLI project directory left in Gamma.
 - The host process runner and command-backed workers are not Android-ready and must not be linked into the APK.
 
 ## Verified integration boundaries
@@ -36,13 +36,12 @@ Gamma's repository layout is canonical. MOLI's application assets, docs, workflo
 
 ## Next integration sequence
 
-1. Validate `native/moli-host` with Release build, CTest, installed-package consumer and ASan/UBSan.
-2. Remove the temporary root `moli/` source mirror after host CI passes and verify no references remain.
-3. Port FFmpeg and ORBIT workers to Android in-process APIs: native FFmpeg C/JNI, SAF/MediaStore descriptors, bounded payloads, cancellation and lifecycle handling.
-4. Connect Kotlin use cases to MOLI typed jobs, events, results, cancellation and truthful worker capability reporting.
-5. Register workers as `ready` only after their Android adapters, required ABI/model assets, initialization and self-tests pass.
-6. Run Android Gradle unit tests, native CMake builds and device tests. Preserve the latest passing ABI artifacts; ABI builds remain manual.
-7. Remove FFmpegKitNext only after all required operations pass parity tests and no Kotlin references remain.
+1. Complete the native/moli-host Release build, CTest, installed-package consumer and ASan/UBSan validation on the current Gamma head.
+2. Port FFmpeg and ORBIT workers to Android in-process APIs: native FFmpeg C/JNI, SAF/MediaStore descriptors, bounded payloads, cancellation and lifecycle handling.
+3. Connect Kotlin use cases to MOLI typed jobs, events, results, cancellation and truthful worker capability reporting.
+4. Register workers as `ready` only after their Android adapters, required ABI/model assets, initialization and self-tests pass.
+5. Run Android Gradle unit tests, native CMake builds and device tests. Preserve the latest passing ABI artifacts; ABI builds remain manual.
+6. Remove FFmpegKitNext only after all required operations pass parity tests and no Kotlin references remain.
 
 ## Safety boundaries
 
