@@ -1,4 +1,5 @@
 #include "moli/workers/backend_workers.hpp"
+#include "../../app/src/main/cpp/core/atomic_media_output.h"
 
 #include <cassert>
 #include <filesystem>
@@ -12,6 +13,41 @@ int main() {
     const auto root = fs::temp_directory_path() /
         ("moli-backend-workers-" + std::to_string(::getpid()));
     fs::create_directories(root);
+
+    // Android MOLI workers must not expose partial output files. Exercise the
+    // same atomic publication primitive used by the JNI SCRIBE and WAVE tools.
+    const auto atomic_destination = root / "atomic-output.txt";
+    const auto atomic_staging = root / "atomic-output.txt.partial-test";
+    {
+        directorx::media::AtomicMediaOutput publication(
+            atomic_staging.string(), atomic_destination.string(), false);
+        assert(publication.valid());
+        {
+            std::ofstream staged(publication.path(), std::ios::binary);
+            staged << "complete artifact";
+        }
+        assert(!fs::exists(atomic_destination));
+        assert(publication.publish() == 0);
+        assert(fs::is_regular_file(atomic_destination));
+    }
+    {
+        directorx::media::AtomicMediaOutput overwrite_denied(
+            (root / "overwrite.partial").string(), atomic_destination.string(), false);
+        assert(!overwrite_denied.valid());
+    }
+    const auto abandoned_destination = root / "abandoned.txt";
+    const auto abandoned_staging = root / "abandoned.txt.partial-test";
+    {
+        directorx::media::AtomicMediaOutput abandoned(
+            abandoned_staging.string(), abandoned_destination.string(), false);
+        assert(abandoned.valid());
+        {
+            std::ofstream staged(abandoned.path(), std::ios::binary);
+            staged << "must not become visible";
+        }
+    }
+    assert(!fs::exists(abandoned_destination));
+    assert(!fs::exists(abandoned_staging));
     const auto input = root / "input.wav";
     { std::ofstream stream(input); stream << "fixture"; }
 
