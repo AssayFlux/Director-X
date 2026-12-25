@@ -16,6 +16,10 @@
 
 namespace moli::engine {
 
+// Shared JSON payload and per-step output types used by the native engine API.
+using Payload = nlohmann::json;
+using StepOutputs = std::map<std::string, Payload>;
+
 // Keep the host implementation on the standard C++20 stop-token API.
 // Android NDK r27 intentionally disables libc++'s incomplete stop-token
 // implementation, so Android uses this small, shared-state cooperative token.
