@@ -12,6 +12,8 @@ import com.directorx.editor.ai.CaptionEntry
 import com.directorx.editor.ai.CaptionOutcome
 import com.directorx.editor.ai.CaptionSource
 import com.directorx.editor.engine.*
+import com.directorx.editor.engine.segmentation.SegmentationModelState
+import com.directorx.editor.engine.whisper.WhisperModelState
 import com.directorx.editor.engine.billing.AiToolEntitlementPolicy
 import com.directorx.editor.engine.billing.EntitlementFeature
 import com.directorx.editor.engine.billing.EntitlementSnapshot
