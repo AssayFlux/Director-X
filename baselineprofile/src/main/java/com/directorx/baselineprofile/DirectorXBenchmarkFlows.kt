@@ -18,8 +18,8 @@ private const val EDITOR_EXPORT = "editor.export"
 private const val EXPORT_SHEET = "export.sheet"
 private const val SETTINGS_SCREEN = "settings.screen"
 private const val PROJECTS_SETTINGS = "projects.settings"
-private const val SETTINGS_PRIVACY_OPEN = "settings.privacy.open"
-private const val SETTINGS_PRIVACY_DASHBOARD = "settings.privacy.dashboard"
+private const val SETTINGS_CATEGORY_PRIVACY = "settings_category_privacy"
+private const val SETTINGS_PRIVACY_PAGE = "settings.privacy.page"
 private const val TUTORIAL_SKIP = "tutorial.skip"
 
 internal fun MacrobenchmarkScope.openProjectGallery() {
@@ -73,8 +73,8 @@ internal fun MacrobenchmarkScope.returnToProjectGallery() {
 internal fun MacrobenchmarkScope.openSettingsAndPrivacyDashboard() {
     device.waitForObject(testTag(PROJECTS_SETTINGS)).tapAndWait(device)
     device.waitForObject(testTag(SETTINGS_SCREEN))
-    device.waitForObject(testTag(SETTINGS_PRIVACY_OPEN)).tapAndWait(device)
-    device.waitForObject(testTag(SETTINGS_PRIVACY_DASHBOARD))
+    device.waitForObject(testTag(SETTINGS_CATEGORY_PRIVACY)).tapAndWait(device)
+    device.waitForObject(testTag(SETTINGS_PRIVACY_PAGE))
 }
 
 private fun MacrobenchmarkScope.dismissTutorialIfPresent() {
