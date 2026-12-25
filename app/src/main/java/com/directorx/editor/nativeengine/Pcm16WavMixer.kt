@@ -267,8 +267,11 @@ internal object Pcm16WavMixer {
         return b0 or (b1 shl 8) or (b2 shl 16) or (b3 shl 24)
     }
 
-    private fun readInt16(bytes: ByteArray, offset: Int): Int =
-        (bytes[offset].toInt() and 0xff) or (bytes[offset + 1].toInt() shl 8)
+    private fun readInt16(bytes: ByteArray, offset: Int): Int {
+        val raw = (bytes[offset].toInt() and 0xff) or
+            ((bytes[offset + 1].toInt() and 0xff) shl 8)
+        return if (raw >= 0x8000) raw - 0x1_0000 else raw
+    }
 
     private fun writeInt16(bytes: ByteArray, offset: Int, value: Int) {
         bytes[offset] = value.toByte()
