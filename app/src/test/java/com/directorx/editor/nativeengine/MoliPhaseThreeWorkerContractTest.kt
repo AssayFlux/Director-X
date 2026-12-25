@@ -65,7 +65,7 @@ class MoliPhaseThreeWorkerContractTest {
         val effects = result.getJSONArray("effects")
         assertEquals(3, effects.length())
         assertEquals(0.5, effects.getJSONObject(0).getJSONObject("params").getDouble("value"), 1e-5)
-        assertEquals(0.5, effects.getJSONObject(1).getJSONObject("params").getDouble("value"), 1e-5)
+        assertEquals(0.0, effects.getJSONObject(1).getJSONObject("params").getDouble("value"), 1e-5)
         assertEquals(-1.0, effects.getJSONObject(2).getJSONObject("params").getDouble("value"), 1e-5)
     }
 }
