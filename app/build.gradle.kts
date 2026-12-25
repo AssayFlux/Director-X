@@ -283,8 +283,10 @@ android {
 
     sourceSets {
         getByName("main").java.directories.add(runtimeNoticeGeneratedDir.get().asFile.absolutePath)
-        getByName("main").java.srcDir("$rootDir/MAAM/platform/android/src/main/java")
-        getByName("test").java.srcDir("$rootDir/MAAM/tests/android/src/test/java")
+        // AGP 9 built-in Kotlin compiles custom Kotlin roots from the
+        // AndroidSourceSet.kotlin directories, not AndroidSourceSet.java.
+        getByName("main").kotlin.directories.add("$rootDir/MAAM/platform/android/src/main/java")
+        getByName("test").kotlin.directories.add("$rootDir/MAAM/tests/android/src/test/java")
         getByName("main").assets.srcDir(assayFluxBrandAssetsDir.get().asFile)
         getByName("main").res.srcDir(directorXLauncherResDir.get().asFile)
         getByName("androidTest").assets.directories += "$projectDir/schemas"
