@@ -70,6 +70,7 @@ import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.PrivacyDashboard
 import com.directorx.editor.engine.ThumbnailCachePolicy
 import com.directorx.editor.engine.segmentation.SegmentationModelState
+import com.directorx.editor.engine.TapSegmentModelState
 import com.directorx.editor.engine.whisper.WhisperModelState
 import com.directorx.editor.model.*
 import com.directorx.editor.ui.DirectorXTestTags
@@ -124,10 +125,6 @@ private fun Context.findSettingsActivityForLanguageChange(): Activity? {
     }
 }
 
-private enum class SettingsAiModelRemovalTarget {
-    WHISPER,
-    SEGMENTATION
-}
 
 internal data class SettingsEditorModeOption(
     val value: String,
@@ -165,13 +162,14 @@ fun SettingsScreen(
         }
     }
     BackHandler { leaveSettingsCategory() }
-    val aiModelStorage by viewModel.aiModelStorage.collectAsStateWithLifecycle()
     val diagnosticExport by viewModel.diagnosticExport.collectAsStateWithLifecycle()
     val settingsResetNotice by viewModel.settingsResetNotice.collectAsStateWithLifecycle()
     val updateCheck by viewModel.updateCheck.collectAsStateWithLifecycle()
-    val networkAvailable by viewModel.networkAvailable.collectAsStateWithLifecycle()
     val whisperModelState by viewModel.whisperModelState.collectAsStateWithLifecycle()
     val segmentationModelState by viewModel.segmentationModelState.collectAsStateWithLifecycle()
+    val tapSegmentModelState by viewModel.tapSegmentModelState.collectAsStateWithLifecycle()
+    val offlineTtsReady = viewModel.isOfflineTtsModelInstalled()
+    val graniteTtmReady = viewModel.isGraniteTtmModelInstalled()
     val context = LocalContext.current
     val selectedLanguageTag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         context.getSystemService(android.app.LocaleManager::class.java)
@@ -245,9 +243,7 @@ fun SettingsScreen(
     val uriHandler = LocalUriHandler.current
     val compactHeightLayout = LocalConfiguration.current.screenHeightDp < 500
     val lifecycleOwner = LocalLifecycleOwner.current
-    val canRemoveWhisperModel = whisperModelState == WhisperModelState.READY && aiModelStorage.whisperBytes > 0L
-    val canRemoveSegmentationModel = segmentationModelState == SegmentationModelState.READY && aiModelStorage.segmentationBytes > 0L
-    var pendingAiModelRemoval by remember { mutableStateOf<SettingsAiModelRemovalTarget?>(null) }
+
     var notificationStatusRefreshKey by remember { mutableIntStateOf(0) }
 
     val projectStorage by viewModel.projectStorage.collectAsStateWithLifecycle()
@@ -531,105 +527,70 @@ fun SettingsScreen(
 
         }
         if (selectedCategory == SettingsCategory.AI_STORAGE) {
-        // AI Models
+        // All core model payloads are shipped with the app and installed locally.
         SettingsSection(
             title = stringResource(R.string.settings_ai_models),
             description = stringResource(R.string.settings_ai_models_description)
         ) {
-                GraniteTtmInstallerPanel(
-                    installed = viewModel.isGraniteTtmModelInstalled(),
-                    onInstall = viewModel::installGraniteTtmModel,
-                    modifier = Modifier.padding(vertical = 8.dp),
+            SettingsTile(
+                icon = Icons.Default.RecordVoiceOver,
+                accent = LocalDirectorXColors.current.accentTertiary,
+                label = stringResource(R.string.settings_whisper_model),
+                description = stringResource(R.string.settings_model_bundled_description)
+            ) {
+                val ready = whisperModelState == WhisperModelState.READY
+                SettingsStatusBadge(
+                    text = stringResource(if (ready) R.string.settings_model_bundled_ready else R.string.settings_model_preparing),
+                    accent = if (ready) LocalDirectorXColors.current.success else LocalDirectorXColors.current.warning
                 )
-                SettingsSwitch(
-                    icon = Icons.Default.Wifi,
-                    accent = LocalDirectorXColors.current.accent,
-                    label = stringResource(R.string.settings_ai_wifi_only),
-                    description = stringResource(R.string.settings_ai_wifi_only_description),
-                    checked = settings.aiModelWifiOnly,
-                    onChanged = viewModel::setAiModelWifiOnly
-                )
-                SettingsSwitch(
-                    icon = Icons.Default.PrivacyTip,
-                    accent = LocalDirectorXColors.current.success,
-                    label = stringResource(R.string.settings_mediapipe_consent),
-                    description = stringResource(R.string.settings_mediapipe_consent_description),
-                    checked = settings.mediaPipeConsentVersion >=
-                        com.directorx.editor.engine.MediaPipeUsageGate.CONSENT_VERSION,
-                    onChanged = viewModel::setMediaPipeConsent
-                )
-                SettingsStorageOverview(
-                    totalBytes = aiModelStorage.totalBytes,
-                    whisperBytes = aiModelStorage.whisperBytes,
-                    segmentationBytes = aiModelStorage.segmentationBytes
-                )
-                SettingsAiModelRow(
-                    icon = Icons.Default.RecordVoiceOver,
-                    accent = LocalDirectorXColors.current.accentTertiary,
-                    label = stringResource(R.string.settings_whisper_model),
-                    description = stringResource(R.string.ai_whisper_description),
-                    stateLabel = whisperModelState.displayLabel(),
-                    storageLabel = modelStorageLabel(aiModelStorage.whisperBytes, stringResource(R.string.settings_whisper_size)),
-                    canRemove = canRemoveWhisperModel,
-                    networkAvailable = networkAvailable,
-                    isError = whisperModelState == WhisperModelState.ERROR,
-                    isBusy = aiModelStorage.isRemovingWhisper || whisperModelState == WhisperModelState.DOWNLOADING,
-                    actionLabel = if (canRemoveWhisperModel) {
-                        stringResource(R.string.remove)
-                    } else {
-                        stringResource(R.string.download)
-                    },
-                    actionIcon = if (canRemoveWhisperModel) {
-                        Icons.Default.Delete
-                    } else {
-                        Icons.Default.Download
-                    },
-                    onAction = if (canRemoveWhisperModel) {
-                        { pendingAiModelRemoval = SettingsAiModelRemovalTarget.WHISPER }
-                    } else {
-                        viewModel::downloadWhisperModel
-                    }
-                )
-                SettingsAiModelRow(
-                    icon = Icons.Default.PersonOff,
-                    accent = LocalDirectorXColors.current.success,
-                    label = stringResource(R.string.settings_segmentation_model),
-                    description = stringResource(R.string.ai_segmentation_description),
-                    stateLabel = segmentationModelState.displayLabel(),
-                    storageLabel = modelStorageLabel(aiModelStorage.segmentationBytes, stringResource(R.string.settings_segmentation_size)),
-                    canRemove = canRemoveSegmentationModel,
-                    networkAvailable = networkAvailable,
-                    isError = segmentationModelState == SegmentationModelState.ERROR,
-                    isBusy = aiModelStorage.isRemovingSegmentation || segmentationModelState == SegmentationModelState.DOWNLOADING,
-                    actionLabel = if (canRemoveSegmentationModel) {
-                        stringResource(R.string.remove)
-                    } else {
-                        stringResource(R.string.download)
-                    },
-                    actionIcon = if (canRemoveSegmentationModel) {
-                        Icons.Default.Delete
-                    } else {
-                        Icons.Default.Download
-                    },
-                    onAction = if (canRemoveSegmentationModel) {
-                        { pendingAiModelRemoval = SettingsAiModelRemovalTarget.SEGMENTATION }
-                    } else {
-                        viewModel::downloadSegmentationModel
-                    }
-                )
-                SettingsTile(
-                    icon = Icons.Default.Mic,
-                    accent = LocalDirectorXColors.current.accentTertiary,
-                    label = stringResource(R.string.settings_piper_model),
-                    description = stringResource(R.string.settings_piper_system_voice_description)
-                ) {
-                    SettingsStatusBadge(
-                        text = stringResource(R.string.settings_piper_system_voice_status),
-                        accent = LocalDirectorXColors.current.accentTertiary
-                    )
-                }
             }
-
+            SettingsTile(
+                icon = Icons.Default.PersonOff,
+                accent = LocalDirectorXColors.current.success,
+                label = stringResource(R.string.settings_segmentation_model),
+                description = stringResource(R.string.settings_model_bundled_description)
+            ) {
+                val ready = segmentationModelState == SegmentationModelState.READY
+                SettingsStatusBadge(
+                    text = stringResource(if (ready) R.string.settings_model_bundled_ready else R.string.settings_model_preparing),
+                    accent = if (ready) LocalDirectorXColors.current.success else LocalDirectorXColors.current.warning
+                )
+            }
+            SettingsTile(
+                icon = Icons.Default.TouchApp,
+                accent = LocalDirectorXColors.current.accentSecondary,
+                label = stringResource(R.string.settings_sam21_model),
+                description = stringResource(R.string.settings_model_bundled_description)
+            ) {
+                val ready = tapSegmentModelState == TapSegmentModelState.READY
+                SettingsStatusBadge(
+                    text = stringResource(if (ready) R.string.settings_model_bundled_ready else R.string.settings_model_preparing),
+                    accent = if (ready) LocalDirectorXColors.current.success else LocalDirectorXColors.current.warning
+                )
+            }
+            SettingsTile(
+                icon = Icons.Default.Mic,
+                accent = LocalDirectorXColors.current.accentTertiary,
+                label = stringResource(R.string.settings_tts_models),
+                description = stringResource(R.string.settings_model_bundled_description)
+            ) {
+                SettingsStatusBadge(
+                    text = stringResource(if (offlineTtsReady) R.string.settings_model_bundled_ready else R.string.settings_model_preparing),
+                    accent = if (offlineTtsReady) LocalDirectorXColors.current.success else LocalDirectorXColors.current.warning
+                )
+            }
+            SettingsTile(
+                icon = Icons.Default.Insights,
+                accent = LocalDirectorXColors.current.accent,
+                label = stringResource(R.string.settings_granite_model),
+                description = stringResource(R.string.settings_model_bundled_description)
+            ) {
+                SettingsStatusBadge(
+                    text = stringResource(if (graniteTtmReady) R.string.settings_model_bundled_ready else R.string.settings_model_preparing),
+                    accent = if (graniteTtmReady) LocalDirectorXColors.current.success else LocalDirectorXColors.current.warning
+                )
+            }
+        }
         // Project Storage
         SettingsSection(
             title = stringResource(R.string.settings_project_storage_title),
@@ -857,20 +818,29 @@ fun SettingsScreen(
                 actionsFor = { entry ->
                     privacyDashboardActions(
                         entry = entry,
-                        canRemoveWhisperModel = canRemoveWhisperModel,
-                        canRemoveSegmentationModel = canRemoveSegmentationModel,
                         mediaPipeConsentGranted = settings.mediaPipeConsentVersion >=
                             com.directorx.editor.engine.MediaPipeUsageGate.CONSENT_VERSION,
                         updateCheckEnabled = settings.updateCheckEnabled,
                         onExportDiagnostics = { viewModel.exportDiagnosticBundle() },
-                        onRemoveWhisperModel = { pendingAiModelRemoval = SettingsAiModelRemovalTarget.WHISPER },
-                        onRemoveSegmentationModel = { pendingAiModelRemoval = SettingsAiModelRemovalTarget.SEGMENTATION },
-                        onRevokeMediaPipeConsent = { viewModel.setMediaPipeConsent(false) },
                         onDisableUpdateCheck = { viewModel.setUpdateCheckEnabled(false) },
                         labels = privacyDashboardActionLabels(),
                     )
                 }
             )
+            SettingsSection(
+                title = stringResource(R.string.settings_mediapipe_consent),
+                description = stringResource(R.string.settings_mediapipe_consent_description)
+            ) {
+                SettingsSwitch(
+                    icon = Icons.Default.PrivacyTip,
+                    accent = LocalDirectorXColors.current.success,
+                    label = stringResource(R.string.settings_mediapipe_consent),
+                    description = stringResource(R.string.settings_mediapipe_consent_description),
+                    checked = settings.mediaPipeConsentVersion >=
+                        com.directorx.editor.engine.MediaPipeUsageGate.CONSENT_VERSION,
+                    onChanged = viewModel::setMediaPipeConsent
+                )
+            }
         }
 
         if (selectedCategory == SettingsCategory.THIRD_PARTY) {
@@ -1017,24 +987,6 @@ fun SettingsScreen(
         }
         }
 
-
-        pendingAiModelRemoval?.let { target ->
-            SettingsAiModelRemovalConfirmDialog(
-                target = target,
-                storageLabel = when (target) {
-                    SettingsAiModelRemovalTarget.WHISPER -> formatStorageBytes(aiModelStorage.whisperBytes)
-                    SettingsAiModelRemovalTarget.SEGMENTATION -> formatStorageBytes(aiModelStorage.segmentationBytes)
-                },
-                onDismissRequest = { pendingAiModelRemoval = null },
-                onConfirm = {
-                    when (target) {
-                        SettingsAiModelRemovalTarget.WHISPER -> viewModel.removeWhisperModel()
-                        SettingsAiModelRemovalTarget.SEGMENTATION -> viewModel.removeSegmentationModel()
-                    }
-                    pendingAiModelRemoval = null
-                }
-            )
-        }
 
         if (confirmDiscardAppearance) {
             AlertDialog(
@@ -2690,15 +2642,11 @@ private fun SettingsTileIcon(
 private fun privacyDashboardActionLabels(): PrivacyDashboardActionLabels =
     PrivacyDashboardActionLabels(
         exportDiagnostics = stringResource(R.string.privacy_dashboard_action_export_diagnostics),
-        removeWhisperModel = stringResource(R.string.privacy_dashboard_action_remove_whisper),
-        removeSegmentationModel = stringResource(R.string.privacy_dashboard_action_remove_segmentation),
         turnOff = stringResource(R.string.privacy_dashboard_action_turn_off),
     )
 
 private data class PrivacyDashboardActionLabels(
     val exportDiagnostics: String,
-    val removeWhisperModel: String,
-    val removeSegmentationModel: String,
     val turnOff: String,
 )
 
@@ -2709,14 +2657,8 @@ private data class PrivacyDashboardActionLabels(
  */
 private fun privacyDashboardActions(
     entry: PrivacyDashboard.DashboardEntry,
-    canRemoveWhisperModel: Boolean,
-    canRemoveSegmentationModel: Boolean,
-    mediaPipeConsentGranted: Boolean,
     updateCheckEnabled: Boolean,
     onExportDiagnostics: () -> Unit,
-    onRemoveWhisperModel: () -> Unit,
-    onRemoveSegmentationModel: () -> Unit,
-    onRevokeMediaPipeConsent: () -> Unit,
     onDisableUpdateCheck: () -> Unit,
     labels: PrivacyDashboardActionLabels,
 ): List<PrivacyDashboardAction> = when (entry.category) {
@@ -2726,16 +2668,8 @@ private fun privacyDashboardActions(
     PrivacyDashboard.Category.PROCESS_EXIT_HISTORY ->
         listOf(PrivacyDashboardAction(labels.exportDiagnostics, onExportDiagnostics))
 
-    // Bundled model files are restored automatically from the installed app package;
-
-    PrivacyDashboard.Category.ML_MODELS -> emptyList()
-
-    PrivacyDashboard.Category.MEDIAPIPE_METRICS ->
-        if (mediaPipeConsentGranted) {
-            listOf(PrivacyDashboardAction(labels.turnOff, onRevokeMediaPipeConsent))
-        } else {
-            emptyList()
-        }
+    PrivacyDashboard.Category.ML_MODELS,
+    PrivacyDashboard.Category.MEDIAPIPE_METRICS -> emptyList()
 
     PrivacyDashboard.Category.UPDATE_CHECK ->
         if (updateCheckEnabled) {
