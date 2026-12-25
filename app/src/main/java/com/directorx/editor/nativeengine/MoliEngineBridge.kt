@@ -45,8 +45,14 @@ internal object MoliEngineBridge {
         check(loaded) { "MOLI native engine is not loaded" }
         require(jobId.isNotBlank()) { "jobId must not be blank" }
         require(requestJson.isNotBlank()) { "requestJson must not be blank" }
-        check(nativeBeginJob(jobId)) { "A MOLI job with this jobId is already active" }
         suspendCancellableCoroutine { continuation ->
+            if (!continuation.isActive) return@suspendCancellableCoroutine
+            if (!nativeBeginJob(jobId)) {
+                continuation.resumeWithException(
+                    IllegalStateException("A MOLI job with this jobId is already active")
+                )
+                return@suspendCancellableCoroutine
+            }
             val worker = Thread({
                 try {
                     val result = nativeRunJob(jobId, requestJson)
