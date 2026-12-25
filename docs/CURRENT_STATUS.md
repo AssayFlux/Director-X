@@ -14,9 +14,12 @@ Director X is one Android application. Alpha supplies the application experience
 | Portable orchestration engine | `engine/core/` |
 | Host-only POSIX runtime and command adapters | `engine/host/` |
 | Android JNI and native platform adapters | `app/src/main/cpp/` |
-| Engine tests and package consumer | `tests/engine/` |
+| Engine tests and package consumer | `tests/engine/` and `MAAM/native/tests/` |
 | Shared brand and visual assets | `Assets/` |
-| All memory management and prediction | `MAAM/` |
+| Native memory governor and admission | `MAAM/native/` |
+| Android memory budgets, cache policies and trim dispatch | `MAAM/platform/android/` |
+| Memory prediction model and model tooling | `MAAM/models/` and `MAAM/tools/` |
+| MAAM policy and integration tests | `MAAM/tests/` |
 | Upstream source snapshots | `third_party/` |
 | Product and engineering documentation | `docs/` |
 | Upstream licence texts | `Licences/Upstream/` |
@@ -54,7 +57,7 @@ MAAM owns the native memory governor, Android memory budgets and trimming polici
 1. Complete the typed Kotlin/JNI job lifecycle: submission, cancellation, lifecycle events, progress and structured results.
 2. Add concrete Android-safe worker registrations and readiness-based capability reporting.
 3. Migrate FFmpeg Kotlin callers to direct JNI/Android APIs and verify operation parity.
-4. Consolidate memory telemetry, prediction, allocation and reclamation behind MAAM interfaces without duplicating the engine memory governor.
+4. Wire MAAM policies to all relevant Android media and worker admission points; verify backpressure and low-memory recovery.
 5. Integrate upstream workers incrementally with pinned revisions, platform build definitions, licence review, resource limits and acceptance tests.
 6. Validate Android packaging and real-device behavior.
 
