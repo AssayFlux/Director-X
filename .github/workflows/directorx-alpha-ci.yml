@@ -68,7 +68,6 @@ jobs:
   android-qa:
     name: Android QA tests, lint and optional QA APK
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/Alpha'
-    needs: repository-quality
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
