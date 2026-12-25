@@ -186,11 +186,11 @@
     <string name="settings_open_source_licenses_section_title">Third-party notices</string>
     <string name="settings_open_source_licenses_section_description">Review the libraries, native components and bundled AI models used by Director X, including their licenses and source links.</string>
     <string name="settings_open_source_licenses">Third-party notices</string>
-    <string name="settings_open_source_licenses_description">Lists shipped dependency notices and any applicable source-offer obligations.</string>
+    <string name="settings_open_source_licenses_description">Review the licenses and source information for libraries, native components and bundled AI models.</string>
     <string name="settings_open_source_licenses_action">Open</string>
     <string name="settings_open_source_licenses_close">Close</string>
-    <string name="opensource_licenses_title">Open source licenses</string>
-    <string name="opensource_licenses_subtitle">%1$d bundled dependency notices used by this build.</string>
+    <string name="opensource_licenses_title">Third-party notices</string>
+    <string name="opensource_licenses_subtitle">Licenses and source links for %1$d bundled libraries, native components and AI model assets used by this build.</string>
     <string name="opensource_licenses_artifact_label">Artifact</string>
     <string name="opensource_licenses_license_label">License</string>
     <string name="opensource_licenses_notice_label">Notice</string>
