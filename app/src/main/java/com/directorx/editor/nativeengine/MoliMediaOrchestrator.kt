@@ -116,9 +116,10 @@ class MoliMediaOrchestrator @Inject internal constructor(
     }
 
     /**
-     * Run GRANITE's bounded advisory memory forecast over chronological samples.
-     * Samples contain timestamp_ms, available_bytes and total_bytes. This
-     * forecast is informational and never replaces native memory admission.
+     * Prefer verified IBM Granite TTM-R2 when installed and given the exact
+     * total_bytes/available_bytes/process_bytes history contract; otherwise use
+     * the native bounded trend forecaster. Both are advisory and never replace
+     * live native memory admission.
      */
     /** Install a locally supplied, checksum-verified Granite TTM-R2 ONNX export. */
     suspend fun installGraniteTtmModel(modelUri: Uri, manifestUri: Uri): Boolean =
