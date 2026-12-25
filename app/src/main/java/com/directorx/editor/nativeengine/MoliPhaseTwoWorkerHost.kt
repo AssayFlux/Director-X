@@ -37,7 +37,7 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
 
     suspend fun availability(): JSONArray = withContext(Dispatchers.IO) {
         JSONArray()
-            .put(capability("TRACK", true, "Android bounded sparse-motion analysis; no downloaded model"))
+            .put(capability("TRACK", true, "Android object-region template matching and sparse-motion stabilization analysis"))
             .put(capability(
                 "FLOW",
                 interpolation.verifyModel() && interpolation.modelState.value == FrameInterpolationModelState.READY,
