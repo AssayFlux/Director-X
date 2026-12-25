@@ -48,7 +48,7 @@ def main() -> None:
     # Ignore comments: the Android CMake file documents the host-only
     # source location, but documentation is not a target dependency.
     cmake_code = re.sub(r"(?m)#.*$", "", cmake)
-    if re.search(r"(?:add_subdirectory|target_link_libraries|target_sources)\\s*\\([^)]*(?:engine/host|process::Runner)", cmake_code, re.IGNORECASE):
+    if re.search(r"(?:add_subdirectory|target_link_libraries|target_sources)\s*\([^)]*(?:engine/host|process::Runner)", cmake_code, re.IGNORECASE):
         fail("Android CMake must not link host process-runner adapters")
     print("PASS: Android CMake links the shared MOLI core and separate native media/JNI targets")
 
@@ -63,7 +63,7 @@ def main() -> None:
     print("PASS: MOLI catalogue readiness is derived from registered Tool instances, not labels")
 
     kotlin_moli = (APP / "MoliEngineBridge.kt").read_text(encoding="utf-8")
-    for contract in ("suspend fun runJob(", "fun cancelJob(", "nativeRunJob", "nativeCancelJob"):
+    for contract in ("suspend fun runJob(", "suspend fun probeMediaUri(", "fun cancelJob(", "nativeRunJob", "nativeCancelJob", "allowed_root", "MAX_STAGED_MEDIA_BYTES"):
         if contract not in kotlin_moli:
             fail(f"Kotlin MOLI job API is missing {contract}")
     for contract in (
