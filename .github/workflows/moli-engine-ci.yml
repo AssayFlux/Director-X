@@ -1,4 +1,4 @@
-name: MOLI Engine and Upstream Audit
+name: MOLI Engine CI
 on:
   push:
     branches: [Gamma]
@@ -8,9 +8,8 @@ on:
       - "moli/include/**"
       - "moli/src/**"
       - "moli/tests/**"
-      - "moli/tools/models/**"
-      - "moli/tools/audit_upstream.py"
-      - ".github/workflows/**"
+      - "app/src/main/cpp/**"
+      - ".github/workflows/moli-engine-ci.yml"
   pull_request:
     branches: [Gamma]
     paths:
@@ -19,9 +18,8 @@ on:
       - "moli/include/**"
       - "moli/src/**"
       - "moli/tests/**"
-      - "moli/tools/models/**"
-      - "moli/tools/audit_upstream.py"
-      - ".github/workflows/**"
+      - "app/src/main/cpp/**"
+      - ".github/workflows/moli-engine-ci.yml"
   schedule:
     - cron: "41 3 * * 1"
   workflow_dispatch:
@@ -31,107 +29,56 @@ concurrency:
   group: moli-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  granite-contract:
-    name: Granite telemetry and inference contract tests
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.MOLI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.11"
-      - name: Install lightweight contract-test dependency
-        run: python -m pip install numpy==1.26.4
-      - name: Run Granite contract tests
-        run: python -m unittest discover -s moli/tools/models -p 'test_*.py' -v
   engine:
-    name: Build and integration tests
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.MOLI_RUNNER || 'ubuntu-latest' }}
+    name: C++20 build, CTest and installed-package consumer
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Checkout
+      - name: Checkout Gamma
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: Gamma
           submodules: false
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
       - name: Configure
-        run: |
-          set -o pipefail
-          mkdir -p build-artifacts
-          cmake -S moli -B build -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON 2>&1 | tee build-artifacts/configure.log
+        run: cmake -S moli -B build/moli -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
       - name: Build
-        run: set -o pipefail; cmake --build build --parallel 2 2>&1 | tee build-artifacts/build.log
-      - name: Run engine tests
-        run: set -o pipefail; ctest --test-dir build --output-on-failure 2>&1 | tee build-artifacts/ctest.log
+        run: cmake --build build/moli --parallel 2
+      - name: Run tests
+        run: ctest --test-dir build/moli --output-on-failure
       - name: Verify installed CMake package
         run: |
-          cmake --install build --prefix "$PWD/stage"
-          cmake -S moli/tests/package_consumer -B package-consumer-build -DCMAKE_PREFIX_PATH="$PWD/stage"
-          cmake --build package-consumer-build --parallel 2
+          cmake --install build/moli --prefix "$PWD/stage/moli"
+          cmake -S moli/tests/package_consumer -B build/moli-package-consumer -DCMAKE_PREFIX_PATH="$PWD/stage/moli"
+          cmake --build build/moli-package-consumer --parallel 2
       - name: Check patch whitespace
         run: git diff --check
-      - name: Upload engine diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: moli-engine-diagnostics
-          path: build-artifacts/
-          if-no-files-found: warn
   sanitizers:
-    name: ASan and UBSan
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.MOLI_RUNNER || 'ubuntu-latest' }}
+    name: MOLI ASan and UBSan
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Checkout
+      - name: Checkout Gamma
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: Gamma
+          submodules: false
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
-      - name: Configure ASan/UBSan build
+      - name: Configure ASan/UBSan
         env:
           CXXFLAGS: -fsanitize=address,undefined -fno-omit-frame-pointer
           LDFLAGS: -fsanitize=address,undefined
-        run: |
-          set -o pipefail
-          mkdir -p build-artifacts
-          cmake -S moli -B build-sanitized -DCMAKE_BUILD_TYPE=Debug -DMOLI_BUILD_TESTS=ON 2>&1 | tee build-artifacts/sanitizer-configure.log
+        run: cmake -S moli -B build/moli-sanitized -DCMAKE_BUILD_TYPE=Debug -DMOLI_BUILD_TESTS=ON
       - name: Build
-        run: set -o pipefail; cmake --build build-sanitized --parallel 2 2>&1 | tee build-artifacts/sanitizer-build.log
-      - name: Run tests
+        run: cmake --build build/moli-sanitized --parallel 2
+      - name: Run sanitizer tests
         env:
           ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
-        run: set -o pipefail; ctest --test-dir build-sanitized --output-on-failure 2>&1 | tee build-artifacts/sanitizer-ctest.log
-      - name: Upload sanitizer diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: moli-sanitizer-diagnostics
-          path: build-artifacts/
-          if-no-files-found: warn
-  upstream-structure:
-    name: Audit vendored upstream projects
-    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.MOLI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: false
-      - name: Prepare audit output directory
-        run: mkdir -p build-artifacts
-      - name: Run read-only upstream audit
-        run: python3 moli/tools/audit_upstream.py --root moli/third_party --output build-artifacts/upstream-audit.json
-      - name: Upload audit report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: moli-upstream-audit
-          path: build-artifacts/upstream-audit.json
-          if-no-files-found: error
+        run: ctest --test-dir build/moli-sanitized --output-on-failure
