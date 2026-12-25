@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Static integration contract checks for Gamma's Kotlin/JNI/CMake boundary."""
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "app/src/main/java/com/directorx/editor/nativeengine"
+JNI = ROOT / "app/src/main/cpp/jni"
+CMAKE = ROOT / "app/src/main/cpp/CMakeLists.txt"
+
+def fail(message: str) -> None:
+    print(f"FAIL: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+def check_bridge(class_name: str, cpp_name: str) -> int:
+    kotlin_path = APP / f"{class_name}.kt"
+    cpp_path = JNI / cpp_name
+    if not kotlin_path.is_file() or not cpp_path.is_file():
+        fail(f"missing bridge source: {kotlin_path} or {cpp_path}")
+    kotlin = kotlin_path.read_text(encoding="utf-8")
+    cpp = cpp_path.read_text(encoding="utf-8")
+    declared = set(re.findall(r"external\\s+fun\\s+(native[A-Za-z0-9_]+)\\s*\\(", kotlin))
+    exported = set(re.findall(
+        rf"Java_com_directorx_editor_nativeengine_{class_name}_(native[A-Za-z0-9_]+)\\s*\\(", cpp
+    ))
+    missing = sorted(declared - exported)
+    orphaned = sorted(exported - declared)
+    if missing or orphaned:
+        fail(f"{class_name} JNI mismatch; missing exports={missing}; undeclared exports={orphaned}")
+    print(f"PASS: {class_name}: {len(declared)} Kotlin native declarations match JNI exports")
+    return len(declared)
+
+def main() -> None:
+    native_media = check_bridge("NativeMediaBridge", "native_media_bridge.cpp")
+    moli = check_bridge("MoliEngineBridge", "moli_bridge.cpp")
+    cmake = CMAKE.read_text(encoding="utf-8")
+    required = [
+        "add_library(moli_engine STATIC",
+        "add_library(directorx_moli SHARED jni/moli_bridge.cpp)",
+        "add_library(directorx_media SHARED jni/native_media_bridge.cpp)",
+        '"${ENGINE_CORE_ROOT}/src/engine.cpp"',
+        '"${MAAM_NATIVE_ROOT}/src/memory_manager.cpp"',
+    ]
+    for item in required:
+        if item not in cmake:
+            fail(f"Android CMake is missing required integration declaration: {item}")
+    if "engine/host" in cmake or "process::Runner" in cmake:
+        fail("Android CMake must not link host process-runner adapters")
+    print("PASS: Android CMake links the shared MOLI core and separate native media/JNI targets")
+
+    bridge = (JNI / "moli_bridge.cpp").read_text(encoding="utf-8")
+    for contract in (
+        "active.workers.describe()",
+        '"available", available',
+        '"availability", available ? "registered" : "not_integrated"',
+    ):
+        if contract not in bridge:
+            fail(f"MOLI worker readiness is not derived from concrete registry state: {contract}")
+    print("PASS: MOLI catalogue readiness is derived from registered Tool instances, not labels")
+    print(f"Gamma native boundary checked: {native_media + moli} JNI methods")
+
+if __name__ == "__main__":
+    main()
