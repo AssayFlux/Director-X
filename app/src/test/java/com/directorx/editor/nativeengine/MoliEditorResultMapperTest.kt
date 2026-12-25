@@ -5,8 +5,11 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import com.directorx.editor.model.EffectType
 
+@RunWith(RobolectricTestRunner::class)
 class MoliEditorResultMapperTest {
     @Test
     fun chromaKeyDescriptorMapsToPersistedEditorEffectWithShaderBounds() {
