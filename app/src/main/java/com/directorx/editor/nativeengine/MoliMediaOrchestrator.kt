@@ -62,6 +62,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
     private val phaseTwoWorkers: MoliPhaseTwoWorkerHost,
     private val phaseThreeWorkers: MoliPhaseThreeWorkerHost,
     private val ffmpegEngine: FFmpegEngine,
+    private val graniteTtmForecaster: com.directorx.editor.engine.GraniteTtmForecaster,
 ) {
     private val appContext = context.applicationContext
 
@@ -119,6 +120,13 @@ class MoliMediaOrchestrator @Inject internal constructor(
      * Samples contain timestamp_ms, available_bytes and total_bytes. This
      * forecast is informational and never replaces native memory admission.
      */
+    /** Install a locally supplied, checksum-verified Granite TTM-R2 ONNX export. */
+    suspend fun installGraniteTtmModel(modelUri: Uri, manifestUri: Uri): Boolean =
+        graniteTtmForecaster.install(modelUri, manifestUri)
+
+    /** True only when the installed model and its export manifest pass pinned integrity checks. */
+    fun isGraniteTtmModelInstalled(): Boolean = graniteTtmForecaster.isInstalled()
+
     suspend fun forecastMemoryPressure(
         samples: JSONArray,
         horizonMs: Long = 60_000L,
@@ -126,6 +134,10 @@ class MoliMediaOrchestrator @Inject internal constructor(
     ): JSONObject = withContext(Dispatchers.IO) {
         require(samples.length() in 3..256) { "GRANITE requires 3..256 telemetry samples" }
         require(horizonMs in 1_000L..3_600_000L) { "GRANITE horizon must be within 1 second..1 hour" }
+        // Prefer the pinned IBM TTM-R2 ONNX model when installed and when the
+        // caller supplied the full three-channel MAAM history. Otherwise keep
+        // the existing native trend forecaster as a deterministic fallback.
+        graniteTtmForecaster.forecast(samples)?.let { return@withContext it }
         check(isWorkerAvailable("GRANITE")) { "MOLI GRANITE forecaster is unavailable" }
         val request = JSONObject()
             .put("goal", "Forecast near-term memory pressure")
