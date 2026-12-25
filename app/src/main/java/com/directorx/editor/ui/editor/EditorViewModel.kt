@@ -5196,7 +5196,7 @@ class EditorViewModel @Inject constructor(
                 if (format == TimelineExportCoordinator.Format.OTIO &&
                     videoTracks.size == 1 &&
                     audioTracks.size <= 1 &&
-                    MoliMediaOrchestrator.isWorkerAvailable("ORBIT")) {
+                    withContext(Dispatchers.IO) { MoliMediaOrchestrator.isWorkerAvailable("ORBIT") }) {
                     val videoClips = videoTracks.single().clips
                         .sortedBy { it.timelineStartMs }
                         .map { clip ->
