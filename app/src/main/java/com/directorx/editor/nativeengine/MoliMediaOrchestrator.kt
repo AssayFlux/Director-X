@@ -39,6 +39,7 @@ internal data class MoliOrbitAudioClip(
 @Singleton
 internal class MoliMediaOrchestrator @Inject constructor(
     @ApplicationContext context: Context,
+    private val phaseOneWorkers: MoliPhaseOneWorkerHost,
 ) {
     private val appContext = context.applicationContext
 
@@ -320,6 +321,37 @@ internal class MoliMediaOrchestrator @Inject constructor(
             staged.delete()
         }
     }
+
+    /** Current Android host-adapter state; distinct from the native C++ Tool registry. */
+    fun phaseOneHostWorkerCatalog(): JSONArray = phaseOneWorkers.availability()
+
+    /** PIXEL: bounded still-image crop/resize with private PNG publication. */
+    suspend fun pixelTransform(
+        uri: Uri,
+        left: Float = 0f,
+        top: Float = 0f,
+        right: Float = 1f,
+        bottom: Float = 1f,
+        outputWidth: Int? = null,
+        outputHeight: Int? = null,
+        onProgress: (Float) -> Unit = {},
+    ): MoliPhaseOneWorkerHost.PixelResult = phaseOneWorkers.pixelTransform(
+        uri, left, top, right, bottom, outputWidth, outputHeight, onProgress
+    )
+
+    /** VOX: Whisper transcription with model readiness and timed segments. */
+    suspend fun voxTranscribe(
+        uri: Uri,
+        onProgress: (Float) -> Unit = {},
+    ): MoliPhaseOneWorkerHost.VoxResult = phaseOneWorkers.voxTranscribe(uri, onProgress)
+
+    /** VISION: consent-gated MediaPipe frame analysis and smoothed crop trajectory. */
+    suspend fun visionAnalyze(
+        uri: Uri,
+        targetAspectRatio: Float = 9f / 16f,
+        onProgress: (Float) -> Unit = {},
+    ): MoliPhaseOneWorkerHost.VisionResult =
+        phaseOneWorkers.visionAnalyze(uri, targetAspectRatio, onProgress)
 
     /**
      * Copy a SAF document into an app-private staging file with bounded I/O.
