@@ -3923,4 +3923,16 @@
     <string name="privacy_dashboard_controls_update_check">Settings → App &amp; Preferences → Updates.</string>
     <string name="privacy_dashboard_controls_cloud_project_sync">Settings → App &amp; Preferences → Project storage.</string>
     <string name="privacy_dashboard_controls_cloud_account">Settings → Membership &amp; Billing → Account.</string>
+    <string name="privacy_dashboard_category_ai_usage_ledger">AI usage ledger</string>
+    <string name="privacy_dashboard_category_project_content">Project content</string>
+    <string name="privacy_dashboard_category_cloud_generative">Cloud AI requests</string>
+    <string name="privacy_dashboard_category_opt_in_telemetry">Optional telemetry</string>
+    <string name="privacy_dashboard_retention_ai_usage_ledger">AI usage history is stored locally and retained until the user clears app data. It is not uploaded automatically.</string>
+    <string name="privacy_dashboard_retention_project_content">Project files and editor documents remain in app-private storage until the user deletes the project or clears app data.</string>
+    <string name="privacy_dashboard_retention_cloud_generative">Cloud AI prompts are sent only when the user chooses a cloud provider; provider-side retention follows that provider's policy.</string>
+    <string name="privacy_dashboard_retention_opt_in_telemetry">Optional telemetry is not sent unless the user explicitly enables it; retention follows the selected telemetry setting.</string>
+    <string name="privacy_dashboard_controls_ai_usage_ledger">AI usage history is local-only in this build. Clear app storage to remove it; there is no separate export or delete control.</string>
+    <string name="privacy_dashboard_controls_project_content">Settings → App &amp; Preferences → Project storage; delete individual projects from the project browser.</string>
+    <string name="privacy_dashboard_controls_cloud_generative">Settings → App &amp; Preferences → AI providers; disable cloud AI or disconnect the selected provider.</string>
+    <string name="privacy_dashboard_controls_opt_in_telemetry">Settings → Privacy &amp; Data → Optional telemetry; turn it off at any time.</string>
 </resources>
