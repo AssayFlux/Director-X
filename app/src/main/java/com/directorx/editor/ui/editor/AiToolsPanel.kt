@@ -624,16 +624,16 @@ fun AiToolsPanel(
             accent = DirectorXAccentRole.TEAL.resolveColor(),
             icon = Icons.Default.TouchApp,
             title = when (tapSegmentModelState) {
-                TapSegmentModelState.READY -> "SAM 2.1 object selection ready"
-                TapSegmentModelState.DOWNLOADING -> "Preparing bundled SAM 2.1 model"
-                TapSegmentModelState.ERROR -> "Bundled SAM 2.1 model unavailable"
-                TapSegmentModelState.NOT_DOWNLOADED -> "SAM 2.1 object selection · bundled with app"
+                TapSegmentModelState.READY -> stringResource(R.string.ai_sam2_status_ready_title)
+                TapSegmentModelState.DOWNLOADING -> stringResource(R.string.ai_sam2_status_preparing_title)
+                TapSegmentModelState.ERROR -> stringResource(R.string.ai_sam2_status_unavailable_title)
+                TapSegmentModelState.NOT_DOWNLOADED -> stringResource(R.string.ai_sam2_status_bundled_title)
             },
             description = when (tapSegmentModelState) {
-                TapSegmentModelState.READY -> "SAM 2.1 is bundled and verified. Image selection uses point prompts; video uses sampled per-frame masks and lightweight motion tracking, not SAM2 video-memory propagation."
-                TapSegmentModelState.DOWNLOADING -> "The app is extracting and verifying the bundled model. No network download is required."
-                TapSegmentModelState.ERROR -> "The bundled model could not be verified. Restart or reinstall the app; manual model downloads are not required."
-                TapSegmentModelState.NOT_DOWNLOADED -> "Included in the app and installed automatically on first launch. No manual download or import."
+                TapSegmentModelState.READY -> stringResource(R.string.ai_sam2_status_ready_description)
+                TapSegmentModelState.DOWNLOADING -> stringResource(R.string.ai_sam2_status_preparing_description)
+                TapSegmentModelState.ERROR -> stringResource(R.string.ai_sam2_status_unavailable_description)
+                TapSegmentModelState.NOT_DOWNLOADED -> stringResource(R.string.ai_sam2_status_bundled_description)
             },
             progress = null,
             primaryActionLabel = null,
