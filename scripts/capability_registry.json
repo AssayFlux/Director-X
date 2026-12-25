@@ -161,8 +161,8 @@
     {
       "id": "sherpa_onnx",
       "label": "Sherpa-ONNX Android",
-      "version": "2.0.4",
-      "coordinate": "com.k2fsa.sherpa.onnx:sherpa-onnx-android",
+      "version": "v2.0.4",
+      "coordinate": "com.github.k2-fsa.sherpa-onnx:sherpa-onnx",
       "catalogKeys": [
         "sherpaOnnx"
       ],
