@@ -1,6 +1,7 @@
 package com.directorx.editor.engine
 
 import android.content.Context
+import com.directorx.editor.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -94,6 +95,18 @@ object BundledModelAssets {
         val present = mutableListOf<String>()
         val unavailable = mutableListOf<String>()
         val root = context.applicationContext.filesDir
+        // Model payloads are immutable within an installed app version. Avoid
+        // hashing hundreds of megabytes on every cold start; engines still run
+        // their own integrity checks before inference. A versionCode bump
+        // invalidates this marker and causes a verified re-extraction.
+        val installMarker = File(root, "bundled-model-assets-v${BuildConfig.VERSION_CODE}")
+        if (installMarker.isFile) {
+            return@withContext Result(
+                installed = emptyList(),
+                alreadyPresent = payloads.map { it.targetPath },
+                unavailable = emptyList(),
+            )
+        }
 
         payloads.forEach { payload ->
             val target = File(root, payload.targetPath)
@@ -124,6 +137,12 @@ object BundledModelAssets {
                 unavailable += payload.targetPath
                 AppLog.w("BundledModelAssets", "Bundled model asset unavailable: ${payload.assetPath}", failure)
             }
+        }
+        if (unavailable.isEmpty()) {
+            val stagedMarker = File(root, "bundled-model-assets.installing")
+            stagedMarker.writeText(BuildConfig.VERSION_CODE.toString(), Charsets.UTF_8)
+            if (installMarker.exists()) installMarker.delete()
+            check(stagedMarker.renameTo(installMarker)) { "Unable to publish bundled model installation marker" }
         }
         Result(installed, present, unavailable)
     }
