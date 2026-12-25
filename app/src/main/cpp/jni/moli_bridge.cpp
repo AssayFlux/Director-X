@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cerrno>
+#include <cstdint>
 #include <fcntl.h>
 #include <iomanip>
 #include <sstream>
