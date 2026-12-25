@@ -225,9 +225,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/directorx-build-venv"
-          "$RUNNER_TEMP/directorx-build-venv/bin/python" -m pip install --disable-pip-version-check --upgrade pip
-          "$RUNNER_TEMP/directorx-build-venv/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          renderer_python="$RUNNER_TEMP/directorx-build-venv/bin/python"
+          "$renderer_python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          # GITHUB_PATH affects subsequent steps only; prepend the venv here too
+          # because the import smoke test runs in this same step.
           echo "$RUNNER_TEMP/directorx-build-venv/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/directorx-build-venv/bin:$PATH"
           python3 -c "import cairosvg; from PIL import Image; print(\"Branding renderers ready\")"
 
       - name: Compile QA against all four ABIs
