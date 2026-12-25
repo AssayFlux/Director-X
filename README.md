@@ -20,7 +20,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/EDITOR-Multitrack%20Timeline-456D78?style=flat-square" alt="Multitrack timeline">
-  <img src="https://img.shields.io/badge/RENDERING-Media3%20%2B%20FFmpeg-78649A?style=flat-square" alt="Media3 and FFmpeg">
+  <img src="https://img.shields.io/badge/RENDERING-Media3%20%2B%20ABI--gated%20FFmpeg-78649A?style=flat-square" alt="Media3 and FFmpeg">
   <img src="https://img.shields.io/badge/AI-Optional%20On--Device%20Models-527C72?style=flat-square" alt="Optional on-device AI">
   <img src="https://img.shields.io/badge/DEVELOPER-AssayFlux-9B7955?style=flat-square" alt="AssayFlux">
 </p>
@@ -96,7 +96,7 @@ Jetpack Compose interface
 
 **Media pipeline**
 
-With FFmpeg-backed paths
+FFmpeg paths are ABI-gated
 
 </td>
 <td width="25%" align="center" valign="top">
@@ -164,6 +164,7 @@ Director X brings together a broad set of editing surfaces. The availability and
 ### Audio and captions
 
 - Audio mixing and track-level controls
+- MOLI WAVE PCM16 bounce into an undoable timeline clip (requires the promoted FFmpeg runtime; supported untrimmed clips only)
 - Audio effects and noise-reduction tools
 - Waveform support
 - Beat-aware editing tools
@@ -183,7 +184,7 @@ Director X brings together a broad set of editing surfaces. The availability and
 - Export progress and notification support
 - Batch-export workflow
 - Media preflight and output checks
-- Media3 Transformer and FFmpeg-backed processing paths
+- Media3 Transformer; FFmpeg-backed processing only when the verified ABI runtime is promoted
 
 </td>
 <td width="50%" valign="top">
