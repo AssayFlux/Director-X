@@ -325,6 +325,76 @@ internal class MoliMediaOrchestrator @Inject constructor(
     /** Current Android host-adapter state; distinct from the native C++ Tool registry. */
     fun phaseOneHostWorkerCatalog(): JSONArray = phaseOneWorkers.availability()
 
+    /**
+     * Execute one Android-hosted Phase 1 worker using the same codename/input-object
+     * convention as a MOLI step. The URI remains a SAF capability, never a raw path.
+     */
+    suspend fun executePhaseOneWorker(
+        codename: String,
+        inputs: JSONObject,
+        onProgress: (Float) -> Unit = {},
+    ): JSONObject {
+        val uriText = inputs.optString("uri").takeIf { it.isNotBlank() }
+            ?: throw IllegalArgumentException("$codename requires a non-empty uri")
+        val uri = Uri.parse(uriText)
+        return when (codename.uppercase()) {
+            "PIXEL" -> {
+                val result = pixelTransform(
+                    uri = uri,
+                    left = inputs.optDouble("left", 0.0).toFloat(),
+                    top = inputs.optDouble("top", 0.0).toFloat(),
+                    right = inputs.optDouble("right", 1.0).toFloat(),
+                    bottom = inputs.optDouble("bottom", 1.0).toFloat(),
+                    outputWidth = if (inputs.has("output_width")) inputs.optInt("output_width") else null,
+                    outputHeight = if (inputs.has("output_height")) inputs.optInt("output_height") else null,
+                    onProgress = onProgress,
+                )
+                JSONObject()
+                    .put("worker", "PIXEL")
+                    .put("output_path", result.output.canonicalPath)
+                    .put("width", result.width)
+                    .put("height", result.height)
+                    .put("format", result.format)
+                    .put("size_bytes", result.output.length())
+            }
+            "VOX" -> {
+                val result = voxTranscribe(uri, onProgress)
+                val segments = JSONArray()
+                result.segments.forEach { segment ->
+                    segments.put(JSONObject()
+                        .put("start_ms", segment.startMs)
+                        .put("end_ms", segment.endMs)
+                        .put("text", segment.text))
+                }
+                JSONObject()
+                    .put("worker", "VOX")
+                    .put("language", result.language)
+                    .put("segments", segments)
+            }
+            "VISION" -> {
+                val result = visionAnalyze(
+                    uri = uri,
+                    targetAspectRatio = inputs.optDouble("target_aspect_ratio", 9.0 / 16.0).toFloat(),
+                    onProgress = onProgress,
+                )
+                val windows = JSONArray()
+                result.cropWindows.forEach { window ->
+                    windows.put(JSONObject()
+                        .put("center_x", window.centerX)
+                        .put("center_y", window.centerY)
+                        .put("width", window.width)
+                        .put("height", window.height))
+                }
+                JSONObject()
+                    .put("worker", "VISION")
+                    .put("frame_rate", result.frameRate)
+                    .put("strategy", result.strategy)
+                    .put("crop_windows", windows)
+            }
+            else -> throw IllegalArgumentException("Unsupported Phase 1 worker: $codename")
+        }
+    }
+
     /** PIXEL: bounded still-image crop/resize with private PNG publication. */
     suspend fun pixelTransform(
         uri: Uri,
