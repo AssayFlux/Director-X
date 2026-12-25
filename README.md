@@ -222,7 +222,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 - **Project continuity** — preserve the work behind an edit, not just the final rendered file.
 - **Creator control** — expose meaningful timeline, picture, sound and export choices.
 - **Device-aware processing** — account for codec support, memory, processing capacity and model requirements.
-- **MAAM memory safety** — Memory Allocation, Assessment & Management combines live telemetry, advisory demand forecasting and deterministic admission/reclamation. Forecasts never override live OS measurements or safety limits.
+- **MAAM memory safety** — Memory Allocation, Analytics & Management combines live telemetry, advisory demand forecasting and deterministic admission/reclamation. Forecasts never override live OS measurements or safety limits.
 - **Clear AI boundaries** — distinguish optional model-backed processing from ordinary editing tools.
 - **Responsible dependencies** — keep third-party software, model and asset obligations visible.
 
@@ -414,7 +414,7 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 | [Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) | Release preparation and owner acceptance gates |
 | [AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md) | Production bundle workflow |
 | [Licensing status](docs/LICENSING_STATUS.md) | Licensing and attribution review register |
-| [MAAM](MAAM/README.md) | Memory Allocation, Assessment & Management subsystem and model safety contract |
+| [MAAM](MAAM/README.md) | Memory Allocation, Analytics & Management subsystem and model safety contract |
 | [Licences](Licences/README.md) | Central third-party software and model licence collection |
 | [Notices](Notices/README.md) | Project and per-upstream distribution notices |
 | [Acknowledgements](Acknowledgements/README.md) | Per-project thanks and AssayFlux integration credits |
