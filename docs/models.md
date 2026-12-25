@@ -17,7 +17,7 @@ The files uploaded under `X/` are source handoff artifacts, not APK assets. The 
 
 | Staged artifact | Runtime integration | App-private destination | Verification |
 | --- | --- | --- | --- |
-| `encoder_model.onnx`, `decoder_model.onnx`, `vocab.json` | `whisper/WhisperEngine.kt` — Auto Captions | `filesDir/whisper/` | Encoder and decoder staged SHA-256 values match the engine pins. The engine also pins and verifies the vocabulary checksum before activation. |
+| `encoder_model.onnx`, `decoder_model.onnx` | `whisper/WhisperEngine.kt` — Auto Captions | `filesDir/whisper/` | Encoder and decoder staged SHA-256 values match the engine pins. The engine fetches and verifies the matching vocabulary separately; `vocab.json` is not part of the X upload. |
 | `selfie_segmenter.tflite` | `segmentation/SegmentationEngine.kt` — Remove Background | `filesDir/mediapipe/selfie_segmenter.tflite` | Staged SHA-256 matches the engine pin. |
 | `model_quantized.onnx` | `VideoMattingEngine.kt` — MODNet portrait matting / AI Background | `filesDir/models/matting/modnet-portrait-quantized.onnx` | Staged SHA-256 matches `TARGET_MODEL_SHA256`. |
 | `udnie-9.onnx` | `StyleTransferEngine.kt` — Udnie style | `filesDir/models/style-transfer/udnie-9.onnx` | Staged SHA-256 matches the engine pin. |
