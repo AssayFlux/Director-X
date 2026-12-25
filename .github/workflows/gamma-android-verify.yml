@@ -90,19 +90,58 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/directorx-build-venv"
           "$RUNNER_TEMP/directorx-build-venv/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
           echo "$RUNNER_TEMP/directorx-build-venv/bin" >> "$GITHUB_PATH"
-      - name: Run Android unit tests and build all ABI debug APKs
+      - name: Run QA unit tests, lint and build all ABI QA APKs
         shell: bash
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace :app:testQaUnitTest :app:assembleDebug
-      - name: Upload APKs and test reports
+          ./gradlew --no-daemon --stacktrace \
+            :app:testQaUnitTest \
+            :app:lintQa \
+            :app:assembleQa
+      - name: Verify QA APK identity and native ABI payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          apks=(app/build/outputs/apk/qa/**/*.apk)
+          test "${#apks[@]}" -gt 0 || { echo 'No QA APKs were produced.' >&2; exit 1; }
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          aapt="$(find "$sdk_root/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$aapt" || { echo 'Android aapt tool is missing.' >&2; exit 1; }
+          python3 - "${apks[@]}" <<'PY'
+          import pathlib, subprocess, sys, zipfile
+          apks = [pathlib.Path(p) for p in sys.argv[1:]]
+          expected_abis = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
+          found_abis = set()
+          for apk in apks:
+              with zipfile.ZipFile(apk) as archive:
+                  names = archive.namelist()
+              found_abis.update(
+                  name.split("/")[1] for name in names
+                  if name.startswith("lib/") and len(name.split("/")) > 2
+              )
+              bad = [name for name in names if name.startswith("lib/") and name.endswith(".so") and "/lib/" in name]
+              if bad:
+                  raise SystemExit(f"Unexpected nested native library path in {apk}: {bad[:3]}")
+          missing = expected_abis - found_abis
+          if missing:
+              raise SystemExit(f"QA APK set is missing native ABI payloads: {sorted(missing)}")
+          print("QA APKs:", *(str(p) for p in apks), sep="\n  ")
+          print("Native ABI payloads verified:", ", ".join(sorted(found_abis)))
+          PY
+          for apk in "${apks[@]}"; do
+            "$aapt" dump badging "$apk" | grep -F "package: name='com.directorx.editor.qa'" >/dev/null || {
+              echo "Unexpected application ID in $apk" >&2; exit 1;
+            }
+          done
+      - name: Upload QA APKs and test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gamma-android-verification-${{ github.sha }}
+          name: gamma-qa-apks-${{ github.sha }}
           path: |
-            app/build/outputs/apk/debug/**/*.apk
-            app/build/reports/tests/
+            app/build/outputs/apk/qa/**/*.apk
+            app/build/reports/
             app/build/test-results/
           if-no-files-found: warn
           retention-days: 14
