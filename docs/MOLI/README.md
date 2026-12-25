@@ -8,8 +8,8 @@ MOLI is a native C++20 media orchestration system. Its central engine coordinate
 
 ## Central engine
 
-- `moli/include/moli/engine/engine.hpp` — public job, plan, tool, registry, event, and result interfaces.
-- `moli/src/engine.cpp` — plan validation, tool dispatch, sequential execution, retries, cancellation, output hand-off, and failure propagation.
+- `native/moli-host/include/moli/engine/engine.hpp` — public job, plan, tool, registry, event, and result interfaces.
+- `native/moli-host/src/engine.cpp` — plan validation, tool dispatch, sequential execution, retries, cancellation, output hand-off, and failure propagation.
 - `tests/moli/engine_tests.cpp` — tests for hand-off, retry, failure stopping, preflight validation, and observer isolation.
 
 ### Execution model
@@ -23,7 +23,7 @@ MOLI is a native C++20 media orchestration system. Its central engine coordinate
 
 The planner interface is replaceable: an AI planner can inspect `ToolRegistry::describe()` to discover registered tool names, descriptions, and JSON input schemas, then produce a plan without coupling model inference to execution. Tool adapters for FFmpeg, vision, speech, model inference, timeline editing, and export can register through `ToolRegistry`. Tool payloads use nlohmann/json so adapters can exchange structured media metadata rather than flat strings.
 
-The optional central bootstrap in `moli/include/moli/workers/backend_workers.hpp` registers 13 core media tools: ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA, and DENOISE. GRANITE is an optional fourteenth worker, registered only when an ONNX model, manifest, Python runtime and telemetry paths are configured. Eight roles use explicitly configured command adapters; their upstream executables and model files are deployment dependencies, not bundled binaries. Each adapter also has configurable input and output artifact size ceilings (defaults: 8 GiB input and 2 GiB output); the output check occurs before publication and does not prevent temporary-disk exhaustion. SCRIBE has a native timestamped-transcript-to-SRT implementation. SAGE is provided separately as a llama.cpp-backed `JobPlanner` and is not a media `Tool`. See [WorkerBackends.md](docs/MOLI/WorkerBackends.md) for configuration, backend requirements, and security boundaries.
+The optional central bootstrap in `native/moli-host/include/moli/workers/backend_workers.hpp` registers 13 core media tools: ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA, and DENOISE. GRANITE is an optional fourteenth worker, registered only when an ONNX model, manifest, Python runtime and telemetry paths are configured. Eight roles use explicitly configured command adapters; their upstream executables and model files are deployment dependencies, not bundled binaries. Each adapter also has configurable input and output artifact size ceilings (defaults: 8 GiB input and 2 GiB output); the output check occurs before publication and does not prevent temporary-disk exhaustion. SCRIBE has a native timestamped-transcript-to-SRT implementation. SAGE is provided separately as a llama.cpp-backed `JobPlanner` and is not a media `Tool`. See [WorkerBackends.md](docs/MOLI/WorkerBackends.md) for configuration, backend requirements, and security boundaries.
 
 ### Granite TTM-R2 telemetry model
 
