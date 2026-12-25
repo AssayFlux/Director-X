@@ -120,7 +120,7 @@ def verify_visible_audio_paths_request_focus(root: Path = ROOT) -> None:
     voiceover_path = root / "app" / "src" / "main" / "java" / "com" / "directorx" / "editor" / "engine" / "VoiceoverRecorder.kt"
     tts = read_text(tts_path)
     voiceover = read_text(voiceover_path)
-    require_before(tts, "requestPreviewAudioFocus()", "engine.speak(", tts_path)
+    require_before(tts, "requestPreviewAudioFocus()", "prepared.start()", tts_path)
     require_before(voiceover, "requestVoiceoverAudioFocus()", "setAudioSource(MediaRecorder.AudioSource.MIC)", voiceover_path)
     if "AudioManager.AUDIOFOCUS_REQUEST_GRANTED" not in tts or "AudioManager.AUDIOFOCUS_REQUEST_GRANTED" not in voiceover:
         raise AudioPolicyError("TTS and voiceover focus paths must check AUDIOFOCUS_REQUEST_GRANTED")
@@ -184,7 +184,7 @@ def write_valid_fixture(root: Path, export_service: str = "class ExportService {
     write_fixture(
         root,
         "app/src/main/java/com/directorx/editor/engine/TtsEngine.kt",
-        "fun preview() { if (!requestPreviewAudioFocus()) return; engine.speak(text, queue, params, id) }\n"
+        "fun preview() { if (!requestPreviewAudioFocus()) return; player.setOnPreparedListener { prepared -> prepared.start() } }\n"
         "AudioManager.AUDIOFOCUS_REQUEST_GRANTED\n",
     )
     write_fixture(
