@@ -72,7 +72,7 @@ class SegmentationEngine @Inject constructor(
 
     companion object {
         private const val MODEL_URL =
-            "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite?generation=1683436453600523"
+            "https://raw.githubusercontent.com/AssayFlux/Director-X/9e0feff637913ff4483393923aba959485dafccf/X/selfie-segmenter/selfie_segmenter.tflite"
         private const val MODEL_SHA256 =
             "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
         private const val MIN_MODEL_BYTES = 32L * 1024L
