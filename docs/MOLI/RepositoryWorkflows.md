@@ -13,8 +13,8 @@ MOLI automation is integrated into Gamma's repository-level GitHub Actions and D
 ## Build and release boundaries
 
 - Host MOLI tests compile from `tests/moli`; the host target is `native/moli-host`; upstream dependencies are sourced from root `third_party`.
-- Android app validation uses the portable MOLI source under `app/src/main/cpp/moli`.
+- Android app validation compiles the portable MOLI source from `native/moli-core` through `app/src/main/cpp/CMakeLists.txt`.
 - Granite export is intentionally separate from ordinary pull-request validation because it installs a large ML toolchain and may download model artifacts.
 - The host systemd hardening file is configuration only; no deployment host or deployment workflow is configured.
 - A successful host build does not prove Android worker readiness, device compatibility, or release qualification.
-- FFmpegKitNext removal remains gated on native media-operation parity and complete Kotlin caller migration.
+- FFmpegKit artifacts and promotion tooling have been removed; remaining Kotlin call sites still need migration to the direct JNI API and MOLI worker lifecycle.
