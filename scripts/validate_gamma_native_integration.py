@@ -85,10 +85,19 @@ def main() -> None:
         "g_job_events",
         "const moli::engine::EngineEvent& event",
         '{"events", events}',
+        "nativeDrainJobEvents",
+        "Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeDrainJobEvents",
     ):
         if contract not in bridge:
             fail(f"Native MOLI job lifecycle/event history is missing {contract}")
-    for contract in ("if (!continuation.isActive)", "if (!nativeBeginJob(jobId))", "invokeOnCancellation"):
+    for contract in (
+        "if (!continuation.isActive)",
+        "if (!nativeBeginJob(jobId))",
+        "invokeOnCancellation",
+        "onEvent: ((MoliJobEvent) -> Unit)?",
+        "EVENT_POLL_INTERVAL_MS",
+        "nativeDrainJobEvents(jobId)",
+    ):
         if contract not in kotlin_moli:
             fail(f"Kotlin MOLI job registration/cancellation race protection is missing {contract}")
     for contract in (
