@@ -193,9 +193,12 @@ def main() -> None:
     for contract in ("MAX_STAGED_MEDIA_BYTES", "internal fun isAvailable()"):
         if contract not in orchestrator:
             fail(f"MOLI LENS staging/readiness contract is missing {contract}")
-    for contract in ("MoliMediaOrchestrator.isAvailable()", "MoliMediaOrchestrator(appContext).probe(uri)"):
+    # EditorViewModel receives the application-scoped orchestrator through
+    # constructor injection. Keep readiness and probing on that same instance;
+    # constructing another orchestrator would duplicate worker hosts.
+    for contract in ("private val moliMediaOrchestrator: MoliMediaOrchestrator", "MoliMediaOrchestrator.isAvailable()", "moliMediaOrchestrator.probe("):
         if contract not in editor:
-            fail(f"Editor media import is not routed through MOLI LENS: {contract}")
+            fail(f"Editor media import is not routed through the injected MOLI LENS orchestrator: {contract}")
     diagnostics = (ROOT / "app/src/main/java/com/directorx/editor/engine/MediaDiagnostics.kt").read_text(encoding="utf-8")
     for contract in (
         "NativeMediaProbe.fromJson(moliMediaOrchestrator.probe(uri))",
