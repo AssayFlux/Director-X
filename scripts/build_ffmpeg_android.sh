@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ABI="${1:-}"
+case "$ABI" in
+  arm64-v8a) ARCH=aarch64; CPU=armv8-a; TRIPLE=aarch64-linux-android; MACHINE='AArch64'; EXTRA=() ;;
+  armeabi-v7a) ARCH=arm; CPU=armv7-a; TRIPLE=armv7a-linux-androideabi; MACHINE='ARM'; EXTRA=(--enable-neon --enable-thumb) ;;
+  x86) ARCH=x86; CPU=i686; TRIPLE=i686-linux-android; MACHINE='Intel 80386'; EXTRA=() ;;
+  x86_64) ARCH=x86_64; CPU=x86_64; TRIPLE=x86_64-linux-android; MACHINE='Advanced Micro Devices X86-64'; EXTRA=() ;;
+  *) echo "Usage: $0 {arm64-v8a|armeabi-v7a|x86|x86_64}" >&2; exit 2 ;;
+esac
+
+ROOT="$(git rev-parse --show-toplevel)"
+SOURCE="$ROOT/third_party/Media/Codecs/FFmpeg"
+NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+API="${ANDROID_API_LEVEL:-26}"
+JOBS="${FFMPEG_BUILD_JOBS:-2}"
+if [[ -z "$NDK" || ! -d "$NDK/toolchains/llvm" ]]; then
+  echo "Set ANDROID_NDK_HOME to the pinned Android NDK 27.3.13750724." >&2
+  exit 2
+fi
+if [[ ! -x "$SOURCE/configure" || ! -f "$SOURCE/RELEASE" ]]; then
+  echo "The vendored Gamma FFmpeg source tree is incomplete." >&2
+  exit 2
+fi
+HOST_TAG="${ANDROID_NDK_HOST_TAG:-}"
+if [[ -z "$HOST_TAG" ]]; then
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) HOST_TAG=linux-x86_64 ;;
+    Darwin-arm64) HOST_TAG=darwin-x86_64 ;;
+    Darwin-x86_64) HOST_TAG=darwin-x86_64 ;;
+    *) echo "Unsupported NDK host: $(uname -s)-$(uname -m)" >&2; exit 2 ;;
+  esac
+fi
+TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/$HOST_TAG"
+BIN="$TOOLCHAIN/bin"
+CC="$BIN/${TRIPLE}${API}-clang"
+CXX="$BIN/${TRIPLE}${API}-clang++"
+for tool in "$CC" "$CXX" "$BIN/llvm-ar" "$BIN/llvm-ranlib" "$BIN/llvm-strip" "$BIN/llvm-nm"; do
+  [[ -x "$tool" ]] || { echo "Missing NDK tool: $tool" >&2; exit 2; }
+done
+
+SOURCE_TREE_SHA="$(git -C "$ROOT" rev-parse "HEAD:third_party/Media/Codecs/FFmpeg")"
+FFMPEG_RELEASE="$(tr -d '\r\n' < "$SOURCE/RELEASE")"
+BUILD_ROOT="$ROOT/build/ffmpeg-android/$ABI"
+PREFIX="$BUILD_ROOT/install"
+LIB_DIR="$ROOT/app/src/main/jniLibs/$ABI"
+HEADER_DIR="$ROOT/app/src/main/cpp/third_party/ffmpeg/$ABI/include"
+mkdir -p "$BUILD_ROOT" "$LIB_DIR" "$HEADER_DIR"
+
+cd "$SOURCE"
+make distclean >/dev/null 2>&1 || true
+CONFIGURE_ARGS=(
+  "--prefix=$PREFIX"
+  "--target-os=android" "--arch=$ARCH" "--cpu=$CPU"
+  "--enable-cross-compile" "--sysroot=$TOOLCHAIN/sysroot"
+  "--cc=$CC" "--cxx=$CXX"
+  "--ar=$BIN/llvm-ar" "--ranlib=$BIN/llvm-ranlib"
+  "--strip=$BIN/llvm-strip" "--nm=$BIN/llvm-nm"
+  "--enable-shared" "--disable-static" "--enable-pic"
+  "--disable-programs" "--disable-doc" "--disable-debug"
+  "--disable-autodetect" "--disable-network"
+  "--disable-gpl" "--disable-version3" "--disable-nonfree"
+  "--enable-avutil" "--enable-swresample" "--enable-swscale"
+  "--enable-avcodec" "--enable-avformat" "--enable-avfilter"
+  "--extra-cflags=-fPIC -DANDROID -D__ANDROID_API__=$API"
+  "--extra-ldflags=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+  "${EXTRA[@]}"
+)
+printf '%q ' "$SOURCE/configure" "${CONFIGURE_ARGS[@]}" > "$BUILD_ROOT/configure-command.txt"
+printf '\n' >> "$BUILD_ROOT/configure-command.txt"
+"$SOURCE/configure" "${CONFIGURE_ARGS[@]}"
+make -j"$JOBS"
+make install
+
+for component in avutil swresample swscale avcodec avformat avfilter; do
+  installed="$PREFIX/lib/lib${component}.so"
+  [[ -f "$installed" ]] || { echo "Missing built library: $installed" >&2; exit 1; }
+  cp -L "$installed" "$LIB_DIR/lib${component}.so"
+done
+cp -a "$PREFIX/include/." "$HEADER_DIR/"
+[[ -f "$SOURCE/config.h" ]] || { echo "FFmpeg configure did not produce config.h" >&2; exit 1; }
+cp "$SOURCE/config.h" "$HEADER_DIR/config.h"
+if [[ -f "$SOURCE/config_components.h" ]]; then cp "$SOURCE/config_components.h" "$HEADER_DIR/config_components.h"; fi
+
+for component in avutil swresample swscale avcodec avformat avfilter; do
+  library="$LIB_DIR/lib${component}.so"
+  actual="$("$BIN/llvm-readelf" -h "$library" | sed -n 's/^[[:space:]]*Machine:[[:space:]]*//p')"
+  [[ "$actual" == "$MACHINE" ]] || { echo "$library has unexpected ELF machine: $actual (expected $MACHINE)" >&2; exit 1; }
+  "$BIN/llvm-readelf" -l "$library" | grep -q '0x4000' || { echo "$library is missing a 16 KB LOAD alignment" >&2; exit 1; }
+done
+
+python3 - "$ROOT" "$ABI" "$SOURCE_TREE_SHA" "$FFMPEG_RELEASE" "$NDK" "$API" "$LIB_DIR" "$BUILD_ROOT" <<'PY'
+import hashlib, json, pathlib, sys
+root, abi, source_sha, release, ndk, api, lib_dir, build_root = sys.argv[1:]
+lib_dir = pathlib.Path(lib_dir)
+components = ('avutil', 'swresample', 'swscale', 'avcodec', 'avformat', 'avfilter')
+libraries = {name: hashlib.sha256((lib_dir / f'lib{name}.so').read_bytes()).hexdigest() for name in components}
+manifest = {
+    'schemaVersion': 1, 'abi': abi, 'ffmpegRelease': release,
+    'sourceTreeSha': source_sha, 'ndkVersion': pathlib.Path(ndk).name,
+    'androidApi': int(api), 'licenseProfile': 'LGPL-only; GPL/version3/nonfree disabled',
+    'autodetect': False, 'network': False, 'librariesSha256': libraries,
+    'configureCommand': (pathlib.Path(build_root) / 'configure-command.txt').read_text().strip(),
+}
+(lib_dir / 'directorx-ffmpeg-build-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+PY
+
+make distclean >/dev/null 2>&1 || true
+echo "FFmpeg $FFMPEG_RELEASE built for $ABI; libraries, configured headers and manifest are ready."
+echo "Libraries: $LIB_DIR"
+echo "Headers:   $HEADER_DIR"
