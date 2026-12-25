@@ -752,7 +752,17 @@ class EditorViewModel @Inject constructor(
                 // ABIs or documents that exceed the bounded staging policy.
                 val moliMetadata = if (MoliMediaOrchestrator.isAvailable()) {
                     try {
-                        MoliMediaOrchestrator(appContext).probe(uri)
+                        MoliMediaOrchestrator(appContext).probe(
+                            uri,
+                            onEvent = { event ->
+                                if (event.status == "running") {
+                                    AppLog.d(
+                                        "MOLI LENS",
+                                        "job ${(event.jobProgress * 100f).toInt()}% / step ${(event.progress * 100f).toInt()}%: ${event.message}",
+                                    )
+                                }
+                            },
+                        )
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
