@@ -91,6 +91,7 @@ class TrackedFilesAuditTest {
             "MAAM/README.md",
             "MAAM/models/GraniteTTM/README.md",
             "MAAM/models/GraniteTTM/INFERENCE.md",
+            "Models/README.md",
             "app/src/main/cpp/README.md",
             "docs/README.md",
             "docs/CURRENT_STATUS.md",
