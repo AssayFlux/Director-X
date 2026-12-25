@@ -15,8 +15,9 @@ import org.json.JSONObject
  * JNI boundary for the integrated MOLI core and Android host-worker adapters.
  *
  * Native C++ owns plan validation, ToolRegistry dispatch, admission and job
- * cancellation. PIXEL/VOX/VISION/TRACK/FLOW/UPSCALE/CHROMA/DENOISE are concrete registered
- * JNI Tools that enter the existing Kotlin engines through MoliMediaOrchestrator.
+ * cancellation. SAGE is a deterministic native JobPlanner; GRANITE is a native
+ * advisory telemetry Tool. PIXEL/VOX/VISION/TRACK/FLOW/UPSCALE/CHROMA/DENOISE
+ * are concrete registered JNI Tools dispatched into existing Kotlin engines.
  */
 internal data class MoliJobEvent(
     val jobId: String,
