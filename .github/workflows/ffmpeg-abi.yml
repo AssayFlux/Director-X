@@ -55,7 +55,10 @@ jobs:
           test -n "$sdkmanager"
           yes | "$sdkmanager" --licenses >/dev/null || true
           "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
-          test -s "$ANDROID_SDK_ROOT/platforms/android-37.0/android.jar"
+          # SDK Manager installs API 37.0 under android-37.0, while AGP resolves compileSdk 37 as android-37.
+          # Keep both names available so Gradle and the SDK manager agree.
+          ln -sfn android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
+          test -s "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"
           test -x "$ANDROID_SDK_ROOT/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           grep -Fx "Pkg.Revision = 27.3.13750724" "$ANDROID_SDK_ROOT/ndk/27.3.13750724/source.properties"
           {
@@ -131,7 +134,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: directorx-ffmpeg-${{ matrix.abi }}-${{ github.run_id }}
-          path: ${{ runner.temp }}}/ffmpeg-abi/${{ matrix.abi }}.tar.gz
+          path: ${{ runner.temp }}/ffmpeg-abi/${{ matrix.abi }}.tar.gz
           if-no-files-found: error
           retention-days: 3
 
@@ -169,7 +172,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           pattern: directorx-ffmpeg-*-${{ github.run_id }}
-          path: ${{ runner.temp }}}/ffmpeg-artifacts
+          path: ${{ runner.temp }}/ffmpeg-artifacts
           merge-multiple: false
 
       - name: Assemble isolated ABI outputs
@@ -211,7 +214,10 @@ jobs:
           test -n "$sdkmanager"
           yes | "$sdkmanager" --licenses >/dev/null || true
           "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
-          test -s "$ANDROID_SDK_ROOT/platforms/android-37.0/android.jar"
+          # SDK Manager installs API 37.0 under android-37.0, while AGP resolves compileSdk 37 as android-37.
+          # Keep both names available so Gradle and the SDK manager agree.
+          ln -sfn android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
+          test -s "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
 
       - name: Compile QA against all four ABIs
