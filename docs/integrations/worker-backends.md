@@ -39,11 +39,11 @@ The Granite worker reuses the hardened `CommandWorker` boundary. Configure its p
 
 The input file must contain the exact ordered features `total_bytes,available_bytes,process_bytes` and exactly the context length declared by `model.onnx.manifest.json`. Each row contains finite byte-count values, oldest first. The host application or telemetry sampler must create this rolling window at a fixed cadence; the worker does not collect history itself.
 
-A Linux sampler is provided at `tools/models/sample_memory_telemetry.py`. It reads the target MOLI process's `/proc/<pid>/status`, host memory metrics and cgroup v1/v2 limits/usage, retaining a rolling history at the requested interval. Example (replace the service unit and paths):
+A Linux sampler is provided at `tools/engine/models/sample_memory_telemetry.py`. It reads the target MOLI process's `/proc/<pid>/status`, host memory metrics and cgroup v1/v2 limits/usage, retaining a rolling history at the requested interval. Example (replace the service unit and paths):
 
 ```sh
 MOLI_PID="$(systemctl show -p MainPID --value moli-worker.service)"
-python3 tools/models/sample_memory_telemetry.py \
+python3 tools/engine/models/sample_memory_telemetry.py \
   --pid "$MOLI_PID" \
   --manifest /opt/moli/Assets/Models/GraniteTTM/model.onnx.manifest.json \
   --output /var/lib/moli/telemetry/window.json \
@@ -63,7 +63,7 @@ granite.codename = "GRANITE";
 granite.description = "Advisory IBM Granite TTM-R2 memory telemetry forecast.";
 granite.command_id = "granite-python";
 granite.fixed_arguments = {
-    "/opt/moli/tools/models/granite_infer.py",
+    "/opt/moli/tools/engine/models/granite_infer.py",
     "--model", "/opt/moli/Assets/Models/GraniteTTM/model.onnx",
     "--manifest", "/opt/moli/Assets/Models/GraniteTTM/model.onnx.manifest.json",
     "--advisory-failure"
@@ -83,10 +83,10 @@ builtin.granite = granite; // omit until model and runtime are installed
 Install only the runtime dependencies for inference:
 
 ```sh
-python3 -m pip install -r tools/models/requirements-granite-runtime.txt
+python3 -m pip install -r tools/engine/models/requirements-granite-runtime.txt
 ```
 
-The export environment is separate and uses `tools/models/requirements-granite-onnx.txt` plus the pinned CPU PyTorch build. Export and validate the ONNX artifact with the Granite Actions workflow or run `bash tools/models/export_granite_ttm.sh` locally before configuring this worker.
+The export environment is separate and uses `tools/engine/models/requirements-granite-onnx.txt` plus the pinned CPU PyTorch build. Export and validate the ONNX artifact with the Granite Actions workflow or run `bash tools/engine/models/export_granite_ttm.sh` locally before configuring this worker.
 
 Granite predictions are recommendations only. They must never increase memory budgets, approve work, alter worker permissions or bypass live admission checks. When configured with `--advisory-failure`, model/data/inference failures become an explicit unavailable artifact and do not block the rest of the job. Missing executable permissions or inability to publish the artifact remain genuine worker failures.
 
@@ -98,4 +98,4 @@ SAGE asks the configured llama.cpp process for JSON steps and propagates the eng
 
 `CommandWorker` accepts `input_path`, `output_path` and optional allowlisted `options`. Input files must be regular files under configured input roots. Output files must be new files under an existing configured output root. Each invocation receives a unique private staging directory; only a verified non-empty regular artifact is hard-linked into the final destination. Input and output byte limits are enforced, but the output ceiling is checked after backend execution and is not a temporary-disk quota.
 
-The process runner's timeout and captured-output bounds are not hard CPU/RAM quotas. Apply OS-level cgroup CPU, memory, process and descriptor limits, read-only filesystem policy, and quota-controlled staging/output volumes. The systemd profile at `deploy/systemd/moli-worker-hardening.conf` is a starting point, not an active sandbox until installed and verified on the deployment host. See [Deployment isolation](DeploymentIsolation.md).
+The process runner's timeout and captured-output bounds are not hard CPU/RAM quotas. Apply OS-level cgroup CPU, memory, process and descriptor limits, read-only filesystem policy, and quota-controlled staging/output volumes. The systemd profile at `deploy/engine/systemd/moli-worker-hardening.conf` is a starting point, not an active sandbox until installed and verified on the deployment host. See [Deployment isolation](DeploymentIsolation.md).
