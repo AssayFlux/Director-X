@@ -234,6 +234,19 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeWorkerCatalog(
     return to_java(env, worker_catalog());
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeBeginJob(
+    JNIEnv* env, jobject, jstring java_job_id) {
+    if (java_job_id == nullptr) return JNI_FALSE;
+    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
+    if (chars == nullptr) return JNI_FALSE;
+    const std::string job_id(chars);
+    env->ReleaseStringUTFChars(java_job_id, chars);
+    if (job_id.empty()) return JNI_FALSE;
+    std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+    return g_cancellations.emplace(job_id, std::stop_source{}).second ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
     JNIEnv* env, jobject, jstring java_job_id, jstring java_request) {
@@ -257,13 +270,15 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
     try {
         if (job_id.empty()) throw std::invalid_argument("jobId must not be empty");
         {
-            // Register before parsing the plan so cancellation can interrupt
-            // even a job that is still validating its request.
+            // Kotlin registers the stop source before launching its worker
+            // thread. Cancellation can therefore win even before this JNI
+            // entry point starts executing.
             std::lock_guard<std::mutex> lock(g_cancellations_mutex);
-            if (g_cancellations.contains(job_id)) {
-                throw std::invalid_argument("A job with this jobId is already running");
+            const auto found = g_cancellations.find(job_id);
+            if (found == g_cancellations.end()) {
+                throw std::invalid_argument("MOLI job was not registered before execution");
             }
-            g_cancellations.emplace(job_id, cancellation);
+            cancellation = found->second;
             registered = true;
         }
 
