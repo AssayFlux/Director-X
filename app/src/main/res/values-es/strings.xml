@@ -3616,4 +3616,7 @@
     <string name="vm_archive_import_failed">Error al importar el archivo</string>
     <string name="vm_timeline_export_blocked">Se bloqueó la exportación de %1$s</string>
     <string name="vm_unlock_track_before_chroma">Desbloquea la pista seleccionada antes de aplicar el análisis CHROMA.</string>
+
+    <!-- English fallback entries: added to keep Spanish resource contracts complete. -->
+
 </resources>
