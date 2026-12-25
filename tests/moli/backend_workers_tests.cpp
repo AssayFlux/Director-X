@@ -143,10 +143,9 @@ int main() {
     granite_spec.name = "telemetry.granite.forecast";
     granite_spec.codename = "GRANITE";
     granite_spec.description = "Forecast memory telemetry with the optional IBM Granite TTM-R2 ONNX model.";
-    granite_spec.command_id = "python3";
-    granite_spec.fixed_arguments = {granite_script.string()};
-    granite_spec.input_flag = "--input";
-    granite_spec.output_flag = "--output";
+    granite_spec.command_id = "cp";
+    granite_spec.input_flag.clear();
+    granite_spec.output_flag.clear();
     granite_spec.input_roots = {root};
     granite_spec.output_root = root;
     granite_spec.estimated_memory_bytes = 512ULL * 1024ULL * 1024ULL;
@@ -172,8 +171,8 @@ int main() {
     const auto telemetry_input = root / "telemetry-window.json";
     {
         std::ofstream telemetry(telemetry_input);
-        telemetry << "{\\"features\\":[\\"total_bytes\\",\\"available_bytes\\",\\"process_bytes\\"],"
-                     "\\"past_values\\":[";
+        telemetry << "{\"features\":[\"total_bytes\",\"available_bytes\",\"process_bytes\"],"
+                     "\"past_values\":[";
         for (int i = 0; i < 512; ++i) {
             if (i) telemetry << ',';
             telemetry << "[1000,800,100]";

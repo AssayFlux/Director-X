@@ -26,8 +26,8 @@ from tsfm_public.models.tinytimemixer import TinyTimeMixerForPrediction
 MODEL_REPO = "ibm-granite/granite-timeseries-ttm-r2"
 MODEL_REVISION = "5b53f7d55d58e6af41957533437d6a1c86c59b61"
 EXPECTED_CHECKPOINT_SHA256 = "a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710"
-DEFAULT_CHECKPOINT = Path("Assets/Models/GraniteTTM/model.safetensors")
-DEFAULT_OUTPUT = Path("Assets/Models/GraniteTTM/model.onnx")
+DEFAULT_CHECKPOINT = Path("Assets/MOLI/Models/GraniteTTM/model.safetensors")
+DEFAULT_OUTPUT = Path("Assets/MOLI/Models/GraniteTTM/model.onnx")
 OPSET = 17
 
 
