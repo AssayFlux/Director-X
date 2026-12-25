@@ -64,7 +64,7 @@ A skipped job, failed job, missing artifact, or failed certificate check is not 
 - Requires approval through the `directorx-production-signing-v2` GitHub Environment before signing secrets are made available.
 - Exposes signing and Firebase secrets only to the single Gradle build/verification step, not as job-wide environment variables.
 - Decodes the private keystore into the ephemeral GitHub runner and removes it after a successful build.
-- Runs `:app:verifyFfmpegKitAar`, `:app:verifyReleaseSigningIdentity`, and `:app:bundleRelease`.
+- Runs `:app:verifyReleaseSigningIdentity` and `:app:bundleRelease`. The retired FFmpegKit AAR verification task is not part of the direct-FFmpeg build.
 - Requires exactly one release AAB.
 - Configures `release.ndk.debugSymbolLevel = SYMBOL_TABLE` so native function symbols are packaged into the AAB for Play Console crash symbolication.
 - Inspects the built AAB for non-empty `BUNDLE-METADATA/com.android.tools.build.debugsymbols/` entries, records the files and uncompressed size in `NATIVE-DEBUG-SYMBOLS-MANIFEST.txt`, and rejects a missing symbol payload or a payload over Play's 1.6 GB limit.
