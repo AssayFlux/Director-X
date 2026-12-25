@@ -36,7 +36,6 @@
   <img src="https://cdn.simpleicons.org/githubactions/2088FF" alt="GitHub Actions" height="28">&nbsp;&nbsp;
   <img src="https://cdn.simpleicons.org/nixos/5277C3" alt="Nix" height="28">&nbsp;&nbsp;
   <img src="https://cdn.simpleicons.org/lottiefiles/00DDB3" alt="Lottie" height="28">&nbsp;&nbsp;
-  <a href="https://protobuf.dev/"><img src="https://raw.githubusercontent.com/AssayFlux/Director-X/release/v0.1.1-workflow-trim/Assets/protobuf-icon.svg" alt="Protocol Buffers" height="28"></a>
 </p>
 
 ---
