@@ -28,7 +28,10 @@ internal class MoliMediaOrchestrator @Inject constructor(
     private val appContext = context.applicationContext
 
     /** Execute SCRIBE through MOLI and return the private SRT artifact. */
-    suspend fun writeSubtitles(segments: JSONArray): File = withContext(Dispatchers.IO) {
+    suspend fun writeSubtitles(
+        segments: JSONArray,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): File = withContext(Dispatchers.IO) {
         require(segments.length() in 1..10_000) { "SCRIBE requires 1..10000 caption segments" }
         check(MoliEngineBridge.isLoaded()) { "MOLI native engine is not loaded" }
         val outputRoot = File(appContext.cacheDir, "moli-outputs")
@@ -42,7 +45,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
             allowedRoot = outputRoot.canonicalPath
         ))
         try {
-            val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request.toString()))
+            val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request.toString(), onEvent))
             check(result.optBoolean("success", false)) {
                 result.optString("error").ifBlank { "MOLI SCRIBE failed" }
             }
@@ -61,7 +64,11 @@ internal class MoliMediaOrchestrator @Inject constructor(
     }
 
     /** Apply bounded PCM16 gain through the concrete MOLI WAVE worker. */
-    suspend fun applyWaveGain(uri: Uri, gainDb: Double): File = withContext(Dispatchers.IO) {
+    suspend fun applyWaveGain(
+        uri: Uri,
+        gainDb: Double,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): File = withContext(Dispatchers.IO) {
         require(gainDb.isFinite() && gainDb in -24.0..12.0) {
             "WAVE gain must be finite and within -24..12 dB"
         }
@@ -85,7 +92,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
                 allowedRoot = root.canonicalPath,
                 gainDb = gainDb
             )
-            val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request))
+            val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request, onEvent))
             check(result.optBoolean("success", false)) {
                 result.optString("error").ifBlank { "MOLI WAVE processing failed" }
             }
@@ -105,7 +112,10 @@ internal class MoliMediaOrchestrator @Inject constructor(
         }
     }
 
-    suspend fun probe(uri: Uri): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun probe(
+        uri: Uri,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): JSONObject = withContext(Dispatchers.IO) {
         check(isAvailable()) {
             "MOLI LENS is not registered; the direct FFmpeg runtime is not linked for this ABI"
         }
@@ -126,7 +136,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
             )
 
             val request = buildProbeRequest(staged.absolutePath, stagingRoot.canonicalPath)
-            val rawResult = MoliEngineBridge.runJob(UUID.randomUUID().toString(), request)
+            val rawResult = MoliEngineBridge.runJob(UUID.randomUUID().toString(), request, onEvent)
             val result = JSONObject(rawResult)
             check(result.optBoolean("success", false)) {
                 result.optString("error").ifBlank { "MOLI LENS probe failed" }
