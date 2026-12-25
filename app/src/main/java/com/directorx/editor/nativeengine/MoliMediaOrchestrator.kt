@@ -48,7 +48,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
         onEvent: (MoliJobEvent) -> Unit = {},
     ): File = withContext(Dispatchers.IO) {
         require(segments.length() in 1..10_000) { "SCRIBE requires 1..10000 caption segments" }
-        check(MoliEngineBridge.isLoaded()) { "MOLI native engine is not loaded" }
+        check(isWorkerAvailable("SCRIBE")) { "MOLI SCRIBE worker is unavailable" }
         val outputRoot = File(appContext.cacheDir, "moli-outputs")
         check(outputRoot.isDirectory || outputRoot.mkdirs()) {
             "Unable to create private MOLI output directory"
@@ -87,7 +87,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
         require(gainDb.isFinite() && gainDb in -24.0..12.0) {
             "WAVE gain must be finite and within -24..12 dB"
         }
-        check(MoliEngineBridge.isLoaded()) { "MOLI native engine is not loaded" }
+        check(isWorkerAvailable("WAVE")) { "MOLI WAVE worker is unavailable" }
         val root = File(appContext.cacheDir, "moli-wave")
         check(root.isDirectory || root.mkdirs()) { "Unable to create private WAVE directory" }
         val input = File.createTempFile("wave-input-", ".wav", root)
