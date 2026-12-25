@@ -961,7 +961,14 @@ public:
         };
     }
     std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
-        return 128ULL * 1024ULL * 1024ULL;
+        std::uint64_t mebibytes = 128;
+        if (code_ == "PIXEL") mebibytes = 96;
+        else if (code_ == "VOX") mebibytes = 256;
+        else if (code_ == "VISION") mebibytes = 192;
+        else if (code_ == "TRACK") mebibytes = 64;
+        else if (code_ == "FLOW") mebibytes = 384;
+        else if (code_ == "UPSCALE") mebibytes = 512;
+        return mebibytes * 1024ULL * 1024ULL;
     }
     moli::engine::ToolResult execute(
         const moli::engine::ToolContext& context,
