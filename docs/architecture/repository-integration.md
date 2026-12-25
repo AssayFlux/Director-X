@@ -1,6 +1,6 @@
 # Director X repository architecture
 
-Director X is one Android application with one integrated application and engine architecture. The AssayFlux MOLI engine is the internal orchestration layer; it is not a second app or a parallel project tree.
+Director X is one Android application with one integrated application and engine architecture. The AssayFlux MOLI engine is the internal orchestration layer; it is not a second app or a parallel product tree.
 
 ## Canonical layout
 
@@ -10,24 +10,37 @@ Director X is one Android application with one integrated application and engine
 | Portable orchestration core | `engine/core/` |
 | Host-only runtime and process adapters | `engine/host/` |
 | Android JNI and platform adapters | `app/src/main/cpp/jni/`, `app/src/main/cpp/core/` |
-| Engine tests | `tests/engine/` |
+| Memory assessment, prediction, allocation and management | `MAAM/` |
 | Shared product branding and visual assets | `Assets/Branding/` |
-| Model artifacts and metadata | `Assets/Models/` |
+| Memory prediction model and tools | `MAAM/models/`, `MAAM/tools/` |
 | Upstream source snapshots | `third_party/` |
 | Architecture, integrations, development and security docs | `docs/` |
-| Vendor licence texts | `Licences/Upstream/` |\n| Per-tool notices | `Notices/Upstream/<tool>/` |\n| Per-tool acknowledgements | `Acknowledgements/Upstream/<tool>/` |\n| Memory management, telemetry and prediction | `MAAM/` |
+| Project and upstream licence texts | `Licences/` |
+| Per-tool notices | `Notices/Upstream/<tool>/` |
+| Per-tool acknowledgments | `Acknowledgements/Upstream/<tool>/` |
 
 ## Integration boundaries
 
 - One Director X application entry point and product identity.
-- The internal AssayFlux MOLI engine is shared infrastructure behind application-level job APIs, not a second product surface. MAAM is the single memory subsystem.
-- Android builds compile only the portable engine core and Android-safe in-process adapters.
-- POSIX process runners, command-backed workers, systemd units and Python host tooling remain host-only.
+- The internal AssayFlux MOLI engine is shared infrastructure behind application-level job APIs, not a second product surface.
+- MAAM is the single owner of memory telemetry, forecasting, admission, allocation, pressure response, trimming, diagnostics and tests.
+- Android Gradle source sets include MAAM's Android policies and tests. The Android and host CMake targets both compile the same MAAM native memory governor.
+- The orchestration layer consumes MAAM's memory admission API; it does not own a duplicate memory manager.
+- POSIX process runners and command-backed host adapters remain host-only.
 - `third_party/` retains upstream project boundaries, revisions and build metadata. Presence does not mean runtime readiness.
-- Model files are grouped by purpose under `Assets/Models/`; branding is grouped under `Assets/Branding/`.
-- Licence texts are grouped by upstream vendor under `Licences/Upstream/`; each tool has its own notice and acknowledgement record. All memory management and prediction belong under `MAAM/`.
+- Granite TTM-R2 forecasting is advisory only. Live OS telemetry and deterministic admission remain authoritative.
 
-## Memory subsystem\n\n`MAAM/` is the canonical home for memory assessment, prediction, allocation, management, platform integration and model assets. Do not duplicate the memory governor. Relocate implementation files only after updating every source, build, JNI, package, test and CI reference.\n\n## Runtime readiness
+## MAAM ownership
+
+- `models/GraniteTTM/` — pinned model checkpoint and inference contract.
+- `tools/` — export, inference, telemetry sampling and model-contract tests.
+- `native/` — portable C++ memory snapshot, governor, reservations and native tests.
+- `platform/android/` — Android memory budgets, cache policies, trim dispatch and process-exit diagnostics.
+- `tests/android/` — JVM tests for MAAM Android policies and diagnostics.
+
+Existing Kotlin package names remain compatible with current app call sites while their source ownership is MAAM. Do not duplicate these implementations in `app/` or `engine/core/`.
+
+## Runtime readiness
 
 The Android JNI bridge currently provides engine diagnostics and a descriptive worker catalogue. A complete typed job lifecycle, concrete Android worker registration, cancellation/progress/result delivery and adapter-level acceptance tests remain required before workers can be advertised as available.
 
