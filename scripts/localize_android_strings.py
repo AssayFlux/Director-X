@@ -80,7 +80,22 @@ def translate_node_text(value: str | None, translator, cache: dict[str, str]) ->
     if not masked.strip() or not re.search(r"[A-Za-z]", masked):
         translated = masked
     else:
-        translated = translator.translate(masked)
+        # Argos' default sentence detector can fetch Stanza metadata at runtime.
+        # We configure ARGOS_CHUNK_TYPE=NONE and split short UI copy ourselves so
+        # localization is deterministic and does not need a second network service.
+        segments = re.split(r"(?<=[.!?])\\s+", masked)
+        translated_segments = []
+        for segment in segments:
+            words = segment.split()
+            if len(words) <= 100:
+                translated_segments.append(translator.translate(segment))
+            else:
+                # Keep each CTranslate2 input below the model's sentence token cap.
+                translated_segments.extend(
+                    translator.translate(" ".join(words[index:index + 80]))
+                    for index in range(0, len(words), 80)
+                )
+        translated = " ".join(translated_segments)
 
     for token, original in protected.items():
         if translated.count(token) != 1:
