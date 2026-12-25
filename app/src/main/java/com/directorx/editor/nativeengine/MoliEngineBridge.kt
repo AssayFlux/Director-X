@@ -6,6 +6,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * Minimal JNI visibility for the integrated MOLI core.
@@ -38,13 +41,29 @@ internal object MoliEngineBridge {
      * {"goal":"...", "inputs":{}, "steps":[{"id":"probe","tool":"LENS","inputs":{...}}]}.
      * Long-running native work never runs on the Android main thread.
      */
-    suspend fun runJob(jobId: String, requestJson: String): String =
-        withContext(Dispatchers.IO) {
-            check(loaded) { "MOLI native engine is not loaded" }
-            require(jobId.isNotBlank()) { "jobId must not be blank" }
-            require(requestJson.isNotBlank()) { "requestJson must not be blank" }
-            nativeRunJob(jobId, requestJson)
+    suspend fun runJob(jobId: String, requestJson: String): String {
+        check(loaded) { "MOLI native engine is not loaded" }
+        require(jobId.isNotBlank()) { "jobId must not be blank" }
+        require(requestJson.isNotBlank()) { "requestJson must not be blank" }
+        return suspendCancellableCoroutine { continuation ->
+            val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+            val worker = Thread({
+                if (cancelled.get()) return@Thread
+                try {
+                    val result = nativeRunJob(jobId, requestJson)
+                    if (continuation.isActive) continuation.resume(result)
+                } catch (failure: Throwable) {
+                    if (continuation.isActive) continuation.resumeWithException(failure)
+                }
+            }, "DirectorX-MOLI-$jobId").apply { isDaemon = true }
+            continuation.invokeOnCancellation {
+                cancelled.set(true)
+                runCatching { nativeCancelJob(jobId) }
+                worker.interrupt()
+            }
+            if (continuation.isActive) worker.start()
         }
+    }
 
     /**
      * Stage a SAF-selected media document into app-private cache and run the
@@ -85,7 +104,7 @@ internal object MoliEngineBridge {
                     .put("goal", "Inspect selected media metadata")
                     .put("inputs", JSONObject())
                     .put("steps", JSONArray().put(step))
-                nativeRunJob(jobId, request.toString())
+                runJob(jobId, request.toString())
             } finally {
                 staged.delete()
             }
