@@ -20,7 +20,7 @@ The eight Kotlin-hosted Tools are PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHRO
 
 MoliMediaOrchestrator is a Hilt singleton. Inject it into application/editor owners; do not instantiate it manually. Its initializer attaches the Kotlin dispatcher to MoliEngineBridge. Without that attachment, registered Android-hosted Tools fail closed rather than reporting success.
 
-The editor injects this singleton for LENS media probing, SCRIBE subtitle artifact creation, and ORBIT timeline preflight. CHROMA can be run through the registered MOLI Tool and its non-destructive descriptors can be committed to a selected clip as one undoable editor transaction through EditorViewModel.analyzeSelectedClipWithMoliChroma.
+The editor injects this singleton for LENS media probing, SCRIBE subtitle artifact creation, ORBIT timeline preflight, FORGE export validation and CHROMA analysis. The existing Auto Color and background-key actions call the registered CHROMA Tool first and retain their established Android analyzer as a fallback. CHROMA descriptors are committed to the selected clip as undoable editor effects.
 
 ## Implemented Android workflows and boundaries
 
@@ -34,7 +34,7 @@ The editor injects this singleton for LENS media probing, SCRIBE subtitle artifa
 - **WAVE:** native PCM16 gain and peak normalization. The Android mixAudioTracks helper decodes up to 16 SAF sources with the verified FFmpeg runtime and performs bounded streaming PCM16 mixing. This helper is not yet a native WAVE Tool operation and SAGE cannot invoke it as a plan step.
 - **LENS:** staged app-private media probing; not a general-purpose decode/encode service.
 - **ORBIT:** validates staged source ranges and builds a structured OTIO document. The current editor path uses this as a preflight and retains the richer Kotlin OTIO exporter as the authoritative export, so ORBIT is not yet the editor's timeline commit path.
-- **FORGE:** validates a completed export artifact. It does not render or mux the export, and its validation helper must be explicitly called by an export owner.
+- **FORGE:** validates the completed export artifact from the export delegate after the normal output verifier. It does not render or mux the export; failed validation rejects the export before it is reported complete.
 - **GRANITE:** bounded linear memory trend extrapolation with telemetry validation and fit-based confidence. It is advisory and never replaces the memory admission controller.
 - **SAGE:** deterministic local routing and explicit worker input validation. No llama.cpp runtime or language model is bundled.
 
