@@ -110,11 +110,13 @@ public:
             return moli::engine::ToolResult::fail("LENS input must remain inside allowed_root");
         }
 
+        if (context.report_progress) context.report_progress(0.05, "Opening completed export");
         LensInterrupt interrupt{context.cancellation};
         AVFormatContext* format = avformat_alloc_context();
         if (format == nullptr) {
             return moli::engine::ToolResult::fail("LENS could not allocate an FFmpeg format context");
         }
+        if (context.report_progress) context.report_progress(0.05, "Opening media container");
         format->interrupt_callback.callback = interrupt_lens;
         format->interrupt_callback.opaque = &interrupt;
         int status = avformat_open_input(&format, input.c_str(), nullptr, nullptr);
@@ -130,6 +132,7 @@ public:
             avformat_close_input(&format);
             return moli::engine::ToolResult::fail("LENS cancelled after probing");
         }
+        if (context.report_progress) context.report_progress(0.8, "Media streams and duration discovered");
 
         int video_index = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
         int audio_index = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
@@ -296,6 +299,7 @@ public:
             return true;
         };
 
+        if (context.report_progress) context.report_progress(0.02, "Preparing timeline media validation");
         json video_children = json::array();
         json normalized_video = json::array();
         double video_cursor = 0.0;
@@ -358,6 +362,13 @@ public:
                 {"timeline_start_seconds", timeline_start}
             });
             video_cursor = timeline_start + duration;
+            if (context.report_progress) {
+                const double fraction = static_cast<double>(video_index) /
+                    static_cast<double>(inputs["clips"].size());
+                context.report_progress(0.1 + 0.6 * fraction,
+                    "Validated video clip " + std::to_string(video_index) + " of " +
+                    std::to_string(inputs["clips"].size()));
+            }
         }
 
         json track_children = json::array({
@@ -432,6 +443,13 @@ public:
                 });
                 audio_cursor = timeline_start + duration;
                 timeline_duration = std::max(timeline_duration, audio_cursor);
+                if (context.report_progress) {
+                    const double fraction = static_cast<double>(audio_index) /
+                        static_cast<double>(inputs["audio_tracks"].size());
+                    context.report_progress(0.7 + 0.25 * fraction,
+                        "Validated audio clip " + std::to_string(audio_index) + " of " +
+                        std::to_string(inputs["audio_tracks"].size()));
+                }
             }
             if (!normalized_audio.empty()) {
                 track_children.push_back({
@@ -546,6 +564,7 @@ public:
             ? avcodec_get_name(format->streams[audio_index]->codecpar->codec_id) : "";
         const unsigned int stream_count = format->nb_streams;
         avformat_close_input(&format);
+        if (context.report_progress) context.report_progress(0.85, "Container and stream metadata inspected");
 
         if (context.cancellation.stop_requested())
             return moli::engine::ToolResult::fail("FORGE validation cancelled after probing");
