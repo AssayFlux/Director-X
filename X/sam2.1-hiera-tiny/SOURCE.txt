@@ -1,0 +1,4 @@
+Upstream: https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX
+Pinned revision: faf41b83f58802f81d241f941bc71490799871bc
+License: Apache-2.0; preserve Meta/SAM 2.1 attribution and notices.
+Runtime: TapToSegmentEngine -> app-private filesDir/models/sam2/{encoder.onnx,decoder.onnx}.

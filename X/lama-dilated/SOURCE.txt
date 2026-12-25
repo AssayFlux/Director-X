@@ -1,0 +1,4 @@
+Upstream: https://huggingface.co/qualcomm/LaMa-Dilated
+Pinned revision: ab898502c9bd764a50eb2719a309694b43eae658
+License: Qualcomm model metadata is 'other'; review exact model card/NOTICE and commercial redistribution rights before release.
+Runtime: InpaintingEngine -> app-private filesDir/models/inpainting/lama_dilated.onnx.

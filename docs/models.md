@@ -17,7 +17,7 @@ The files uploaded under `X/` are source handoff artifacts, not APK assets. The 
 
 | Staged artifact | Runtime integration | App-private destination | Verification |
 | --- | --- | --- | --- |
-| `encoder_model.onnx`, `decoder_model.onnx` | `whisper/WhisperEngine.kt` — Auto Captions | `filesDir/whisper/` | Encoder and decoder staged SHA-256 values match the engine pins. The engine fetches and verifies the matching vocabulary separately; `vocab.json` is not part of the X upload. |
+| `encoder_model.onnx`, `decoder_model.onnx`, `vocab.json` | `whisper/WhisperEngine.kt` — Auto Captions | `filesDir/whisper/` | Encoder and decoder staged SHA-256 values match the engine pins. The engine also pins and verifies the vocabulary checksum before activation. |
 | `selfie_segmenter.tflite` | `segmentation/SegmentationEngine.kt` — Remove Background | `filesDir/mediapipe/selfie_segmenter.tflite` | Staged SHA-256 matches the engine pin. |
 | `model_quantized.onnx` | `VideoMattingEngine.kt` — MODNet portrait matting / AI Background | `filesDir/models/matting/modnet-portrait-quantized.onnx` | Staged SHA-256 matches `TARGET_MODEL_SHA256`. |
 | `udnie-9.onnx` | `StyleTransferEngine.kt` — Udnie style | `filesDir/models/style-transfer/udnie-9.onnx` | Staged SHA-256 matches the engine pin. |
@@ -53,3 +53,21 @@ Granite TTM-R2 is an optional advisory predictor for MAAM. It consumes fixed-cad
 ## Important distinction
 
 A checkpoint, ONNX export, model card, CI workflow or catalogue entry alone does not establish that the model is installed, usable, safe under memory pressure, or enabled in the Android app. Keep status labels explicit: `candidate`, `exported`, `validated`, `runtime-integrated`, and `enabled`. Advance a model only with evidence for the corresponding gate.
+
+
+## Gamma model artifact mirror
+
+The model files uploaded for Gamma are organized under `X/<model-family>/`. The Android application does not package these weights into the APK: each engine downloads the model into its feature-owned app-private directory and verifies the pinned SHA-256 before inference. Engine URLs point to the immutable artifact commit `9e0feff637913ff4483393923aba959485dafccf`.
+
+| Artifact directory | Runtime engine | App-private runtime destination |
+|---|---|---|
+| `X/whisper-tiny-en/` | `WhisperEngine` | `filesDir/whisper/` |
+| `X/sam2.1-hiera-tiny/` | `TapToSegmentEngine` | `filesDir/models/sam2/` |
+| `X/modnet/` | `VideoMattingEngine` | `filesDir/models/matting/` |
+| `X/selfie-segmenter/` | `SegmentationEngine` | `filesDir/mediapipe/` |
+| `X/udnie/` | `StyleTransferEngine` | `filesDir/models/style-transfer/` |
+| `X/real-esrgan-x4plus/` | `UpscaleEngine` | `filesDir/models/upscale/` |
+| `X/rife-4.9/` | `FrameInterpolationEngine` | `filesDir/models/rife/` |
+| `X/lama-dilated/` | `InpaintingEngine` | `filesDir/models/inpainting/` |
+
+Each artifact directory contains its upstream source/revision and SHA-256 manifest. Existing per-engine checksums, minimum/maximum byte limits, ONNX/TFLite session contracts, and user-initiated download gates remain in force. The uploaded Whisper vocabulary was rejected: it is 963,278 bytes with SHA-256 55db18cc55abee713d3d9228cf6473dcbfbb2297e5da26ef1717577285227c9a, while WhisperEngine requires 999,186 bytes with SHA-256 f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f. The engine therefore fetches vocab.json from the matching pinned upstream revision; only the encoder and decoder are mirrored. Model-file presence does not waive physical-device acceptance or model-weight licensing review; LaMa and MODNet have outstanding redistribution/commercial review gates.
