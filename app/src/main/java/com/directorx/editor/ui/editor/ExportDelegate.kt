@@ -132,17 +132,19 @@ class ExportDelegate(
     private val watermarkFreeExportProvider: () -> Boolean = { false },
     /** Optional MOLI SCRIBE artifact producer; the regular exporter remains the fallback. */
     private val moliSrtArtifactWriter: suspend (List<Caption>) -> File? = { null },
+    private val moliMediaOrchestrator: MoliMediaOrchestrator? = null,
 ) {
     private fun text(resId: Int, vararg args: Any): String =
         appContext.getString(resId, *args)
 
     private suspend fun validateWithForge(outputFile: File): String? {
+        val orchestrator = moliMediaOrchestrator ?: return null
         val forgeAvailable = withContext(Dispatchers.IO) {
             MoliMediaOrchestrator.isWorkerAvailable("FORGE")
         }
         if (!forgeAvailable) return null
         return try {
-            val report = MoliMediaOrchestrator(appContext).validateExportArtifact(
+            val report = orchestrator.validateExportArtifact(
                 outputFile,
                 onEvent = { event ->
                     if (event.status == "running") {
