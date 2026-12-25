@@ -5,7 +5,6 @@ This page is the canonical index for application model artifacts in the Gamma br
 ## Canonical locations
 
 - **Application model artifact catalogue:** `Models/<Capability>/<ModelName>/`.
-- **Temporary upload staging:** `X/` — documentation and handoff only; no accepted model weights remain here.
 - **Android runtime installation:** feature-owned app-private storage under `Context.filesDir`.
 - **MAAM memory prediction:** `MAAM/models/GraniteTTM/` — separate IBM Granite TTM-R2 advisory forecaster. It is not part of the application model catalogue.
 - **MAAM model tooling:** `MAAM/tools/`.
