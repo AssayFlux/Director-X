@@ -701,7 +701,7 @@
     <string name="settings_enable_proxy">Enable Proxy Editing</string>
     <string name="settings_enable_proxy_description">Use lighter preview media when timelines start to feel heavy.</string>
     <string name="settings_ai_models">AI Models</string>
-    <string name="settings_ai_models_description">Manage downloaded AI models for on-device processing.</string>
+    <string name="settings_ai_models_description">Core AI models are included in the app, copied into private storage and verified automatically. No manual downloads or imports are needed.</string>
     <string name="settings_ai_wifi_only">Wi-Fi-only model downloads</string>
     <string name="settings_ai_wifi_only_description">Block large AI model downloads on metered or unavailable networks.</string>
     <string name="settings_mediapipe_consent">On-device AI (segmentation, smart reframe)</string>
@@ -3878,4 +3878,10 @@
     <string name="vm_moli_wave_mix_added">MOLI WAVE mix added to the audio timeline.</string>
     <string name="vm_mix_added_gallery_copy_failed">Mix added to the timeline. Gallery copy could not be published.</string>
     <string name="vm_unlock_track_before_chroma">Unlock the selected track before applying CHROMA analysis.</string>
+    <string name="settings_model_bundled_description">Included in the app. Installed and verified automatically; works offline.</string>
+    <string name="settings_model_bundled_ready">Ready · Bundled</string>
+    <string name="settings_model_preparing">Preparing</string>
+    <string name="settings_sam21_model">SAM 2.1 Hiera Tiny (Tap-to-Segment)</string>
+    <string name="settings_tts_models">Kokoro + Piper offline speech</string>
+    <string name="settings_granite_model">Granite TTM-R2 forecasting</string>
 </resources>
