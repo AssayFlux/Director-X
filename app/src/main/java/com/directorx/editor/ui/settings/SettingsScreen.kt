@@ -538,6 +538,11 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_ai_models),
             description = stringResource(R.string.settings_ai_models_description)
         ) {
+                GraniteTtmInstallerPanel(
+                    installed = viewModel.isGraniteTtmModelInstalled(),
+                    onInstall = viewModel::installGraniteTtmModel,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
                 SettingsSwitch(
                     icon = Icons.Default.Wifi,
                     accent = LocalDirectorXColors.current.accent,
