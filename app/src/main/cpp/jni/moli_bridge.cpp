@@ -474,12 +474,12 @@ std::unordered_map<std::string, std::stop_source> g_cancellations;
 std::mutex g_job_events_mutex;
 std::unordered_map<std::string, std::vector<json>> g_job_events;
 
-std::vector<json> take_job_events(const std::string& job_id) {
+std::vector<json> drain_job_events(const std::string& job_id) {
     std::lock_guard<std::mutex> lock(g_job_events_mutex);
     const auto found = g_job_events.find(job_id);
     if (found == g_job_events.end()) return {};
     auto events = std::move(found->second);
-    g_job_events.erase(found);
+    found->second.clear();
     return events;
 }
 
@@ -659,7 +659,7 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
         }
 
         moli::engine::JobResult result = runtime().engine.run(job, plan, cancellation.get_token());
-        const auto events = take_job_events(job_id);
+        const auto events = drain_job_events(job_id);
         {
             std::lock_guard<std::mutex> lock(g_cancellations_mutex);
             g_cancellations.erase(job_id);
@@ -694,15 +694,50 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
             std::lock_guard<std::mutex> lock(g_cancellations_mutex);
             g_cancellations.erase(job_id);
         }
-        const auto events = take_job_events(job_id);
+        const auto events = drain_job_events(job_id);
         return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", error.what()}, {"events", events}}.dump());
     } catch (...) {
         if (registered) {
             std::lock_guard<std::mutex> lock(g_cancellations_mutex);
             g_cancellations.erase(job_id);
         }
-        const auto events = take_job_events(job_id);
+        const auto events = drain_job_events(job_id);
         return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", "Unknown native MOLI error"}, {"events", events}}.dump());
+    }
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativePollJobEvents(
+    JNIEnv* env, jobject, jstring java_job_id) {
+    if (java_job_id == nullptr) return to_java(env, "[]");
+    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
+    if (chars == nullptr) return to_java(env, "[]");
+    const std::string job_id(chars);
+    env->ReleaseStringUTFChars(java_job_id, chars);
+    json events = json::array();
+    for (auto& event : drain_job_events(job_id)) events.push_back(std::move(event));
+    return to_java(env, events.dump());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeFinishJob(
+    JNIEnv* env, jobject, jstring java_job_id) {
+    if (java_job_id == nullptr) return;
+    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
+    if (chars == nullptr) return;
+    const std::string job_id(chars);
+    env->ReleaseStringUTFChars(java_job_id, chars);
+    {
+        std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+        const auto found = g_cancellations.find(job_id);
+        if (found != g_cancellations.end()) {
+            found->second.request_stop();
+            g_cancellations.erase(found);
+        }
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_job_events_mutex);
+        g_job_events.erase(job_id);
     }
 }
 
