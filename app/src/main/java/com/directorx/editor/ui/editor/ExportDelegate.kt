@@ -90,6 +90,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 import com.directorx.editor.engine.RedactedLog
+import com.directorx.editor.nativeengine.MoliMediaOrchestrator
 
 internal class ExportSaveGate {
     private val inFlight = AtomicBoolean(false)
@@ -134,6 +135,23 @@ class ExportDelegate(
 ) {
     private fun text(resId: Int, vararg args: Any): String =
         appContext.getString(resId, *args)
+
+    private suspend fun validateWithForge(outputFile: File): String? {
+        if (!MoliMediaOrchestrator.isWorkerAvailable("FORGE")) return null
+        return try {
+            val report = MoliMediaOrchestrator(appContext).validateExportArtifact(outputFile)
+            AppLog.d(
+                "FORGE",
+                "Validated export: ${report.optString("container")} " +
+                    "duration=${report.optLong("duration_ms")}ms streams=${report.optInt("stream_count")}",
+            )
+            null
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            failure.message ?: failure::class.java.simpleName
+        }
+    }
 
     /**
      * Turn the engine's recorded failure cause into the sentence the user reads:
@@ -633,6 +651,12 @@ class ExportDelegate(
                 "stream-copy output contract rejected: ${verification.reason}",
             )
             runCatching { outputFile.delete() }
+            return false
+        }
+        val forgeFailure = validateWithForge(outputFile)
+        if (forgeFailure != null) {
+            AppLog.w("FORGE", "Stream-copy artifact rejected; falling back to Transformer: $forgeFailure")
+            outputFile.delete()
             return false
         }
         val finalizedFile = finalizeFilenameSize(outputFile)
