@@ -81,6 +81,7 @@ class TtsEngine @Inject constructor(
     }
 
     fun isAvailable(): Boolean = isReady || hasBundledOfflineModels()
+    fun isOfflineRuntimeAvailable(): Boolean = hasBundledOfflineModels()
 
     /**
      * Get list of available locales on this device.
