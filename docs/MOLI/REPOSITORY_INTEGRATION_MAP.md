@@ -1,49 +1,55 @@
 # MOLI to Gamma repository integration map
 
-This document records the verified placement of MOLI components in Director X Gamma. Gamma's existing repository layout is canonical; MOLI components are relocated or adapted into it rather than kept as a second application-shaped tree.
+Gamma's repository layout is canonical. MOLI application assets, docs, workflows, tests, tools, deployment files, licences and upstream dependencies have been relocated into Gamma's existing directories. The remaining `moli/` directory is deliberately limited to the host C++ engine source and its CMake build.
 
-## Current placement
+## Completed filesystem migration
 
-| MOLI source | Gamma destination | Current state and rule |
+| MOLI source | Canonical Gamma destination | Status |
 |---|---|---|
-| `moli/Assets/**` | `Assets/MOLI/**` | Already mirrored exactly at Git blob/tree level. Keep the Gamma asset path canonical. |
-| `moli/docs/**` | `docs/MOLI/**` | Mirrored into Gamma docs, with the integration map and security/worker docs maintained there. The original nested copy is retained temporarily for provenance. |
-| `moli/.github/workflows/**` | `.github/workflows/**` | Gamma-specific workflows live at the repository root. They must use Gamma branch/path filters and Gamma paths; never copy standalone `main`-branch triggers unchanged. |
-| Granite model tools | `tools/moli/models/**` | Relocated into Gamma tools. Export paths point to `Assets/MOLI/Models/GraniteTTM`; the root workflow is `.github/workflows/moli-granite-ttm-onnx-export.yml`. |
-| Upstream audit tooling | `tools/moli/audit_upstream.py` | Relocated into Gamma tools. Audit the root `third_party` dependency tree, not the nested MOLI mirror. |
-| `moli/third_party/**` | `third_party/**` | Upstream source trees have been copied into Gamma's root dependency hierarchy; root `.gitmodules` paths now point there. Preserve the nested source until the root tree, submodules, CMake references, notices and audits are validated, then remove the duplicate in a separate verified cleanup. |
-| MOLI licence notices | `LICENSES/MOLI/**` | Centralized in Gamma's license inventory. A source mirror is not proof of shipping eligibility; review each project's licence and transitive notices before enabling it. |
-| `moli/include/moli/**` | `app/src/main/cpp/moli/include/moli/**` | Public headers are staged in the Android native tree. Host-only interfaces may remain present but must not be linked into the APK. |
-| `moli/src/engine.cpp`, `moli/src/memory_manager.cpp` | `app/src/main/cpp/moli/src/**` | Android-portable engine and memory manager are staged. The Android memory implementation has platform-specific behavior and must not be overwritten blindly by host code. |
-| Host worker sources | `moli/src/**` host target | Keep POSIX process runner and command-backed workers host-only until equivalent Android adapters exist. |
-| MOLI host tests | `tests/moli/**` | Relocated into Gamma's root test hierarchy. Retain host test coverage and keep test fixture paths aligned with Gamma. |
-| Android integration tests | `app/src/test/**`, `app/src/androidTest/**` | Add Kotlin/JNI/SAF/device tests in the existing Android test source sets. |
+| `moli/Assets/**` | `Assets/MOLI/**` | Migrated; nested asset copy removed after verifying the destination, including the model directory. |
+| `moli/docs/**`, `moli/README.md`, `moli/SECURITY.md`, `moli/android/README.md` | `docs/MOLI/**` | Migrated; nested documentation copies removed. |
+| `moli/.github/workflows/**` | `.github/workflows/moli-*.yml` | Gamma-specific CI, security and Granite export workflows use root paths and the Gamma branch. |
+| `moli/.github/dependabot.yml` | `.github/dependabot.yml` | Merged into Gamma's root Dependabot configuration for Actions and `tools/moli/models`. |
+| `moli/third_party/**` | `third_party/**` | Consolidated at the repository root. Nested copy and nested `.gitmodules` removed. Root `.gitmodules` is authoritative for all seven submodule paths. |
+| `moli/LICENSE`, `moli/LICENSES/**` | `LICENSES/MOLI/**` | Centralized; the nested licence tree is removed. |
+| `moli/tests/**` | `tests/moli/**` | Migrated; host CMake now compiles the root test fixtures. |
+| `moli/tools/**` | `tools/moli/**` | Host audit and Granite model tooling are in Gamma's root tools hierarchy. |
+| `moli/deploy/**` | `deploy/moli/**` | Host systemd hardening configuration is in Gamma's deployment hierarchy. |
+| `moli/include/moli/**` | `app/src/main/cpp/moli/include/moli/**` for Android-portable APIs | Android compile-time headers are staged separately from host-only process interfaces. |
+| `moli/src/engine.cpp`, `moli/src/memory_manager.cpp` | `app/src/main/cpp/moli/src/**` for Android | Android-portable engine and memory manager are compiled from Gamma's Android native tree. |
+
+## Remaining host source boundary
+
+The remaining `moli/` directory contains the host CMake project, public host headers, host implementation sources and its local build ignore rules. Its CMake build now consumes:
+
+- `third_party/Core/Serialization/nlohmann-json/single_include` for the canonical JSON dependency.
+- `tests/moli/**` for the host test suite.
+- Root `third_party/**` for the 25 upstream source mirrors.
+
+The Android CMake project compiles only the portable MOLI engine and memory manager from `app/src/main/cpp/moli`. It does not compile POSIX process launching or command-backed workers.
 
 ## Verified integration boundaries
 
-- `Assets/MOLI` and `moli/Assets` have matching file and directory object hashes.
-- `docs/MOLI` contains the MOLI documentation in Gamma's docs hierarchy.
-- Root `third_party` contains the upstream dependency hierarchy, including the full FFmpeg source tree at `third_party/Media/Codecs/FFmpeg`. This source tree is not itself an Android ABI build or packaged runtime.
-- Root `.gitmodules` uses root `third_party` paths for the MOLI upstream submodules.
-- Gamma workflows include the Android validation, MOLI host-engine CI, MOLI security analysis and Granite model export workflow.
-- The Android CMake target compiles only the portable engine and memory manager from `app/src/main/cpp/moli`. The host process runner and path-based command workers are not Android-ready.
-- Gamma's direct FFmpeg JNI library remains diagnostic-only for an ABI until the six pinned FFmpeg shared libraries and configured headers are available and validated for that ABI.
+- The root upstream catalogue includes FFmpeg at `third_party/Media/Codecs/FFmpeg`; do not create another FFmpeg source copy under the Android module.
+- Root `.gitmodules` paths align with root `third_party`. The stale nested `moli/.gitmodules` and `moli/third_party` tree have been removed to prevent checkout conflicts.
+- The Android CMake project uses the canonical root nlohmann-json header rather than a second Android-local copy.
+- Host FFmpeg and ORBIT workers still use process execution and filesystem paths. They are not Android-ready.
+- Gamma's direct FFmpeg JNI library remains diagnostic-only for an ABI until all required shared libraries and configured headers are present and validated.
 - FFmpegKitNext must remain until native parity is demonstrated and all Kotlin callers have migrated.
 
-## Safe remaining sequence
+## Next integration sequence
 
-1. Validate the root upstream tree with `tools/moli/audit_upstream.py --root third_party --strict`; confirm actual tracked files, pinned revisions, submodule initialization and all 25 project directories. Directory presence alone is not a source build or security audit.
-2. Update and run host CMake/CTest and sanitizer workflows using the relocated `tests/moli` fixtures.
-3. Consolidate duplicate `moli/third_party`, `moli/docs`, `moli/Assets`, `moli/tests` and `moli/tools` copies only after every reference and required file is confirmed at its Gamma destination.
-4. Port FFmpeg and ORBIT worker behavior to in-process Android APIs: native FFmpeg C/JNI, SAF/MediaStore descriptors, bounded payloads, cancellation and explicit lifecycle handling. Do not reuse shell-command execution or arbitrary filesystem paths.
-5. Connect Kotlin application use cases to MOLI typed jobs, events, results, cancellation and worker capability reporting.
-6. Register a worker as `ready` only after its Android adapter, required ABI/model assets, initialization and self-tests pass.
-7. Run Android Gradle unit tests, native CMake builds and device tests. Preserve the latest passing ABI artifacts; ABI builds remain manual and must not run automatically.
-8. Remove FFmpegKitNext only after all required operations pass parity tests and no Kotlin references remain.
+1. Verify the consolidated root submodules and all 25 upstream directories with the read-only audit; then validate host CMake/CTest and ASan/UBSan.
+2. Finish consolidating any remaining duplicate vendored headers and remove only copies with verified root replacements.
+3. Port FFmpeg and ORBIT workers to in-process Android APIs: native FFmpeg C/JNI, SAF/MediaStore descriptors, bounded payloads, cancellation and lifecycle handling.
+4. Connect Kotlin application use cases to MOLI typed jobs, events, results, cancellation and worker capability reporting.
+5. Register a worker as `ready` only after its Android adapter, required ABI/model assets, initialization and self-tests pass.
+6. Run Android Gradle unit tests, native CMake builds and device tests. Preserve the latest passing ABI artifacts; ABI builds remain manual and must not run automatically.
+7. Remove FFmpegKitNext only after all required operations pass parity tests and no Kotlin references remain.
 
-## Non-goals and safety gates
+## Safety boundaries
 
-- A 25-project catalogue is not proof that all 25 projects are compiled, linked, packaged or available at runtime.
+- A 25-project catalogue is not proof that all projects are compiled, linked, packaged or available at runtime.
 - Do not import Linux/systemd/Python command execution into the Android app process.
 - Do not advertise placeholder JNI stubs or unregistered worker codenames as available capabilities.
-- Do not treat Granite's memory forecast as authoritative for hard resource admission; deterministic memory limits remain authoritative.
+- Granite's memory forecast is advisory only; deterministic live memory checks remain authoritative.
