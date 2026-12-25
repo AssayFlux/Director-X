@@ -96,8 +96,8 @@ These directories are source mirrors. Their presence does not mean a project is 
 
 MOLI does not relicense upstream projects under one common licence. Each project retains its original licence, copyright notices, attribution requirements, and applicable third-party terms.
 
-- Individual licence materials: corresponding per-project subdirectories under `LICENSES/`.
-- Consolidated upstream licence texts and notices: `LICENSES/Upstream/UPSTREAM_LICENSES.md`.
+- Individual licence materials: corresponding per-project subdirectories under `Licences/`.
+- Consolidated upstream licence texts and notices: `Licences/Upstream/UPSTREAM_LICENSES.md`.
 
 Review applicable upstream terms and transitive dependencies before distributing binaries or modified source. The presence of a licence file is not a substitute for a distribution-specific compliance review.
 
