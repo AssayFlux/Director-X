@@ -1,0 +1,186 @@
+# Director X Gamma — MOLI + Alpha Application Integration Architecture
+
+**Target branch:** `Gamma`  
+**Starting point:** existing `Gamma` branch at Alpha UI/application baseline  
+**Purpose:** build one installable Android application that preserves Alpha's user experience and uses MOLI's central C++ orchestration model with reviewed, Android-compatible upstream workers.  
+**Status:** architecture baseline; no worker or app integration is claimed complete by this document.
+
+## 1. Branch and source boundaries
+
+- Gamma is the integration branch. Its existing starting commit is the Alpha head; do not move or rewrite that existing ref.
+- Alpha remains the UI/UX and application-behaviour reference. Do not modify Alpha.
+- Beta remains the native FFmpeg/JNI implementation reference. Do not modify Beta.
+- MOLI remains the orchestration/upstream-source reference. Do not modify MOLI.
+- Reimplement or selectively adapt reviewed components into Gamma. Do not merge unrelated branch histories or copy whole repositories blindly.
+- All integration commits for this work go directly to Gamma unless the owner explicitly changes that instruction.
+- Preserve the latest verified FFmpeg ABI artifacts. ABI builds remain manual and must not be triggered automatically.
+
+## 2. Correct interpretation of MOLI
+
+MOLI is a central C++20 orchestration engine plus a catalogue of specialized worker roles and mirrored upstream projects. It is not itself a complete nonlinear editor and the presence of an upstream source mirror does not mean that its binary, model, Android port, or worker adapter is ready.
+
+The current engine contract is:
+- A host submits a JobRequest and a JobPlan, or supplies a JobPlanner.
+- Engine preflights step identities, registered tools, supported input-schema constraints, and configured job/step/output budgets.
+- Tools execute in plan order. Structured JSON outputs are retained by step ID and supplied to later tools through ToolContext.
+- Failed steps can be retried up to configured limits; an unrecoverable failure stops later steps.
+- Cancellation and lifecycle events are surfaced to the host.
+- A memory admission controller reserves estimated memory before a worker attempt.
+
+Important implementation boundaries:
+- The current Engine executes plan steps sequentially; it is not yet a general parallel DAG scheduler.
+- ToolRegistry must be populated before jobs start and treated as immutable during execution; it is not internally synchronized for concurrent mutation.
+- Memory admission is an estimate-based admission mechanism, not a hard native allocation limit.
+- The process runner is POSIX command execution, not an OS sandbox.
+- Eight named AI/image/audio roles are command adapters and require separately installed executables/models; they are not turnkey implementations.
+- SAGE is a planner, not a media worker. GRANITE is optional advisory telemetry, not a required application worker.
+
+Gamma should preserve MOLI's useful job/tool/result contracts, validation, failure propagation, cancellation, resource admission, and event model, while replacing unsuitable host/process assumptions with Android-native adapters.
+
+## 3. The 25 upstream source projects
+
+The MOLI catalogue lists 25 mirrored upstream projects. They must be treated as individually optional dependencies, each with its own pinned revision, build, ABI, licence, security, and runtime acceptance review.
+
+| # | Upstream project | Potential Director X role | Gamma policy |
+|---:|---|---|---|
+| 1 | GGML | AI tensor compute | Optional, only for selected local AI features |
+| 2 | ONNX Runtime | On-device model inference | Optional; build only selected Android execution providers |
+| 3 | llama.cpp | Local language-model inference/planning | Optional; SAGE integration only after device profiling |
+| 4 | SentencePiece | Text tokenization | Optional dependency of selected language models |
+| 5 | MediaPipe | Vision/media ML pipelines | Optional; verify Android-supported graph and delegates |
+| 6 | FAISS | Vector similarity search | Optional; not required for core editing |
+| 7 | whisper.cpp | Speech recognition | Optional transcription worker |
+| 8 | Real-ESRGAN | Image/video upscaling | Optional enhancement worker |
+| 9 | RIFE | Frame interpolation | Optional enhancement worker |
+| 10 | SAM2 | Segmentation | Optional segmentation worker; assess model/runtime footprint |
+| 11 | RNNoise | Audio denoising | Optional audio worker |
+| 12 | spdlog | Native diagnostics | Core-support candidate |
+| 13 | FlatBuffers | Structured serialization | Use only if a defined interchange/performance need exists |
+| 14 | nlohmann-json | MOLI-compatible JSON payloads | Core orchestration dependency unless deliberately replaced |
+| 15 | fmt | Formatting | Core-support candidate |
+| 16 | Google Benchmark | Performance benchmarking | Development/test only |
+| 17 | CLI11 | Command-line interfaces | Development/tooling only; not Android app runtime |
+| 18 | GoogleTest | Native unit tests | Development/test only |
+| 19 | Taskflow | Task graph/parallel execution | Evaluate for future bounded native parallelism; do not assume current Engine uses it |
+| 20 | FFmpeg | Decode, filter, encode, mux | Core media runtime; direct libav* APIs, no shell/FFmpegKit |
+| 21 | libplacebo | GPU video processing/colour | Optional; only after Android GPU/Vulkan compatibility tests |
+| 22 | XNNPACK | CPU acceleration for ML | Optional, only when selected inference runtime uses it |
+| 23 | OpenTimelineIO | Timeline interchange/model | Evaluate as interchange layer; define Director X timeline semantics separately |
+| 24 | Open3D | 3D processing | Not required for core video editor; optional future feature |
+| 25 | OpenCV | Image processing, tracking, vision | Optional worker dependency; build only required modules |
+
+The structural 25/25 catalogue check, if green, proves only that directories exist. It does not prove that projects compile, are licensed for the intended distribution, are Android-compatible, or are enabled in the application.
+
+## 4. Worker catalogue and execution model
+
+Keep stable worker identities separate from concrete backend availability.
+
+Current MOLI worker catalogue:
+- ORBIT — timeline/project planning and interchange
+- LENS — media probe/metadata
+- PIXEL — image/frame operations
+- WAVE — audio processing/mixing
+- VOX — speech recognition/transcription
+- SCRIBE — subtitle/caption generation
+- SAGE — semantic planner (planner role, not Tool worker)
+- VISION — scene/object understanding
+- TRACK — tracking
+- FLOW — frame interpolation
+- UPSCALE — restoration/upscaling
+- CHROMA — colour processing
+- DENOISE — audio/image denoising
+- FORGE — final render/mux/export validation
+- GRANITE — optional advisory memory forecasting
+
+A worker must be marked available only after its actual Android backend, required model/assets, ABI dependencies, input/output contract, cancellation behaviour, and tests are present. A catalogue entry is not proof of an installed worker.
+
+## 5. Target Android architecture
+
+### Presentation and platform layer (Kotlin)
+- Preserve Alpha's Compose screens, navigation, theme, accessibility, project workflows, and user-facing editing semantics.
+- Keep Android lifecycle, Activity Result APIs, permissions, SAF/MediaStore, content URI access, notifications, foreground-service policy, and preview surface integration in Kotlin.
+- ViewModels submit typed job requests and observe lifecycle-safe job/event flows.
+- UI must never know FFmpeg arguments, native pointers, worker process paths, or internal implementation details.
+
+### Native application engine (C++)
+- Own the Director X project/timeline model used for processing, job planning/validation, worker registry, dependency resolution, bounded scheduling, cancellation, progress aggregation, resource admission, and result publication.
+- Provide a stable C ABI for JNI. Avoid exposing C++ STL or exceptions across JNI.
+- Keep worker registry immutable while jobs are running.
+- Define explicit bounded queues and concurrency limits; do not launch every worker concurrently by default.
+- Use RAII for every FFmpeg and native resource.
+
+### Android adapter and JNI
+- Kotlin obtains Android-granted file descriptors/streams and passes descriptor handles plus metadata to native code.
+- Native code uses descriptor-backed AVIO where appropriate; it must not assume a ContentResolver URI is a filesystem path.
+- Outputs must support SAF/MediaStore descriptors, transactional temporary output, validation, and safe publication.
+- JNI transports typed request/result/event data and cancellation; business logic stays in C++.
+
+### Media backend
+- FFmpeg is linked as libraries and called through libav* APIs.
+- No FFmpegKit and no shell execution of ffmpeg/ffprobe.
+- GPU/ML workers are optional plugins with explicit ABI/model/resource gates.
+- Unsupported operations fail clearly; never silently route them to a hidden legacy backend.
+
+## 6. Integration mapping
+
+| Concern | Reference | Gamma implementation direction |
+|---|---|---|
+| Compose UI, navigation, accessibility | Alpha | Preserve and regression-test |
+| Project/editor behaviour and project format | Alpha | Preserve compatibility; document schema |
+| Native FFmpeg ABI/JNI and typed operation contracts | Beta | Port/review selected components; preserve artifact lock |
+| Central Engine/Tool/ToolRegistry/JobPlanner | MOLI | Adapt into Android-safe C++ core |
+| Worker codenames and structured JSON hand-off | MOLI | Preserve stable IDs and versioned schemas |
+| Timeline semantics | Alpha + MOLI ORBIT/OTIO | Define canonical Director X timeline; OTIO is interchange, not automatic replacement |
+| Memory admission/cancellation/events | MOLI + Beta | Combine into one job lifecycle and resource policy |
+| Process-backed adapters | MOLI | Do not use as Android production backend; replace with in-process/native adapters or isolated Android services where justified |
+| AI models/upstream libraries | MOLI catalogue | Enable one feature at a time after Android ABI, model, license, memory, latency, and battery validation |
+
+## 7. Required end-to-end product workflow
+
+The first complete Gamma milestone is a reliable basic editor, not all 25 upstream projects enabled:
+
+1. Install and launch the Android app.
+2. Create, rename, save, reopen, and delete a project.
+3. Import video, audio, and images through Android document/media pickers.
+4. Probe media and generate thumbnails/proxies where needed.
+5. Build a multi-track timeline and preview it.
+6. Trim, split, reorder, transform, and adjust clip/audio properties.
+7. Save and restore project state without losing references.
+8. Export a valid video through the native engine.
+9. Publish output through SAF/MediaStore and reopen it in Android.
+10. Cancel jobs, recover from errors, and preserve the project.
+11. Verify memory pressure, long media, rotation/background lifecycle, and device compatibility.
+
+Only after this workflow passes should optional workers be enabled progressively: transcription/captions, segmentation/tracking, denoise, interpolation, upscale, colour, and local AI planning.
+
+## 8. Acceptance gates
+
+A Gamma feature is complete only when all applicable gates pass:
+- Source implementation and API/schema review.
+- Android NDK/CMake build for the intended ABI set.
+- Native unit tests and sanitizers where supported.
+- JNI contract and lifecycle tests.
+- Instrumented Android device/emulator tests.
+- Real media fixture tests with output decode/probe validation.
+- Cancellation, failure, memory pressure, SAF output, and process-death tests.
+- UI regression/accessibility tests against Alpha's behaviour.
+- Licence/provenance/security review for each shipped upstream dependency.
+- Release packaging and install/upgrade validation.
+
+Do not infer app readiness from source presence, successful compilation alone, or an upstream directory audit.
+
+## 9. Initial implementation sequence
+
+1. Freeze Gamma's Alpha-based UI/application baseline and record screen/flow acceptance tests.
+2. Produce a source-level port map from Beta: native bridge, FFmpeg ABI packaging, typed contracts, implemented operations, and known gaps.
+3. Adapt MOLI's core orchestration interfaces into an Android-safe C++ library without its POSIX process runner as the default execution mechanism.
+4. Register only the first in-process workers: LENS, WAVE, ORBIT, and FORGE, using direct FFmpeg library calls and the chosen timeline model.
+5. Connect Kotlin ViewModels to typed job submission, event/progress streams, cancellation, and results.
+6. Complete SAF descriptor I/O and transactional output publication.
+7. Implement remaining core editing operations and validate parity with Alpha.
+8. Add optional upstream projects one at a time behind capability and resource gates.
+9. Run full device acceptance and only then enable production capability flags.
+
+## 10. Current evidence and limitations
+
+This architecture is based on source inspection of the existing Alpha, Beta, and MOLI refs. It does not claim that Gamma has already integrated Beta's C++ code or MOLI's engine, that the 25 upstream projects all build for Android, or that any unverified worker is production-ready. The first implementation work must establish the exact source/ABI/license manifests and tests before copying or linking dependencies.
