@@ -1,10 +1,7 @@
 name: Import validated Granite TTM-R2 artifact
 
 on:
-  push:
-    branches: [Alpha]
-    paths:
-      - ".github/workflows/granite-ttm-artifact-import.yml"
+  workflow_dispatch:
 
 permissions:
   actions: read
