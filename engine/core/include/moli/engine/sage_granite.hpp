@@ -238,7 +238,6 @@ public:
         const double current = available.back();
         const double ratio = predicted / static_cast<double>(total_bytes);
         const double current_ratio = current / static_cast<double>(total_bytes);
-        const double predicted_delta = predicted - current;
         const double confidence = std::clamp(fit_r_squared * observation_coverage * 0.85, 0.0, 0.85);
         std::string risk = ratio <= warning_ratio * 0.5 ? "critical" :
             (ratio <= warning_ratio ? "high" :
