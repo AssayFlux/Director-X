@@ -32,7 +32,7 @@ This directory contains mirrored upstream source trees, grouped by their primary
 
 - Keep development-only projects out of production application packages unless a specific runtime feature requires them.
 - Build native libraries separately for each supported target ABI and platform; source code alone is not an Android runtime binary.
-- Keep model weights and model assets under `Assets/Models`, not in this source dependency catalogue.
+- Keep application model weights and model assets under `Assets/MOLI/Models/`, not in this source dependency catalogue.
 - Preserve each upstream project's own license and notices. Review transitive licenses before shipping.
 - Do not infer runtime availability from the presence of a mirrored source tree.
 
