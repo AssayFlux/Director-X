@@ -1,4 +1,4 @@
-# Worker backend integration
+# Director X worker backend integration
 
 MOLI separates worker identities from installed backend programs. Command workers use allowlisted absolute executable paths, no shell, explicit input/output roots, bounded arguments, cancellation and timeouts.
 
