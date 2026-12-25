@@ -123,7 +123,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git lfs track 'Models/**/*.onnx' 'Models/**/*.bin' 'MAAM/models/**/*.onnx' 'MAAM/models/**/*.safetensors'
+          git lfs track 'Models/**/*.onnx' 'Models/**/*.bin' 'Models/**/*.tflite' 'MAAM/models/**/*.onnx'
           git add .gitattributes
           git add Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt
           git diff --cached --quiet && exit 0
