@@ -199,10 +199,30 @@ def install_argos_translator(target_code: str, version: str):
             f"No pinned Argos package found for en->{target_code} version {version}"
         )
     package_path = package.download()
+    print(
+        f"Downloaded Argos package en->{target_code} type={getattr(package, 'type', None)} "
+        f"version={package.package_version} path={package_path}",
+        flush=True,
+    )
     argostranslate.package.install_from_path(package_path)
+    installed_packages = argostranslate.package.get_installed_packages()
+    installed_pair = [
+        item for item in installed_packages
+        if item.from_code == "en" and item.to_code == target_code
+    ]
+    installed_languages = argostranslate.translate.get_installed_languages()
+    installed_codes = sorted(language.code for language in installed_languages)
+    print(
+        f"Installed Argos packages for en->{target_code}: {len(installed_pair)}; "
+        f"installed languages={installed_codes}",
+        flush=True,
+    )
     translator = argostranslate.translate.get_translation_from_codes("en", target_code)
     if translator is None:
-        raise RuntimeError(f"Argos translator en->{target_code} did not install")
+        raise RuntimeError(
+            f"Argos translator en->{target_code} did not install; "
+            f"installed package metadata={[(item.from_code, item.to_code, getattr(item, 'type', None)) for item in installed_pair]}"
+        )
     return translator
 
 
