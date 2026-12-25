@@ -31,5 +31,54 @@ target_compile_features(directorx_moli PRIVATE cxx_std_20)
 target_compile_options(directorx_moli PRIVATE -Wall -Wextra -fexceptions -frtti -fvisibility=hidden)
 target_link_options(directorx_moli PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
 
+# Beta's direct libav* JNI implementation is staged as a separate library.
+# Until Gamma has the pinned six-library runtime + configured headers for an
+# ABI, this compiles a diagnostic-only stub; it must not be treated as a
+# functional media backend or exposed as an available MOLI worker.
+add_library(directorx_media SHARED jni/native_media_bridge.cpp)
+target_compile_features(directorx_media PRIVATE cxx_std_20)
+target_compile_options(directorx_media PRIVATE -Wall -Wextra -Werror -fvisibility=hidden)
+target_link_options(directorx_media PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
+target_include_directories(directorx_media PRIVATE "${CMAKE_CURRENT_LIST_DIR}/core")
+
+set(DIRECTORX_FFMPEG_LIB_DIR "${CMAKE_CURRENT_LIST_DIR}/../jniLibs/${ANDROID_ABI}")
+set(DIRECTORX_FFMPEG_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}/third_party/ffmpeg/${ANDROID_ABI}/include")
+set(DIRECTORX_FFMPEG_COMPONENTS avutil swresample swscale avcodec avformat avfilter)
+set(DIRECTORX_FFMPEG_RUNTIME_READY TRUE)
+foreach(component IN LISTS DIRECTORX_FFMPEG_COMPONENTS)
+    set(library_path "${DIRECTORX_FFMPEG_LIB_DIR}/lib${component}.so")
+    if(EXISTS "${library_path}")
+        add_library(directorx_ffmpeg_${component} SHARED IMPORTED GLOBAL)
+        set_target_properties(directorx_ffmpeg_${component} PROPERTIES IMPORTED_LOCATION "${library_path}")
+    else()
+        set(DIRECTORX_FFMPEG_RUNTIME_READY FALSE)
+    endif()
+endforeach()
+
+if(DIRECTORX_FFMPEG_RUNTIME_READY)
+    if(NOT EXISTS "${DIRECTORX_FFMPEG_INCLUDE_DIR}/config.h")
+        message(FATAL_ERROR "FFmpeg runtime libraries exist but configured headers are missing.")
+    endif()
+    foreach(header IN ITEMS
+        libavformat/avformat.h
+        libavcodec/avcodec.h
+        libavutil/avutil.h
+        libavfilter/avfilter.h
+        libswresample/swresample.h
+        libswscale/swscale.h
+    )
+        if(NOT EXISTS "${DIRECTORX_FFMPEG_INCLUDE_DIR}/${header}")
+            message(FATAL_ERROR "Required FFmpeg public header missing: ${header}")
+        endif()
+    endforeach()
+    target_include_directories(directorx_media PRIVATE "${DIRECTORX_FFMPEG_INCLUDE_DIR}")
+    target_compile_definitions(directorx_media PRIVATE DIRECTORX_FFMPEG_AVAILABLE=1)
+    target_link_libraries(directorx_media PRIVATE directorx_ffmpeg_avfilter directorx_ffmpeg_avformat directorx_ffmpeg_avcodec directorx_ffmpeg_swscale directorx_ffmpeg_swresample directorx_ffmpeg_avutil)
+    message(STATUS "Director X standalone FFmpeg C runtime linked for ${ANDROID_ABI}")
+else()
+    target_compile_definitions(directorx_media PRIVATE DIRECTORX_FFMPEG_AVAILABLE=0)
+    message(STATUS "Director X standalone FFmpeg C runtime absent; diagnostic-only JNI stub enabled for ${ANDROID_ABI}")
+endif()
+
 find_library(android-log-lib log)
 target_link_libraries(directorx_moli PRIVATE moli_engine ${android-log-lib})
