@@ -231,17 +231,17 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 
 | Area | Technology |
 |---|---|
-| Application language | Kotlin 2.4.10 |
-| Native orchestration engine | **MOLI C++20 core**, built with CMake and exposed to Kotlin through JNI |
-| Native memory management | MAAM C++ memory admission/governor subsystem |
-| Android media framework | AndroidX Media3 1.11.1 (playback, effects, Transformer and muxing) |
-| Optional native media runtime | Upstream FFmpeg 9.1 libav* C API, linked in-process when the verified ABI package is present |
+| Language | Kotlin 2.4.10 |
+| Video | AndroidX Media3 1.11.1 (playback, effects, Transformer and muxing) |
 | Speech-to-Text | ONNX Runtime 1.28.0 |
 | Noise Reduction | Android DeepFilterNet 0.0.8 |
 | Segmentation | MediaPipe 1.0.0 |
 | Animated Titles | Lottie Compose 6.7.1 |
 | Startup performance | AndroidX Benchmark 1.5.0-beta01 |
 | Database | Room 3.0.1 |
+| Native orchestration engine | **MOLI C++20 core**, built with CMake and exposed to Kotlin through JNI |
+| Native memory management | MAAM C++ memory admission/governor subsystem |
+| Optional native media runtime | Upstream FFmpeg 9.1 libav* C API, linked in-process when the verified ABI package is present |
 | User interface | Jetpack Compose and Material 3 |
 | Dependency injection | Hilt 2.60.1 |
 | Asynchronous work | Kotlin Coroutines and WorkManager |
@@ -294,35 +294,21 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 
 ## Architecture
 
-Director X combines a Kotlin Android application with the MOLI C++20 orchestration core, JNI worker adapters, Media3 and a separately gated FFmpeg runtime. The tree below lists representative production source files; it is not a complete inventory.
+Director X combines a Kotlin Android application with the MOLI C++20 orchestration core, JNI worker adapters, Media3 and a separately gated FFmpeg runtime. The tree below lists representative Kotlin application sources relative to `app/src/main/java/com/directorx/editor/`. Native C++ implementation and build files live under `app/src/main/cpp/`, `engine/` and `MAAM/native/`.
 
 ```text
 Director X application source
-├── engine/core/                       # Portable MOLI C++20 orchestration core
-├── MAAM/native/                       # Native memory manager used by MOLI
-├── app/src/main/cpp/
-│   ├── CMakeLists.txt                 # moli_engine + JNI shared libraries
-│   └── jni/
-│       ├── moli_bridge.cpp             # MOLI Engine, ToolRegistry and Android adapters
-│       └── native_media_bridge.cpp     # Separate FFmpeg media JNI bridge
-├── app/src/main/java/com/directorx/editor/nativeengine/
-│   ├── MoliEngineBridge.kt             # MOLI JNI entry point
-│   ├── MoliMediaOrchestrator.kt         # SAGE plans and Android worker dispatch
-│   └── NativeMediaBridge.kt             # Typed FFmpeg JNI entry point
 ├── PendingIncomingShareStore.kt
 ├── engine/
 │   ├── AiToolRequirements.kt
 │   ├── CapabilityRegistry.kt
-│   ├── CapabilityRegistryGenerated.kt
 │   ├── AudioEngine.kt
 │   ├── AudioMasteringEngine.kt
 │   ├── BeatDetectionEngine.kt
 │   ├── CaptionImportEngine.kt
-│   ├── CaptionTranslationEngine.kt
 │   ├── VideoMattingEngine.kt
 │   ├── ModelDownloadManager.kt
 │   ├── IncomingDocumentImportRouter.kt
-│   ├── TimelineImportEngine.kt
 │   ├── InpaintingEngine.kt
 │   ├── UpscaleEngine.kt
 │   ├── FrameInterpolationEngine.kt
@@ -331,8 +317,6 @@ Director X application source
 │   ├── NoiseReductionEngine.kt
 │   ├── StabilizationEngine.kt
 │   ├── EncoderCapabilityProbe.kt
-│   ├── segmentation/
-│   │   └── SegmentationEngine.kt
 │   ├── TimelineExportCoordinator.kt
 │   ├── ProjectArchive.kt
 │   ├── TemplateManager.kt
