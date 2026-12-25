@@ -2299,7 +2299,12 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeFilterCapabilitie
         R"json(,"areverse":)json" + (areverse ? "true" : "false") +
         R"json(,"subtitles":)json" + (subtitles ? "true" : "false") +
         R"json(,"loudnorm":)json" + (loudnorm ? "true" : "false") +
-        R"json(},"operations":{"probe":true,"streamCopyTrim":true,"extractSubtitles":true,"concatenate":true,"extractAudioWav":true,"extractAudioPcm16le":true,"encodePcm16leToM4a":true,"transcodeVideo":true,"reverse":false,"encodeImageSequence":false,"burnSubtitles":false,"normalizeLoudness":false}})json";
+        R"json(},"operations":{"probe":true,"streamCopyTrim":true,"extractSubtitles":true,"concatenate":true,"extractAudioWav":true,"extractAudioPcm16le":true,"encodePcm16leToM4a":true,"transcodeVideo":true,"reverse":)json" +
+        (reverse ? "true" : "false") +
+        R"json(,"encodeImageSequence":true,"burnSubtitles":)json" +
+        (subtitles ? "true" : "false") +
+        R"json(,"normalizeLoudness":)json" +
+        (loudnorm ? "true" : "false") + "}}";
     return env->NewStringUTF(result.c_str());
 #else
     return env->NewStringUTF(R"json({"filters":{"reverse":false,"areverse":false,"subtitles":false,"loudnorm":false},"operations":{"probe":false,"streamCopyTrim":false,"extractSubtitles":false,"concatenate":false,"extractAudioWav":false,"extractAudioPcm16le":false,"encodePcm16leToM4a":false,"transcodeVideo":false,"reverse":false,"encodeImageSequence":false,"burnSubtitles":false,"normalizeLoudness":false}})json");
