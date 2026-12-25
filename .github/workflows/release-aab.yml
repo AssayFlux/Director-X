@@ -1,4 +1,4 @@
-name: Director X — Signed Release AAB
+name: Alpha — Signed Release AAB
 
 on:
   workflow_dispatch:
