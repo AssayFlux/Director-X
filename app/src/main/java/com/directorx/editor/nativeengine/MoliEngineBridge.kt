@@ -12,12 +12,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Minimal JNI visibility for the integrated MOLI core.
+ * JNI boundary for the integrated MOLI core and Android host-worker adapters.
  *
- * This bridge exposes cancellable MOLI job execution and bounded worker progress
- * events. Android FFmpeg-backed LENS, ORBIT and FORGE adapters are registered only
- * when the pinned native runtime is linked; unavailable catalogue entries are not
- * represented as executable workers.
+ * Native C++ owns plan validation, ToolRegistry dispatch, admission and job
+ * cancellation. PIXEL/VOX/VISION/TRACK/FLOW/UPSCALE are concrete registered
+ * JNI Tools that enter the existing Kotlin engines through MoliMediaOrchestrator.
  */
 internal data class MoliJobEvent(
     val jobId: String,
