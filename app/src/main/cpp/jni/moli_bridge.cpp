@@ -1338,7 +1338,7 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeBeginJob(
     env->ReleaseStringUTFChars(java_job_id, chars);
     if (job_id.empty()) return JNI_FALSE;
     std::lock_guard<std::mutex> lock(g_cancellations_mutex);
-    const bool inserted = g_cancellations.emplace(job_id, std::stop_source{}).second;
+    const bool inserted = g_cancellations.emplace(job_id, moli::engine::CancellationSource{}).second;
     if (inserted) {
         std::lock_guard<std::mutex> events_lock(g_job_events_mutex);
         g_job_events[job_id].clear();
@@ -1365,7 +1365,7 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
     env->ReleaseStringUTFChars(java_request, request_chars);
 
     bool registered = false;
-    std::stop_source cancellation;
+    moli::engine::CancellationSource cancellation;
     try {
         if (job_id.empty()) throw std::invalid_argument("jobId must not be empty");
         {
