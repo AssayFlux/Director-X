@@ -9,6 +9,7 @@ import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetector
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -101,6 +102,9 @@ class SmartReframeEngine @Inject constructor(
 
     fun isReady(): Boolean =
         _modelState.value == ReframeModelState.READY && hasVerifiedModelFile()
+
+    /** A ready model is not an available feature until explicit MediaPipe consent exists. */
+    fun isAvailable(): Boolean = isReady() && mediaPipeGate.isConsented()
 
     suspend fun downloadModel(
         wifiOnly: Boolean = false,
@@ -293,6 +297,8 @@ class SmartReframeEngine @Inject constructor(
                 frameRate = fps.coerceIn(1f, 120f),
                 strategy = effectiveStrategy
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.e(TAG, "analyzeForReframe failed", e)
             null
