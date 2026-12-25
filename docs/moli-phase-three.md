@@ -16,8 +16,8 @@ MOLI `Tool` adapters in `moli_bridge.cpp` and dispatch through JNI into
   `EffectBuilder`. Values are bounded to the renderer's accepted ranges and
   negligible changes are omitted.
 - `rendered` is always false: CHROMA analyzes and proposes project effects; it does
-  not silently export or mutate an editor project. The caller applies returned effects
-  as a normal undoable editor transaction.
+  not silently export or mutate an editor project. A downstream caller may apply returned effects through the normal undoable editor
+  transaction path; this worker itself does not mutate project state.
 - Analysis below 0.1 confidence fails explicitly. Cancellation is checked between
   sampled frames and is propagated rather than converted into a neutral correction.
 
