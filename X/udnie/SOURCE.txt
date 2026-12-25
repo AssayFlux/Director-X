@@ -1,0 +1,4 @@
+Upstream: https://huggingface.co/onnxmodelzoo/udnie-9
+Pinned revision: ab74109f694dc8117f5e39a8571ac53bf83618f6
+License: BSD-3-Clause model weights; retain ONNX Model Zoo/PyTorch example notices.
+Runtime: StyleTransferEngine -> app-private filesDir/models/style-transfer/udnie-9.onnx.

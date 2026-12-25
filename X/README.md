@@ -1,63 +1,16 @@
-# AI model upload staging (Gamma)
+# AI model artifacts (Gamma)
 
-Upload downloaded model artifacts into this directory so they can be reviewed and moved into their feature-owned runtime locations.
+Version-pinned repository mirror for model files consumed by Director X. Android does not bundle these weights into the APK: each engine downloads its model into feature-owned app-private storage and verifies SHA-256 before enabling inference.
 
-## Upload rules
+| Model | Runtime engine | Runtime destination |
+|---|---|---|
+| Whisper tiny.en | WhisperEngine | `filesDir/whisper/` |
+| SAM 2.1 Hiera Tiny | TapToSegmentEngine | `filesDir/models/sam2/` |
+| MODNet | VideoMattingEngine | `filesDir/models/matting/` |
+| MediaPipe Selfie Segmenter | SegmentationEngine | `filesDir/mediapipe/` |
+| Udnie | StyleTransferEngine | `filesDir/models/style-transfer/` |
+| Real-ESRGAN x4plus | UpscaleEngine | `filesDir/models/upscale/` |
+| RIFE 4.9 | FrameInterpolationEngine | `filesDir/models/rife/` |
+| LaMa-Dilated | InpaintingEngine | `filesDir/models/inpainting/` |
 
-- Upload the original upstream artifact files; do not rename, recompress, or modify them.
-- Keep each model in its own subfolder using the names below.
-- Include a `SHA256SUMS.txt` file in each folder, generated from the exact uploaded bytes.
-- Include the upstream model-card URL and immutable revision in a `SOURCE.txt` file.
-- Do not upload API keys, private user data, or unrelated files.
-- Large model binaries may exceed GitHub's normal file-size limits. If so, provide release assets or a secure external download URL instead; do not split binaries manually.
-
-## Expected upload layout
-
-```
-X/
-  whisper-tiny-en/
-    encoder_model.onnx
-    decoder_model.onnx
-    vocab.json
-    SOURCE.txt
-    SHA256SUMS.txt
-  selfie-segmenter/
-    selfie_segmenter.tflite
-    SOURCE.txt
-    SHA256SUMS.txt
-  modnet/
-    model_quantized.onnx
-    SOURCE.txt
-    SHA256SUMS.txt
-  udnie/
-    udnie-9.onnx
-    SOURCE.txt
-    SHA256SUMS.txt
-  real-esrgan-x4plus/
-    real-esrgan-x4plus-128.onnx
-    SOURCE.txt
-    SHA256SUMS.txt
-  rife-4.9/
-    rife49.onnx
-    SOURCE.txt
-    SHA256SUMS.txt
-  lama-dilated/
-    LaMa-Dilated.onnx
-    SOURCE.txt
-    SHA256SUMS.txt
-  sam2.1-hiera-tiny/
-    encoder.onnx
-    decoder.onnx
-    SOURCE.txt
-    SHA256SUMS.txt
-  granite-ttm-r2/
-    [checkpoint/export files]
-    SOURCE.txt
-    SHA256SUMS.txt
-```
-
-## What happens after upload
-
-The model files are staging inputs only. They are not automatically bundled into the APK. Each artifact must pass filename, size, SHA-256, tensor-contract, runtime compatibility, licence and device-memory checks. Accepted files will be moved into their documented feature-owned locations and the engines/registry updated accordingly.
-
-For normal app runtime, model assets belong in app-private storage managed by `ModelDownloadManager`; the `X/` directory is only a temporary repository handoff area.
+Each model folder contains upstream provenance and SHA-256 manifest. Model presence alone does not waive tensor-contract, device-performance, or legal acceptance gates.
