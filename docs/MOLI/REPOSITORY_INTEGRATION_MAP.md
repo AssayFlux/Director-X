@@ -33,7 +33,7 @@ Gamma now has a consolidated filesystem with one shared MOLI core, a separate ho
 - The upstream catalogue contains 25 expected project directories; presence does not mean every project is compiled or runtime-ready.
 - Root `.gitmodules` aligns with root `third_party`; nested submodule metadata is removed.
 - The direct FFmpeg JNI library remains diagnostic-only for an ABI until all six required shared libraries and configured headers are present and validated.
-- FFmpegKitNext remains until native media parity is demonstrated and all Kotlin callers have migrated.
+- The FFmpegKit AAR/build/provenance integration has been removed from Gamma. Kotlin FFmpegKit call sites remain migration debt until replaced by the direct native API and MOLI worker contracts.
 - Host process runners and command-backed workers are not Android-ready and must not be linked into the APK.
 
 ## Next integration sequence
@@ -43,7 +43,7 @@ Gamma now has a consolidated filesystem with one shared MOLI core, a separate ho
 3. Register the first in-process Android workers and connect Kotlin job submission, events, results and cancellation.
 4. Add upstream projects individually with pinned revisions, licence notices, ABI/model checks and runtime tests.
 5. Preserve the latest passing ABI artifacts; run native Android ABI builds only through the manual QA workflow.
-6. Remove FFmpegKitNext only after all required operations pass parity tests and no Kotlin references remain.
+6. Migrate all remaining Kotlin FFmpegKit call sites to direct libav* JNI operations and MOLI worker contracts; do not restore the obsolete wrapper integration.
 
 ## Safety boundaries
 
