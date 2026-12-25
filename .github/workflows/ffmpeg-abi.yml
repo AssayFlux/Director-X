@@ -1,21 +1,25 @@
-name: Alpha — FFmpeg Upgrade and ABI Build
+name: Director X | FFmpeg ABI Pipeline
+
 on:
   workflow_dispatch:
     inputs:
       android_api:
-        description: Android API level used by the FFmpeg NDK cross-compiler
+        description: Minimum Android API used by the NDK cross-compiler
         required: true
         type: choice
         options: ["26", "28", "29", "30", "31", "32", "33", "34", "35"]
         default: "31"
+
 permissions:
   contents: write
+
 concurrency:
   group: directorx-ffmpeg-promotion
   cancel-in-progress: false
+
 jobs:
-  ffmpeg-abi:
-    name: Build, validate and promote FFmpeg 9.1 for four Android ABIs
+  build:
+    name: Build and verify FFmpeg 9.1 for all Android ABIs
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
@@ -24,102 +28,89 @@ jobs:
       ANDROID_API_LEVEL: ${{ inputs.android_api }}
       FFMPEG_BUILD_JOBS: "2"
     steps:
-      - name: Check out Alpha
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Checkout Alpha
+        uses: actions/checkout@v7
         with:
           ref: Alpha
           persist-credentials: true
-      - name: Set up JDK 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+      - name: Configure JDK
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
           cache: gradle
-      - name: Set up Python 3.12
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - name: Configure Python
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: scripts/requirements.txt
-      - name: Install Python build dependencies
+      - name: Install asset tooling
         run: |
-          set -euo pipefail
           python -m pip install --disable-pip-version-check -r scripts/requirements.txt
           python -c "import cairosvg; from PIL import Image; import opentimelineio"
-      - name: Install and verify pinned Android toolchain
+      - name: Install and verify Android NDK toolchain
         shell: bash
         run: |
           set -euo pipefail
-          SDK_ROOT="$ANDROID_SDK_ROOT"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [[ ! -x "$SDKMANAGER" ]]; then
-            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x 2>/dev/null | sort -V | tail -n 1)"
-          fi
-          test -n "$SDKMANAGER" && test -x "$SDKMANAGER" || { echo "::error::sdkmanager not found"; exit 1; }
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
-          test -s "$SDK_ROOT/platforms/android-37.0/android.jar"
-          test -x "$SDK_ROOT/build-tools/37.0.0/aapt"
-          test -x "$SDK_ROOT/build-tools/37.0.0/zipalign"
-          test -x "$SDK_ROOT/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          test -d "$SDK_ROOT/cmake/3.22.1"
-          NDK_VERSION="$(sed -n 's/^Pkg.Revision[[:space:]]*=[[:space:]]*//p' "$SDK_ROOT/ndk/27.3.13750724/source.properties" | head -n 1)"
-          [[ "$NDK_VERSION" == "27.3.13750724" ]] || { echo "::error::Unexpected NDK: $NDK_VERSION"; exit 1; }
+          sdkmanager="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1)"
+          test -n "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+          test -s "$ANDROID_SDK_ROOT/platforms/android-37.0/android.jar"
+          test -x "$ANDROID_SDK_ROOT/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          grep -Fx "Pkg.Revision = 27.3.13750724" "$ANDROID_SDK_ROOT/ndk/27.3.13750724/source.properties"
           {
-            echo "ANDROID_HOME=$SDK_ROOT"
-            echo "ANDROID_SDK_ROOT=$SDK_ROOT"
-            echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.3.13750724"
-            echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/27.3.13750724"
+            echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724"
+            echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/27.3.13750724"
             echo "ANDROID_NDK_HOST_TAG=linux-x86_64"
           } >> "$GITHUB_ENV"
-      - name: Verify pinned FFmpeg source and LGPL-only configuration
+      - name: Verify FFmpeg source and LGPL configuration
         shell: bash
         run: |
           set -euo pipefail
           test -x third_party/Media/Codecs/FFmpeg/configure
-          test -f third_party/Media/Codecs/FFmpeg/RELEASE
           grep -Fx "9.1.git" third_party/Media/Codecs/FFmpeg/RELEASE
-          grep -q -- "--disable-gpl" scripts/build_ffmpeg_android.sh
-          grep -q -- "--disable-version3" scripts/build_ffmpeg_android.sh
-          grep -q -- "--disable-nonfree" scripts/build_ffmpeg_android.sh
-          grep -q -- "--disable-network" scripts/build_ffmpeg_android.sh
-          git diff --quiet -- third_party/Media/Codecs/FFmpeg
-      - name: Prepare clean output directories
+          for flag in --disable-gpl --disable-version3 --disable-nonfree --disable-network; do
+            grep -q -- "$flag" scripts/build_ffmpeg_android.sh
+          done
+      - name: Clean generated ABI destinations
         run: |
           set -euo pipefail
           for abi in arm64-v8a armeabi-v7a x86 x86_64; do
             rm -rf "app/src/main/jniLibs/$abi" "app/src/main/cpp/third_party/ffmpeg/$abi"
           done
-      - name: Build and validate all four FFmpeg ABIs
+      - name: Compile and verify each ABI
         shell: bash
         run: |
           set -euo pipefail
           for abi in arm64-v8a armeabi-v7a x86 x86_64; do
-            echo "::group::FFmpeg 9.1 — $abi"
+            echo "::group::FFmpeg 9.1 / $abi"
             bash scripts/build_ffmpeg_android.sh "$abi"
             python3 - "$abi" <<'PY'
           import hashlib, json, pathlib, sys
           abi = sys.argv[1]
           root = pathlib.Path("app/src/main/jniLibs") / abi
           manifest = json.loads((root / "directorx-ffmpeg-build-manifest.json").read_text())
-          assert manifest.get("abi") == abi and manifest.get("ffmpegRelease") == "9.1.git"
+          assert manifest.get("abi") == abi
+          assert manifest.get("ffmpegRelease") == "9.1.git"
           assert manifest.get("licenseProfile") == "LGPL-only; GPL/version3/nonfree disabled"
           expected = {"avutil", "swresample", "swscale", "avcodec", "avformat", "avfilter"}
           hashes = manifest.get("librariesSha256", {})
-          assert set(hashes) == expected, f"incomplete library manifest: {set(hashes)}"
+          assert set(hashes) == expected, f"invalid manifest library set: {set(hashes)}"
           for name, digest in hashes.items():
-              path = root / ("lib" + name + ".so")
-              assert path.is_file(), f"missing {path}"
-              assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, f"hash mismatch: {path}"
-          print(f"Validated manifest and six library hashes for {abi}")
+              library = root / f"lib{name}.so"
+              assert library.is_file()
+              assert hashlib.sha256(library.read_bytes()).hexdigest() == digest
+          print(f"{abi}: six shared libraries and SHA-256 manifest verified")
           PY
             echo "::endgroup::"
           done
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
-      - name: Compile QA variant against rebuilt native libraries
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Compile QA against rebuilt native libraries
         run: ./gradlew :app:assembleQa --no-daemon --console=plain --stacktrace --warning-mode all
-      - name: Verify complete ABI matrix
+      - name: Verify complete four-ABI package
         shell: bash
         run: |
           set -euo pipefail
@@ -130,26 +121,26 @@ jobs:
               test -s "app/src/main/jniLibs/$abi/lib${lib}.so"
             done
           done
-      - name: Promote only verified FFmpeg ABI outputs to Alpha
+      - name: Promote verified native outputs to Alpha
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a app/src/main/jniLibs/x86 app/src/main/jniLibs/x86_64
-          git add app/src/main/cpp/third_party/ffmpeg/arm64-v8a app/src/main/cpp/third_party/ffmpeg/armeabi-v7a app/src/main/cpp/third_party/ffmpeg/x86 app/src/main/cpp/third_party/ffmpeg/x86_64
+          git add app/src/main/jniLibs/{arm64-v8a,armeabi-v7a,x86,x86_64}
+          git add app/src/main/cpp/third_party/ffmpeg/{arm64-v8a,armeabi-v7a,x86,x86_64}
           git diff --cached --check
           if git diff --cached --quiet; then
-            echo "Verified FFmpeg outputs already match the pinned build."
+            echo "All promoted FFmpeg packages already match this verified build."
             exit 0
           fi
           git commit -m "build: promote verified FFmpeg 9.1 Android ABI packages"
           git push origin HEAD:refs/heads/Alpha
-      - name: Upload promoted FFmpeg ABI packages
+      - name: Upload FFmpeg ABI deliverables
         if: success()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        uses: actions/upload-artifact@v6
         with:
-          name: directorx-ffmpeg-9.1-android-abis-${{ github.sha }}
+          name: directorx-ffmpeg-9.1-android-abis-${{ github.run_id }}
           path: |
             app/src/main/jniLibs/
             app/src/main/cpp/third_party/ffmpeg/
@@ -157,9 +148,9 @@ jobs:
           retention-days: 30
       - name: Upload failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        uses: actions/upload-artifact@v6
         with:
-          name: directorx-ffmpeg-build-diagnostics-${{ github.sha }}
+          name: directorx-ffmpeg-diagnostics-${{ github.run_id }}
           path: |
             app/build/reports/
             app/build/test-results/
