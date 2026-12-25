@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   ffmpeg-abi:
-    name: FFmpeg 9.1 — \${{ matrix.abi }}
+    name: FFmpeg 9.1 — ${{ matrix.abi }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     strategy:
@@ -25,12 +25,12 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      ANDROID_API_LEVEL: \${{ inputs.android_api }}
+      ANDROID_API_LEVEL: ${{ inputs.android_api }}
       FFMPEG_BUILD_JOBS: "2"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
@@ -57,13 +57,13 @@ jobs:
           grep -q -- "--disable-version3" scripts/build_ffmpeg_android.sh
           grep -q -- "--disable-nonfree" scripts/build_ffmpeg_android.sh
       - name: Build and verify FFmpeg ABI
-        run: bash scripts/build_ffmpeg_android.sh "\${{ matrix.abi }}"
+        run: bash scripts/build_ffmpeg_android.sh "${{ matrix.abi }}"
       - name: Upload verified FFmpeg runtime and headers
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: directorx-ffmpeg-9.1-\${{ matrix.abi }}
+          name: directorx-ffmpeg-9.1-${{ matrix.abi }}
           path: |
-            app/src/main/jniLibs/\${{ matrix.abi }}/
-            app/src/main/cpp/third_party/ffmpeg/\${{ matrix.abi }}/include/
+            app/src/main/jniLibs/${{ matrix.abi }}/
+            app/src/main/cpp/third_party/ffmpeg/${{ matrix.abi }}/include/
           if-no-files-found: error
           retention-days: 30
