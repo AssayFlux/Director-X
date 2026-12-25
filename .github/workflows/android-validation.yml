@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - Alpha
+      - Gamma
       - "release/**"
   pull_request:
     branches:
