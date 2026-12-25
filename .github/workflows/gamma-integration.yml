@@ -134,8 +134,6 @@ jobs:
           validate-wrappers: false
       - name: Run Android QA unit tests
         run: ./gradlew :app:testQaUnitTest --no-daemon --console=plain --stacktrace
-      - name: Assemble Gamma QA APK
-        run: ./gradlew :app:assembleQa --no-daemon --console=plain --stacktrace
       - name: Run Android QA lint
         run: ./gradlew :app:lintQa --no-daemon --console=plain --stacktrace
       - name: Assemble the Gamma QA APK
