@@ -1228,17 +1228,20 @@ class AiToolsDelegate(
     }
 
     private suspend fun applyChromaKeyFallback(clip: Clip, action: String) {
-        val moliKeyEffect = try {
-            moliChromaAnalyzer?.invoke(clip.sourceUri, "AUTO_KEY")
-                ?.let(MoliEditorResultMapper::chromaEffects)
-                ?.firstOrNull { it.type == EffectType.CHROMA_KEY }
+        val moliKeyAnalysis = try {
+            moliChromaAnalyzer?.invoke(clip.sourceUri, "AUTO_KEY")?.let { outputs ->
+                MoliEditorResultMapper.chromaEffects(outputs)
+                    .firstOrNull { it.type == EffectType.CHROMA_KEY }
+                    ?.let { effect -> effect to safeConfidence(outputs.optDouble("confidence", 0.0).toFloat()) }
+            }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             AppLog.w("MOLI CHROMA", "Native background estimate unavailable; using the existing Android analyzer", failure)
             null
         }
-        if (moliKeyEffect != null) {
+        if (moliKeyAnalysis != null) {
+            val (moliKeyEffect, moliConfidence) = moliKeyAnalysis
             saveUndoState("MOLI background $action")
             updateClipEffect(clip, moliKeyEffect, setOf(EffectType.CHROMA_KEY, EffectType.BG_REMOVAL))
             recordAiUsageForClip(
@@ -1249,7 +1252,7 @@ class AiToolsDelegate(
             showToast(text(R.string.ai_background_fallback_applied_toast,
                 text(R.string.ai_bg_type_background),
                 if (action == "replace") text(R.string.ai_bg_action_replace) else text(R.string.ai_bg_action_removal),
-                100f,
+                moliConfidence * 100f,
             ))
             return
         }
