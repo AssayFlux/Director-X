@@ -43,6 +43,9 @@ public:
     [[nodiscard]] CancellationToken get_token() const noexcept {
         return CancellationToken(state_);
     }
+    [[nodiscard]] bool stop_requested() const noexcept {
+        return state_->load(std::memory_order_acquire);
+    }
     bool request_stop() noexcept {
         return !state_->exchange(true, std::memory_order_acq_rel);
     }
