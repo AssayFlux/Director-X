@@ -52,7 +52,6 @@ internal object MoliEngineBridge {
     fun isLoaded(): Boolean = loaded
 
     private const val EVENT_POLL_INTERVAL_MS = 40L
-    private const val EVENT_POLLER_JOIN_TIMEOUT_MS = 250L
 
     fun engineInfo(): String? =
         if (loaded) runCatching { nativeEngineInfo() }.getOrNull() else null
