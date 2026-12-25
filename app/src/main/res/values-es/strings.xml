@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="mixer_moli_wave_title">Mezcla MOLI WAVE</string>
-    <string name="mixer_moli_wave_description">Crea un WAV PCM normalizado con los clips de audio audibles y añádelo a la línea de tiempo. Requiere clips sin recortar, a velocidad normal, sin fundidos, con panorámica centrada y sin efectos de audio.</string>
-    <string name="mixer_moli_wave_action">Mezclar pistas de audio y añadir a la línea de tiempo</string>
-    <string name="mixer_moli_wave_running">Mezclando audio… %1$d%%</string>
-    <string name="mixer_moli_wave_unavailable">Mezcla no disponible: máximo 16 clips; revisa origen, duración, recortes, fundidos, velocidad, panorámica y efectos de audio</string>
-    <string name="mixer_moli_wave_runtime_unavailable">Se requiere el entorno FFmpeg verificado para mezclar con WAVE</string>
     <string name="app_name">Director X</string>
     <string name="incoming_share_not_saved">Director X no pudo guardar este elemento compartido. Vuelve a compartirlo.</string>
     <string name="incoming_share_already_pending">Termina o descarta la importación del elemento compartido actual antes de compartir otro elemento.</string>
