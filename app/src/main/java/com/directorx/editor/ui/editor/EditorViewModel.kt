@@ -518,6 +518,7 @@ class EditorViewModel @Inject constructor(
     private val lutRegistry: com.directorx.editor.engine.LutRegistry,
     private val exportIncidentStore: ExportIncidentStore,
     private val ffmpegEngine: com.directorx.editor.engine.FFmpegEngine,
+    private val moliMediaOrchestrator: MoliMediaOrchestrator,
     private val editorCoordinatorSet: EditorCoordinatorSet,
     @ApplicationContext private val appContext: Context,
     private val savedStateHandle: SavedStateHandle,
@@ -678,7 +679,7 @@ class EditorViewModel @Inject constructor(
                         )
                     }
             }
-            MoliMediaOrchestrator(appContext).writeSubtitles(
+            moliMediaOrchestrator.writeSubtitles(
                 segments,
                 onEvent = { event ->
                     if (event.status == "running") {
@@ -752,7 +753,7 @@ class EditorViewModel @Inject constructor(
                 // ABIs or documents that exceed the bounded staging policy.
                 val moliMetadata = if (MoliMediaOrchestrator.isAvailable()) {
                     try {
-                        MoliMediaOrchestrator(appContext).probe(
+                        moliMediaOrchestrator.probe(
                             uri,
                             onEvent = { event ->
                                 if (event.status == "running") {
@@ -5268,7 +5269,7 @@ class EditorViewModel @Inject constructor(
                         s.tracks.count { it.type == TrackType.VIDEO } == 1 &&
                         s.tracks.count { it.type == TrackType.AUDIO } <= 1) {
                         try {
-                            MoliMediaOrchestrator(appContext).buildTimeline(
+                            moliMediaOrchestrator.buildTimeline(
                                 name = s.project.name,
                                 frameRate = s.exportConfig.frameRate.toDouble(),
                                 clips = videoClips,
@@ -5761,7 +5762,7 @@ class EditorViewModel @Inject constructor(
                 } else {
                     var scribeOutput: File? = null
                     try {
-                        scribeOutput = MoliMediaOrchestrator(appContext).writeSubtitles(segments)
+                        scribeOutput = moliMediaOrchestrator.writeSubtitles(segments)
                         com.directorx.editor.engine.writeUtf8TextAtomically(file, scribeOutput.readText(Charsets.UTF_8))
                         true
                     } catch (cancelled: CancellationException) {
