@@ -120,6 +120,18 @@ def main() -> None:
     for contract in ("suspend fun writeSubtitles(", "buildScribeRequest(", '"tool", "SCRIBE"'):
         if contract not in orchestrator:
             fail(f"Android MOLI SCRIBE orchestration is missing {contract}")
+    for contract in (
+        "suspend fun applyWaveGain(",
+        "buildWaveGainRequest(",
+        '"tool", "WAVE"',
+        "MAX_WAVE_INPUT_BYTES",
+    ):
+        if contract not in orchestrator:
+            fail(f"Android MOLI WAVE orchestration is missing {contract}")
+    wave_tests = (ROOT / "app/src/test/java/com/directorx/editor/nativeengine/MoliMediaOrchestratorTest.kt").read_text(encoding="utf-8")
+    for contract in ("waveGainRequestTargetsRegisteredWorkerWithBoundedGain", "waveGainRequestRejectsOutOfRangeGain"):
+        if contract not in wave_tests:
+            fail(f"Android MOLI WAVE contract test is missing {contract}")
     editor = (ROOT / "app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt").read_text(encoding="utf-8")
     for contract in ("MAX_STAGED_MEDIA_BYTES", "copied <= MAX_STAGED_MEDIA_BYTES", "internal fun isAvailable()"):
         if contract not in orchestrator:
