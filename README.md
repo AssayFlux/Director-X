@@ -1,8 +1,7 @@
 <!-- DIRECTOR X · ASSAYFLUX -->
 
 <p align="center">
-  <img src="Assets/Branding/Director%20X%20Logo%20Original.png" alt="Director X by AssayFlux" width="520">
-<img src="Assets/Branding/Powered By AssayFlux MOLI.png" alt="MOLI" width="300">
+  <img src="Assets/Branding/Splash%20%Screen.png" alt="Splash Screen" width="520">
 </p>
 
 <p align="center">
