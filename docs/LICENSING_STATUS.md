@@ -1,62 +1,48 @@
-> **Live Beta note — 16 Dec 2026:** This is a licensing review register, not legal approval. The approved AI Green Screen stack is MediaPipe + Kotlin and MODNet ONNX Runtime + Kotlin; no custom C++/JNI or Rust/JNI is required. The exact converted MODNet ONNX artifact still requires provenance and commercial-rights review. See [Beta completion status](BETA_COMPLETION_STATUS_2026-12-16.md). Root `LICENSE` still contains owner/legal placeholders; do not invent or fill legal identity, jurisdiction or ownership terms. Model weights, native binaries and FFmpeg source-offer obligations require release-specific review. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+# Licensing and attribution status — Gamma
 
-# Licensing and Attribution Status
+**Status: REVIEW REQUIRED — not release clearance.** This document is a technical register, not legal advice or a legal opinion. Do not infer ownership, redistribution rights, or commercial permission from the presence of source files or copied licence texts.
 
+## 1. Root Director X licence
 
+The root LICENSE is a custom AssayFlux terms document and still contains unresolved owner, jurisdiction, venue, contact, and ownership-schedule placeholders. Do not fill these by inference. The owner and qualified legal reviewer must approve the licensor identity, scope of owned material, governing law, venue, contact, and all terms before the document is relied upon for distribution.
 
-**Historical audit date:** 12 December 2026  
-**Historical source snapshot:** `ac334ea02c2fea30d426940ae15043c61dba3143`  
-**Historical branch:** Alpha  
-**Status:** INCOMPLETE — owner/legal approval required before commercial Google Play distribution. Only the exact upstream ClearCut copyright line was populated from the upstream LICENSE; all owner/legal placeholders remain unchanged.
+The custom root terms do not govern third-party components and must not be represented as replacing their licences.
 
-This is a technical inventory, not legal advice or a legal opinion. The 12 December source review confirms that the root LICENSE placeholders remain unresolved, the FFmpegKitNext/FFmpeg LGPL obligations need exact artifact/source-offer reconciliation, and model/asset rights remain owner/legal gates. See [current release audit](RELEASE_READINESS_AUDIT_2026-12-12.md). The root LICENSE is a custom AssayFlux terms document, not a standard permissive open-source license.
+## 2. Upstream application attribution
 
-## 1. Root Director X license
+Director X incorporates portions of ClearCut (formerly NovaCut), by SysAdminDoc, under the MIT License. Preserve the exact copyright and permission notice in UPSTREAM-LICENSE-MIT.txt and all applicable original notices.
 
-The current root `LICENSE` still contains unresolved placeholders, including:
-- `[LEGAL NAME OR "AssayFlux"]`
-- `[STATE / COUNTRY]`
-- `[CITY, STATE / COUNTRY]`
-- `[YOUR EMAIL]`
-- `[LIST THE FOLDERS AND FILES YOU WROTE...]`
+## 3. MOLI upstream catalogue
 
-Do not guess the licensor's legal name, ownership schedule, governing law, venue or contact. The owner and qualified legal reviewer must approve every field before the custom license is presented as final or relied upon for commercial distribution.
+The MOLI catalogue identifies 25 upstream projects. Their source mirrors and copied upstream notices are not proof that every project is compiled, linked, packaged, or licensed for every intended use. Review each project independently, including nested third-party dependencies, per-file exceptions, models, datasets, and assets. See LICENSES/MOLI/UPSTREAM_LICENSES.md and ACKNOWLEDGMENTS.md.
 
-## 2. Upstream ClearCut attribution
+## 4. FFmpeg source and Android runtime
 
-- The root LICENSE now carries the exact upstream line `Copyright (c) 2026 SysAdminDoc`, verified against `SysAdminDoc/ClearCut`'s LICENSE.
+Gamma contains FFmpeg source at third_party/Media/Codecs/FFmpeg/. The checked-in RELEASE file says 9.1.git. The upstream LICENSE.md describes the default FFmpeg codebase as generally LGPL-2.1-or-later and identifies optional GPL components. The copied LGPL/GPL texts are retained under LICENSES/MOLI/MOLI 03 - FFMPEG/.
 
-- `UPSTREAM-LICENSE-MIT.txt` contains the MIT notice with `Copyright (c) 2026 SysAdminDoc`.
-- Director X contains inherited upstream source; retain the upstream copyright and permission notice for all covered portions.
-- Record the exact upstream revision and a source-level attribution inventory. Do not imply AssayFlux owns upstream contributions.
-- Verify whether any upstream files carry additional notices beyond the root MIT license.
+The intended architecture is direct FFmpeg libav* integration through JNI, not FFmpegKit. This migration is not complete merely because the upstream source is present. Before shipping, verify:
+- exact upstream source revision and source provenance;
+- reviewed configure flags and enabled/disabled components;
+- external libraries and their licence compatibility;
+- built shared libraries and configured headers for every shipped Android ABI;
+- binary hashes, build logs, reproducibility/provenance, and corresponding source;
+- LGPL relinking/source-access obligations for the exact distributed binary;
+- operation-level native tests and app-level feature parity.
 
-## 3. Third-party and generated notices
+Do not enable GPL or nonfree options without a separately approved licence and distribution decision. Do not describe the native media worker as available while CMake selects its diagnostic-only stub.
 
-- `NOTICE` documents FFmpegKitNext/FFmpeg, DeepFilterNet and upstream attribution.
-- Runtime generated open-source notices must be produced and reviewed for the exact release variant.
-- `ACKNOWLEDGMENTS.md` now exists and provides an attribution index. It explicitly does not claim complete bill-of-materials or redistribution clearance.
-- Reconcile root LICENSE, NOTICE, UPSTREAM-LICENSE-MIT.txt, dependency graph, native lock, model registry and packaged runtime notices.
+## 5. Runtime dependencies, models, and assets
 
-## 4. Native and model licensing gates
+Generate and inspect runtime open-source notices from the exact release dependency graph. Reconcile native binaries against their build manifests and model assets against their model cards, source licences, and redistribution terms. A checksum proves byte identity, not a right to redistribute or use commercially.
 
-- No custom C++/JNI or Rust/JNI component is planned for AI Green Screen. Third-party ONNX Runtime and MediaPipe native binaries remain subject to packaged-AAR license, notice and 16 KB alignment review.
+## 6. Release approval gates
 
-- FFmpegKitNext/FFmpeg are recorded as LGPL-3.0-or-later in NOTICE/native lock. Verify the exact shipped binary, all component licenses, corresponding source and applicable written-offer/access obligations for the distribution.
-- DeepFilterNet wrapper and upstream code/model have their own Apache-2.0/MIT terms; verify exact resolved artifacts and notices.
-- LaMa-Dilated's Qualcomm model metadata is recorded as `other` in docs/models.md. Review exact model-card and upstream terms before redistribution or commercial availability.
-- MediaPipe, ONNX Runtime, Whisper, BlazeFace, fonts, icons and all transitive dependencies need exact release-variant notice reconciliation.
-- MODNet upstream repository licensing and the separately converted Xenova ONNX artifact must be reviewed independently. The pinned checksum proves byte identity only; it does not grant redistribution or commercial-use rights.
-- Kokoro is not integrated; if considered later, review model, voice and G2P code/data terms separately. Do not introduce GPL components without an approved compatibility strategy.
+1. Resolve root licence placeholders with owner/legal approval.
+2. Confirm ownership and contributor permissions for original Director X material.
+3. Verify all upstream notices and nested dependency licences.
+4. Complete direct FFmpeg Android builds and source/relinking compliance review.
+5. Generate and inspect release-variant runtime notices.
+6. Review models, datasets, fonts, icons, media, and store assets.
+7. Record qualified legal approval against the exact release commit.
 
-## 5. Owner acceptance required
-
-1. Confirm legal owner/licensor and rights to commercialize the app and its assets.
-2. Replace every placeholder in LICENSE only with approved details.
-3. Confirm contributor agreements/permissions and upstream attribution.
-4. Generate and inspect runtime OSS notices for the exact release AAB.
-5. Verify LGPL corresponding-source/source-offer compliance.
-6. Verify model/voice datasets, weights, fonts, images and store assets.
-7. Obtain qualified legal review and record approval privately against the exact release commit.
-
-**Release gate: BLOCKED.** Do not treat the current LICENSE template or this inventory as final legal clearance. See [Google Play Release Master Checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md).
+**Release gate: BLOCKED pending the checks above.**
