@@ -191,6 +191,45 @@ internal class MoliMediaOrchestrator @Inject constructor(
         }
     }
 
+    /** Run CHROMA through the registered MOLI Tool and return editor-ready effect descriptors. */
+    suspend fun analyzeChroma(
+        uri: Uri,
+        mode: String = "AUTO_COLOR",
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val safeMode = mode.trim().uppercase()
+        require(safeMode in setOf("AUTO_COLOR", "AUTO_KEY", "KEY")) {
+            "CHROMA mode must be AUTO_COLOR, AUTO_KEY or KEY"
+        }
+        check(isWorkerAvailable("CHROMA")) { "MOLI CHROMA worker is unavailable" }
+        require(uri.scheme == "content" || uri.scheme == "file") {
+            "CHROMA accepts only content:// or file:// media URIs"
+        }
+        val step = JSONObject()
+            .put("id", "chroma-analysis")
+            .put("tool", "CHROMA")
+            .put("inputs", JSONObject().put("uri", uri.toString()).put("mode", safeMode))
+        val request = JSONObject()
+            .put("goal", "Analyze selected clip and return non-destructive CHROMA effect descriptors")
+            .put("inputs", JSONObject())
+            .put("steps", JSONArray().put(step))
+            .toString()
+        val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request, onEvent))
+        check(result.optBoolean("success", false)) {
+            result.optString("error").ifBlank { "MOLI CHROMA analysis failed" }
+        }
+        val completed = result.optJSONArray("steps")?.optJSONObject(0)
+        check(completed?.optString("status") == "succeeded") {
+            completed?.optString("error").orEmpty().ifBlank { "MOLI CHROMA did not complete" }
+        }
+        val outputs = completed?.optJSONObject("outputs")
+            ?: throw IllegalStateException("MOLI CHROMA returned no effect descriptors")
+        check(outputs.optString("worker") == "CHROMA" && !outputs.optBoolean("rendered", false)) {
+            "MOLI CHROMA returned an unexpected or already-rendered result"
+        }
+        outputs
+    }
+
     /** Execute SCRIBE through MOLI and return a private SRT or WebVTT artifact. */
     suspend fun writeSubtitles(
         segments: JSONArray,
