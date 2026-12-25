@@ -1,0 +1,160 @@
+name: Gamma Integration
+
+on:
+  push:
+    branches: [Gamma]
+    paths:
+      - "app/**"
+      - "engine/**"
+      - "MAAM/native/**"
+      - "MAAM/platform/android/**"
+      - "MAAM/tests/android/**"
+      - "tests/engine/**"
+      - "scripts/validate_gamma_native_integration.py"
+      - ".github/workflows/gamma-integration.yml"
+  pull_request:
+    branches: [Gamma]
+    paths:
+      - "app/**"
+      - "engine/**"
+      - "MAAM/native/**"
+      - "MAAM/platform/android/**"
+      - "MAAM/tests/android/**"
+      - "tests/engine/**"
+      - "scripts/validate_gamma_native_integration.py"
+      - ".github/workflows/gamma-integration.yml"
+  workflow_dispatch:
+    inputs:
+      run_android_abi_build:
+        description: "Manually compile the Android native targets for all configured ABIs"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gamma-integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-contracts-and-engine:
+    name: JNI contracts and host MOLI tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout Gamma
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+      - name: Set up Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Verify Kotlin-to-JNI symbols and Android CMake boundaries
+        run: python scripts/validate_gamma_native_integration.py
+      - name: Install host engine build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
+      - name: Configure MOLI host tests
+        run: cmake -S engine/host -B build/gamma-engine -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
+      - name: Build MOLI host engine
+        run: cmake --build build/gamma-engine --parallel 2
+      - name: Run MOLI host tests
+        run: ctest --test-dir build/gamma-engine --output-on-failure
+      - name: Check patch whitespace
+        run: git diff --check
+
+  android-qa:
+    name: Android QA unit tests and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Checkout Gamma
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"; fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
+          if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+        with:
+          validate-wrappers: false
+      - name: Run Android QA unit tests
+        run: ./gradlew :app:testQaUnitTest --no-daemon --console=plain --stacktrace
+      - name: Run Android QA lint
+        run: ./gradlew :app:lintQa --no-daemon --console=plain --stacktrace
+      - name: Upload Android test reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gamma-android-qa-reports
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+            app/build/reports/lint-results*
+          if-no-files-found: warn
+          retention-days: 21
+
+  android-native-abi:
+    name: Manual Android native ABI compile
+    if: github.event_name == 'workflow_dispatch' && inputs.run_android_abi_build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Gamma
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install pinned Android SDK and NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"; fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+          if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+        with:
+          validate-wrappers: false
+      - name: Compile native targets (explicit manual run only)
+        run: ./gradlew :app:externalNativeBuildQa --no-daemon --console=plain --stacktrace
+      - name: Upload native build diagnostics
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gamma-manual-native-abi-build
+          path: app/.cxx/
+          if-no-files-found: warn
+          retention-days: 21
