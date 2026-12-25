@@ -367,13 +367,17 @@ internal class MoliMediaOrchestrator @Inject constructor(
 
         internal fun isWorkerAvailable(codename: String): Boolean {
             if (!MoliEngineBridge.isLoaded()) return false
-            return runCatching {
+            return try {
                 val workers = JSONArray(MoliEngineBridge.workerCatalog() ?: "[]")
                 (0 until workers.length()).any { index ->
                     val worker = workers.getJSONObject(index)
                     worker.optString("codename") == codename && worker.optBoolean("available", false)
                 }
-            }.getOrDefault(false)
+            } catch (_: Exception) {
+                false
+            } catch (_: LinkageError) {
+                false
+            }
         }
 
         private const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
