@@ -101,8 +101,8 @@ internal class MoliMediaOrchestrator @Inject constructor(
             check(step?.optString("status") == "succeeded") {
                 step?.optString("error").orEmpty().ifBlank { "MOLI WAVE did not complete" }
             }
-            check(output.isFile && output.length() >= 44L) {
-                "MOLI WAVE reported success without producing a WAV file"
+            check(isValidPcm16Wave(output)) {
+                "MOLI WAVE reported success without producing a valid PCM16 RIFF/WAVE file"
             }
             output
         } catch (failure: Throwable) {
@@ -212,6 +212,77 @@ internal class MoliMediaOrchestrator @Inject constructor(
 
         private const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
         private const val MAX_WAVE_INPUT_BYTES = 128L * 1024L * 1024L
+
+        /**
+         * Verify the complete PCM16 RIFF/WAVE artifact before exposing it to callers.
+         * The native worker is not trusted to have produced a valid file merely because
+         * its job result says succeeded.
+         */
+        internal fun isValidPcm16Wave(file: File): Boolean = runCatching {
+            if (!file.isFile || file.length() !in 44L..MAX_WAVE_INPUT_BYTES) return false
+            java.io.RandomAccessFile(file, "r").use { input ->
+                fun readFourCc(): String {
+                    val bytes = ByteArray(4)
+                    input.readFully(bytes)
+                    return String(bytes, Charsets.US_ASCII)
+                }
+                fun readUInt16Le(): Int {
+                    val low = input.readUnsignedByte()
+                    val high = input.readUnsignedByte()
+                    return low or (high shl 8)
+                }
+                fun readUInt32Le(): Long {
+                    val b0 = input.readUnsignedByte().toLong()
+                    val b1 = input.readUnsignedByte().toLong()
+                    val b2 = input.readUnsignedByte().toLong()
+                    val b3 = input.readUnsignedByte().toLong()
+                    return b0 or (b1 shl 8) or (b2 shl 16) or (b3 shl 24)
+                }
+
+                val fileLength = input.length()
+                if (readFourCc() != "RIFF") return false
+                val riffEnd = 8L + readUInt32Le()
+                if (readFourCc() != "WAVE" || riffEnd != fileLength) return false
+
+                var offset = 12L
+                var chunks = 0
+                var validFormat = false
+                var validData = false
+                while (offset < riffEnd) {
+                    if (++chunks > 1024 || riffEnd - offset < 8L) return false
+                    input.seek(offset)
+                    val chunkId = readFourCc()
+                    val chunkSize = readUInt32Le()
+                    val chunkDataStart = offset + 8L
+                    val chunkEnd = chunkDataStart + chunkSize
+                    val paddedEnd = chunkEnd + (chunkSize and 1L)
+                    if (chunkEnd < chunkDataStart || paddedEnd > riffEnd) return false
+
+                    when (chunkId) {
+                        "fmt " -> {
+                            if (chunkSize < 16L) return false
+                            val format = readUInt16Le()
+                            val channels = readUInt16Le()
+                            val sampleRate = readUInt32Le()
+                            val byteRate = readUInt32Le()
+                            val blockAlign = readUInt16Le()
+                            val bitsPerSample = readUInt16Le()
+                            validFormat = format == 1 &&
+                                channels in 1..8 &&
+                                sampleRate in 8_000L..192_000L &&
+                                bitsPerSample == 16 &&
+                                blockAlign == channels * 2 &&
+                                byteRate == sampleRate * blockAlign
+                        }
+                        "data" -> {
+                            validData = chunkSize > 0L
+                        }
+                    }
+                    offset = paddedEnd
+                }
+                offset == riffEnd && validFormat && validData
+            }
+        }.getOrDefault(false)
 
         internal fun buildWaveGainRequest(
             inputPath: String,
