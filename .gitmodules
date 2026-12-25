@@ -1,0 +1,11 @@
+[submodule "moli-onnx"]
+	path = moli/third_party/AI/Inference/ONNXRuntime/cmake/external/onnx
+	url = https://github.com/onnx/onnx.git
+
+[submodule "moli-libprotobuf-mutator"]
+	path = moli/third_party/AI/Inference/ONNXRuntime/cmake/external/libprotobuf-mutator
+	url = https://github.com/google/libprotobuf-mutator.git
+
+[submodule "moli-emsdk"]
+	path = moli/third_party/AI/Inference/ONNXRuntime/cmake/external/emsdk
+	url = https://github.com/emscripten-core/emsdk.git
