@@ -50,7 +50,7 @@ struct ToolContext {
     const JobRequest& job;
     const Step& step;
     const StepOutputs& prior_outputs;
-    std::stop_token cancellation;
+    CancellationToken cancellation;
     const Payload* previous_output{nullptr};
     std::string previous_step_id;
     std::function<void(double, const std::string&)> report_progress{};
@@ -100,7 +100,7 @@ public:
     // planners inherit the preflight cancellation check; long-running planners
     // should override this overload and pass the token into their backend.
     virtual JobPlan create_plan(const JobRequest& job, const ToolRegistry& tools,
-                                std::stop_token cancellation) {
+                                CancellationToken cancellation) {
         if (cancellation.stop_requested())
             throw std::runtime_error("Job planning cancelled");
         return create_plan(job, tools);
@@ -146,8 +146,8 @@ struct EngineOptions {
 class Engine {
 public:
     explicit Engine(const ToolRegistry& tools, EventHandler events = {}, EngineOptions options = {});
-    [[nodiscard]] JobResult run(const JobRequest& job, const JobPlan& plan, std::stop_token cancellation = {}) const;
-    [[nodiscard]] JobResult run(const JobRequest& job, JobPlanner& planner, std::stop_token cancellation = {}) const;
+    [[nodiscard]] JobResult run(const JobRequest& job, const JobPlan& plan, CancellationToken cancellation = {}) const;
+    [[nodiscard]] JobResult run(const JobRequest& job, JobPlanner& planner, CancellationToken cancellation = {}) const;
 private:
     const ToolRegistry& tools_;
     EventHandler events_;
