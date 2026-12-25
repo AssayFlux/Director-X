@@ -1,3 +1,5 @@
+> **Gamma integration note:** This draft was inherited from the Alpha product/backend source review. It must not be represented as an accurate or published Gamma privacy notice until the exact Gamma release, enabled providers, deployed backend, observed network behavior and deletion paths have been verified and owner/legal review is complete.
+
 > **Publication status — draft:** This repository copy is not evidence that a public privacy-policy URL is live or that the policy has been reconciled against the exact release build and observed network traffic. Obtain owner/legal approval and verify the deployed URL before Play submission. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
 
 # Director X Privacy Notice
