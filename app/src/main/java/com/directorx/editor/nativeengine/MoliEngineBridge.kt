@@ -2,7 +2,6 @@ package com.directorx.editor.nativeengine
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -39,7 +38,6 @@ internal object MoliEngineBridge {
     private external fun nativeWorkerCatalog(): String
     private external fun nativeBeginJob(jobId: String): Boolean
     private external fun nativeRunJob(jobId: String, requestJson: String): String
-    private external fun nativeDrainJobEvents(jobId: String): String
     private external fun nativeCancelJob(jobId: String): Boolean
     private external fun nativePollJobEvents(jobId: String): String
     private external fun nativeFinishJob(jobId: String)
@@ -103,7 +101,7 @@ internal object MoliEngineBridge {
             worker.start()
             while (!completion.isCompleted) {
                 pollEvents()
-                delay(100)
+                delay(EVENT_POLL_INTERVAL_MS)
             }
             pollEvents()
             val result = completion.await()
@@ -114,7 +112,7 @@ internal object MoliEngineBridge {
             withContext(NonCancellable) {
                 while (!completion.isCompleted) {
                     pollEvents()
-                    delay(50)
+                    delay(EVENT_POLL_INTERVAL_MS)
                 }
                 pollEvents()
                 runCatching {
