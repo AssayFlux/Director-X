@@ -3,6 +3,8 @@ package com.directorx.editor.nativeengine
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -63,25 +65,14 @@ internal class MoliMediaOrchestrator(context: Context) {
         val input = File.createTempFile("wave-input-", ".wav", root)
         val output = File(root, "wave-" + UUID.randomUUID().toString() + ".wav")
         try {
-            val source = appContext.contentResolver.openInputStream(uri)
-                ?: throw IllegalArgumentException("Unable to open selected WAV document")
-            var copied = 0L
-            source.use { stream ->
-                input.outputStream().buffered().use { sink ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val count = stream.read(buffer)
-                        if (count < 0) break
-                        if (count == 0) continue
-                        copied += count
-                        require(copied <= MAX_WAVE_INPUT_BYTES) {
-                            "WAVE input exceeds the 128 MiB processing limit"
-                        }
-                        sink.write(buffer, 0, count)
-                    }
-                }
-            }
-            require(copied >= 44L) { "WAVE input is empty or truncated" }
+            stageUriToPrivateFile(
+                uri = uri,
+                destination = input,
+                maxBytes = MAX_WAVE_INPUT_BYTES,
+                minBytes = 44L,
+                tooLargeMessage = "WAVE input exceeds the 128 MiB processing limit",
+                emptyMessage = "WAVE input is empty or truncated",
+            )
             val request = buildWaveGainRequest(
                 inputPath = input.canonicalPath,
                 outputPath = output.canonicalPath,
@@ -119,27 +110,14 @@ internal class MoliMediaOrchestrator(context: Context) {
         }
         val staged = File.createTempFile("lens-", ".media", stagingRoot)
         try {
-            val source = appContext.contentResolver.openInputStream(uri)
-                ?: throw IllegalArgumentException("Unable to open selected media document")
-            var copied = 0L
-            source.use { input ->
-                staged.outputStream().buffered().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        if (count == 0) continue
-                        copied += count
-                        require(copied <= MAX_STAGED_MEDIA_BYTES) {
-                            "Selected media exceeds the MOLI staging limit"
-                        }
-                        output.write(buffer, 0, count)
-                    }
-                }
-            }
-            require(copied > 0L && staged.isFile) {
-                "Selected media document is empty"
-            }
+            stageUriToPrivateFile(
+                uri = uri,
+                destination = staged,
+                maxBytes = MAX_STAGED_MEDIA_BYTES,
+                minBytes = 1L,
+                tooLargeMessage = "Selected media exceeds the MOLI staging limit",
+                emptyMessage = "Selected media document is empty",
+            )
 
             val request = buildProbeRequest(staged.absolutePath, stagingRoot.canonicalPath)
             val rawResult = MoliEngineBridge.runJob(UUID.randomUUID().toString(), request)
@@ -156,6 +134,46 @@ internal class MoliMediaOrchestrator(context: Context) {
                 ?: throw IllegalStateException("MOLI LENS returned no probe metadata")
         } finally {
             staged.delete()
+        }
+    }
+
+    /**
+     * Copy a SAF document into an app-private staging file with bounded I/O.
+     * Cancellation is checked between reads so large cloud-backed documents do
+     * not continue staging after the caller has cancelled the operation.
+     */
+    private suspend fun stageUriToPrivateFile(
+        uri: Uri,
+        destination: File,
+        maxBytes: Long,
+        minBytes: Long,
+        tooLargeMessage: String,
+        emptyMessage: String,
+    ) {
+        require(maxBytes > 0L && minBytes in 1L..maxBytes)
+        try {
+            val source = appContext.contentResolver.openInputStream(uri)
+                ?: throw IllegalArgumentException("Unable to open selected media document")
+            var copied = 0L
+            source.use { input ->
+                destination.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (count == 0) continue
+                        require(copied <= maxBytes - count) { tooLargeMessage }
+                        copied += count
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+            currentCoroutineContext().ensureActive()
+            require(copied >= minBytes && destination.isFile) { emptyMessage }
+        } catch (failure: Throwable) {
+            destination.delete()
+            throw failure
         }
     }
 
