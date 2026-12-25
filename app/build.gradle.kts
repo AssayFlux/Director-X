@@ -607,7 +607,7 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
         val reportOutput = reportFile.get().asFile
         reportOutput.parentFile.mkdirs()
         reportOutput.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(report)) + "\n")
-        logger.lifecycle("Runtime notice inventory generated: ${runtimeNotices.size} resolved + ${nativeNotices.size} native components")
+        logger.lifecycle("Runtime notice inventory generated: ${runtimeNotices.size} resolved runtime components; vendored native notices are maintained separately under Licences/Upstream")
     }
 }
 
