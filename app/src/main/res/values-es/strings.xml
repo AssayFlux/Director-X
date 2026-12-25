@@ -670,7 +670,7 @@
     <string name="settings_enable_proxy">Habilitar edición de proxy</string>
     <string name="settings_enable_proxy_description">Utilice medios de vista previa más livianos cuando las líneas de tiempo comiencen a sentirse pesadas.</string>
     <string name="settings_ai_models">Modelos de IA</string>
-    <string name="settings_ai_models_description">Administre los modelos de IA descargados para su procesamiento en el dispositivo.</string>
+    <string name="settings_ai_models_description">Los modelos principales de IA están incluidos en la aplicación, se copian al almacenamiento privado y se verifican automáticamente. No se necesitan descargas ni importaciones manuales.</string>
     <string name="settings_ai_wifi_only">Descargas de modelos solo Wi-Fi</string>
     <string name="settings_ai_wifi_only_description">Bloquee grandes descargas de modelos de IA en redes medidas o no disponibles.</string>
     <string name="settings_mediapipe_consent">IA en el dispositivo (segmentación, reencuadre inteligente)</string>
@@ -3603,4 +3603,10 @@
     <string name="mixer_moli_wave_running">Mixing audio… %1$d%%</string>
     <string name="mixer_moli_wave_runtime_unavailable">Verified FFmpeg runtime is required for WAVE mixing</string>
     <string name="mixer_moli_wave_unavailable">Bounce unavailable: check the 16-clip, 128 MiB output and 512 MiB staging limits, source, trims, fades, speed, pan and audio effects</string>
+    <string name="settings_model_bundled_description">Incluido en la aplicación. Se instala y verifica automáticamente; funciona sin conexión.</string>
+    <string name="settings_model_bundled_ready">Listo · Incluido</string>
+    <string name="settings_model_preparing">Preparando</string>
+    <string name="settings_sam21_model">SAM 2.1 Hiera Tiny (selección por toque)</string>
+    <string name="settings_tts_models">Voz sin conexión Kokoro + Piper</string>
+    <string name="settings_granite_model">Pronóstico Granite TTM-R2</string>
 </resources>
