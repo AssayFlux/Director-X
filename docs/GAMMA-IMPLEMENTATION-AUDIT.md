@@ -1,118 +1,73 @@
-# Gamma implementation audit — Alpha UI/UX + MOLI + native media
+# Gamma repository audit — integration/testing branch
 
-**Repository:** `AssayFlux/Director-X`  
-**Target branch:** `Gamma`  
-**Audit baseline:** Gamma head `b8b2fa0d6ab20b0786532487938d4f9988a2e40d`  
-**Reference baselines:** Alpha `b760ca04b597af4525644af0479c06b5ecbe7dd7`; Beta `b9ad47e0ca55e97bf69ac476f589b7af49b12928`; MOLI `1cc88ab0bced227f01e4517abcb952878f86b328`  
-**Change scope:** Gamma only. This document records a source audit and implementation sequence; it does not claim runtime acceptance.
+**Branch:** `Gamma`  
+**Audited head before this cleanup:** `f040f351e070f665b8a4113f1effc1eb5b24f5b6`  
+**Purpose:** prepare a unified repository layout for Alpha's app/UI and MOLI's engine plus upstream tools. Gamma is a testing/integration branch; Alpha, Beta and MOLI remain the working source branches.
 
-## 1. Branch status
+## 1. Preservation boundaries
 
-Gamma already exists. The attempted branch creation returned GitHub's `Reference already exists`; no branch was overwritten or recreated. Gamma is the integration line. Alpha, Beta, and MOLI remain read-only references for this work.
+- Preserve Alpha's Android application, Compose UI/UX, navigation, themes, branding, certificate assets and important privacy, licensing, signing and release documents.
+- Preserve MOLI's shared engine, host-side tooling, tests, upstream source trees, models/assets, workflows and every applicable upstream licence/notice.
+- Do not modify Alpha, Beta or MOLI while cleaning Gamma.
+- Do not remove upstream project examples, build metadata, submodule declarations or licence files merely because they are not yet part of the Android APK. They remain source/provenance material for later tool integration.
 
-## 2. Alpha UI/UX integration status
+The previous Alpha/Gamma comparison found the complete Alpha app path set present in Gamma, with the Compose UI files byte-identical at that comparison baseline. This cleanup is not a reason to copy Alpha over Gamma again.
 
-A recursive tracked-tree comparison of Alpha and Gamma found:
+## 2. Canonical filesystem
 
-- 1,102 shared paths.
-- 14 shared paths with different blob content.
-- Zero Alpha-only paths.
-- 27 Gamma-only paths.
-- No changed paths under `app/src/main/java/com/directorx/editor/ui/`.
+| Concern | Canonical location |
+|---|---|
+| Android app and Alpha UI/UX | `app/src/main/**` |
+| MOLI portable engine and memory manager | `native/moli-core/**` |
+| Android CMake and JNI | `app/src/main/cpp/**` |
+| Host runtime and POSIX adapters | `native/moli-host/**` |
+| Host engine tests | `tests/moli/**` |
+| All upstream tool source trees | `third_party/**` |
+| MOLI branding and model assets | `Assets/MOLI/**` |
+| MOLI documentation | `docs/MOLI/**` |
+| MOLI workflows | `.github/workflows/moli-*.yml` |
+| MOLI licences and notices | `LICENSES/MOLI/**` |
+| MOLI host scripts and deployment | `tools/moli/**`, `deploy/moli/**` |
 
-Gamma therefore contains the complete Alpha application/UI path set at the compared baseline, with the Compose UI files byte-identical to Alpha. Gamma's differences are the MOLI integration additions and a small number of non-UI changes. Do not wholesale-copy Alpha's UI again. Preserve Gamma's existing screen/navigation/theme/project UX and run UI regression tests against Alpha.
+There is no need for a second root `moli/` project or another copy of the shared core.
 
-## 3. MOLI integration status
+## 3. MOLI engine status
 
-Gamma currently compiles the following source into its Android NDK project:
+The Android CMake configuration builds the shared C++20 MOLI engine from `native/moli-core` and links `directorx_moli` through `app/src/main/cpp/jni/moli_bridge.cpp`.
 
-- MOLI `engine.hpp` / `engine.cpp`: JobRequest, JobPlan, Tool, ToolRegistry, JobPlanner, validation, retry, cancellation, structured results and lifecycle events.
-- MOLI `memory_manager.hpp` / `memory_manager.cpp`: memory pressure classification, estimated-memory admission and reservation primitives.
-- MOLI `workers.hpp`: stable worker identity catalogue.
-- nlohmann/json 3.12.0 single-header dependency and its MIT license.
+The current JNI bridge exposes engine diagnostics and a worker catalogue. It does **not** yet expose the full Kotlin job lifecycle: typed submission, cancellation, progress/events, structured results or app-level service integration. The catalogue correctly reports tools as unavailable until concrete Android `Tool` registrations exist.
 
-Android CMake currently builds `moli_engine` as a static C++20 library and `directorx_moli` as a JNI shared library. The application Gradle configuration selects four ABIs: arm64-v8a, armeabi-v7a, x86 and x86_64.
+The host runtime under `native/moli-host` includes POSIX process execution and command-backed adapters. Those are host-only and must not be linked into the Android APK.
 
-**Important incomplete integration:** the JNI bridge currently exposes only engine information and the worker catalogue. It reports zero registered workers and every worker as unavailable. Kotlin's `MoliEngineBridge` can query those two diagnostics, but there is no typed job submission/cancellation/event API, no Hilt-provided engine service, and no concrete Android worker registration. The engine source is linked; the central engine is not yet driving app work.
+## 4. Upstream tools
 
-MOLI's execution model is sequential plan-step execution with structured JSON hand-off, retries, cancellation and memory admission. It is not currently a general parallel DAG scheduler. Its registry must be populated before jobs begin and remain immutable while jobs execute.
+Gamma retains the MOLI upstream source catalogue under `third_party/` and the corresponding notices under `LICENSES/MOLI/`. The catalogue includes AI inference, speech, vision, media, timeline and supporting libraries.
 
-## 4. The 25 upstream projects: integration policy
+A source directory is not an Android worker. Each upstream project still needs its own dependency/configuration review, Android build or runtime packaging, ABI/model assets, licence review, adapter, resource limits, cancellation/error handling and acceptance tests.
 
-MOLI mirrors 25 upstream projects. A mirrored source directory is not a built Android library or a registered worker. Each project must be separately pinned, reviewed, built for the required Android ABIs, attributed, resource-profiled and acceptance-tested.
+RIFE is an independent upstream frame-interpolation project. It is not an FFmpeg component and needs its own worker/runtime integration.
 
-| # | Upstream | Intended role | Gamma status/policy |
-|---:|---|---|---|
-| 1 | GGML | AI tensor compute | Not integrated; optional |
-| 2 | ONNX Runtime | On-device inference | Not integrated; optional selected execution providers only |
-| 3 | llama.cpp | Local language model / SAGE planning | Not integrated; optional |
-| 4 | SentencePiece | Tokenization | Not integrated; optional model dependency |
-| 5 | MediaPipe | Vision pipelines | Not integrated; optional |
-| 6 | FAISS | Vector similarity | Not integrated; not core-editor requirement |
-| 7 | whisper.cpp | Speech recognition | Not integrated; optional VOX worker |
-| 8 | Real-ESRGAN | Upscaling | Not integrated; optional UPSCALE worker |
-| 9 | RIFE | Frame interpolation | Not integrated; optional FLOW worker |
-| 10 | SAM2 | Segmentation | Not integrated; optional VISION/segmentation feature |
-| 11 | RNNoise | Audio denoising | Not integrated; optional DENOISE worker |
-| 12 | spdlog | Native logging | Not integrated; evaluate before adding |
-| 13 | FlatBuffers | Serialization | Not integrated; only if a concrete interchange need exists |
-| 14 | nlohmann-json | MOLI payloads | Integrated in the MOLI core |
-| 15 | fmt | Formatting | Not integrated; optional support dependency |
-| 16 | Google Benchmark | Benchmarking | Not integrated; development-only |
-| 17 | CLI11 | CLI | Not integrated; not APK runtime |
-| 18 | GoogleTest | Native tests | Not integrated in Android app target; test-only candidate |
-| 19 | Taskflow | Parallel task execution | Not integrated; evaluate after bounded scheduler design |
-| 20 | FFmpeg | Media decode/filter/encode/mux | Not integrated into Gamma CMake; must be linked as libraries and called via libav* APIs |
-| 21 | libplacebo | GPU processing/colour | Not integrated; optional after Android GPU/Vulkan validation |
-| 22 | XNNPACK | ML acceleration | Not integrated; optional selected runtime dependency |
-| 23 | OpenTimelineIO | Timeline interchange | Not integrated; evaluate against Director X project/timeline semantics |
-| 24 | Open3D | 3D processing | Not integrated; not required for core editor |
-| 25 | OpenCV | Image processing/tracking | Not integrated; optional selected modules |
+## 5. FFmpeg and obsolete wrapper cleanup
 
-The 15 MOLI codenames (including planner SAGE and optional GRANITE) are worker/role identities, not 15 proven implementations. Do not set availability true until the backend is actually registered and accepted on Android.
+- Direct upstream FFmpeg source is retained under `third_party/Media/Codecs/FFmpeg/`; its upstream licence texts are retained under `LICENSES/MOLI/`.
+- Android media JNI source and RAII/filter helpers remain under `app/src/main/cpp/jni/` and `app/src/main/cpp/core/`.
+- CMake expects six shared libraries (`avutil`, `swresample`, `swscale`, `avcodec`, `avformat`, `avfilter`) plus generated headers for each Android ABI. Those configured runtime inputs are not present in the audited Gamma tree, so the media target selects its diagnostic-only stub.
+- The Kotlin media implementation still contains FFmpegKit imports and call sites. The FFmpegKit AAR dependency, Gradle checksum/provenance wiring, capability-registry record, source-offer resource, dedicated workflow and wrapper build/promotion scripts have now been removed from Gamma. The remaining Kotlin references are migration debt; the direct native runtime is not yet a drop-in replacement.
+- No ABI build was triggered. Preserve any separately verified ABI artifacts; do not run ABI builds automatically.
 
-## 5. Native media gap: Beta is the reference, not a dependency
+## 6. Cleanup performed
 
-Gamma's app CMake currently includes only the MOLI engine and JNI diagnostics. It does not include Beta's standalone FFmpeg C runtime, native media JNI implementation, RAII helpers, subtitle filter, typed native media contracts, or operation dispatcher.
+- Removed the FFmpegKit-specific build workflow, AAR dependency/checksum gate, native-lock references from Gradle notice generation, wrapper capability entry, corresponding-source offer resource and obsolete wrapper build/merge/promotion scripts and tests.
+- Kept direct FFmpeg upstream source, Android JNI implementation, MOLI engine/host code, 25-project upstream catalogue, model assets, upstream licences, app UI and essential release/privacy/signing documentation.
+- Corrected the native architecture and MOLI integration documents to reflect the current filesystem and the wrapper-removal state.
 
-Gamma's Kotlin application still contains the Alpha-derived FFmpeg/media processing paths. Consequently, Gamma is not yet a C++/FFmpeg-native editor, even though its MOLI core is linked.
+## 7. Remaining integration work (not performed by this cleanup)
 
-The next media integration must selectively port and adapt Beta's implementation into Gamma:
-- Preserve the pinned FFmpeg 9.0.2 source/configuration and the verified four-ABI runtime artifacts; do not rebuild ABI artifacts automatically.
-- Combine MOLI orchestration and the FFmpeg JNI/runtime in a coherent native target without duplicate JNI library names or duplicate ownership of job IDs/cancellation.
-- Register LENS/WAVE/FORGE and ORBIT only when concrete in-process Android implementations exist.
-- Use direct FFmpeg `libav*` APIs; do not use FFmpegKit or shell/process invocation.
-- Implement descriptor-backed Android input/output for SAF and MediaStore. A ContentResolver URI is not a filesystem path.
-- Use one job lifecycle and cancellation model, and report real progress.
-- Keep Kotlin responsible for UI, lifecycle, permission/SAF grants, MediaStore publication, preview surfaces and Android foreground-service integration.
+1. Add the typed Kotlin-to-JNI MOLI job API and application service lifecycle.
+2. Register Android-safe in-process workers from the actual upstream libraries.
+3. Configure/build direct FFmpeg libraries and headers for the intended Android ABIs when explicitly requested; do not assume the current stub is functional media processing.
+4. Migrate Kotlin media call sites to the direct native API and MOLI worker contracts.
+5. Add worker initialization, cancellation, progress, result/error mapping, resource limits and Android acceptance tests.
+6. Reconcile all runtime and model licences against the exact binaries/assets before any distribution claim.
 
-MOLI's POSIX process runner and command-backed adapters must not be linked into the Android app as a shortcut. Their host assumptions and external executable/model dependencies do not make them Android workers.
-
-## 6. Product integration sequence
-
-1. Freeze the Alpha-equivalent Gamma UI/UX and add screen/flow regression coverage.
-2. Add a typed Kotlin-to-JNI MOLI job API, native job ownership, cancellation, event/progress delivery and Hilt integration.
-3. Port Beta's standalone FFmpeg 9.0.2 runtime and native media contracts into Gamma without rebuilding the locked ABI artifacts.
-4. Implement the first actual in-process workers: LENS (probe), WAVE (audio), ORBIT (timeline/project validation/interchange) and FORGE (render/export), using Android-safe adapters and direct libav* calls.
-5. Implement SAF/MediaStore descriptor I/O, transactional output publication, resource admission and bounded execution.
-6. Route existing editor workflows through typed native jobs, one operation at a time; remove a Kotlin legacy path only after parity tests pass.
-7. Add optional AI/vision/audio upstreams individually, behind capability, ABI, model-download, memory, battery and licence gates.
-8. Run end-to-end device acceptance for create/import/edit/save/reopen/export/cancel/recovery and Alpha UX parity.
-9. Verify signing, notices, release packaging and install/upgrade behaviour.
-
-## 7. Acceptance rules
-
-A worker is available only when its Android implementation, ABI dependencies, model/assets (if any), input/output contract, resource limits, cancellation, error mapping and tests are complete. A successful CMake compile or a catalogue entry is not runtime acceptance.
-
-Required gates include:
-- Android CMake/NDK build for all shipped ABIs.
-- Native unit tests and sanitizer coverage where supported.
-- JNI contract and lifecycle tests.
-- Instrumented device/emulator tests.
-- Real media fixtures with output probe/decode validation.
-- SAF/MediaStore, cancellation, memory pressure and process-death tests.
-- UI regression/accessibility checks against Alpha.
-- Per-dependency licence/provenance and security review.
-- Release AAB signing and install/upgrade validation.
-
-No build, device test, release-signing verification or worker acceptance is claimed by this source audit.
+**Verification boundary:** this is a repository/source audit and cleanup record. It does not claim that Gamma currently builds, that FFmpeg runtime libraries are packaged, that any MOLI worker is Android-ready, or that release licensing has been cleared.
