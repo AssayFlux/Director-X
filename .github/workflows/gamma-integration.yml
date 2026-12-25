@@ -50,6 +50,7 @@ concurrency:
 
 jobs:
   native-contracts-and-engine:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/Gamma'
     name: JNI contracts and host MOLI tests
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -103,6 +104,7 @@ jobs:
         run: git diff --check
 
   android-qa:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/Gamma'
     name: Android QA unit tests and lint
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -180,7 +182,7 @@ jobs:
 
   android-native-abi:
     name: Manual Android native ABI compile
-    if: github.event_name == 'workflow_dispatch' && inputs.run_android_abi_build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/Gamma' && inputs.run_android_abi_build
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
