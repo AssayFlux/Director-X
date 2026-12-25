@@ -212,7 +212,7 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
     }
     try {
         if (job.inputs.dump().size() > limits_.max_job_input_bytes) {
-            result.error = "Job inputs exceed the configured serialized byte limit";
+            result.error = "job inputs exceed the configured serialized byte limit";
             return result;
         }
     } catch (const std::exception& error) {

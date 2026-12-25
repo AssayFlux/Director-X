@@ -165,7 +165,7 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
         // backend launch; mkdtemp creates an exclusive 0700 directory atomically.
         std::string staging_template = (output.parent_path() / ".moli-stage-XXXXXX").string();
         std::vector<char> staging_buffer(staging_template.begin(), staging_template.end());
-        staging_buffer.push_back('\\0');
+        staging_buffer.push_back('\0');
         char* staging_directory = ::mkdtemp(staging_buffer.data());
         if (staging_directory == nullptr)
             return engine::ToolResult::fail("unable to create private backend staging directory");
