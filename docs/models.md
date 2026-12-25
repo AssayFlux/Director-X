@@ -53,3 +53,21 @@ Granite TTM-R2 is an optional advisory predictor for MAAM. It consumes fixed-cad
 ## Important distinction
 
 A checkpoint, ONNX export, model card, CI workflow or catalogue entry alone does not establish that the model is installed, usable, safe under memory pressure, or enabled in the Android app. Keep status labels explicit: `candidate`, `exported`, `validated`, `runtime-integrated`, and `enabled`. Advance a model only with evidence for the corresponding gate.
+
+
+## Gamma model artifact mirror
+
+The model files uploaded for Gamma are organized under `X/<model-family>/`. The Android application does not package these weights into the APK: each engine downloads the model into its feature-owned app-private directory and verifies the pinned SHA-256 before inference. Engine URLs point to the immutable artifact commit `9e0feff637913ff4483393923aba959485dafccf`.
+
+| Artifact directory | Runtime engine | App-private runtime destination |
+|---|---|---|
+| `X/whisper-tiny-en/` | `WhisperEngine` | `filesDir/whisper/` |
+| `X/sam2.1-hiera-tiny/` | `TapToSegmentEngine` | `filesDir/models/sam2/` |
+| `X/modnet/` | `VideoMattingEngine` | `filesDir/models/matting/` |
+| `X/selfie-segmenter/` | `SegmentationEngine` | `filesDir/mediapipe/` |
+| `X/udnie/` | `StyleTransferEngine` | `filesDir/models/style-transfer/` |
+| `X/real-esrgan-x4plus/` | `UpscaleEngine` | `filesDir/models/upscale/` |
+| `X/rife-4.9/` | `FrameInterpolationEngine` | `filesDir/models/rife/` |
+| `X/lama-dilated/` | `InpaintingEngine` | `filesDir/models/inpainting/` |
+
+Each artifact directory contains its upstream source/revision and SHA-256 manifest. Existing per-engine checksums, minimum/maximum byte limits, ONNX/TFLite session contracts, and user-initiated download gates remain in force. The Whisper vocabulary SHA-256 remains the pre-existing registry pin and has not been independently recomputed from the uploaded JSON here. Model-file presence does not waive physical-device acceptance or model-weight licensing review; LaMa and MODNet have outstanding redistribution/commercial review gates.
