@@ -8,8 +8,8 @@ MOLI is a native C++20 media orchestration system. Its central engine coordinate
 
 ## Central engine
 
-- `native/moli-host/include/native/moli-core/include/moli/engine/engine.hpp` — public job, plan, tool, registry, event, and result interfaces.
-- `native/moli-host/src/engine.cpp` — plan validation, tool dispatch, sequential execution, retries, cancellation, output hand-off, and failure propagation.
+- `native/moli-core/include/moli/engine/engine.hpp` — public job, plan, tool, registry, event, and result interfaces.
+- `native/moli-core/src/engine.cpp` — plan validation, tool dispatch, sequential execution, retries, cancellation, output hand-off, and failure propagation.
 - `tests/moli/engine_tests.cpp` — tests for hand-off, retry, failure stopping, preflight validation, and observer isolation.
 
 ### Execution model
