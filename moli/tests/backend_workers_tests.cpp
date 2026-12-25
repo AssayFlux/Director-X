@@ -171,8 +171,8 @@ int main() {
     const auto telemetry_input = root / "telemetry-window.json";
     {
         std::ofstream telemetry(telemetry_input);
-        telemetry << "{\\"features\\":[\\"total_bytes\\",\\"available_bytes\\",\\"process_bytes\\"],"
-                     "\\"past_values\\":[";
+        telemetry << "{\"features\":[\"total_bytes\",\"available_bytes\",\"process_bytes\"],"
+                     "\"past_values\":[";
         for (int i = 0; i < 512; ++i) {
             if (i) telemetry << ',';
             telemetry << "[1000,800,100]";
