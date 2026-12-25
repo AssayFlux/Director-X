@@ -93,7 +93,7 @@ def main() -> None:
         "workers.add(std::make_shared<AndroidScribeWorker>())",
         'return "SCRIBE";',
         "O_EXCL",
-        "segments.size() > 10000",
+        'inputs["segments"].size() > 10000',
     ):
         if contract not in bridge:
             fail(f"Android SCRIBE worker implementation is missing {contract}")
