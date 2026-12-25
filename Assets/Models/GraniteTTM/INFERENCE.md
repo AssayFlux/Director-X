@@ -32,7 +32,7 @@ For a Linux deployment, `tools/moli/models/sample_memory_telemetry.py` can maint
 ```sh
 python3 tools/moli/models/sample_memory_telemetry.py \
   --pid "$(systemctl show -p MainPID --value moli-worker.service)" \
-  --manifest Assets/Models/GraniteTTM/model.onnx.manifest.json \
+  --manifest Assets/MOLI/Models/GraniteTTM/model.onnx.manifest.json \
   --output /var/lib/moli/telemetry/window.json \
   --interval 1
 ```
@@ -47,7 +47,7 @@ Install the lightweight runtime dependencies from `tools/moli/models/requirement
 python tools/moli/models/granite_infer.py --input telemetry-window.json --output forecast.json --advisory-failure
 ```
 
-The default model and manifest paths are under `Assets/Models/GraniteTTM`; override them with `--model` and `--manifest` when the exported artifact is stored elsewhere. A successful result has `available: true` and a forecast matrix. With `--advisory-failure`, model, manifest, telemetry or runtime failures produce a valid artifact with `available: false`, `forecast: null`, and `reason: forecast_unavailable`; this allows a larger job to continue without relying on the prediction. Failure to launch the Python process or publish the output artifact remains a worker error.
+The default model and manifest paths are under `Assets/MOLI/Models/GraniteTTM`; override them with `--model` and `--manifest` when the exported artifact is stored elsewhere. A successful result has `available: true` and a forecast matrix. With `--advisory-failure`, model, manifest, telemetry or runtime failures produce a valid artifact with `available: false`, `forecast: null`, and `reason: forecast_unavailable`; this allows a larger job to continue without relying on the prediction. Failure to launch the Python process or publish the output artifact remains a worker error.
 
 ## Operational rules
 

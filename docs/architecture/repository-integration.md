@@ -12,11 +12,11 @@ Gamma now has a consolidated filesystem with one shared MOLI core, a separate ho
 | Android CMake entry point | `app/src/main/cpp/CMakeLists.txt` | Compiles the shared core from `native/moli-core`; does not compile host workers. |
 | Host tests | `tests/moli/**` | Compiled by `native/moli-host/CMakeLists.txt`. |
 | Upstream projects | `third_party/**` | One root source catalogue for all 25 projects, including FFmpeg. Root `.gitmodules` owns the seven submodule paths. |
-| Application assets | `Assets/Branding/**` and `Assets/Models/**` | Migrated from the old MOLI tree; model assets and inference contract are rooted here. |
-| Documentation | `docs/engine/**` and `docs/models/**` | Gamma integration, Android boundary, deployment, workflow and worker documentation. |
+| Application assets | `Assets/MOLI/**` | Migrated from the old MOLI tree; model assets and inference contract are rooted here. |
+| Documentation | `docs/MOLI/**` | Gamma integration, Android boundary, deployment, workflow and worker documentation. |
 | GitHub Actions | `.github/workflows/moli-*.yml` | Gamma-native host CI, security, Granite export and release workflows. |
 | Dependabot | `.github/dependabot.yml` | Root configuration covers Actions and Python model tooling. |
-| Licences and notices | `LICENSES/third_party/**` (upstream notices) | Project and upstream notices centralized. |
+| Licences and notices | `LICENSES/MOLI/**` | Project and upstream notices centralized. |
 | Host tools | `tools/moli/**` | Upstream audit, model export, inference and telemetry utilities. |
 | Host deployment | `deploy/moli/**` | Systemd worker hardening configuration; not part of the Android APK. |
 
