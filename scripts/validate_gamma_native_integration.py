@@ -88,6 +88,18 @@ def main() -> None:
     ):
         if contract not in bridge:
             fail(f"Android LENS worker implementation is missing {contract}")
+    for contract in (
+        "class AndroidScribeWorker",
+        "workers.add(std::make_shared<AndroidScribeWorker>())",
+        'return "SCRIBE";',
+        "O_EXCL",
+        "segments.size() > 10000",
+    ):
+        if contract not in bridge:
+            fail(f"Android SCRIBE worker implementation is missing {contract}")
+    for contract in ("suspend fun writeSubtitles(", "buildScribeRequest(", '"tool", "SCRIBE"'):
+        if contract not in orchestrator:
+            fail(f"Android MOLI SCRIBE orchestration is missing {contract}")
     for contract in ("DIRECTORX_FFMPEG_AVAILABLE=1", "target_link_libraries(directorx_moli PRIVATE"):
         if contract not in cmake:
             fail(f"MOLI target is not linked to the conditional FFmpeg runtime: {contract}")
