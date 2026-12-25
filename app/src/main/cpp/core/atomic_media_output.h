@@ -21,12 +21,9 @@ public:
             return;
         }
         struct stat temp_stat {};
-        if (lstat(temporary_.c_str(), &temp_stat) == 0) {
-            if (!S_ISREG(temp_stat.st_mode) || unlink(temporary_.c_str()) != 0) {
-                valid_ = false;
-                return;
-            }
-        } else if (errno != ENOENT) {
+        // Never adopt or delete a pre-existing path. A stale file, symlink, or
+        // collision must fail closed rather than being reused as our staging file.
+        if (lstat(temporary_.c_str(), &temp_stat) == 0 || errno != ENOENT) {
             valid_ = false;
             return;
         }
@@ -55,7 +52,9 @@ public:
     int publish() noexcept {
         if (!valid_ || published_) return -EINVAL;
         struct stat artifact {};
-        if (stat(temporary_.c_str(), &artifact) != 0) return -errno;
+        // lstat is intentional: publishing a symlink, even one pointing at a
+        // regular file, would escape the staging-file ownership contract.
+        if (lstat(temporary_.c_str(), &artifact) != 0) return -errno;
         if (!S_ISREG(artifact.st_mode) || artifact.st_size <= 0) return -EINVAL;
 
         int result;
