@@ -5196,6 +5196,7 @@ class EditorViewModel @Inject constructor(
                     val videoClips = s.tracks
                         .filter { it.type == TrackType.VIDEO }
                         .flatMap { it.clips }
+                        .sortedBy { it.timelineStartMs }
                         .map { clip ->
                             MoliOrbitVideoClip(
                                 uri = clip.sourceUri,
