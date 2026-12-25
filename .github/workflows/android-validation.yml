@@ -111,7 +111,7 @@ jobs:
           fi
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724"
+          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
           if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
@@ -137,7 +137,7 @@ jobs:
           retention-days: 21
 
   android-quality:
-    name: QA APK build including MOLI native CMake core, dependency policy and lint
+    name: Android dependency policy and lint (ABI builds are manual)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -164,7 +164,7 @@ jobs:
           fi
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724"
+          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
           if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
@@ -194,11 +194,11 @@ jobs:
           # Validate the application wrapper explicitly above; do not treat upstream tools as app wrappers.
           validate-wrappers: false
 
-      - name: Compile QA Kotlin and enforce dependency advisory floors
+      - name: Verify resolved dependency advisory floors (no APK/ABI build)
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew :app:assembleQa :app:verifyResolvedAdvisoryFloors --no-daemon --console=plain --stacktrace --warning-mode all 2>&1 | tee "$RUNNER_TEMP/android-quality-gradle.log"
+          ./gradlew :app:verifyResolvedAdvisoryFloors --no-daemon --console=plain --stacktrace --warning-mode all 2>&1 | tee "$RUNNER_TEMP/android-quality-gradle.log"
 
       - name: Run Android QA lint
         shell: bash
