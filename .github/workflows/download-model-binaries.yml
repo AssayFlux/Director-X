@@ -59,7 +59,7 @@ jobs:
           path = Path('Models/Speech/WhisperTinyEn/Sha256Sums.txt')
           lines = [line for line in path.read_text().splitlines() if not line.endswith('vocab.json')]
           lines.append('f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f  vocab.json')
-          path.write_text('\\n'.join(lines) + '\\n', encoding='utf-8')
+          path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
           PY
       - name: Download Kokoro model and voice packs
         run: |
