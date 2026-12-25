@@ -576,6 +576,7 @@ public:
             return moli::engine::ToolResult::fail("FORGE export duration is shorter than the required minimum");
         if (stream_count == 0 || container.empty())
             return moli::engine::ToolResult::fail("FORGE export has no recognized container streams");
+        if (context.report_progress) context.report_progress(0.95, "Export contract validated");
 
         return moli::engine::ToolResult::ok({
             {"worker", "FORGE"}, {"validated", true},
@@ -647,6 +648,7 @@ public:
             return out.str();
         };
 
+        if (context.report_progress) context.report_progress(0.05, "Validating subtitle segments");
         std::ostringstream document;
         double previous_start = -1.0;
         for (std::size_t i = 0; i < inputs["segments"].size(); ++i) {
@@ -676,6 +678,13 @@ public:
             document << "\n\n";
             if (document.tellp() > static_cast<std::streamoff>(4U * 1024U * 1024U))
                 return moli::engine::ToolResult::fail("SCRIBE output exceeds 4 MiB");
+            if (context.report_progress) {
+                const double fraction = static_cast<double>(i + 1) /
+                    static_cast<double>(inputs["segments"].size());
+                context.report_progress(0.05 + 0.65 * fraction,
+                    "Formatted subtitle segment " + std::to_string(i + 1) + " of " +
+                    std::to_string(inputs["segments"].size()));
+            }
         }
 
         const std::string contents = document.str();
@@ -690,6 +699,7 @@ public:
             return moli::engine::ToolResult::fail(errno == EEXIST
                 ? "SCRIBE staging path already exists"
                 : "SCRIBE could not create its staging file");
+        if (context.report_progress) context.report_progress(0.78, "Writing staged subtitle artifact");
         std::size_t written = 0;
         bool ok = true;
         while (written < contents.size()) {
@@ -707,6 +717,7 @@ public:
             return moli::engine::ToolResult::fail("SCRIBE cancelled before output publication");
         if (publication.publish() != 0)
             return moli::engine::ToolResult::fail("SCRIBE could not atomically publish the completed SRT output");
+        if (context.report_progress) context.report_progress(0.95, "Subtitle artifact published");
         return moli::engine::ToolResult::ok({
             {"worker", "SCRIBE"}, {"output_path", output.string()},
             {"segment_count", inputs["segments"].size()}, {"size_bytes", contents.size()}
@@ -787,6 +798,7 @@ public:
             return moli::engine::ToolResult::fail("WAVE could not read the complete input file");
         if (context.cancellation.stop_requested())
             return moli::engine::ToolResult::fail("WAVE cancelled while reading input");
+        if (context.report_progress) context.report_progress(0.15, "PCM16 WAV input staged in memory");
 
         const auto u16 = [&bytes](std::size_t p) -> std::uint16_t {
             return static_cast<std::uint16_t>(bytes[p]) |
@@ -852,6 +864,11 @@ public:
         for (std::size_t i = 0; i < sample_count; ++i) {
             if ((i & 0x3fffU) == 0 && context.cancellation.stop_requested())
                 return moli::engine::ToolResult::fail("WAVE cancelled while applying gain");
+            if ((i % 1048576U) == 0 && context.report_progress) {
+                const double fraction = sample_count == 0 ? 1.0 :
+                    static_cast<double>(i) / static_cast<double>(sample_count);
+                context.report_progress(0.15 + 0.65 * fraction, "Applying PCM16 gain");
+            }
             const std::size_t p = data_offset + i * 2;
             const std::uint16_t raw = u16(p);
             const auto sample = static_cast<std::int16_t>(raw);
@@ -872,6 +889,7 @@ public:
             return moli::engine::ToolResult::fail(errno == EEXIST
                 ? "WAVE staging path already exists"
                 : "WAVE could not create its staging file");
+        if (context.report_progress) context.report_progress(0.83, "Writing staged WAV artifact");
         std::size_t written = 0;
         bool ok = true;
         while (written < bytes.size()) {
@@ -889,6 +907,7 @@ public:
             return moli::engine::ToolResult::fail("WAVE cancelled before output publication");
         if (publication.publish() != 0)
             return moli::engine::ToolResult::fail("WAVE could not atomically publish the completed WAV output");
+        if (context.report_progress) context.report_progress(0.95, "WAV artifact published");
         return moli::engine::ToolResult::ok({
             {"worker", "WAVE"}, {"output_path", output.string()},
             {"gain_db", gain_db}, {"channels", channels}, {"sample_rate", sample_rate},
