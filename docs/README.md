@@ -1,37 +1,48 @@
 # Director X documentation
 
-This documentation describes one Director X application and its internal processing engine.
+This is the documentation set for the unified Director X Android application and its internal native orchestration engine. AssayFlux MOLI is an internal engine identity, not a separate app or documentation product.
 
-## Product and release
-- [Current integration status](CURRENT_STATUS.md)
-- [Gamma integration architecture](GAMMA-INTEGRATION-ARCHITECTURE.md)
-- [Android upload signing record](ANDROID_UPLOAD_SIGNING_KEY_RECORD.md)
-- [Google Play release checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
-- [AAB release procedure](PLAY_STORE_AAB_RELEASE.md)
+## Start here
+- [Current Gamma status](CURRENT_STATUS.md) — verified integration boundaries, known gaps and next gates.
+- [Unified architecture](GAMMA-INTEGRATION-ARCHITECTURE.md) — application, engine, worker and upstream integration design.
+- [Repository architecture](architecture/repository-integration.md) — canonical source layout.
+- [Engine orchestration](architecture/engine-orchestration.md) — job, tool, plan and event contracts.
 
-## Architecture and engine
-- [Engine orchestration](architecture/engine-orchestration.md)
-- [Repository integration map](architecture/repository-integration.md)
-- [Android engine integration boundary](integrations/android-engine.md)
-- [Worker backends and capability states](integrations/worker-backends.md)
+## Engineering
+- [Android engine boundary](integrations/android-engine.md)
+- [Worker backend integration](integrations/worker-backends.md)
 - [Repository workflows](development/repository-workflows.md)
-
-## Security, privacy and legal
 - [Engine security](security/engine-security.md)
 - [Deployment isolation](security/deployment-isolation.md)
-- [Privacy policy](privacy-policy.md)
-- [Play data safety](play-data-safety.md)
-- [Licensing status](LICENSING_STATUS.md)
-- [Licences](../Licences/README.md)
-- [Notices](../Notices/README.md)
-- [Acknowledgements](../Acknowledgements/README.md)
-- [AI model notices](AI_MODEL_NOTICES.md)
+- [Direct FFmpeg integration](ffmpeg-native-promotion.md)
 
-## Memory management and prediction
+## Memory and models
 - [MAAM — Memory Allocation, Assessment & Management](../MAAM/README.md)
+- [Granite TTM-R2 model contract](../MAAM/models/GraniteTTM/README.md)
+- [Model inventory and activation policy](models/README.md)
 
-## Models
-- [Model inventory and policies](models.md)
-- [Granite TTM-R2 model and inference contract](../MAAM/models/GraniteTTM/README.md)
+MAAM is the single home for memory telemetry, forecasting, admission/allocation policy, reclamation and memory-platform integration. Do not create a second memory-management implementation or move runtime code without updating all build, package, JNI, test and CI references.
 
-Android runtime resources remain in the Android app module. The repository-level `Assets/` directory is the shared source and brand asset library.
+## Product, privacy and release
+- [Privacy notice draft](privacy-policy.md)
+- [Play Data Safety worksheet](play-data-safety.md)
+- [Firebase backend setup](FIREBASE_BACKEND_SETUP.md)
+- [Google Play billing implementation](GOOGLE_PLAY_BILLING_IMPLEMENTATION.md)
+- [Secret-code administration](SECRET_CODE_ADMIN_GUIDE.md)
+- [Google Play release checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
+- [AAB release procedure](PLAY_STORE_AAB_RELEASE.md)
+- [Android upload-signing record](ANDROID_UPLOAD_SIGNING_KEY_RECORD.md)
+
+## Licensing and attribution
+- [Licensing status](LICENSING_STATUS.md)
+- [Licence index](../Licences/README.md)
+- [Per-tool notices](../Notices/README.md)
+- [Per-tool acknowledgements](../Acknowledgements/README.md)
+- [AI/model notices](AI_MODEL_NOTICES.md)
+
+## Documentation rules
+- Describe implementation as complete only when source, tests and required platform evidence support that claim.
+- Label plans, candidates, unavailable workers and unverified release requirements explicitly.
+- Preserve upstream technical and legal material; consolidate it by subject/vendor rather than retaining a separate MOLI documentation tree.
+- Keep links relative and verify them when moving or renaming documents.
+- Record the date, branch and commit for audits that make time-sensitive claims. Historical audit records must remain clearly labelled as historical.
