@@ -287,7 +287,7 @@ class TtsEngine @Inject constructor(
             File(kokoro, "voices.bin").length() > 1_000_000L &&
             File(kokoro, "tokens.txt").length() > 1_000L) ||
             (File(piper, "model.onnx").length() > 1_000_000L &&
-                File(piper, "tokens.txt").length() > 1_000L)
+                File(piper, "tokens.txt").length() > 500L)
     }
 
 
@@ -326,7 +326,7 @@ class TtsEngine @Inject constructor(
         val model = File(directory, "model.onnx")
         val tokens = File(directory, "tokens.txt")
         val lexicon = File(sherpaModelRoot, "lexicon-en-us.txt")
-        if (model.length() <= 1_000_000L || tokens.length() <= 1_000L || lexicon.length() <= 1_000_000L) return@synchronized null
+        if (model.length() <= 1_000_000L || tokens.length() <= 500L || lexicon.length() <= 1_000_000L) return@synchronized null
         runCatching {
             OfflineTts(
                 config = OfflineTtsConfig(
