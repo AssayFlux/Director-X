@@ -184,19 +184,23 @@ internal class MoliMediaOrchestrator @Inject constructor(
     /** Execute SCRIBE through MOLI and return the private SRT artifact. */
     suspend fun writeSubtitles(
         segments: JSONArray,
+        format: String = "SRT",
         onEvent: (MoliJobEvent) -> Unit = {},
     ): File = withContext(Dispatchers.IO) {
         require(segments.length() in 1..10_000) { "SCRIBE requires 1..10000 caption segments" }
+        val safeFormat = format.uppercase()
+        require(safeFormat == "SRT" || safeFormat == "VTT") { "SCRIBE format must be SRT or VTT" }
         check(isWorkerAvailable("SCRIBE")) { "MOLI SCRIBE worker is unavailable" }
         val outputRoot = File(appContext.cacheDir, "moli-outputs")
         check(outputRoot.isDirectory || outputRoot.mkdirs()) {
             "Unable to create private MOLI output directory"
         }
-        val output = File(outputRoot, "captions-${UUID.randomUUID()}.srt")
+        val output = File(outputRoot, "captions-${UUID.randomUUID()}." + safeFormat.lowercase())
         val request = JSONObject(buildScribeRequest(
             segments = segments,
             outputPath = output.canonicalPath,
-            allowedRoot = outputRoot.canonicalPath
+            allowedRoot = outputRoot.canonicalPath,
+            format = safeFormat
         ))
         try {
             val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request.toString(), onEvent))
@@ -223,6 +227,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
      */
     suspend fun transcribeAndWriteSubtitles(
         uri: Uri,
+        format: String = "SRT",
         onEvent: (MoliJobEvent) -> Unit = {},
     ): File = withContext(Dispatchers.IO) {
         check(isWorkerAvailable("VOX")) { "MOLI VOX is unavailable; verify/download the Whisper model first" }
@@ -236,7 +241,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
                 .put("end_ms", segment.endMs)
                 .put("text", segment.text))
         }
-        writeSubtitles(segments, onEvent)
+        writeSubtitles(segments, format, onEvent)
     }
 
     /** Apply bounded PCM16 gain through the concrete MOLI WAVE worker. */
@@ -832,18 +837,22 @@ internal class MoliMediaOrchestrator @Inject constructor(
             }
         }
 
-        internal fun buildScribeRequest(segments: JSONArray, outputPath: String, allowedRoot: String): String {
+        internal fun buildScribeRequest(segments: JSONArray, outputPath: String, allowedRoot: String, format: String = "SRT"): String {
             require(segments.length() in 1..10_000) { "SCRIBE requires 1..10000 caption segments" }
             require(outputPath.isNotBlank() && allowedRoot.isNotBlank())
+            val safeFormat = format.uppercase()
+            require(safeFormat == "SRT" || safeFormat == "VTT")
+            require(outputPath.endsWith("." + safeFormat.lowercase()))
             val step = JSONObject()
                 .put("id", "write-subtitles")
                 .put("tool", "SCRIBE")
                 .put("inputs", JSONObject()
                     .put("allowed_root", allowedRoot)
                     .put("output_path", outputPath)
+                    .put("format", safeFormat)
                     .put("segments", segments))
             return JSONObject()
-                .put("goal", "Write timestamped captions as an SRT artifact")
+                .put("goal", "Write timestamped captions as a " + safeFormat + " subtitle artifact")
                 .put("inputs", JSONObject())
                 .put("steps", JSONArray().put(step))
                 .toString()
