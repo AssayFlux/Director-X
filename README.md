@@ -240,7 +240,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Startup performance | AndroidX Benchmark 1.5.0-beta01 |
 | Database | Room 3.0.1 |
 | User interface | Jetpack Compose and Material 3 |
-| Additional media processing | Direct upstream FFmpeg 9.1 C API via JNI; Gamma-only four-ABI build and promotion pipeline |
+| Additional media processing | Direct upstream FFmpeg 9.1 C API via JNI; four ABI runtimes promoted to Gamma; Gradle verification in progress |
 | Dependency injection | Hilt 2.60.1 |
 | Asynchronous work | Kotlin Coroutines and WorkManager |
 | Backend services | Firebase components for configured membership and related services |
@@ -356,10 +356,10 @@ Gamma uses the upstream FFmpeg 9.1 source tree through a direct in-process libav
 
 | Android ABI | FFmpeg build | Application packaging |
 |---|---|---|
-| `arm64-v8a` | Matrix build target | Included after verified promotion |
-| `armeabi-v7a` | Matrix build target | Included after verified promotion |
-| `x86` | Matrix build target | Included after verified promotion |
-| `x86_64` | Matrix build target | Included after verified promotion |
+| `arm64-v8a` | Built and manifest-verified | Promoted to Gamma |
+| `armeabi-v7a` | Built and manifest-verified | Promoted to Gamma |
+| `x86` | Built and manifest-verified (inline asm disabled for PIC safety) | Promoted to Gamma |
+| `x86_64` | Built and manifest-verified | Promoted to Gamma |
 
 Each ABI package contains `libavutil`, `libswresample`, `libswscale`, `libavcodec`, `libavformat` and `libavfilter`, plus the exact SONAME filenames required by Android's dynamic loader (major-versioned when emitted upstream). The build also retains configured public headers and a manifest binding the binaries to the exact FFmpeg source-tree object, NDK/API, LGPL-only configure policy, library hashes and SONAMEs. CMake rejects incomplete, mismatched or unverified packages rather than silently enabling a partial runtime.
 
@@ -370,7 +370,7 @@ Both workflows are push-triggered only for scoped paths on `Gamma`; neither runs
 1. **Gamma - FFmpeg Android ABI promotion** (`.github/workflows/gamma-ffmpeg-abi.yml`) builds all four ABIs in parallel, validates ELF architecture, 16 KB LOAD alignment, dependency closure, loader SONAMEs and provenance, then promotes the complete package to Gamma in one commit.
 2. **Gamma - Android native and application verification** (`.github/workflows/gamma-android-verify.yml`) verifies all four promoted packages, runs `:app:testQaUnitTest`, and builds `:app:assembleDebug` across the configured ABI matrix.
 
-The Gamma FFmpeg workflow is configured to build all four ABIs, promote the verified package to Gamma, and then run the Android verification job. The Android verification workflow also runs on later scoped application changes. No successful build or promotion is claimed until the workflow run and its artifacts are inspected. Until that run succeeds, the app continues to fail closed to its diagnostic-only FFmpeg path.
+The Gamma FFmpeg workflow successfully built and promoted all four ABI packages in run [#9](https://github.com/AssayFlux/Director-X/actions/runs/51763343468). The promotion commit is `bc059f6ad`; the four manifests and their source/NDK/API/hash/SONAME provenance checks passed. The Android verification workflow is now running unit tests and compiling/packaging the application against those promoted libraries. Device acceptance remains pending.
 
 ### Local FFmpeg build
 
