@@ -11,8 +11,7 @@ package com.directorx.editor.engine
  *
  * The dashboard is **also** the source for any future Play Store data-safety
  * form changes — if a category is not represented here, it must not be
- * collected. New categories are added by appending a [Category] entry plus
- * a [DashboardEntry] with the engine that owns the data.
+ * collected. Bundled app assets are disclosed separately from personal data.
  *
  * Pure Kotlin. Tests verify the invariants the dashboard's UX depends on
  * (no on-by-default cloud collection, every entry has a delete action,
@@ -128,11 +127,11 @@ object PrivacyDashboard {
         DashboardEntry(
             category = Category.ML_MODELS,
             location = StorageLocation.DEVICE_INTERNAL,
-            controls = Controls(canExport = false, canDelete = true, hasOptOut = true),
+            controls = Controls(canExport = false, canDelete = false, hasOptOut = false),
             collectedBy = listOf("BundledModelAssets", "Android app package"),
             retentionPolicy = "Model weights and manifests ship inside the installed app. On first launch they are copied into private app storage and verified locally. No model download or account is required. Files remain on-device until the app is uninstalled or its storage is cleared; an app update may replace them with the version shipped in that update.",
             collectedByDefault = true,
-            controlLocation = "Android Settings → Apps → Director X → Storage → Clear storage (this also removes projects and preferences).",
+            controlLocation = "Bundled assets cannot be deleted separately. Uninstall Director X to remove them; clearing app storage also deletes projects and preferences. The app restores the bundled copies automatically after an update or reinstall.",
         ),
         DashboardEntry(
             category = Category.APP_PREFERENCES,
@@ -275,12 +274,14 @@ object PrivacyDashboard {
         CLOUD_AND_TELEMETRY("Cloud & telemetry"),
         ON_DEVICE_COLLECTED("Stored on this device"),
         ON_DEVICE_OPT_IN("Opt-in features (off by default)"),
+        BUNDLED_APP_CONTENT("Bundled with the app"),
     }
 
     /**
      * Classify an entry into its display section.
      */
     fun sectionFor(entry: DashboardEntry): Section = when {
+        entry.category == Category.ML_MODELS -> Section.BUNDLED_APP_CONTENT
         entry.location == StorageLocation.CLOUD_ON_DEMAND -> Section.CLOUD_AND_TELEMETRY
         entry.collectedByDefault -> Section.ON_DEVICE_COLLECTED
         else -> Section.ON_DEVICE_OPT_IN
@@ -294,8 +295,9 @@ object PrivacyDashboard {
     fun sortForDisplay(): List<DashboardEntry> {
         val rank = mapOf(
             Section.CLOUD_AND_TELEMETRY to 0,
-            Section.ON_DEVICE_COLLECTED to 1,
-            Section.ON_DEVICE_OPT_IN to 2,
+            Section.BUNDLED_APP_CONTENT to 1,
+            Section.ON_DEVICE_COLLECTED to 2,
+            Section.ON_DEVICE_OPT_IN to 3,
         )
         return entries.withIndex()
             .sortedWith(
