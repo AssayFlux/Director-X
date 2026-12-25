@@ -1,13 +1,11 @@
-# Native runtime ownership
+# Native architecture
 
-The Android NDK implementation lives in `app/src/main/cpp`.
-
-- Android-portable MOLI engine and public headers: `app/src/main/cpp/moli/include` and `app/src/main/cpp/moli/src`.
+- Shared, Android-portable MOLI engine contracts and implementation: `native/moli-core`.
+- Android CMake/JNI integration: `app/src/main/cpp`.
+- Android media JNI implementation and FFmpeg RAII helpers: `app/src/main/cpp/jni` and `app/src/main/cpp/core`.
 - Linux host-only process runner and command-backed workers: `native/moli-host`.
 - MOLI host tests: `tests/moli`.
-- MOLI upstream sources: repository-level `third_party`; source presence is not Android ABI readiness.
+- MOLI upstream sources: repository-level `third_party/`; source presence is not Android ABI readiness.
 - MOLI tooling and host deployment material: `tools/moli` and `deploy/moli`.
-- Android JNI bridges and native media implementation: `app/src/main/cpp/jni`.
-- Native media safety primitives: `app/src/main/cpp/core`.
 
-Do not compile POSIX process execution or command-backed host adapters into the Android APK. Android worker availability must be derived from actual in-process registration, ABI assets, initialization and self-tests.
+The Android target must compile the shared MOLI core and Android-safe in-process adapters only. Do not compile POSIX process execution or command-backed host adapters into the APK. Worker availability must be derived from actual in-process registration, ABI/model assets, initialization and self-tests.
