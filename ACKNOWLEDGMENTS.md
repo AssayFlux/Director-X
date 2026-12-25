@@ -12,9 +12,9 @@ Director X incorporates portions of **ClearCut** (formerly NovaCut), authored by
 
 The Alpha-derived application/UI lineage remains distinct from the third-party components listed below. AssayFlux ownership claims do not extend to upstream contributions.
 
-## MOLI engine and upstream catalogue
+## Director X processing engine and upstream catalogue
 
-Gamma incorporates the MOLI C++ orchestration core and selected source mirrors. MOLI's upstream catalogue identifies these projects; a catalogue entry does not mean the project is built, linked, packaged, or enabled as an Android worker:
+Gamma incorporates the C++ processing engine and selected source mirrors. The engine's upstream catalogue identifies these projects; a catalogue entry does not mean the project is built, linked, packaged, or enabled as an Android worker:
 
 1. GGML
 2. llama.cpp
@@ -42,11 +42,11 @@ Gamma incorporates the MOLI C++ orchestration core and selected source mirrors. 
 24. Open3D
 25. OpenCV
 
-The source mirrors and copied upstream notices are under `third_party/` and `LICENSES/MOLI/`. The collected upstream licence texts are indexed in [LICENSES/MOLI/UPSTREAM_LICENSES.md](LICENSES/MOLI/UPSTREAM_LICENSES.md). Preserve per-file notices and nested third-party notices; the root licence of a project may not cover every file in its source tree.
+The source mirrors and copied upstream notices are under `third_party/` and `LICENSES/Upstream/`. The collected upstream licence texts are indexed in [LICENSES/Upstream/UPSTREAM_LICENSES.md](LICENSES/Upstream/UPSTREAM_LICENSES.md). Preserve per-file notices and nested third-party notices; the root licence of a project may not cover every file in its source tree.
 
 ## FFmpeg — direct upstream source
 
-Gamma contains the FFmpeg source tree at `third_party/Media/Codecs/FFmpeg/`. Its `RELEASE` file identifies the checked-in source as `9.1.git`. The upstream `LICENSE.md` states that the default FFmpeg codebase is generally LGPL-2.1-or-later, while explicitly enabling certain optional components can change the resulting licence to GPL. The repository retains FFmpeg's LGPL and GPL licence texts under `LICENSES/MOLI/MOLI 03 - FFMPEG/`.
+Gamma contains the FFmpeg source tree at `third_party/Media/Codecs/FFmpeg/`. Its `RELEASE` file identifies the checked-in source as `9.1.git`. The upstream `LICENSE.md` states that the default FFmpeg codebase is generally LGPL-2.1-or-later, while explicitly enabling certain optional components can change the resulting licence to GPL. The repository retains FFmpeg's LGPL and GPL licence texts under `LICENSES/Upstream/MOLI 03 - FFMPEG/`.
 
 The intended Gamma integration is a direct native libav* build and JNI bridge, not FFmpegKit. Do not infer that the Android runtime is ready merely because the source tree exists: the required per-ABI shared libraries, configured headers, build provenance, enabled-component list, and operation-level tests must all be present before release. Until that gate passes, do not claim FFmpeg is available in the Android app.
 
