@@ -19,7 +19,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/EDITOR-Multitrack%20Timeline-456D78?style=flat-square" alt="Multitrack timeline">
-  <img src="https://img.shields.io/badge/RENDERING-Media3%20%2B%20ABI--gated%20FFmpeg-78649A?style=flat-square" alt="Media3 and FFmpeg">
+  <img src="https://img.shields.io/badge/ENGINE-MOLI%20C%2B%2B20-78649A?style=flat-square" alt="MOLI C++20 engine">
+  <img src="https://img.shields.io/badge/MEDIA-Media3%20%2B%20FFmpeg%20JNI-456D78?style=flat-square" alt="Media3 and FFmpeg JNI">
   <img src="https://img.shields.io/badge/AI-Optional%20On--Device%20Models-527C72?style=flat-square" alt="Optional on-device AI">
   <img src="https://img.shields.io/badge/DEVELOPER-AssayFlux-9B7955?style=flat-square" alt="AssayFlux">
 </p>
@@ -163,7 +164,7 @@ Director X brings together a broad set of editing surfaces. The availability and
 ### Audio and captions
 
 - Audio mixing and track-level controls
-- MOLI WAVE PCM16 bounce into an undoable timeline clip (requires the promoted FFmpeg runtime; supported untrimmed clips only)
+- MOLI-managed WAVE PCM16 gain and multitrack mix workflows, with FFmpeg-backed decode where the verified runtime is available
 - Audio effects and noise-reduction tools
 - Waveform support
 - Beat-aware editing tools
@@ -230,8 +231,9 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 
 | Area | Technology |
 |---|---|
-| Language | Kotlin 2.4.10 |
-| Video | AndroidX Media3 1.11.1 |
+| Application language | Kotlin 2.4.10 |
+| Native orchestration engine | MOLI C++20 core, built as `moli_engine` and exposed through `directorx_moli` JNI |
+| Media pipeline | AndroidX Media3 1.11.1 plus direct FFmpeg 9.1 C API through JNI |
 | Speech-to-Text | ONNX Runtime 1.28.0 |
 | Noise Reduction | Android DeepFilterNet 0.0.8 |
 | Segmentation | MediaPipe 1.0.0 |
@@ -239,13 +241,36 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Startup performance | AndroidX Benchmark 1.5.0-beta01 |
 | Database | Room 3.0.1 |
 | User interface | Jetpack Compose and Material 3 |
-| Additional media processing | Direct upstream FFmpeg 9.1 C API via JNI; four ABI runtimes promoted to Gamma; Gradle verification in progress |
+| Native media runtime | Direct upstream FFmpeg 9.1 C API via JNI; four ABI packages promoted; application/QA verification currently blocked before Gradle execution |
 | Dependency injection | Hilt 2.60.1 |
 | Asynchronous work | Kotlin Coroutines and WorkManager |
 | Backend services | Firebase components for configured membership and related services |
 | Build system | Gradle Kotlin DSL |
 
-The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Direct upstream FFmpeg 9.1 source is vendored under `third_party/Media/Codecs/FFmpeg/`. Gamma now has a path-scoped four-ABI build-and-promotion workflow; the runtime is enabled only after its six shared libraries, exact Android loader SONAME filenames (major-versioned where upstream emits a suffix), configured headers and schema-2 SHA-256 provenance manifest are built and promoted. Until that workflow succeeds, CMake deliberately keeps FFmpeg-backed native operations diagnostic-only. Third-party components retain their own licenses and notices.
+The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Direct upstream FFmpeg 9.1 source is vendored under `third_party/Media/Codecs/FFmpeg/`. Gamma's CMake gate enables FFmpeg-backed code per ABI only when all six shared libraries, loader SONAME files, configured headers and the schema-2 SHA-256 provenance manifest pass validation. The four ABI packages have been promoted, but the latest Gamma Android verification run failed during Android SDK/NDK installation, before Gradle tests or APK packaging ran. Third-party components retain their own licenses and notices.
+
+## MOLI native engine
+
+**MOLI is Director X's native C++ orchestration engine on Android.** This is implemented in Gamma's build and source wiring:
+
+- `app/src/main/cpp/CMakeLists.txt` builds the C++20 `moli_engine` static library from `engine/core/src/engine.cpp` and the shared MAAM native memory manager, then links it into the Android shared library `libdirectorx_moli.so`.
+- `MoliEngineBridge.kt` loads `directorx_moli` and crosses JNI for engine diagnostics, worker discovery, job submission, progress events and cooperative cancellation.
+- `moli_bridge.cpp` constructs the process-wide C++ `Engine` and `ToolRegistry`. C++ owns plan validation, worker dispatch, job lifecycle and cancellation; SAGE is the native deterministic planner and GRANITE is the native advisory memory-forecast worker.
+- Android-specific workers are hosted by Kotlin: PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE are registered native MOLI Tool adapters that dispatch through JNI into existing Android processing engines. WAVE and SCRIBE also have Android-side execution paths.
+- LENS, ORBIT and FORGE are native C++ workers backed by FFmpeg. They are registered only when the per-ABI FFmpeg runtime passes CMake's provenance, hash, SONAME and header checks.
+
+This means **the orchestration engine is MOLI C++**, while the Android application/UI and several feature implementations remain Kotlin. It would be inaccurate to say that every media operation is implemented in C++ or that Media3 has been removed. `directorx_media` is a separate FFmpeg JNI library for typed native media operations; it is not the MOLI orchestration core.
+
+| Layer | Gamma implementation |
+|---|---|
+| Application and UI | Kotlin, Jetpack Compose |
+| Native orchestration | MOLI C++20 (`moli_engine` → `directorx_moli`) |
+| Planner and job control | Native SAGE planner, C++ ToolRegistry/Engine, native cancellation and event reporting |
+| Android worker adapters | Kotlin engines invoked by registered MOLI JNI Tools |
+| Native media workers | FFmpeg-backed LENS / ORBIT / FORGE, conditional on verified ABI runtime |
+| Other media pipeline | AndroidX Media3 plus dedicated FFmpeg JNI operations |
+
+**Verification boundary:** source and CMake wiring confirm the native MOLI integration is present. The latest Gamma Android verification run did not reach Gradle compilation, tests or APK packaging: its Android SDK/NDK installation step failed. Therefore this source audit does not claim a successful fresh QA APK or device-level runtime acceptance.
 
 ## Runtime capability registry
 
@@ -289,10 +314,21 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 
 ## Architecture
 
-Director X is organised as a native Android application with separate UI, media, project and processing responsibilities. The tree below lists representative production source files; it is not a complete inventory.
+Director X combines a Kotlin Android application with the MOLI C++20 orchestration core, JNI worker adapters, Media3 and a separately gated FFmpeg runtime. The tree below lists representative production source files; it is not a complete inventory.
 
 ```text
 Director X application source
+├── engine/core/                       # Portable MOLI C++20 orchestration core
+├── MAAM/native/                       # Native memory manager used by MOLI
+├── app/src/main/cpp/
+│   ├── CMakeLists.txt                 # moli_engine + JNI shared libraries
+│   └── jni/
+│       ├── moli_bridge.cpp             # MOLI Engine, ToolRegistry and Android adapters
+│       └── native_media_bridge.cpp     # Separate FFmpeg media JNI bridge
+├── app/src/main/java/com/directorx/editor/nativeengine/
+│   ├── MoliEngineBridge.kt             # MOLI JNI entry point
+│   ├── MoliMediaOrchestrator.kt         # SAGE plans and Android worker dispatch
+│   └── NativeMediaBridge.kt             # Typed FFmpeg JNI entry point
 ├── PendingIncomingShareStore.kt
 ├── engine/
 │   ├── AiToolRequirements.kt
@@ -369,7 +405,7 @@ Both workflows are push-triggered only for scoped paths on `Gamma`; neither runs
 1. **Gamma - FFmpeg Android ABI promotion** (`.github/workflows/gamma-ffmpeg-abi.yml`) builds all four ABIs in parallel, validates ELF architecture, 16 KB LOAD alignment, dependency closure, loader SONAMEs and provenance, then promotes the complete package to Gamma in one commit.
 2. **Gamma - Android native and application verification** (`.github/workflows/gamma-android-verify.yml`) verifies all four promoted packages, runs `:app:testQaUnitTest`, and builds `:app:assembleDebug` across the configured ABI matrix.
 
-The Gamma FFmpeg workflow successfully built and promoted all four ABI packages in run [#9](https://github.com/AssayFlux/Director-X/actions/runs/51763343468). The promotion commit is `bc059f6ad`; the four manifests and their source/NDK/API/hash/SONAME provenance checks passed. The Android verification workflow is now running unit tests and compiling/packaging the application against those promoted libraries. Device acceptance remains pending.
+The Gamma FFmpeg workflow previously built and promoted all four ABI packages in run [#9](https://github.com/AssayFlux/Director-X/actions/runs/51763343468); promotion commit `bc059f6ad` passed the source/NDK/API/hash/SONAME provenance checks. The latest Android verification run [#21](https://github.com/AssayFlux/Director-X/actions/runs/51782115688) failed at **Install Android SDK and pinned NDK**. QA unit tests, lint, APK packaging and native-payload verification were skipped, so a fresh QA APK is not yet verified. Device acceptance also remains pending.
 
 ### Local FFmpeg build
 
