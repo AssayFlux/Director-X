@@ -142,12 +142,11 @@ internal class MoliMediaOrchestrator @Inject constructor(
         check(isWorkerAvailable("FORGE")) {
             "MOLI FORGE is unavailable; the direct FFmpeg runtime is not linked for this ABI"
         }
-        val canonicalFile = file.canonicalFile
-        val root = canonicalFile.parentFile
+        val allowedRoot = file.absoluteFile.parentFile?.canonicalPath
             ?: throw IllegalArgumentException("FORGE export artifact has no parent directory")
         val request = buildForgeRequest(
-            inputPath = canonicalFile.absolutePath,
-            allowedRoot = root.canonicalPath,
+            inputPath = file.absolutePath,
+            allowedRoot = allowedRoot,
             requireVideo = requireVideo,
             requireAudio = requireAudio,
             minimumDurationMs = minimumDurationMs,
