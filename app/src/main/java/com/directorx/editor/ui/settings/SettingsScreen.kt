@@ -839,6 +839,7 @@ fun SettingsScreen(
         } // End SettingsCategory.APP content
 
         if (selectedCategory == SettingsCategory.DIAGNOSTICS) {
+            Box(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_DIAGNOSTICS_PAGE)) {
         // Diagnostics
         SettingsSection(
             title = stringResource(R.string.settings_diagnostics),
@@ -881,10 +882,12 @@ fun SettingsScreen(
             )
         }
 
+            }
         }
 
         if (selectedCategory == SettingsCategory.PRIVACY) {
             PrivacyDashboardPanel(
+                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_PRIVACY_PAGE),
                 actionsFor = { entry ->
                     privacyDashboardActions(
                         entry = entry,
@@ -905,7 +908,9 @@ fun SettingsScreen(
         }
 
         if (selectedCategory == SettingsCategory.THIRD_PARTY) {
-            OpenSourceLicensesPanel()
+            Box(modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_LICENSES_PAGE)) {
+                OpenSourceLicensesPanel()
+            }
         }
 
 
@@ -1552,9 +1557,9 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                             SettingsCategory.APPEARANCE -> DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE
                             SettingsCategory.APP -> DirectorXTestTags.SETTINGS_CATEGORY_APP
                             SettingsCategory.MEMBERSHIP -> "settings_category_membership"
-                            SettingsCategory.PRIVACY -> "settings_category_privacy"
-                            SettingsCategory.THIRD_PARTY -> "settings_category_third_party"
-                            SettingsCategory.DIAGNOSTICS -> "settings_category_diagnostics"
+                            SettingsCategory.PRIVACY -> DirectorXTestTags.SETTINGS_CATEGORY_PRIVACY
+                            SettingsCategory.THIRD_PARTY -> DirectorXTestTags.SETTINGS_CATEGORY_THIRD_PARTY
+                            SettingsCategory.DIAGNOSTICS -> DirectorXTestTags.SETTINGS_CATEGORY_DIAGNOSTICS
                         }
                     )
                     .clickable(role = Role.Button) { onSelect(category) },
