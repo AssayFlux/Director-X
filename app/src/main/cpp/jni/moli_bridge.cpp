@@ -1113,18 +1113,27 @@ std::string worker_catalog() {
     // Only a concrete registered Tool can be reported as available.
     auto& active = runtime();
     const auto registered = active.workers.describe();
+    bool host_dispatcher_ready = false;
+    {
+        std::lock_guard<std::mutex> lock(g_host_dispatcher_mutex);
+        host_dispatcher_ready = g_host_dispatcher != nullptr && g_host_execute_method != nullptr;
+    }
     json result = json::array();
     for (const auto& worker : moli::engine::workers::catalog) {
         const std::string code(worker.code);
-        bool available = false;
+        bool registered_tool = false;
         std::string registered_name;
         for (const auto& descriptor : registered) {
             if (descriptor.codename == code) {
-                available = true;
+                registered_tool = true;
                 registered_name = descriptor.name;
                 break;
             }
         }
+        const bool android_host_worker =
+            code == "PIXEL" || code == "VOX" || code == "VISION" ||
+            code == "TRACK" || code == "FLOW" || code == "UPSCALE";
+        const bool available = registered_tool && (!android_host_worker || host_dispatcher_ready);
         result.push_back({
             {"codename", code},
             {"role", std::string(worker.role)},
@@ -1132,10 +1141,13 @@ std::string worker_catalog() {
             {"kind", code == "SAGE" ? "planner" : "worker"},
             {"optional", code == "GRANITE"},
             {"available", available},
-            {"availability", available ? "registered" : "not_integrated"},
+            {"availability", available ? "registered" :
+                (registered_tool ? "host_not_attached" : "not_integrated")},
             {"registeredTool", registered_name},
             {"reason", available ? "" :
-                "Catalogue identity only; a concrete Android Tool adapter and acceptance tests are pending."}
+                (registered_tool
+                    ? "Native Tool is registered but the Android Kotlin host dispatcher is not attached."
+                    : "Catalogue identity only; no executable native Tool is registered.")}
         });
     }
     return result.dump();
