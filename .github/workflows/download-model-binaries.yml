@@ -1,0 +1,115 @@
+name: Download and verify model binaries
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Alpha]
+    paths:
+      - .github/workflows/download-model-binaries.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-model-binaries
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: upload-model-assets
+          lfs: true
+          fetch-depth: 0
+
+      - name: Install and retrieve existing LFS models
+        run: |
+          set -euo pipefail
+          git lfs install
+          git lfs pull
+          sudo apt-get update
+          sudo apt-get install -y curl jq python3
+
+      - name: Verify existing Whisper, SAM2 and Granite assets
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' \
+            '8c361b9430a5ef6619ee64b7fe06c725df19f36d508cc8b847064b34a888a3fe' 'Models/Speech/WhisperTinyEn/WhisperEncoder.onnx' \
+            '14f1d425a4821feeba77cf93eeeaf812ca816f2e3fec382b4f0fa93d29de710e' 'Models/Speech/WhisperTinyEn/WhisperDecoder.onnx' \
+            '4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5' 'Models/Segmentation/Sam21HieraTiny/Sam2Encoder.onnx' \
+            '0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247' 'Models/Segmentation/Sam21HieraTiny/Sam2Decoder.onnx' \
+            '1dc4cf4748dc6e0b60fa29a0aefae7d248ccb86ea7ac1e8ef30be336120f41e1' 'MAAM/models/GraniteTTM/model.onnx' \
+            'a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710' 'MAAM/models/GraniteTTM/model.safetensors' \
+            > /tmp/models.sha256
+          sha256sum --check /tmp/models.sha256
+
+      - name: Download Kokoro model and voice packs
+        run: |
+          set -euo pipefail
+          repo='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/468588286ebb2dd77c25b9771e5d165896538cce'
+          root='Models/Speech/Kokoro82M'
+          mkdir -p "$root/onnx" "$root/voices"
+          curl -fL --retry 5 "$repo/onnx/model_q8f16.onnx" -o "$root/onnx/model_q8f16.onnx"
+          echo '04c658aec1b6008857c2ad10f8c589d4180d0ec427e7e6118ceb487e215c3cd0  '"$root/onnx/model_q8f16.onnx" | sha256sum --check
+          for voice in af_heart af_alloy af_sarah af_bella am_adam am_michael; do
+            curl -fL --retry 5 "$repo/voices/${voice}.bin" -o "$root/voices/${voice}.bin"
+            test "$(stat -c%s "$root/voices/${voice}.bin")" -gt 500000
+          done
+          cat > "$root/SOURCE.md" <<'EOF'
+          Kokoro 82M v1.0 ONNX. Apache-2.0.
+          Source: https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+          Revision: 468588286ebb2dd77c25b9771e5d165896538cce
+          q8f16 ONNX plus af_heart, af_alloy, af_sarah, af_bella, am_adam and am_michael voices.
+          Model files only: Android phonemizer and inference integration is a separate engineering step.
+          EOF
+
+      - name: Download Piper English voice and config
+        run: |
+          set -euo pipefail
+          repo='https://huggingface.co/rhasspy/piper-voices/resolve/a08e8fa47faf6681ecc42a79cfa95369430cbcf6/en/en_US/lessac/medium'
+          root='Models/Speech/Piper/en_US-lessac-medium'
+          mkdir -p "$root"
+          curl -fL --retry 5 "$repo/en_US-lessac-medium.onnx" -o "$root/en_US-lessac-medium.onnx"
+          curl -fL --retry 5 "$repo/en_US-lessac-medium.onnx.json" -o "$root/en_US-lessac-medium.onnx.json"
+          echo '5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f  '"$root/en_US-lessac-medium.onnx" | sha256sum --check
+          jq -e '.audio.sample_rate == 22050 and .espeak.voice == "en-us"' "$root/en_US-lessac-medium.onnx.json" >/dev/null
+          cat > "$root/SOURCE.md" <<'EOF'
+          Piper en_US-lessac-medium voice. MIT.
+          Source: https://huggingface.co/rhasspy/piper-voices
+          Revision: a08e8fa47faf6681ecc42a79cfa95369430cbcf6
+          Model and config only: a compatible Piper phonemizer/inference runtime is still required.
+          EOF
+
+      - name: Validate ONNX graphs and record hashes
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check onnx
+          python3 - <<'PY'
+          import onnx
+          paths = [
+              "Models/Speech/WhisperTinyEn/WhisperEncoder.onnx",
+              "Models/Speech/WhisperTinyEn/WhisperDecoder.onnx",
+              "Models/Segmentation/Sam21HieraTiny/Sam2Encoder.onnx",
+              "Models/Segmentation/Sam21HieraTiny/Sam2Decoder.onnx",
+              "Models/Speech/Kokoro82M/onnx/model_q8f16.onnx",
+              "Models/Speech/Piper/en_US-lessac-medium/en_US-lessac-medium.onnx",
+              "MAAM/models/GraniteTTM/model.onnx",
+          ]
+          for path in paths:
+              onnx.checker.check_model(onnx.load(path, load_external_data=True))
+              print("ONNX OK:", path)
+          PY
+          find Models/Speech/Kokoro82M Models/Speech/Piper -type f -print0 | sort -z | xargs -0 sha256sum > Models/Speech/DownloadedModelAssets.sha256
+
+      - name: Commit and push LFS-backed model assets
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/DownloadedModelAssets.sha256
+          git diff --cached --quiet && exit 0
+          git commit -m 'models: add verified Kokoro and Piper assets'
+          git push origin HEAD:upload-model-assets
