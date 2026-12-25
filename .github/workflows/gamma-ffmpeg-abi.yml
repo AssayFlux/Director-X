@@ -172,6 +172,10 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Promote verified FFmpeg 9.1 Android ABI runtimes'
+          # Gamma may advance while the ABI matrix is compiling; replay this
+          # binary-only promotion commit on the latest Gamma tip before pushing.
+          git fetch origin Gamma
+          git rebase origin/Gamma
           git push origin HEAD:Gamma
 
   verify:
