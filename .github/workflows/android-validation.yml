@@ -137,7 +137,7 @@ jobs:
           retention-days: 21
 
   android-quality:
-    name: Kotlin compilation, dependency policy and Android lint
+    name: QA APK build including MOLI native CMake core, dependency policy and lint
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -188,7 +188,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors --no-daemon --console=plain --stacktrace --warning-mode all 2>&1 | tee "$RUNNER_TEMP/android-quality-gradle.log"
+          ./gradlew :app:assembleQa :app:verifyResolvedAdvisoryFloors --no-daemon --console=plain --stacktrace --warning-mode all 2>&1 | tee "$RUNNER_TEMP/android-quality-gradle.log"
 
       - name: Run Android QA lint
         shell: bash
