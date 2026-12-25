@@ -67,13 +67,17 @@ def main() -> None:
         "class AndroidLensWorker",
         "workers.add(std::make_shared<AndroidLensWorker>())",
         "DIRECTORX_FFMPEG_AVAILABLE",
-        "target_link_libraries(directorx_moli PRIVATE",
-        "scripts/build_ffmpeg_android.sh",
     ):
-        source = bridge + cmake + (ROOT / "scripts/build_ffmpeg_android.sh").read_text(encoding="utf-8")
-        if contract not in source:
-            fail(f"Android LENS/FFmpeg integration contract is missing {contract}")
-    print("PASS: cancellable Kotlin job API and conditional FFmpeg-backed LENS worker are wired")
+        if contract not in bridge:
+            fail(f"Android LENS worker implementation is missing {contract}")
+    for contract in ("DIRECTORX_FFMPEG_AVAILABLE=1", "target_link_libraries(directorx_moli PRIVATE"):
+        if contract not in cmake:
+            fail(f"MOLI target is not linked to the conditional FFmpeg runtime: {contract}")
+    ffmpeg_build = (ROOT / "scripts/build_ffmpeg_android.sh").read_text(encoding="utf-8")
+    for contract in ("--disable-gpl", "--disable-version3", "--disable-nonfree", "--disable-autodetect", "sourceTreeSha"):
+        if contract not in ffmpeg_build:
+            fail(f"Manual FFmpeg build policy is missing {contract}")
+    print("PASS: cancellable Kotlin job API, conditional FFmpeg-backed LENS worker and LGPL-only manual build are wired")
     print(f"Gamma native boundary checked: {native_media + moli} JNI methods")
 
 if __name__ == "__main__":
