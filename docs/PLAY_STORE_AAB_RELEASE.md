@@ -1,3 +1,5 @@
+> **Gamma branch note:** The production AAB workflow described below is intentionally Alpha-bound. This guide is preserved as the existing production signing procedure; it does not build or certify Gamma. Do not change the allowed release ref or dispatch this workflow from Gamma without an explicit release-process decision and a separate review.
+
 # Google Play AAB release workflow
 
 > **Live status — 16 December 2026:** This guide describes the production AAB workflow. Current Beta engineering and verification state is tracked in [Beta completion status](CURRENT_STATUS.md). The production workflow remains owner-controlled and must not be dispatched as proof of Beta feature acceptance.
