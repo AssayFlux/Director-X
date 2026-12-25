@@ -80,6 +80,15 @@ std::string failureResult(int code) {
     result += "}";
     return result;
 }
+template <typename Operation>
+int withAtomicOutput(const std::string& destination, Operation&& operation) {
+    directorx::media::AtomicMediaOutput publication(
+        temporaryOutputPath(destination), destination, true);
+    if (!publication.valid()) return AVERROR(EEXIST);
+    const int status = operation(publication.path());
+    if (status < 0) return status;
+    return publication.publish();
+}
 std::string probeResult(AVFormatContext* format) {
     const int vi = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
     const int ai = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
@@ -2257,7 +2266,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeReverseClip(
     const char* a=env->GetStringUTFChars(java_input,nullptr);if(!a)return nullptr;std::string input(a);env->ReleaseStringUTFChars(java_input,a);
     const char* b=env->GetStringUTFChars(java_output,nullptr);if(!b)return nullptr;std::string output(b);env->ReleaseStringUTFChars(java_output,b);
 #if DIRECTORX_FFMPEG_AVAILABLE
-    int result_code=reverseClipNative(input,output,start_ms,end_ms,speed,include_audio==JNI_TRUE,job);
+    int result_code=withAtomicOutput(output, [&](const std::string& staged) { return reverseClipNative(input,staged,start_ms,end_ms,speed,include_audio==JNI_TRUE,job); });
     const std::string result=result_code<0?failureResult(result_code):"{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2286,7 +2295,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeBurnSubtitles(
     if (!read_string(java_input, &input_path) || !read_string(java_subtitles, &subtitle_path) ||
         !read_string(java_output, &output_path) || !read_string(java_fonts, &fonts_path)) return nullptr;
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = burnSubtitlesNative(input_path, subtitle_path, output_path, fonts_path, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return burnSubtitlesNative(input_path, subtitle_path, staged, fonts_path, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2317,7 +2326,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeNormalizeLoudness
     const std::string output_path(output_chars);
     env->ReleaseStringUTFChars(java_output, output_chars);
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = normalizeLoudnessNative(input_path, output_path, target_lufs, true_peak_db, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return normalizeLoudnessNative(input_path, staged, target_lufs, true_peak_db, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2436,7 +2445,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeStreamCopyTrim(
     const std::string output_path(output_chars);
     env->ReleaseStringUTFChars(java_output, output_chars);
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = streamCopyTrim(input_path, output_path, start_ms, end_ms, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return streamCopyTrim(input_path, staged, start_ms, end_ms, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2465,7 +2474,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeExtractSubtitleTr
     env->ReleaseStringUTFChars(java_output, output_chars);
 
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = extractSubtitleTrack(input_path, output_path, stream_index, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return extractSubtitleTrack(input_path, staged, stream_index, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2512,7 +2521,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeConcatenate(
     const std::string output_path(output_chars);
     env->ReleaseStringUTFChars(java_output, output_chars);
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = concatenateInputs(input_paths, output_path, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return concatenateInputs(input_paths, staged, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2541,7 +2550,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeExtractAudioWav(
     const std::string output_path(output_chars);
     env->ReleaseStringUTFChars(java_output, output_chars);
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = extractAudioPcm(input_path, output_path, sample_rate, channels, false, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return extractAudioPcm(input_path, staged, sample_rate, channels, false, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2572,7 +2581,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeExtractAudioPcm16
     const std::string output_path(output_chars);
     env->ReleaseStringUTFChars(java_output, output_chars);
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = extractAudioPcm(input_path, output_path, sample_rate, channels, true, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return extractAudioPcm(input_path, staged, sample_rate, channels, true, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2603,7 +2612,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeEncodePcm16leToM4
     const std::string output_path(output_chars);
     env->ReleaseStringUTFChars(java_output, output_chars);
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = encodePcm16leToM4a(input_path, output_path, sample_rate, channels, bitrate, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return encodePcm16leToM4a(input_path, staged, sample_rate, channels, bitrate, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2633,7 +2642,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeTranscodeVideo(
     const std::string output_path(output_chars);
     env->ReleaseStringUTFChars(java_output, output_chars);
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = transcodeVideo(input_path, output_path, target_height, target_fps, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return transcodeVideo(input_path, staged, target_height, target_fps, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
@@ -2695,8 +2704,8 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeEncodeImageSequen
     const std::string output_path(output_chars);
     env->ReleaseStringUTFChars(java_output, output_chars);
 #if DIRECTORX_FFMPEG_AVAILABLE
-    const int status = encodeImageSequenceNative(paths, times, width, height, frame_rate,
-        audio_path, audio_offset_ms, audio_duration_ms, output_path, job);
+    const int status = withAtomicOutput(output_path, [&](const std::string& staged) { return encodeImageSequenceNative(paths, times, width, height, frame_rate,
+        audio_path, audio_offset_ms, audio_duration_ms, staged, job); });
     const std::string result = status < 0 ? failureResult(status) : "{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
