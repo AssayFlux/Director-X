@@ -968,6 +968,8 @@ public:
         else if (code_ == "TRACK") mebibytes = 64;
         else if (code_ == "FLOW") mebibytes = 384;
         else if (code_ == "UPSCALE") mebibytes = 512;
+        else if (code_ == "CHROMA") mebibytes = 128;
+        else if (code_ == "DENOISE") mebibytes = 256;
         return mebibytes * 1024ULL * 1024ULL;
     }
     moli::engine::ToolResult execute(
@@ -1086,7 +1088,7 @@ struct AndroidMoliRuntime {
 #endif
         workers.add(std::make_shared<AndroidScribeWorker>());
         workers.add(std::make_shared<AndroidWaveWorker>());
-        for (const char* code : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW", "UPSCALE"})
+        for (const char* code : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE"})
             workers.add(std::make_shared<AndroidHostWorker>(code));
     }
 };
@@ -1143,7 +1145,8 @@ std::string worker_catalog() {
         }
         const bool android_host_worker =
             code == "PIXEL" || code == "VOX" || code == "VISION" ||
-            code == "TRACK" || code == "FLOW" || code == "UPSCALE";
+            code == "TRACK" || code == "FLOW" || code == "UPSCALE" ||
+            code == "CHROMA" || code == "DENOISE";
         const bool available = registered_tool && (!android_host_worker || host_dispatcher_ready);
         result.push_back({
             {"codename", code},
