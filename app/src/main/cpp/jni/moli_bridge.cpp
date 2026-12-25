@@ -994,11 +994,15 @@ public:
             if (attached) vm->DetachCurrentThread();
             return moli::engine::ToolResult::fail(code_ + " Android host adapter has not been initialized");
         }
+        jstring job_id = env->NewStringUTF(context.job.id.c_str());
+        jstring step_id = env->NewStringUTF(context.step.id.c_str());
         jstring code = env->NewStringUTF(code_.c_str());
         const std::string payload = inputs.dump();
         jstring encoded_inputs = env->NewStringUTF(payload.c_str());
         if (context.report_progress) context.report_progress(0.05, "Dispatching to Android host engine");
-        jobject raw = env->CallObjectMethod(dispatcher, method, code, encoded_inputs);
+        jobject raw = env->CallObjectMethod(dispatcher, method, job_id, step_id, code, encoded_inputs);
+        env->DeleteLocalRef(job_id);
+        env->DeleteLocalRef(step_id);
         env->DeleteLocalRef(code);
         env->DeleteLocalRef(encoded_inputs);
         env->DeleteLocalRef(dispatcher);
@@ -1161,7 +1165,7 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeAttachHostDispatch
     jclass type = env->GetObjectClass(dispatcher);
     if (type == nullptr) return;
     jmethodID method = env->GetMethodID(type, "executeNativeWorker",
-        "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
     env->DeleteLocalRef(type);
     if (method == nullptr || env->ExceptionCheck()) {
         if (env->ExceptionCheck()) env->ExceptionClear();
@@ -1178,6 +1182,49 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeAttachHostDispatch
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     g_java_vm = vm;
     return JNI_VERSION_1_6;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeIsJobCancelled(
+    JNIEnv* env, jobject, jstring java_job_id) {
+    if (java_job_id == nullptr) return JNI_TRUE;
+    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
+    if (chars == nullptr) return JNI_TRUE;
+    const std::string job_id(chars);
+    env->ReleaseStringUTFChars(java_job_id, chars);
+    std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+    const auto found = g_cancellations.find(job_id);
+    return found == g_cancellations.end() || found->second.stop_requested()
+        ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeReportWorkerProgress(
+    JNIEnv* env, jobject, jstring java_job_id, jstring java_step_id,
+    jfloat progress, jstring java_message) {
+    if (java_job_id == nullptr || java_step_id == nullptr) return;
+    const char* job_chars = env->GetStringUTFChars(java_job_id, nullptr);
+    const char* step_chars = env->GetStringUTFChars(java_step_id, nullptr);
+    const char* message_chars = java_message != nullptr
+        ? env->GetStringUTFChars(java_message, nullptr) : nullptr;
+    if (job_chars == nullptr || step_chars == nullptr) {
+        if (job_chars != nullptr) env->ReleaseStringUTFChars(java_job_id, job_chars);
+        if (step_chars != nullptr) env->ReleaseStringUTFChars(java_step_id, step_chars);
+        if (message_chars != nullptr) env->ReleaseStringUTFChars(java_message, message_chars);
+        return;
+    }
+    const std::string job_id(job_chars), step_id(step_chars);
+    const std::string message = message_chars != nullptr ? message_chars : "Android worker progress";
+    env->ReleaseStringUTFChars(java_job_id, job_chars);
+    env->ReleaseStringUTFChars(java_step_id, step_chars);
+    if (message_chars != nullptr) env->ReleaseStringUTFChars(java_message, message_chars);
+    const double bounded = std::isfinite(progress)
+        ? std::clamp(static_cast<double>(progress), 0.0, 1.0) : 0.0;
+    std::lock_guard<std::mutex> lock(g_job_events_mutex);
+    g_job_events[job_id].push_back({
+        {"jobId", job_id}, {"stepId", step_id}, {"status", "running"},
+        {"attempt", 1}, {"message", message}, {"progress", bounded}
+    });
 }
 
 extern "C" JNIEXPORT jstring JNICALL
