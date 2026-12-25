@@ -18,12 +18,6 @@ on:
       - MAAM/models/GraniteTTM/**
       - .github/workflows/qa-apk.yml
 
-      verify_16kb_alignment:
-        description: Enforce 16 KB ELF and APK alignment checks
-        type: boolean
-        required: true
-        default: true
-
 permissions:
   contents: read
 
