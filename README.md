@@ -222,6 +222,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 - **Project continuity** — preserve the work behind an edit, not just the final rendered file.
 - **Creator control** — expose meaningful timeline, picture, sound and export choices.
 - **Device-aware processing** — account for codec support, memory, processing capacity and model requirements.
+- **MAAM memory safety** — Memory Allocation, Assessment & Management combines live telemetry, advisory demand forecasting and deterministic admission/reclamation. Forecasts never override live OS measurements or safety limits.
 - **Clear AI boundaries** — distinguish optional model-backed processing from ordinary editing tools.
 - **Responsible dependencies** — keep third-party software, model and asset obligations visible.
 
@@ -413,7 +414,10 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 | [Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) | Release preparation and owner acceptance gates |
 | [AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md) | Production bundle workflow |
 | [Licensing status](docs/LICENSING_STATUS.md) | Licensing and attribution review register |
-| [Acknowledgments](ACKNOWLEDGMENTS.md) | Upstream and third-party attribution index |
+| [MAAM](MAAM/README.md) | Memory Allocation, Assessment & Management subsystem and model safety contract |
+| [Licences](Licences/README.md) | Central third-party software and model licence collection |
+| [Notices](Notices/README.md) | Project and per-upstream distribution notices |
+| [Acknowledgements](Acknowledgements/README.md) | Per-project thanks and AssayFlux integration credits |
 
 ## Privacy and data handling
 
@@ -444,7 +448,7 @@ Director X is under active development. Feature maturity, device compatibility, 
 
 ## Licensing and third-party software
 
-The root [LICENSE](LICENSE) contains AssayFlux terms for the project's original work and separate treatment of third-party components. It should be read together with [NOTICE](NOTICE), [UPSTREAM-LICENSE-MIT.txt](UPSTREAM-LICENSE-MIT.txt), [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) and the [licensing status register](docs/LICENSING_STATUS.md).
+The root [LICENSE](LICENSE) applies only to Director X material as described in that document. Third-party software licence texts and model licence reviews are collected under [Licences/](Licences/README.md). Project and per-component distribution notices are under [Notices/](Notices/README.md); individual upstream acknowledgements and AssayFlux integration credits are under [Acknowledgements/](Acknowledgements/README.md). ClearCut's inherited MIT notice is retained under `Licences/Upstream/ClearCut/`. Read these records together with the [licensing status register](docs/LICENSING_STATUS.md).
 
 Third-party libraries, native binaries, models, fonts and media assets may carry independent terms. Their presence in this repository does not by itself establish permission for redistribution or commercial use. Verify the exact component and release artifact before redistribution. Do not treat this README as legal advice or release clearance.
 
@@ -462,7 +466,7 @@ Open an [issue](https://github.com/AssayFlux/Director-X/issues) for bugs or prop
 
 ## Acknowledgments
 
-Director X includes upstream and third-party software. Their authors and license terms are recorded in [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md), [NOTICE](NOTICE) and the relevant component records.
+Director X thanks the authors and maintainers of its upstream tools. Each upstream project has its own acknowledgement and notice under `Acknowledgements/Upstream/` and `Notices/Upstream/`; applicable licence texts remain under `Licences/Upstream/`.
 
 ---
 
