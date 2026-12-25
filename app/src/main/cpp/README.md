@@ -55,7 +55,7 @@ CMake rejects partial or unproven runtime packages. It verifies ABI, FFmpeg rele
 1. Make ORBIT's OTIO result an explicit preview/import/commit workflow, preserving the existing canonical ProjectDocument and fidelity gates.
 2. Complete MediaStore/SAF publication and recovery for private-cache artifacts outside the WAVE workflow, including retry/cleanup policy.
 3. Add native unit/contract tests for SAGE, GRANITE, WAVE, SCRIBE, LENS, ORBIT and FORGE, plus Android host tests for all eight Kotlin workers.
-4. Build every supported ABI with the pinned FFmpeg package, run Gradle/native tests, and perform device acceptance for cancellation, malformed media, memory admission, model readiness, thermal limits and output integrity.
+4. Dispatch the manual Gamma-only FFmpeg promotion workflow to build and promote the four-ABI package; inspect the resulting manifests and commit. Then dispatch the Gamma-only Android verification workflow to run Gradle tests and compile/package all four ABIs. Device acceptance for cancellation, malformed media, memory admission, model readiness, thermal limits and output integrity remains a separate release gate.
 
 ## Verification discipline
 
