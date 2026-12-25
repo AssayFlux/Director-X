@@ -350,29 +350,50 @@ class TtsEngine @Inject constructor(
 
     private fun synthesizeWithSherpa(text: String, style: VoiceStyle, locale: Locale): File? {
         if (text.isBlank() || !locale.language.equals("en", ignoreCase = true)) return null
-        val engines = listOfNotNull(loadKokoroRuntime(), loadPiperRuntime())
-        if (engines.isEmpty()) return null
         cleanupOldFiles()
         val id = UUID.randomUUID().toString()
         val outputFile = File(outputDir, "${TTS_FILE_PREFIX}${id}.wav")
         val partialFile = File(outputDir, "${TTS_FILE_PREFIX}${id}.partial.wav")
-        for (engine in engines) {
-            try {
-                val audio = engine.generateWithConfig(
-                    text,
-                    GenerationConfig(sid = 0, speed = style.rate.coerceIn(0.6f, 1.6f)),
-                )
-                check(audio.samples.isNotEmpty() && audio.sampleRate > 0) { "TTS runtime returned empty audio" }
-                writePcm16Wav(partialFile, audio.samples, audio.sampleRate)
-                val finalized = finalizeSynthesizedTtsFile(partialFile, outputFile)
-                if (finalized != null) return finalized
-            } catch (failure: Exception) {
-                AppLog.w("TtsEngine", "Sherpa ONNX synthesis attempt failed", failure)
-                partialFile.delete()
-                outputFile.delete()
-            }
+
+        fun render(engine: OfflineTts): File? {
+            val audio = engine.generateWithConfig(
+                text,
+                GenerationConfig(sid = 0, speed = style.rate.coerceIn(0.6f, 1.6f)),
+            )
+            check(audio.samples.isNotEmpty() && audio.sampleRate > 0) { "TTS runtime returned empty audio" }
+            writePcm16Wav(partialFile, audio.samples, audio.sampleRate)
+            return finalizeSynthesizedTtsFile(partialFile, outputFile)
         }
-        return null
+
+        // Kokoro is the preferred voice. Load Piper only if Kokoro is unavailable
+        // or fails, so lower-memory devices never hold both ONNX sessions at once.
+        val kokoro = loadKokoroRuntime()
+        if (kokoro != null) {
+            try {
+                render(kokoro)?.let { return it }
+            } catch (failure: Exception) {
+                AppLog.w("TtsEngine", "Kokoro synthesis failed; falling back to Piper", failure)
+            } finally {
+                synchronized(sherpaLock) {
+                    if (kokoroRuntime === kokoro) {
+                        kokoro.free()
+                        kokoroRuntime = null
+                    }
+                }
+            }
+            partialFile.delete()
+            outputFile.delete()
+        }
+
+        val piper = loadPiperRuntime() ?: return null
+        return try {
+            render(piper)
+        } catch (failure: Exception) {
+            AppLog.w("TtsEngine", "Piper synthesis failed", failure)
+            partialFile.delete()
+            outputFile.delete()
+            null
+        }
     }
 
     private fun writePcm16Wav(file: File, samples: FloatArray, sampleRate: Int) {
