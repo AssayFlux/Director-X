@@ -23,8 +23,8 @@ import javax.inject.Singleton
  * Android host-side implementations for the first three MOLI capabilities.
  *
  * These adapters deliberately stay in Kotlin: Android SAF, MediaPipe Tasks and
- * ONNX Runtime are owned by the Android process. They are not advertised as
- * native C++ Tool registrations; callers can query each capability independently.
+ * ONNX Runtime are owned by the Android process. JNI-registered C++ Tool adapters
+ * dispatch native MOLI plan steps into these implementations.
  */
 @Singleton
 internal class MoliPhaseOneWorkerHost @Inject constructor(
