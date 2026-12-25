@@ -137,9 +137,9 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### FFmpegKitNext / FFmpeg (LGPL-3.0-or-later)
+### FFmpeg (upstream source; build-dependent licence)
 
-Director X uses FFmpegKitNext and FFmpeg as a separate library under the GNU Lesser General Public License, version 3 or later. Its license text and source-offer files are packaged with it (see `third_party/ffmpeg-kit-next`). Nothing in Part 1 restricts Your rights under the LGPL for that library, including Your right to replace it.
+Gamma contains the upstream FFmpeg source under `third_party/Media/Codecs/FFmpeg/`. The source's `LICENSE.md` states that the default codebase is generally under the GNU Lesser General Public License version 2.1 or later, while optional GPL components and external libraries can change the licence of a resulting build. Preserve and provide the applicable upstream licence texts and notices from `LICENSES/MOLI/MOLI 03 - FFMPEG/` and the FFmpeg source tree. The licence expression for any distributed binary depends on its exact configure options and enabled components; do not assume LGPL-only status without reviewing the actual build manifest. Nothing in Part 1 restricts rights granted by the applicable upstream FFmpeg licence.
 
 ### Other dependencies and models
 
