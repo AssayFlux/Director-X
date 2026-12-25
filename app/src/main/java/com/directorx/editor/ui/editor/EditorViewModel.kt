@@ -739,11 +739,14 @@ class EditorViewModel @Inject constructor(
                 // metadata retriever remains the safe fallback for unsupported
                 // ABIs or documents that exceed the bounded staging policy.
                 val moliMetadata = if (MoliMediaOrchestrator.isAvailable()) {
-                    runCatching { MoliMediaOrchestrator(appContext).probe(uri) }
-                        .onFailure {
-                            AppLog.w("MOLI", "LENS import probe failed; falling back to Android metadata", it)
-                        }
-                        .getOrNull()
+                    try {
+                        MoliMediaOrchestrator(appContext).probe(uri)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        AppLog.w("MOLI", "LENS import probe failed; falling back to Android metadata", failure)
+                        null
+                    }
                 } else null
                 val fallbackResolution = videoEngine.getVideoResolution(uri)
                 val w = moliMetadata?.optInt("width", 0)?.takeIf { it > 0 } ?: fallbackResolution.first
