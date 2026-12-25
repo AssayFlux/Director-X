@@ -358,6 +358,7 @@ class AiFeatures @Inject constructor(
             var totalPixels = 0L
 
             for (i in 0 until sampleCount) {
+                ensureActive()
                 val timeMs = durationMs * (i * 2 + 1) / (sampleCount * 2)
                 val frame = retriever.getFrameAtTime(
                     timeMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC
@@ -412,6 +413,8 @@ class AiFeatures @Inject constructor(
                 temperature = tempCorrection,
                 confidence = min(1f, totalPixels / 40000f)
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLog.w(TAG, "Auto color correction failed", e)
             ColorCorrection()
