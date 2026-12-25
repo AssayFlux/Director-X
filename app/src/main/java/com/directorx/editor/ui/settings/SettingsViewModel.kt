@@ -1,6 +1,7 @@
 package com.directorx.editor.ui.settings
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.directorx.editor.R
@@ -14,6 +15,7 @@ import com.directorx.editor.engine.ProxyEngine
 import com.directorx.editor.engine.managedMediaDir
 import com.directorx.editor.engine.SettingsRepository
 import com.directorx.editor.engine.UpdateChecker
+import com.directorx.editor.engine.GraniteTtmForecaster
 import com.directorx.editor.engine.segmentation.SegmentationEngine
 import com.directorx.editor.engine.whisper.WhisperEngine
 import com.directorx.editor.model.*
@@ -92,6 +94,7 @@ class SettingsViewModel @Inject constructor(
     private val updateChecker: UpdateChecker,
     private val proxyEngine: ProxyEngine,
     private val connectivityObserver: ConnectivityObserver,
+    private val graniteTtmForecaster: GraniteTtmForecaster,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = repo.settings
@@ -536,4 +539,14 @@ fun formatStorageBytes(bytes: Long): String {
             String.format(java.util.Locale.getDefault(), "%.2f GB", gb)
         }
     }
+
+    /** Install the pinned Granite TTM-R2 ONNX export selected by the user. */
+    suspend fun installGraniteTtmModel(modelUri: Uri, manifestUri: Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            graniteTtmForecaster.install(modelUri, manifestUri)
+        }
+
+    /** Reports true only after the model and manifest pass their pinned SHA-256 checks. */
+    fun isGraniteTtmModelInstalled(): Boolean = graniteTtmForecaster.isInstalled()
+
 }
