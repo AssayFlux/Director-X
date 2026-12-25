@@ -55,6 +55,50 @@ class MoliMediaOrchestratorTest {
     }
 
     @Test
+    fun orbitRequestTargetsRegisteredWorkerWithVideoAndAudioInputs() {
+        val videos = org.json.JSONArray().put(
+            JSONObject()
+                .put("input_path", "/private/orbit/video.mp4")
+                .put("reference_url", "content://media/video/1")
+                .put("start_seconds", 1.0)
+                .put("duration_seconds", 5.0)
+        )
+        val audio = org.json.JSONArray().put(
+            JSONObject()
+                .put("input_path", "/private/orbit/audio.m4a")
+                .put("reference_url", "content://media/audio/2")
+                .put("start_seconds", 0.5)
+                .put("duration_seconds", 3.0)
+                .put("timeline_start_seconds", 2.0)
+        )
+        val request = JSONObject(MoliMediaOrchestrator.buildOrbitRequest(
+            name = "Project timeline",
+            frameRate = 29.97,
+            allowedRoot = "/private/orbit",
+            clips = videos,
+            audioTracks = audio,
+        ))
+        val step = request.getJSONArray("steps").getJSONObject(0)
+        assertEquals("ORBIT", step.getString("tool"))
+        assertEquals("build-timeline", step.getString("id"))
+        val inputs = step.getJSONObject("inputs")
+        assertEquals("Project timeline", inputs.getString("name"))
+        assertEquals(29.97, inputs.getDouble("frame_rate"), 0.0)
+        assertEquals(1, inputs.getJSONArray("clips").length())
+        assertEquals(1, inputs.getJSONArray("audio_tracks").length())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun orbitRequestRejectsInvalidFrameRate() {
+        MoliMediaOrchestrator.buildOrbitRequest(
+            name = "Invalid",
+            frameRate = Double.NaN,
+            allowedRoot = "/private/orbit",
+            clips = org.json.JSONArray().put(JSONObject()),
+        )
+    }
+
+    @Test
     fun waveGainRequestTargetsRegisteredWorkerWithBoundedGain() {
         val request = JSONObject(MoliMediaOrchestrator.buildWaveGainRequest(
             inputPath = "/data/user/0/com.directorx.editor/cache/moli-wave/input.wav",
