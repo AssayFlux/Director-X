@@ -103,6 +103,8 @@ jobs:
           set -euo pipefail
           root='Models/Speech/SherpaTts'
           mkdir -p "$root/Kokoro" "$root/Piper"
+          curl -fL --retry 5 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt' -o "$root/lexicon-en-us.txt"
+          echo '8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a  '"$root/lexicon-en-us.txt" | sha256sum --check
           curl -fL --retry 5 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-en-v0_19.tar.bz2' -o "$RUNNER_TEMP/kokoro.tar.bz2"
           echo 'c9f0dd393615805b0bab050c340834d5e684e732aec91c0e860cd30e982c08bd  '"$RUNNER_TEMP/kokoro.tar.bz2" | sha256sum --check
           curl -fL --retry 5 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium-int8.tar.bz2' -o "$RUNNER_TEMP/piper.tar.bz2"
