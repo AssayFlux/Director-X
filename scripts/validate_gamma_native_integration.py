@@ -96,13 +96,13 @@ def main() -> None:
     # operations. A compatibility wrapper around FFmpegKit would conceal a
     # broken migration and is explicitly forbidden on Gamma.
     ffmpeg_engine = (ROOT / "app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt").read_text(encoding="utf-8")
-    if re.search(r"com\\.arthenica\\.ffmpegkit|FFmpegKit\\.", ffmpeg_engine):
+    if re.search(r"com\.arthenica\.ffmpegkit|FFmpegKit\.", ffmpeg_engine):
         fail("FFmpegEngine still depends on the removed FFmpegKit API")
-    if re.search(r"\\b(?:executeArguments|executeCommand|FFmpegKitConfig)\\b", ffmpeg_engine):
+    if re.search(r"\b(?:executeArguments|executeCommand|FFmpegKitConfig)\b", ffmpeg_engine):
         fail("FFmpegEngine still contains the legacy command-string execution path")
     native_bridge = (APP / "NativeMediaBridge.kt").read_text(encoding="utf-8")
-    bridge_methods = set(re.findall(r"\\b(?:fun|external\\s+fun)\\s+([A-Za-z][A-Za-z0-9_]*)\\s*\\(", native_bridge))
-    bridge_calls = set(re.findall(r"NativeMediaBridge\\.([A-Za-z][A-Za-z0-9_]*)", ffmpeg_engine))
+    bridge_methods = set(re.findall(r"\b(?:fun|external\s+fun)\s+([A-Za-z][A-Za-z0-9_]*)\s*\(", native_bridge))
+    bridge_calls = set(re.findall(r"NativeMediaBridge\.([A-Za-z][A-Za-z0-9_]*)", ffmpeg_engine))
     missing_calls = sorted(bridge_calls - bridge_methods)
     if missing_calls:
         fail(f"FFmpegEngine calls methods absent from NativeMediaBridge: {missing_calls}")
