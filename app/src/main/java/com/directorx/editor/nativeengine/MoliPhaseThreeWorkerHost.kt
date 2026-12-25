@@ -3,7 +3,6 @@ package com.directorx.editor.nativeengine
 import android.content.Context
 import android.net.Uri
 import com.directorx.editor.engine.NoiseReductionEngine
-import com.directorx.editor.model.EffectType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -93,35 +92,33 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
                     }
                 }
                 "CHROMA" -> {
-                    fun bounded(key: String, default: Double, min: Double, max: Double): Double {
-                        val value = inputs.optDouble(key, default)
-                        require(value.isFinite() && value in min..max) {
-                            "CHROMA $key must be within $min..$max"
-                        }
-                        return value
-                    }
-                    val red = bounded("key_r", 0.0, 0.0, 1.0)
-                    val green = bounded("key_g", 1.0, 0.0, 1.0)
-                    val blue = bounded("key_b", 0.0, 0.0, 1.0)
-                    val similarity = bounded("similarity", 0.4, 0.0, 1.0)
-                    val smoothness = bounded("smoothness", 0.1, 0.0, 0.5)
-                    val spill = bounded("spill", 0.1, 0.0, 1.0)
+                    verifyReadableSource(uri)
                     currentCoroutineContext().ensureActive()
-                    onProgress(1f)
-                    JSONObject()
-                        .put("worker", "CHROMA")
-                        .put("effect_type", EffectType.CHROMA_KEY.name)
+                    val descriptor = MoliChromaEffectContract.build(inputs)
                         .put("source_uri", uri.toString())
-                        .put("effect_scope", "clip_effect_descriptor")
-                        .put("renderer", "EffectBuilder.CHROMA_KEY")
-                        .put("rendered", false)
-                        .put("params", JSONObject()
-                            .put("keyR", red).put("keyG", green).put("keyB", blue)
-                            .put("similarity", similarity).put("smoothness", smoothness).put("spill", spill))
+                    onProgress(1f)
+                    descriptor
                 }
                 else -> throw IllegalArgumentException("Unsupported Phase 3 worker: $codename")
             }
         }
+
+    private fun verifyReadableSource(uri: Uri) {
+        when (uri.scheme) {
+            "content" -> {
+                val descriptor = appContext.contentResolver.openAssetFileDescriptor(uri, "r")
+                    ?: throw IllegalArgumentException("CHROMA cannot open the selected media document")
+                descriptor.use {
+                    require(it.length() != 0L) { "CHROMA source document is empty" }
+                }
+            }
+            "file" -> {
+                val source = File(requireNotNull(uri.path) { "CHROMA file URI has no path" })
+                require(source.isFile && source.length() > 0L) { "CHROMA source file is missing or empty" }
+            }
+            else -> throw IllegalArgumentException("CHROMA accepts only content:// or file:// media URIs")
+        }
+    }
 
     private fun capability(code: String, backend: String) = JSONObject()
         .put("codename", code).put("kind", "android_host_adapter")
