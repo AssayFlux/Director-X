@@ -38,7 +38,7 @@ Android runtime assets under `app/src/main/assets/` and Android resources under 
 
 MAAM is the single subsystem for memory telemetry, forecasting, admission/allocation policy, pressure response, reclamation and platform integration. The Granite TTM-R2 model is advisory. Live OS telemetry and deterministic admission policy remain authoritative. A missing, invalid or low-confidence prediction must never block normal operation, raise a memory budget or approve unsafe work.
 
-MAAM documentation and model assets are under `MAAM/`. Existing engine/platform source must only be relocated after references, CMake, Gradle, JNI, tests, packaging and workflows are updated as one change. Until then, the current source paths remain authoritative.
+MAAM owns the native memory governor, Android memory budgets and trimming policies, process-exit memory diagnostics, Granite telemetry tooling, model artifacts and focused tests. The native CMake targets and Android Gradle source sets include MAAM-owned source roots; the Kotlin package namespace remains compatible with existing app call sites.
 
 ## Preservation and build policy
 
