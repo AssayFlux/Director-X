@@ -15,6 +15,19 @@ SOURCE="$ROOT/third_party/Media/Codecs/FFmpeg"
 NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
 API="${ANDROID_API_LEVEL:-26}"
 JOBS="${FFMPEG_BUILD_JOBS:-2}"
+if [[ ! "$API" =~ ^[0-9]+$ ]] || (( API < 26 )); then
+  echo "ANDROID_API_LEVEL must be an integer >= 26 (received: $API)." >&2
+  exit 2
+fi
+NDK_VERSION="$(sed -n 's/^Pkg.Revision[[:space:]]*=[[:space:]]*//p' "$NDK/source.properties" | head -n 1)"
+if [[ "$NDK_VERSION" != "27.3.13750724" ]]; then
+  echo "Director X FFmpeg builds require Android NDK 27.3.13750724 (received: ${NDK_VERSION:-unknown})." >&2
+  exit 2
+fi
+if [[ -n "$(git -C "$ROOT" status --porcelain -- third_party/Media/Codecs/FFmpeg)" ]]; then
+  echo "The pinned FFmpeg source tree has local modifications; refusing to create misleading provenance." >&2
+  exit 2
+fi
 if [[ -z "$NDK" || ! -d "$NDK/toolchains/llvm" ]]; then
   echo "Set ANDROID_NDK_HOME to the pinned Android NDK 27.3.13750724." >&2
   exit 2
@@ -36,7 +49,7 @@ TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/$HOST_TAG"
 BIN="$TOOLCHAIN/bin"
 CC="$BIN/${TRIPLE}${API}-clang"
 CXX="$BIN/${TRIPLE}${API}-clang++"
-for tool in "$CC" "$CXX" "$BIN/llvm-ar" "$BIN/llvm-ranlib" "$BIN/llvm-strip" "$BIN/llvm-nm"; do
+for tool in "$CC" "$CXX" "$BIN/llvm-ar" "$BIN/llvm-ranlib" "$BIN/llvm-strip" "$BIN/llvm-nm" "$BIN/llvm-readelf"; do
   [[ -x "$tool" ]] || { echo "Missing NDK tool: $tool" >&2; exit 2; }
 done
 
