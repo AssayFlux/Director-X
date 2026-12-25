@@ -5,7 +5,13 @@ import android.net.Uri
 import androidx.annotation.Keep
 import com.directorx.editor.model.Caption
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
@@ -57,17 +63,40 @@ internal class MoliMediaOrchestrator @Inject constructor(
      * job thread; runBlocking bridges into the existing suspend-based Android engines.
      */
     @Keep
-    fun executeNativeWorker(codename: String, inputsJson: String): String =
-        runBlocking(Dispatchers.IO) {
-            val inputs = JSONObject(inputsJson)
-            when (codename.uppercase()) {
-                "PIXEL", "VOX", "VISION" ->
-                    executePhaseOneWorker(codename, inputs).toString()
-                "TRACK", "FLOW", "UPSCALE" ->
-                    executePhaseTwoWorker(codename, inputs).toString()
-                else -> throw IllegalArgumentException("No Android host adapter for $codename")
+    fun executeNativeWorker(
+        jobId: String,
+        stepId: String,
+        codename: String,
+        inputsJson: String,
+    ): String = runBlocking(Dispatchers.IO) {
+        coroutineScope {
+            val cancellationMonitor = launch {
+                while (isActive) {
+                    if (MoliEngineBridge.isNativeJobCancelled(jobId)) {
+                        throw CancellationException("MOLI job $jobId was cancelled")
+                    }
+                    delay(40L)
+                }
+            }
+            val progress: (Float) -> Unit = { value ->
+                MoliEngineBridge.reportNativeWorkerProgress(
+                    jobId, stepId, value, "$codename Android engine progress"
+                )
+            }
+            try {
+                val inputs = JSONObject(inputsJson)
+                when (codename.uppercase()) {
+                    "PIXEL", "VOX", "VISION" ->
+                        executePhaseOneWorker(codename, inputs, progress).toString()
+                    "TRACK", "FLOW", "UPSCALE" ->
+                        executePhaseTwoWorker(codename, inputs, progress).toString()
+                    else -> throw IllegalArgumentException("No Android host adapter for $codename")
+                }
+            } finally {
+                cancellationMonitor.cancelAndJoin()
             }
         }
+    }
 
     /** Execute SCRIBE through MOLI and return the private SRT artifact. */
     suspend fun writeSubtitles(
