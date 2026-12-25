@@ -18,9 +18,10 @@ class MoliWaveMixPlannerTest {
         trimStartMs: Long = 0L,
         trimEndMs: Long = 5_000L,
         volume: Float = 1f,
+        sourceDurationMs: Long = 5_000L,
     ) = Clip(
         sourceUri = Uri.parse("content://media/audio/1"),
-        sourceDurationMs = 5_000L,
+        sourceDurationMs = sourceDurationMs,
         timelineStartMs = startMs,
         trimStartMs = trimStartMs,
         trimEndMs = trimEndMs,
@@ -62,6 +63,15 @@ class MoliWaveMixPlannerTest {
         assertEquals(MoliWaveMixPlan.Reason.UNSUPPORTED_TIMELINE_FEATURES, plan.unavailableReason)
     }
 
+    @Test
+    fun `refuses a bounce larger than the PCM output cap before decoding`() {
+        val longClip = clip(trimEndMs = 800_000L, sourceDurationMs = 800_000L)
+        val plan = MoliWaveMixPlanner.plan(listOf(
+            Track(type = TrackType.AUDIO, index = 0, clips = listOf(longClip))
+        ))
+        assertFalse(plan.isAvailable)
+        assertEquals(MoliWaveMixPlan.Reason.OUTPUT_TOO_LONG, plan.unavailableReason)
+    }
     @Test
     fun `refuses more than sixteen clips`() {
         val track = Track(type = TrackType.AUDIO, index = 0, clips = (0..16).map { clip(startMs = it * 5_000L) })
