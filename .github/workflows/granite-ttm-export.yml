@@ -84,7 +84,7 @@ jobs:
           PY
 
       - name: Upload validated model export (not an APK payload)
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-granite-ttm-r2-onnx-${{ github.run_id }}
           path: |

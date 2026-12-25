@@ -131,7 +131,7 @@ jobs:
             "app/src/main/cpp/third_party/ffmpeg/$ABI"
 
       - name: Upload isolated ABI artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-ffmpeg-${{ matrix.abi }}-${{ github.run_id }}
           path: ${{ runner.temp }}/ffmpeg-abi/${{ matrix.abi }}.tar.gz
@@ -140,7 +140,7 @@ jobs:
 
       - name: Upload ABI diagnostics
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-ffmpeg-${{ matrix.abi }}-diagnostics-${{ github.run_id }}
           path: build/ffmpeg-android/
@@ -251,7 +251,7 @@ jobs:
 
       - name: Upload complete four-ABI package
         if: success()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-ffmpeg-9.1-all-android-abis-${{ github.run_id }}
           path: |
@@ -262,7 +262,7 @@ jobs:
 
       - name: Upload integration diagnostics
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-ffmpeg-integration-diagnostics-${{ github.run_id }}
           path: |

@@ -103,7 +103,7 @@ jobs:
             echo "- Signing identity: verified against repository fingerprint"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload signed bundle, checksum and symbols
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-production-aab-${{ github.run_id }}
           path: |
@@ -115,7 +115,7 @@ jobs:
           retention-days: 90
       - name: Upload failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-release-diagnostics-${{ github.run_id }}
           path: |

@@ -90,7 +90,7 @@ jobs:
             echo "- 16 KB verification: $CHECK_ALIGNMENT"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload QA APKs and checksums
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-qa-apks-${{ github.run_id }}
           path: |
@@ -100,7 +100,7 @@ jobs:
           retention-days: 30
       - name: Upload QA diagnostics
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-qa-diagnostics-${{ github.run_id }}
           path: |
