@@ -5257,7 +5257,7 @@ class EditorViewModel @Inject constructor(
                                     if (event.status == "running") {
                                         AppLog.d(
                                             "MOLI ORBIT",
-                                            "${(event.progress * 100f).toInt()}% ${event.message}",
+                                            "job ${(event.jobProgress * 100f).toInt()}% / step ${(event.progress * 100f).toInt()}%: ${event.message}",
                                         )
                                     }
                                 },
