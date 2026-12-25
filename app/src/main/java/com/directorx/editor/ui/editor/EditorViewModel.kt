@@ -9,6 +9,7 @@ import com.directorx.editor.engine.AppLog
 import com.directorx.editor.nativeengine.MoliMediaOrchestrator
 import com.directorx.editor.nativeengine.MoliOrbitAudioClip
 import com.directorx.editor.nativeengine.MoliOrbitVideoClip
+import com.directorx.editor.nativeengine.MoliEditorResultMapper
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -5650,6 +5651,85 @@ class EditorViewModel @Inject constructor(
 
     fun deleteMultiSelectedClips() {
         clipEditingDelegate.deleteSelectedClip()
+    }
+
+    /**
+     * Analyze the selected clip with the registered MOLI CHROMA worker and
+     * commit its returned descriptors as one undoable editor transaction.
+     */
+    fun analyzeSelectedClipWithMoliChroma(mode: String = "AUTO_COLOR") {
+        val initial = _state.value
+        val clipId = initial.selectedClipId ?: initial.selectedClipIds.singleOrNull()
+        if (clipId == null) {
+            showToast(text(R.string.vm_no_clips_selected_toast))
+            return
+        }
+        val location = initial.tracks.firstNotNullOfOrNull { track ->
+            track.clips.firstOrNull { it.id == clipId }?.let { track to it }
+        }
+        if (location == null) {
+            showToast(text(R.string.ai_clip_missing_toast))
+            return
+        }
+        if (location.first.isLocked) {
+            showToast("Unlock the selected track before applying CHROMA analysis.")
+            return
+        }
+        val sourceUri = location.second.sourceUri
+        val safeMode = mode.trim().uppercase()
+        if (safeMode !in setOf("AUTO_COLOR", "AUTO_KEY")) {
+            showToast("MOLI CHROMA supports AUTO_COLOR or AUTO_KEY from the editor.")
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val outputs = moliMediaOrchestrator.analyzeChroma(
+                    uri = sourceUri,
+                    mode = safeMode,
+                    onEvent = { event ->
+                        if (event.status == "running") {
+                            AppLog.d(
+                                "MOLI CHROMA",
+                                "job ${(event.jobProgress * 100f).toInt()}% / step ${(event.progress * 100f).toInt()}%: ${event.message}",
+                            )
+                        }
+                    },
+                )
+                val effects = MoliEditorResultMapper.chromaEffects(outputs)
+                if (effects.isEmpty()) {
+                    showToast("MOLI CHROMA found no correction to apply.")
+                    return@launch
+                }
+                val live = _state.value
+                val liveLocation = live.tracks.firstNotNullOfOrNull { track ->
+                    track.clips.firstOrNull { it.id == clipId }?.let { track to it }
+                }
+                if (liveLocation == null || liveLocation.first.isLocked ||
+                    liveLocation.second.sourceUri != sourceUri) {
+                    showToast("The selected clip changed during CHROMA analysis; no result was applied.")
+                    return@launch
+                }
+                val effectTypes = effects.map { it.type }.toSet()
+                saveUndoState("Apply MOLI CHROMA analysis")
+                _state.update { state ->
+                    state.copy(tracks = state.tracks.map { track ->
+                        track.copy(clips = track.clips.map { clip ->
+                            if (clip.id != clipId) clip else clip.copy(
+                                effects = clip.effects.filterNot { it.type in effectTypes } + effects
+                            )
+                        })
+                    })
+                }
+                rebuildPlayerTimeline()
+                saveProject()
+                showToast("MOLI CHROMA applied ${effects.size} effect(s).")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                AppLog.w("MOLI CHROMA", "Analysis or editor commit failed", failure)
+                showToast("MOLI CHROMA analysis failed; the project was not changed.")
+            }
+        }
     }
 
     fun applyEffectToSelectedClips(effect: Effect) {
