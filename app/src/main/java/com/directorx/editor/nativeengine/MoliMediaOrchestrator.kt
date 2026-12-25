@@ -127,6 +127,47 @@ internal class MoliMediaOrchestrator @Inject constructor(
         }
     }
 
+    /** Validate a completed app-private media export through MOLI FORGE. */
+    suspend fun validateExportArtifact(
+        file: File,
+        requireVideo: Boolean = true,
+        requireAudio: Boolean = false,
+        minimumDurationMs: Long = 1L,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): JSONObject = withContext(Dispatchers.IO) {
+        require(file.isFile && file.length() > 0L) { "FORGE export artifact is missing or empty" }
+        require(minimumDurationMs in 0L..86_400_000L) {
+            "FORGE minimum duration must be within 0..24 hours"
+        }
+        check(isWorkerAvailable("FORGE")) {
+            "MOLI FORGE is unavailable; the direct FFmpeg runtime is not linked for this ABI"
+        }
+        val canonicalFile = file.canonicalFile
+        val root = canonicalFile.parentFile
+            ?: throw IllegalArgumentException("FORGE export artifact has no parent directory")
+        val request = buildForgeRequest(
+            inputPath = canonicalFile.absolutePath,
+            allowedRoot = root.canonicalPath,
+            requireVideo = requireVideo,
+            requireAudio = requireAudio,
+            minimumDurationMs = minimumDurationMs,
+        )
+        val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request, onEvent))
+        check(result.optBoolean("success", false)) {
+            result.optString("error").ifBlank { "MOLI FORGE rejected the export artifact" }
+        }
+        val step = result.optJSONArray("steps")?.optJSONObject(0)
+        check(step?.optString("status") == "succeeded") {
+            step?.optString("error").orEmpty().ifBlank { "MOLI FORGE did not complete" }
+        }
+        val outputs = step?.optJSONObject("outputs")
+            ?: throw IllegalStateException("MOLI FORGE returned no validation report")
+        check(outputs.optBoolean("validated", false)) {
+            "MOLI FORGE did not validate the export artifact"
+        }
+        outputs
+    }
+
     /** Validate staged media and build a structured OTIO timeline through MOLI ORBIT. */
     suspend fun buildTimeline(
         name: String,
@@ -340,6 +381,30 @@ internal class MoliMediaOrchestrator @Inject constructor(
 
         private const val MAX_ORBIT_INPUT_BYTES = 1024L * 1024L * 1024L
         private const val MAX_ORBIT_TOTAL_STAGED_BYTES = 2L * 1024L * 1024L * 1024L
+
+        internal fun buildForgeRequest(
+            inputPath: String,
+            allowedRoot: String,
+            requireVideo: Boolean = true,
+            requireAudio: Boolean = false,
+            minimumDurationMs: Long = 1L,
+        ): String {
+            require(inputPath.isNotBlank() && allowedRoot.isNotBlank())
+            require(minimumDurationMs in 0L..86_400_000L)
+            return JSONObject()
+                .put("goal", "Validate a completed media export with MOLI FORGE")
+                .put("inputs", JSONObject())
+                .put("steps", JSONArray().put(JSONObject()
+                    .put("id", "validate-export")
+                    .put("tool", "FORGE")
+                    .put("inputs", JSONObject()
+                        .put("input_path", inputPath)
+                        .put("allowed_root", allowedRoot)
+                        .put("require_video", requireVideo)
+                        .put("require_audio", requireAudio)
+                        .put("minimum_duration_ms", minimumDurationMs))))
+                .toString()
+        }
 
         internal fun buildOrbitRequest(
             name: String,
