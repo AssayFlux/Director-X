@@ -42,7 +42,7 @@ class UpscaleEngine @Inject constructor(
         const val TARGET_X4PLUS_FILENAME = "real-esrgan-x4plus-128.onnx"
         const val TARGET_X4PLUS_BYTES = 67_160_311L
         private const val MODEL_INPUT_SIZE = 128
-        private const val MODEL_URL = "https://raw.githubusercontent.com/AssayFlux/Director-X/9e0feff637913ff4483393923aba959485dafccf/X/real-esrgan-x4plus/real-esrgan-x4plus-128.onnx"
+        private const val MODEL_URL = "https://raw.githubusercontent.com/AssayFlux/Director-X/9a23c7e7f914516295d05f695714e4c9eaa8f55c/models/Upscaling/RealEsrganX4Plus/RealEsrganX4Plus128.onnx"
         private const val MODEL_SHA256 = "6a6f4a3d58553d40fdd443d9e5f4b2deb9b52bef1ec2947700fc2167ac876c7d"
         const val TARGET_X4V3_FILENAME = "realesrgan-general-x4v3.onnx"
         const val TARGET_X4V3_BYTES = 5_000_000L

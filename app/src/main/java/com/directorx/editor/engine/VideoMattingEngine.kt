@@ -43,7 +43,7 @@ class VideoMattingEngine @Inject constructor(
         const val TARGET_MODEL_FILENAME = "modnet-portrait-quantized.onnx"
         const val TARGET_MODEL_BYTES = 6_950_000L
         const val TARGET_SOURCE_URL =
-            "https://raw.githubusercontent.com/AssayFlux/Director-X/9e0feff637913ff4483393923aba959485dafccf/X/modnet/model_quantized.onnx"
+            "https://raw.githubusercontent.com/AssayFlux/Director-X/9a23c7e7f914516295d05f695714e4c9eaa8f55c/models/Matting/ModNet/ModelQuantized.onnx"
         const val TARGET_MODEL_SHA256 =
             "92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a"
         private const val MIN_MODEL_BYTES = 6_000_000L

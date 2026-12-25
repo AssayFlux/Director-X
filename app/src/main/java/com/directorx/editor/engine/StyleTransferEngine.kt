@@ -36,7 +36,7 @@ class StyleTransferEngine @Inject constructor(
         const val TARGET_FAST_NST_SOURCE_URL = "https://github.com/yakhyo/fast-neural-style-transfer"
         const val ANIMEGAN_INPUT_SIZE_PX = 256
         const val FAST_NST_INPUT_SIZE_PX = 480
-        private const val UDNIE_MODEL_URL = "https://raw.githubusercontent.com/AssayFlux/Director-X/9e0feff637913ff4483393923aba959485dafccf/X/udnie/udnie-9.onnx"
+        private const val UDNIE_MODEL_URL = "https://raw.githubusercontent.com/AssayFlux/Director-X/9a23c7e7f914516295d05f695714e4c9eaa8f55c/models/StyleTransfer/Udnie/Udnie9.onnx"
         private const val UDNIE_MODEL_SHA256 = "8656b6ce7dec8f22ee13c2d557d6b67bd6f550dde88d0f2e7c9972aeb765cc0d"
         private const val UDNIE_MODEL_BYTES = 6_728_029L
         private const val MAX_STYLE_INPUT_DIMENSION = 1280
