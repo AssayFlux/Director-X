@@ -1,50 +1,47 @@
 # MOLI to Gamma repository integration map
 
-Gamma's repository layout is canonical. MOLI application assets, docs, workflows, tests, tools, deployment files, licences and upstream dependencies have been relocated into Gamma's existing directories. The remaining `moli/` directory is deliberately limited to the host C++ engine source and its CMake build.
+Gamma's repository layout is canonical. MOLI's application assets, docs, workflows, tests, tools, deployment files, licences and upstream dependencies are integrated into Gamma's existing directories. Host C++ code is separated from Android-native code.
 
-## Completed filesystem migration
+## Canonical destinations
 
-| MOLI source | Canonical Gamma destination | Status |
+| MOLI component | Gamma destination | Integration status |
 |---|---|---|
-| `moli/Assets/**` | `Assets/MOLI/**` | Migrated; nested asset copy removed after verifying the destination, including the model directory. |
-| `moli/docs/**`, `moli/README.md`, `moli/SECURITY.md`, `moli/android/README.md` | `docs/MOLI/**` | Migrated; nested documentation copies removed. |
-| `moli/.github/workflows/**` | `.github/workflows/moli-*.yml` | Gamma-specific CI, security and Granite export workflows use root paths and the Gamma branch. |
-| `moli/.github/dependabot.yml` | `.github/dependabot.yml` | Merged into Gamma's root Dependabot configuration for Actions and `tools/moli/models`. |
-| `moli/third_party/**` | `third_party/**` | Consolidated at the repository root. Nested copy and nested `.gitmodules` removed. Root `.gitmodules` is authoritative for all seven submodule paths. |
-| `moli/LICENSE`, `moli/LICENSES/**` | `LICENSES/MOLI/**` | Centralized; the nested licence tree is removed. |
-| `moli/tests/**` | `tests/moli/**` | Migrated; host CMake now compiles the root test fixtures. |
-| `moli/tools/**` | `tools/moli/**` | Host audit and Granite model tooling are in Gamma's root tools hierarchy. |
-| `moli/deploy/**` | `deploy/moli/**` | Host systemd hardening configuration is in Gamma's deployment hierarchy. |
-| `moli/include/moli/**` | `app/src/main/cpp/moli/include/moli/**` for Android-portable APIs | Android compile-time headers are staged separately from host-only process interfaces. |
-| `moli/src/engine.cpp`, `moli/src/memory_manager.cpp` | `app/src/main/cpp/moli/src/**` for Android | Android-portable engine and memory manager are compiled from Gamma's Android native tree. |
+| Application assets | `Assets/MOLI/**` | Migrated; nested asset copy removed. |
+| Documentation and security guidance | `docs/MOLI/**` | Migrated; nested docs copy removed. |
+| GitHub Actions | `.github/workflows/moli-*.yml` | Gamma-adapted engine CI, CodeQL and Granite export workflows use root paths. |
+| Dependabot | `.github/dependabot.yml` | Merged into Gamma root configuration for Actions and `tools/moli/models`. |
+| Upstream projects | `third_party/**` | Canonical root tree for all 25 upstream projects, including FFmpeg. Nested mirror and nested `.gitmodules` removed; root `.gitmodules` owns the seven submodule paths. |
+| Licences and notices | `LICENSES/MOLI/**` | Centralized; nested licence tree removed. |
+| Host tests | `tests/moli/**` | Migrated; `native/moli-host/CMakeLists.txt` compiles these root fixtures. |
+| Host tools | `tools/moli/**` | Upstream audit and Granite export/runtime tooling migrated. |
+| Host deployment | `deploy/moli/**` | Systemd worker hardening configuration migrated. |
+| Android-portable public APIs | `app/src/main/cpp/moli/include/moli/**` | Dedicated Android header tree; excludes POSIX process interfaces. |
+| Android-portable engine sources | `app/src/main/cpp/moli/src/**` | Android engine and memory manager compiled by the app's native CMake project. |
+| Host engine and workers | `native/moli-host/include/**`, `native/moli-host/src/**` | Canonical host-side C++20 engine, memory manager, POSIX runner, FFmpeg/ORBIT and command worker implementations. |
 
-## Remaining host source boundary
+## Current source boundary
 
-The remaining `moli/` directory contains the host CMake project, public host headers, host implementation sources and its local build ignore rules. Its CMake build now consumes:
-
-- `third_party/Core/Serialization/nlohmann-json/single_include` for the canonical JSON dependency.
-- `tests/moli/**` for the host test suite.
-- Root `third_party/**` for the 25 upstream source mirrors.
-
-The Android CMake project compiles only the portable MOLI engine and memory manager from `app/src/main/cpp/moli`. It does not compile POSIX process launching or command-backed workers.
+- `native/moli-host/CMakeLists.txt` is the host build entry point. It consumes root `third_party` and `tests/moli`.
+- `app/src/main/cpp/CMakeLists.txt` builds the Android-portable engine from `app/src/main/cpp/moli` and uses the same root nlohmann-json dependency.
+- The old root `moli/` source directory is a temporary migration mirror. It must not remain a second build source; remove it only after host CI validates `native/moli-host` and all remaining references have been migrated.
+- The host process runner and command-backed workers are not Android-ready and must not be linked into the APK.
 
 ## Verified integration boundaries
 
-- The root upstream catalogue includes FFmpeg at `third_party/Media/Codecs/FFmpeg`; do not create another FFmpeg source copy under the Android module.
-- Root `.gitmodules` paths align with root `third_party`. The stale nested `moli/.gitmodules` and `moli/third_party` tree have been removed to prevent checkout conflicts.
-- The Android CMake project uses the canonical root nlohmann-json header rather than a second Android-local copy.
-- Host FFmpeg and ORBIT workers still use process execution and filesystem paths. They are not Android-ready.
-- Gamma's direct FFmpeg JNI library remains diagnostic-only for an ABI until all required shared libraries and configured headers are present and validated.
+- Root `third_party/Media/Codecs/FFmpeg` contains the upstream FFmpeg source. Do not create a second FFmpeg source copy under the Android module.
+- Root `.gitmodules` aligns with root `third_party`; nested MOLI submodule metadata and duplicate upstream tree have been removed.
+- The Android CMake project uses the canonical root nlohmann-json header; its Android-local duplicate has been removed.
+- The direct FFmpeg JNI library remains diagnostic-only for an ABI until all required shared libraries and configured headers are present and validated.
 - FFmpegKitNext must remain until native parity is demonstrated and all Kotlin callers have migrated.
 
 ## Next integration sequence
 
-1. Verify the consolidated root submodules and all 25 upstream directories with the read-only audit; then validate host CMake/CTest and ASan/UBSan.
-2. Finish consolidating any remaining duplicate vendored headers and remove only copies with verified root replacements.
-3. Port FFmpeg and ORBIT workers to in-process Android APIs: native FFmpeg C/JNI, SAF/MediaStore descriptors, bounded payloads, cancellation and lifecycle handling.
-4. Connect Kotlin application use cases to MOLI typed jobs, events, results, cancellation and worker capability reporting.
-5. Register a worker as `ready` only after its Android adapter, required ABI/model assets, initialization and self-tests pass.
-6. Run Android Gradle unit tests, native CMake builds and device tests. Preserve the latest passing ABI artifacts; ABI builds remain manual and must not run automatically.
+1. Validate `native/moli-host` with Release build, CTest, installed-package consumer and ASan/UBSan.
+2. Remove the temporary root `moli/` source mirror after host CI passes and verify no references remain.
+3. Port FFmpeg and ORBIT workers to Android in-process APIs: native FFmpeg C/JNI, SAF/MediaStore descriptors, bounded payloads, cancellation and lifecycle handling.
+4. Connect Kotlin use cases to MOLI typed jobs, events, results, cancellation and truthful worker capability reporting.
+5. Register workers as `ready` only after their Android adapters, required ABI/model assets, initialization and self-tests pass.
+6. Run Android Gradle unit tests, native CMake builds and device tests. Preserve the latest passing ABI artifacts; ABI builds remain manual.
 7. Remove FFmpegKitNext only after all required operations pass parity tests and no Kotlin references remain.
 
 ## Safety boundaries
