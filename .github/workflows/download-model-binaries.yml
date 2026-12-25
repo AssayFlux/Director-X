@@ -193,12 +193,13 @@ jobs:
           # LFS smudge/clean filters can leave generated binary working files
           # modified after commit. Preserve the validated payloads, reset to
           # the newest Alpha tree, then re-stage through Git LFS clean filters.
-          mkdir -p "$RUNNER_TEMP/directorx-model-promotion"
-          cp -a Models/Speech "$RUNNER_TEMP/directorx-model-promotion/Speech"
+          mkdir -p "$RUNNER_TEMP/directorx-model-promotion/Speech"
+          cp -a Models/Speech/. "$RUNNER_TEMP/directorx-model-promotion/Speech/"
           cp .gitattributes "$RUNNER_TEMP/directorx-model-promotion/gitattributes"
           git fetch origin Alpha
           git reset --hard origin/Alpha
-          cp -a "$RUNNER_TEMP/directorx-model-promotion/Speech" Models/Speech
+          mkdir -p Models/Speech
+          cp -a "$RUNNER_TEMP/directorx-model-promotion/Speech/." Models/Speech/
           cp "$RUNNER_TEMP/directorx-model-promotion/gitattributes" .gitattributes
           git add .gitattributes Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt
           if git diff --cached --quiet; then
