@@ -10,6 +10,21 @@ The intended Android architecture is:
 
 FFmpegKit is not the target architecture. The old FFmpegKitNext promotion procedure is obsolete for Gamma and must not be used to produce Gamma runtime artifacts.
 
+## Android FFmpeg build procedure
+
+The source-build entry point is `scripts/build_ffmpeg_android.sh`. It accepts exactly one ABI per invocation and uses the checked-in FFmpeg source tree, Android NDK 27.3.13750724, Android API 26, shared libraries, PIC, and 16 KB linker page alignment. Autodetection, network support, GPL, LGPLv3-only and nonfree components are disabled; no external codec libraries are autodetected.
+
+Example (manual operation only):
+
+```bash
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+FFMPEG_BUILD_JOBS=2 scripts/build_ffmpeg_android.sh arm64-v8a
+```
+
+The script records the FFmpeg source subtree SHA, release label, NDK/API, configure command and SHA-256 for each library in `directorx-ffmpeg-build-manifest.json`. It verifies ELF machine type and 16 KB LOAD alignment before promotion. Outputs are staged first, and the script refuses to overwrite an existing ABI library/header set; archive and review an existing set before replacing it.
+
+Gamma's `Gamma Integration` workflow has a manual-only per-ABI build lane. Normal pushes and pull requests never compile ABI targets. Select one ABI when explicitly dispatching the workflow.
+
 ## Current Gamma integration status
 
 The native JNI bridge in `app/src/main/cpp/jni/native_media_bridge.cpp` contains direct libav* implementations for media operations. Android CMake expects these shared libraries for each ABI:
@@ -25,7 +40,7 @@ Expected library directory: `app/src/main/jniLibs/<ABI>/`.
 
 Expected configured public headers: `app/src/main/cpp/third_party/ffmpeg/<ABI>/include/`, including `config.h` and the public headers for all six libraries.
 
-If the libraries are absent, CMake deliberately builds a diagnostic-only stub with `DIRECTORX_FFMPEG_AVAILABLE=0`. A successful compilation of that stub is not a successful FFmpeg integration and must not be advertised as a working media worker.
+If the libraries are absent, CMake deliberately builds a diagnostic-only stub with `DIRECTORX_FFMPEG_AVAILABLE=0`. A successful compilation of that stub is not a successful FFmpeg integration and must not be advertised as a working media worker. When the six-library runtime and configured headers are present, the MOLI JNI target links the same FFmpeg C runtime and registers the Android `LENS` probe worker.
 
 ## Required build policy
 
@@ -36,6 +51,14 @@ If the libraries are absent, CMake deliberately builds a diagnostic-only stub wi
 5. Disable autodetected external libraries and explicitly enable only the reviewed components required by the JNI bridge.
 6. Package the six shared libraries and matching configured headers for each ABI. Verify ELF architecture, dynamic dependencies, 16 KB page-size compatibility, symbol visibility, and loadability on Android.
 7. Retain corresponding source, patches, build scripts, licence texts, and any required relinking/source-access materials for every distributed binary.
+
+## MOLI Android job vertical slice
+
+`MoliEngineBridge.runJob(jobId, requestJson)` submits a bounded MOLI plan on `Dispatchers.IO`; `cancelJob(jobId)` requests cooperative cancellation. The JNI bridge parses the job/step plan, runs it through the shared `moli::engine::Engine`, and returns structured step status, outputs and errors.
+
+The initial concrete Android worker is `LENS` (media probe). It is registered only when the direct FFmpeg runtime is linked. It accepts an absolute staged input path plus an allowed app-private root, canonicalizes both paths, rejects paths outside that root, and uses FFmpeg's interrupt callback to honor job cancellation. Catalogue identities without registered adapters remain unavailable.
+
+This is the first working native job vertical slice, not completion of every editor operation or all 15 MOLI catalogue roles.
 
 ## Remaining migration work after FFmpegKit removal
 
