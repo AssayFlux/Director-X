@@ -41,6 +41,33 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
         into("GraniteTTM")
     }
     into(bundledModelAssetsDir)
+    doLast {
+        val requiredAssets = listOf(
+            "WhisperTinyEn/WhisperEncoder.onnx",
+            "WhisperTinyEn/WhisperDecoder.onnx",
+            "WhisperTinyEn/vocab.json",
+            "SelfieSegmenter/SelfieSegmenter.tflite",
+            "Sam21HieraTiny/Sam2Encoder.onnx",
+            "Sam21HieraTiny/Sam2Decoder.onnx",
+            "SherpaTts/Kokoro/model.onnx",
+            "SherpaTts/Kokoro/voices.bin",
+            "SherpaTts/Kokoro/tokens.txt",
+            "SherpaTts/Piper/model.onnx",
+            "SherpaTts/Piper/tokens.txt",
+            "SherpaTts/lexicon-en-us.txt",
+            "GraniteTTM/model.onnx",
+            "GraniteTTM/model.onnx.manifest.json",
+        )
+        val missing = requiredAssets.filter { relative ->
+            val file = bundledModelAssetsDir.get().file(relative).asFile
+            !file.isFile || file.length() == 0L
+        }
+        check(missing.isEmpty()) {
+            "Bundled offline model payloads missing from Android assets: ${missing.joinToString()}"
+        }
+        val totalBytes = requiredAssets.sumOf { bundledModelAssetsDir.get().file(it).asFile.length() }
+        println("Verified ${requiredAssets.size} bundled offline model payloads (${totalBytes / 1_000_000} MB)")
+    }
 }
 // Use the standard Firebase Android client file as the checked-in public
 // configuration fallback. Explicit Gradle properties/environment variables
