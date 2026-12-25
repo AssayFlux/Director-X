@@ -3,7 +3,7 @@
 **Target branch:** `Gamma`  
 **Starting point:** existing `Gamma` branch at Alpha UI/application baseline  
 **Purpose:** build one installable Director X Android application that preserves Alpha's user experience and uses the AssayFlux MOLI engine as an internal orchestration subsystem with reviewed, Android-compatible upstream workers.  
-**Status:** Director X's internal orchestration core, Android CMake/JNI target, and three in-process Android MOLI workers (conditional FFmpeg-backed LENS, native SCRIBE SRT writer, and bounded PCM16-WAV gain worker WAVE) are integrated at source level. WAVE is currently a narrow audio operation, not a general audio mixer. Remaining worker backends, FFmpeg ABI promotion, full media pipeline routing, and device acceptance are not yet complete.
+**Status:** Director X's internal orchestration core, Android CMake/JNI target, and three in-process Android MOLI workers (conditional FFmpeg-backed LENS, native SCRIBE SRT writer, and bounded PCM16-WAV gain worker WAVE) are integrated at source level. LENS is used during media import when the direct FFmpeg runtime is present; SCRIBE now produces the editor's SRT sidecar, with bounded artifact validation and the local subtitle exporter as fallback. SAF staging for LENS/WAVE is size-bounded and cancellation-aware. WAVE remains a narrow PCM16 gain operation, not a general audio mixer. Remaining worker backends, FFmpeg ABI promotion, broader media pipeline routing, granular progress/error mapping, and device acceptance are not yet complete.
 
 ## 1. Branch and source boundaries
 
