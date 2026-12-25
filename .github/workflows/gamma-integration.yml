@@ -46,7 +46,7 @@ permissions:
 
 concurrency:
   group: gamma-integration-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   native-contracts-and-engine:
