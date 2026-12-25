@@ -313,6 +313,8 @@ class MediaDiagnosticsProbe @Inject constructor(
                 probeError = "No readable media tracks.".takeIf { tracks.isEmpty() && nativeProbe == null },
                 nativeProbe = nativeProbe,
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (t: Throwable) {
             MediaDiagnostic(
                 uri = uriString,
