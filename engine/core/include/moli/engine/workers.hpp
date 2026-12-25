@@ -15,7 +15,7 @@ inline constexpr std::array<Codename, 15> catalog{{
     {"ORBIT", "Timeline and project orchestration", "OpenTimelineIO"},
     {"LENS", "Media probing, decode and encode", "FFmpeg"},
     {"PIXEL", "Still-image crop, resize and PNG output", "Android Bitmap"},
-    {"WAVE", "Bounded PCM16 WAV gain processing", "Native PCM16"},
+    {"WAVE", "Bounded PCM16 WAV gain and peak normalization", "Native PCM16"},
     {"VOX", "Speech recognition and transcription", "whisper.cpp"},
     {"SCRIBE", "Timestamped caption export with VOX handoff", "Native SRT / WebVTT writer"},
     {"SAGE", "Deterministic media-intent planning (local; model adapter optional)", "native planner"},
