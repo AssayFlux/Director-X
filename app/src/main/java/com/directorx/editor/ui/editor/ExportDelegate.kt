@@ -137,7 +137,10 @@ class ExportDelegate(
         appContext.getString(resId, *args)
 
     private suspend fun validateWithForge(outputFile: File): String? {
-        if (!MoliMediaOrchestrator.isWorkerAvailable("FORGE")) return null
+        val forgeAvailable = withContext(Dispatchers.IO) {
+            MoliMediaOrchestrator.isWorkerAvailable("FORGE")
+        }
+        if (!forgeAvailable) return null
         return try {
             val report = MoliMediaOrchestrator(appContext).validateExportArtifact(outputFile)
             AppLog.d(
