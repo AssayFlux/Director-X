@@ -307,13 +307,17 @@ public:
             if (!resolve_source(clip, source, reference, error))
                 return moli::engine::ToolResult::fail(error);
             if (!clip.contains("start_seconds") || !clip["start_seconds"].is_number() ||
-                !clip.contains("duration_seconds") || !clip["duration_seconds"].is_number())
+                !clip.contains("duration_seconds") || !clip["duration_seconds"].is_number() ||
+                (clip.contains("timeline_start_seconds") && !clip["timeline_start_seconds"].is_number()))
                 return moli::engine::ToolResult::fail(
                     "Each ORBIT video clip requires numeric start_seconds and duration_seconds");
             const double source_start = clip["start_seconds"].get<double>();
             const double duration = clip["duration_seconds"].get<double>();
-            if (!std::isfinite(source_start) || !std::isfinite(duration) ||
-                source_start < 0.0 || duration <= 0.0 || duration > 86400.0)
+            const double timeline_start = clip.value("timeline_start_seconds", video_cursor);
+            if (!std::isfinite(source_start) || !std::isfinite(duration) || !std::isfinite(timeline_start) ||
+                source_start < 0.0 || duration <= 0.0 || duration > 86400.0 ||
+                timeline_start < 0.0 || timeline_start + duration > 86400.0 ||
+                timeline_start + frame_tolerance < video_cursor)
                 return moli::engine::ToolResult::fail("ORBIT video source range is outside supported bounds");
 
             bool has_video = false, has_audio = false;
@@ -327,6 +331,14 @@ public:
             if (video_cursor + duration > 86400.0)
                 return moli::engine::ToolResult::fail("ORBIT video timeline exceeds the 24-hour limit");
 
+            if (timeline_start > video_cursor + frame_tolerance) {
+                video_children.push_back({
+                    {"OTIO_SCHEMA", "Gap.1"}, {"name", "Video gap"},
+                    {"source_range", orbit_time_range(0.0, timeline_start - video_cursor, rate)},
+                    {"effects", json::array()}, {"markers", json::array()},
+                    {"enabled", true}, {"metadata", json::object()}
+                });
+            }
             json media_reference{
                 {"OTIO_SCHEMA", "ExternalReference.1"},
                 {"target_url", reference},
@@ -344,9 +356,9 @@ public:
             normalized_video.push_back({
                 {"index", video_index++}, {"reference_url", reference},
                 {"start_seconds", source_start}, {"duration_seconds", duration},
-                {"timeline_start_seconds", video_cursor}
+                {"timeline_start_seconds", timeline_start}
             });
-            video_cursor += duration;
+            video_cursor = timeline_start + duration;
         }
 
         json track_children = json::array({
