@@ -195,6 +195,28 @@ def main() -> None:
     for contract in ("MoliMediaOrchestrator.isAvailable()", "MoliMediaOrchestrator(appContext).probe(uri)"):
         if contract not in editor:
             fail(f"Editor media import is not routed through MOLI LENS: {contract}")
+    diagnostics = (ROOT / "app/src/main/java/com/directorx/editor/engine/MediaDiagnostics.kt").read_text(encoding="utf-8")
+    for contract in (
+        "NativeMediaProbe.fromJson(moliMediaOrchestrator.probe(uri))",
+        "catch (cancelled: CancellationException)",
+        "nativeProbe?.durationMs",
+    ):
+        if contract not in diagnostics:
+            fail(f"Media diagnostics does not safely consume LENS metadata: {contract}")
+    print("PASS: media diagnostics consumes optional LENS metadata and preserves Android fallback")
+
+    orbit_tests = (ROOT / "app/src/test/java/com/directorx/editor/nativeengine/MoliMediaOrchestratorTest.kt").read_text(encoding="utf-8")
+    for contract in ("orbitRequestTargetsRegisteredWorkerWithVideoAndAudioInputs", "timeline_start_seconds"):
+        if contract not in orbit_tests:
+            fail(f"Android MOLI ORBIT timeline contract test is missing {contract}")
+    for contract in ("timelineStartSeconds = clip.timelineStartMs", "videoTracks.size == 1", "audioTracks.size <= 1"):
+        if contract not in editor:
+            fail(f"Editor ORBIT preflight does not preserve supported timeline placement: {contract}")
+    export_delegate = (ROOT / "app/src/main/java/com/directorx/editor/ui/editor/ExportDelegate.kt").read_text(encoding="utf-8")
+    for contract in ("validateWithForge(outputFile)", "MoliMediaOrchestrator(appContext).validateExportArtifact(outputFile)"):
+        if contract not in export_delegate:
+            fail(f"Editor completed video export is not validated by MOLI FORGE: {contract}")
+    print("PASS: ORBIT timeline offsets and FORGE completed-export validation are connected and covered")
     print("PASS: editor media import uses bounded MOLI LENS metadata probing with Android fallback")
     export_delegate = (ROOT / "app/src/main/java/com/directorx/editor/ui/editor/ExportDelegate.kt").read_text(encoding="utf-8")
     for contract in ("moliSrtArtifactWriter(captions)", "CaptionImportEngine.analyze", "SubtitleExporter.export"):
@@ -220,7 +242,11 @@ def main() -> None:
     ):
         if contract not in media_bridge:
             fail(f"Native FFmpeg capability reporting is missing runtime-backed contract: {contract}")
+    close_propagation = media_bridge.count("if (status >= 0 && close_status < 0) status = close_status;")
+    if close_propagation < 10:
+        fail(f"Native FFmpeg muxer close failures are not propagated on every output path: {close_propagation}/10")
     print("PASS: native media capabilities reflect implemented operations and linked filter availability")
+    print("PASS: all ten FFmpeg output close paths propagate muxer close failures")
 
     # The application-facing FFmpeg facade must use only typed direct JNI
     # operations. A compatibility wrapper around FFmpegKit would conceal a
