@@ -21,6 +21,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -65,6 +66,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
     private val graniteTtmForecaster: com.directorx.editor.engine.GraniteTtmForecaster,
 ) {
     private val appContext = context.applicationContext
+
+    /** Latest optional IBM TTM-R2 advisory forecast; null until a verified model has a full telemetry window. */
+    val latestGraniteMemoryForecast: StateFlow<JSONObject?> = graniteTtmForecaster.latestForecast
 
     init {
         if (MoliEngineBridge.isLoaded()) {
