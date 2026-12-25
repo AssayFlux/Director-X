@@ -145,7 +145,7 @@ def _stop(_signum, _frame):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pid", type=int, required=True, help="PID of the MOLI process to observe")
-    parser.add_argument("--manifest", type=Path, default=Path("Assets/Models/GraniteTTM/model.onnx.manifest.json"))
+    parser.add_argument("--manifest", type=Path, default=Path("Assets/MOLI/Models/GraniteTTM/model.onnx.manifest.json"))
     parser.add_argument("--output", type=Path, required=True, help="Rolling telemetry JSON path")
     parser.add_argument("--interval", type=float, default=1.0, help="Fixed sampling cadence in seconds")
     parser.add_argument("--once", action="store_true", help="Exit after the first complete window")
