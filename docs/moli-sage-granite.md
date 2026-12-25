@@ -85,10 +85,14 @@ environment. Do not treat source integration as build or runtime verification.
   result when `use_previous_transcript=true`. The Android orchestrator also
   exposes `transcribeAndWriteSubtitles` for a direct VOX-to-SRT workflow.
 
-WAVE now supports bounded PCM16 WAV gain and peak normalization (target -12 to
-0 dBFS, with a +24 dB amplification ceiling). SAGE defaults audio-normalization
-intents to a -1 dBFS peak target. Multitrack audio mixing, resampling, and
-general compressed-audio editing are not claimed by that tool.
+WAVE supports bounded PCM16 WAV gain and peak normalization (target -12 to
+0 dBFS, with a +24 dB amplification ceiling). Its Android orchestrator also
+exposes multitrack mixing for 1..16 SAF sources: typed FFmpeg decode to 48 kHz
+stereo PCM16, per-track gain and offsets, streaming chunk accumulation, peak
+normalization, and a 128 MiB output cap. SAGE defaults audio-normalization
+intents to a -1 dBFS peak target. The multitrack API is explicit rather than
+silently inferred into a native worker plan; resampling and general compressed-
+audio editing remain outside the PCM mixer contract.
 SCRIBE now publishes SRT and WebVTT; ASS export and advanced word-level
 alignment remain separate work. SAGE routes auto-caption intents through VOX
 and then hands timestamped speech segments to SCRIBE. DENOISE's image path is a deterministic
