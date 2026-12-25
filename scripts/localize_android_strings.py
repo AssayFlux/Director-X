@@ -212,6 +212,7 @@ def install_argos_translator(target_code: str, version: str):
         if item.from_code == "en" and item.to_code == target_code
     ]
     installed_languages = argostranslate.translate.get_installed_languages()
+    print(f"Argos chunk type: {argos_settings.chunk_type}", flush=True)
     installed_codes = sorted(language.code for language in installed_languages)
     print(
         f"Installed Argos packages for en->{target_code}: {len(installed_pair)}; "
