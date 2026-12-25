@@ -741,6 +741,28 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeFinishJob(
     }
 }
 
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeDrainJobEvents(
+    JNIEnv* env, jobject, jstring java_job_id) {
+    if (java_job_id == nullptr) return to_java(env, "[]");
+    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
+    if (chars == nullptr) return to_java(env, "[]");
+    const std::string job_id(chars);
+    env->ReleaseStringUTFChars(java_job_id, chars);
+    if (job_id.empty()) return to_java(env, "[]");
+
+    std::vector<json> events;
+    {
+        std::lock_guard<std::mutex> lock(g_job_events_mutex);
+        const auto found = g_job_events.find(job_id);
+        if (found != g_job_events.end()) {
+            events = std::move(found->second);
+            found->second.clear();
+        }
+    }
+    return to_java(env, json(events).dump());
+}
+
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeCancelJob(
     JNIEnv* env, jobject, jstring java_job_id) {
