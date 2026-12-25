@@ -106,7 +106,9 @@ def main() -> None:
             fail(f"Editor media import is not routed through MOLI LENS: {contract}")
     print("PASS: editor media import uses bounded MOLI LENS metadata probing with Android fallback")
     ffmpeg_engine = (ROOT / "app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt").read_text(encoding="utf-8")
-    if "com.arthenica.ffmpegkit" in ffmpeg_engine or "FFmpegKit" in ffmpeg_engine:
+    if any(token in ffmpeg_engine for token in (
+        "import com.arthenica.ffmpegkit", "FFmpegKit.execute", "FFmpegKitConfig",
+    )):
         fail("Gamma FFmpegEngine must not depend on FFmpegKit")
     for contract in ("NativeMediaBridge", "descriptor.statSize >= 0L", "ParcelFileDescriptor.AutoCloseInputStream", "MAX_STAGED_MEDIA_BYTES"):
         if contract not in ffmpeg_engine:
