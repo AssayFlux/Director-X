@@ -30,9 +30,10 @@ import java.util.ArrayDeque
 /**
  * Optional IBM Granite TTM-R2 inference adapter owned by MAAM.
  *
- * Model files are installed explicitly into app-private storage after verifying
- * the pinned export manifest and ONNX digest. A missing model returns null;
- * callers must continue using deterministic live memory admission.
+ * The APK/AAB ships the pinned ONNX export and manifest. BundledModelAssets
+ * copies both into app-private storage; this adapter validates the manifest and
+ * model digest before inference. A missing or invalid model returns null, and
+ * deterministic live memory admission remains authoritative.
  */
 @Singleton
 class GraniteTtmForecaster @Inject constructor(
@@ -58,7 +59,7 @@ class GraniteTtmForecaster @Inject constructor(
     private val _latestForecast = MutableStateFlow<JSONObject?>(null)
     val latestForecast: StateFlow<JSONObject?> = _latestForecast.asStateFlow()
 
-    /** Installs an export supplied by the owner; no model is silently downloaded or redistributed. */
+    /** Optional controlled replacement hook; normal installs use the bundled model and manifest. */
     suspend fun install(modelUri: Uri, manifestUri: Uri): Boolean = withContext(Dispatchers.IO) {
         synchronized(lock) {
             closeSessionLocked()
