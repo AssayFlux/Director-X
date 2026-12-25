@@ -5,7 +5,7 @@
 - Repository: `AssayFlux/Director-X`.
 - This task workspace is the `Gamma` integration/testing branch.
 - Alpha, Beta and MOLI are separate working source branches. Never write to, merge into, reset, or otherwise modify them while working on Gamma.
-- Gamma combines Alpha's Android application/UI/UX with MOLI's engine, worker architecture, assets, workflows, documentation and upstream source catalogue.
+- Gamma combines Alpha's Android application/UI/UX with the AssayFlux MOLI orchestration engine as an internal subsystem. There is one Director X product identity and one application asset/documentation structure; MOLI is not a second application or parallel project tree.
 - Android application ID and namespace remain `com.directorx.editor`; changing them requires explicit owner approval.
 
 ## Architecture boundaries
