@@ -309,7 +309,7 @@ android {
         getByName("main").assets.srcDir(assayFluxBrandAssetsDir.get().asFile)
         // Only runtime-required, verified model payloads enter the APK. Legacy
         // source archives, unused voices and export tooling remain out of the package.
-        getByName("main").assets.srcDir(bundledModelAssetsDir)
+        getByName("main").assets.srcDir(bundledModelAssetsDir.get().asFile)
         getByName("main").res.srcDir(directorXLauncherResDir.get().asFile)
         getByName("androidTest").assets.directories += "$projectDir/schemas"
     }
