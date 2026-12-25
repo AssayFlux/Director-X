@@ -290,7 +290,7 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 | Hilt / Dagger | 2.60.1 | Dependency injection |
 | Android DeepFilterNet | 0.0.8 | On-device voiceover noise reduction |
 | AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
-| Sherpa-ONNX Android | 2.0.4 | Offline Kokoro and Piper ONNX inference runtime |
+| Sherpa-ONNX Android | v2.0.4 | Offline Kokoro and Piper ONNX inference runtime |
 | SAM 2.1 Hiera Tiny ONNX | SAM 2.1 | Bundled point-prompt tap-to-segment model; image mode only |
 | Kokoro English TTS model | kokoro-int8-en-v0_19 | Bundled English Kokoro synthesis model and speaker embeddings |
 | Piper Lessac English voice | vits-piper-en_US-lessac-medium-int8 | Bundled English Piper VITS voice model |

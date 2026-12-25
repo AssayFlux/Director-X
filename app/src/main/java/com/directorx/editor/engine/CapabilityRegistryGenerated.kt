@@ -226,8 +226,8 @@ internal object CapabilityRegistryGenerated {
         PublicDependencyRecord(
             id = "sherpa_onnx",
             label = "Sherpa-ONNX Android",
-            version = "2.0.4",
-            coordinate = "com.k2fsa.sherpa.onnx:sherpa-onnx-android",
+            version = "v2.0.4",
+            coordinate = "com.github.k2-fsa.sherpa-onnx:sherpa-onnx",
             catalogKeys = listOf("sherpaOnnx"),
             purpose = "Offline Kokoro and Piper ONNX inference runtime",
             publicStatus = "bundled",
@@ -379,8 +379,8 @@ internal object CapabilityRegistryGenerated {
         ),
         OpenSourceLicenseNotice(
             name = "Sherpa-ONNX Android",
-            version = "2.0.4",
-            artifact = "com.k2fsa.sherpa.onnx:sherpa-onnx-android",
+            version = "v2.0.4",
+            artifact = "com.github.k2-fsa.sherpa-onnx:sherpa-onnx",
             licenseName = "Apache License 2.0",
             licenseText = "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
             licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0.txt",
