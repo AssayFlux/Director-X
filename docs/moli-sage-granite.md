@@ -24,7 +24,7 @@ A plan with missing or invalid worker inputs fails through the normal worker
 schema/contract path. The planner supports the verified VOX-to-SCRIBE handoff: when VOX appears before
 SCRIBE and explicit subtitle segments were not supplied, SAGE marks SCRIBE to
 consume the preceding VOX result. SCRIBE accepts the timestamped start_ms/end_ms
-segments emitted by VOX and publishes the SRT artifact. Other worker outputs are
+segments emitted by VOX and publishes either SRT or WebVTT artifacts. Other worker outputs are
 not implicitly wired; callers must provide downstream inputs explicitly.
 
 The planner is cancellable, caps requests at 16 workers, removes duplicate
@@ -87,6 +87,6 @@ environment. Do not treat source integration as build or runtime verification.
 
 WAVE remains a bounded PCM16 WAV gain processor; multitrack audio mixing,
 resampling, and general compressed-audio editing are not claimed by that tool.
-SCRIBE currently publishes SRT; VTT/ASS export and advanced word-level
+SCRIBE now publishes SRT and WebVTT; ASS export and advanced word-level
 alignment remain separate work. DENOISE's image path is a deterministic
 edge-preserving spatial filter, not a neural image-restoration model.
