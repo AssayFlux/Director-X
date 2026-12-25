@@ -64,7 +64,7 @@ See [SECURITY.md](SECURITY.md) for the threat model, operational requirements, k
 
 ## Third-party source catalogue
 
-The mirrored upstream projects are grouped under `third_party/` by their primary engineering responsibility. The catalogue is documented in [third_party/MOLI-UPSTREAM-README.md](third_party/MOLI-UPSTREAM-README.md).
+The mirrored upstream projects are grouped under `third_party/` by their primary engineering responsibility. The catalogue is documented in [../../third_party/README.md](../../third_party/README.md).
 
 | Category | Projects |
 |---|---|
