@@ -15,7 +15,7 @@ Director X is one Android application with one integrated application and engine
 | Model artifacts and metadata | `Assets/Models/` |
 | Upstream source snapshots | `third_party/` |
 | Architecture, integrations, development and security docs | `docs/` |
-| Vendor licences and notices | `LICENSES/Upstream/` |
+| Vendor licences and notices | `Licences/Upstream/` |
 
 ## Integration boundaries
 
@@ -25,7 +25,7 @@ Director X is one Android application with one integrated application and engine
 - POSIX process runners, command-backed workers, systemd units and Python host tooling remain host-only.
 - `third_party/` retains upstream project boundaries, revisions and build metadata. Presence does not mean runtime readiness.
 - Model files are grouped by purpose under `Assets/Models/`; branding is grouped under `Assets/Branding/`.
-- Licence files are grouped by upstream vendor under `LICENSES/Upstream/`.
+- Licence files are grouped by upstream vendor under `Licences/Upstream/`.
 
 ## Runtime readiness
 
