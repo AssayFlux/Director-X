@@ -247,7 +247,6 @@ private enum class AiModelRemovalTarget {
     UPSCALE,
     FRAME_INTERPOLATION,
     STYLE_TRANSFER,
-    TAP_SEGMENT
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -297,10 +296,6 @@ fun AiToolsPanel(
     onDeleteStyleTransfer: () -> Unit = {},
     onCancelStyleTransferDownload: () -> Unit = {},
     tapSegmentModelState: TapSegmentModelState = TapSegmentModelState.NOT_DOWNLOADED,
-    tapSegmentDownloadProgress: Float = 0f,
-    onDownloadTapSegment: () -> Unit = {},
-    onDeleteTapSegment: () -> Unit = {},
-    onCancelTapSegmentDownload: () -> Unit = {},
     tapSegmentMode: Boolean = false,
     onCancelTapSegment: () -> Unit = {},
     networkAvailable: Boolean = true,
@@ -630,30 +625,22 @@ fun AiToolsPanel(
             icon = Icons.Default.TouchApp,
             title = when (tapSegmentModelState) {
                 TapSegmentModelState.READY -> "SAM 2.1 object selection ready"
-                TapSegmentModelState.DOWNLOADING -> stringResource(R.string.ai_downloading_model)
-                TapSegmentModelState.ERROR -> stringResource(R.string.ai_download_failed)
-                TapSegmentModelState.NOT_DOWNLOADED -> "SAM 2.1 object selection · about 124 MB"
+                TapSegmentModelState.DOWNLOADING -> "Preparing bundled SAM 2.1 model"
+                TapSegmentModelState.ERROR -> "Bundled SAM 2.1 model unavailable"
+                TapSegmentModelState.NOT_DOWNLOADED -> "SAM 2.1 object selection · bundled with app"
             },
             description = when (tapSegmentModelState) {
-                TapSegmentModelState.READY -> "Apache-2.0 SAM 2.1 image model installed. Video clips use sampled per-frame SAM masks plus lightweight motion tracking; SAM2 video memory is not included."
-                TapSegmentModelState.DOWNLOADING -> "Downloading and verifying the SAM 2.1 encoder and decoder."
-                TapSegmentModelState.ERROR -> stringResource(R.string.ai_model_download_failed_toast)
-                TapSegmentModelState.NOT_DOWNLOADED -> "Optional point-prompt object segmentation. Video clips use sampled per-frame masks and lightweight motion tracking, not SAM2 video-memory propagation."
+                TapSegmentModelState.READY -> "SAM 2.1 is bundled and verified. Image selection uses point prompts; video uses sampled per-frame masks and lightweight motion tracking, not SAM2 video-memory propagation."
+                TapSegmentModelState.DOWNLOADING -> "The app is extracting and verifying the bundled model. No network download is required."
+                TapSegmentModelState.ERROR -> "The bundled model could not be verified. Restart or reinstall the app; manual model downloads are not required."
+                TapSegmentModelState.NOT_DOWNLOADED -> "Included in the app and installed automatically on first launch. No manual download or import."
             },
-            progress = if (tapSegmentModelState == TapSegmentModelState.DOWNLOADING) tapSegmentDownloadProgress else null,
-            primaryActionLabel = if (tapSegmentModelState == TapSegmentModelState.NOT_DOWNLOADED || tapSegmentModelState == TapSegmentModelState.ERROR) stringResource(R.string.get) else null,
-            onPrimaryAction = if (tapSegmentModelState == TapSegmentModelState.NOT_DOWNLOADED || tapSegmentModelState == TapSegmentModelState.ERROR) onDownloadTapSegment else null,
+            progress = null,
+            primaryActionLabel = null,
+            onPrimaryAction = null,
             networkAvailable = networkAvailable,
-            secondaryActionLabel = when (tapSegmentModelState) {
-                TapSegmentModelState.DOWNLOADING -> stringResource(R.string.cancel)
-                TapSegmentModelState.READY -> if (tapSegmentMode || processingTool == "tap_segment") null else stringResource(R.string.ai_model_remove_action)
-                else -> null
-            },
-            onSecondaryAction = when (tapSegmentModelState) {
-                TapSegmentModelState.DOWNLOADING -> onCancelTapSegmentDownload
-                TapSegmentModelState.READY -> if (tapSegmentMode || processingTool == "tap_segment") null else { { pendingModelRemoval = AiModelRemovalTarget.TAP_SEGMENT } }
-                else -> null
-            }
+            secondaryActionLabel = null,
+            onSecondaryAction = null
         )
 
         if (tapSegmentMode) {
@@ -787,7 +774,6 @@ fun AiToolsPanel(
                     AiModelRemovalTarget.UPSCALE -> onDeleteUpscale()
                     AiModelRemovalTarget.FRAME_INTERPOLATION -> onDeleteFrameInterpolation()
                     AiModelRemovalTarget.STYLE_TRANSFER -> onDeleteStyleTransfer()
-                    AiModelRemovalTarget.TAP_SEGMENT -> onDeleteTapSegment()
                 }
                 pendingModelRemoval = null
             }
