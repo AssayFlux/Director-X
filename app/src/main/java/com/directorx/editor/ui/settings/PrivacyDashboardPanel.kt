@@ -242,6 +242,7 @@ private fun categoryLabelRes(category: PrivacyDashboard.Category): Int = when (c
 }
 
 private fun storageLocationLabelRes(location: PrivacyDashboard.StorageLocation): Int = when (location) {
+    PrivacyDashboard.StorageLocation.DEVICE_INTERNAL -> R.string.privacy_dashboard_location_device_internal
     PrivacyDashboard.StorageLocation.CLOUD_ON_DEMAND -> R.string.privacy_dashboard_location_cloud
     PrivacyDashboard.StorageLocation.ON_DEVICE -> R.string.privacy_dashboard_location_device
     PrivacyDashboard.StorageLocation.ON_DEVICE_OPTIONAL -> R.string.privacy_dashboard_location_opt_in
