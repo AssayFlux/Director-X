@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -49,6 +50,31 @@ class MoliPhaseThreeWorkerContractTest {
     @Test(expected = IllegalArgumentException::class)
     fun chromaRejectsUnreliableAnalysis() {
         chromaWorkerResult(ColorCorrection(confidence = 0.05f))
+    }
+
+    @Test
+    fun chromaKeyProducesRendererCompatibleEffectDescriptor() {
+        val result = chromaKeyWorkerResult(
+            JSONObject()
+                .put("key_r", 0.02)
+                .put("key_g", 0.92)
+                .put("key_b", 0.04)
+                .put("similarity", 0.38)
+                .put("smoothness", 0.12)
+                .put("spill", 0.2)
+        )
+        assertEquals("CHROMA", result.getString("worker"))
+        assertEquals("explicit_key_color", result.getString("analysis"))
+        assertFalse(result.getBoolean("rendered"))
+        val effect = result.getJSONArray("effects").getJSONObject(0)
+        assertEquals("CHROMA_KEY", effect.getString("type"))
+        assertEquals(0.92, effect.getJSONObject("params").getDouble("keyG"), 1e-5)
+        assertEquals(0.38, effect.getJSONObject("params").getDouble("similarity"), 1e-5)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun chromaKeyRejectsNonFiniteParameters() {
+        chromaKeyWorkerResult(JSONObject().put("similarity", Double.NaN))
     }
 
     @Test
