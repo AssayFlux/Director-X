@@ -58,6 +58,22 @@ def main() -> None:
         if contract not in bridge:
             fail(f"MOLI worker readiness is not derived from concrete registry state: {contract}")
     print("PASS: MOLI catalogue readiness is derived from registered Tool instances, not labels")
+
+    kotlin_moli = (APP / "MoliEngineBridge.kt").read_text(encoding="utf-8")
+    for contract in ("suspend fun runJob(", "fun cancelJob(", "nativeRunJob", "nativeCancelJob"):
+        if contract not in kotlin_moli:
+            fail(f"Kotlin MOLI job API is missing {contract}")
+    for contract in (
+        "class AndroidLensWorker",
+        "workers.add(std::make_shared<AndroidLensWorker>())",
+        "DIRECTORX_FFMPEG_AVAILABLE",
+        "target_link_libraries(directorx_moli PRIVATE",
+        "scripts/build_ffmpeg_android.sh",
+    ):
+        source = bridge + cmake + (ROOT / "scripts/build_ffmpeg_android.sh").read_text(encoding="utf-8")
+        if contract not in source:
+            fail(f"Android LENS/FFmpeg integration contract is missing {contract}")
+    print("PASS: cancellable Kotlin job API and conditional FFmpeg-backed LENS worker are wired")
     print(f"Gamma native boundary checked: {native_media + moli} JNI methods")
 
 if __name__ == "__main__":
