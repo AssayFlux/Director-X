@@ -2,6 +2,10 @@ package com.directorx.editor.nativeengine
 
 import android.content.Context
 import android.net.Uri
+import kotlinx.coroutines.suspendCancellableCoroutine
+import org.json.JSONObject
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** JNI boundary. Feature code depends on NativeMediaEngine contracts, never this object. */
 internal object NativeMediaBridge {
@@ -29,6 +33,42 @@ internal object NativeMediaBridge {
     external fun nativeNormalizeLoudness(jobId: Long, inputPath: String, outputPath: String, targetLufs: Double, truePeakDb: Double): String
 
     fun diagnostics(): String = nativeBuildInfo()
+
+    /**
+     * Execute one typed native operation off the main thread. Cancellation is
+     * forwarded to the C++ job before its resources are released.
+     */
+    suspend fun runJob(operation: (Long) -> String, onProgress: (Float) -> Unit = {}): Boolean =
+        suspendCancellableCoroutine { continuation ->
+            if (!isFfmpegLinked()) {
+                continuation.resume(false)
+                return@suspendCancellableCoroutine
+            }
+            val jobId = try {
+                nativeCreateJob()
+            } catch (failure: Throwable) {
+                continuation.resumeWithException(failure)
+                return@suspendCancellableCoroutine
+            }
+            continuation.invokeOnCancellation { nativeCancelJob(jobId) }
+            Thread({
+                try {
+                    if (!continuation.isActive) return@Thread
+                    val response = JSONObject(operation(jobId))
+                    val success = response.optBoolean("success", false)
+                    if (success) onProgress(1f)
+                    if (continuation.isActive) continuation.resume(success)
+                } catch (failure: Throwable) {
+                    if (continuation.isActive) continuation.resumeWithException(failure)
+                } finally {
+                    runCatching { nativeReleaseJob(jobId) }
+                }
+            }, "DirectorX-NativeMedia-$jobId").apply {
+                isDaemon = true
+                start()
+            }
+        }
+
 
     fun reverseClip(jobId: Long, inputPath: String, outputPath: String, startMs: Long, endMs: Long, playbackSpeed: Double, includeAudio: Boolean): String {
         require(inputPath.isNotBlank() && outputPath.isNotBlank() && startMs >= 0L && endMs > startMs)
