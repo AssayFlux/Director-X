@@ -189,8 +189,8 @@ class MoliMediaOrchestratorTest {
             return bytes.toByteArray()
         }
 
-        val valid = kotlin.io.path.createTempFile("moli-wave-valid", ".wav").toFile()
-        val invalid = kotlin.io.path.createTempFile("moli-wave-invalid", ".wav").toFile()
+        val valid = java.io.File.createTempFile("moli-wave-valid", ".wav")
+        val invalid = java.io.File.createTempFile("moli-wave-invalid", ".wav")
         try {
             valid.writeBytes(pcm16Wave())
             invalid.writeBytes(pcm16Wave(riffSizeOverride = 39L))
