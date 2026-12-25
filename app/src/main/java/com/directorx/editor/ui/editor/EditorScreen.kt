@@ -127,7 +127,6 @@ fun EditorScreen(
     val styleModelState by viewModel.styleModelState.collectAsStateWithLifecycle()
     val styleDownloadProgress by viewModel.styleDownloadProgress.collectAsStateWithLifecycle()
     val tapSegmentModelState by viewModel.tapSegmentModelState.collectAsStateWithLifecycle()
-    val tapSegmentDownloadProgress by viewModel.tapSegmentDownloadProgress.collectAsStateWithLifecycle()
     val networkAvailable by viewModel.networkAvailable.collectAsStateWithLifecycle()
     val scopeFrame by viewModel.scopeFrame.collectAsStateWithLifecycle()
     val showLutPicker by viewModel.showLutPicker.collectAsStateWithLifecycle()
@@ -1446,7 +1445,6 @@ fun EditorScreen(
             styleModelState = styleModelState,
             styleDownloadProgress = styleDownloadProgress,
             tapSegmentModelState = tapSegmentModelState,
-            tapSegmentDownloadProgress = tapSegmentDownloadProgress,
             tapSegmentMode = state.ai.tapSegmentMode,
             networkAvailable = networkAvailable,
         )
