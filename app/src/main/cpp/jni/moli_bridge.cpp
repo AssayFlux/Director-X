@@ -980,7 +980,7 @@ public:
         return moli::engine::ToolResult::ok({
             {"worker", "WAVE"}, {"operation", operation}, {"output_path", output.string()},
             {"gain_db", operation == "GAIN" ? gain_db : 20.0 * std::log10(std::max(multiplier, 1e-12))},
-            {"target_peak_dbfs", operation == "NORMALIZE_PEAK" ? target_peak_dbfs : nullptr},
+            {"target_peak_dbfs", operation == "NORMALIZE_PEAK" ? json(target_peak_dbfs) : json(nullptr)},
             {"peak_before", peak_before / 32768.0}, {"peak_after", peak_after / 32768.0},
             {"channels", channels}, {"sample_rate", sample_rate},
             {"samples_processed", sample_count}, {"size_bytes", bytes.size()}
@@ -1453,20 +1453,3 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativePollJobEvents(
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeFinishJob(
-    JNIEnv* env, jobject, jstring java_job_id) {
-    if (java_job_id == nullptr) return;
-    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
-    if (chars == nullptr) return;
-    const std::string job_id(chars);
-    env->ReleaseStringUTFChars(java_job_id, chars);
-    {
-        std::lock_guard<std::mutex> lock(g_cancellations_mutex);
-        const auto found = g_cancellations.find(job_id);
-        if (found != g_cancellations.end()) {
-            found->second.request_stop();
-            g_cancellations.erase(found);
-        }
-    }
-    {
-        std::lock_guard<std::mutex> lock(g_job_events_mutex);
