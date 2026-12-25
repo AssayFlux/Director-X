@@ -60,12 +60,36 @@ object BundledModelAssets {
             "models/sam2/decoder.onnx",
             "0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247",
         ),
-        Payload("SherpaTts/Kokoro/model.onnx", "models/tts/kokoro/model.onnx"),
-        Payload("SherpaTts/Kokoro/voices.bin", "models/tts/kokoro/voices.bin"),
-        Payload("SherpaTts/Kokoro/tokens.txt", "models/tts/kokoro/tokens.txt"),
-        Payload("SherpaTts/Piper/model.onnx", "models/tts/piper/model.onnx"),
-        Payload("SherpaTts/Piper/tokens.txt", "models/tts/piper/tokens.txt"),
-        Payload("SherpaTts/lexicon-en-us.txt", "models/tts/lexicon-en-us.txt"),
+        Payload(
+            "SherpaTts/Kokoro/model.onnx",
+            "models/tts/kokoro/model.onnx",
+            "e0530c5031c03c5dc957edfc6d72582c2246e9b4566643ff67eeb03610c11641",
+        ),
+        Payload(
+            "SherpaTts/Kokoro/voices.bin",
+            "models/tts/kokoro/voices.bin",
+            "a372c67b056ef0b695c375d39b99630d23fb07ad4c8d87aa32a19a62fca523ad",
+        ),
+        Payload(
+            "SherpaTts/Kokoro/tokens.txt",
+            "models/tts/kokoro/tokens.txt",
+            "4f31c71282d14af4e926cd12462078fe9d20d00c589e63fe2750a8f56d6d7f7b",
+        ),
+        Payload(
+            "SherpaTts/Piper/model.onnx",
+            "models/tts/piper/model.onnx",
+            "96a843df9c4da007e0fc224816cc6020fdc3482b47cb2684b8aab11fec8385ca",
+        ),
+        Payload(
+            "SherpaTts/Piper/tokens.txt",
+            "models/tts/piper/tokens.txt",
+            "87c8ef66eae5473ed0cc0366b3964c736ca6c5f676c979522ea31234e47430b9",
+        ),
+        Payload(
+            "SherpaTts/lexicon-en-us.txt",
+            "models/tts/lexicon-en-us.txt",
+            "8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a",
+        ),
         Payload(
             "GraniteTTM/model.onnx",
             "models/maam/granite/model.onnx",
