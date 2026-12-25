@@ -12,7 +12,7 @@ import org.robolectric.RobolectricTestRunner
 class Pcm16WavMixerTest {
     @Test
     fun mixesAlignedTracksAndAppliesBoundedPeakNormalization() {
-        val root = createTempDir(prefix = "moli-wave-mix-test-")
+        val root = java.nio.file.Files.createTempDirectory("moli-wave-mix-test-").toFile()
         try {
             val first = File(root, "first.wav")
             val second = File(root, "second.wav")
