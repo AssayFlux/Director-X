@@ -41,7 +41,7 @@ jobs:
             '14f1d425a4821feeba77cf93eeeaf812ca816f2e3fec382b4f0fa93d29de710e' 'Models/Speech/WhisperTinyEn/WhisperDecoder.onnx' \
             '4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5' 'Models/Segmentation/Sam21HieraTiny/Sam2Encoder.onnx' \
             '0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247' 'Models/Segmentation/Sam21HieraTiny/Sam2Decoder.onnx' \
-            '1dc4cf4748dc6e0b60fa29a0aefae7d248ccb86ea7ac1e8ef30be336120f41e1' 'MAAM/models/GraniteTTM/model.onnx' \
+            '94e6170d28c02117797e861212eed3585588d5dc19b2f0c815966df023edc598' 'MAAM/models/GraniteTTM/model.onnx' \
             'a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710' 'MAAM/models/GraniteTTM/model.safetensors' \
             > /tmp/models.sha256
           sha256sum --check /tmp/models.sha256
