@@ -309,7 +309,7 @@ class MediaDiagnosticsProbe @Inject constructor(
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (t: Throwable) {
+        } catch (t: Exception) {
             MediaDiagnostic(
                 uri = uriString,
                 kind = MediaDiagnosticKind.UNKNOWN,
@@ -389,7 +389,7 @@ class MediaDiagnosticsProbe @Inject constructor(
         val decoderName = MediaCodecList(MediaCodecList.REGULAR_CODECS)
             .findDecoderForFormat(format)
         DecoderInspection(name = decoderName, supported = decoderName != null)
-    } catch (t: Throwable) {
+    } catch (t: Exception) {
         DecoderInspection(
             supported = null,
             error = t.message?.take(120) ?: t::class.java.simpleName,
