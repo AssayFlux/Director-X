@@ -523,6 +523,16 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    /** Install the pinned Granite TTM-R2 ONNX export selected by the user. */
+    suspend fun installGraniteTtmModel(modelUri: Uri, manifestUri: Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            graniteTtmForecaster.install(modelUri, manifestUri)
+        }
+
+    /** Reports true only after the model and manifest pass their pinned SHA-256 checks. */
+    fun isGraniteTtmModelInstalled(): Boolean = graniteTtmForecaster.isInstalled()
+
 }
 
 fun formatStorageBytes(bytes: Long): String {
@@ -539,14 +549,5 @@ fun formatStorageBytes(bytes: Long): String {
             String.format(java.util.Locale.getDefault(), "%.2f GB", gb)
         }
     }
-
-    /** Install the pinned Granite TTM-R2 ONNX export selected by the user. */
-    suspend fun installGraniteTtmModel(modelUri: Uri, manifestUri: Uri): Boolean =
-        withContext(Dispatchers.IO) {
-            graniteTtmForecaster.install(modelUri, manifestUri)
-        }
-
-    /** Reports true only after the model and manifest pass their pinned SHA-256 checks. */
-    fun isGraniteTtmModelInstalled(): Boolean = graniteTtmForecaster.isInstalled()
 
 }
