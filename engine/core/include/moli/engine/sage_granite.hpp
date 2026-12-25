@@ -1,0 +1,205 @@
+#pragma once
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <set>
+#include <string>
+#include <string_view>
+#include <vector>
+#include <nlohmann/json.hpp>
+#include "moli/engine/engine.hpp"
+
+namespace moli::engine {
+
+// SAGE is deliberately deterministic and local. It converts explicit worker
+// requests or well-known media intents into a validated executable plan. It
+// never invents input paths, grants storage access, or silently substitutes a
+// worker that is not registered. A future llama.cpp adapter can replace the
+// intent resolver without changing this planner contract.
+class SagePlanner final : public JobPlanner {
+public:
+    JobPlan create_plan(const JobRequest& job, const ToolRegistry& tools) override {
+        return create_plan(job, tools, {});
+    }
+
+    JobPlan create_plan(const JobRequest& job, const ToolRegistry& tools,
+                        std::stop_token cancellation) override {
+        if (cancellation.stop_requested())
+            throw std::runtime_error("SAGE planning cancelled");
+        if (!job.inputs.is_object())
+            throw std::invalid_argument("SAGE inputs must be a JSON object");
+
+        std::vector<std::string> requested;
+        const auto explicit_workers = job.inputs.find("requested_workers");
+        if (explicit_workers != job.inputs.end()) {
+            if (!explicit_workers->is_array() || explicit_workers->empty() ||
+                explicit_workers->size() > 16)
+                throw std::invalid_argument("SAGE requested_workers must contain 1..16 worker codenames");
+            for (const auto& value : *explicit_workers) {
+                if (!value.is_string()) throw std::invalid_argument("SAGE worker codenames must be strings");
+                requested.push_back(normalize(value.get<std::string>()));
+            }
+        } else {
+            const std::string goal = normalize(job.goal);
+            // Ordered pipeline rules. Matching is conservative: a requested
+            // capability must be named by the task rather than guessed from
+            // an arbitrary prompt.
+            if (contains_any(goal, {"transcrib", "speech to text", "voice to text"})) requested.push_back("VOX");
+            if (contains_any(goal, {"subtitle", "captions", "srt"})) requested.push_back("SCRIBE");
+            if (contains_any(goal, {"reframe", "portrait", "subject tracking", "face tracking"})) requested.push_back("VISION");
+            if (contains_any(goal, {"stabiliz", "camera shake", "motion track"})) requested.push_back("TRACK");
+            if (contains_any(goal, {"slow motion", "interpolat", "frame rate"})) requested.push_back("FLOW");
+            if (contains_any(goal, {"upscale", "super resolution", "increase resolution"})) requested.push_back("UPSCALE");
+            if (contains_any(goal, {"denois", "remove noise", "clean audio"})) requested.push_back("DENOISE");
+            if (contains_any(goal, {"color correct", "colour correct", "color grade", "colour grade"})) requested.push_back("CHROMA");
+            if (contains_any(goal, {"crop", "resize image", "image transform"})) requested.push_back("PIXEL");
+            if (contains_any(goal, {"audio gain", "volume gain", "normalize audio"})) requested.push_back("WAVE");
+            if (contains_any(goal, {"probe media", "inspect media", "media metadata"})) requested.push_back("LENS");
+            if (contains_any(goal, {"build timeline", "create timeline", "edit timeline"})) requested.push_back("ORBIT");
+            if (contains_any(goal, {"render", "export validation", "validate export"})) requested.push_back("FORGE");
+        }
+        if (requested.empty())
+            throw std::invalid_argument("SAGE could not map the goal to a known media capability; provide requested_workers");
+
+        JobPlan plan;
+        std::set<std::string> seen;
+        const auto worker_inputs = job.inputs.find("worker_inputs");
+        for (const auto& code : requested) {
+            if (cancellation.stop_requested()) throw std::runtime_error("SAGE planning cancelled");
+            if (!seen.insert(code).second) continue;
+            auto tool = tools.find(code);
+            if (!tool) throw std::invalid_argument("SAGE requested worker is not registered: " + code);
+            Payload step_inputs = Payload::object();
+            if (worker_inputs != job.inputs.end() && worker_inputs->is_object()) {
+                const auto specific = worker_inputs->find(code);
+                if (specific != worker_inputs->end()) {
+                    if (!specific->is_object()) throw std::invalid_argument("SAGE worker_inputs entries must be objects");
+                    step_inputs = *specific;
+                }
+            }
+            const std::string step_id = "sage-" + std::to_string(plan.steps.size() + 1) + "-" + code;
+            plan.steps.push_back(Step{step_id, code, std::move(step_inputs), 1});
+            if (plan.steps.size() > 16) throw std::invalid_argument("SAGE plan exceeds 16 steps");
+        }
+        if (plan.steps.empty()) throw std::invalid_argument("SAGE produced an empty plan");
+        return plan;
+    }
+
+private:
+    static std::string normalize(std::string value) {
+        std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        return value;
+    }
+    static bool contains_any(const std::string& value,
+                             std::initializer_list<std::string_view> needles) {
+        return std::any_of(needles.begin(), needles.end(), [&](std::string_view needle) {
+            return value.find(needle) != std::string::npos;
+        });
+    }
+};
+
+// GRANITE is an optional, advisory memory-pressure forecaster. It performs
+// bounded least-squares trend extrapolation over caller-supplied telemetry;
+// it does not claim to run IBM TTM-R2 or an ONNX model. Predictions are
+// informational only and must never be used as the sole admission decision.
+class GraniteTelemetryWorker final : public Tool {
+public:
+    std::string name() const override { return "moli.memory.forecast"; }
+    std::string codename() const override { return "GRANITE"; }
+    std::string description() const override {
+        return "Forecast near-term available-memory pressure from bounded telemetry samples";
+    }
+    Payload input_schema() const override {
+        return {
+            {"type", "object"},
+            {"required", {"samples"}},
+            {"properties", {
+                {"samples", {{"type", "array"}, {"minItems", 3}, {"maxItems", 256}}},
+                {"horizon_ms", {{"type", "integer"}, {"minimum", 1000}, {"maximum", 3600000}}},
+                {"warning_available_ratio", {{"type", "number"}, {"minimum", 0.01}, {"maximum", 0.5}}}
+            }},
+            {"additionalProperties", false}
+        };
+    }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override {
+        return 4ULL * 1024ULL * 1024ULL;
+    }
+    ToolResult execute(const ToolContext& context, const Payload& inputs) override {
+        if (!inputs.is_object() || !inputs.contains("samples") ||
+            !inputs["samples"].is_array() || inputs["samples"].size() < 3 ||
+            inputs["samples"].size() > 256)
+            return ToolResult::fail("GRANITE requires 3..256 telemetry samples");
+        const auto samples = inputs["samples"];
+        const std::int64_t horizon = inputs.value("horizon_ms", std::int64_t{60000});
+        const double warning_ratio = inputs.value("warning_available_ratio", 0.12);
+        if (horizon < 1000 || horizon > 3600000 ||
+            !std::isfinite(warning_ratio) || warning_ratio < 0.01 || warning_ratio > 0.5)
+            return ToolResult::fail("GRANITE forecast parameters are outside supported bounds");
+
+        std::vector<double> times, available;
+        times.reserve(samples.size());
+        available.reserve(samples.size());
+        std::uint64_t total_bytes = 0;
+        std::int64_t previous_time = -1;
+        for (const auto& sample : samples) {
+            if (context.cancellation.stop_requested())
+                return ToolResult::fail("GRANITE forecast cancelled");
+            if (!sample.is_object() || !sample.contains("timestamp_ms") ||
+                !sample["timestamp_ms"].is_number_integer() ||
+                !sample.contains("available_bytes") || !sample["available_bytes"].is_number_unsigned() ||
+                !sample.contains("total_bytes") || !sample["total_bytes"].is_number_unsigned())
+                return ToolResult::fail("Each GRANITE sample requires integer timestamp_ms, available_bytes and total_bytes");
+            const auto timestamp = sample["timestamp_ms"].get<std::int64_t>();
+            const auto free_bytes = sample["available_bytes"].get<std::uint64_t>();
+            const auto capacity = sample["total_bytes"].get<std::uint64_t>();
+            if (timestamp <= previous_time || capacity == 0 || free_bytes > capacity)
+                return ToolResult::fail("GRANITE samples must be chronological and memory values must be valid");
+            previous_time = timestamp;
+            total_bytes = capacity;
+            times.push_back(static_cast<double>(timestamp - samples[0]["timestamp_ms"].get<std::int64_t>()) / 1000.0);
+            available.push_back(static_cast<double>(free_bytes));
+        }
+        const double n = static_cast<double>(times.size());
+        const double mean_t = std::accumulate(times.begin(), times.end(), 0.0) / n;
+        const double mean_y = std::accumulate(available.begin(), available.end(), 0.0) / n;
+        double covariance = 0.0, variance = 0.0;
+        for (std::size_t i = 0; i < times.size(); ++i) {
+            covariance += (times[i] - mean_t) * (available[i] - mean_y);
+            variance += (times[i] - mean_t) * (times[i] - mean_t);
+        }
+        if (variance <= 0.0)
+            return ToolResult::fail("GRANITE telemetry timestamps do not span a measurable interval");
+        const double slope = covariance / variance;
+        const double intercept = mean_y - slope * mean_t;
+        const double future_t = times.back() + static_cast<double>(horizon) / 1000.0;
+        const double predicted = std::clamp(intercept + slope * future_t, 0.0, static_cast<double>(total_bytes));
+        const double current = available.back();
+        const double ratio = predicted / static_cast<double>(total_bytes);
+        const double current_ratio = current / static_cast<double>(total_bytes);
+        const double predicted_delta = predicted - current;
+        const double confidence = std::clamp(
+            (static_cast<double>(times.back() - times.front()) / 30.0) *
+            (1.0 - std::min(1.0, std::abs(predicted_delta) / static_cast<double>(total_bytes))),
+            0.0, 0.85);
+        std::string risk = ratio <= warning_ratio * 0.5 ? "critical" :
+            (ratio <= warning_ratio ? "high" :
+            (ratio <= warning_ratio * 1.5 ? "elevated" : "normal"));
+        if (context.report_progress) context.report_progress(1.0, "GRANITE advisory forecast completed");
+        return ToolResult::ok({
+            {"worker", "GRANITE"}, {"forecast_kind", "linear_memory_pressure_advisory"},
+            {"model_backend", "native_bounded_least_squares"},
+            {"current_available_bytes", static_cast<std::uint64_t>(current)},
+            {"predicted_available_bytes", static_cast<std::uint64_t>(predicted)},
+            {"total_bytes", total_bytes}, {"current_available_ratio", current_ratio},
+            {"predicted_available_ratio", ratio}, {"available_bytes_per_second", slope},
+            {"horizon_ms", horizon}, {"risk", risk}, {"confidence", confidence},
+            {"advisory_only", true}, {"requires_admission_controller", true}
+        });
+    }
+};
+
+} // namespace moli::engine
