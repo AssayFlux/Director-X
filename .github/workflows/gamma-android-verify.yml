@@ -1,0 +1,82 @@
+name: Gamma - Android native and application verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gamma-android-verification
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Build and test all four Android ABIs
+    if: github.ref == 'refs/heads/Gamma'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Enforce Gamma-only execution
+        shell: bash
+        run: |
+          test "$GITHUB_REF" = "refs/heads/Gamma" || { echo 'This workflow is restricted to Gamma.' >&2; exit 1; }
+      - name: Checkout current Gamma
+        uses: actions/checkout@v4
+        with:
+          ref: Gamma
+          fetch-depth: 0
+      - name: Verify all FFmpeg ABI packages before Gradle configuration
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, subprocess
+          expected_source = subprocess.check_output(['git', 'rev-parse', 'HEAD:third_party/Media/Codecs/FFmpeg'], text=True).strip()
+          abis = ('arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64')
+          components = ('avutil', 'swresample', 'swscale', 'avcodec', 'avformat', 'avfilter')
+          for abi in abis:
+              libdir = pathlib.Path('app/src/main/jniLibs') / abi
+              incdir = pathlib.Path('app/src/main/cpp/third_party/ffmpeg') / abi / 'include'
+              manifest = json.loads((libdir / 'directorx-ffmpeg-build-manifest.json').read_text())
+              assert manifest['schemaVersion'] == 2 and manifest['abi'] == abi
+              assert manifest['ffmpegRelease'] == '9.1.git' and manifest['sourceTreeSha'] == expected_source
+              assert manifest['ndkVersion'] == '27.3.13750724' and manifest['androidApi'] == 26
+              assert manifest['licenseProfile'] == 'LGPL-only; GPL/version3/nonfree disabled'
+              assert manifest['autodetect'] is False and manifest['network'] is False
+              assert (incdir / 'config.h').is_file()
+              for name in components:
+                  base = libdir / f'lib{name}.so'
+                  digest = hashlib.sha256(base.read_bytes()).hexdigest()
+                  assert digest == manifest['librariesSha256'][name]
+                  soname = manifest['librariesSoname'][name]
+                  alias = libdir / soname
+                  assert alias.is_file() and hashlib.sha256(alias.read_bytes()).hexdigest() == digest
+          print('Verified FFmpeg packages for arm64-v8a, armeabi-v7a, x86 and x86_64.')
+          PY
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK and pinned NDK
+        shell: bash
+        run: |
+          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.3.13750724"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+      - name: Run Android unit tests and build all ABI debug APKs
+        shell: bash
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace :app:testQaUnitTest :app:assembleDebug
+      - name: Upload APKs and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamma-android-verification-${{ github.sha }}
+          path: |
+            app/build/outputs/apk/debug/**/*.apk
+            app/build/reports/tests/
+            app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
