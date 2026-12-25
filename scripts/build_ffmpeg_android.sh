@@ -117,7 +117,13 @@ for component in avutil swresample swscale avcodec avformat avfilter; do
   library="$STAGE_LIB_DIR/lib${component}.so"
   actual="$("$BIN/llvm-readelf" -h "$library" | sed -n 's/^[[:space:]]*Machine:[[:space:]]*//p')"
   [[ "$actual" == "$MACHINE" ]] || { echo "$library has unexpected ELF machine: $actual (expected $MACHINE)" >&2; exit 1; }
-  "$BIN/llvm-readelf" -l "$library" | grep -q '0x4000' || { echo "$library is missing a 16 KB LOAD alignment" >&2; exit 1; }
+  python3 - "$BIN/llvm-readelf" "$library" <<'PY'
+import re, subprocess, sys
+text = subprocess.check_output([sys.argv[1], "-l", sys.argv[2]], text=True)
+alignments = [int(value, 16) for value in re.findall(r"^\s*LOAD\s+.*?\s+(0x[0-9a-fA-F]+)\s*$", text, re.MULTILINE)]
+if not alignments or any(value < 0x4000 for value in alignments):
+    raise SystemExit(f"{sys.argv[2]} has a LOAD segment below 16 KB alignment: {alignments}")
+PY
 done
 
 # Reject unresolved DT_NEEDED dependencies before creating a promotable package.
@@ -134,7 +140,7 @@ for library in "$STAGE_LIB_DIR"/*.so; do
         [[ "$resolved" == true ]] || { echo "Unresolved/non-system dependency $needed in $library" >&2; exit 1; }
         ;;
     esac
-  done < <("$BIN/llvm-readelf" -d "$library" | sed -n 's/.*(NEEDED).*\\[\\(.*\\)\\].*/\\1/p')
+  done < <("$BIN/llvm-readelf" -d "$library" | sed -n 's/.*(NEEDED).*\[\(.*\)\].*/\1/p')
 done
 
 python3 - "$ROOT" "$ABI" "$SOURCE_TREE_SHA" "$FFMPEG_RELEASE" "$NDK" "$API" "$STAGE_LIB_DIR" "$BUILD_ROOT" "$BIN/llvm-readelf" <<'PY'
