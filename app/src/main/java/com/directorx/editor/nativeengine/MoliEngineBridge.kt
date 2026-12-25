@@ -72,7 +72,7 @@ internal object MoliEngineBridge {
 
         val completion = CompletableDeferred<String>()
         val seenEvents = mutableSetOf<MoliJobEvent>()
-        val stepProgress = mutableMapOf<String, Float>()
+        val progressAggregator = MoliJobProgressAggregator(plannedStepCount)
         val plannedStepCount = try {
             JSONObject(requestJson).optJSONArray("steps")?.length()?.coerceAtLeast(1) ?: 1
         } catch (_: Exception) {
@@ -99,15 +99,7 @@ internal object MoliEngineBridge {
                     progress = raw.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f),
                 )
                 if (seenEvents.add(event)) {
-                    val completedProgress = if (event.status == "succeeded" || event.status == "skipped") {
-                        1f
-                    } else {
-                        event.progress
-                    }
-                    val previousProgress = stepProgress[event.stepId] ?: 0f
-                    stepProgress[event.stepId] = maxOf(previousProgress, completedProgress)
-                    val jobProgress = (stepProgress.values.sum() / plannedStepCount).coerceIn(0f, 1f)
-                    runCatching { onEvent(event.copy(jobProgress = jobProgress)) }
+                    runCatching { onEvent(progressAggregator.update(event)) }
                 }
             }
         }
