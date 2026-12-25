@@ -12,4 +12,4 @@ Keep each upstream file unchanged. Keep project-level attribution records in syn
 - [Director X notice](../../Notices/DirectorX/NOTICE.md)
 - [Director X acknowledgement](../../Acknowledgements/DirectorX/ACKNOWLEDGEMENT.md)
 
-The root `LICENSE` remains the project-level licence for Director X-authored material. It does not replace any upstream licence. Model-weight rights are reviewed separately under `../Models/`.
+The project-level licence for Director X-authored material is preserved at `../DirectorX/LICENSE`. It does not replace any upstream licence. Model-weight rights are reviewed separately under `../Models/`.

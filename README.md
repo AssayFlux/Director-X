@@ -448,7 +448,7 @@ Director X is under active development. Feature maturity, device compatibility, 
 
 ## Licensing and third-party software
 
-The root [LICENSE](LICENSE) applies only to Director X material as described in that document. Third-party software licence texts and model licence reviews are collected under [Licences/](Licences/README.md). Project and per-component distribution notices are under [Notices/](Notices/README.md); individual upstream acknowledgements and AssayFlux integration credits are under [Acknowledgements/](Acknowledgements/README.md). ClearCut's inherited MIT notice is retained under `Licences/Upstream/ClearCut/`. Read these records together with the [licensing status register](docs/LICENSING_STATUS.md).
+The [Director X licence](Licences/DirectorX/LICENSE) applies only to Director X material as described in that document. Third-party software licence texts and model licence reviews are collected under [Licences/](Licences/README.md). Project and per-component distribution notices are under [Notices/](Notices/README.md); individual upstream acknowledgements and AssayFlux integration credits are under [Acknowledgements/](Acknowledgements/README.md). ClearCut's inherited MIT notice is retained under `Licences/Upstream/ClearCut/`. Read these records together with the [licensing status register](docs/LICENSING_STATUS.md).
 
 Third-party libraries, native binaries, models, fonts and media assets may carry independent terms. Their presence in this repository does not by itself establish permission for redistribution or commercial use. Verify the exact component and release artifact before redistribution. Do not treat this README as legal advice or release clearance.
 

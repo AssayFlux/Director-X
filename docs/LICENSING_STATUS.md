@@ -4,7 +4,7 @@
 
 ## 1. Director X licence
 
-The root `LICENSE` is the project-level licence document for Director X-authored material. Any owner, jurisdiction, venue, contact, ownership-schedule or other legal placeholders must be resolved by the rights holder and qualified legal reviewer; do not fill them by inference. The root licence does not replace or override third-party terms.
+`Licences/DirectorX/LICENSE` is the project-level licence document for Director X-authored material. Any owner, jurisdiction, venue, contact, ownership-schedule or other legal placeholders must be resolved by the rights holder and qualified legal reviewer; do not fill them by inference. The root licence does not replace or override third-party terms.
 
 ## 2. Central legal-material layout
 
