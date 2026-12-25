@@ -293,6 +293,55 @@ internal class MoliMediaOrchestrator @Inject constructor(
         }
     }
 
+    /** Normalize a PCM16 WAV to a bounded peak target through WAVE. */
+    suspend fun normalizeWavePeak(
+        uri: Uri,
+        targetPeakDbfs: Double = -1.0,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): File = withContext(Dispatchers.IO) {
+        require(targetPeakDbfs.isFinite() && targetPeakDbfs in -12.0..0.0) {
+            "WAVE peak target must be finite and within -12..0 dBFS"
+        }
+        check(isWorkerAvailable("WAVE")) { "MOLI WAVE worker is unavailable" }
+        val root = File(appContext.cacheDir, "moli-wave")
+        check(root.isDirectory || root.mkdirs()) { "Unable to create private WAVE directory" }
+        val input = File.createTempFile("wave-normalize-input-", ".wav", root)
+        val output = File(root, "wave-normalized-" + UUID.randomUUID().toString() + ".wav")
+        try {
+            stageUriToPrivateFile(
+                uri = uri,
+                destination = input,
+                maxBytes = MAX_WAVE_INPUT_BYTES,
+                minBytes = 44L,
+                tooLargeMessage = "WAVE input exceeds the 128 MiB processing limit",
+                emptyMessage = "WAVE input is empty or truncated",
+            )
+            val request = buildWaveNormalizeRequest(
+                inputPath = input.canonicalPath,
+                outputPath = output.canonicalPath,
+                allowedRoot = root.canonicalPath,
+                targetPeakDbfs = targetPeakDbfs,
+            )
+            val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request, onEvent))
+            check(result.optBoolean("success", false)) {
+                result.optString("error").ifBlank { "MOLI WAVE peak normalization failed" }
+            }
+            val step = result.optJSONArray("steps")?.optJSONObject(0)
+            check(step?.optString("status") == "succeeded") {
+                step?.optString("error").orEmpty().ifBlank { "MOLI WAVE peak normalization did not complete" }
+            }
+            check(isValidPcm16Wave(output)) {
+                "MOLI WAVE reported success without producing a valid PCM16 RIFF/WAVE file"
+            }
+            output
+        } catch (failure: Throwable) {
+            output.delete()
+            throw failure
+        } finally {
+            input.delete()
+        }
+    }
+
     /** Validate a completed app-private media export through MOLI FORGE. */
     suspend fun validateExportArtifact(
         file: File,
@@ -816,6 +865,30 @@ internal class MoliMediaOrchestrator @Inject constructor(
                     .put("gain_db", gainDb))
             return JSONObject()
                 .put("goal", "Apply bounded gain to PCM16 WAV audio")
+                .put("inputs", JSONObject())
+                .put("steps", JSONArray().put(step))
+                .toString()
+        }
+
+        internal fun buildWaveNormalizeRequest(
+            inputPath: String,
+            outputPath: String,
+            allowedRoot: String,
+            targetPeakDbfs: Double,
+        ): String {
+            require(inputPath.isNotBlank() && outputPath.isNotBlank() && allowedRoot.isNotBlank())
+            require(targetPeakDbfs.isFinite() && targetPeakDbfs in -12.0..0.0)
+            val step = JSONObject()
+                .put("id", "normalize-peak")
+                .put("tool", "WAVE")
+                .put("inputs", JSONObject()
+                    .put("allowed_root", allowedRoot)
+                    .put("input_path", inputPath)
+                    .put("output_path", outputPath)
+                    .put("operation", "NORMALIZE_PEAK")
+                    .put("target_peak_dbfs", targetPeakDbfs))
+            return JSONObject()
+                .put("goal", "Normalize PCM16 WAV peak level")
                 .put("inputs", JSONObject())
                 .put("steps", JSONArray().put(step))
                 .toString()
