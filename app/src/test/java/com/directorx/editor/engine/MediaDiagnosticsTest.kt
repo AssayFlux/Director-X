@@ -8,6 +8,35 @@ import org.junit.Test
 class MediaDiagnosticsTest {
 
     @Test
+    fun nativeLensProbeMetadataIsParsedAndInvalidDurationIsIgnored() {
+        val parsed = NativeMediaProbe.fromJson(
+            org.json.JSONObject()
+                .put("duration_ms", 12_500L)
+                .put("width", 1920)
+                .put("height", 1080)
+                .put("has_video", true)
+                .put("has_audio", true)
+                .put("video_codec", "h264")
+                .put("audio_codec", "aac")
+                .put("stream_count", 2)
+        )
+        assertEquals(12_500L, parsed.durationMs)
+        assertEquals(1920, parsed.width)
+        assertEquals(1080, parsed.height)
+        assertTrue(parsed.hasVideo)
+        assertTrue(parsed.hasAudio)
+        assertEquals("h264", parsed.videoCodec)
+        assertEquals("aac", parsed.audioCodec)
+        assertEquals(2, parsed.streamCount)
+
+        val invalidDuration = NativeMediaProbe.fromJson(
+            org.json.JSONObject().put("duration_ms", -1).put("width", -4)
+        )
+        assertNull(invalidDuration.durationMs)
+        assertEquals(0, invalidDuration.width)
+    }
+
+    @Test
     fun timestampRiskFlagsUnreadableOrUnorderedVideoSamples() {
         assertEquals(
             "No readable samples were found.",
