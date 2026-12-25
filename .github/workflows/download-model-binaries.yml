@@ -114,6 +114,10 @@ jobs:
           kokoro_tokens="$(find "$root/Kokoro" -type f -name 'tokens.txt' -print -quit)"
           piper_model="$(find "$root/Piper" -type f -name '*.onnx' -print -quit)"
           piper_tokens="$(find "$root/Piper" -type f -name 'tokens.txt' -print -quit)"
+          echo "Kokoro extracted files:"
+          find "$root/Kokoro" -maxdepth 4 -type f -printf '%p %s bytes\n' | sort
+          echo "Piper extracted files:"
+          find "$root/Piper" -maxdepth 4 -type f -printf '%p %s bytes\n' | sort
           test -n "$kokoro_model" && test -n "$kokoro_voices" && test -n "$kokoro_tokens"
           test -n "$piper_model" && test -n "$piper_tokens"
           if [ "$kokoro_model" != "$root/Kokoro/model.onnx" ]; then mv "$kokoro_model" "$root/Kokoro/model.onnx"; fi
