@@ -164,11 +164,11 @@ internal class MoliMediaOrchestrator @Inject constructor(
                     tooLargeMessage = "ORBIT media input exceeds the 1 GiB per-file limit",
                     emptyMessage = "ORBIT media input is empty",
                 )
+                stagedFiles += staged
                 totalStagedBytes += staged.length()
                 require(totalStagedBytes <= MAX_ORBIT_TOTAL_STAGED_BYTES) {
                     "ORBIT staged media exceeds the 2 GiB per-job limit"
                 }
-                stagedFiles += staged
                 videoInputs.put(JSONObject()
                     .put("input_path", staged.canonicalPath)
                     .put("reference_url", clip.uri.toString())
@@ -231,7 +231,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
             outputs
         } finally {
             stagedFiles.forEach { it.delete() }
-            root.delete()
+            root.deleteRecursively()
         }
     }
 
