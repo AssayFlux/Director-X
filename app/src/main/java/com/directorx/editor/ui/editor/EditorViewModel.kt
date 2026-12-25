@@ -5482,7 +5482,7 @@ class EditorViewModel @Inject constructor(
                 throw cancelled
             } catch (failure: Exception) {
                 cacheArtifact?.delete()
-                durableArtifact?.takeIf { !it.exists() }?.delete()
+                durableArtifact?.delete()
                 AppLog.e("MOLI WAVE", "End-to-end audio mix failed", failure)
                 showToast(
                     failure.message?.takeIf { it.isNotBlank() }
