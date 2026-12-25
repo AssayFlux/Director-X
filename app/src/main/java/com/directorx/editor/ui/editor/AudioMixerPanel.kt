@@ -161,8 +161,8 @@ fun AudioMixerPanel(
         }
 
         val audioTracks = tracks.filter { it.type == TrackType.AUDIO }
-        val hasSoloTrack = audioTracks.any { it.isSolo }
-        val audibleTracks = audioTracks.filter { if (hasSoloTrack) it.isSolo else !it.isMuted }
+        val hasSoloTrack = audioTracks.any { it.isSolo && !it.isMuted }
+        val audibleTracks = audioTracks.filter { !it.isMuted && (!hasSoloTrack || it.isSolo) }
         val sourceClips = audibleTracks.flatMap { track -> track.clips.map { track to it } }
         val firstTimelineMs = sourceClips.minOfOrNull { (track, clip) ->
             track.effectiveTimelineStartMs(clip)
@@ -171,7 +171,7 @@ fun AudioMixerPanel(
             abs(track.pan) > 0.001f || track.audioEffects.isNotEmpty() ||
                 track.clips.any { clip ->
                     clip.trimStartMs != 0L || clip.trimEndMs != clip.sourceDurationMs ||
-                        clip.speed != 1f || clip.isReversed || clip.fadeInMs > 0L ||
+                        clip.speed != 1f || clip.speedCurve != null || clip.isReversed || clip.fadeInMs > 0L ||
                         clip.fadeOutMs > 0L || clip.audioEffects.isNotEmpty()
                 }
         }
@@ -188,8 +188,9 @@ fun AudioMixerPanel(
                 MoliWaveTrack(clip.sourceUri, gainDb, offsetMs)
             }
         }
+        val expectedMixInputs = sourceClips.count { (track, clip) -> track.volume > 0f && clip.volume > 0f }
         val mixReady = !unsupportedMixFeatures && mixInputs.size in 1..16 &&
-            mixInputs.size == sourceClips.count { (_, clip) -> clip.volume > 0f }
+            mixInputs.size == expectedMixInputs
 
         PremiumPanelCard(accent = DirectorXAccents.Green) {
             Text(
