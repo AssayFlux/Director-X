@@ -3648,4 +3648,16 @@
     <string name="privacy_dashboard_controls_update_check">Ajustes → Aplicación y preferencias → Actualizaciones.</string>
     <string name="privacy_dashboard_controls_cloud_project_sync">Ajustes → Aplicación y preferencias → Almacenamiento de proyectos.</string>
     <string name="privacy_dashboard_controls_cloud_account">Ajustes → Membresía y facturación → Cuenta.</string>
+    <string name="privacy_dashboard_category_ai_usage_ledger">Registro de uso de IA</string>
+    <string name="privacy_dashboard_category_project_content">Contenido del proyecto</string>
+    <string name="privacy_dashboard_category_cloud_generative">Solicitudes de IA en la nube</string>
+    <string name="privacy_dashboard_category_opt_in_telemetry">Telemetría opcional</string>
+    <string name="privacy_dashboard_retention_ai_usage_ledger">El historial de uso de IA se almacena localmente hasta que el usuario borra los datos de la aplicación. No se carga automáticamente.</string>
+    <string name="privacy_dashboard_retention_project_content">Los archivos de proyectos y documentos del editor permanecen en el almacenamiento privado hasta que el usuario elimina el proyecto o borra los datos de la aplicación.</string>
+    <string name="privacy_dashboard_retention_cloud_generative">Las solicitudes de IA en la nube solo se envían cuando el usuario elige un proveedor; la conservación en el proveedor sigue sus políticas.</string>
+    <string name="privacy_dashboard_retention_opt_in_telemetry">La telemetría opcional no se envía a menos que el usuario la active expresamente; su conservación depende del ajuste elegido.</string>
+    <string name="privacy_dashboard_controls_ai_usage_ledger">El historial de uso de IA solo se guarda localmente en esta versión. Borra el almacenamiento de la aplicación para eliminarlo; no hay controles separados de exportación o borrado.</string>
+    <string name="privacy_dashboard_controls_project_content">Ajustes → Aplicación y preferencias → Almacenamiento de proyectos; elimina proyectos desde el explorador de proyectos.</string>
+    <string name="privacy_dashboard_controls_cloud_generative">Ajustes → Aplicación y preferencias → Proveedores de IA; desactiva la IA en la nube o desconecta el proveedor.</string>
+    <string name="privacy_dashboard_controls_opt_in_telemetry">Ajustes → Privacidad y datos → Telemetría opcional; puedes desactivarla en cualquier momento.</string>
 </resources>
