@@ -157,4 +157,49 @@ class MoliMediaOrchestratorTest {
         assertEquals("later -> caption", segments.getJSONObject(1).getString("text"))
         assertEquals(2.0, segments.getJSONObject(1).getDouble("start_seconds"), 0.0)
     }
+    @Test
+    fun waveOutputValidationChecksRiffBoundsAndPcmFormat() {
+        fun pcm16Wave(riffSizeOverride: Long? = null): ByteArray {
+            val bytes = java.io.ByteArrayOutputStream()
+            val out = java.io.DataOutputStream(bytes)
+            fun ascii(value: String) = out.write(value.toByteArray(Charsets.US_ASCII))
+            fun u16(value: Int) {
+                out.writeByte(value and 0xff)
+                out.writeByte((value ushr 8) and 0xff)
+            }
+            fun u32(value: Long) {
+                repeat(4) { shift -> out.writeByte(((value ushr (shift * 8)) and 0xff).toInt()) }
+            }
+            ascii("RIFF")
+            u32(riffSizeOverride ?: 40L)
+            ascii("WAVE")
+            ascii("fmt ")
+            u32(16)
+            u16(1) // PCM
+            u16(2) // stereo
+            u32(48_000)
+            u32(192_000)
+            u16(4)
+            u16(16)
+            ascii("data")
+            u32(4)
+            u16(0)
+            u16(0)
+            out.flush()
+            return bytes.toByteArray()
+        }
+
+        val valid = kotlin.io.path.createTempFile("moli-wave-valid", ".wav").toFile()
+        val invalid = kotlin.io.path.createTempFile("moli-wave-invalid", ".wav").toFile()
+        try {
+            valid.writeBytes(pcm16Wave())
+            invalid.writeBytes(pcm16Wave(riffSizeOverride = 39L))
+            assertTrue(MoliMediaOrchestrator.isValidPcm16Wave(valid))
+            assertTrue(!MoliMediaOrchestrator.isValidPcm16Wave(invalid))
+        } finally {
+            valid.delete()
+            invalid.delete()
+        }
+    }
+
 }
