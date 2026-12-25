@@ -1,48 +1,54 @@
 # Licensing and attribution status — Gamma
 
-**Status: REVIEW REQUIRED — not release clearance.** This document is a technical register, not legal advice or a legal opinion. Do not infer ownership, redistribution rights, or commercial permission from the presence of source files or copied licence texts.
+**Status: REVIEW REQUIRED — not release clearance.** This is a technical register, not legal advice or a legal opinion. Do not infer ownership, redistribution rights, or commercial permission from the presence of source files or copied licence texts.
 
-## 1. Root Director X licence
+## 1. Director X licence
 
-The root LICENSE is a custom AssayFlux terms document and still contains unresolved owner, jurisdiction, venue, contact, and ownership-schedule placeholders. Do not fill these by inference. The owner and qualified legal reviewer must approve the licensor identity, scope of owned material, governing law, venue, contact, and all terms before the document is relied upon for distribution.
+The root `LICENSE` is the project-level licence document for Director X-authored material. Any owner, jurisdiction, venue, contact, ownership-schedule or other legal placeholders must be resolved by the rights holder and qualified legal reviewer; do not fill them by inference. The root licence does not replace or override third-party terms.
 
-The custom root terms do not govern third-party components and must not be represented as replacing their licences.
+## 2. Central legal-material layout
 
-## 2. Upstream application attribution
+- `Licences/Upstream/<project>/` — upstream software licence texts, copyright files and bundled third-party notices.
+- `Licences/Models/<model>/` — model-weight licence reviews and model-specific rights assessments.
+- `Notices/Upstream/<project>/NOTICE.md` — separate distribution notice for each upstream tool.
+- `Acknowledgements/Upstream/<project>/ACKNOWLEDGEMENT.md` — separate thanks and AssayFlux integration credit for each upstream tool.
+- `Notices/DirectorX/` and `Acknowledgements/DirectorX/` — project-level notice and acknowledgement.
 
-Director X incorporates portions of ClearCut (formerly NovaCut), by SysAdminDoc, under the MIT License. Preserve the exact copyright and permission notice in UPSTREAM-LICENSE-MIT.txt and all applicable original notices.
+ClearCut's inherited MIT permission/copyright text is retained under `Licences/Upstream/ClearCut/`. Preserve it with all copies or substantial portions of covered upstream code. Do not collapse separate upstream legal records into one generic notice.
 
-## 3. Director X engine upstream catalogue
+## 3. Upstream application and engine attribution
 
-The engine integration catalogue identifies 25 upstream projects. Their source mirrors and copied upstream notices are not proof that every project is compiled, linked, packaged, or licensed for every intended use. Review each project independently, including nested third-party dependencies, per-file exceptions, models, datasets, and assets. See LICENSES/Upstream/UPSTREAM_LICENSES.md and ACKNOWLEDGMENTS.md.
+The engine catalogue identifies 25 upstream tool projects. Their source mirrors and copied licence texts do not prove that every project is compiled, linked, packaged, or licensed for every intended use. Review each project independently, including nested dependencies, per-file exceptions, model weights, datasets and assets. The individual records are indexed in `Licences/README.md`, `Notices/README.md` and `Acknowledgements/README.md`.
 
 ## 4. FFmpeg source and Android runtime
 
-Gamma contains FFmpeg source at third_party/Media/Codecs/FFmpeg/. The checked-in RELEASE file says 9.1.git. The upstream LICENSE.md describes the default FFmpeg codebase as generally LGPL-2.1-or-later and identifies optional GPL components. The copied LGPL/GPL texts are retained under LICENSES/Upstream/FFmpeg/.
+Gamma contains FFmpeg source at `third_party/Media/Codecs/FFmpeg/`. Its own upstream licence texts are retained under `Licences/Upstream/FFmpeg/`. The intended architecture is direct FFmpeg libav* integration through JNI, not FFmpegKit. This migration is not complete merely because upstream source is present.
 
-The intended architecture is direct FFmpeg libav* integration through JNI, not FFmpegKit. This migration is not complete merely because the upstream source is present. Before shipping, verify:
+Before shipping, verify:
 - exact upstream source revision and source provenance;
 - reviewed configure flags and enabled/disabled components;
 - external libraries and their licence compatibility;
 - built shared libraries and configured headers for every shipped Android ABI;
-- binary hashes, build logs, reproducibility/provenance, and corresponding source;
+- binary hashes, build logs, reproducibility/provenance and corresponding source;
 - LGPL relinking/source-access obligations for the exact distributed binary;
 - operation-level native tests and app-level feature parity.
 
-Do not enable GPL or nonfree options without a separately approved licence and distribution decision. Do not describe the native media worker as available while CMake selects its diagnostic-only stub.
+Do not enable GPL or nonfree options without a separately approved licence and distribution decision. Do not describe a native media worker as available while CMake selects a diagnostic-only stub.
 
-## 5. Runtime dependencies, models, and assets
+## 5. MAAM model and other runtime assets
 
-Generate and inspect runtime open-source notices from the exact release dependency graph. Reconcile native binaries against their build manifests and model assets against their model cards, source licences, and redistribution terms. A checksum proves byte identity, not a right to redistribute or use commercially.
+The Granite TTM-R2 checkpoint is stored under `MAAM/models/GraniteTTM/`, not under `Assets/Models/`. Its source-code licence must not be assumed to grant rights to redistribute model weights. The model-specific review under `Licences/Models/GraniteTTM/` remains **review required** until the exact pinned model-card terms, redistribution rights and commercial-use permissions are verified. Checkpoint checksums establish byte identity, not legal permission.
+
+Generate and inspect runtime open-source notices from the exact release dependency graph. Reconcile native binaries against build manifests and model assets against their model cards, source licences and redistribution terms.
 
 ## 6. Release approval gates
 
 1. Resolve root licence placeholders with owner/legal approval.
 2. Confirm ownership and contributor permissions for original Director X material.
-3. Verify all upstream notices and nested dependency licences.
+3. Verify every upstream licence, notice and nested dependency.
 4. Complete direct FFmpeg Android builds and source/relinking compliance review.
 5. Generate and inspect release-variant runtime notices.
-6. Review models, datasets, fonts, icons, media, and store assets.
+6. Review models, datasets, fonts, icons, media and store assets.
 7. Record qualified legal approval against the exact release commit.
 
 **Release gate: BLOCKED pending the checks above.**
