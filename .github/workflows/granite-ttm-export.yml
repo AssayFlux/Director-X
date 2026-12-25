@@ -98,14 +98,21 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Preserve the freshly validated export while moving the checkout to
+          # the newest Alpha tree. A normal rebase can fail on an LFS smudge
+          # because the generated ONNX working file differs from its pointer.
+          cp MAAM/models/GraniteTTM/model.onnx "$RUNNER_TEMP/granite-model.onnx"
+          cp MAAM/models/GraniteTTM/model.onnx.manifest.json "$RUNNER_TEMP/granite-model.manifest.json"
+          git fetch origin Alpha
+          git reset --hard origin/Alpha
+          cp "$RUNNER_TEMP/granite-model.onnx" MAAM/models/GraniteTTM/model.onnx
+          cp "$RUNNER_TEMP/granite-model.manifest.json" MAAM/models/GraniteTTM/model.onnx.manifest.json
           git add MAAM/models/GraniteTTM/model.onnx MAAM/models/GraniteTTM/model.onnx.manifest.json
           if git diff --cached --quiet; then
             echo 'Granite export is unchanged; nothing to promote.'
             exit 0
           fi
           git commit -m 'models: promote self-contained Granite TTM-R2 ONNX export'
-          git fetch origin Alpha
-          git rebase origin/Alpha
           git push origin HEAD:Alpha
       - name: Upload validated model export (not an APK payload)
         uses: actions/upload-artifact@v7
