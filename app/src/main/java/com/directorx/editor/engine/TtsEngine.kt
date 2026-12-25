@@ -8,14 +8,11 @@ import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.directorx.editor.engine.AppLog
-import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
-import com.github.csukuangfj.piper.phonemize.piperPhonemizeInitialize
-import com.github.csukuangfj.piper.phonemize.piperPhonemizeText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +50,6 @@ class TtsEngine @Inject constructor(
     private val sherpaLock = Any()
     @Volatile private var kokoroRuntime: OfflineTts? = null
     @Volatile private var piperRuntime: OfflineTts? = null
-    @Volatile private var phonemizerReady = false
     private val sherpaModelRoot = File(context.filesDir, "models/tts")
     @Volatile private var isReady = false
     private val outputDir = File(context.filesDir, TTS_OUTPUT_DIR_NAME).also { it.mkdirs() }
@@ -278,7 +274,6 @@ class TtsEngine @Inject constructor(
             piperRuntime?.free()
             kokoroRuntime = null
             piperRuntime = null
-            phonemizerReady = false
         }
         isReady = false
     }
@@ -286,22 +281,14 @@ class TtsEngine @Inject constructor(
     private fun hasBundledOfflineModels(): Boolean {
         val kokoro = File(sherpaModelRoot, "kokoro")
         val piper = File(sherpaModelRoot, "piper")
-        return (File(kokoro, "model.onnx").length() > 20_000_000L &&
+        val lexicon = File(sherpaModelRoot, "lexicon-en-us.txt")
+        return lexicon.length() > 1_000_000L && (File(kokoro, "model.onnx").length() > 20_000_000L &&
             File(kokoro, "voices.bin").length() > 1_000_000L &&
             File(kokoro, "tokens.txt").length() > 1_000L) ||
             (File(piper, "model.onnx").length() > 1_000_000L &&
                 File(piper, "tokens.txt").length() > 1_000L)
     }
 
-    private fun initializePhonemizer() {
-        if (phonemizerReady) return
-        synchronized(sherpaLock) {
-            if (!phonemizerReady) {
-                piperPhonemizeInitialize(context)
-                phonemizerReady = true
-            }
-        }
-    }
 
     private fun loadKokoroRuntime(): OfflineTts? = synchronized(sherpaLock) {
         kokoroRuntime?.let { return@synchronized it }
@@ -309,11 +296,11 @@ class TtsEngine @Inject constructor(
         val model = File(directory, "model.onnx")
         val voices = File(directory, "voices.bin")
         val tokens = File(directory, "tokens.txt")
-        if (model.length() <= 20_000_000L || voices.length() <= 1_000_000L || tokens.length() <= 1_000L) {
+        val lexicon = File(sherpaModelRoot, "lexicon-en-us.txt")
+        if (model.length() <= 20_000_000L || voices.length() <= 1_000_000L || tokens.length() <= 1_000L || lexicon.length() <= 1_000_000L) {
             return@synchronized null
         }
         runCatching {
-            initializePhonemizer()
             OfflineTts(
                 config = OfflineTtsConfig(
                     model = OfflineTtsModelConfig(
@@ -321,6 +308,7 @@ class TtsEngine @Inject constructor(
                             model = model.absolutePath,
                             voices = voices.absolutePath,
                             tokens = tokens.absolutePath,
+                            lexicon = lexicon.absolutePath,
                             lang = "en-us",
                         ),
                         numThreads = 2,
@@ -336,15 +324,16 @@ class TtsEngine @Inject constructor(
         val directory = File(sherpaModelRoot, "piper")
         val model = File(directory, "model.onnx")
         val tokens = File(directory, "tokens.txt")
-        if (model.length() <= 1_000_000L || tokens.length() <= 1_000L) return@synchronized null
+        val lexicon = File(sherpaModelRoot, "lexicon-en-us.txt")
+        if (model.length() <= 1_000_000L || tokens.length() <= 1_000L || lexicon.length() <= 1_000_000L) return@synchronized null
         runCatching {
-            initializePhonemizer()
             OfflineTts(
                 config = OfflineTtsConfig(
                     model = OfflineTtsModelConfig(
                         vits = OfflineTtsVitsModelConfig(
                             model = model.absolutePath,
                             tokens = tokens.absolutePath,
+                            lexicon = lexicon.absolutePath,
                         ),
                         numThreads = 2,
                         provider = "cpu",
@@ -356,12 +345,6 @@ class TtsEngine @Inject constructor(
 
     private fun synthesizeWithSherpa(text: String, style: VoiceStyle, locale: Locale): File? {
         if (text.isBlank() || !locale.language.equals("en", ignoreCase = true)) return null
-        val phonemes = runCatching {
-            initializePhonemizer()
-            val result = piperPhonemizeText(text, "en-us") ?: return null
-            try { Array(result.numSentences) { index -> result.getPhonemes(index) } }
-            finally { result.close() }
-        }.onFailure { AppLog.w("TtsEngine", "English phonemization failed", it) }.getOrNull() ?: return null
         val engines = listOfNotNull(loadKokoroRuntime(), loadPiperRuntime())
         if (engines.isEmpty()) return null
         cleanupOldFiles()
@@ -372,7 +355,7 @@ class TtsEngine @Inject constructor(
             try {
                 val audio = engine.generateWithConfig(
                     text,
-                    GenerationConfig(sid = 0, speed = style.rate.coerceIn(0.6f, 1.6f), phonemeCodepoints = phonemes),
+                    GenerationConfig(sid = 0, speed = style.rate.coerceIn(0.6f, 1.6f)),
                 )
                 check(audio.samples.isNotEmpty() && audio.sampleRate > 0) { "TTS runtime returned empty audio" }
                 writePcm16Wav(partialFile, audio.samples, audio.sampleRate)
