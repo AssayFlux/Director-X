@@ -4,13 +4,13 @@ on:
   push:
     branches: [Gamma]
     paths:
-      - ".github/workflows/moli-granite-ttm-onnx-export.yml"
+      - ".github/workflows/directorx-model-export.yml"
       - "tools/engine/models/export_granite_ttm.py"
       - "tools/engine/models/export_granite_ttm.sh"
       - "tools/engine/models/granite_contract.py"
       - "tools/engine/models/requirements-granite-onnx.txt"
       - "tools/engine/models/test_granite_contract.py"
-      - "Assets/Models/GraniteTTM/model.safetensors"
+      - "MAAM/models/GraniteTTM/model.safetensors"
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,8 +38,8 @@ jobs:
         with:
           name: granite-ttm-r2-onnx
           path: |
-            Assets/Models/GraniteTTM/model.onnx
-            Assets/Models/GraniteTTM/model.onnx.manifest.json
-            Assets/Models/GraniteTTM/SHA256SUMS
+            MAAM/models/GraniteTTM/model.onnx
+            MAAM/models/GraniteTTM/model.onnx.manifest.json
+            MAAM/models/GraniteTTM/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
