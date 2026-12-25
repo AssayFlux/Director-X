@@ -555,8 +555,18 @@ public:
         }
         const int video_index = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
         const int audio_index = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
-        const std::int64_t duration_ms = format->duration == AV_NOPTS_VALUE
-            ? -1 : av_rescale_q(format->duration, AV_TIME_BASE_Q, AVRational{1, 1000});
+        std::int64_t duration_us = format->duration;
+        if (duration_us == AV_NOPTS_VALUE) {
+            duration_us = 0;
+            for (unsigned int i = 0; i < format->nb_streams; ++i) {
+                const AVStream* stream = format->streams[i];
+                if (stream->duration == AV_NOPTS_VALUE) continue;
+                duration_us = std::max(duration_us, av_rescale_q(
+                    stream->duration, stream->time_base, AV_TIME_BASE_Q));
+            }
+        }
+        const std::int64_t duration_ms = duration_us > 0
+            ? av_rescale_q(duration_us, AV_TIME_BASE_Q, AVRational{1, 1000}) : -1;
         const std::string container = format->iformat != nullptr ? format->iformat->name : "";
         const std::string video_codec = video_index >= 0
             ? avcodec_get_name(format->streams[video_index]->codecpar->codec_id) : "";
