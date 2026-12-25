@@ -165,9 +165,22 @@ def main() -> None:
     splash_folder.mkdir(parents=True, exist_ok=True)
     (splash_folder / "directorx_splash_logo.png").write_bytes(
         render_png(splash_logo, 432, fit_fraction=0.82))
-    compose_height = round(720 / 1.624)
+    # Match the generated Compose drawable to the selected artwork's native
+    # aspect ratio. The Image composable can then size itself from its intrinsic
+    # dimensions and keep the complete image centered without stretching/cropping.
+    if splash_logo.suffix.lower() == ".svg":
+        splash_dimensions = cairosvg.svg2png(url=str(splash_logo), output_width=720)
+        with Image.open(BytesIO(splash_dimensions)) as opened:
+            splash_width, splash_height = opened.size
+    else:
+        with Image.open(splash_logo) as opened:
+            if getattr(opened, "is_animated", False):
+                opened.seek(0)
+            splash_width, splash_height = opened.size
+    compose_width = 720
+    compose_height = max(1, round(compose_width * splash_height / splash_width))
     (splash_folder / "directorx_compose_logo.png").write_bytes(
-        render_png(splash_logo, 720, compose_height, fit_fraction=0.98))
+        render_png(splash_logo, compose_width, compose_height, fit_fraction=0.98))
     (splash_folder / "directorx_watermark.png").write_bytes(render_watermark_png(splash_logo))
 
     values = output / "values"
