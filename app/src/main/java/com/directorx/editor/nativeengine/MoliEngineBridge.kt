@@ -1,5 +1,6 @@
 package com.directorx.editor.nativeengine
 
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -29,13 +30,19 @@ internal data class MoliJobEvent(
 )
 
 internal object MoliEngineBridge {
-    // The shared native Engine and its memory governor are process-wide. Keep
-    // Android job execution bounded until the native scheduler owns concurrency.
+    // Native execution is serialized until the C++ scheduler owns concurrency.
+    // Bound the number of active + waiting Kotlin submissions so callers cannot
+    // create an unbounded coroutine backlog around the native engine.
     private val jobMutex = Mutex()
-    private val loaded: Boolean = runCatching {
+    private val pendingJobs = AtomicInteger(0)
+    private val loaded: Boolean = try {
         System.loadLibrary("directorx_moli")
         true
-    }.getOrDefault(false)
+    } catch (_: LinkageError) {
+        false
+    } catch (_: Exception) {
+        false
+    }
 
     private external fun nativeEngineInfo(): String
     private external fun nativeWorkerCatalog(): String
@@ -48,6 +55,7 @@ internal object MoliEngineBridge {
     fun isLoaded(): Boolean = loaded
 
     private const val EVENT_POLL_INTERVAL_MS = 40L
+    private const val MAX_PENDING_JOBS = 4
 
     fun engineInfo(): String? =
         if (loaded) runCatching { nativeEngineInfo() }.getOrNull() else null
@@ -64,78 +72,91 @@ internal object MoliEngineBridge {
         jobId: String,
         requestJson: String,
         onEvent: (MoliJobEvent) -> Unit = {},
-    ): String = jobMutex.withLock {
+    ): String {
         check(loaded) { "MOLI native engine is not loaded" }
         require(jobId.isNotBlank()) { "jobId must not be blank" }
         require(requestJson.isNotBlank()) { "requestJson must not be blank" }
-        check(nativeBeginJob(jobId)) { "A MOLI job with this jobId is already active" }
 
-        val completion = CompletableDeferred<String>()
-        val seenEvents = mutableSetOf<MoliJobEvent>()
-        val progressAggregator = MoliJobProgressAggregator(plannedStepCount)
-        val plannedStepCount = try {
-            JSONObject(requestJson).optJSONArray("steps")?.length()?.coerceAtLeast(1) ?: 1
-        } catch (_: Exception) {
-            1
+        val pending = pendingJobs.incrementAndGet()
+        if (pending > MAX_PENDING_JOBS) {
+            pendingJobs.decrementAndGet()
+            throw IllegalStateException("MOLI queue is full; at most $MAX_PENDING_JOBS jobs may be active or waiting")
         }
-        val worker = Thread({
-            try {
-                completion.complete(nativeRunJob(jobId, requestJson))
-            } catch (failure: Throwable) {
-                completion.completeExceptionally(failure)
-            }
-        }, "DirectorX-MOLI-$jobId").apply { isDaemon = true }
 
-        fun dispatch(events: JSONArray?) {
-            if (events == null) return
-            for (index in 0 until events.length()) {
-                val raw = events.optJSONObject(index) ?: continue
-                val event = MoliJobEvent(
-                    jobId = raw.optString("jobId", jobId),
-                    stepId = raw.optString("stepId"),
-                    status = raw.optString("status", "unknown"),
-                    attempt = raw.optInt("attempt", 0).coerceAtLeast(0),
-                    message = raw.optString("message"),
-                    progress = raw.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f),
-                )
-                if (seenEvents.add(event)) {
-                    runCatching { onEvent(progressAggregator.update(event)) }
+        return try {
+            jobMutex.withLock {
+                check(nativeBeginJob(jobId)) { "A MOLI job with this jobId is already active" }
+
+                val completion = CompletableDeferred<String>()
+                val seenEvents = mutableSetOf<MoliJobEvent>()
+                val plannedStepCount = try {
+                    JSONObject(requestJson).optJSONArray("steps")?.length()?.coerceAtLeast(1) ?: 1
+                } catch (_: Exception) {
+                    1
                 }
-            }
-        }
+                val progressAggregator = MoliJobProgressAggregator(plannedStepCount)
+                val worker = Thread({
+                    try {
+                        completion.complete(nativeRunJob(jobId, requestJson))
+                    } catch (failure: Throwable) {
+                        completion.completeExceptionally(failure)
+                    }
+                }, "DirectorX-MOLI-$jobId").apply { isDaemon = true }
 
-        fun pollEvents() {
-            val pending = runCatching { nativePollJobEvents(jobId) }.getOrNull() ?: return
-            dispatch(runCatching { JSONArray(pending) }.getOrNull())
-        }
+                fun dispatch(events: JSONArray?) {
+                    if (events == null) return
+                    for (index in 0 until events.length()) {
+                        val raw = events.optJSONObject(index) ?: continue
+                        val event = MoliJobEvent(
+                            jobId = raw.optString("jobId", jobId),
+                            stepId = raw.optString("stepId"),
+                            status = raw.optString("status", "unknown"),
+                            attempt = raw.optInt("attempt", 0).coerceAtLeast(0),
+                            message = raw.optString("message"),
+                            progress = raw.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f),
+                        )
+                        if (seenEvents.add(event)) {
+                            runCatching { onEvent(progressAggregator.update(event)) }
+                        }
+                    }
+                }
 
-        try {
-            worker.start()
-            while (!completion.isCompleted) {
-                pollEvents()
-                delay(EVENT_POLL_INTERVAL_MS)
-            }
-            pollEvents()
-            val result = completion.await()
-            dispatch(runCatching { JSONObject(result).optJSONArray("events") }.getOrNull())
-            result
-        } catch (cancelled: CancellationException) {
-            runCatching { nativeCancelJob(jobId) }
-            withContext(NonCancellable) {
-                while (!completion.isCompleted) {
+                fun pollEvents() {
+                    val pendingEvents = runCatching { nativePollJobEvents(jobId) }.getOrNull() ?: return
+                    dispatch(runCatching { JSONArray(pendingEvents) }.getOrNull())
+                }
+
+                try {
+                    worker.start()
+                    while (!completion.isCompleted) {
+                        pollEvents()
+                        delay(EVENT_POLL_INTERVAL_MS)
+                    }
                     pollEvents()
-                    delay(EVENT_POLL_INTERVAL_MS)
-                }
-                pollEvents()
-                runCatching {
-                    completion.await()
-                }.onSuccess { result ->
+                    val result = completion.await()
                     dispatch(runCatching { JSONObject(result).optJSONArray("events") }.getOrNull())
+                    result
+                } catch (cancelled: CancellationException) {
+                    runCatching { nativeCancelJob(jobId) }
+                    withContext(NonCancellable) {
+                        while (!completion.isCompleted) {
+                            pollEvents()
+                            delay(EVENT_POLL_INTERVAL_MS)
+                        }
+                        pollEvents()
+                        runCatching {
+                            completion.await()
+                        }.onSuccess { result ->
+                            dispatch(runCatching { JSONObject(result).optJSONArray("events") }.getOrNull())
+                        }
+                    }
+                    throw cancelled
+                } finally {
+                    runCatching { nativeFinishJob(jobId) }
                 }
             }
-            throw cancelled
         } finally {
-            runCatching { nativeFinishJob(jobId) }
+            pendingJobs.decrementAndGet()
         }
     }
 
