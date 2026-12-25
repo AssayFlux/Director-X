@@ -8,6 +8,9 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.webkit.MimeTypeMap
+import com.directorx.editor.nativeengine.MoliMediaOrchestrator
+import kotlinx.coroutines.CancellationException
+import org.json.JSONObject
 import androidx.core.net.toUri
 import com.directorx.editor.model.ImageOverlay
 import com.directorx.editor.model.Track
@@ -77,6 +80,30 @@ data class MediaTrackDiagnostic(
         }
 }
 
+data class NativeMediaProbe(
+    val durationMs: Long?,
+    val width: Int,
+    val height: Int,
+    val hasVideo: Boolean,
+    val hasAudio: Boolean,
+    val videoCodec: String?,
+    val audioCodec: String?,
+    val streamCount: Int,
+) {
+    companion object {
+        internal fun fromJson(value: JSONObject): NativeMediaProbe = NativeMediaProbe(
+            durationMs = value.optLong("duration_ms", -1L).takeIf { it >= 0L },
+            width = value.optInt("width", 0).coerceAtLeast(0),
+            height = value.optInt("height", 0).coerceAtLeast(0),
+            hasVideo = value.optBoolean("has_video", false),
+            hasAudio = value.optBoolean("has_audio", false),
+            videoCodec = value.optString("video_codec").takeIf { it.isNotBlank() },
+            audioCodec = value.optString("audio_codec").takeIf { it.isNotBlank() },
+            streamCount = value.optInt("stream_count", 0).coerceAtLeast(0),
+        )
+    }
+}
+
 data class MediaDiagnostic(
     val uri: String,
     val kind: MediaDiagnosticKind,
@@ -92,6 +119,7 @@ data class MediaDiagnostic(
     val colorRisk: String? = null,
     val metadataSidecars: List<MetadataSidecarTrack> = emptyList(),
     val probeError: String? = null,
+    val nativeProbe: NativeMediaProbe? = null,
 ) {
     val videoTracks: List<MediaTrackDiagnostic> get() = tracks.filter { it.isVideo }
     val keyframeCount: Int get() = videoTracks.sumOf { it.syncFrameCount }
@@ -158,6 +186,9 @@ internal fun nearestSyncFrameMs(
 class MediaDiagnosticsProbe @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
+    private val moliMediaOrchestrator by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        MoliMediaOrchestrator(context)
+    }
     suspend fun probeTracks(
         tracks: List<Track>,
         imageOverlays: List<ImageOverlay> = emptyList(),
@@ -174,6 +205,19 @@ class MediaDiagnosticsProbe @Inject constructor(
         targetMs: Long,
         direction: SyncFrameDirection,
     ): Long? {
+        val nativeProbe = if (MoliMediaOrchestrator.isAvailable()) {
+            try {
+                NativeMediaProbe.fromJson(moliMediaOrchestrator.probe(uri))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                AppLog.w(TAG, "MOLI LENS probe unavailable for ${uri.redacted()}; using Android extractor", failure)
+                null
+            }
+        } else {
+            null
+        }
+
         val extractor = MediaExtractor()
         return try {
             extractor.setDataSource(context, uri, emptyMap())
@@ -198,7 +242,7 @@ class MediaDiagnosticsProbe @Inject constructor(
         }
     }
 
-    private fun probe(uri: Uri): MediaDiagnostic {
+    private suspend fun probe(uri: Uri): MediaDiagnostic {
         val uriString = uri.toString()
         val containerMimeType = resolveMimeType(uri)
         if (isImage(uri, containerMimeType)) {
@@ -244,13 +288,13 @@ class MediaDiagnosticsProbe @Inject constructor(
             MediaDiagnostic(
                 uri = uriString,
                 kind = when {
-                    videoTracks.isNotEmpty() -> MediaDiagnosticKind.VIDEO
-                    tracks.any { it.isAudio } -> MediaDiagnosticKind.AUDIO
+                    videoTracks.isNotEmpty() || nativeProbe?.hasVideo == true -> MediaDiagnosticKind.VIDEO
+                    tracks.any { it.isAudio } || nativeProbe?.hasAudio == true -> MediaDiagnosticKind.AUDIO
                     tracks.isNotEmpty() -> MediaDiagnosticKind.UNKNOWN
                     else -> MediaDiagnosticKind.UNKNOWN
                 },
                 containerMimeType = containerMimeType,
-                durationMs = durationMs ?: retrieverMetadata.durationMs,
+                durationMs = durationMs ?: nativeProbe?.durationMs ?: retrieverMetadata.durationMs,
                 rotationDegrees = retrieverMetadata.rotationDegrees,
                 tracks = tracks,
                 colorConfidence = when {
@@ -266,7 +310,8 @@ class MediaDiagnosticsProbe @Inject constructor(
                 timestampRisk = timestampRisk,
                 colorRisk = colorRisk,
                 metadataSidecars = metadataSidecars,
-                probeError = "No readable media tracks.".takeIf { tracks.isEmpty() },
+                probeError = "No readable media tracks.".takeIf { tracks.isEmpty() && nativeProbe == null },
+                nativeProbe = nativeProbe,
             )
         } catch (t: Throwable) {
             MediaDiagnostic(
