@@ -181,7 +181,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
         }
     }
 
-    /** Execute SCRIBE through MOLI and return the private SRT artifact. */
+    /** Execute SCRIBE through MOLI and return a private SRT or WebVTT artifact. */
     suspend fun writeSubtitles(
         segments: JSONArray,
         onEvent: (MoliJobEvent) -> Unit = {},
@@ -212,7 +212,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
                 stepResult?.optString("error").orEmpty().ifBlank { "MOLI SCRIBE did not complete" }
             }
             check(output.isFile && output.length() > 0L) {
-                "MOLI SCRIBE reported success without publishing an SRT file"
+                "MOLI SCRIBE reported success without publishing a subtitle file"
             }
             output
         } catch (failure: Throwable) {
