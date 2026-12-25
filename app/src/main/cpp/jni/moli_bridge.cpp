@@ -380,7 +380,7 @@ public:
         const std::size_t riff_end = static_cast<std::size_t>(riff_payload_size) + 8U;
         std::size_t cursor = 12, data_offset = 0, data_size = 0;
         std::uint16_t format = 0, channels = 0, bits = 0, block_align = 0;
-        std::uint32_t sample_rate = 0;
+        std::uint32_t sample_rate = 0, byte_rate = 0;
         bool has_format_chunk = false;
         bool has_data_chunk = false;
         while (cursor <= riff_end && riff_end - cursor >= 8) {
@@ -397,6 +397,7 @@ public:
                 format = u16(payload);
                 channels = u16(payload + 2);
                 sample_rate = u32(payload + 4);
+                byte_rate = u32(payload + 8);
                 block_align = u16(payload + 12);
                 bits = u16(payload + 14);
             } else if (std::memcmp(bytes.data() + cursor, "data", 4) == 0) {
@@ -412,7 +413,9 @@ public:
             return moli::engine::ToolResult::fail("WAVE RIFF chunk table is malformed");
         if (!has_format_chunk || !has_data_chunk || format != 1 || bits != 16 || channels == 0 || channels > 8 ||
             sample_rate < 8000 || sample_rate > 192000 ||
-            block_align != channels * 2 || data_offset == 0 || data_size == 0 ||
+            block_align != channels * 2 ||
+            byte_rate != sample_rate * static_cast<std::uint32_t>(block_align) ||
+            data_offset == 0 || data_size == 0 ||
             data_size % block_align != 0)
             return moli::engine::ToolResult::fail("WAVE supports PCM16 WAV with 1..8 channels only");
 
