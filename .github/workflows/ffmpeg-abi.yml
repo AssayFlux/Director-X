@@ -7,7 +7,7 @@ on:
         description: Android API used to build FFmpeg (minimum 26)
         required: true
         type: choice
-        options: ["26", "28", "29", "30", "31", "32", "33", "34", "35", "36"]
+        options: ["26", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37"]
         default: "26"
 
 permissions:
@@ -45,9 +45,8 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x 2>/dev/null | sort -V | tail -n 1)"
           test -n "$SDKMANAGER" || { echo "::error::sdkmanager not found"; exit 1; }
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+          "$SDKMANAGER" --install "platforms;android-37" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
           echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
-          if [[ -d "$SDK_ROOT/platforms/android-37.0" && ! -e "$SDK_ROOT/platforms/android-37" ]]; then ln -s android-37.0 "$SDK_ROOT/platforms/android-37"; fi
           test -f "$SDK_ROOT/platforms/android-37/android.jar"
       - name: Verify pinned FFmpeg source and license profile
         shell: bash
@@ -59,6 +58,7 @@ jobs:
           grep -q -- "--disable-gpl" scripts/build_ffmpeg_android.sh
           grep -q -- "--disable-version3" scripts/build_ffmpeg_android.sh
           grep -q -- "--disable-nonfree" scripts/build_ffmpeg_android.sh
+          grep -q -- "--disable-network" scripts/build_ffmpeg_android.sh
       - name: Rebuild all four ABI packages from the pinned source
         shell: bash
         run: |
