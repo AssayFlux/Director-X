@@ -46,7 +46,9 @@ class AiToolRequirementsTest {
             "video_upscale",
             "ai_background",
             "ai_stabilize",
-            "ai_style_transfer"
+            "ai_style_transfer",
+            "tap_segment",
+            "tts_offline"
         )
         for (toolId in activeModelAwareToolIds) {
             assertNotNull("$toolId must resolve before AiModelRequirementSheet adoption", AiToolRequirements.requirementFor(toolId))
@@ -97,8 +99,8 @@ class AiToolRequirementsTest {
     @Test
     fun isDownloadable_reflectsAvailability() {
         val auto = AiToolRequirements.requirementFor("auto_captions")!!
-        assertEquals(AiToolRequirements.Availability.MODEL_DOWNLOAD_REQUIRED, auto.availability)
-        assertTrue(auto.isDownloadable)
+        assertEquals(AiToolRequirements.Availability.READY, auto.availability)
+        assertFalse(auto.isDownloadable)
 
         val noise = AiToolRequirements.requirementFor("denoise")!!
         assertEquals(AiToolRequirements.Availability.READY, noise.availability)
@@ -143,7 +145,7 @@ class AiToolRequirementsTest {
         assertEquals("modnet.portrait.quantized.onnx", modnet.modelRegistryId)
         assertTrue(modnet.isDownloadable)
 
-        for (toolId in listOf("video_upscale", "frame_interp", "ai_style_transfer", "tap_segment")) {
+        for (toolId in listOf("video_upscale", "frame_interp", "ai_style_transfer")) {
             val req = AiToolRequirements.requirementFor(toolId)!!
             assertEquals(AiToolRequirements.Availability.MODEL_DOWNLOAD_REQUIRED, req.availability)
             assertEquals(AiToolRequirements.DeliveryMode.EXPLICIT_DOWNLOAD, req.deliveryMode)
@@ -156,14 +158,11 @@ class AiToolRequirementsTest {
     @Test
     fun runnableOnDeviceToolsReferenceActiveModelRegistryRows() {
         val activeRegistryIds = setOf(
-            "whisper.tiny.en.onnx",
-            "selfie_segmenter.tflite",
             "lama_dilated.onnx",
             "deep_filter_mobile_model",
             "real_esrgan.x4plus_128.onnx",
             "rife.4.9.onnx",
             "fast_nst.udnie_9.onnx",
-            "sam2.1.hiera_tiny.encoder_decoder",
             "modnet.portrait.quantized.onnx"
         )
 
@@ -212,9 +211,9 @@ class AiToolRequirementsTest {
                         req.deliveryMode != AiToolRequirements.DeliveryMode.CLOUD_ONLY
                     )
                     if (req.deliveryMode == AiToolRequirements.DeliveryMode.BUILT_IN) {
-                        assertEquals(
-                            AiToolRequirements.RuntimeChecksumBehavior.NOT_APPLICABLE,
-                            req.runtimeChecksum,
+                        assertTrue(
+                            req.runtimeChecksum == AiToolRequirements.RuntimeChecksumBehavior.NOT_APPLICABLE ||
+                                req.runtimeChecksum == AiToolRequirements.RuntimeChecksumBehavior.BUILD_ARTIFACT_PINNED
                         )
                     } else {
                         assertTrue(
@@ -230,10 +229,20 @@ class AiToolRequirementsTest {
     @Test
     fun sizeMb_isMegabyteFloor() {
         val auto = AiToolRequirements.requirementFor("auto_captions")!!
-        // 152_000_000 bytes / 1_048_576 = ~144 MB (binary). Use floor.
-        assertEquals(144, auto.sizeMb)
+        // Bundled models have no first-run download size.
+        assertEquals(0, auto.sizeMb)
     }
 
+    @Test
+    fun bundledSpeechAndSegmentationModelsAreReadyWithoutDownload() {
+        for (toolId in listOf("auto_captions", "remove_bg", "tap_segment", "tts_offline")) {
+            val requirement = AiToolRequirements.requirementFor(toolId)!!
+            assertEquals(AiToolRequirements.DeliveryMode.BUILT_IN, requirement.deliveryMode)
+            assertEquals(AiToolRequirements.Availability.READY, requirement.availability)
+            assertFalse(requirement.isDownloadable)
+            assertEquals(0L, requirement.estimatedBytes)
+        }
+    }
     @Test
     fun readyToolsExist_soSheetCanShowImmediateUseCases() {
         // At least one tool must be READY out of the box, otherwise the
