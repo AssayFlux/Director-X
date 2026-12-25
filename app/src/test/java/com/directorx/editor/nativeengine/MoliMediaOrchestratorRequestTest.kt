@@ -1,5 +1,6 @@
 package com.directorx.editor.nativeengine
 
+import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -42,6 +43,32 @@ class MoliMediaOrchestratorRequestTest {
             outputPath = "/cache/captions.srt",
             allowedRoot = "/cache",
             format = "VTT",
+        )
+    }
+
+    @Test
+    fun waveBuildsSageMultitrackMixInputs() {
+        val inputs = MoliMediaOrchestrator.buildWaveMixWorkerInputs(
+            tracks = listOf(
+                MoliWaveTrack(Uri.parse("content://media/audio/1"), gainDb = -3.0, offsetMs = 250L),
+                MoliWaveTrack(Uri.parse("file:///cache/voice.wav"), gainDb = 1.5, offsetMs = 0L),
+            ),
+            targetPeakDbfs = -1.0,
+        )
+        val wave = inputs.getJSONObject("WAVE")
+        val tracks = wave.getJSONArray("tracks")
+        assertEquals("MIX", wave.getString("operation"))
+        assertEquals(-1.0, wave.getDouble("target_peak_dbfs"), 1e-6)
+        assertEquals(2, tracks.length())
+        assertEquals(-3.0, tracks.getJSONObject(0).getDouble("gain_db"), 1e-6)
+        assertEquals(250L, tracks.getJSONObject(0).getLong("offset_ms"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun waveRejectsMixTrackOutsideGainBounds() {
+        MoliMediaOrchestrator.buildWaveMixWorkerInputs(
+            tracks = listOf(MoliWaveTrack(Uri.parse("content://media/audio/1"), gainDb = 24.0)),
+            targetPeakDbfs = -1.0,
         )
     }
 
