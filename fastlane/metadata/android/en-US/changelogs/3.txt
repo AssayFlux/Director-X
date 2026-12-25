@@ -1,0 +1,3 @@
+- Director X v0.1.2 updates the Android editing workspace, native media orchestration and model-backed tooling.
+- Includes the current project, timeline, media import/export and accessibility improvements represented by this release build.
+- Optional AI models remain separately downloaded and checksum-verified; model availability depends on feature gates, device compatibility and licence review.
