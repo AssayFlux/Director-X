@@ -32,7 +32,7 @@ Each model directory contains `Source.txt` and `Sha256Sums.txt`. The catalogue's
 ## Integrity, downloads and activation
 
 - Runtime engines retain their explicit download flow, pinned SHA-256 values, byte-size bounds, cancellation behavior and inference/session contracts.
-- Engine artifact URLs reference the immutable model snapshot commit `9a23c7e7f914516295d05f695714e4c9eaa8f55c`; do not silently replace these with branch-relative URLs.
+- Engine artifact URLs reference the immutable model snapshot commit `5399ea35dee230faa409481b08dc5614fabf80c4`; do not silently replace these with branch-relative URLs.
 - Downloaded artifacts are installed under app-private storage only after integrity checks. Do not copy these large weights into `app/src/main/assets` or `res/raw`.
 - The uploaded Whisper `vocab.json` was excluded because it does not match the engine's pinned vocabulary. `WhisperEngine` fetches the correct vocabulary from its pinned upstream revision and verifies its SHA-256 independently.
 - Granite TTM-R2 remains under `MAAM/models/GraniteTTM/`; it is a MAAM advisory telemetry forecaster, not an editor effect or worker-admission authority.
