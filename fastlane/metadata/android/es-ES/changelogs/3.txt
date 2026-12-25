@@ -1,0 +1,3 @@
+- Actualizaciones de Director X v0.1.2 para el espacio de edición de Android, la orquestación nativa de medios y las herramientas basadas en modelos.
+- Incluye mejoras de proyectos, línea de tiempo, importación y exportación de medios y accesibilidad presentes en esta versión.
+- Los modelos de IA opcionales se descargan por separado y se verifican mediante SHA-256; su disponibilidad depende de los requisitos del dispositivo, las funciones habilitadas y la revisión de licencias.
