@@ -48,12 +48,9 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
         ))
         .put(capability(
             "DENOISE",
-            noiseReduction.isAvailable(),
-            if (noiseReduction.isAvailable())
-                "DeepFilterNet 3 with measured spectral-gate fallback; FFmpeg audio decode/encode required"
-            else
-                "FFmpeg audio decode/encode runtime unavailable"
-        ))
+            true,
+            "Still images: bounded edge-preserving bilateral filter; audio: DeepFilterNet 3 or measured spectral-gate fallback"
+        ).put("audio_available", noiseReduction.isAvailable()))
 
     suspend fun execute(codename: String, inputs: JSONObject, onProgress: (Float) -> Unit = {}) =
         withContext(Dispatchers.IO) {
