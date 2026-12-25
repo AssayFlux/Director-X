@@ -103,6 +103,9 @@ class DirectorXSmokeTest {
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_DIAGNOSTICS_PAGE).assertIsDisplayed()
         compose.assertAccessibilityChecksPass()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_APP)
+            .performScrollTo()
+            .performClick()
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_REPLAY_TUTORIAL)
             .performScrollTo()
