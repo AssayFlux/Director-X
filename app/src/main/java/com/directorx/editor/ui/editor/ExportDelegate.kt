@@ -142,7 +142,14 @@ class ExportDelegate(
         }
         if (!forgeAvailable) return null
         return try {
-            val report = MoliMediaOrchestrator(appContext).validateExportArtifact(outputFile)
+            val report = MoliMediaOrchestrator(appContext).validateExportArtifact(
+                outputFile,
+                onEvent = { event ->
+                    if (event.status == "running") {
+                        AppLog.d("FORGE", "${(event.progress * 100f).toInt()}% ${event.message}")
+                    }
+                },
+            )
             AppLog.d(
                 "FORGE",
                 "Validated export: ${report.optString("container")} " +
