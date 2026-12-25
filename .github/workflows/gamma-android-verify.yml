@@ -82,7 +82,7 @@ jobs:
         shell: bash
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --channel=0 --install "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.3.13750724"
+          sdkmanager --channel=0 --install "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.3.13750724" "system-images;android-37;google_apis;x86_64"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
       - name: Install Python build-time branding renderers
         shell: bash
@@ -97,7 +97,8 @@ jobs:
           ./gradlew --no-daemon --stacktrace \
             :app:testQaUnitTest \
             :app:lintQa \
-            :app:assembleQa
+            :app:assembleQa \
+            :app:directorXApi37QaAndroidTest
       - name: Verify QA APK identity and native ABI payloads
         shell: bash
         run: |
