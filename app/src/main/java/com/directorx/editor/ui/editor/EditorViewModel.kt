@@ -622,7 +622,6 @@ class EditorViewModel @Inject constructor(
         getSelectedClip = ::getSelectedClip, updatePreview = ::updatePreview,
         saveProject = ::saveProject,
         entitlementSnapshotProvider = { entitlementStore.snapshot.value },
-        moliChromaAnalyzer = { uri, mode -> moliMediaOrchestrator.analyzeChroma(uri, mode) },
     )
 
     val audioMixerDelegate = AudioMixerDelegate(
