@@ -2755,14 +2755,9 @@ private fun privacyDashboardActions(
     PrivacyDashboard.Category.PROCESS_EXIT_HISTORY ->
         listOf(PrivacyDashboardAction(labels.exportDiagnostics, onExportDiagnostics))
 
-    PrivacyDashboard.Category.ML_MODELS -> buildList {
-        if (canRemoveWhisperModel) {
-            add(PrivacyDashboardAction(labels.removeWhisperModel, onRemoveWhisperModel))
-        }
-        if (canRemoveSegmentationModel) {
-            add(PrivacyDashboardAction(labels.removeSegmentationModel, onRemoveSegmentationModel))
-        }
-    }
+    // Bundled model files are restored automatically from the installed app package;
+
+    PrivacyDashboard.Category.ML_MODELS -> emptyList()
 
     PrivacyDashboard.Category.MEDIAPIPE_METRICS ->
         if (mediaPipeConsentGranted) {
