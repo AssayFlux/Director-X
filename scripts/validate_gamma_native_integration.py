@@ -97,6 +97,13 @@ def main() -> None:
         if contract not in editor:
             fail(f"Editor media import is not routed through MOLI LENS: {contract}")
     print("PASS: editor media import uses bounded MOLI LENS metadata probing with Android fallback")
+    ffmpeg_engine = (ROOT / "app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt").read_text(encoding="utf-8")
+    if "com.arthenica.ffmpegkit" in ffmpeg_engine or "FFmpegKit" in ffmpeg_engine:
+        fail("Gamma FFmpegEngine must not depend on FFmpegKit")
+    for contract in ("NativeMediaBridge", "descriptor.statSize >= 0L", "ParcelFileDescriptor.AutoCloseInputStream", "MAX_STAGED_MEDIA_BYTES"):
+        if contract not in ffmpeg_engine:
+            fail(f"Direct FFmpegEngine SAF/native contract is missing {contract}")
+    print("PASS: FFmpegEngine uses typed JNI operations and bounded staging for non-seekable SAF providers")
     media_bridge = (JNI / "native_media_bridge.cpp").read_text(encoding="utf-8")
     for contract in (
         '"encodeImageSequence":true',
