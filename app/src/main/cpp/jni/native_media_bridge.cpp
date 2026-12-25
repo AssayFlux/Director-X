@@ -2093,8 +2093,16 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         const enum AVPixelFormat fmts[]={AV_PIX_FMT_YUV420P,AV_PIX_FMT_NONE};
         status=av_opt_set_bin(vout,"pix_fmts",reinterpret_cast<const uint8_t*>(fmts),static_cast<int>(sizeof(fmts)),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         status=avfilter_link(vs,0,vr,0);if(status>=0)status=avfilter_link(vr,0,vpts,0);
-        if(status>=0)status=avfilter_link(vpts,0,vset,0);if(status>=0)status=avfilter_link(vset,0,vout,0);
-        if(status>=0)status=avfilter_graph_config(vg,nullptr);if(status<0)goto reverse_cleanup;
+        if (status >= 0) {
+            status = avfilter_link(vpts, 0, vset, 0);
+        }
+        if (status >= 0) {
+            status = avfilter_link(vset, 0, vout, 0);
+        }
+        if (status >= 0) {
+            status = avfilter_graph_config(vg, nullptr);
+        }
+        if (status < 0) goto reverse_cleanup;
     }
     if(with_audio){
         ag=avfilter_graph_alloc();ag_guard.reset(ag);if(!ag){status=AVERROR(ENOMEM);goto reverse_cleanup;}
@@ -2126,8 +2134,16 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         status=av_opt_set_bin(aout,"sample_fmts",reinterpret_cast<const uint8_t*>(fmts),sizeof(fmts),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         const int rates[]={ae->sample_rate,-1};status=av_opt_set_bin(aout,"sample_rates",reinterpret_cast<const uint8_t*>(rates),static_cast<int>(sizeof(rates)),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         status=avfilter_link(as,0,ar,0);if(status>=0)status=avfilter_link(ar,0,apts,0);
-        if(status>=0)status=avfilter_link(previous_audio,0,aspeed,0);if(status>=0)status=avfilter_link(aspeed,0,aout,0);
-        if(status>=0)status=avfilter_graph_config(ag,nullptr);if(status<0)goto reverse_cleanup;
+        if (status >= 0) {
+            status = avfilter_link(previous_audio, 0, aspeed, 0);
+        }
+        if (status >= 0) {
+            status = avfilter_link(aspeed, 0, aout, 0);
+        }
+        if (status >= 0) {
+            status = avfilter_graph_config(ag, nullptr);
+        }
+        if (status < 0) goto reverse_cleanup;
     }
     pkt=av_packet_alloc();pkt_guard.reset(pkt);enc=av_packet_alloc();enc_guard.reset(enc);
     frame=av_frame_alloc();frame_guard.reset(frame);filtered=av_frame_alloc();filtered_guard.reset(filtered);
@@ -2159,7 +2175,11 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
                         : ts;
                 }
                 r=av_buffersrc_add_frame_flags(src,frame,AV_BUFFERSRC_FLAG_KEEP_REF);av_frame_unref(frame);
-                if(r>=0)r=drain_sink(sink,encoder,out_index,count);if(r<0)return r;}
+                if (r >= 0) {
+                    r = drain_sink(sink, encoder, out_index, count);
+                }
+                if (r < 0) return r;
+            }
         };
         // Seek close to the requested start, then discard pre-roll frames by timestamp.
         const int64_t input_origin = in->start_time == AV_NOPTS_VALUE ? 0 : in->start_time;
@@ -2192,7 +2212,10 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if(status>=0)status=av_write_trailer(out);
 reverse_cleanup:
 
-    if(status<0)std::remove(output_path.c_str());return status;
+    if (status < 0) {
+        std::remove(output_path.c_str());
+    }
+    return status;
 }
 
 #endif
