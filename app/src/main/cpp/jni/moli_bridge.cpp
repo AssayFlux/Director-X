@@ -968,8 +968,6 @@ public:
         else if (code_ == "TRACK") mebibytes = 64;
         else if (code_ == "FLOW") mebibytes = 384;
         else if (code_ == "UPSCALE") mebibytes = 512;
-        else if (code_ == "CHROMA") mebibytes = 64;
-        else if (code_ == "DENOISE") mebibytes = 192;
         else if (code_ == "CHROMA") mebibytes = 128;
         else if (code_ == "DENOISE") mebibytes = 256;
         return mebibytes * 1024ULL * 1024ULL;
