@@ -1,32 +1,35 @@
-Director X — Third-Party Notices
+Director X — Third-Party Notices (Gamma)
 
-> **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](docs/REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. Full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; Firebase backend policy/type checks passed, while the other six jobs remain in progress. Historical statements below remain historical and are not results for this SHA.
+These notices apply only to the third-party material identified below. The root LICENSE governs only material its copyright holder is entitled to license. It does not replace, narrow, or override any upstream licence. Preserve upstream copyright notices, licence texts, notices, and source information with the material to which they apply.
 
+## ClearCut application lineage
 
-Director X includes third-party software and native components. Their original copyright notices, licence texts, source information and applicable source-offer materials must be preserved when redistributing builds. The root LICENSE applies only to material its copyright holder is entitled to license; it does not replace any third-party licence.
+Director X incorporates portions of ClearCut (formerly NovaCut), by SysAdminDoc:
+https://github.com/SysAdminDoc/ClearCut
 
-## FFmpegKitNext and FFmpeg
+The covered upstream portions remain under the MIT License. Preserve the exact copyright and permission notice in UPSTREAM-LICENSE-MIT.txt.
 
-The vendored native bundle is FFmpegKitNext 9.0.2 with FFmpeg 9.0.2. Its pinned component inventory, source commits, licence expressions, checksums, build recipe and security metadata are recorded in `third_party/ffmpeg-kit-next/native-lock.json`. The native AAR and its POM are stored alongside that lock.
+## MOLI and mirrored upstream projects
 
-The native lock records LGPL-3.0-or-later for FFmpegKitNext and FFmpeg, and individual licence expressions for OpenH264 and supporting libraries. Consult the lock and the corresponding upstream licence texts for the exact component obligations. The application also generates runtime open-source notices from the resolved release dependency graph; generate and inspect those notices for the exact release variant before distribution.
+Gamma contains the MOLI orchestration core and a catalogue of upstream source mirrors. The catalogue includes GGML, llama.cpp, ONNX Runtime, SentencePiece, MediaPipe, FAISS, whisper.cpp, Real-ESRGAN, RIFE, SAM2, RNNoise, spdlog, FlatBuffers, nlohmann/json, fmt, Google Benchmark, CLI11, GoogleTest, Taskflow, FFmpeg, libplacebo, XNNPACK, OpenTimelineIO, Open3D, and OpenCV.
 
-The native lock records an advisory reconciliation performed on 2026-11-21, with source and security review horizons through 2027-02-19. This is a recorded review decision, not a guarantee that no vulnerabilities exist; rerun scripts/verify_native_supply_chain.py and review new upstream advisories before each release.
+Individual upstream licence texts are retained in the source trees and under LICENSES/MOLI/. The consolidated index is LICENSES/MOLI/UPSTREAM_LICENSES.md. Some projects contain nested dependencies, file-specific exceptions, model/data licences, or additional notices; consult those original files before redistribution. Presence in the catalogue is not evidence that a project is linked into the Android application.
 
-The source-offer recipe currently tracked by the Android app is `app/src/main/res/raw/ffmpeg_kit_next_source_offer.txt`. Confirm that the corresponding source and any required written offer/access mechanism are available for each distributed build.
+## FFmpeg source
 
-## DeepFilterNet
+The FFmpeg source tree is vendored at third_party/Media/Codecs/FFmpeg/. Its RELEASE file identifies the source as 9.1.git. Its upstream LICENSE.md describes the default codebase as generally LGPL-2.1-or-later and lists optional GPL components. Gamma's intended Android runtime uses direct libav* shared libraries through the native JNI bridge; it is not intended to use FFmpegKit.
 
-The project may include `io.github.kaleyravideo:android-deepfilternet:0.0.8` for on-device audio noise reduction. The Android wrapper and upstream DeepFilterNet code/model assets have their own licence terms. Retain and ship the applicable Apache-2.0 and MIT notices for the exact components included in a release.
+The Android FFmpeg runtime is not release-ready until all required ABI libraries and configured headers are built from this source with a recorded, reviewed configure option set; the resulting binary licence expression is confirmed; source and build provenance are retained; and native operation tests pass. Do not enable GPL or nonfree options unless the resulting licence and distribution plan are separately approved. Preserve COPYING.LGPLv2.1, COPYING.LGPLv3, COPYING.GPLv2, COPYING.GPLv3, and any applicable component notices as relevant to the actual build.
 
-## Upstream project and attribution
+## Android and other dependencies
 
-Director X incorporates portions of an upstream video-editing project authored by SysAdminDoc. Those portions remain available under the upstream MIT License, whose applicable copyright and permission notice is retained in `UPSTREAM-LICENSE-MIT.txt`. Do not remove that notice or other original notices from inherited portions of the project.
+Android/Gradle dependencies and transitive dependencies must be reconciled against the exact releaseRuntimeClasspath. Native libraries and models must be reconciled against their exact packaged artifacts and source records. Generated runtime notices are required for each release variant; this file is not a substitute for them.
 
-## Release checklist
+## Distribution checklist
 
-- Generate the runtime open-source notice inventory for the exact release variant.
-- Verify all licence texts and copyright notices for every shipped dependency and native component.
-- Verify corresponding-source availability and any source-offer requirements.
-- Confirm the native lock, patch path, patch checksum, binary checksum and security review are current.
-- Keep the root `LICENSE`, `UPSTREAM-LICENSE-MIT.txt`, this `NOTICE`, and component-specific notices with the materials to which they apply.
+- Confirm the exact source revision and build configuration of every shipped native component.
+- Preserve all upstream licence, copyright, and third-party notices.
+- Verify the exact licence expression of the FFmpeg build and all enabled external libraries.
+- Make corresponding source and any required relinking materials or written offers available where the applicable licence requires them.
+- Verify model, dataset, font, icon, and media-asset rights independently.
+- Obtain owner/legal approval for the release. No statement here is a legal opinion or blanket redistribution clearance.
