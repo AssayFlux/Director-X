@@ -224,7 +224,8 @@ internal class MoliMediaOrchestrator @Inject constructor(
             audioTracks.forEachIndexed { index, clip ->
                 require(clip.sourceStartSeconds.isFinite() && clip.sourceStartSeconds >= 0.0 &&
                     clip.durationSeconds.isFinite() && clip.durationSeconds in 0.000001..86400.0 &&
-                    clip.timelineStartSeconds.isFinite() && clip.timelineStartSeconds in 0.0..86400.0) {
+                    clip.timelineStartSeconds.isFinite() && clip.timelineStartSeconds >= 0.0 &&
+                    clip.timelineStartSeconds + clip.durationSeconds <= 86400.0) {
                     "ORBIT audio clip $index has an invalid source range or timeline position"
                 }
                 val staged = File.createTempFile("orbit-audio-$index-", ".media", root)
