@@ -11,41 +11,43 @@ on:
         default: "26"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: directorx-ffmpeg-promotion
+  cancel-in-progress: false
 
 jobs:
   ffmpeg-abi:
-    name: FFmpeg 9.1 — ${{ matrix.abi }}
+    name: Rebuild, validate and promote FFmpeg 9.1 for all Android ABIs
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        abi: [arm64-v8a, armeabi-v7a, x86, x86_64]
+    timeout-minutes: 360
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      ANDROID_API_LEVEL: ${{ inputs.android_api }}
+      ANDROID_API_LEVEL: \${{ inputs.android_api }}
       FFMPEG_BUILD_JOBS: "2"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
+          ref: Alpha
+          persist-credentials: true
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: "21"
-      - name: Install pinned Android NDK
+          cache: gradle
+      - name: Install pinned Android SDK, NDK and CMake
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="$ANDROID_SDK_ROOT"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x 2>/dev/null | sort -V | tail -n 1)"
-          test -n "$SDKMANAGER"
+          test -n "$SDKMANAGER" || { echo "::error::sdkmanager not found"; exit 1; }
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "ndk;27.3.13750724"
+          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
           echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
+          test -f "$SDK_ROOT/platforms/android-37/android.jar"
       - name: Verify pinned FFmpeg source and license profile
         shell: bash
         run: |
@@ -56,14 +58,43 @@ jobs:
           grep -q -- "--disable-gpl" scripts/build_ffmpeg_android.sh
           grep -q -- "--disable-version3" scripts/build_ffmpeg_android.sh
           grep -q -- "--disable-nonfree" scripts/build_ffmpeg_android.sh
-      - name: Build and verify FFmpeg ABI
-        run: bash scripts/build_ffmpeg_android.sh "${{ matrix.abi }}"
-      - name: Upload verified FFmpeg runtime and headers
+      - name: Rebuild all four ABI packages from the pinned source
+        shell: bash
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            echo "::group::Building FFmpeg for $abi"
+            # The checked-in outputs are the previous promoted package. Remove
+            # only the runner's checkout copies; promotion happens after all
+            # four new builds and native integration checks pass.
+            rm -rf "app/src/main/jniLibs/$abi" "app/src/main/cpp/third_party/ffmpeg/$abi"
+            bash scripts/build_ffmpeg_android.sh "$abi"
+            test -s "app/src/main/jniLibs/$abi/directorx-ffmpeg-build-manifest.json"
+            echo "::endgroup::"
+          done
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+      - name: Compile Android QA variant against all promoted FFmpeg ABIs
+        run: ./gradlew :app:assembleQa --no-daemon --console=plain --stacktrace --warning-mode all
+      - name: Commit and promote verified ABI packages to Alpha
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a app/src/main/jniLibs/x86 app/src/main/jniLibs/x86_64
+          git add app/src/main/cpp/third_party/ffmpeg/arm64-v8a app/src/main/cpp/third_party/ffmpeg/armeabi-v7a app/src/main/cpp/third_party/ffmpeg/x86 app/src/main/cpp/third_party/ffmpeg/x86_64
+          if git diff --cached --quiet; then
+            echo "All FFmpeg ABI packages already match the pinned build."
+            exit 0
+          fi
+          git commit -m "build: promote verified FFmpeg 9.1 Android ABI packages"
+          git push origin HEAD:refs/heads/Alpha
+      - name: Upload verified FFmpeg ABI packages
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: directorx-ffmpeg-9.1-${{ matrix.abi }}
+          name: directorx-ffmpeg-9.1-all-android-abis
           path: |
-            app/src/main/jniLibs/${{ matrix.abi }}/
-            app/src/main/cpp/third_party/ffmpeg/${{ matrix.abi }}/include/
+            app/src/main/jniLibs/
+            app/src/main/cpp/third_party/ffmpeg/
           if-no-files-found: error
           retention-days: 30
