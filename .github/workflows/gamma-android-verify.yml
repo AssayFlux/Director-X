@@ -1,6 +1,7 @@
 name: Gamma - Android native and application verification
 
 on:
+  workflow_dispatch:
   push:
     branches: [Gamma]
     paths:
