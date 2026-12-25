@@ -7,18 +7,18 @@ This page replaces the historical Beta/Alpha model inventory. It is an index and
 ## Canonical model locations
 
 - **Memory prediction:** `MAAM/models/GraniteTTM/` — IBM Granite TTM-R2 advisory telemetry forecaster.
-- **Other application models:** use app-private runtime storage or an explicitly documented feature-owned location with its own model card and licence record; keep MAAM checkpoints under `MAAM/models/GraniteTTM/` and use `Assets/Models/` for non-MAAM source artifacts.
+- **Other application models:** keep version-pinned source artifacts and provenance under `Assets/Models/`; Android runtime downloads remain in app-private storage. Keep MAAM checkpoints under `MAAM/models/GraniteTTM/`.
 - **Android-delivered runtime models:** app-private runtime storage or an explicitly documented Android asset location; do not confuse downloaded runtime files with source-controlled shared assets.
 - **MAAM model tooling:** `MAAM/tools/` — export, inference, telemetry sampling and contract tests.
 
-## Uploaded X staging artifacts → Android runtime integrations
+## Assets/Models library artifacts → Android runtime integrations
 
 The files under `Assets/Models/` are source-controlled model-library artifacts, not APK assets. The Android engines below already own download, checksum verification, app-private installation and inference. The canonical runtime destinations are under `Context.filesDir`; do not copy these large files into `app/src/main/assets` or `res/raw`, which would inflate every APK and bypass the download manager's integrity and storage controls.
 
-| Staged artifact | Runtime integration | App-private destination | Verification |
+| Model-library artifact | Runtime integration | App-private destination | Verification |
 | --- | --- | --- | --- |
-| `EncoderModel.onnx`, `DecoderModel.onnx` (vocabulary fetched separately) | `whisper/WhisperEngine.kt` — Auto Captions | `filesDir/whisper/` | Encoder and decoder staged SHA-256 values match the engine pins. The engine also pins and verifies the vocabulary checksum before activation. |
-| `SelfieSegmenter.tflite` | `segmentation/SegmentationEngine.kt` — Remove Background | `filesDir/mediapipe/selfie_segmenter.tflite` | Staged SHA-256 matches the engine pin. |
+| `EncoderModel.onnx`, `DecoderModel.onnx` (vocabulary fetched separately) | `whisper/WhisperEngine.kt` — Auto Captions | `filesDir/whisper/` | Encoder and decoder library SHA-256 values match the engine pins. The engine also pins and verifies the vocabulary checksum before activation. |
+| `SelfieSegmenter.tflite` | `segmentation/SegmentationEngine.kt` — Remove Background | `filesDir/mediapipe/selfie_segmenter.tflite` | Library SHA-256 matches the engine pin. |
 | `ModelQuantized.onnx` | `VideoMattingEngine.kt` — MODNet portrait matting / AI Background | `filesDir/models/matting/modnet-portrait-quantized.onnx` | Staged SHA-256 matches `TARGET_MODEL_SHA256`. |
 | `Udnie9.onnx` | `StyleTransferEngine.kt` — Udnie style | `filesDir/models/style-transfer/udnie-9.onnx` | Staged SHA-256 matches the engine pin. |
 | `RealEsrganX4Plus128.onnx` | `UpscaleEngine.kt` — x4 upscale | `filesDir/models/upscale/real-esrgan-x4plus-128.onnx` | Staged SHA-256 matches the engine pin. |
@@ -29,7 +29,7 @@ The files under `Assets/Models/` are source-controlled model-library artifacts, 
 ### Runtime behavior and staging policy
 
 - These engines fetch their pinned upstream artifacts through `ModelDownloadManager`, verify SHA-256 before activation, and keep model files in app-private storage. The library copies are useful for review and provenance; they are not automatically installed on a device merely because they exist in the Git repository.
-- The matching staged checksums for the binary models were compared with the corresponding engine constants. Whisper's vocabulary is validated by `WhisperEngine` at download/install time; retain that checksum gate.
+- The matching library checksums for the binary models were compared with the corresponding engine constants. Whisper's vocabulary is validated by `WhisperEngine` at download/install time; retain that checksum gate.
 - Do not replace pinned upstream URLs with GitHub raw/LFS URLs without an explicit, tested distribution decision. Git LFS pointer text is not model data, and repository hosting is not a substitute for the engine's verified download flow.
 - `Assets/Models/` does not contain a Granite TTM-R2 checkpoint. Granite remains a separate MAAM advisory forecaster and must not be wired into an editor effect or worker admission decision.
 - A model's checksum match establishes byte identity with the pinned artifact, not tensor-contract parity, device performance, licensing approval for redistribution, or physical-device acceptance. Those remain separate release gates.
@@ -55,9 +55,9 @@ Granite TTM-R2 is an optional advisory predictor for MAAM. It consumes fixed-cad
 A checkpoint, ONNX export, model card, CI workflow or catalogue entry alone does not establish that the model is installed, usable, safe under memory pressure, or enabled in the Android app. Keep status labels explicit: `candidate`, `exported`, `validated`, `runtime-integrated`, and `enabled`. Advance a model only with evidence for the corresponding gate.
 
 
-## Gamma model artifact mirror
+## Gamma model library
 
-The model files uploaded for Gamma are organized under `Assets/Models/<Capability>/<ModelName>/`. The Android application does not package these weights into the APK: each engine downloads the model into its feature-owned app-private directory and verifies the pinned SHA-256 before inference. Engine URLs point to the immutable artifact commit `9e0feff637913ff4483393923aba959485dafccf`.
+The Gamma model artifacts are organized under `Assets/Models/<Capability>/<ModelName>/`. The Android application does not package these weights into the APK: each engine downloads the model into its feature-owned app-private directory and verifies the pinned SHA-256 before inference. Engine URLs point to the immutable artifact commit `9e0feff637913ff4483393923aba959485dafccf`.
 
 | Artifact directory | Runtime engine | App-private runtime destination |
 |---|---|---|
