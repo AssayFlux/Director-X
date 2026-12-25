@@ -663,14 +663,18 @@ class EditorViewModel @Inject constructor(
         watermarkFreeExportProvider = { entitlementStore.snapshot.value.allows(EntitlementFeature.WATERMARK_FREE_EXPORT) },
         moliSrtArtifactWriter = { captions ->
             val segments = org.json.JSONArray().apply {
-                captions.forEach { caption ->
-                    put(
-                        org.json.JSONObject()
-                            .put("start_seconds", caption.startTimeMs / 1000.0)
-                            .put("end_seconds", caption.endTimeMs / 1000.0)
-                            .put("text", caption.text)
-                    )
-                }
+                captions
+                    .asSequence()
+                    .filter { it.startTimeMs >= 0L && it.endTimeMs > it.startTimeMs && it.text.isNotBlank() }
+                    .sortedBy { it.startTimeMs }
+                    .forEach { caption ->
+                        put(
+                            org.json.JSONObject()
+                                .put("start_seconds", caption.startTimeMs / 1000.0)
+                                .put("end_seconds", caption.endTimeMs / 1000.0)
+                                .put("text", caption.text)
+                        )
+                    }
             }
             MoliMediaOrchestrator(appContext).writeSubtitles(segments)
         },
