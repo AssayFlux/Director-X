@@ -1,0 +1,4 @@
+Upstream: https://huggingface.co/edgetools/rife
+Pinned revision: 18dcfbe2c349d5922e353708153581d2039c576c
+License: MIT model export; retain Practical-RIFE/RIFE attribution.
+Runtime: FrameInterpolationEngine -> app-private filesDir/models/rife/rife49.onnx.
