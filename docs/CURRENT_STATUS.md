@@ -30,12 +30,13 @@ Android runtime assets under `app/src/main/assets/` and Android resources under 
 
 ## Engine and Android integration status
 
-1. The Android JNI bridge currently exposes engine diagnostics and a descriptive worker catalogue. A complete typed submit/cancel/event/progress/result lifecycle still needs to be connected to Kotlin.
-2. A catalogue entry is not proof of an available Android worker. Each worker needs a concrete Android adapter, dependencies, initialization/health checks, resource policy and acceptance tests before it can be reported ready.
-3. The host runtime uses POSIX process execution and command-backed adapters. These are host-only and must not be linked into the Android APK.
-4. Direct FFmpeg source is vendored under `third_party/Media/Codecs/FFmpeg/`. The Android media target requires six per-ABI libav* libraries and configured headers. If they are absent, CMake selects a diagnostic-only stub.
-5. Kotlin `FFmpegEngine.kt` still contains legacy FFmpegKit imports/call sites. These remain migration debt; do not claim direct JNI parity until each operation is migrated and tested.
-6. Upstream projects in `third_party/` are independently licensed source mirrors. Their presence does not prove they compile, package or run on Android.
+1. The Android Kotlin/JNI bridge supports typed MOLI job submission, cooperative cancellation, structured step results and worker-catalogue discovery. Granular lifecycle events and live progress are not yet connected to Kotlin.
+2. Three concrete Android MOLI tools are registered: conditional FFmpeg-backed LENS, native SCRIBE SRT generation, and bounded PCM16 RIFF/WAVE gain processing. LENS is used during media import when the direct FFmpeg runtime is linked. SCRIBE is connected to editor SRT sidecar export with output parsing and the existing local exporter as fallback. WAVE is available through the Android orchestrator but is not yet the general editor audio-processing backend.
+3. LENS and WAVE SAF staging uses bounded copies, cancellation checks between reads, and partial-file cleanup. Native WAVE parsing validates RIFF boundaries and rejects duplicate format/data chunks. These source-level checks do not replace Android runtime/device acceptance.
+4. The host runtime uses POSIX process execution and command-backed adapters. These are host-only and must not be linked into the Android APK.
+5. Direct FFmpeg source is vendored under `third_party/Media/Codecs/FFmpeg/`. The Android media target requires six per-ABI libav* libraries and configured headers. They are not currently promoted for the Android ABI matrix, so CMake deliberately selects a diagnostic-only stub and LENS remains unavailable on those builds.
+6. Kotlin `FFmpegEngine.kt` has been migrated to typed direct JNI operations; its legacy command-string API deliberately rejects raw commands. Operation parity, granular progress/error mapping, transactional publication and real-device validation remain outstanding.
+7. Upstream projects in `third_party/` are independently licensed source mirrors. Their presence does not prove they compile, package or run on Android.
 
 ## MAAM memory safety boundary
 
@@ -54,11 +55,12 @@ MAAM owns the native memory governor, Android memory budgets and trimming polici
 
 ## Remaining integration sequence
 
-1. Complete the typed Kotlin/JNI job lifecycle: submission, cancellation, lifecycle events, progress and structured results.
-2. Add concrete Android-safe worker registrations and readiness-based capability reporting.
-3. Migrate FFmpeg Kotlin callers to direct JNI/Android APIs and verify operation parity.
-4. Wire MAAM policies to all relevant Android media and worker admission points; verify backpressure and low-memory recovery.
-5. Integrate upstream workers incrementally with pinned revisions, platform build definitions, licence review, resource limits and acceptance tests.
-6. Validate Android packaging and real-device behavior.
+1. Connect MOLI lifecycle events, granular progress, stable error categories and job-result observation to Kotlin/ViewModel state.
+2. Route remaining editor media operations through MOLI and add the FORGE export/mux/verification worker with transactional output publication.
+3. Finish the WAVE application entry point and define supported audio formats beyond the current PCM16 WAV operation where required.
+4. Add Android-safe adapters for ORBIT, PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE using the already-present application engines and only the upstream dependencies actually needed.
+5. Promote the pinned FFmpeg runtime one ABI at a time under the manual-only policy; retain all manifests, hashes and prior verified artifacts.
+6. Wire MAAM policies to relevant Android media and worker admission points; verify backpressure and low-memory recovery.
+7. Add worker-level contract, cancellation, failure, output-integrity and application workflow tests; then validate Android packaging and real-device behavior.
 
 No Android build, ABI build, emulator test, device acceptance or release approval is claimed by this status record.
