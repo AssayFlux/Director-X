@@ -11,6 +11,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
@@ -37,7 +38,7 @@ internal fun GraniteTtmInstallerPanel(
         manifestUri = it
     }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(androidx.compose.ui.unit.dp(8))) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Granite TTM-R2 memory forecasting")
         Text("Download the validated ONNX model and manifest from the manual Granite TTM-R2 Actions run. Select both files here. Installation verifies the pinned checkpoint identity, export contract and ONNX SHA-256 before enabling inference. Forecasts remain advisory; native MAAM admission stays authoritative.")
         OutlinedButton(
