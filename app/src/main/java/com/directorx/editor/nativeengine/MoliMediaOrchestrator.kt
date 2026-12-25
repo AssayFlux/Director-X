@@ -181,6 +181,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         executePhaseOneWorker(codename, inputs, progress).toString()
                     "TRACK", "FLOW", "UPSCALE" ->
                         executePhaseTwoWorker(codename, inputs, progress).toString()
+                    "WAVE" -> executeWaveWorker(inputs, progress).toString()
                     "CHROMA", "DENOISE" ->
                         phaseThreeWorkers.execute(codename, inputs, progress).toString()
                     else -> throw IllegalArgumentException("No Android host adapter for $codename")
@@ -228,6 +229,51 @@ class MoliMediaOrchestrator @Inject internal constructor(
             "MOLI CHROMA returned an unexpected or already-rendered result"
         }
         outputs
+    }
+
+    private suspend fun executeWaveWorker(
+        inputs: JSONObject,
+        onProgress: (Float) -> Unit,
+    ): JSONObject {
+        require(inputs.optString("operation").equals("MIX", ignoreCase = true)) {
+            "The Android WAVE host adapter accepts only the MIX operation"
+        }
+        val rawTracks = inputs.optJSONArray("tracks")
+            ?: throw IllegalArgumentException("WAVE MIX requires a tracks array")
+        require(rawTracks.length() in 1..16) { "WAVE MIX requires 1..16 tracks" }
+        val tracks = buildList {
+            for (index in 0 until rawTracks.length()) {
+                val raw = rawTracks.optJSONObject(index)
+                    ?: throw IllegalArgumentException("WAVE track $index must be an object")
+                val uriText = raw.optString("uri").trim()
+                require(uriText.isNotEmpty()) { "WAVE track $index requires a URI" }
+                val uri = Uri.parse(uriText)
+                require(uri.scheme == "content" || uri.scheme == "file") {
+                    "WAVE track $index accepts only content:// or file:// URIs"
+                }
+                add(MoliWaveTrack(
+                    uri = uri,
+                    gainDb = raw.optDouble("gain_db", 0.0),
+                    offsetMs = raw.optLong("offset_ms", 0L),
+                ))
+            }
+        }
+        val targetPeak = inputs.optDouble("target_peak_dbfs", -1.0)
+        val output = mixAudioTracks(
+            tracks = tracks,
+            targetPeakDbfs = targetPeak,
+            onProgress = onProgress,
+        )
+        return JSONObject()
+            .put("worker", "WAVE")
+            .put("operation", "MIX")
+            .put("output_path", output.canonicalPath)
+            .put("output_bytes", output.length())
+            .put("sample_rate", 48_000)
+            .put("channels", 2)
+            .put("format", "PCM16_WAV")
+            .put("track_count", tracks.size)
+            .put("target_peak_dbfs", targetPeak)
     }
 
     /** Execute SCRIBE through MOLI and return a private SRT or WebVTT artifact. */
