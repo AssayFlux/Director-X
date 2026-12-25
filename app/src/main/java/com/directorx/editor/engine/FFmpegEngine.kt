@@ -11,6 +11,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -418,6 +421,7 @@ class FFmpegEngine @Inject constructor(
                             val buffer = ByteArray(64 * 1024)
                             var copied = 0L
                             while (true) {
+                                currentCoroutineContext().ensureActive()
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 if (count == 0) continue
@@ -430,12 +434,15 @@ class FFmpegEngine @Inject constructor(
                             require(copied > 0L) { "Selected media document is empty" }
                         }
                     }
+                    currentCoroutineContext().ensureActive()
                     operation(staged.absolutePath)
                 } finally {
                     runCatching { descriptor.close() }
                     staged.delete()
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             AppLog.w(TAG, "Could not open or stage media URI for the native FFmpeg API", error)
             false
