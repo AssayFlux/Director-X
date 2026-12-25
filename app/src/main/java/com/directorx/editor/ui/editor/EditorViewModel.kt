@@ -5643,22 +5643,10 @@ class EditorViewModel @Inject constructor(
                 format == SubtitleFormat.SRT &&
                 MoliMediaOrchestrator.isScribeAvailable()
             ) {
-                val validCaptions = captions
-                    .filter { it.startTimeMs >= 0L && it.endTimeMs > it.startTimeMs && it.text.isNotBlank() }
-                    .sortedBy { it.startTimeMs }
-                if (validCaptions.isEmpty()) {
+                val segments = MoliMediaOrchestrator.buildScribeSegments(captions)
+                if (segments.length() == 0) {
                     false
                 } else {
-                    val segments = org.json.JSONArray().apply {
-                        validCaptions.forEach { caption ->
-                            put(
-                                org.json.JSONObject()
-                                    .put("start_seconds", caption.startTimeMs / 1000.0)
-                                    .put("end_seconds", caption.endTimeMs / 1000.0)
-                                    .put("text", caption.text.replace("-->", "->"))
-                            )
-                        }
-                    }
                     var scribeOutput: File? = null
                     try {
                         scribeOutput = MoliMediaOrchestrator(appContext).writeSubtitles(segments)
