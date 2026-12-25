@@ -16,7 +16,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -262,7 +261,7 @@ class MainActivity : ComponentActivity() {
                     pendingEditorOpen = null
                 }
 
-                // Show only the Director X SVG mark during launch and exit.
+                // Show only the selected Director X splash artwork during launch and exit.
                 var splashStage by remember { mutableIntStateOf(1) } // 1=logo, 2=hidden
                 var exitingWithBrandSplash by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
@@ -405,8 +404,7 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 AssayFluxLogo(
                                     modifier = Modifier
-                                        .fillMaxWidth(0.72f)
-                                        .aspectRatio(1.624f),
+                                        .fillMaxWidth(0.78f),
                                     contentDescription = "Director X",
                                 )
                             }
