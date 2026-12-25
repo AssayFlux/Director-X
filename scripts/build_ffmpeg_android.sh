@@ -44,9 +44,12 @@ SOURCE_TREE_SHA="$(git -C "$ROOT" rev-parse "HEAD:third_party/Media/Codecs/FFmpe
 FFMPEG_RELEASE="$(tr -d '\r\n' < "$SOURCE/RELEASE")"
 BUILD_ROOT="$ROOT/build/ffmpeg-android/$ABI"
 PREFIX="$BUILD_ROOT/install"
-LIB_DIR="$ROOT/app/src/main/jniLibs/$ABI"
-HEADER_DIR="$ROOT/app/src/main/cpp/third_party/ffmpeg/$ABI/include"
-mkdir -p "$BUILD_ROOT" "$LIB_DIR" "$HEADER_DIR"
+FINAL_LIB_DIR="$ROOT/app/src/main/jniLibs/$ABI"
+FINAL_HEADER_DIR="$ROOT/app/src/main/cpp/third_party/ffmpeg/$ABI/include"
+STAGE_LIB_DIR="$BUILD_ROOT/package/jniLibs/$ABI"
+STAGE_HEADER_DIR="$BUILD_ROOT/package/headers/$ABI/include"
+rm -rf "$BUILD_ROOT"
+mkdir -p "$BUILD_ROOT" "$STAGE_LIB_DIR" "$STAGE_HEADER_DIR"
 
 cd "$SOURCE"
 make distclean >/dev/null 2>&1 || true
@@ -76,15 +79,15 @@ make install
 for component in avutil swresample swscale avcodec avformat avfilter; do
   installed="$PREFIX/lib/lib${component}.so"
   [[ -f "$installed" ]] || { echo "Missing built library: $installed" >&2; exit 1; }
-  cp -L "$installed" "$LIB_DIR/lib${component}.so"
+  cp -L "$installed" "$STAGE_LIB_DIR/lib${component}.so"
 done
-cp -a "$PREFIX/include/." "$HEADER_DIR/"
+cp -a "$PREFIX/include/." "$STAGE_HEADER_DIR/"
 [[ -f "$SOURCE/config.h" ]] || { echo "FFmpeg configure did not produce config.h" >&2; exit 1; }
-cp "$SOURCE/config.h" "$HEADER_DIR/config.h"
-if [[ -f "$SOURCE/config_components.h" ]]; then cp "$SOURCE/config_components.h" "$HEADER_DIR/config_components.h"; fi
+cp "$SOURCE/config.h" "$STAGE_HEADER_DIR/config.h"
+if [[ -f "$SOURCE/config_components.h" ]]; then cp "$SOURCE/config_components.h" "$STAGE_HEADER_DIR/config_components.h"; fi
 
 for component in avutil swresample swscale avcodec avformat avfilter; do
-  library="$LIB_DIR/lib${component}.so"
+  library="$STAGE_LIB_DIR/lib${component}.so"
   actual="$("$BIN/llvm-readelf" -h "$library" | sed -n 's/^[[:space:]]*Machine:[[:space:]]*//p')"
   [[ "$actual" == "$MACHINE" ]] || { echo "$library has unexpected ELF machine: $actual (expected $MACHINE)" >&2; exit 1; }
   "$BIN/llvm-readelf" -l "$library" | grep -q '0x4000' || { echo "$library is missing a 16 KB LOAD alignment" >&2; exit 1; }
@@ -107,6 +110,18 @@ manifest = {
 PY
 
 make distclean >/dev/null 2>&1 || true
+
+# Never overwrite an existing runtime or header set automatically. This keeps
+# a previously verified ABI payload intact until an owner explicitly archives
+# or removes it after reviewing the replacement build.
+if [[ -e "$FINAL_LIB_DIR" || -e "$FINAL_HEADER_DIR" ]]; then
+  echo "Refusing to replace existing FFmpeg ABI outputs for $ABI." >&2
+  echo "Archive and verify the existing directories before promoting a new build." >&2
+  exit 1
+fi
+mkdir -p "$(dirname "$FINAL_LIB_DIR")" "$(dirname "$FINAL_HEADER_DIR")"
+mv "$STAGE_LIB_DIR" "$FINAL_LIB_DIR"
+mv "$STAGE_HEADER_DIR" "$FINAL_HEADER_DIR"
 echo "FFmpeg $FFMPEG_RELEASE built for $ABI; libraries, configured headers and manifest are ready."
-echo "Libraries: $LIB_DIR"
-echo "Headers:   $HEADER_DIR"
+echo "Libraries: $FINAL_LIB_DIR"
+echo "Headers:   $FINAL_HEADER_DIR"
