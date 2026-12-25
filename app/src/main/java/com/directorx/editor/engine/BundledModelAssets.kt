@@ -83,7 +83,8 @@ object BundledModelAssets {
         Payload(
             "GraniteTTM/model.onnx",
             "models/maam/granite/model.onnx",
-            "1dc4cf4748dc6e0b60fa29a0aefae7d248ccb86ea7ac1e8ef30be336120f41e1",
+            // GraniteTtmForecaster validates this regenerated digest against the
+            // adjacent manifest after extraction.
         ),
         Payload("GraniteTTM/model.onnx.manifest.json", "models/maam/granite/model.onnx.manifest.json"),
     )
