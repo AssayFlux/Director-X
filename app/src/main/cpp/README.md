@@ -1,27 +1,33 @@
 # Gamma native integration provenance
 
-Gamma adapts the MOLI orchestration core from the MOLI branch of this repository.
+Gamma uses one shared MOLI engine core for both host and Android targets.
 
-## Included in the first native foundation
+## Shared source of truth
 
-- `moli/engine/engine.hpp` and `moli/src/engine.cpp`: job, plan, tool, registry, planner, structured result, validation, retry, cancellation and event contracts.
-- `moli/memory/memory_manager.hpp` and `moli/src/memory_manager.cpp`: memory admission and reservation primitives.
-- `moli/engine/workers.hpp`: stable 15-entry worker identity catalogue.
-- `third_party/nlohmann-json`: upstream JSON single-header dependency and MIT license.
+- `native/moli-core/include/moli/engine/engine.hpp`: job, plan, tool, registry, planner, structured result, validation, retry, cancellation and event contracts.
+- `native/moli-core/include/moli/memory/memory_manager.hpp`: memory admission and reservation primitives.
+- `native/moli-core/include/moli/engine/workers.hpp`: stable 15-entry worker identity catalogue.
+- `native/moli-core/src/engine.cpp` and `native/moli-core/src/memory_manager.cpp`: portable C++20 implementations compiled by both host and Android CMake targets.
+- `third_party/Core/Serialization/nlohmann-json/single_include`: the canonical upstream JSON header and its licence notice.
 
-The source files are adapted into Gamma's Android CMake target. Their upstream provenance is MOLI branch `1cc88ab0bced227f01e4517abcb952878f86b328`. The nlohmann/json header identifies version 3.12.0.
+## Platform separation
 
-## Deliberately excluded
+- `native/moli-host/` adds POSIX process execution, host FFmpeg/ORBIT command adapters and host packaging. It is not linked into the Android APK.
+- `app/src/main/cpp/jni/` contains the Android JNI bridge and Android-specific native integrations.
+- Android workers must use in-process APIs, SAF/MediaStore descriptors, bounded payloads and lifecycle-aware cancellation. They must not shell out to host commands.
 
-MOLI's POSIX process runner, command-backed worker adapters, Linux deployment files, CLI, Python model adapters, and non-Android packaging are not linked into the Android application. They are not Android-native worker implementations and must not be invoked as shell-based FFmpeg or AI backends.
+The shared core's upstream provenance is MOLI branch `1cc88ab0bced227f01e4517abcb952878f86b328`. The nlohmann/json header identifies version 3.12.0.
 
-The JNI catalogue is descriptive only. Every worker is reported unavailable until a concrete Android implementation, ABI/model assets, lifecycle and cancellation behaviour, resource limits, and device acceptance tests are complete. SAGE remains a planner role, not a media worker; GRANITE remains optional and advisory.
+## Current integration status
+
+The JNI worker catalogue is descriptive; only workers with concrete Android adapters, required ABI/model assets, lifecycle and cancellation behaviour, resource limits and device acceptance tests may be reported ready. SAGE remains a planner role, not a media worker. GRANITE remains optional and advisory.
 
 ## Next integration gates
 
-1. Build and load this core on all selected Android ABIs.
-2. Add Android memory telemetry and bounded job lifecycle ownership.
-3. Port the Beta direct-libav* runtime and typed media contracts into Gamma.
-4. Implement Android descriptor-backed input/output for SAF and MediaStore.
-5. Register the first in-process workers and connect typed Kotlin job submission/events.
-6. Add optional upstream projects individually, with pinned revisions, license notices, ABI/model checks and runtime tests.
+1. Add Android memory telemetry and bounded job lifecycle ownership.
+2. Port the Beta direct-libav* runtime and typed media contracts into Gamma.
+3. Implement Android descriptor-backed input/output for SAF and MediaStore.
+4. Register in-process workers and connect typed Kotlin job submission/events.
+5. Add optional upstream projects individually, with pinned revisions, licence notices, ABI/model checks and runtime tests.
+
+Native ABI builds remain manual. Do not rebuild ABI artifacts automatically on ordinary commits.

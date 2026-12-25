@@ -1,51 +1,52 @@
 # MOLI to Gamma repository integration map
 
-Gamma's repository layout is canonical. MOLI's application assets, docs, workflows, tests, tools, deployment files, licences and upstream dependencies are integrated into Gamma's existing directories. Host C++ code is separated from Android-native code.
+Gamma now has a consolidated filesystem with one shared MOLI core, a separate host runtime, and Android-specific integration.
 
 ## Canonical destinations
 
-| MOLI component | Gamma destination | Integration status |
+| Component | Gamma destination | Status |
 |---|---|---|
-| Application assets | `Assets/MOLI/**` | Migrated; nested asset copy removed. |
-| Documentation and security guidance | `docs/MOLI/**` | Migrated; nested docs copy removed. |
-| GitHub Actions | `.github/workflows/moli-*.yml` | Gamma-adapted engine CI, CodeQL and Granite export workflows use root paths. |
-| Dependabot | `.github/dependabot.yml` | Merged into Gamma root configuration for Actions and `tools/moli/models`. |
-| Upstream projects | `third_party/**` | Canonical root tree for all 25 upstream projects, including FFmpeg. Nested mirror and nested `.gitmodules` removed; root `.gitmodules` owns the seven submodule paths. |
-| Licences and notices | `LICENSES/MOLI/**` | Centralized; nested licence tree removed. |
-| Host tests | `tests/moli/**` | Migrated; `native/moli-host/CMakeLists.txt` compiles these root fixtures. |
-| Host tools | `tools/moli/**` | Upstream audit and Granite export/runtime tooling migrated. |
-| Host deployment | `deploy/moli/**` | Systemd worker hardening configuration migrated. |
-| Android-portable public APIs | `app/src/main/cpp/moli/include/moli/**` | Dedicated Android header tree; excludes POSIX process interfaces. |
-| Android-portable engine sources | `app/src/main/cpp/moli/src/**` | Android engine and memory manager compiled by the app's native CMake project. |
-| Host engine and workers | `native/moli-host/include/**`, `native/moli-host/src/**` | Canonical host-side C++20 engine, memory manager, POSIX runner, FFmpeg/ORBIT and command worker implementations. |
+| Shared engine contracts and memory manager | `native/moli-core/include/**`, `native/moli-core/src/**` | Single source of truth compiled by both host and Android targets. |
+| Host C++ runtime and POSIX workers | `native/moli-host/**` | Host-only process runner, FFmpeg/ORBIT command adapters and CMake package. |
+| Android JNI and platform adapters | `app/src/main/cpp/jni/**`, `app/src/main/cpp/core/**` | Android-specific integration; native ABI packaging remains manual. |
+| Android CMake entry point | `app/src/main/cpp/CMakeLists.txt` | Compiles the shared core from `native/moli-core`; does not compile host workers. |
+| Host tests | `tests/moli/**` | Compiled by `native/moli-host/CMakeLists.txt`. |
+| Upstream projects | `third_party/**` | One root source catalogue for all 25 projects, including FFmpeg. Root `.gitmodules` owns the seven submodule paths. |
+| Application assets | `Assets/MOLI/**` | Migrated from the old MOLI tree; model assets and inference contract are rooted here. |
+| Documentation | `docs/MOLI/**` | Gamma integration, Android boundary, deployment, workflow and worker documentation. |
+| GitHub Actions | `.github/workflows/moli-*.yml` | Gamma-native host CI, security, Granite export and release workflows. |
+| Dependabot | `.github/dependabot.yml` | Root configuration covers Actions and Python model tooling. |
+| Licences and notices | `LICENSES/MOLI/**` | Project and upstream notices centralized. |
+| Host tools | `tools/moli/**` | Upstream audit, model export, inference and telemetry utilities. |
+| Host deployment | `deploy/moli/**` | Systemd worker hardening configuration; not part of the Android APK. |
 
-## Current source boundary
+## Source boundary
 
-- `native/moli-host/CMakeLists.txt` is the host build entry point. It consumes root `third_party` and `tests/moli`.
-- `app/src/main/cpp/CMakeLists.txt` builds the Android-portable engine from `app/src/main/cpp/moli` and uses the same root nlohmann-json dependency.
-- The old root `moli/` source tree has been removed after its host code, tests, tools, assets, docs, workflows, licences and upstream dependencies were migrated. There is no parallel standalone MOLI project directory left in Gamma.
-- The host process runner and command-backed workers are not Android-ready and must not be linked into the APK.
+- `native/moli-core` is the single source of truth for engine and memory-management code. Do not copy it into the Android module or host module again.
+- `native/moli-host` compiles the shared core and adds POSIX process execution and host command workers.
+- Android CMake compiles the same shared core and adds only Android-safe JNI/platform adapters.
+- The former root `moli/` project and the Android-local duplicate core tree have been removed.
+- Root `third_party/` is the only upstream source location. The former nested `moli/third_party` and Android-local JSON copies have been removed.
 
 ## Verified integration boundaries
 
-- Root `third_party/Media/Codecs/FFmpeg` contains the upstream FFmpeg source. Do not create a second FFmpeg source copy under the Android module.
-- Root `.gitmodules` aligns with root `third_party`; nested MOLI submodule metadata and duplicate upstream tree have been removed.
-- The Android CMake project uses the canonical root nlohmann-json header; its Android-local duplicate has been removed.
-- The direct FFmpeg JNI library remains diagnostic-only for an ABI until all required shared libraries and configured headers are present and validated.
-- FFmpegKitNext must remain until native parity is demonstrated and all Kotlin callers have migrated.
+- The upstream catalogue contains 25 expected project directories; presence does not mean every project is compiled or runtime-ready.
+- Root `.gitmodules` aligns with root `third_party`; nested submodule metadata is removed.
+- The direct FFmpeg JNI library remains diagnostic-only for an ABI until all six required shared libraries and configured headers are present and validated.
+- FFmpegKitNext remains until native media parity is demonstrated and all Kotlin callers have migrated.
+- Host process runners and command-backed workers are not Android-ready and must not be linked into the APK.
 
 ## Next integration sequence
 
-1. Complete the native/moli-host Release build, CTest, installed-package consumer and ASan/UBSan validation on the current Gamma head.
-2. Port FFmpeg and ORBIT workers to Android in-process APIs: native FFmpeg C/JNI, SAF/MediaStore descriptors, bounded payloads, cancellation and lifecycle handling.
-3. Connect Kotlin use cases to MOLI typed jobs, events, results, cancellation and truthful worker capability reporting.
-4. Register workers as `ready` only after their Android adapters, required ABI/model assets, initialization and self-tests pass.
-5. Run Android Gradle unit tests, native CMake builds and device tests. Preserve the latest passing ABI artifacts; ABI builds remain manual.
+1. Add Android memory telemetry and bounded job lifecycle ownership on top of the shared core.
+2. Port the Beta direct-libav* runtime and typed media contracts into Gamma using native FFmpeg C/JNI and descriptor-based SAF/MediaStore I/O.
+3. Register the first in-process Android workers and connect Kotlin job submission, events, results and cancellation.
+4. Add upstream projects individually with pinned revisions, licence notices, ABI/model checks and runtime tests.
+5. Preserve the latest passing ABI artifacts; run native Android ABI builds only through the manual QA workflow.
 6. Remove FFmpegKitNext only after all required operations pass parity tests and no Kotlin references remain.
 
 ## Safety boundaries
 
-- A 25-project catalogue is not proof that all projects are compiled, linked, packaged or available at runtime.
 - Do not import Linux/systemd/Python command execution into the Android app process.
 - Do not advertise placeholder JNI stubs or unregistered worker codenames as available capabilities.
 - Granite's memory forecast is advisory only; deterministic live memory checks remain authoritative.

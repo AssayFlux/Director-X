@@ -8,7 +8,7 @@ MOLI is a native C++20 media orchestration system. Its central engine coordinate
 
 ## Central engine
 
-- `native/moli-host/include/moli/engine/engine.hpp` — public job, plan, tool, registry, event, and result interfaces.
+- `native/moli-host/include/native/moli-core/include/moli/engine/engine.hpp` — public job, plan, tool, registry, event, and result interfaces.
 - `native/moli-host/src/engine.cpp` — plan validation, tool dispatch, sequential execution, retries, cancellation, output hand-off, and failure propagation.
 - `tests/moli/engine_tests.cpp` — tests for hand-off, retry, failure stopping, preflight validation, and observer isolation.
 
@@ -34,12 +34,12 @@ The repository includes a pinned IBM Granite TTM-R2 checkpoint and a GitHub Acti
 ### Build and test
 
 ~~~sh
-cmake -S moli -B build -DMOLI_BUILD_TESTS=ON
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+cmake -S native/moli-host -B build/moli-host -DMOLI_BUILD_TESTS=ON
+cmake --build build/moli-host --parallel
+ctest --test-dir build/moli-host --output-on-failure
 
 # Install the library, public headers, and CMake package config
-cmake --install build --prefix "$PWD/stage"
+cmake --install build/moli-host --prefix "$PWD/stage"
 ~~~ 
 
 Downstream CMake projects can then use `find_package(MOLI CONFIG REQUIRED)` and link `MOLI::Engine` with `-DCMAKE_PREFIX_PATH=/path/to/stage`. CI includes a clean installed-package consumer smoke test; successful execution is still pending restoration of a working GitHub Actions runner.
@@ -51,7 +51,7 @@ The current CI exercises a Linux Release build, CTest, and an AddressSanitizer/U
 MOLI uses defense-in-depth checks, but its process runner is **not an operating-system sandbox**.
 
 - **Schema preflight:** Worker inputs are checked against the supported JSON Schema subset declared by each tool: types, required fields, properties, array item/count bounds, string length bounds, numeric bounds, enums, and `anyOf`. This is not a complete JSON Schema implementation; worker implementations must continue domain-specific validation.
-- **Memory admission:** On Linux, admission uses `/proc/meminfo` and attempts to account for finite cgroup v1/v2 limits and usage, including ancestor limits. Admission reservations are estimates, not hard process limits. GPU/VRAM is not accounted for. Non-Linux memory telemetry is not implemented and fails closed.
+- **Memory admission:** On Linux, admission uses `/proc/meminfo` and attempts to account for finite cgroup v1/v2 limits and usage, including ancestor limits. Admission reservations are estimates, not hard process limits. GPU/VRAM is not accounted for. Linux and Android use platform-specific memory telemetry; unsupported platforms fail closed.
 - **Output publication:** FORGE and WAVE use private staging on the destination filesystem, validate staged artifacts, and publish without replacing an existing destination. This protects the final output name against common pre-planted symlink and overwrite races; it does not make arbitrary input paths race-free.
 - **Process execution:** The runner uses allowlisted executable paths, argument arrays without a shell, a minimal environment, timeout/cancellation handling, and bounded captured stdout/stderr. Captured-output limits do not limit media artifact size or temporary disk usage.
 - **Missing hard quotas:** The runner does not itself impose per-process CPU, address-space/memory, file-size, file-descriptor, or disk quotas. Enforce these outside MOLI with an OS/container boundary before accepting hostile workloads.
@@ -64,7 +64,7 @@ See [SECURITY.md](SECURITY.md) for the threat model, operational requirements, k
 
 ## Third-party source catalogue
 
-The mirrored upstream projects are grouped under `third_party/` by their primary engineering responsibility. The catalogue is documented in [third_party/README.md](third_party/README.md).
+The mirrored upstream projects are grouped under `third_party/` by their primary engineering responsibility. The catalogue is documented in [third_party/MOLI-UPSTREAM-README.md](third_party/MOLI-UPSTREAM-README.md).
 
 | Category | Projects |
 |---|---|
@@ -97,12 +97,12 @@ These directories are source mirrors. Their presence does not mean a project is 
 MOLI does not relicense upstream projects under one common licence. Each project retains its original licence, copyright notices, attribution requirements, and applicable third-party terms.
 
 - Individual licence materials: corresponding per-project subdirectories under `LICENSES/`.
-- Consolidated upstream licence texts and notices: `LICENSES/UPSTREAM_LICENSES.md`.
+- Consolidated upstream licence texts and notices: `LICENSES/MOLI/UPSTREAM_LICENSES.md`.
 
 Review applicable upstream terms and transitive dependencies before distributing binaries or modified source. The presence of a licence file is not a substitute for a distribution-specific compliance review.
 
 ## Development
 
-- The active development branch is `main`.
+- The Director X integration branch is `Gamma`; upstream source revisions remain pinned in the root `third_party/` catalogue.
 - Preserve upstream source contents and notices when maintaining vendored projects.
 - Keep security limitations and implementation status synchronized with code changes. Do not describe planned controls as implemented controls.

@@ -1,11 +1,11 @@
 # MOLI Android integration boundary
 
-The Android product consumes MOLI's portable orchestration core, not its Linux deployment environment.
+The Android product and host target share the portable orchestration core in `native/moli-core/`; Android does not consume the Linux deployment environment.
 
 ## Portable core
 The Android target may compile the engine and memory manager plus explicitly enabled in-process adapters. The Linux-oriented process runner, command-backed worker bootstrap, systemd deployment files and Python model adapters must remain outside the Android APK by default.
 
-The full upstream implementations remain preserved under `moli/` for host builds and selective porting.
+Host-only POSIX code lives in `native/moli-host/`; upstream source mirrors live in repository-root `third_party/`.
 
 ## Required Android host services
 1. Memory telemetry backed by Android process/runtime APIs and native process metrics.
