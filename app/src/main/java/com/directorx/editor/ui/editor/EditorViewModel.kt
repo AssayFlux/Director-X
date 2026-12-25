@@ -5631,12 +5631,51 @@ class EditorViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val dir = java.io.File(appContext.getExternalFilesDir(null), "subtitles")
-            dir.mkdirs()
+            if (!dir.isDirectory && !dir.mkdirs()) {
+                showToast(text(R.string.vm_subtitle_export_failed_toast))
+                return@launch
+            }
             val file = java.io.File(
                 dir,
                 "${sanitizedProjectFileStem(_state.value.project.name)}.${format.extension}"
             )
-            val success = SubtitleExporter.export(captions, format, file)
+            val success = if (
+                format == SubtitleFormat.SRT &&
+                MoliMediaOrchestrator.isScribeAvailable()
+            ) {
+                val validCaptions = captions
+                    .filter { it.startTimeMs >= 0L && it.endTimeMs > it.startTimeMs && it.text.isNotBlank() }
+                    .sortedBy { it.startTimeMs }
+                if (validCaptions.isEmpty()) {
+                    false
+                } else {
+                    val segments = org.json.JSONArray().apply {
+                        validCaptions.forEach { caption ->
+                            put(
+                                org.json.JSONObject()
+                                    .put("start_seconds", caption.startTimeMs / 1000.0)
+                                    .put("end_seconds", caption.endTimeMs / 1000.0)
+                                    .put("text", caption.text.replace("-->", "->"))
+                            )
+                        }
+                    }
+                    var scribeOutput: File? = null
+                    try {
+                        scribeOutput = MoliMediaOrchestrator(appContext).writeSubtitles(segments)
+                        com.directorx.editor.engine.writeUtf8TextAtomically(file, scribeOutput.readText(Charsets.UTF_8))
+                        true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        AppLog.w("MOLI", "SCRIBE subtitle export failed; using the compatible subtitle exporter", failure)
+                        SubtitleExporter.export(captions, format, file)
+                    } finally {
+                        scribeOutput?.delete()
+                    }
+                }
+            } else {
+                SubtitleExporter.export(captions, format, file)
+            }
             if (success) {
                 showToast(text(R.string.vm_subtitle_exported_toast, file.name))
             } else {
