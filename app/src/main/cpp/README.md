@@ -46,12 +46,11 @@ CMake rejects partial or unproven runtime packages. It verifies ABI, FFmpeg rele
 
 ## Remaining product gates
 
-1. Add a native WAVE MIX Tool contract so SAGE plans can call the Android multitrack mixer without bypassing the registry.
-2. Make ORBIT's OTIO result an explicit preview/import/commit workflow, preserving the existing canonical ProjectDocument and fidelity gates.
-3. Invoke FORGE from the actual final media-export owner after rendering and before user-facing publication; do not confuse validation with rendering.
-4. Complete MediaStore/SAF publication and recovery for all private-cache worker artifacts.
-5. Add native unit/contract tests for SAGE, GRANITE, WAVE, SCRIBE, LENS, ORBIT and FORGE, plus Android host tests for all eight Kotlin workers.
-6. Build every supported ABI with the pinned FFmpeg package, run Gradle/native tests, and perform device acceptance for cancellation, malformed media, memory admission, model readiness, thermal limits and output integrity.
+1. Make ORBIT's OTIO result an explicit preview/import/commit workflow, preserving the existing canonical ProjectDocument and fidelity gates.
+2. Connect WAVE MIX output to an editor audio-track import/placement workflow and user-facing SAF/MediaStore publication.
+3. Complete MediaStore/SAF publication and recovery for all private-cache worker artifacts.
+4. Add native unit/contract tests for SAGE, GRANITE, WAVE, SCRIBE, LENS, ORBIT and FORGE, plus Android host tests for all eight Kotlin workers.
+5. Build every supported ABI with the pinned FFmpeg package, run Gradle/native tests, and perform device acceptance for cancellation, malformed media, memory admission, model readiness, thermal limits and output integrity.
 
 ## Verification discipline
 
