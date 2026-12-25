@@ -1,0 +1,230 @@
+package com.directorx.editor.engine
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import android.content.Context
+import android.net.Uri
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.InputStream
+import java.nio.FloatBuffer
+import java.security.MessageDigest
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.roundToLong
+
+/**
+ * Optional IBM Granite TTM-R2 inference adapter owned by MAAM.
+ *
+ * Model files are installed explicitly into app-private storage after verifying
+ * the pinned export manifest and ONNX digest. A missing model returns null;
+ * callers must continue using deterministic live memory admission.
+ */
+@Singleton
+class GraniteTtmForecaster @Inject constructor(
+    @ApplicationContext context: Context,
+) : AutoCloseable {
+    companion object {
+        const val MODEL_REVISION = "5b53f7d55d58e6af41957533437d6a1c86c59b61"
+        const val CHECKPOINT_SHA256 = "a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710"
+        val FEATURES = listOf("total_bytes", "available_bytes", "process_bytes")
+        private const val MAX_MODEL_BYTES = 64L * 1024L * 1024L
+        private const val MAX_MANIFEST_BYTES = 64L * 1024L
+    }
+
+    private val appContext = context.applicationContext
+    private val modelDirectory = File(appContext.filesDir, "models/maam/granite")
+    private val modelFile = File(modelDirectory, "model.onnx")
+    private val manifestFile = File(modelDirectory, "model.onnx.manifest.json")
+    private val lock = Any()
+    @Volatile private var sessionHandle: OnnxSessionFactory.SessionHandle? = null
+    @Volatile private var manifest: JSONObject? = null
+
+    /** Installs an export supplied by the owner; no model is silently downloaded or redistributed. */
+    suspend fun install(modelUri: Uri, manifestUri: Uri): Boolean = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            closeSessionLocked()
+            modelDirectory.mkdirs()
+            val stagedModel = File(modelDirectory, "model.onnx.installing")
+            val stagedManifest = File(modelDirectory, "manifest.installing")
+            try {
+                appContext.contentResolver.openInputStream(modelUri).useInput(stagedModel, MAX_MODEL_BYTES)
+                appContext.contentResolver.openInputStream(manifestUri).useInput(stagedManifest, MAX_MANIFEST_BYTES)
+                val parsed = JSONObject(stagedManifest.readText(Charsets.UTF_8))
+                validateManifest(parsed, stagedModel)
+                if (modelFile.exists() && !modelFile.delete()) error("Unable to replace previous Granite model")
+                if (manifestFile.exists() && !manifestFile.delete()) error("Unable to replace previous Granite manifest")
+                check(stagedModel.renameTo(modelFile)) { "Unable to atomically install Granite ONNX model" }
+                check(stagedManifest.renameTo(manifestFile)) { "Unable to install Granite manifest" }
+                manifest = parsed
+                true
+            } catch (failure: Exception) {
+                stagedModel.delete()
+                stagedManifest.delete()
+                modelFile.delete()
+                manifestFile.delete()
+                manifest = null
+                false
+            }
+        }
+    }
+
+    /** Returns null when no verified model is installed or telemetry is incompatible. */
+    suspend fun forecast(samples: JSONArray): JSONObject? = withContext(Dispatchers.Default) {
+        synchronized(lock) {
+            val contract = try {
+                val current = manifest ?: if (manifestFile.isFile) JSONObject(manifestFile.readText()) else return@synchronized null
+                validateManifest(current, modelFile)
+                current
+            } catch (_: Exception) {
+                return@synchronized null
+            }
+            try {
+                val input = contract.getJSONObject("input")
+                val output = contract.getJSONObject("output")
+                val contextLength = input.getInt("context_length")
+                val horizon = output.getInt("forecast_horizon")
+                if (samples.length() != contextLength) return@synchronized null
+                val values = FloatArray(contextLength * FEATURES.size)
+                for (row in 0 until contextLength) {
+                    val sample = samples.optJSONObject(row) ?: return@synchronized null
+                    val total = sample.optLong("total_bytes", -1L)
+                    val available = sample.optLong("available_bytes", -1L)
+                    val process = sample.optLong("process_bytes", -1L)
+                    if (total <= 0L || available < 0L || available > total || process < 0L) return@synchronized null
+                    val offset = row * FEATURES.size
+                    values[offset] = total.toFloat()
+                    values[offset + 1] = available.toFloat()
+                    values[offset + 2] = process.toFloat()
+                    if (values.slice(offset until offset + 3).any { !it.isFinite() }) return@synchronized null
+                }
+
+                val handle = sessionHandle ?: OnnxSessionFactory.createSession(
+                    OrtEnvironment.getEnvironment(), modelFile.absolutePath, cpuThreads = 1,
+                ).also { sessionHandle = it }
+                val tensor = OnnxTensor.createTensor(
+                    OrtEnvironment.getEnvironment(),
+                    FloatBuffer.wrap(values),
+                    longArrayOf(1L, contextLength.toLong(), FEATURES.size.toLong()),
+                )
+                try {
+                    val result = handle.session.run(mapOf("past_values" to tensor))
+                    try {
+                        val raw = result[0].value as? Array<*> ?: return@synchronized null
+                        val batch = raw.firstOrNull() as? Array<*> ?: return@synchronized null
+                        if (batch.size != horizon) return@synchronized null
+                        val forecastRows = JSONArray()
+                        for (step in batch) {
+                            val channels = step as? FloatArray ?: return@synchronized null
+                            if (channels.size != FEATURES.size || channels.any { !it.isFinite() || it < 0f }) return@synchronized null
+                            val total = channels[0].toDouble()
+                            val available = channels[1].toDouble().coerceIn(0.0, total)
+                            val process = channels[2].toDouble().coerceAtLeast(0.0)
+                            forecastRows.put(JSONObject()
+                                .put("total_bytes", total.roundToLong())
+                                .put("available_bytes", available.roundToLong())
+                                .put("process_bytes", process.roundToLong()))
+                        }
+                        val last = forecastRows.getJSONObject(forecastRows.length() - 1)
+                        val total = last.getLong("total_bytes")
+                        val available = last.getLong("available_bytes")
+                        JSONObject()
+                            .put("worker", "GRANITE")
+                            .put("forecast_kind", "ibm_granite_ttm_r2")
+                            .put("model_revision", MODEL_REVISION)
+                            .put("forecast", forecastRows)
+                            .put("predicted_available_bytes", available)
+                            .put("total_bytes", total)
+                            .put("predicted_available_ratio", if (total > 0L) available.toDouble() / total else 0.0)
+                            .put("horizon_steps", horizon)
+                            .put("advisory_only", true)
+                            .put("requires_admission_controller", true)
+                    } finally {
+                        result.close()
+                    }
+                } finally {
+                    tensor.close()
+                }
+            } catch (_: Exception) {
+                closeSessionLocked()
+                null
+            }
+        }
+    }
+
+    fun isInstalled(): Boolean = synchronized(lock) {
+        try {
+            val current = manifest ?: if (manifestFile.isFile) JSONObject(manifestFile.readText()) else return@synchronized false
+            validateManifest(current, modelFile)
+            manifest = current
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    override fun close() = synchronized(lock) { closeSessionLocked() }
+
+    private fun closeSessionLocked() {
+        try { sessionHandle?.close() } catch (_: Exception) { }
+        sessionHandle = null
+    }
+
+    private fun validateManifest(value: JSONObject, model: File) {
+        check(value.optString("model") == "IBM Granite Time-Series TTM-R2")
+        check(value.optString("source_revision") == MODEL_REVISION)
+        check(value.optString("checkpoint_sha256") == CHECKPOINT_SHA256)
+        val input = value.getJSONObject("input")
+        val output = value.getJSONObject("output")
+        check(input.optString("name") == "past_values")
+        check(output.optString("name") == "prediction_outputs")
+        val features = input.getJSONArray("features")
+        check(features.length() == FEATURES.size && FEATURES.indices.all { features.optString(it) == FEATURES[it] })
+        check(input.optInt("channels") == FEATURES.size)
+        check(input.optInt("context_length") in 1..4096)
+        check(output.optInt("forecast_horizon") in 1..4096)
+        val validation = value.getJSONObject("validation")
+        check(validation.optString("onnx_checker") == "passed")
+        check(validation.optString("onnxruntime_cpu") == "passed")
+        check(validation.optString("pytorch_parity") == "passed")
+        val expectedHash = value.optString("onnx_sha256")
+        check(expectedHash.matches(Regex("[a-fA-F0-9]{64}")))
+        check(model.isFile && model.length() in 1..MAX_MODEL_BYTES)
+        check(sha256(model) == expectedHash.lowercase())
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { stream ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun InputStream?.useInput(destination: File, maxBytes: Long) {
+        requireNotNull(this) { "Unable to open selected Granite model file" }.use { input ->
+            destination.outputStream().buffered().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= maxBytes) { "Granite model input exceeds size limit" }
+                    output.write(buffer, 0, count)
+                }
+                output.flush()
+            }
+        }
+        check(destination.isFile && destination.length() > 0L)
+    }
+}
