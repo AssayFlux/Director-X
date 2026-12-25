@@ -30,8 +30,9 @@ import javax.inject.Singleton
 import kotlin.coroutines.resume
 
 /**
- * Text-to-Speech engine using Android's built-in TTS.
- * Generates audio files from text for use as voiceover clips.
+ * Offline-first TTS engine. Bundled Kokoro and Piper ONNX models are preferred;
+ * Android system TTS remains a compatibility fallback for unsupported locales
+ * or while first-run bundled asset extraction is still completing.
  */
 @Singleton
 class TtsEngine @Inject constructor(
@@ -102,6 +103,7 @@ class TtsEngine @Inject constructor(
         onProgress: (Float) -> Unit = {}
     ): File? {
         if (text.isBlank()) return null
+        withContext(Dispatchers.Main) { stopPreview() }
         val offlineFile = withContext(Dispatchers.Default) {
             synthesizeWithSherpa(text, style, locale)
         }
@@ -284,11 +286,12 @@ class TtsEngine @Inject constructor(
         val kokoro = File(sherpaModelRoot, "kokoro")
         val piper = File(sherpaModelRoot, "piper")
         val lexicon = File(sherpaModelRoot, "lexicon-en-us.txt")
-        return lexicon.length() > 1_000_000L && (File(kokoro, "model.onnx").length() > 20_000_000L &&
+        val kokoroReady = File(kokoro, "model.onnx").length() > 20_000_000L &&
             File(kokoro, "voices.bin").length() > 1_000_000L &&
-            File(kokoro, "tokens.txt").length() > 1_000L) ||
-            (File(piper, "model.onnx").length() > 1_000_000L &&
-                File(piper, "tokens.txt").length() > 500L)
+            File(kokoro, "tokens.txt").length() > 1_000L
+        val piperReady = File(piper, "model.onnx").length() > 1_000_000L &&
+            File(piper, "tokens.txt").length() > 500L
+        return lexicon.length() > 1_000_000L && (kokoroReady || piperReady)
     }
 
 
