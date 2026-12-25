@@ -766,7 +766,13 @@ public:
 };
 
 
-// WAVE is an in-process PCM16 WAV gain and peak-normalization processor. It
+moli::engine::ToolResult dispatch_android_host_worker(
+    const moli::engine::ToolContext& context,
+    const moli::engine::Payload& inputs,
+    const std::string& code);
+
+// WAVE is an in-process PCM16 WAV gain/normalization processor and dispatches
+// the MIX operation into the Android streaming PCM16 mixer after FFmpeg decode. It
 // intentionally keeps a narrow deterministic PCM16 contract; compressed audio
 // remains the responsibility of the typed FFmpeg media layer. Input/output are
 // confined to app-private roots and publication never replaces an existing file.
@@ -780,14 +786,15 @@ public:
     moli::engine::Payload input_schema() const override {
         return {
             {"type", "object"},
-            {"required", {"allowed_root", "input_path", "output_path"}},
+            {"required", json::array()},
             {"properties", {
                 {"allowed_root", {{"type", "string"}}},
                 {"input_path", {{"type", "string"}}},
                 {"output_path", {{"type", "string"}}},
-                {"operation", {{"type", "string"}, {"enum", {"GAIN", "NORMALIZE_PEAK"}}}},
+                {"operation", {{"type", "string"}, {"enum", {"GAIN", "NORMALIZE_PEAK", "MIX"}}}},
                 {"gain_db", {{"type", "number"}, {"minimum", -24.0}, {"maximum", 12.0}}},
-                {"target_peak_dbfs", {{"type", "number"}, {"minimum", -12.0}, {"maximum", 0.0}}}
+                {"target_peak_dbfs", {{"type", "number"}, {"minimum", -12.0}, {"maximum", 0.0}}},
+                {"tracks", {{"type", "array"}, {"minItems", 1}, {"maxItems", 16}}}
             }},
             {"additionalProperties", false}
         };
@@ -800,15 +807,17 @@ public:
         const moli::engine::Payload& inputs) override {
         if (context.cancellation.stop_requested())
             return moli::engine::ToolResult::fail("WAVE cancelled before processing");
-        if (!inputs.is_object() || !inputs.contains("allowed_root") ||
-            !inputs["allowed_root"].is_string() || !inputs.contains("input_path") ||
-            !inputs["input_path"].is_string() || !inputs.contains("output_path") ||
-            !inputs["output_path"].is_string())
-            return moli::engine::ToolResult::fail("WAVE requires allowed_root, input_path and output_path");
-
+        if (!inputs.is_object())
+            return moli::engine::ToolResult::fail("WAVE inputs must be an object");
         const std::string operation = inputs.value("operation", std::string("GAIN"));
+        if (operation == "MIX")
+            return dispatch_android_host_worker(context, inputs, "WAVE");
         if (operation != "GAIN" && operation != "NORMALIZE_PEAK")
-            return moli::engine::ToolResult::fail("WAVE operation must be GAIN or NORMALIZE_PEAK");
+            return moli::engine::ToolResult::fail("WAVE operation must be GAIN, NORMALIZE_PEAK or MIX");
+        if (!inputs.contains("allowed_root") || !inputs["allowed_root"].is_string() ||
+            !inputs.contains("input_path") || !inputs["input_path"].is_string() ||
+            !inputs.contains("output_path") || !inputs["output_path"].is_string())
+            return moli::engine::ToolResult::fail("WAVE GAIN/NORMALIZE_PEAK requires allowed_root, input_path and output_path");
         const double gain_db = inputs.value("gain_db", 0.0);
         const double target_peak_dbfs = inputs.value("target_peak_dbfs", -1.0);
         if (operation == "GAIN" &&
@@ -1109,6 +1118,13 @@ private:
     std::string code_;
 };
 
+moli::engine::ToolResult dispatch_android_host_worker(
+    const moli::engine::ToolContext& context,
+    const moli::engine::Payload& inputs,
+    const std::string& code) {
+    AndroidHostWorker worker(code);
+    return worker.execute(context, inputs);
+}
 
 std::vector<json> drain_job_events(const std::string& job_id) {
     std::lock_guard<std::mutex> lock(g_job_events_mutex);
