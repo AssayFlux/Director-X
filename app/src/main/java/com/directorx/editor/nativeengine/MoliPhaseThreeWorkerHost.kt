@@ -5,6 +5,7 @@ import android.net.Uri
 import com.directorx.editor.ai.AiFeatures
 import com.directorx.editor.ai.ColorCorrection
 import com.directorx.editor.engine.NoiseReductionEngine
+import com.directorx.editor.engine.FFmpegEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -35,6 +36,7 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
     @ApplicationContext context: Context,
     private val aiFeatures: AiFeatures,
     private val noiseReduction: NoiseReductionEngine,
+    private val ffmpegEngine: FFmpegEngine,
 ) {
     private val appContext = context.applicationContext
 
