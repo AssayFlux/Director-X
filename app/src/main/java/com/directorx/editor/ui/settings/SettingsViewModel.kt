@@ -8,8 +8,6 @@ import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.AppearanceMode
 import com.directorx.editor.engine.CustomizationPreset
 import com.directorx.editor.engine.UiCustomization
-import com.directorx.editor.engine.ConnectivityObserver
-import com.directorx.editor.engine.ModelDownloadManager
 import com.directorx.editor.engine.ProxyEngine
 import com.directorx.editor.engine.managedMediaDir
 import com.directorx.editor.engine.SettingsRepository
@@ -36,16 +34,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
-
-data class AiModelStorageUiState(
-    val whisperBytes: Long = 0L,
-    val segmentationBytes: Long = 0L,
-    val isRemovingWhisper: Boolean = false,
-    val isRemovingSegmentation: Boolean = false,
-    val feedbackMessage: String? = null
-) {
-    val totalBytes: Long get() = whisperBytes + segmentationBytes
-}
 
 data class DiagnosticExportBundleUi(
     val path: String,
@@ -96,7 +84,6 @@ class SettingsViewModel @Inject constructor(
     private val diagnosticBundleBuilder: DiagnosticBundleBuilder,
     private val updateChecker: UpdateChecker,
     private val proxyEngine: ProxyEngine,
-    private val connectivityObserver: ConnectivityObserver,
     private val graniteTtmForecaster: GraniteTtmForecaster,
 ) : ViewModel() {
 
@@ -108,15 +95,9 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiCustomization())
 
 
-    /** Live internet state used to gate model downloads and update checks before they fail. */
-    val networkAvailable: StateFlow<Boolean> = connectivityObserver.isOnline
-
     val whisperModelState = whisperEngine.modelState
     val segmentationModelState = segmentationEngine.modelState
     val tapSegmentModelState = tapToSegmentEngine.modelState
-
-    private val _aiModelStorage = MutableStateFlow(AiModelStorageUiState())
-    val aiModelStorage: StateFlow<AiModelStorageUiState> = _aiModelStorage.asStateFlow()
 
     private val _projectStorage = MutableStateFlow(ProjectStorageUiState())
     val projectStorage: StateFlow<ProjectStorageUiState> = _projectStorage.asStateFlow()
@@ -131,7 +112,6 @@ class SettingsViewModel @Inject constructor(
     val updateCheck: StateFlow<UpdateCheckUiState> = _updateCheck.asStateFlow()
 
     init {
-        refreshAiModelStorage()
         refreshSettingsResetNoticeAfterSettingsLoad()
     }
 
@@ -229,26 +209,6 @@ class SettingsViewModel @Inject constructor(
 
     fun dismissUpdateCheckMessage() {
         _updateCheck.update { it.copy(message = null, isError = false) }
-    }
-
-    fun refreshAiModelStorage() {
-        viewModelScope.launch {
-            val (whisperBytes, segmentationBytes) = withContext(Dispatchers.IO) {
-                whisperEngine.refreshModelState()
-                segmentationEngine.refreshModelState()
-                whisperEngine.getModelSizeBytes() to segmentationEngine.getModelSizeBytes()
-            }
-            _aiModelStorage.update {
-                it.copy(
-                    whisperBytes = whisperBytes,
-                    segmentationBytes = segmentationBytes
-                )
-            }
-        }
-    }
-
-    fun dismissAiModelStorageFeedback() {
-        _aiModelStorage.update { it.copy(feedbackMessage = null) }
     }
 
     fun refreshProjectStorage() {
