@@ -247,7 +247,9 @@ internal class MoliMediaOrchestrator @Inject constructor(
                 var offset = 12L
                 var chunks = 0
                 var validFormat = false
-                var validData = false
+                var formatChunkSeen = false
+                var dataSize = -1L
+                var blockAlign = 0
                 while (offset < riffEnd) {
                     if (++chunks > 1024 || riffEnd - offset < 8L) return false
                     input.seek(offset)
@@ -260,12 +262,13 @@ internal class MoliMediaOrchestrator @Inject constructor(
 
                     when (chunkId) {
                         "fmt " -> {
-                            if (chunkSize < 16L) return false
+                            if (formatChunkSeen || chunkSize < 16L) return false
+                            formatChunkSeen = true
                             val format = readUInt16Le()
                             val channels = readUInt16Le()
                             val sampleRate = readUInt32Le()
                             val byteRate = readUInt32Le()
-                            val blockAlign = readUInt16Le()
+                            blockAlign = readUInt16Le()
                             val bitsPerSample = readUInt16Le()
                             validFormat = format == 1 &&
                                 channels in 1..8 &&
@@ -275,12 +278,13 @@ internal class MoliMediaOrchestrator @Inject constructor(
                                 byteRate == sampleRate * blockAlign
                         }
                         "data" -> {
-                            validData = chunkSize > 0L
+                            if (dataSize >= 0L) return false
+                            dataSize = chunkSize
                         }
                     }
                     offset = paddedEnd
                 }
-                offset == riffEnd && validFormat && validData
+                offset == riffEnd && validFormat && dataSize > 0L && dataSize % blockAlign == 0L
             }
         }.getOrDefault(false)
 
