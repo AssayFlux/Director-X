@@ -21,10 +21,11 @@ model consent, output destinations, or other capabilities. Every requested
 worker must already be registered for the current build; for example, LENS,
 ORBIT and FORGE remain unavailable when the verified FFmpeg runtime is absent.
 A plan with missing or invalid worker inputs fails through the normal worker
-schema/contract path. The current planner does not automatically bind one
-worker's output into another worker's input; composite workflows must provide
-the downstream inputs explicitly. This avoids silently assuming data contracts
-that individual engines do not guarantee.
+schema/contract path. The planner supports the verified VOX-to-SCRIBE handoff: when VOX appears before
+SCRIBE and explicit subtitle segments were not supplied, SAGE marks SCRIBE to
+consume the preceding VOX result. SCRIBE accepts the timestamped start_ms/end_ms
+segments emitted by VOX and publishes the SRT artifact. Other worker outputs are
+not implicitly wired; callers must provide downstream inputs explicitly.
 
 The planner is cancellable, caps requests at 16 workers, removes duplicate
 codenames while preserving order, and refuses an ambiguous goal rather than
@@ -63,3 +64,29 @@ orchestrator entry points, and this contract documentation. Android/NDK
 compilation, native unit tests, emulator/device execution, model-backend
 validation, and end-to-end workflow acceptance have not been run in this
 environment. Do not treat source integration as build or runtime verification.
+
+
+## Expanded worker capability wiring
+
+- TRACK now supports `mode=OBJECT` with normalized `center_x`, `center_y`,
+  `region_width`, `region_height`, `start_ms`, `end_ms`, and `step_ms`.
+  It uses the existing adaptive block-matching tracker and returns timestamped
+  region keyframes. The default TRACK mode remains stabilization analysis.
+- CHROMA supports `mode=AUTO_KEY`, which samples frame-edge background colour
+  through AiFeatures and emits a `CHROMA_KEY` descriptor for the existing
+  Media3 EffectBuilder shader. `mode=KEY` accepts explicit key RGB,
+  similarity, smoothness and spill values. `AUTO_COLOR` remains the default.
+  These descriptors are suggestions, not a hidden project mutation or render.
+- DENOISE supports `media_kind=IMAGE` for still-image edge-preserving bilateral
+  filtering (3x3 neighborhood, 8-megapixel decoded-pixel cap, PNG output).
+  Audio remains the existing DeepFilterNet/spectral-gate FFmpeg path. The
+  catalogue now reports image readiness separately from audio runtime readiness.
+- SCRIBE can consume explicit caption segments or the immediately preceding VOX
+  result when `use_previous_transcript=true`. The Android orchestrator also
+  exposes `transcribeAndWriteSubtitles` for a direct VOX-to-SRT workflow.
+
+WAVE remains a bounded PCM16 WAV gain processor; multitrack audio mixing,
+resampling, and general compressed-audio editing are not claimed by that tool.
+SCRIBE currently publishes SRT; VTT/ASS export and advanced word-level
+alignment remain separate work. DENOISE's image path is a deterministic
+edge-preserving spatial filter, not a neural image-restoration model.
