@@ -1,0 +1,12 @@
+# Generated/exported ML model artifacts are not committed by default.
+checkpoints/
+datasets/
+runs/
+*.onnx
+*.tflite
+*.pt
+*.pth
+*.gguf
+.env
+.env.*
+!.env.example
