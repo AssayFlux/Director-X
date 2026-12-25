@@ -516,7 +516,6 @@ class EditorViewModel @Inject constructor(
     private val lutRegistry: com.directorx.editor.engine.LutRegistry,
     private val exportIncidentStore: ExportIncidentStore,
     private val ffmpegEngine: com.directorx.editor.engine.FFmpegEngine,
-    private val moliMediaOrchestrator: MoliMediaOrchestrator,
     private val editorCoordinatorSet: EditorCoordinatorSet,
     @ApplicationContext private val appContext: Context,
     private val savedStateHandle: SavedStateHandle,
@@ -677,7 +676,7 @@ class EditorViewModel @Inject constructor(
                         )
                     }
             }
-            moliMediaOrchestrator.writeSubtitles(segments)
+            MoliMediaOrchestrator(appContext).writeSubtitles(segments)
         },
     )
 
@@ -741,7 +740,7 @@ class EditorViewModel @Inject constructor(
                 // ABIs or documents that exceed the bounded staging policy.
                 val moliMetadata = if (MoliMediaOrchestrator.isAvailable()) {
                     try {
-                        moliMediaOrchestrator.probe(uri)
+                        MoliMediaOrchestrator(appContext).probe(uri)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
@@ -5652,7 +5651,7 @@ class EditorViewModel @Inject constructor(
                 } else {
                     var scribeOutput: File? = null
                     try {
-                        scribeOutput = moliMediaOrchestrator.writeSubtitles(segments)
+                        scribeOutput = MoliMediaOrchestrator(appContext).writeSubtitles(segments)
                         com.directorx.editor.engine.writeUtf8TextAtomically(file, scribeOutput.readText(Charsets.UTF_8))
                         true
                     } catch (cancelled: CancellationException) {
