@@ -92,26 +92,20 @@ class JvmVisualVerificationTest {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS).performClick()
         waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
         capture("settings-cream.png")
-        compose.onNodeWithText("App & Preferences").performClick()
-
-        waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_PRIVACY_OPEN)
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_PRIVACY_OPEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_PRIVACY)
             .performScrollTo()
             .performClick()
-        waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_PRIVACY_DASHBOARD)
+        waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_PRIVACY_PAGE)
         capture("privacy-dashboard-cream.png")
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_PRIVACY_CLOSE).performClick()
-        waitUntilNoExists(DirectorXTestTags.SETTINGS_PRIVACY_DASHBOARD)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_LICENSES_OPEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_THIRD_PARTY)
             .performScrollTo()
             .performClick()
-        waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_LICENSES_DIALOG)
-        capture("open-source-licenses-cream.png")
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_LICENSES_CLOSE).performClick()
-        waitUntilNoExists(DirectorXTestTags.SETTINGS_LICENSES_DIALOG)
-
+        waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_LICENSES_PAGE)
+        capture("third-party-notices-cream.png")
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
+
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
         waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)
 
