@@ -3,7 +3,7 @@
 All project and third-party licence texts, model/asset licence reviews, and upstream licence copies are organized under this directory.
 
 - `DirectorX/LICENSE` — licence for Director X-authored material.
-- `DirectorX/ENGINE-LICENSE-NOTICE` — proprietary engine-source notice.
+- `ENGINE-LICENSE-NOTICE` — proprietary engine-source notice.
 - `Upstream/<project>/` — original upstream software licence texts and bundled third-party notices.
 - `Models/<model>/` — model-weight licence reviews and rights assessments.
 
