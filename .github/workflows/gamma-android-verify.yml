@@ -83,6 +83,12 @@ jobs:
         run: |
           sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.22.1" "ndk;27.3.13750724"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+      - name: Install Python build-time branding renderers
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/directorx-build-venv"
+          "$RUNNER_TEMP/directorx-build-venv/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          echo "$RUNNER_TEMP/directorx-build-venv/bin" >> "$GITHUB_PATH"
       - name: Run Android unit tests and build all ABI debug APKs
         shell: bash
         run: |
