@@ -11,7 +11,9 @@ import com.directorx.editor.BuildConfig
 import com.directorx.editor.engine.firebase.FirebaseAppCheckInstaller
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import com.directorx.editor.engine.AppLog
 import com.directorx.editor.engine.CrashRecordStore
+import com.directorx.editor.nativeengine.MoliEngineBridge
 import com.directorx.editor.engine.DebugRuntimePolicy
 import com.directorx.editor.engine.HdrDeviceSupport
 import com.directorx.editor.engine.HealthEvent
@@ -85,6 +87,13 @@ class DirectorXApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        // Load and identify the MOLI orchestration core without advertising
+        // unregistered workers as available application capabilities.
+        if (MoliEngineBridge.isLoaded()) {
+            AppLog.i("MOLI", MoliEngineBridge.engineInfo() ?: "MOLI native core loaded")
+        } else {
+            AppLog.w("MOLI", "MOLI native core unavailable; no MOLI workers are enabled")
+        }
         initializeFirebaseIfConfigured()
         DebugRuntimePolicy.install()
         registerActivityLifecycleCallbacks(activityLifecycleCallbacks)
