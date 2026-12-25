@@ -328,9 +328,6 @@ public:
                 return moli::engine::ToolResult::fail("ORBIT video lane contains a source without a video stream");
             if (source_start + duration > source_duration + frame_tolerance)
                 return moli::engine::ToolResult::fail("ORBIT video clip exceeds its probed source duration");
-            if (video_cursor + duration > 86400.0)
-                return moli::engine::ToolResult::fail("ORBIT video timeline exceeds the 24-hour limit");
-
             if (timeline_start > video_cursor + frame_tolerance) {
                 video_children.push_back({
                     {"OTIO_SCHEMA", "Gap.1"}, {"name", "Video gap"},
