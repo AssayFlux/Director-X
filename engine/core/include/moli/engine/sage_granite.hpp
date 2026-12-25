@@ -192,13 +192,20 @@ public:
             const auto timestamp = sample["timestamp_ms"].get<std::int64_t>();
             const auto free_signed = sample["available_bytes"].get<std::int64_t>();
             const auto capacity_signed = sample["total_bytes"].get<std::int64_t>();
-            if (timestamp <= previous_time || free_signed < 0 || capacity_signed <= 0 || free_signed > capacity_signed)
-                return ToolResult::fail("GRANITE samples must be chronological and memory values must be valid");
+            if (timestamp < 0 || timestamp <= previous_time || free_signed < 0 ||
+                capacity_signed <= 0 || free_signed > capacity_signed)
+                return ToolResult::fail("GRANITE samples must be non-negative, chronological and memory values must be valid");
             previous_time = timestamp;
             const auto free_bytes = static_cast<std::uint64_t>(free_signed);
             const auto capacity = static_cast<std::uint64_t>(capacity_signed);
+            if (total_bytes != 0 && capacity != total_bytes)
+                return ToolResult::fail("GRANITE total memory capacity must remain constant across one forecast window");
             total_bytes = capacity;
-            times.push_back(static_cast<double>(timestamp - samples[0]["timestamp_ms"].get<std::int64_t>()) / 1000.0);
+            const auto first_timestamp = samples[0]["timestamp_ms"].get<std::int64_t>();
+            const auto elapsed_ms = timestamp - first_timestamp;
+            if (elapsed_ms > 86'400'000)
+                return ToolResult::fail("GRANITE telemetry window must not exceed 24 hours");
+            times.push_back(static_cast<double>(elapsed_ms) / 1000.0);
             available.push_back(static_cast<double>(free_bytes));
         }
         const double n = static_cast<double>(times.size());
@@ -213,16 +220,26 @@ public:
             return ToolResult::fail("GRANITE telemetry timestamps do not span a measurable interval");
         const double slope = covariance / variance;
         const double intercept = mean_y - slope * mean_t;
+        double residual_sum_squares = 0.0;
+        double total_sum_squares = 0.0;
+        for (std::size_t i = 0; i < times.size(); ++i) {
+            const double residual = available[i] - (intercept + slope * times[i]);
+            residual_sum_squares += residual * residual;
+            const double centered = available[i] - mean_y;
+            total_sum_squares += centered * centered;
+        }
+        const double fit_r_squared = total_sum_squares > 0.0
+            ? std::clamp(1.0 - residual_sum_squares / total_sum_squares, 0.0, 1.0)
+            : 0.0;
+        const double observation_coverage = std::clamp(
+            static_cast<double>(times.back() - times.front()) / 60.0, 0.0, 1.0);
         const double future_t = times.back() + static_cast<double>(horizon) / 1000.0;
         const double predicted = std::clamp(intercept + slope * future_t, 0.0, static_cast<double>(total_bytes));
         const double current = available.back();
         const double ratio = predicted / static_cast<double>(total_bytes);
         const double current_ratio = current / static_cast<double>(total_bytes);
         const double predicted_delta = predicted - current;
-        const double confidence = std::clamp(
-            (static_cast<double>(times.back() - times.front()) / 30.0) *
-            (1.0 - std::min(1.0, std::abs(predicted_delta) / static_cast<double>(total_bytes))),
-            0.0, 0.85);
+        const double confidence = std::clamp(fit_r_squared * observation_coverage * 0.85, 0.0, 0.85);
         std::string risk = ratio <= warning_ratio * 0.5 ? "critical" :
             (ratio <= warning_ratio ? "high" :
             (ratio <= warning_ratio * 1.5 ? "elevated" : "normal"));
@@ -235,6 +252,8 @@ public:
             {"total_bytes", total_bytes}, {"current_available_ratio", current_ratio},
             {"predicted_available_ratio", ratio}, {"available_bytes_per_second", slope},
             {"horizon_ms", horizon}, {"risk", risk}, {"confidence", confidence},
+            {"fit_r_squared", fit_r_squared}, {"sample_count", samples.size()},
+            {"observation_window_ms", static_cast<std::int64_t>(times.back() * 1000.0)},
             {"advisory_only", true}, {"requires_admission_controller", true}
         });
     }
