@@ -1,4 +1,4 @@
-name: Director X — QA APK
+name: Alpha — QA APK
 
 on:
   workflow_dispatch:
