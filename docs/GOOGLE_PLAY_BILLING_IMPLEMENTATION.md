@@ -1,3 +1,5 @@
+> **Gamma integration note:** This document records the Alpha billing implementation and historical verification state. It is not proof that billing is configured or operational in Gamma. Keep paid entitlements fail-closed until the exact Gamma build, deployed Firebase backend, Play Console products, IAM, RTDN and license-tester lifecycle are verified.
+
 > **Current status — 16 Dec 2026:** BillingClient and server-side purchase-verification source are integrated in Alpha; this is not a live subscription service. Play Console products/base plans, Firebase deployment, Android Publisher IAM, RTDN and full license-tester lifecycle tests remain outstanding. Keep paid entitlements fail-closed until verified. See [current repository audit](CURRENT_STATUS.md).
 
 # Director X Google Play Billing
