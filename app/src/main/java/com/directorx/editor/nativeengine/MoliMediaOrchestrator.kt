@@ -321,7 +321,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
 
         internal fun isScribeAvailable(): Boolean = isWorkerAvailable("SCRIBE")
 
-        private fun isWorkerAvailable(codename: String): Boolean {
+        internal fun isWorkerAvailable(codename: String): Boolean {
             if (!MoliEngineBridge.isLoaded()) return false
             return runCatching {
                 val workers = JSONArray(MoliEngineBridge.workerCatalog() ?: "[]")
