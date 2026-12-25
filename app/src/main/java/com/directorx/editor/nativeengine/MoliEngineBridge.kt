@@ -46,6 +46,8 @@ internal object MoliEngineBridge {
 
     private external fun nativeEngineInfo(): String
     private external fun nativeAttachHostDispatcher(dispatcher: Any)
+    private external fun nativeIsJobCancelled(jobId: String): Boolean
+    private external fun nativeReportWorkerProgress(jobId: String, stepId: String, progress: Float, message: String)
     private external fun nativeWorkerCatalog(): String
     private external fun nativeBeginJob(jobId: String): Boolean
     private external fun nativeRunJob(jobId: String, requestJson: String): String
@@ -59,6 +61,15 @@ internal object MoliEngineBridge {
     fun attachHostDispatcher(dispatcher: Any) {
         check(loaded) { "MOLI native engine is not loaded" }
         nativeAttachHostDispatcher(dispatcher)
+    }
+
+    fun isNativeJobCancelled(jobId: String): Boolean =
+        !loaded || runCatching { nativeIsJobCancelled(jobId) }.getOrDefault(true)
+
+    fun reportNativeWorkerProgress(jobId: String, stepId: String, progress: Float, message: String) {
+        if (loaded) runCatching {
+            nativeReportWorkerProgress(jobId, stepId, progress.coerceIn(0f, 1f), message)
+        }
     }
 
     private const val EVENT_POLL_INTERVAL_MS = 40L
