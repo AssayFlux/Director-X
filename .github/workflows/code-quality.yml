@@ -84,7 +84,10 @@ jobs:
           test -n "$sdkmanager"
           yes | "$sdkmanager" --licenses >/dev/null || true
           "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
-          test -s "$ANDROID_SDK_ROOT/platforms/android-37.0/android.jar"
+          # SDK Manager installs API 37.0 under android-37.0, while AGP resolves compileSdk 37 as android-37.
+          # Keep both names available so Gradle and the SDK manager agree.
+          ln -sfn android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
+          test -s "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"
           test -x "$ANDROID_SDK_ROOT/build-tools/37.0.0/aapt"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
       - name: Configure Gradle
