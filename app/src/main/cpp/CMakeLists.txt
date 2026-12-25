@@ -133,7 +133,7 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
             GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" librariesSha256 "${component}")
         string(JSON expected_soname ERROR_VARIABLE soname_error
             GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" librariesSoname "${component}")
-        if(hash_error OR soname_error OR NOT "${expected_soname}" MATCHES "^lib${component}\\.so\\.[0-9]+$")
+        if(hash_error OR soname_error OR NOT "${expected_soname}" MATCHES "^lib${component}\\.so(\\.[0-9]+)?$")
             message(FATAL_ERROR "FFmpeg manifest is missing a valid hash or loader SONAME for ${component}.")
         endif()
         file(SHA256 "${library_path}" actual_hash)
