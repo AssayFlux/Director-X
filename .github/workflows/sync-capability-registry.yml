@@ -1,0 +1,53 @@
+name: Sync capability and third-party notices
+
+on:
+  push:
+    branches: [Alpha]
+    paths:
+      - scripts/capability_registry.json
+      - .github/workflows/sync-capability-registry.yml
+      - scripts/generate_capability_registry.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: capability-registry-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Alpha
+        uses: actions/checkout@v4
+        with:
+          ref: Alpha
+          fetch-depth: 0
+          lfs: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate Kotlin notices and README tables
+        run: |
+          set -euo pipefail
+          python scripts/generate_capability_registry.py
+          python scripts/generate_capability_registry.py --check
+
+      - name: Commit generated notice surfaces
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main/java/com/directorx/editor/engine/CapabilityRegistryGenerated.kt README.md
+          if git diff --cached --quiet; then
+            echo 'Generated capability registry is already current.'
+            exit 0
+          fi
+          git commit -m 'notices: sync generated capability and third-party registry'
+          git fetch origin Alpha
+          git rebase origin/Alpha
+          git push origin HEAD:Alpha
