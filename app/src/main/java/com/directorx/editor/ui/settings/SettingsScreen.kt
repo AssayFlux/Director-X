@@ -802,40 +802,6 @@ fun SettingsScreen(
             }
         }
 
-        // Privacy (R5.5c UI) — opens the PrivacyDashboardPanel in a dialog.
-        // Engine helpers (groupForDisplay / controlSummary) are pure so the
-        // panel re-renders without any view-model state today.
-        SettingsSection(
-            title = stringResource(R.string.settings_privacy_section_title),
-            description = stringResource(R.string.settings_privacy_section_description)
-        ) {
-            SettingsActionRow(
-                icon = Icons.Default.Shield,
-                accent = LocalDirectorXColors.current.accentTertiary,
-                label = stringResource(R.string.settings_privacy_open_label),
-                description = stringResource(R.string.settings_privacy_open_description),
-                actionLabel = stringResource(R.string.settings_privacy_open_action),
-                onClick = { selectedCategory = SettingsCategory.PRIVACY },
-                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_PRIVACY_OPEN)
-            )
-        }
-
-        // Third-party notices
-        SettingsSection(
-            title = stringResource(R.string.settings_open_source_licenses_section_title),
-            description = stringResource(R.string.settings_open_source_licenses_section_description)
-        ) {
-            SettingsActionRow(
-                icon = Icons.Default.Info,
-                accent = LocalDirectorXColors.current.accentSecondary,
-                label = stringResource(R.string.settings_open_source_licenses),
-                description = stringResource(R.string.settings_open_source_licenses_description),
-                actionLabel = stringResource(R.string.settings_open_source_licenses_action),
-                onClick = { selectedCategory = SettingsCategory.THIRD_PARTY },
-                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_LICENSES_OPEN)
-            )
-        }
-
         } // End SettingsCategory.APP content
 
         if (selectedCategory == SettingsCategory.DIAGNOSTICS) {
