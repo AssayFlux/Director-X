@@ -53,6 +53,7 @@ class GraniteTtmForecaster @Inject constructor(
     private val lock = Any()
     @Volatile private var sessionHandle: OnnxSessionFactory.SessionHandle? = null
     @Volatile private var manifest: JSONObject? = null
+    @Volatile private var verifiedInstall: Boolean = false
     private val telemetryWindow = ArrayDeque<JSONObject>()
     private val _latestForecast = MutableStateFlow<JSONObject?>(null)
     val latestForecast: StateFlow<JSONObject?> = _latestForecast.asStateFlow()
@@ -74,6 +75,7 @@ class GraniteTtmForecaster @Inject constructor(
                 check(stagedModel.renameTo(modelFile)) { "Unable to atomically install Granite ONNX model" }
                 check(stagedManifest.renameTo(manifestFile)) { "Unable to install Granite manifest" }
                 manifest = parsed
+                verifiedInstall = true
                 telemetryWindow.clear()
                 _latestForecast.value = null
                 true
@@ -83,6 +85,7 @@ class GraniteTtmForecaster @Inject constructor(
                 modelFile.delete()
                 manifestFile.delete()
                 manifest = null
+                verifiedInstall = false
                 false
             }
         }
@@ -92,8 +95,11 @@ class GraniteTtmForecaster @Inject constructor(
     suspend fun forecast(samples: JSONArray): JSONObject? = withContext(Dispatchers.Default) {
         synchronized(lock) {
             val contract = try {
-                val current = manifest ?: if (manifestFile.isFile) JSONObject(manifestFile.readText()) else return@synchronized null
-                validateManifest(current, modelFile)
+                val current = manifest ?: if (manifestFile.isFile) JSONObject(manifestFile.readText()).also { manifest = it } else return@synchronized null
+                if (!verifiedInstall) {
+                    validateManifest(current, modelFile)
+                    verifiedInstall = true
+                }
                 current
             } catch (_: Exception) {
                 return@synchronized null
@@ -216,11 +222,14 @@ class GraniteTtmForecaster @Inject constructor(
 
     fun isInstalled(): Boolean = synchronized(lock) {
         try {
+            if (verifiedInstall && modelFile.isFile && manifestFile.isFile) return@synchronized true
             val current = manifest ?: if (manifestFile.isFile) JSONObject(manifestFile.readText()) else return@synchronized false
             validateManifest(current, modelFile)
             manifest = current
+            verifiedInstall = true
             true
         } catch (_: Exception) {
+            verifiedInstall = false
             false
         }
     }
