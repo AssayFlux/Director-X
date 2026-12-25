@@ -46,6 +46,11 @@ BUILD_ROOT="$ROOT/build/ffmpeg-android/$ABI"
 PREFIX="$BUILD_ROOT/install"
 FINAL_LIB_DIR="$ROOT/app/src/main/jniLibs/$ABI"
 FINAL_HEADER_DIR="$ROOT/app/src/main/cpp/third_party/ffmpeg/$ABI/include"
+if [[ -e "$FINAL_LIB_DIR" || -e "$FINAL_HEADER_DIR" ]]; then
+  echo "Refusing to replace existing FFmpeg ABI outputs for $ABI." >&2
+  echo "Archive and verify the existing directories before promoting a new build." >&2
+  exit 1
+fi
 STAGE_LIB_DIR="$BUILD_ROOT/package/jniLibs/$ABI"
 STAGE_HEADER_DIR="$BUILD_ROOT/package/headers/$ABI/include"
 rm -rf "$BUILD_ROOT"
@@ -93,7 +98,7 @@ for component in avutil swresample swscale avcodec avformat avfilter; do
   "$BIN/llvm-readelf" -l "$library" | grep -q '0x4000' || { echo "$library is missing a 16 KB LOAD alignment" >&2; exit 1; }
 done
 
-python3 - "$ROOT" "$ABI" "$SOURCE_TREE_SHA" "$FFMPEG_RELEASE" "$NDK" "$API" "$LIB_DIR" "$BUILD_ROOT" <<'PY'
+python3 - "$ROOT" "$ABI" "$SOURCE_TREE_SHA" "$FFMPEG_RELEASE" "$NDK" "$API" "$STAGE_LIB_DIR" "$BUILD_ROOT" <<'PY'
 import hashlib, json, pathlib, sys
 root, abi, source_sha, release, ndk, api, lib_dir, build_root = sys.argv[1:]
 lib_dir = pathlib.Path(lib_dir)
@@ -111,14 +116,6 @@ PY
 
 make distclean >/dev/null 2>&1 || true
 
-# Never overwrite an existing runtime or header set automatically. This keeps
-# a previously verified ABI payload intact until an owner explicitly archives
-# or removes it after reviewing the replacement build.
-if [[ -e "$FINAL_LIB_DIR" || -e "$FINAL_HEADER_DIR" ]]; then
-  echo "Refusing to replace existing FFmpeg ABI outputs for $ABI." >&2
-  echo "Archive and verify the existing directories before promoting a new build." >&2
-  exit 1
-fi
 mkdir -p "$(dirname "$FINAL_LIB_DIR")" "$(dirname "$FINAL_HEADER_DIR")"
 mv "$STAGE_LIB_DIR" "$FINAL_LIB_DIR"
 mv "$STAGE_HEADER_DIR" "$FINAL_HEADER_DIR"
