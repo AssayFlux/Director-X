@@ -200,7 +200,7 @@ class MediaDiagnosticsProbe @Inject constructor(
         uris.associate { uri -> uri.toString() to probe(uri) }
     }
 
-    fun findNearestSyncFrame(
+    suspend fun findNearestSyncFrame(
         uri: Uri,
         targetMs: Long,
         direction: SyncFrameDirection,
