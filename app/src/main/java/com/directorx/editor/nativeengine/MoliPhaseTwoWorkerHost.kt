@@ -2,6 +2,8 @@ package com.directorx.editor.nativeengine
 
 import android.content.Context
 import android.net.Uri
+import com.directorx.editor.ai.AiFeatures
+import com.directorx.editor.ai.TrackingRegion
 import com.directorx.editor.engine.FrameInterpolationEngine
 import com.directorx.editor.engine.FrameInterpolationModelState
 import com.directorx.editor.engine.StabilizationEngine
@@ -27,6 +29,7 @@ import javax.inject.Singleton
 internal class MoliPhaseTwoWorkerHost @Inject constructor(
     @ApplicationContext context: Context,
     private val tracking: StabilizationEngine,
+    private val aiFeatures: AiFeatures,
     private val interpolation: FrameInterpolationEngine,
     private val upscale: UpscaleEngine,
 ) {
@@ -60,6 +63,47 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
         }
         when (codename.uppercase()) {
             "TRACK" -> {
+                if (inputs.optString("mode", "STABILIZE").equals("OBJECT", ignoreCase = true)) {
+                    val startMs = inputs.optLong("start_ms", 0L)
+                    val endMs = inputs.optLong("end_ms", -1L)
+                    val stepMs = inputs.optLong("step_ms", 100L)
+                    require(startMs >= 0L && endMs > startMs && endMs - startMs <= 86_400_000L) {
+                        "TRACK object mode requires a valid range within 24 hours"
+                    }
+                    require(stepMs in 33L..5_000L) { "TRACK step_ms must be within 33..5000 ms" }
+                    val region = TrackingRegion(
+                        centerX = inputs.optDouble("center_x", 0.5).toFloat(),
+                        centerY = inputs.optDouble("center_y", 0.5).toFloat(),
+                        width = inputs.optDouble("region_width", 0.2).toFloat(),
+                        height = inputs.optDouble("region_height", 0.2).toFloat(),
+                    )
+                    require(region.centerX.isFinite() && region.centerX in 0f..1f &&
+                        region.centerY.isFinite() && region.centerY in 0f..1f &&
+                        region.width.isFinite() && region.width in 0.02f..1f &&
+                        region.height.isFinite() && region.height in 0.02f..1f) {
+                        "TRACK object region must use normalized coordinates in supported bounds"
+                    }
+                    val tracked = aiFeatures.trackMotion(source, region, startMs, endMs, stepMs)
+                    currentCoroutineContext().ensureActive()
+                    check(tracked.isNotEmpty()) { "TRACK could not follow the selected object in the requested range" }
+                    val keyframes = JSONArray()
+                    tracked.forEach { item ->
+                        keyframes.put(JSONObject()
+                            .put("timestamp_ms", item.timestampMs)
+                            .put("center_x", item.region.centerX)
+                            .put("center_y", item.region.centerY)
+                            .put("width", item.region.width)
+                            .put("height", item.region.height)
+                            .put("confidence", item.confidence))
+                    }
+                    onProgress(1f)
+                    return@withContext JSONObject()
+                        .put("worker", "TRACK")
+                        .put("mode", "OBJECT_TEMPLATE_MATCHING")
+                        .put("algorithm", "adaptive_block_matching")
+                        .put("keyframe_count", keyframes.length())
+                        .put("keyframes", keyframes)
+                }
                 val config = StabilizationEngine.StabilizationConfig(
                     smoothingStrength = inputs.optDouble("smoothing_strength", 0.5).toFloat(),
                     cropPercentage = inputs.optDouble("crop_percentage", 0.15).toFloat(),
