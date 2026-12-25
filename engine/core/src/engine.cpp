@@ -179,7 +179,7 @@ void Engine::emit(const JobRequest& job, const Step& step, StepStatus status,
         events_(EngineEvent{job.id, step.id, status, attempt, message, bounded_progress});
     } catch (...) {}
 }
-JobResult Engine::run(const JobRequest& job, JobPlanner& planner, std::stop_token cancellation) const {
+JobResult Engine::run(const JobRequest& job, JobPlanner& planner, CancellationToken cancellation) const {
     try {
         if (cancellation.stop_requested()) {
             JobResult result; result.job_id = job.id; result.cancelled = true;
