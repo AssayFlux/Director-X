@@ -1,3 +1,4 @@
 Upstream: https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite?generation=1683436453600523
 License: Apache-2.0 (Google MediaPipe).
-Runtime: SegmentationEngine -> app-private filesDir/mediapipe/selfie_segmenter.tflite.
+Artifact: SelfieSegmenter.tflite
+Runtime: SegmentationEngine downloads and verifies its pinned artifact into app-private filesDir/mediapipe/selfie_segmenter.tflite.

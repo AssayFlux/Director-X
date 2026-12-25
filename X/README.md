@@ -1,16 +1,11 @@
-# AI model artifacts (Gamma)
+# Model Library Relocation
 
-Version-pinned repository mirror for model files consumed by Director X. Android does not bundle these weights into the APK: each engine downloads its model into feature-owned app-private storage and verifies SHA-256 before enabling inference.
+The model artifacts formerly staged in this temporary `X/` handoff directory have moved to `Assets/Models/<Capability>/<ModelName>/`.
 
-| Model | Runtime engine | Runtime destination |
-|---|---|---|
-| Whisper tiny.en | WhisperEngine | `filesDir/whisper/` |
-| SAM 2.1 Hiera Tiny | TapToSegmentEngine | `filesDir/models/sam2/` |
-| MODNet | VideoMattingEngine | `filesDir/models/matting/` |
-| MediaPipe Selfie Segmenter | SegmentationEngine | `filesDir/mediapipe/` |
-| Udnie | StyleTransferEngine | `filesDir/models/style-transfer/` |
-| Real-ESRGAN x4plus | UpscaleEngine | `filesDir/models/upscale/` |
-| RIFE 4.9 | FrameInterpolationEngine | `filesDir/models/rife/` |
-| LaMa-Dilated | InpaintingEngine | `filesDir/models/inpainting/` |
+- Directory and filename stems use PascalCase (for example, `WhisperTinyEn/EncoderModel.onnx`).
+- Large ONNX/TFLite files remain Git LFS objects; `Assets/Models/.gitattributes` applies LFS tracking.
+- Each model directory retains `Source.txt` and `Sha256Sums.txt`.
+- Android engines continue downloading pinned upstream artifacts into app-private storage and verifying SHA-256. These repository copies are not APK assets and are not loaded directly by the app.
+- Granite TTM-R2 remains under `MAAM/models/GraniteTTM/`.
 
-Each model folder contains upstream provenance and SHA-256 manifest. Model presence alone does not waive tensor-contract, device-performance, or legal acceptance gates.
+See [the model registry](../docs/models.md) and [the model-library/runtime map](../docs/model-assets-integration.md).

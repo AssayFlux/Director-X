@@ -1,0 +1,5 @@
+Upstream: https://huggingface.co/bukuroo/RealESRGAN-ONNX
+Pinned revision: a1f365e2ef85ca5d4c66325e76bc7e26374c9642
+License: BSD-3-Clause.
+Artifact: RealEsrganX4Plus128.onnx
+Runtime: UpscaleEngine downloads and verifies its pinned upstream artifact into app-private filesDir/models/upscale/real-esrgan-x4plus-128.onnx.
