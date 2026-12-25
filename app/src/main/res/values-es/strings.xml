@@ -3592,25 +3592,14 @@
     <string name="vm_moli_wave_mix_added">La mezcla MOLI WAVE se añadió a la línea de tiempo de audio.</string>
     <string name="vm_mix_added_gallery_copy_failed">La mezcla se añadió a la línea de tiempo, pero no se pudo publicar la copia en la galería.</string>
     <string name="vm_unlock_track_before_chroma">Desbloquea la pista seleccionada antes de aplicar el análisis CHROMA.</string>
-    <string name="vm_advanced_keyframes_plus_pro_required">Los fotogramas clave avanzados y las curvas de velocidad están disponibles con Director X Plus o Pro.</string>
-    <string name="vm_snapshot_incomplete_not_applied">La instantánea está incompleta (%1$s) y no se aplicó.</string>
-    <string name="vm_archive_imported_with_notes">Archivo importado con observaciones</string>
-    <string name="vm_archive_import_failed">No se pudo importar el archivo</string>
-    <string name="vm_timeline_export_blocked">Se bloqueó la exportación de %1$s</string>
-    <string name="vm_add_audio_source_before_mixing">Añade al menos una fuente de audio antes de mezclar.</string>
-    <string name="vm_moli_wave_mix_added">La mezcla de MOLI WAVE se añadió a la línea de tiempo de audio.</string>
-    <string name="vm_mix_added_gallery_copy_failed">La mezcla se añadió a la línea de tiempo, pero no se pudo publicar la copia en la galería.</string>
-    <string name="vm_unlock_track_before_chroma">Desbloquea la pista seleccionada antes de aplicar el análisis CHROMA.</string>
-    <string name="vm_add_audio_source_before_mixing">Añade al menos una fuente de audio antes de mezclar.</string>
-    <string name="vm_moli_wave_mix_added">La mezcla de MOLI WAVE se añadió a la línea de tiempo de audio.</string>
-    <string name="vm_mix_added_gallery_copy_failed">La mezcla se añadió a la línea de tiempo. No se pudo publicar la copia en la galería.</string>
-    <string name="vm_advanced_keyframes_plus_pro_required">Los fotogramas clave avanzados y las curvas de velocidad están disponibles con Director X Plus o Pro.</string>
-    <string name="vm_snapshot_incomplete_not_applied">La instantánea está incompleta (%1$s) y no se aplicó.</string>
-    <string name="vm_archive_imported_with_notes">Archivo importado con notas</string>
-    <string name="vm_archive_import_failed">Error al importar el archivo</string>
-    <string name="vm_timeline_export_blocked">Se bloqueó la exportación de %1$s</string>
-    <string name="vm_unlock_track_before_chroma">Desbloquea la pista seleccionada antes de aplicar el análisis CHROMA.</string>
 
     <!-- English fallback entries: added to keep Spanish resource contracts complete. -->
 
+    <!-- English fallback for resources without a Spanish translation. -->
+    <string name="mixer_moli_wave_title">MOLI WAVE bounce</string>
+    <string name="mixer_moli_wave_description">Create a normalized PCM WAV from audible audio-track clips and add it as a new timeline clip. This bounce requires untrimmed, normal-speed clips with no fades, centered pan, and no track or clip audio effects.</string>
+    <string name="mixer_moli_wave_action">Mix audio tracks and add to timeline</string>
+    <string name="mixer_moli_wave_running">Mixing audio… %1$d%%</string>
+    <string name="mixer_moli_wave_runtime_unavailable">Verified FFmpeg runtime is required for WAVE mixing</string>
+    <string name="mixer_moli_wave_unavailable">Bounce unavailable: check the 16-clip, 128 MiB output and 512 MiB staging limits, source, trims, fades, speed, pan and audio effects</string>
 </resources>
