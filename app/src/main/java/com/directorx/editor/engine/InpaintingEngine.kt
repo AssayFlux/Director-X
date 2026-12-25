@@ -95,7 +95,7 @@ class InpaintingEngine @Inject constructor(
         private const val MODEL_SIZE_BYTES = 182_781_794L // ~174 MiB
         private const val MODEL_INPUT_SIZE = 512
         private const val MODEL_URL =
-            "https://raw.githubusercontent.com/AssayFlux/Director-X/9e0feff637913ff4483393923aba959485dafccf/X/lama-dilated/LaMa-Dilated.onnx"
+            "https://raw.githubusercontent.com/AssayFlux/Director-X/5399ea35dee230faa409481b08dc5614fabf80c4/Models/Inpainting/LamaDilated/LamaDilated.onnx"
         private const val MODEL_SHA256 =
             "6f9e1d401eb67a63fb1be6c0cf3283d800bf4c20656028f96b044fedc382d762"
     }
