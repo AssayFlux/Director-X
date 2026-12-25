@@ -3546,6 +3546,7 @@
     <string name="ai_tool_tap_segment">Segmentar al tocar</string>
     <string name="ai_tool_tap_segment_desc">Selecciona un objeto tocándolo en la vista previa y crea una máscara editable.</string>
     <string name="ai_tap_segment_prompt_toast">Toca el objeto en la vista previa para crear su máscara.</string>
+    <string name="ai_bundled_model_preparing_toast">El modelo de IA incluido todavía se está preparando. Inténtalo de nuevo en un momento.</string>
     <string name="ai_tap_segment_failed_toast">No se pudo seleccionar ese objeto. Prueba con un punto más claro dentro de él.</string>
     <string name="ai_tap_segment_applied_toast">La selección del objeto se añadió como máscara editable a mano alzada.</string>
     <string name="ai_tap_segment_mode_title">Toca un objeto para seleccionarlo</string>
