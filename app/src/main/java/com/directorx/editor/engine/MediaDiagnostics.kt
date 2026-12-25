@@ -8,7 +8,6 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.webkit.MimeTypeMap
-import com.directorx.editor.nativeengine.MoliMediaOrchestrator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -188,9 +187,6 @@ internal fun nearestSyncFrameMs(
 class MediaDiagnosticsProbe @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    private val moliMediaOrchestrator by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        MoliMediaOrchestrator(context)
-    }
     suspend fun probeTracks(
         tracks: List<Track>,
         imageOverlays: List<ImageOverlay> = emptyList(),
@@ -294,13 +290,13 @@ class MediaDiagnosticsProbe @Inject constructor(
             MediaDiagnostic(
                 uri = uriString,
                 kind = when {
-                    videoTracks.isNotEmpty() || nativeProbe?.hasVideo == true -> MediaDiagnosticKind.VIDEO
-                    tracks.any { it.isAudio } || nativeProbe?.hasAudio == true -> MediaDiagnosticKind.AUDIO
+                    videoTracks.isNotEmpty() -> MediaDiagnosticKind.VIDEO
+                    tracks.any { it.isAudio } -> MediaDiagnosticKind.AUDIO
                     tracks.isNotEmpty() -> MediaDiagnosticKind.UNKNOWN
                     else -> MediaDiagnosticKind.UNKNOWN
                 },
                 containerMimeType = containerMimeType,
-                durationMs = durationMs ?: nativeProbe?.durationMs ?: retrieverMetadata.durationMs,
+                durationMs = durationMs ?: retrieverMetadata.durationMs,
                 rotationDegrees = retrieverMetadata.rotationDegrees,
                 tracks = tracks,
                 colorConfidence = when {
@@ -316,8 +312,7 @@ class MediaDiagnosticsProbe @Inject constructor(
                 timestampRisk = timestampRisk,
                 colorRisk = colorRisk,
                 metadataSidecars = metadataSidecars,
-                probeError = "No readable media tracks.".takeIf { tracks.isEmpty() && nativeProbe == null },
-                nativeProbe = nativeProbe,
+                probeError = "No readable media tracks.".takeIf { tracks.isEmpty },
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
