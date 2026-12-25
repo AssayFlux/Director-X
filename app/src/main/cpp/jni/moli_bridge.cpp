@@ -607,7 +607,7 @@ class AndroidScribeWorker final : public moli::engine::Tool {
 public:
     std::string name() const override { return "moli.subtitle.write_srt"; }
     std::string codename() const override { return "SCRIBE"; }
-    std::string description() const override { return "Write validated timestamped captions as an SRT file"; }
+    std::string description() const override { return "Write validated timestamped captions as SRT or WebVTT"; }
     moli::engine::Payload input_schema() const override {
         return {
             {"type", "object"},
@@ -756,7 +756,7 @@ public:
         if (context.cancellation.stop_requested())
             return moli::engine::ToolResult::fail("SCRIBE cancelled before output publication");
         if (publication.publish() != 0)
-            return moli::engine::ToolResult::fail("SCRIBE could not atomically publish the completed SRT output");
+            return moli::engine::ToolResult::fail("SCRIBE could not atomically publish the completed subtitle output");
         if (context.report_progress) context.report_progress(0.95, "Subtitle artifact published");
         return moli::engine::ToolResult::ok({
             {"worker", "SCRIBE"}, {"output_path", output.string()}, {"format", format},
@@ -766,17 +766,16 @@ public:
 };
 
 
-// WAVE is a real in-process PCM16 WAV gain processor. It intentionally starts
-// with a narrow, deterministic format contract; compressed audio remains the
-// responsibility of the direct FFmpeg media layer until a typed adapter is
-// added. Input/output are confined to app-private roots and publication never
-// replaces an existing file.
+// WAVE is an in-process PCM16 WAV gain and peak-normalization processor. It
+// intentionally keeps a narrow deterministic PCM16 contract; compressed audio
+// remains the responsibility of the typed FFmpeg media layer. Input/output are
+// confined to app-private roots and publication never replaces an existing file.
 class AndroidWaveWorker final : public moli::engine::Tool {
 public:
     std::string name() const override { return "audio.pcm16.apply_gain"; }
     std::string codename() const override { return "WAVE"; }
     std::string description() const override {
-        return "Apply bounded gain to interleaved PCM16 WAV audio without an external process";
+        return "Apply bounded gain or peak normalization to interleaved PCM16 WAV audio";
     }
     moli::engine::Payload input_schema() const override {
         return {
