@@ -72,9 +72,15 @@ class MoliPhaseThreeWorkerContractTest {
         assertEquals(0.38, effect.getJSONObject("params").getDouble("similarity"), 1e-5)
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun chromaKeyRejectsNonFiniteParameters() {
-        chromaKeyWorkerResult(JSONObject().put("similarity", Double.NaN))
+    @Test
+    fun chromaKeyClampsParametersToShaderContract() {
+        val result = chromaKeyWorkerResult(JSONObject().put("similarity", 2.0))
+        assertEquals(
+            1.0,
+            result.getJSONArray("effects").getJSONObject(0)
+                .getJSONObject("params").getDouble("similarity"),
+            1e-5,
+        )
     }
 
     @Test
