@@ -35,12 +35,14 @@ class ExportFileTypeTest {
         assertEquals("audio/mp4", exportMimeTypeFor("mixdown.m4a"))
         assertEquals("audio/mp4", exportMimeTypeFor("MIXDOWN.M4A"))
         assertEquals("audio/aac", exportMimeTypeFor("voice.aac"))
+        assertEquals("audio/wav", exportMimeTypeFor("mix.wav"))
     }
 
     @Test
     fun `exportUsesAudioCollection routes m4a and aac to the audio collection`() {
         assertTrue(exportUsesAudioCollection("mixdown.m4a"))
         assertTrue(exportUsesAudioCollection("voice.aac"))
+        assertTrue(exportUsesAudioCollection("mix.wav"))
         assertFalse(exportUsesAudioCollection("master.mp4"))
         assertFalse(exportUsesAudioCollection("frame.png"))
     }
@@ -49,5 +51,6 @@ class ExportFileTypeTest {
     fun `audio outputs are neither image nor video collections`() {
         assertFalse(exportUsesImageCollection("mixdown.m4a"))
         assertFalse(exportUsesImageCollection("voice.aac"))
+        assertFalse(exportUsesImageCollection("mix.wav"))
     }
 }
