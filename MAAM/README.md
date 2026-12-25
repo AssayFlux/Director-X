@@ -28,4 +28,4 @@ The portable memory governor and its public header are compiled by both the Andr
 5. Keep telemetry bounded and avoid collecting user content.
 6. On prediction failure, fall back to conservative deterministic budgets; never fail open.
 
-Granite TTM-R2 is advisory only. It predicts telemetry; it does not allocate memory, schedule workers, or replace deterministic admission. Model-weight redistribution rights remain subject to `../Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md`.
+Granite TTM-R2 has an optional Android ONNX Runtime adapter and bounded in-memory telemetry sampler. The existing native GRANITE trend estimator remains the fallback when the TTM-R2 export is not installed or telemetry does not match its contract. Both are advisory only: neither allocates memory, schedules workers, nor replaces deterministic admission. Model-weight redistribution rights remain subject to `../Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md`; do not bundle model weights in releases until approved.
