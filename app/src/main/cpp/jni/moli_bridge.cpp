@@ -237,8 +237,12 @@ public:
             const double start = segment["start_seconds"].get<double>();
             const double end = segment["end_seconds"].get<double>();
             const std::string text = segment["text"].get<std::string>();
+            // Keep millisecond conversion inside int64_t and avoid undefined
+            // behaviour in llround for hostile or accidentally corrupted timestamps.
+            constexpr double kMaximumSubtitleSeconds = 315576000.0; // ten years
             if (!std::isfinite(start) || !std::isfinite(end) || start < 0.0 ||
-                end <= start || start < previous_start || text.empty() || text.size() > 16384)
+                end <= start || end > kMaximumSubtitleSeconds ||
+                start < previous_start || text.empty() || text.size() > 16384)
                 return moli::engine::ToolResult::fail("SCRIBE segment timing or text is outside supported bounds");
             previous_start = start;
             document << (i + 1) << '\n' << timestamp(start) << " --> " << timestamp(end) << '\n';
@@ -375,7 +379,7 @@ public:
             return moli::engine::ToolResult::fail("WAVE accepts RIFF/WAVE containers only");
 
         const std::uint32_t riff_payload_size = u32(4);
-        if (riff_payload_size < 4 || static_cast<std::uint64_t>(riff_payload_size) + 8ULL > bytes.size())
+        if (riff_payload_size < 4 || static_cast<std::uint64_t>(riff_payload_size) + 8ULL != bytes.size())
             return moli::engine::ToolResult::fail("WAVE RIFF size is truncated or inconsistent");
         const std::size_t riff_end = static_cast<std::size_t>(riff_payload_size) + 8U;
         std::size_t cursor = 12, data_offset = 0, data_size = 0;
