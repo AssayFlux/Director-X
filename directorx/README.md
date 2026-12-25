@@ -1,13 +1,22 @@
-# Director X application architecture
+# Director X application integration
 
-This directory is the application-facing integration boundary for Gamma. Existing Android screens and feature implementations remain in `app/` during migration; they are not duplicated or moved until their dependencies and resource references have been mapped.
+Gamma keeps the existing Android app and Alpha-derived UI as the product shell. This directory defines the application integration boundary without relocating stable UI paths prematurely.
 
 ## Ownership
 
-- `application/`: use cases, app-level state and lifecycle coordination.
-- `integration/`: typed contracts between Android features and MOLI.
-- `ui/`: future shared UI modules only where extracting from the existing app is safe.
+- `app/`: Android packaging, UI, navigation, lifecycle, permissions and SAF/MediaStore.
+- `directorx/contracts/`: typed job, worker capability, event and result contracts.
+- `directorx/application/`: use cases coordinating UI state with MOLI jobs.
+- `moli/`: upstream MOLI engine, workers, source mirrors, models and licences.
+- `app/src/main/cpp/`: Android JNI and ABI-specific native adapters.
 
-The Android application remains the composition root. UI code must not call native worker implementations directly; it calls typed application services, which submit work to MOLI and observe job events/results.
+## Invariants
 
-Migration rule: preserve existing package names, navigation, resources, database schemas and saved-state behavior until parity tests prove a move is safe.
+1. UI code does not call native FFmpeg functions directly.
+2. MOLI owns job planning, validation, dispatch, retries, cancellation and structured results.
+3. Android I/O uses platform URIs/descriptors, not arbitrary shell paths.
+4. Workers are available only after implementation, runtime assets, ABI packaging and acceptance tests pass.
+5. Upstream source presence does not imply runtime availability.
+6. FFmpegKit remains until every caller has a typed native replacement and parity tests pass.
+
+See `architecture/INTEGRATION_MAP.md` and `../moli/android/README.md`.
