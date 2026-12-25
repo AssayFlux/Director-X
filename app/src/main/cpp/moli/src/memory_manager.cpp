@@ -245,7 +245,7 @@ std::uint64_t WorkQueue::reserved_bytes() const {
 }
 MemorySnapshot read_system_memory() noexcept {
     MemorySnapshot s;
-#if defined(__linux__)
+#if defined(__linux__) || defined(__ANDROID__)
     std::ifstream input("/proc/meminfo");
     std::string key, unit;
     std::uint64_t value = 0, total_kb = 0, available_kb = 0, free_kb = 0, buffers_kb = 0, cached_kb = 0;
