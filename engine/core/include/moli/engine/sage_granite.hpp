@@ -35,6 +35,8 @@ public:
             throw std::runtime_error("SAGE planning cancelled");
         if (!job.inputs.is_object())
             throw std::invalid_argument("SAGE inputs must be a JSON object");
+        if (job.goal.size() > 4096 || job.inputs.dump().size() > 1024U * 1024U)
+            throw std::invalid_argument("SAGE goal or planner inputs exceed the 1 MiB planning budget");
 
         std::vector<std::string> requested;
         const std::string goal = normalize(job.goal);
@@ -75,8 +77,9 @@ public:
         JobPlan plan;
         std::set<std::string> seen;
         const auto worker_inputs = job.inputs.find("worker_inputs");
-        if (worker_inputs != job.inputs.end() && !worker_inputs->is_object())
-            throw std::invalid_argument("SAGE worker_inputs must be a JSON object");
+        if (worker_inputs != job.inputs.end() &&
+            (!worker_inputs->is_object() || worker_inputs->size() > 16))
+            throw std::invalid_argument("SAGE worker_inputs must be an object with at most 16 worker entries");
         for (const auto& code : requested) {
             if (cancellation.stop_requested()) throw std::runtime_error("SAGE planning cancelled");
             if (!seen.insert(code).second) continue;
