@@ -224,6 +224,8 @@ data class EditorState(
     val undoHistoryEntries: List<com.directorx.editor.model.UndoHistoryEntry> = emptyList(),
     // Beat sync
     val isAnalyzingBeats: Boolean = false,
+    val isMoliWaveMixing: Boolean = false,
+    val moliWaveMixProgress: Float = 0f,
     // Editor mode
     val editorMode: EditorMode = EditorMode.PRO,
     // Timeline collapsed
@@ -5425,6 +5427,7 @@ class EditorViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
+            _state.update { it.copy(isMoliWaveMixing = true, moliWaveMixProgress = 0f) }
             var cacheArtifact: File? = null
             var durableArtifact: File? = null
             try {
@@ -5433,9 +5436,11 @@ class EditorViewModel @Inject constructor(
                     targetPeakDbfs = targetPeakDbfs,
                     onEvent = { event ->
                         if (event.status == "running") {
+                            val progress = event.jobProgress.coerceIn(0f, 1f)
+                            _state.update { it.copy(moliWaveMixProgress = progress) }
                             AppLog.d(
                                 "MOLI WAVE",
-                                "job ${(event.jobProgress * 100f).toInt()}% / step ${(event.progress * 100f).toInt()}%: ${event.message}",
+                                "job ${(progress * 100f).toInt()}% / step ${(event.progress * 100f).toInt()}%: ${event.message}",
                             )
                         }
                     },
@@ -5495,6 +5500,8 @@ class EditorViewModel @Inject constructor(
                     failure.message?.takeIf { it.isNotBlank() }
                         ?: "MOLI WAVE could not complete the audio mix."
                 )
+            } finally {
+                _state.update { it.copy(isMoliWaveMixing = false, moliWaveMixProgress = 0f) }
             }
         }
     }
