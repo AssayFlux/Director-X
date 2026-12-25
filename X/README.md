@@ -5,6 +5,7 @@ Upload downloaded model artifacts into this directory so they can be reviewed an
 ## Upload rules
 
 - Upload the original upstream artifact files; do not rename, recompress, or modify them.
+- Do not upload `vocab.json` for the staged Whisper encoder/decoder revision: `WhisperEngine` downloads and verifies its own pinned vocabulary separately.
 - Keep each model in its own subfolder using the names below.
 - Include a `SHA256SUMS.txt` file in each folder, generated from the exact uploaded bytes.
 - Include the upstream model-card URL and immutable revision in a `SOURCE.txt` file.
@@ -18,7 +19,7 @@ X/
   whisper-tiny-en/
     encoder_model.onnx
     decoder_model.onnx
-    vocab.json
+    # vocab.json is fetched separately by WhisperEngine
     SOURCE.txt
     SHA256SUMS.txt
   selfie-segmenter/
