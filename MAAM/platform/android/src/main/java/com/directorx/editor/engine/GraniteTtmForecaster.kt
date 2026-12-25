@@ -130,6 +130,8 @@ class GraniteTtmForecaster @Inject constructor(
                 val handle = sessionHandle ?: OnnxSessionFactory.createSession(
                     OrtEnvironment.getEnvironment(), modelFile.absolutePath, cpuThreads = 1,
                 ).also { sessionHandle = it }
+                if (handle.session.inputNames != setOf("past_values") ||
+                    handle.session.outputNames != setOf("prediction_outputs")) return@synchronized null
                 val tensor = OnnxTensor.createTensor(
                     OrtEnvironment.getEnvironment(),
                     FloatBuffer.wrap(values),
@@ -251,9 +253,17 @@ class GraniteTtmForecaster @Inject constructor(
         check(output.optString("name") == "prediction_outputs")
         val features = input.getJSONArray("features")
         check(features.length() == FEATURES.size && FEATURES.indices.all { features.optString(it) == FEATURES[it] })
+        val contextLength = input.optInt("context_length")
+        val forecastHorizon = output.optInt("forecast_horizon")
         check(input.optInt("channels") == FEATURES.size)
-        check(input.optInt("context_length") in 1..4096)
-        check(output.optInt("forecast_horizon") in 1..4096)
+        check(contextLength in 1..4096)
+        check(forecastHorizon in 1..4096)
+        val inputShape = input.getJSONArray("shape")
+        val outputShape = output.getJSONArray("shape")
+        check(inputShape.length() == 3 && inputShape.getInt(0) == 1 &&
+            inputShape.getInt(1) == contextLength && inputShape.getInt(2) == FEATURES.size)
+        check(outputShape.length() == 3 && outputShape.getInt(0) == 1 &&
+            outputShape.getInt(1) == forecastHorizon && outputShape.getInt(2) == FEATURES.size)
         val validation = value.getJSONObject("validation")
         check(validation.optString("onnx_checker") == "passed")
         check(validation.optString("onnxruntime_cpu") == "passed")
