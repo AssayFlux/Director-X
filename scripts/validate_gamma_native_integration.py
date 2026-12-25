@@ -97,9 +97,6 @@ def main() -> None:
     ):
         if contract not in bridge:
             fail(f"Android SCRIBE worker implementation is missing {contract}")
-    for contract in ("suspend fun writeSubtitles(", "buildScribeRequest(", '"tool", "SCRIBE"'):
-        if contract not in orchestrator:
-            fail(f"Android MOLI SCRIBE orchestration is missing {contract}")
     for contract in ("DIRECTORX_FFMPEG_AVAILABLE=1", "target_link_libraries(directorx_moli PRIVATE"):
         if contract not in cmake:
             fail(f"MOLI target is not linked to the conditional FFmpeg runtime: {contract}")
@@ -109,6 +106,9 @@ def main() -> None:
             fail(f"Manual FFmpeg build policy is missing {contract}")
     print("PASS: cancellable Kotlin job API, conditional FFmpeg-backed LENS worker and LGPL-only manual build are wired")
     orchestrator = (APP / "MoliMediaOrchestrator.kt").read_text(encoding="utf-8")
+    for contract in ("suspend fun writeSubtitles(", "buildScribeRequest(", '"tool", "SCRIBE"'):
+        if contract not in orchestrator:
+            fail(f"Android MOLI SCRIBE orchestration is missing {contract}")
     editor = (ROOT / "app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt").read_text(encoding="utf-8")
     for contract in ("MAX_STAGED_MEDIA_BYTES", "copied <= MAX_STAGED_MEDIA_BYTES", "internal fun isAvailable()"):
         if contract not in orchestrator:
