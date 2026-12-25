@@ -2,6 +2,7 @@ package com.directorx.editor.nativeengine
 
 import android.content.Context
 import android.net.Uri
+import com.directorx.editor.model.Caption
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -233,6 +234,22 @@ internal class MoliMediaOrchestrator @Inject constructor(
                 .put("inputs", JSONObject())
                 .put("steps", JSONArray().put(step))
                 .toString()
+        }
+
+        internal fun buildScribeSegments(captions: List<Caption>): JSONArray {
+            val validCaptions = captions
+                .filter { it.startTimeMs >= 0L && it.endTimeMs > it.startTimeMs && it.text.isNotBlank() }
+                .sortedBy { it.startTimeMs }
+            return JSONArray().apply {
+                validCaptions.forEach { caption ->
+                    put(
+                        JSONObject()
+                            .put("start_seconds", caption.startTimeMs / 1000.0)
+                            .put("end_seconds", caption.endTimeMs / 1000.0)
+                            .put("text", caption.text.replace("-->", "->"))
+                    )
+                }
+            }
         }
 
         internal fun buildScribeRequest(segments: JSONArray, outputPath: String, allowedRoot: String): String {
