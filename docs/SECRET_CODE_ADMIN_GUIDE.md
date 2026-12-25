@@ -1,3 +1,5 @@
+> **Gamma integration note:** The implementation details and verification status below were inherited from the Alpha source review. Gamma must independently verify callable names, Firebase rules, App Check, Android Keystore behavior and physical-device redemption/revocation before enabling administration or paid access.
+
 > **Current status — 16 Dec 2026:** Secret-code administration is source-level functionality only until a deployed Firebase project, authorized IAM, secure admin workflow and end-to-end device tests are verified. Never commit admin credentials, private keys, code batches or user identifiers. See [current repository audit](CURRENT_STATUS.md).
 
 # Director X Secret-Code Administration
