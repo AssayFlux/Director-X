@@ -1,4 +1,5 @@
 #include "moli/engine/engine.hpp"
+#include <algorithm>
 #include <cmath>
 #include <exception>
 #include <stdexcept>
@@ -170,9 +171,13 @@ Engine::Engine(const ToolRegistry& tools, EventHandler events, EngineOptions opt
     }
 }
 void Engine::emit(const JobRequest& job, const Step& step, StepStatus status,
-                  std::size_t attempt, const std::string& message) const noexcept {
+                  std::size_t attempt, const std::string& message, double progress) const noexcept {
     if (!events_) return;
-    try { events_(EngineEvent{job.id, step.id, status, attempt, message}); } catch (...) {}
+    const double bounded_progress = status == StepStatus::succeeded
+        ? 1.0 : std::clamp(std::isfinite(progress) ? progress : 0.0, 0.0, 1.0);
+    try {
+        events_(EngineEvent{job.id, step.id, status, attempt, message, bounded_progress});
+    } catch (...) {}
 }
 JobResult Engine::run(const JobRequest& job, JobPlanner& planner, std::stop_token cancellation) const {
     try {
@@ -284,8 +289,12 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, std::stop_toke
             try {
                 const Payload* previous_output = previous_step_id.empty()
                     ? nullptr : &result.outputs.at(previous_step_id);
-                const ToolContext context{job, step, result.outputs, cancellation,
-                                          previous_output, previous_step_id};
+                const ToolContext context{
+                    job, step, result.outputs, cancellation, previous_output, previous_step_id,
+                    [this, &job, &step, attempt](double progress, const std::string& message) {
+                        emit(job, step, StepStatus::running, attempt, message, progress);
+                    }
+                };
                 auto output = tool->execute(context, step.inputs);
                 if (output.success) {
                     std::size_t output_bytes = 0;
