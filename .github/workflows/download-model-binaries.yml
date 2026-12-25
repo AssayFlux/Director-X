@@ -125,9 +125,6 @@ jobs:
           git fetch origin Alpha
           git rebase origin/Alpha
           git push origin HEAD:Alpha
- "$root/Sha256Sums.txt" > "$root/Sha256Sums.txt.tmp"
-          printf '%s  vocab.json\n' 'f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f' >> "$root/Sha256Sums.txt.tmp"
-          mv "$root/Sha256Sums.txt.tmp" "$root/Sha256Sums.txt"
       - name: Download Kokoro model and voice packs
         run: |
           set -euo pipefail
