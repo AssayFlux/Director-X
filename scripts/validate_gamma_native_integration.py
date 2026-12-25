@@ -88,6 +88,15 @@ def main() -> None:
         if contract not in ffmpeg_build:
             fail(f"Manual FFmpeg build policy is missing {contract}")
     print("PASS: cancellable Kotlin job API, conditional FFmpeg-backed LENS worker and LGPL-only manual build are wired")
+    orchestrator = (APP / "MoliMediaOrchestrator.kt").read_text(encoding="utf-8")
+    editor = (ROOT / "app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt").read_text(encoding="utf-8")
+    for contract in ("MAX_STAGED_MEDIA_BYTES", "copied <= MAX_STAGED_MEDIA_BYTES", "internal fun isAvailable()"):
+        if contract not in orchestrator:
+            fail(f"MOLI LENS staging/readiness contract is missing {contract}")
+    for contract in ("MoliMediaOrchestrator.isAvailable()", "MoliMediaOrchestrator(appContext).probe(uri)"):
+        if contract not in editor:
+            fail(f"Editor media import is not routed through MOLI LENS: {contract}")
+    print("PASS: editor media import uses bounded MOLI LENS metadata probing with Android fallback")
     media_bridge = (JNI / "native_media_bridge.cpp").read_text(encoding="utf-8")
     for contract in (
         '"encodeImageSequence":true',
