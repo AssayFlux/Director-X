@@ -1,0 +1,71 @@
+name: MOLI Release Build
+on:
+  push:
+    tags:
+      - "moli-v*"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: moli-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build-linux:
+    name: Build and test MOLI Linux package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Gamma
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: Gamma
+          fetch-depth: 0
+          submodules: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
+      - name: Configure release build
+        run: cmake -S native/moli-host -B build/moli -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build/moli --parallel 2
+      - name: Run tests
+        run: ctest --test-dir build/moli --output-on-failure
+      - name: Install package
+        run: cmake --install build/moli --prefix "$PWD/package"
+      - name: Create archive and checksums
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          tar -C package -czf "dist/moli-linux-x86_64-${GITHUB_REF_NAME}.tar.gz" .
+          cd dist
+          sha256sum *.tar.gz > SHA256SUMS
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: moli-linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+  publish-release:
+    name: Publish tagged MOLI release
+    if: startsWith(github.ref, 'refs/tags/moli-v')
+    needs: build-linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download this run's package artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh run download "$GITHUB_RUN_ID" --name moli-linux-x86_64 --dir dist
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
