@@ -5446,23 +5446,26 @@ class EditorViewModel @Inject constructor(
                     },
                 )
                 cacheArtifact = mixed
-                val durableRoot = File(appContext.filesDir, "moli-audio")
-                check(durableRoot.isDirectory || durableRoot.mkdirs()) {
-                    "Unable to create durable MOLI audio storage"
-                }
-                val destination = File(durableRoot, "moli-mix-${UUID.randomUUID()}.wav")
-                val staging = File(durableRoot, ".${destination.name}.partial")
-                try {
-                    java.io.FileOutputStream(staging).use { output ->
-                        mixed.inputStream().use { input -> input.copyTo(output, 64 * 1024) }
-                        output.fd.sync()
+                val destination = withContext(Dispatchers.IO) {
+                    val durableRoot = File(appContext.filesDir, "moli-audio")
+                    check(durableRoot.isDirectory || durableRoot.mkdirs()) {
+                        "Unable to create durable MOLI audio storage"
                     }
-                    check(staging.isFile && staging.length() in 44L..(128L * 1024L * 1024L) &&
-                        staging.renameTo(destination)) {
-                        "Unable to atomically retain the completed WAVE mix"
+                    val target = File(durableRoot, "moli-mix-${UUID.randomUUID()}.wav")
+                    val staging = File(durableRoot, ".${target.name}.partial")
+                    try {
+                        java.io.FileOutputStream(staging).use { output ->
+                            mixed.inputStream().use { input -> input.copyTo(output, 64 * 1024) }
+                            output.fd.sync()
+                        }
+                        check(staging.isFile && staging.length() in 44L..(128L * 1024L * 1024L) &&
+                            staging.renameTo(target)) {
+                            "Unable to atomically retain the completed WAVE mix"
+                        }
+                    } finally {
+                        staging.delete()
                     }
-                } finally {
-                    staging.delete()
+                    target
                 }
                 durableArtifact = destination
                 // Use the worker's validated PCM frame count rather than relying on
@@ -5476,11 +5479,13 @@ class EditorViewModel @Inject constructor(
                 check(clipEditingDelegate.addPcmAudioClipAwait(
                     Uri.fromFile(destination), durationMs
                 )) { "The editor rejected the generated WAVE audio file" }
-                mixed.delete()
+                withContext(Dispatchers.IO) { mixed.delete() }
                 cacheArtifact = null
                 showToast("MOLI WAVE mix added to the audio timeline.")
                 try {
-                    val published = saveExportedFileToMediaStore(appContext, destination)
+                    val published = withContext(Dispatchers.IO) {
+                        saveExportedFileToMediaStore(appContext, destination)
+                    }
                     showToast(published)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
