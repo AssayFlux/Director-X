@@ -307,7 +307,7 @@ fun AiToolsPanel(
 
     PremiumEditorPanel(
         title = stringResource(R.string.ai_tools_title),
-        subtitle = "Stage on-device assists, model downloads, and clip-aware magic.",
+        subtitle = stringResource(R.string.ai_tools_panel_subtitle),
         icon = Icons.Default.AutoAwesome,
         accent = DirectorXAccentRole.MAUVE.resolveColor(),
         onClose = onClose,
@@ -322,7 +322,7 @@ fun AiToolsPanel(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Creative stack",
+                        text = stringResource(R.string.ai_tools_creative_stack),
                         style = MaterialTheme.typography.titleMedium,
                         color = semanticColors.text
                     )
@@ -345,7 +345,7 @@ fun AiToolsPanel(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     PremiumPanelPill(
-                        text = "${readyTools.size} ready",
+                        text = stringResource(R.string.ai_tools_ready_count, readyTools.size),
                         accent = DirectorXAccentRole.MAUVE.resolveColor()
                     )
                     PremiumPanelPill(
@@ -682,7 +682,7 @@ fun AiToolsPanel(
                     if (normalizedProgress > 0f) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Processing now",
+                                text = stringResource(R.string.ai_tools_processing_now),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = semanticColors.text
                             )
