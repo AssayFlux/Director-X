@@ -28,17 +28,11 @@ internal class MoliMediaOrchestrator(context: Context) {
             "Unable to create private MOLI output directory"
         }
         val output = File(outputRoot, "captions-${UUID.randomUUID()}.srt")
-        val step = JSONObject()
-            .put("id", "write-subtitles")
-            .put("tool", "SCRIBE")
-            .put("inputs", JSONObject()
-                .put("allowed_root", outputRoot.canonicalPath)
-                .put("output_path", output.canonicalPath)
-                .put("segments", segments))
-        val request = JSONObject()
-            .put("goal", "Write timestamped captions as an SRT artifact")
-            .put("inputs", JSONObject())
-            .put("steps", JSONArray().put(step))
+        val request = JSONObject(buildScribeRequest(
+            segments = segments,
+            outputPath = output.canonicalPath,
+            allowedRoot = outputRoot.canonicalPath
+        ))
         try {
             val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request.toString()))
             check(result.optBoolean("success", false)) {
@@ -122,6 +116,23 @@ internal class MoliMediaOrchestrator(context: Context) {
         }
 
         private const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
+
+        internal fun buildScribeRequest(segments: JSONArray, outputPath: String, allowedRoot: String): String {
+            require(segments.length() in 1..10_000) { "SCRIBE requires 1..10000 caption segments" }
+            require(outputPath.isNotBlank() && allowedRoot.isNotBlank())
+            val step = JSONObject()
+                .put("id", "write-subtitles")
+                .put("tool", "SCRIBE")
+                .put("inputs", JSONObject()
+                    .put("allowed_root", allowedRoot)
+                    .put("output_path", outputPath)
+                    .put("segments", segments))
+            return JSONObject()
+                .put("goal", "Write timestamped captions as an SRT artifact")
+                .put("inputs", JSONObject())
+                .put("steps", JSONArray().put(step))
+                .toString()
+        }
 
         internal fun buildProbeRequest(inputPath: String, allowedRoot: String): String {
             require(inputPath.isNotBlank() && allowedRoot.isNotBlank())
