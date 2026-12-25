@@ -19,6 +19,7 @@ internal data class MoliWaveMixPlan(
         GAIN_OR_OFFSET_OUT_OF_RANGE,
         TOO_MANY_CLIPS,
         NO_AUDIBLE_AUDIO,
+        OUTPUT_TOO_LONG,
     }
 }
 
@@ -47,6 +48,8 @@ internal object MoliWaveMixPlanner {
             track.effectiveTimelineStartMs(clip)
         }
         val inputs = ArrayList<MoliWaveTrack>(sourceClips.size)
+        val maximumFrames = (128L * 1024L * 1024L - 44L) / 4L
+        val maximumDurationMs = maximumFrames * 1_000L / 48_000L
         for ((track, clip) in sourceClips) {
             val multiplier = track.volume.toDouble() * clip.volume.toDouble()
             if (multiplier <= 0.0) continue
@@ -55,6 +58,9 @@ internal object MoliWaveMixPlanner {
             if (!gainDb.isFinite() || gainDb !in -24.0..12.0 ||
                 offsetMs !in 0L..3_600_000L) {
                 return unavailable(MoliWaveMixPlan.Reason.GAIN_OR_OFFSET_OUT_OF_RANGE)
+            }
+            if (offsetMs + clip.durationMs > maximumDurationMs) {
+                return unavailable(MoliWaveMixPlan.Reason.OUTPUT_TOO_LONG)
             }
             inputs += MoliWaveTrack(clip.sourceUri, gainDb, offsetMs)
         }
