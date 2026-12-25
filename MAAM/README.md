@@ -2,38 +2,25 @@
 
 MAAM is Director X's single owner for memory telemetry, resource forecasting, deterministic admission and allocation, memory-pressure response, cache trimming, diagnostics, and platform integration.
 
-- **Assessment:** sample process/system memory and detect pressure.
-- **Prediction:** forecast near-term demand; predictions are advisory only.
-- **Allocation:** enforce deterministic budgets and admission decisions.
-- **Management:** coordinate reclamation, cache trimming, limits, and recovery.
-- **Integration:** expose platform-safe interfaces to the app and central engine.
-
 ## Canonical layout
 
-- `models/GraniteTTM/` — pinned Granite TTM-R2 checkpoint and inference documentation.
-- `prediction/` — model adapters, feature extraction, calibration and confidence handling.
+- `models/GraniteTTM/` — pinned Granite TTM-R2 checkpoint and model-specific inference contract.
+- `native/include/`, `native/src/` — portable C++ memory snapshots, governor, admission controller and reservations.
+- `platform/android/src/main/java/` — Android memory budgets, cache policies, trim dispatch, process-exit memory diagnostics.
+- `prediction/` — model feature extraction, export, inference adapters and calibration.
 - `monitoring/` — process/device telemetry and pressure signals.
 - `allocation/` — deterministic budgets, admission control and reservations.
 - `management/` — trimming, reclamation, cache policies and recovery.
-- `platform/android/` — Android-specific memory APIs and lifecycle integration.
-- `tests/` — policy, model, integration and device acceptance tests.
+- `tests/native/`, `tests/android/` — policy, model and integration tests.
 - `docs/` — MAAM design, model cards, operational and validation records.
 
-## Existing Android implementation inventory
+## Android source integration
 
-Gamma currently has memory-specific implementation files under `app/src/main/java/com/directorx/editor/engine/`, including:
+Android sources are included in the existing app module through explicit Gradle source directories. Their Kotlin package is temporarily retained as `com.directorx.editor.engine` to preserve the established dependency-injection graph and call sites; path ownership is MAAM. This package compatibility does not create a second memory manager. New MAAM APIs should use the MAAM package boundary.
 
-- `AudioDecodeBudget.kt`
-- `CodecInstanceBudget.kt`
-- `ProcessExitRecorder.kt`
-- `MemoryTrimBreadcrumbStore.kt`
-- `MemoryTrimDispatcher.kt`
-- `MemoryTrimPolicy.kt`
-- `MemoryTrimRegistry.kt`
-- `ThumbnailCachePolicy.kt`
-- `ThumbnailStripPolicy.kt`
+## Native integration
 
-These files are still in the Android app source tree. They must be migrated into the MAAM-owned Android source package/module together with every import, dependency-injection binding, test, build source-set and call site. Do not simply move files outside Gradle's source set or break the existing engine. Mixed-purpose workers and engines should call MAAM APIs rather than be moved wholesale.
+The portable memory governor and its public header are compiled by both the Android JNI build and the host engine build from this directory. The engine's orchestration and worker execution code remains in `engine/core/`; it consumes MAAM's memory admission API rather than owning a duplicate.
 
 ## Safety invariants
 
@@ -44,4 +31,4 @@ These files are still in the Android app source tree. They must be migrated into
 5. Keep telemetry bounded and avoid collecting user content.
 6. On prediction failure, fall back to conservative deterministic budgets; never fail open.
 
-The Granite TTM-R2 checkpoint and its inference documentation are stored under `models/GraniteTTM/`. Model-weight redistribution rights remain subject to the separate review in `../Licences/Models/GraniteTTM/`.
+Granite TTM-R2 is advisory only. It predicts telemetry; it does not allocate memory, schedule workers, or replace deterministic admission. Model-weight redistribution rights remain subject to `../Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md`.
