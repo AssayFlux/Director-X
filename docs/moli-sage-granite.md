@@ -95,9 +95,7 @@ mixer. It accepts 1..16 SAF sources, decodes them through the verified FFmpeg
 runtime to 48 kHz stereo PCM16, applies per-track gain and offsets, normalizes
 the peak, and enforces a 128 MiB output cap. SAGE routes mix-audio/multitrack
 mix intents to WAVE MIX when callers supply each track's URI, gain and offset.
-The result is an app-private WAV artifact; editor track placement and user-
-facing publication remain separate steps. Resampling and general compressed-
-audio editing remain outside the PCM mixer contract.
+The Android editor action now runs this SAGE plan end-to-end, copies the validated result atomically into durable app files, imports it through the normal AUDIO-track media-import path (undo, preview rebuild and autosave), and publishes a separate WAV copy to the Android MediaStore audio collection. The project references the durable app-private file; MediaStore publication failure does not discard the valid timeline import. Resampling and general compressed-audio editing remain outside the PCM mixer contract.
 SCRIBE now publishes SRT and WebVTT; ASS export and advanced word-level
 alignment remain separate work. SAGE routes auto-caption intents through VOX
 and then hands timestamped speech segments to SCRIBE. DENOISE's image path is a deterministic
