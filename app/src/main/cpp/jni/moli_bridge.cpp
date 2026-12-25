@@ -615,6 +615,7 @@ public:
             {"properties", {
                 {"allowed_root", {{"type", "string"}}},
                 {"output_path", {{"type", "string"}}},
+                {"format", {{"type", "string"}, {"enum", {"SRT", "VTT"}}}},
                 {"segments", {{"type", "array"}, {"minItems", 1}, {"maxItems", 10000}}},
                 {"use_previous_transcript", {{"type", "boolean"}}}
             }},
@@ -655,9 +656,13 @@ public:
         const fs::path root = fs::canonical(inputs["allowed_root"].get<std::string>(), ec);
         if (ec || !fs::is_directory(root, ec) || ec)
             return moli::engine::ToolResult::fail("SCRIBE allowed_root must be an existing directory");
+        const std::string format = inputs.value("format", std::string("SRT"));
+        if (format != "SRT" && format != "VTT")
+            return moli::engine::ToolResult::fail("SCRIBE format must be SRT or VTT");
         const fs::path requested(inputs["output_path"].get<std::string>());
-        if (!requested.is_absolute() || requested.extension() != ".srt" || requested.filename().empty())
-            return moli::engine::ToolResult::fail("SCRIBE output_path must be an absolute .srt file");
+        const std::string expected_extension = format == "VTT" ? ".vtt" : ".srt";
+        if (!requested.is_absolute() || requested.extension() != expected_extension || requested.filename().empty())
+            return moli::engine::ToolResult::fail("SCRIBE output_path extension must match the selected SRT/VTT format");
         const fs::path parent = fs::canonical(requested.parent_path(), ec);
         if (ec || parent != root)
             return moli::engine::ToolResult::fail("SCRIBE output must be a direct child of allowed_root");
@@ -670,13 +675,14 @@ public:
             const auto fraction = millis % 1000;
             std::ostringstream out;
             out << std::setfill('0') << std::setw(2) << hours << ':'
-                << std::setw(2) << minutes << ':' << std::setw(2) << secs << ','
-                << std::setw(3) << fraction;
+                << std::setw(2) << minutes << ':' << std::setw(2) << secs
+                << (format == "VTT" ? '.' : ',') << std::setw(3) << fraction;
             return out.str();
         };
 
         if (context.report_progress) context.report_progress(0.05, "Validating subtitle segments");
         std::ostringstream document;
+        if (format == "VTT") document << "WEBVTT\\n\\n";
         double previous_start = -1.0;
         for (std::size_t i = 0; i < segments.size(); ++i) {
             if (context.cancellation.stop_requested())
@@ -752,7 +758,7 @@ public:
             return moli::engine::ToolResult::fail("SCRIBE could not atomically publish the completed SRT output");
         if (context.report_progress) context.report_progress(0.95, "Subtitle artifact published");
         return moli::engine::ToolResult::ok({
-            {"worker", "SCRIBE"}, {"output_path", output.string()},
+            {"worker", "SCRIBE"}, {"output_path", output.string()}, {"format", format},
             {"segment_count", segments.size()}, {"size_bytes", contents.size()}
         });
     }
