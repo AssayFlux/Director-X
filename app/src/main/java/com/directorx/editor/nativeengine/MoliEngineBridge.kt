@@ -82,8 +82,9 @@ internal object MoliEngineBridge {
         if (loaded) runCatching { nativeWorkerCatalog() }.getOrNull() else null
 
     /**
-     * Submit a MOLI plan from an IO coroutine. The JSON contract is:
-     * {"goal":"...", "inputs":{}, "steps":[{"id":"probe","tool":"LENS","inputs":{...}}]}.
+     * Submit a MOLI plan from an IO coroutine. The JSON contract accepts either
+     * {"goal":"...", "inputs":{}, "steps":[{"id":"probe","tool":"LENS","inputs":{...}}]}
+     * or {"planner":"SAGE","goal":"...","inputs":{...}}.
      * Long-running native work never runs on the Android main thread.
      */
     suspend fun runJob(
