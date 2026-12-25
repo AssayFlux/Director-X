@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(MOLI_CORE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../moli-core")
+set(MOLI_CORE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../core")
 set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/Core/Serialization/nlohmann-json/single_include")
 set(MOLI_USE_SYSTEM_NLOHMANN_JSON OFF)
 add_library(moli_engine STATIC
@@ -40,7 +40,7 @@ if(MOLI_BUILD_TESTS)
   find_package(Threads REQUIRED)
   foreach(test_target IN ITEMS engine_tests toolchain_integration_tests memory_manager_tests worker_registry_tests process_runner_tests ffmpeg_worker_tests orbit_worker_tests backend_workers_tests)
     set(test_executable "moli_${test_target}")
-    add_executable(${test_executable} "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/moli/${test_target}.cpp")
+    add_executable(${test_executable} "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/engine/${test_target}.cpp")
     target_link_libraries(${test_executable} PRIVATE MOLI::Engine Threads::Threads)
     target_compile_options(${test_executable} PRIVATE
       $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-UNDEBUG>
