@@ -1,5 +1,9 @@
 package com.directorx.editor.nativeengine
 
+import android.content.Context
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -42,9 +46,56 @@ internal object MoliEngineBridge {
             nativeRunJob(jobId, requestJson)
         }
 
+    /**
+     * Stage a SAF-selected media document into app-private cache and run the
+     * concrete MOLI LENS worker. The staged file is always removed afterwards.
+     */
+    suspend fun probeMediaUri(context: Context, uri: Uri, jobId: String): String =
+        withContext(Dispatchers.IO) {
+            check(loaded) { "MOLI native engine is not loaded" }
+            require(jobId.isNotBlank()) { "jobId must not be blank" }
+            val staged = java.io.File.createTempFile("directorx-moli-lens-", ".media", context.cacheDir)
+            try {
+                val source = context.contentResolver.openInputStream(uri)
+                    ?: throw IllegalArgumentException("Unable to open selected media document")
+                var copied = 0L
+                source.use { input ->
+                    staged.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            if (count == 0) continue
+                            copied += count
+                            require(copied <= MAX_STAGED_MEDIA_BYTES) {
+                                "Selected media exceeds the MOLI staging limit"
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                require(copied > 0L && staged.isFile) { "Selected media document is empty" }
+                val step = JSONObject()
+                    .put("id", "probe")
+                    .put("tool", "LENS")
+                    .put("inputs", JSONObject()
+                        .put("input_path", staged.canonicalPath)
+                        .put("allowed_root", context.cacheDir.canonicalPath))
+                val request = JSONObject()
+                    .put("goal", "Inspect selected media metadata")
+                    .put("inputs", JSONObject())
+                    .put("steps", JSONArray().put(step))
+                nativeRunJob(jobId, request.toString())
+            } finally {
+                staged.delete()
+            }
+        }
+
     /** Request cooperative cancellation of a currently running native job. */
     fun cancelJob(jobId: String): Boolean {
         require(jobId.isNotBlank()) { "jobId must not be blank" }
         return loaded && runCatching { nativeCancelJob(jobId) }.getOrDefault(false)
     }
+
+    private const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
 }
