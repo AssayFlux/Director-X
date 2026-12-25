@@ -45,10 +45,13 @@ memory.
 
 The implementation uses bounded least-squares linear extrapolation over
 available-memory telemetry. It returns current and predicted available bytes,
-ratios, estimated bytes/second, horizon, risk band, and a conservative
-confidence indicator. It checks cancellation while validating samples and
-uses a fixed 4 MiB admission estimate. It does not read arbitrary paths, collect
-private application data, or modify memory admission policy.
+ratios, estimated bytes/second, horizon, risk band, fit R-squared, observation
+window and a confidence value derived from fit quality and sample coverage.
+Samples must have non-negative monotonic timestamps, a consistent total-memory
+capacity and an observation window no longer than 24 hours. It checks
+cancellation while validating samples and uses a fixed 4 MiB admission estimate.
+It does not read arbitrary paths, collect private application data, or modify
+memory admission policy.
 
 GRANITE is advisory only. The existing MOLI memory admission controller remains
 the enforcement mechanism and must continue to make the actual allow/deny
