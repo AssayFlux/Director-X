@@ -64,7 +64,8 @@ def main() -> None:
     for contract in (
         "active.workers.describe()",
         '"available", available',
-        '"availability", available ? "registered" : "not_integrated"',
+        '"availability", available ? (sage_planner ? "planner_ready" : "registered") :',
+        '"host_not_attached" : "not_integrated"' ,
     ):
         if contract not in bridge:
             fail(f"MOLI worker readiness is not derived from concrete registry state: {contract}")
