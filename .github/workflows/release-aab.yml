@@ -20,7 +20,7 @@ jobs:
     name: Verify release identity and build signed AAB
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-    environment: production
+    environment: directorx-production-signing-v2
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -57,8 +57,7 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x 2>/dev/null | sort -V | tail -n 1)"
           test -n "$SDKMANAGER" || { echo "::error::sdkmanager not found"; exit 1; }
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
-          if [[ -d "$SDK_ROOT/platforms/android-37.0" && ! -e "$SDK_ROOT/platforms/android-37" ]]; then ln -s android-37.0 "$SDK_ROOT/platforms/android-37"; fi
+          "$SDKMANAGER" --install "platforms;android-37" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
           test -f "$SDK_ROOT/platforms/android-37/android.jar"
           test -x "$SDK_ROOT/build-tools/37.0.0/aapt"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
@@ -83,6 +82,10 @@ jobs:
           test -s "$KEYSTORE"
           echo "DIRECTORX_STORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
           keytool -list -storetype PKCS12 -keystore "$KEYSTORE" -storepass "$DIRECTORX_STORE_PASSWORD" -alias "$DIRECTORX_KEY_ALIAS" >/dev/null
+          keytool -exportcert -rfc -storetype PKCS12 -keystore "$KEYSTORE" -storepass "$DIRECTORX_STORE_PASSWORD" -alias "$DIRECTORX_KEY_ALIAS" -file "$RUNNER_TEMP/directorx-release-cert.pem" >/dev/null
+          ACTUAL_FINGERPRINT="$(openssl x509 -in "$RUNNER_TEMP/directorx-release-cert.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_FINGERPRINT="$(python -c 'import json; print(json.load(open("app/release-signing-identity.json"))["certificateSha256"])')"
+          [[ "$ACTUAL_FINGERPRINT" == "$EXPECTED_FINGERPRINT" ]] || { echo "::error::Environment keystore certificate does not match the pinned production signing identity."; exit 1; }
       - name: Verify pinned signing certificate and build production AAB
         run: |
           set -euo pipefail
