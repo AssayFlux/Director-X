@@ -1,4 +1,4 @@
-name: Director X — FFmpeg Upgrade and ABI Build
+name: Alpha — FFmpeg Upgrade and ABI Build
 on:
   workflow_dispatch:
     inputs:
