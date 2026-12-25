@@ -10,7 +10,7 @@ on:
       - "tools/moli/models/granite_contract.py"
       - "tools/moli/models/requirements-granite-onnx.txt"
       - "tools/moli/models/test_granite_contract.py"
-      - "Assets/MOLI/Models/GraniteTTM/model.safetensors"
+      - "Assets/Models/GraniteTTM/model.safetensors"
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,8 +38,8 @@ jobs:
         with:
           name: granite-ttm-r2-onnx
           path: |
-            Assets/MOLI/Models/GraniteTTM/model.onnx
-            Assets/MOLI/Models/GraniteTTM/model.onnx.manifest.json
-            Assets/MOLI/Models/GraniteTTM/SHA256SUMS
+            Assets/Models/GraniteTTM/model.onnx
+            Assets/Models/GraniteTTM/model.onnx.manifest.json
+            Assets/Models/GraniteTTM/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
