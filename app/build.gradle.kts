@@ -451,7 +451,7 @@ val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("com.google.protobuf"), bsd3License),
     RuntimeLicensePolicy(listOf("com.google.code.findbugs"), bsd3License),
     RuntimeLicensePolicy(listOf("com.microsoft.onnxruntime"), mitLicense.forProject("https://onnxruntime.ai/")),
-    RuntimeLicensePolicy(listOf("com.k2fsa.sherpa.onnx"), apacheLicense.forProject("https://github.com/k2-fsa/sherpa-onnx")),
+    RuntimeLicensePolicy(listOf("com.github.k2-fsa.sherpa-onnx"), apacheLicense.forProject("https://github.com/k2-fsa/sherpa-onnx")),
     RuntimeLicensePolicy(listOf("org.checkerframework"), mitLicense.forProject("https://checkerframework.org/")),
     RuntimeLicensePolicy(listOf("androidx"), apacheLicense.forProject("https://developer.android.com/jetpack")),
     RuntimeLicensePolicy(listOf("org.jetbrains.androidx"), apacheLicense.forProject("https://github.com/JetBrains")),
