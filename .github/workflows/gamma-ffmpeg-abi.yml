@@ -4,6 +4,7 @@ on:
   push:
     branches: [Gamma]
     paths:
+      - .github/workflows/gamma-ffmpeg-abi.yml
       - scripts/build_ffmpeg_android.sh
       - app/src/main/cpp/CMakeLists.txt
 
@@ -51,8 +52,17 @@ jobs:
       - name: Install pinned Android NDK
         shell: bash
         run: |
-          sdkmanager --install "ndk;27.3.13750724"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --channel=0 --install "ndk;27.3.13750724"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+      - name: Clear previously promoted output for this ABI
+        shell: bash
+        run: |
+          # Remove only this ABI's generated package from the ephemeral runner.
+          # The promotion job restores the newly verified packages to Gamma.
+          abi='${{ matrix.abi }}'
+          rm -rf "app/src/main/jniLibs/$abi"
+          rm -rf "app/src/main/cpp/third_party/ffmpeg/$abi"
       - name: Build and validate LGPL-only FFmpeg
         shell: bash
         env:
