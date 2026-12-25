@@ -661,6 +661,19 @@ class EditorViewModel @Inject constructor(
         projectFingerprint = ::currentProjectFingerprint,
         subscriptionTierProvider = { entitlementStore.snapshot.value.tier },
         watermarkFreeExportProvider = { entitlementStore.snapshot.value.allows(EntitlementFeature.WATERMARK_FREE_EXPORT) },
+        moliSrtArtifactWriter = { captions ->
+            val segments = org.json.JSONArray().apply {
+                captions.forEach { caption ->
+                    put(
+                        org.json.JSONObject()
+                            .put("start_seconds", caption.startTimeMs / 1000.0)
+                            .put("end_seconds", caption.endTimeMs / 1000.0)
+                            .put("text", caption.text)
+                    )
+                }
+            }
+            MoliMediaOrchestrator(appContext).writeSubtitles(segments)
+        },
     )
 
     val aiToolsDelegate = AiToolsDelegate(
