@@ -11,7 +11,7 @@ on:
       - .github/workflows/granite-ttm-export.yml
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: granite-ttm-export
@@ -93,6 +93,21 @@ jobs:
           print(f"Verified Granite TTM-R2 ONNX SHA-256: {digest}")
           PY
 
+      - name: Promote the verified self-contained ONNX and manifest to Alpha
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add MAAM/models/GraniteTTM/model.onnx MAAM/models/GraniteTTM/model.onnx.manifest.json
+          if git diff --cached --quiet; then
+            echo 'Granite export is unchanged; nothing to promote.'
+            exit 0
+          fi
+          git commit -m 'models: promote self-contained Granite TTM-R2 ONNX export'
+          git fetch origin Alpha
+          git rebase origin/Alpha
+          git push origin HEAD:Alpha
       - name: Upload validated model export (not an APK payload)
         uses: actions/upload-artifact@v7
         with:
