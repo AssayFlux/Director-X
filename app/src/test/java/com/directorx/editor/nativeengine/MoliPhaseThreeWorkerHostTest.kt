@@ -1,47 +1,69 @@
 package com.directorx.editor.nativeengine
 
-import org.json.JSONObject
+import com.directorx.editor.ai.ColorCorrection
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MoliPhaseThreeWorkerHostTest {
     @Test
-    fun chromaDefaultsMatchEditorChromaKeyDefaults() {
-        val params = MoliPhaseThreeWorkerHost.buildChromaParams(JSONObject())
-        assertEquals(0.0, params.getDouble("keyR"), 0.0)
-        assertEquals(1.0, params.getDouble("keyG"), 0.0)
-        assertEquals(0.0, params.getDouble("keyB"), 0.0)
-        assertEquals(0.4, params.getDouble("similarity"), 0.0)
-        assertEquals(0.1, params.getDouble("smoothness"), 0.0)
-        assertEquals(0.1, params.getDouble("spill"), 0.0)
+    fun chromaMapsAutoCorrectionToMedia3EffectDescriptors() {
+        val result = chromaWorkerResult(
+            ColorCorrection(
+                brightness = 0.12f,
+                contrast = 1.2f,
+                saturation = 1.3f,
+                temperature = -0.2f,
+                confidence = 0.9f,
+            )
+        )
+        assertEquals("CHROMA", result.getString("worker"))
+        assertEquals("Media3 EffectBuilder", result.getString("renderer"))
+        assertFalse(result.getBoolean("rendered"))
+        assertEquals("clip_effect_descriptors", result.getString("effect_scope"))
+        val effects: JSONArray = result.getJSONArray("effects")
+        assertEquals(4, effects.length())
+        assertEquals("BRIGHTNESS", effects.getJSONObject(0).getString("type"))
+        assertEquals(0.12, effects.getJSONObject(0).getJSONObject("params").getDouble("value"), 0.0001)
+        assertEquals("CONTRAST", effects.getJSONObject(1).getString("type"))
+        assertEquals("SATURATION", effects.getJSONObject(2).getString("type"))
+        assertEquals("TEMPERATURE", effects.getJSONObject(3).getString("type"))
     }
 
     @Test
-    fun chromaParametersAreMappedToEffectBuilderNames() {
-        val params = MoliPhaseThreeWorkerHost.buildChromaParams(
-            JSONObject().put("key_r", 0.12).put("key_g", 0.82).put("key_b", 0.24)
-                .put("similarity", 0.63).put("smoothness", 0.2).put("spill", 0.45)
+    fun chromaOmitsNoOpEffects() {
+        val result = chromaWorkerResult(ColorCorrection(confidence = 0.95f))
+        assertFalse(result.getBoolean("changed"))
+        assertEquals(0, result.getJSONArray("effects").length())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun chromaRejectsLowConfidenceAnalysis() {
+        chromaWorkerResult(ColorCorrection(confidence = 0.09f))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun chromaRejectsNonFiniteConfidence() {
+        chromaWorkerResult(ColorCorrection(confidence = Float.NaN))
+    }
+
+    @Test
+    fun chromaClampsUntrustedEffectValuesToRendererRanges() {
+        val result = chromaWorkerResult(
+            ColorCorrection(
+                brightness = 8f,
+                contrast = 9f,
+                saturation = -2f,
+                temperature = -9f,
+                confidence = 1f,
+            )
         )
-        assertEquals(0.12, params.getDouble("keyR"), 0.0)
-        assertEquals(0.82, params.getDouble("keyG"), 0.0)
-        assertEquals(0.24, params.getDouble("keyB"), 0.0)
-        assertEquals(0.63, params.getDouble("similarity"), 0.0)
-        assertEquals(0.2, params.getDouble("smoothness"), 0.0)
-        assertEquals(0.45, params.getDouble("spill"), 0.0)
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun chromaRejectsOutOfRangeSimilarity() {
-        MoliPhaseThreeWorkerHost.buildChromaParams(JSONObject().put("similarity", 1.01))
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun chromaRejectsOutOfRangeSpill() {
-        MoliPhaseThreeWorkerHost.buildChromaParams(JSONObject().put("spill", -0.01))
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun chromaRejectsOutOfRangeSmoothness() {
-        MoliPhaseThreeWorkerHost.buildChromaParams(JSONObject().put("smoothness", 0.51))
+        val effects = result.getJSONArray("effects")
+        assertTrue(effects.getJSONObject(0).getJSONObject("params").getDouble("value") <= 0.5)
+        assertTrue(effects.getJSONObject(1).getJSONObject("params").getDouble("value") <= 2.5)
+        assertTrue(effects.getJSONObject(2).getJSONObject("params").getDouble("value") >= 0.5)
+        assertTrue(effects.getJSONObject(3).getJSONObject("params").getDouble("value") >= -1.0)
     }
 }
