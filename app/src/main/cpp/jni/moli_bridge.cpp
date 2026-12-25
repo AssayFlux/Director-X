@@ -611,11 +611,12 @@ public:
     moli::engine::Payload input_schema() const override {
         return {
             {"type", "object"},
-            {"required", {"allowed_root", "output_path", "segments"}},
+            {"required", {"allowed_root", "output_path"}},
             {"properties", {
                 {"allowed_root", {{"type", "string"}}},
                 {"output_path", {{"type", "string"}}},
-                {"segments", {{"type", "array"}, {"minItems", 1}, {"maxItems", 10000}}}
+                {"segments", {{"type", "array"}, {"minItems", 1}, {"maxItems", 10000}}},
+                {"use_previous_transcript", {{"type", "boolean"}}}
             }},
             {"additionalProperties", false}
         };
@@ -630,10 +631,25 @@ public:
             return moli::engine::ToolResult::fail("SCRIBE cancelled before writing");
         if (!inputs.is_object() || !inputs.contains("allowed_root") ||
             !inputs["allowed_root"].is_string() || !inputs.contains("output_path") ||
-            !inputs["output_path"].is_string() || !inputs.contains("segments") ||
-            !inputs["segments"].is_array() || inputs["segments"].empty() ||
-            inputs["segments"].size() > 10000)
-            return moli::engine::ToolResult::fail("SCRIBE requires allowed_root, output_path and 1..10000 segments");
+            !inputs["output_path"].is_string())
+            return moli::engine::ToolResult::fail("SCRIBE requires allowed_root and output_path");
+        json segments = json::array();
+        if (inputs.contains("segments")) {
+            if (!inputs["segments"].is_array() || inputs["segments"].empty() ||
+                inputs["segments"].size() > 10000)
+                return moli::engine::ToolResult::fail("SCRIBE segments must contain 1..10000 entries");
+            segments = inputs["segments"];
+        } else if (inputs.value("use_previous_transcript", false) &&
+                   context.previous_output != nullptr && context.previous_output->is_object() &&
+                   context.previous_output->contains("segments") &&
+                   (*context.previous_output)["segments"].is_array()) {
+            segments = (*context.previous_output)["segments"];
+        } else {
+            return moli::engine::ToolResult::fail(
+                "SCRIBE requires segments or a preceding VOX transcript with use_previous_transcript=true");
+        }
+        if (segments.empty() || segments.size() > 10000)
+            return moli::engine::ToolResult::fail("SCRIBE requires 1..10000 transcript segments");
 
         std::error_code ec;
         const fs::path root = fs::canonical(inputs["allowed_root"].get<std::string>(), ec);
@@ -662,17 +678,22 @@ public:
         if (context.report_progress) context.report_progress(0.05, "Validating subtitle segments");
         std::ostringstream document;
         double previous_start = -1.0;
-        for (std::size_t i = 0; i < inputs["segments"].size(); ++i) {
+        for (std::size_t i = 0; i < segments.size(); ++i) {
             if (context.cancellation.stop_requested())
                 return moli::engine::ToolResult::fail("SCRIBE cancelled while formatting captions");
-            const auto& segment = inputs["segments"][i];
-            if (!segment.is_object() || !segment.contains("start_seconds") ||
-                !segment["start_seconds"].is_number() || !segment.contains("end_seconds") ||
-                !segment["end_seconds"].is_number() || !segment.contains("text") ||
-                !segment["text"].is_string())
-                return moli::engine::ToolResult::fail("Each SCRIBE segment requires numeric start/end and text");
-            const double start = segment["start_seconds"].get<double>();
-            const double end = segment["end_seconds"].get<double>();
+            const auto& segment = segments[i];
+            if (!segment.is_object() || !segment.contains("text") || !segment["text"].is_string())
+                return moli::engine::ToolResult::fail("Each SCRIBE segment requires text and timestamps");
+            const bool seconds = segment.contains("start_seconds") && segment["start_seconds"].is_number() &&
+                segment.contains("end_seconds") && segment["end_seconds"].is_number();
+            const bool milliseconds = segment.contains("start_ms") && segment["start_ms"].is_number_integer() &&
+                segment.contains("end_ms") && segment["end_ms"].is_number_integer();
+            if (!seconds && !milliseconds)
+                return moli::engine::ToolResult::fail("SCRIBE timestamps must be start/end seconds or milliseconds");
+            const double start = seconds ? segment["start_seconds"].get<double>()
+                : segment["start_ms"].get<double>() / 1000.0;
+            const double end = seconds ? segment["end_seconds"].get<double>()
+                : segment["end_ms"].get<double>() / 1000.0;
             const std::string text = segment["text"].get<std::string>();
             // Keep millisecond conversion inside int64_t and avoid undefined
             // behaviour in llround for hostile or accidentally corrupted timestamps.
@@ -692,10 +713,10 @@ public:
             if (context.report_progress &&
                 ((i + 1) % 50 == 0 || i + 1 == inputs["segments"].size())) {
                 const double fraction = static_cast<double>(i + 1) /
-                    static_cast<double>(inputs["segments"].size());
+                    static_cast<double>(segments.size());
                 context.report_progress(0.05 + 0.65 * fraction,
                     "Formatted subtitle segment " + std::to_string(i + 1) + " of " +
-                    std::to_string(inputs["segments"].size()));
+                    std::to_string(segments.size()));
             }
         }
 
@@ -732,7 +753,7 @@ public:
         if (context.report_progress) context.report_progress(0.95, "Subtitle artifact published");
         return moli::engine::ToolResult::ok({
             {"worker", "SCRIBE"}, {"output_path", output.string()},
-            {"segment_count", inputs["segments"].size()}, {"size_bytes", contents.size()}
+            {"segment_count", segments.size()}, {"size_bytes", contents.size()}
         });
     }
 };
