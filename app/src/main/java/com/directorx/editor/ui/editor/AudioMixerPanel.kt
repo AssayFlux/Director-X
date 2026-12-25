@@ -76,6 +76,7 @@ fun AudioMixerPanel(
     onClose: () -> Unit,
     onMoliMixRequested: (List<MoliWaveTrack>) -> Unit,
     isMoliMixing: Boolean = false,
+    moliWaveRuntimeAvailable: Boolean = true,
     moliMixProgress: Float = 0f,
     modifier: Modifier = Modifier
 ) {
@@ -162,7 +163,7 @@ fun AudioMixerPanel(
 
         val waveMixPlan = MoliWaveMixPlanner.plan(tracks)
         val mixInputs = waveMixPlan.inputs
-        val mixReady = waveMixPlan.isAvailable
+        val mixReady = waveMixPlan.isAvailable && moliWaveRuntimeAvailable
 
         PremiumPanelCard(accent = DirectorXAccents.Green) {
             Text(
