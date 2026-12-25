@@ -25,7 +25,7 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      ANDROID_API_LEVEL: \${{ inputs.android_api }}
+      ANDROID_API_LEVEL: ${{ inputs.android_api }}
       FFMPEG_BUILD_JOBS: "2"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
