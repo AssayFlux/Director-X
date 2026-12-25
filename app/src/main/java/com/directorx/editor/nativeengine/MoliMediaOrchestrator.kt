@@ -217,6 +217,28 @@ internal class MoliMediaOrchestrator @Inject constructor(
         }
     }
 
+    /**
+     * Run the verified VOX speech recognizer and publish its timestamped output
+     * through SCRIBE. This is the supported end-to-end transcript-to-subtitle path.
+     */
+    suspend fun transcribeAndWriteSubtitles(
+        uri: Uri,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): File = withContext(Dispatchers.IO) {
+        check(isWorkerAvailable("VOX")) { "MOLI VOX is unavailable; verify/download the Whisper model first" }
+        check(isScribeAvailable()) { "MOLI SCRIBE is unavailable" }
+        val transcript = phaseOneWorkers.voxTranscribe(uri)
+        require(transcript.segments.isNotEmpty()) { "VOX did not produce any speech segments" }
+        val segments = JSONArray()
+        transcript.segments.forEach { segment ->
+            segments.put(JSONObject()
+                .put("start_ms", segment.startMs)
+                .put("end_ms", segment.endMs)
+                .put("text", segment.text))
+        }
+        writeSubtitles(segments, onEvent)
+    }
+
     /** Apply bounded PCM16 gain through the concrete MOLI WAVE worker. */
     suspend fun applyWaveGain(
         uri: Uri,
