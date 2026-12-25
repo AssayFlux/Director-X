@@ -66,7 +66,7 @@ public:
             if (contains_any(goal, {"denois", "noise reduction", "remove noise", "clean audio"})) requested.push_back("DENOISE");
             if (contains_any(goal, {"color correct", "colour correct", "color grade", "colour grade", "color grading", "colour grading", "chroma key", "green screen"})) requested.push_back("CHROMA");
             if (contains_any(goal, {"crop", "resize image", "image transform"})) requested.push_back("PIXEL");
-            if (contains_any(goal, {"audio gain", "volume gain", "normalize audio", "audio normalization", "peak normalize", "peak normalization"})) requested.push_back("WAVE");
+            if (contains_any(goal, {"audio gain", "volume gain", "normalize audio", "audio normalization", "peak normalize", "peak normalization", "mix audio", "mix tracks", "multitrack mix", "combine audio tracks", "audio mixing"})) requested.push_back("WAVE");
             if (contains_any(goal, {"probe media", "inspect media", "media metadata"})) requested.push_back("LENS");
             if (contains_any(goal, {"build timeline", "create timeline", "edit timeline"})) requested.push_back("ORBIT");
             if (contains_any(goal, {"render", "export validation", "validate export"})) requested.push_back("FORGE");
@@ -93,7 +93,12 @@ public:
                     step_inputs = *specific;
                 }
             }
-            if (code == "WAVE" && !step_inputs.contains("gain_db") &&
+            if (code == "WAVE" && !step_inputs.contains("operation") &&
+                contains_any(goal, {"mix audio", "mix tracks", "multitrack mix", "combine audio tracks", "audio mixing"})) {
+                step_inputs["operation"] = "MIX";
+                if (!step_inputs.contains("target_peak_dbfs"))
+                    step_inputs["target_peak_dbfs"] = -1.0;
+            } else if (code == "WAVE" && !step_inputs.contains("gain_db") &&
                 !step_inputs.contains("operation") &&
                 contains_any(goal, {"normalize audio", "peak normalize", "peak normalization", "audio normalization"})) {
                 step_inputs["operation"] = "NORMALIZE_PEAK";
