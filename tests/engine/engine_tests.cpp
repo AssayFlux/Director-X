@@ -1,6 +1,8 @@
 #include "moli/engine/engine.hpp"
 #include <cassert>
 #include <memory>
+#include <limits>
+#include <vector>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -58,6 +60,42 @@ void test_worker_input_schema_validation() {
     JobPlan valid{{{"schema-step", "schema", Payload{{"caption", "okay"}}, 1}}};
     const auto accepted = engine.run(JobRequest{"schema-valid", "validate schema", Payload::object()}, valid);
     assert(accepted.success && calls == 1);
+}
+
+class ProgressTool final : public Tool {
+public:
+    std::string name() const override { return "progress"; }
+    ToolResult execute(const ToolContext& context, const Payload&) override {
+        if (context.report_progress) {
+            context.report_progress(0.25, "quarter");
+            context.report_progress(1.5, "clamped");
+            context.report_progress(std::numeric_limits<double>::quiet_NaN(), "non-finite");
+        }
+        return ToolResult::ok(Payload{{"complete", true}});
+    }
+};
+
+void test_worker_progress_reporting() {
+    ToolRegistry registry;
+    registry.add(std::make_shared<ProgressTool>());
+    std::vector<EngineEvent> events;
+    Engine engine(registry, [&](const EngineEvent& event) { events.push_back(event); });
+    JobRequest job{"progress-job", "report worker progress", Payload::object()};
+    JobPlan plan{{{"progress-step", "progress", Payload::object(), 1}}};
+    const auto result = engine.run(job, plan);
+    assert(result.success);
+
+    bool quarter = false;
+    bool clamped = false;
+    bool non_finite = false;
+    bool completed = false;
+    for (const auto& event : events) {
+        if (event.message == "quarter") quarter = event.progress == 0.25;
+        if (event.message == "clamped") clamped = event.progress == 1.0;
+        if (event.message == "non-finite") non_finite = event.progress == 0.0;
+        if (event.status == StepStatus::succeeded) completed = event.progress == 1.0;
+    }
+    assert(quarter && clamped && non_finite && completed);
 }
 
 class RetryTool final : public Tool {
@@ -275,6 +313,7 @@ int main() {
     test_worker_input_schema_validation();
     test_sequential_handoff();
     test_retry();
+    test_worker_progress_reporting();
     test_failure_stops_pipeline();
     test_plan_validated_before_execution();
     test_engine_resource_budgets();
