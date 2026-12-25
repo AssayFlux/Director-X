@@ -2,6 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cctype>
+#include <initializer_list>
+#include <numeric>
+#include <stdexcept>
 #include <cstdint>
 #include <limits>
 #include <set>
@@ -150,15 +154,17 @@ public:
                 return ToolResult::fail("GRANITE forecast cancelled");
             if (!sample.is_object() || !sample.contains("timestamp_ms") ||
                 !sample["timestamp_ms"].is_number_integer() ||
-                !sample.contains("available_bytes") || !sample["available_bytes"].is_number_unsigned() ||
-                !sample.contains("total_bytes") || !sample["total_bytes"].is_number_unsigned())
+                !sample.contains("available_bytes") || !sample["available_bytes"].is_number_integer() ||
+                !sample.contains("total_bytes") || !sample["total_bytes"].is_number_integer())
                 return ToolResult::fail("Each GRANITE sample requires integer timestamp_ms, available_bytes and total_bytes");
             const auto timestamp = sample["timestamp_ms"].get<std::int64_t>();
-            const auto free_bytes = sample["available_bytes"].get<std::uint64_t>();
-            const auto capacity = sample["total_bytes"].get<std::uint64_t>();
-            if (timestamp <= previous_time || capacity == 0 || free_bytes > capacity)
+            const auto free_signed = sample["available_bytes"].get<std::int64_t>();
+            const auto capacity_signed = sample["total_bytes"].get<std::int64_t>();
+            if (timestamp <= previous_time || free_signed < 0 || capacity_signed <= 0 || free_signed > capacity_signed)
                 return ToolResult::fail("GRANITE samples must be chronological and memory values must be valid");
             previous_time = timestamp;
+            const auto free_bytes = static_cast<std::uint64_t>(free_signed);
+            const auto capacity = static_cast<std::uint64_t>(capacity_signed);
             total_bytes = capacity;
             times.push_back(static_cast<double>(timestamp - samples[0]["timestamp_ms"].get<std::int64_t>()) / 1000.0);
             available.push_back(static_cast<double>(free_bytes));
