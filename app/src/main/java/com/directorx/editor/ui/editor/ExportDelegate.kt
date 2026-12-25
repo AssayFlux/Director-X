@@ -1918,10 +1918,18 @@ class ExportDelegate(
                     validateWithForge(outputFile)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     outputFile.delete()
+                    File(outputFile.parentFile, "${outputFile.nameWithoutExtension}.notes.txt").delete()
+                    configWithChapters.subtitleFormat?.let { format ->
+                        File(outputFile.parentFile, "${outputFile.nameWithoutExtension}.${format.extension}").delete()
+                    }
                     throw cancelled
                 }
                 if (forgeFailure != null) {
                     outputFile.delete()
+                    File(outputFile.parentFile, "${outputFile.nameWithoutExtension}.notes.txt").delete()
+                    configWithChapters.subtitleFormat?.let { format ->
+                        File(outputFile.parentFile, "${outputFile.nameWithoutExtension}.${format.extension}").delete()
+                    }
                     val message = "Export validation failed: $forgeFailure"
                     updateExport {
                         it.copy(
