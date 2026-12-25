@@ -392,9 +392,6 @@ internal class MoliMediaOrchestrator @Inject constructor(
     /** Current Android host-adapter state for the final MOLI worker group. */
     fun phaseThreeHostWorkerCatalog(): JSONArray = phaseThreeWorkers.availability()
 
-    /** Current Android host-adapter state for the final MOLI worker group. */
-    fun phaseThreeHostWorkerCatalog(): JSONArray = phaseThreeWorkers.availability()
-
     /** Execute TRACK, FLOW or UPSCALE through the existing Android on-device engines. */
     suspend fun executePhaseTwoWorker(
         codename: String,
