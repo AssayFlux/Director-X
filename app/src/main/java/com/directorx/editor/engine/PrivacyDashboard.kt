@@ -5,7 +5,7 @@ package com.directorx.editor.engine
  *
  * Single source of truth for every category of data Director X collects, where
  * the data lives, what user controls exist, and how the user can export or
- * delete it. The Settings → Privacy dashboard Composable consumes this
+ * delete it. The Settings → Privacy & Data page consumes this
  * model directly so the displayed surface is automatically in sync with
  * what the engines actually do.
  *
@@ -23,7 +23,7 @@ object PrivacyDashboard {
     enum class Category(val displayName: String) {
         PROJECT_CONTENT("Project content (clips, overlays, timelines, captions)"),
         MEDIA_METADATA("Media metadata (durations, codecs, dimensions)"),
-        ML_MODELS("Downloaded ML models (Whisper, MediaPipe)"),
+        ML_MODELS("Bundled AI models (Whisper, Kokoro, Piper, SAM 2.1, Granite)"),
         APP_PREFERENCES("App preferences (theme, export defaults)"),
         TEMPLATE_LIBRARY("Saved templates / effect packs"),
         SETTINGS_RESET_REPORTS("Settings reset reports (preferences recovery)"),
@@ -129,10 +129,10 @@ object PrivacyDashboard {
             category = Category.ML_MODELS,
             location = StorageLocation.DEVICE_INTERNAL,
             controls = Controls(canExport = false, canDelete = true, hasOptOut = true),
-            collectedBy = listOf("ModelDownloadManager"),
-            retentionPolicy = "Kept until the user removes the model from Settings → AI Models.",
-            collectedByDefault = false,
-            controlLocation = "Settings → AI Models → Remove model",
+            collectedBy = listOf("BundledModelAssets", "Android app package"),
+            retentionPolicy = "Model weights and manifests ship inside the installed app. On first launch they are copied into private app storage and verified locally. No model download or account is required. Files remain on-device until the app is uninstalled or its storage is cleared; an app update may replace them with the version shipped in that update.",
+            collectedByDefault = true,
+            controlLocation = "Android Settings → Apps → Director X → Storage → Clear storage (this also removes projects and preferences).",
         ),
         DashboardEntry(
             category = Category.APP_PREFERENCES,
