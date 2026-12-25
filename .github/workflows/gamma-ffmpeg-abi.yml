@@ -84,6 +84,16 @@ jobs:
           path: ${{ runner.temp }}/ffmpeg-${{ matrix.abi }}.log
           if-no-files-found: ignore
           retention-days: 7
+      - name: Preserve FFmpeg configure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamma-ffmpeg-config-${{ matrix.abi }}
+          path: |
+            third_party/Media/Codecs/FFmpeg/ffbuild/config.log
+            third_party/Media/Codecs/FFmpeg/config.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   promote:
     name: Promote four verified runtimes to Gamma
