@@ -179,8 +179,8 @@ internal fun chromaWorkerResult(correction: ColorCorrection): JSONObject {
         (if (value.isFinite()) value else default).coerceIn(min, max)
 
     val brightness = bounded(correction.brightness, 0f, -0.5f, 0.5f)
-    val contrast = bounded(correction.contrast, 1f, 0.5f, 2.5f)
-    val saturation = bounded(correction.saturation, 1f, 0.5f, 2f)
+    val contrast = bounded(correction.contrast, 1f, 0f, 2f)
+    val saturation = bounded(correction.saturation, 1f, 0f, 3f)
     val temperature = bounded(correction.temperature, 0f, -1f, 1f)
     val effects = JSONArray()
     if (kotlin.math.abs(brightness) > 0.02f) {
