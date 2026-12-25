@@ -295,6 +295,9 @@ android {
         // model directories. Packaging them as app assets removes first-run
         // model downloads and keeps inference independent of network access.
         getByName("main").assets.srcDir(rootProject.file("Models/Speech"))
+        // Legacy raw Kokoro/Piper exports are retained in the repository for provenance;
+        // the app ships the sherpa-onnx-compatible runtime packages instead.
+        getByName("main").assets.exclude("Kokoro82M/**", "Piper/**")
         getByName("main").assets.srcDir(rootProject.file("Models/Segmentation"))
         getByName("main").assets.srcDir(rootProject.file("MAAM/models/GraniteTTM"))
         getByName("main").res.srcDir(directorXLauncherResDir.get().asFile)
