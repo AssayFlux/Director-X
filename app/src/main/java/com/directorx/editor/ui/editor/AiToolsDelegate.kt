@@ -61,6 +61,7 @@ class AiToolsDelegate(
     private val recordAiUsage: (AiUsageLedger.Entry) -> Unit,
     private val productHealthLedger: ProductHealthLedger? = null,
     private val entitlementSnapshotProvider: () -> EntitlementSnapshot = { EntitlementSnapshot() },
+    private val moliChromaAnalyzer: (suspend (Uri, String) -> org.json.JSONObject)? = null,
 ) {
     private var aiJob: Job? = null
     private var upscaleDownloadJob: Job? = null
@@ -1073,6 +1074,39 @@ class AiToolsDelegate(
     }
 
     private suspend fun runAutoColor(clip: Clip) {
+        val moliEffects = try {
+            moliChromaAnalyzer?.invoke(clip.sourceUri, "AUTO_COLOR")
+                ?.let(MoliEditorResultMapper::chromaEffects)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.w("MOLI CHROMA", "Native Auto Color unavailable; using the existing Android analyzer", failure)
+            null
+        }
+        if (moliEffects != null) {
+            if (moliEffects.isEmpty()) {
+                showToast(text(R.string.ai_colors_ok_toast))
+                return
+            }
+            val replaceTypes = moliEffects.map { it.type }.toSet()
+            saveUndoState("MOLI auto color")
+            stateFlow.update { state ->
+                val tracks = state.tracks.map { track ->
+                    val idx = track.clips.indexOfFirst { it.id == clip.id }
+                    if (idx < 0) return@map track
+                    val current = track.clips[idx]
+                    val updated = current.copy(
+                        effects = current.effects.filterNot { it.type in replaceTypes } + moliEffects
+                    )
+                    track.copy(clips = track.clips.toMutableList().apply { set(idx, updated) })
+                }
+                recalculateDuration(state.copy(tracks = tracks))
+            }
+            rebuildPlayerTimeline()
+            saveProject()
+            showToast(text(R.string.ai_color_corrections_applied_toast, moliEffects.size))
+            return
+        }
         val correction = withContext(Dispatchers.Default) { aiFeatures.autoColorCorrect(clip.sourceUri) }
         if (safeConfidence(correction.confidence) < 0.1f) {
             showToast(text(R.string.ai_color_analyze_failed_toast))
@@ -1193,6 +1227,31 @@ class AiToolsDelegate(
     }
 
     private suspend fun applyChromaKeyFallback(clip: Clip, action: String) {
+        val moliKeyEffect = try {
+            moliChromaAnalyzer?.invoke(clip.sourceUri, "AUTO_KEY")
+                ?.let(MoliEditorResultMapper::chromaEffects)
+                ?.firstOrNull { it.type == EffectType.CHROMA_KEY }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.w("MOLI CHROMA", "Native background estimate unavailable; using the existing Android analyzer", failure)
+            null
+        }
+        if (moliKeyEffect != null) {
+            saveUndoState("MOLI background $action")
+            updateClipEffect(clip, moliKeyEffect, setOf(EffectType.CHROMA_KEY, EffectType.BG_REMOVAL))
+            recordAiUsageForClip(
+                clip = clip,
+                effectKind = AiUsageLedger.EffectKind.BACKGROUND_REMOVAL_LOCAL,
+                modelName = "MOLI CHROMA edge-background analysis",
+            )
+            showToast(text(R.string.ai_background_fallback_applied_toast,
+                text(R.string.ai_bg_type_background),
+                if (action == "replace") text(R.string.ai_bg_action_replace) else text(R.string.ai_bg_action_removal),
+                100f,
+            ))
+            return
+        }
         val analysis = withContext(Dispatchers.Default) { aiFeatures.analyzeBackground(clip.sourceUri) }
         val confidence = safeConfidence(analysis.confidence)
         if (confidence < 0.1f) {
