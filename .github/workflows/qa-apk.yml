@@ -12,10 +12,13 @@ on:
     branches: [Alpha]
     paths:
       - app/build.gradle.kts
-      - app/src/main/java/com/directorx/editor/DirectorXApp.kt
-      - app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt
+      - app/src/main/**
+      - app/src/androidTest/**
       - Models/**
       - MAAM/models/GraniteTTM/**
+      - gradle/libs.versions.toml
+      - gradle/verification-metadata.xml
+      - settings.gradle.kts
       - .github/workflows/qa-apk.yml
 
 permissions:
