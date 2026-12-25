@@ -37,6 +37,7 @@ public:
             throw std::invalid_argument("SAGE inputs must be a JSON object");
 
         std::vector<std::string> requested;
+        const std::string goal = normalize(job.goal);
         const auto explicit_workers = job.inputs.find("requested_workers");
         if (explicit_workers != job.inputs.end()) {
             if (!explicit_workers->is_array() || explicit_workers->empty() ||
@@ -51,7 +52,6 @@ public:
                 requested.push_back(std::move(code));
             }
         } else {
-            const std::string goal = normalize(job.goal);
             // Ordered pipeline rules. Matching is conservative: a requested
             // capability must be named by the task rather than guessed from
             // an arbitrary prompt.
@@ -88,6 +88,22 @@ public:
                     step_inputs = *specific;
                 }
             }
+            if (code == "WAVE" && !step_inputs.contains("gain_db") &&
+                !step_inputs.contains("operation") &&
+                contains_any(goal, {"normalize audio", "peak normalize", "peak normalization", "audio normalization"})) {
+                step_inputs["operation"] = "NORMALIZE_PEAK";
+                step_inputs["target_peak_dbfs"] = -1.0;
+            }
+            if (code == "DENOISE" && !step_inputs.contains("media_kind") &&
+                contains_any(goal, {"image denoise", "denoise image", "remove image noise"}))
+                step_inputs["media_kind"] = "IMAGE";
+            if (code == "CHROMA" && !step_inputs.contains("mode") &&
+                contains_any(goal, {"chroma key", "green screen"}))
+                step_inputs["mode"] = "AUTO_KEY";
+            if (code == "TRACK" && !step_inputs.contains("mode") &&
+                contains_any(goal, {"object track", "object tracking"}))
+                step_inputs["mode"] = "OBJECT";
+
             // When VOX precedes SCRIBE, pass the transcript as the native
             // engine's previous_output instead of forcing the caller to copy
             // timestamped segments through an intermediate JSON round-trip.
