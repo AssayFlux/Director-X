@@ -100,7 +100,7 @@ jobs:
         run: ./gradlew :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
       - name: Publish diagnostic reports
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: directorx-quality-reports-${{ github.run_id }}
           path: |
