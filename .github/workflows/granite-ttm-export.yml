@@ -3,6 +3,12 @@ name: Director X | Granite TTM-R2 Export
 # Deliberately manual-only: model export is an explicit maintainer operation.
 on:
   workflow_dispatch:
+  push:
+    branches: [Alpha]
+    paths:
+      - MAAM/tools/export_granite_ttm.py
+      - MAAM/models/GraniteTTM/model.safetensors
+      - .github/workflows/granite-ttm-export.yml
 
 permissions:
   contents: read
@@ -79,6 +85,9 @@ jobs:
           assert manifest["validation"]["onnx_checker"] == "passed"
           assert manifest["validation"]["onnxruntime_cpu"] == "passed"
           assert manifest["validation"]["pytorch_parity"] == "passed"
+          import onnx
+          graph = onnx.load(str(model), load_external_data=True)
+          assert not any(t.data_location == onnx.TensorProto.EXTERNAL for t in graph.graph.initializer), "Android model must be self-contained"
           digest = hashlib.sha256(model.read_bytes()).hexdigest()
           assert digest == manifest["onnx_sha256"]
           print(f"Verified Granite TTM-R2 ONNX SHA-256: {digest}")
