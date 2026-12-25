@@ -2209,6 +2209,7 @@
     <string name="mixer_moli_wave_title">MOLI WAVE bounce</string>
     <string name="mixer_moli_wave_description">Create a normalized PCM WAV from audible audio-track clips and add it as a new timeline clip. This bounce requires untrimmed, normal-speed clips with no fades, centered pan, and no track or clip audio effects.</string>
     <string name="mixer_moli_wave_action">Mix audio tracks and add to timeline</string>
+    <string name="mixer_moli_wave_running">Mixing audio… %1$d%%</string>
     <string name="mixer_moli_wave_unavailable">No eligible audio clips (maximum 16; remove trims, pan, or audio effects to bounce)</string>
     <string name="mixer_channel_strips">Channel strips</string>
     <string name="mixer_channel_strips_description">Each strip exposes rendered volume, mute, and solo controls.</string>
