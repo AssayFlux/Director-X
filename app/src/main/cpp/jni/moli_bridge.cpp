@@ -2,6 +2,22 @@
 
 #include <memory>
 #include <string>
+#include <mutex>
+#include <stop_token>
+#include <unordered_map>
+#include <filesystem>
+#include <system_error>
+
+#ifndef DIRECTORX_FFMPEG_AVAILABLE
+#define DIRECTORX_FFMPEG_AVAILABLE 0
+#endif
+#if DIRECTORX_FFMPEG_AVAILABLE
+extern "C" {
+#include <libavformat/avformat.h>
+#include <libavcodec/avcodec.h>
+#include <libavutil/error.h>
+}
+#endif
 
 #include "moli/engine/engine.hpp"
 #include "moli/engine/workers.hpp"
@@ -9,12 +25,139 @@
 
 namespace {
 using nlohmann::json;
+namespace fs = std::filesystem;
+
+#if DIRECTORX_FFMPEG_AVAILABLE
+struct LensInterrupt {
+    std::stop_token cancellation;
+};
+int interrupt_lens(void* opaque) {
+    const auto* state = static_cast<const LensInterrupt*>(opaque);
+    return state != nullptr && state->cancellation.stop_requested() ? 1 : 0;
+}
+std::string ffmpeg_error(int code) {
+    char message[AV_ERROR_MAX_STRING_SIZE]{};
+    av_strerror(code, message, sizeof(message));
+    return message;
+}
+
+class AndroidLensWorker final : public moli::engine::Tool {
+public:
+    std::string name() const override { return "ffmpeg.media.probe"; }
+    std::string codename() const override { return "LENS"; }
+    std::string description() const override {
+        return "Probe a staged app-private media file with the in-process FFmpeg C API";
+    }
+    moli::engine::Payload input_schema() const override {
+        return {
+            {"type", "object"},
+            {"required", {"input_path", "allowed_root"}},
+            {"properties", {
+                {"input_path", {{"type", "string"}, {"format", "absolute-path"}}},
+                {"allowed_root", {{"type", "string"}, {"format", "absolute-directory"}}}
+            }}
+        };
+    }
+    std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
+        return 32ULL * 1024ULL * 1024ULL;
+    }
+    moli::engine::ToolResult execute(
+        const moli::engine::ToolContext& context,
+        const moli::engine::Payload& inputs) override {
+        if (!inputs.is_object() || !inputs.contains("input_path") ||
+            !inputs["input_path"].is_string() || !inputs.contains("allowed_root") ||
+            !inputs["allowed_root"].is_string()) {
+            return moli::engine::ToolResult::fail("LENS requires input_path and allowed_root");
+        }
+        if (context.cancellation.stop_requested()) {
+            return moli::engine::ToolResult::fail("LENS cancelled before probing");
+        }
+
+        std::error_code error;
+        const fs::path root = fs::canonical(inputs["allowed_root"].get<std::string>(), error);
+        if (error || !fs::is_directory(root, error) || error) {
+            return moli::engine::ToolResult::fail("LENS allowed_root is not an accessible directory");
+        }
+        const fs::path input = fs::canonical(inputs["input_path"].get<std::string>(), error);
+        if (error || !fs::is_regular_file(input, error) || error) {
+            return moli::engine::ToolResult::fail("LENS input_path is not an accessible regular file");
+        }
+        const fs::path relative = input.lexically_relative(root);
+        if (relative.empty() || relative.is_absolute() ||
+            (!relative.empty() && *relative.begin() == "..")) {
+            return moli::engine::ToolResult::fail("LENS input must remain inside allowed_root");
+        }
+
+        LensInterrupt interrupt{context.cancellation};
+        AVFormatContext* format = avformat_alloc_context();
+        if (format == nullptr) {
+            return moli::engine::ToolResult::fail("LENS could not allocate an FFmpeg format context");
+        }
+        format->interrupt_callback.callback = interrupt_lens;
+        format->interrupt_callback.opaque = &interrupt;
+        int status = avformat_open_input(&format, input.c_str(), nullptr, nullptr);
+        if (status >= 0) status = avformat_find_stream_info(format, nullptr);
+        if (status < 0) {
+            const std::string message = context.cancellation.stop_requested()
+                ? "LENS cancelled while probing"
+                : "FFmpeg probe failed: " + ffmpeg_error(status);
+            if (format != nullptr) avformat_close_input(&format);
+            return moli::engine::ToolResult::fail(message);
+        }
+        if (context.cancellation.stop_requested()) {
+            avformat_close_input(&format);
+            return moli::engine::ToolResult::fail("LENS cancelled after probing");
+        }
+
+        int video_index = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+        int audio_index = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+        int width = 0;
+        int height = 0;
+        std::string video_codec;
+        if (video_index >= 0) {
+            const AVCodecParameters* parameters = format->streams[video_index]->codecpar;
+            width = parameters->width;
+            height = parameters->height;
+            video_codec = avcodec_get_name(parameters->codec_id);
+        }
+        std::string audio_codec;
+        if (audio_index >= 0) {
+            audio_codec = avcodec_get_name(format->streams[audio_index]->codecpar->codec_id);
+        }
+        const std::int64_t duration_ms = format->duration == AV_NOPTS_VALUE
+            ? -1
+            : av_rescale_q(format->duration, AV_TIME_BASE_Q, AVRational{1, 1000});
+        const unsigned int stream_count = format->nb_streams;
+        avformat_close_input(&format);
+        return moli::engine::ToolResult::ok({
+            {"worker", "LENS"},
+            {"input_path", input.string()},
+            {"duration_ms", duration_ms},
+            {"width", width},
+            {"height", height},
+            {"has_video", video_index >= 0},
+            {"has_audio", audio_index >= 0},
+            {"video_codec", video_codec},
+            {"audio_codec", audio_codec},
+            {"stream_count", stream_count}
+        });
+    }
+};
+#endif
+
+std::mutex g_cancellations_mutex;
+std::unordered_map<std::string, std::stop_source> g_cancellations;
 
 // Keep the registry alive longer than Engine: Engine intentionally retains a
 // reference to the registry. This is the process-wide Android MOLI runtime.
 struct AndroidMoliRuntime {
     moli::engine::ToolRegistry workers;
-    moli::engine::Engine engine{workers};
+    moli::engine::Engine engine;
+    AndroidMoliRuntime() : engine(workers) {
+#if DIRECTORX_FFMPEG_AVAILABLE
+        workers.add(std::make_shared<AndroidLensWorker>());
+#endif
+    }
 };
 
 AndroidMoliRuntime& runtime() {
@@ -89,4 +232,110 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeWorkerCatalog(
     JNIEnv* env, jobject) {
     return to_java(env, worker_catalog());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
+    JNIEnv* env, jobject, jstring java_job_id, jstring java_request) {
+    if (java_job_id == nullptr || java_request == nullptr) {
+        return to_java(env, json{{"success", false}, {"error", "jobId and requestJson are required"}}.dump());
+    }
+    const char* job_id_chars = env->GetStringUTFChars(java_job_id, nullptr);
+    const char* request_chars = env->GetStringUTFChars(java_request, nullptr);
+    if (job_id_chars == nullptr || request_chars == nullptr) {
+        if (job_id_chars != nullptr) env->ReleaseStringUTFChars(java_job_id, job_id_chars);
+        if (request_chars != nullptr) env->ReleaseStringUTFChars(java_request, request_chars);
+        return nullptr;
+    }
+    const std::string job_id(job_id_chars);
+    const std::string request_text(request_chars);
+    env->ReleaseStringUTFChars(java_job_id, job_id_chars);
+    env->ReleaseStringUTFChars(java_request, request_chars);
+
+    try {
+        if (job_id.empty()) throw std::invalid_argument("jobId must not be empty");
+        const json request = json::parse(request_text);
+        if (!request.is_object() || !request.contains("steps") || !request["steps"].is_array()) {
+            throw std::invalid_argument("requestJson must contain a steps array");
+        }
+
+        moli::engine::JobRequest job;
+        job.id = job_id;
+        job.goal = request.value("goal", std::string("Director X Android media job"));
+        job.inputs = request.value("inputs", json::object());
+        moli::engine::JobPlan plan;
+        for (const auto& raw_step : request["steps"]) {
+            if (!raw_step.is_object()) throw std::invalid_argument("Every step must be an object");
+            moli::engine::Step step;
+            step.id = raw_step.value("id", std::string{});
+            step.tool = raw_step.value("tool", std::string{});
+            step.inputs = raw_step.value("inputs", json::object());
+            step.max_attempts = raw_step.value("maxAttempts", std::size_t{1});
+            plan.steps.push_back(std::move(step));
+        }
+
+        std::stop_source cancellation;
+        {
+            std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+            if (g_cancellations.contains(job_id)) {
+                throw std::invalid_argument("A job with this jobId is already running");
+            }
+            g_cancellations.emplace(job_id, cancellation);
+        }
+
+        moli::engine::JobResult result;
+        try {
+            result = runtime().engine.run(job, plan, cancellation.get_token());
+        } catch (...) {
+            std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+            g_cancellations.erase(job_id);
+            throw;
+        }
+        {
+            std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+            g_cancellations.erase(job_id);
+        }
+
+        json steps = json::array();
+        for (const auto& step : result.steps) {
+            std::string status;
+            switch (step.status) {
+                case moli::engine::StepStatus::pending: status = "pending"; break;
+                case moli::engine::StepStatus::running: status = "running"; break;
+                case moli::engine::StepStatus::succeeded: status = "succeeded"; break;
+                case moli::engine::StepStatus::failed: status = "failed"; break;
+                case moli::engine::StepStatus::skipped: status = "skipped"; break;
+            }
+            steps.push_back({
+                {"stepId", step.step_id}, {"tool", step.tool}, {"status", status},
+                {"attempts", step.attempts}, {"outputs", step.outputs}, {"error", step.error}
+            });
+        }
+        json outputs = json::object();
+        for (const auto& [step_id, payload] : result.outputs) outputs[step_id] = payload;
+        return to_java(env, json{
+            {"success", result.success}, {"cancelled", result.cancelled},
+            {"jobId", result.job_id}, {"error", result.error},
+            {"steps", std::move(steps)}, {"outputs", std::move(outputs)}
+        }.dump());
+    } catch (const std::exception& error) {
+        return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", error.what()}}.dump());
+    } catch (...) {
+        return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", "Unknown native MOLI error"}}.dump());
+    }
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeCancelJob(
+    JNIEnv* env, jobject, jstring java_job_id) {
+    if (java_job_id == nullptr) return JNI_FALSE;
+    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
+    if (chars == nullptr) return JNI_FALSE;
+    const std::string job_id(chars);
+    env->ReleaseStringUTFChars(java_job_id, chars);
+    std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+    const auto found = g_cancellations.find(job_id);
+    if (found == g_cancellations.end()) return JNI_FALSE;
+    found->second.request_stop();
+    return JNI_TRUE;
 }
