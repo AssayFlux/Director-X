@@ -179,7 +179,7 @@ object AiToolRequirements {
         Tool.AUTO_CAPTIONS to ToolRequirement(
             tool = Tool.AUTO_CAPTIONS,
             modelDisplayName = "Whisper tiny.en (ONNX)",
-            estimatedBytes = 152_000_000L,
+            estimatedBytes = 0L,
             license = "Apache-2.0 (model: MIT)",
             sourceUrl = "https://huggingface.co/onnx-community/whisper-tiny.en",
             modelRegistryId = "whisper.tiny.en.onnx",
@@ -192,7 +192,7 @@ object AiToolRequirements {
         Tool.REMOVE_BACKGROUND to ToolRequirement(
             tool = Tool.REMOVE_BACKGROUND,
             modelDisplayName = "MediaPipe Selfie Segmenter",
-            estimatedBytes = 256_000L,
+            estimatedBytes = 0L,
             license = "Apache-2.0",
             sourceUrl = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/",
             modelRegistryId = "selfie_segmenter.tflite",
@@ -283,7 +283,7 @@ object AiToolRequirements {
         Tool.TAP_SEGMENT to ToolRequirement(
             tool = Tool.TAP_SEGMENT,
             modelDisplayName = "SAM 2.1 Hiera Tiny image encoder + decoder (ONNX)",
-            estimatedBytes = 130_129_714L,
+            estimatedBytes = 0L,
             license = "Apache-2.0 (converted SAM 2.1 model weights)",
             sourceUrl = "https://huggingface.co/cstr/sam2.1-hiera-tiny-ONNX/commit/faf41b83f58802f81d241f941bc71490799871bc",
             modelRegistryId = "sam2.1.hiera_tiny.encoder_decoder",
@@ -364,7 +364,7 @@ object AiToolRequirements {
         Tool.TTS_OFFLINE to ToolRequirement(
             tool = Tool.TTS_OFFLINE,
             modelDisplayName = "Kokoro English + Piper Lessac offline TTS",
-            estimatedBytes = 135_000_000L,
+            estimatedBytes = 0L,
             license = "Apache-2.0 runtime/model; MIT Piper voice",
             sourceUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
             modelRegistryId = null,
