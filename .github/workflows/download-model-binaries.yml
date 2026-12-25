@@ -129,7 +129,7 @@ jobs:
           if [ "$piper_tokens" != "$root/Piper/tokens.txt" ]; then mv "$piper_tokens" "$root/Piper/tokens.txt"; fi
           # The lexicon drives text-to-phoneme conversion; the Kokoro archive's
           # eSpeak data is not used by this app and is not redistributed.
-          rm -rf "$root/Kokoro/espeak-ng-data"
+          rm -rf "$root/Kokoro/espeak-ng-data" "$root/Piper/espeak-ng-data"
           test "$(stat -c%s "$root/Kokoro/model.onnx")" -gt 20000000
           test "$(stat -c%s "$root/Kokoro/voices.bin")" -gt 1000000
           test "$(stat -c%s "$root/Piper/model.onnx")" -gt 1000000
@@ -160,6 +160,8 @@ jobs:
               "Models/Segmentation/Sam21HieraTiny/Sam2Decoder.onnx",
               "Models/Speech/Kokoro82M/onnx/model_q8f16.onnx",
               "Models/Speech/Piper/en_US-lessac-medium/en_US-lessac-medium.onnx",
+              "Models/Speech/SherpaTts/Kokoro/model.onnx",
+              "Models/Speech/SherpaTts/Piper/model.onnx",
           ]
           for path in paths:
               onnx.checker.check_model(onnx.load(path, load_external_data=True))
@@ -187,7 +189,7 @@ jobs:
           git reset --hard origin/Alpha
           cp -a "$RUNNER_TEMP/directorx-model-promotion/Speech" Models/Speech
           cp "$RUNNER_TEMP/directorx-model-promotion/gitattributes" .gitattributes
-          git add .gitattributes Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt
+          git add .gitattributes Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt
           if git diff --cached --quiet; then
             echo 'All validated model payloads are already present on Alpha.'
             exit 0
