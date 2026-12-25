@@ -148,6 +148,17 @@ android {
         buildConfigField("String", "FIREBASE_API_KEY", JsonOutput.toJson(firebaseApiKey))
         buildConfigField("String", "FIREBASE_PROJECT_ID", JsonOutput.toJson(firebaseProjectId))
         buildConfigField("String", "FIREBASE_FUNCTIONS_REGION", JsonOutput.toJson(firebaseFunctionsRegion))
+
+        // Gamma's MOLI orchestration core is built as an Android NDK library.
+        // Keep the established four-ABI application matrix.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++20", "-fvisibility=hidden")
+            }
+        }
     }
 
     signingConfigs {
@@ -282,6 +293,13 @@ android {
         abortOnError = true
         htmlReport = true
         sarifReport = true
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 }
 
