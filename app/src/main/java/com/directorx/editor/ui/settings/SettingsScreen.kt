@@ -327,12 +327,7 @@ fun SettingsScreen(
                         .padding(bottom = 24.dp)
                 ) {
 
-        aiModelStorage.feedbackMessage?.let { message ->
-            SettingsFeedbackBanner(
-                message = message,
-                onDismiss = viewModel::dismissAiModelStorageFeedback
-            )
-        }
+
         (diagnosticExport.message ?: diagnosticExport.errorMessage)?.let { message ->
             SettingsFeedbackBanner(
                 message = message,
@@ -1534,65 +1529,6 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
         }
     }
 
-@Composable
-private fun SettingsAiModelRemovalConfirmDialog(
-    target: SettingsAiModelRemovalTarget,
-    storageLabel: String,
-    onDismissRequest: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    val title = when (target) {
-        SettingsAiModelRemovalTarget.WHISPER -> stringResource(R.string.ai_remove_whisper_title)
-        SettingsAiModelRemovalTarget.SEGMENTATION -> stringResource(R.string.ai_remove_segmentation_title)
-    }
-    val body = when (target) {
-        SettingsAiModelRemovalTarget.WHISPER -> stringResource(R.string.settings_remove_whisper_model_message, storageLabel)
-        SettingsAiModelRemovalTarget.SEGMENTATION -> stringResource(R.string.settings_remove_segmentation_model_message, storageLabel)
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        icon = {
-            DirectorXDialogIcon(
-                icon = Icons.Default.Delete,
-                accent = LocalDirectorXColors.current.danger
-            )
-        },
-        title = {
-            Text(
-                text = title,
-                color = LocalDirectorXColors.current.text,
-                style = MaterialTheme.typography.titleLarge
-            )
-        },
-        text = {
-            Text(
-                text = body,
-                color = LocalDirectorXColors.current.subtext,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        confirmButton = {
-            DirectorXSecondaryButton(
-                text = stringResource(R.string.ai_model_remove_confirm),
-                onClick = onConfirm,
-                icon = Icons.Default.Delete,
-                contentColor = LocalDirectorXColors.current.danger
-            )
-        },
-        dismissButton = {
-            DirectorXSecondaryButton(
-                text = stringResource(R.string.cancel),
-                onClick = onDismissRequest
-            )
-        },
-        containerColor = LocalDirectorXColors.current.panelHighest,
-        titleContentColor = LocalDirectorXColors.current.text,
-        textContentColor = LocalDirectorXColors.current.subtext,
-        shape = RoundedCornerShape(Radius.xxl)
-    )
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsHero(
@@ -1940,29 +1876,6 @@ private fun openAppNotificationSettings(context: Context) {
     }
 }
 
-@Composable
-private fun SettingsStorageOverview(
-    totalBytes: Long,
-    whisperBytes: Long,
-    segmentationBytes: Long
-) {
-    SettingsTile(
-        icon = Icons.Default.Storage,
-        accent = LocalDirectorXColors.current.accentTertiary,
-        label = stringResource(R.string.settings_ai_storage_title),
-        description = stringResource(
-            R.string.settings_ai_storage_description,
-            formatStorageBytes(whisperBytes),
-            formatStorageBytes(segmentationBytes)
-        )
-    ) {
-        SettingsStatusBadge(
-            text = formatStorageBytes(totalBytes),
-            accent = if (totalBytes > 0L) LocalDirectorXColors.current.accentTertiary else LocalDirectorXColors.current.overlay
-        )
-    }
-}
-
 private fun shareDiagnosticBundle(
     context: Context,
     bundle: DiagnosticExportBundleUi,
@@ -1991,73 +1904,6 @@ private fun shareDiagnosticBundle(
             )
         )
     }.onFailure { onFailure() }
-}
-
-@Composable
-private fun SettingsAiModelRow(
-    icon: ImageVector,
-    accent: androidx.compose.ui.graphics.Color,
-    label: String,
-    description: String,
-    stateLabel: String,
-    storageLabel: String,
-    canRemove: Boolean,
-    networkAvailable: Boolean,
-    isError: Boolean,
-    isBusy: Boolean,
-    actionLabel: String,
-    actionIcon: ImageVector,
-    onAction: () -> Unit
-) {
-    val effectiveDescription = if (!canRemove && !networkAvailable) {
-        "$description ${stringResource(R.string.settings_model_offline_description)}"
-    } else {
-        description
-    }
-    SettingsTile(
-        icon = icon,
-        accent = accent,
-        label = label,
-        description = stringResource(
-            R.string.settings_model_description_with_size,
-            effectiveDescription,
-            storageLabel,
-        )
-    ) {
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (isBusy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = accent,
-                        strokeWidth = 2.dp
-                    )
-                }
-                SettingsStatusBadge(
-                    text = stateLabel,
-                    accent = when {
-                        canRemove -> LocalDirectorXColors.current.success
-                        isError -> LocalDirectorXColors.current.danger
-                        isBusy -> LocalDirectorXColors.current.accent
-                        else -> LocalDirectorXColors.current.overlayStrong
-                    }
-                )
-            }
-            DirectorXSecondaryButton(
-                text = actionLabel,
-                onClick = onAction,
-                enabled = !isBusy && (canRemove || networkAvailable),
-                contentColor = if (canRemove) LocalDirectorXColors.current.danger else accent,
-                icon = actionIcon
-            )
-        }
-    }
 }
 
 @Composable
@@ -2112,15 +1958,6 @@ internal fun AppearanceMode.displayLabel(): String = when (this) {
     AppearanceMode.HIGH_CONTRAST -> "High Contrast Light"
     AppearanceMode.HIGH_CONTRAST_DARK -> "High Contrast Dark"
     AppearanceMode.DARK -> "Primary Brand (legacy)"
-}
-
-@Composable
-private fun modelStorageLabel(bytes: Long, downloadSize: String): String {
-    return if (bytes > 0L) {
-        stringResource(R.string.settings_installed_size_format, formatStorageBytes(bytes))
-    } else {
-        stringResource(R.string.settings_download_size_format, downloadSize)
-    }
 }
 
 @Composable
