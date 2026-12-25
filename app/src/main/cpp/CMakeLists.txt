@@ -13,7 +13,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # migrated; Android must not compile from that parallel source tree.
 set(MOLI_ROOT "${CMAKE_CURRENT_LIST_DIR}/moli")
 set(MOLI_INCLUDE "${MOLI_ROOT}/include")
-set(MOLI_JSON_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/third_party/nlohmann-json/include")
+set(MOLI_JSON_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/../../../../third_party/Core/Serialization/nlohmann-json/single_include")
 if(NOT EXISTS "${MOLI_JSON_INCLUDE}/nlohmann/json.hpp")
     message(FATAL_ERROR "MOLI vendored nlohmann-json header is missing: ${MOLI_JSON_INCLUDE}")
 endif()

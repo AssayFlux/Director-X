@@ -1,28 +1,28 @@
 [submodule "moli-onnx"]
-	path = moli/third_party/AI/Inference/ONNXRuntime/cmake/external/onnx
+	path = third_party/AI/Inference/ONNXRuntime/cmake/external/onnx
 	url = https://github.com/onnx/onnx.git
 
 [submodule "moli-libprotobuf-mutator"]
-	path = moli/third_party/AI/Inference/ONNXRuntime/cmake/external/libprotobuf-mutator
+	path = third_party/AI/Inference/ONNXRuntime/cmake/external/libprotobuf-mutator
 	url = https://github.com/google/libprotobuf-mutator.git
 
 [submodule "moli-emsdk"]
-	path = moli/third_party/AI/Inference/ONNXRuntime/cmake/external/emsdk
+	path = third_party/AI/Inference/ONNXRuntime/cmake/external/emsdk
 	url = https://github.com/emscripten-core/emsdk.git
 	branch = 4.0.23
 
 [submodule "moli-opentimelineio-imath"]
-	path = moli/third_party/Timeline/OpenTimelineIO/src/deps/Imath
+	path = third_party/Timeline/OpenTimelineIO/src/deps/Imath
 	url = https://github.com/AcademySoftwareFoundation/Imath
 
 [submodule "moli-opentimelineio-minizip-ng"]
-	path = moli/third_party/Timeline/OpenTimelineIO/src/deps/minizip-ng
+	path = third_party/Timeline/OpenTimelineIO/src/deps/minizip-ng
 	url = https://github.com/zlib-ng/minizip-ng.git
 
 [submodule "moli-opentimelineio-pybind11"]
-	path = moli/third_party/Timeline/OpenTimelineIO/src/deps/pybind11
+	path = third_party/Timeline/OpenTimelineIO/src/deps/pybind11
 	url = https://github.com/pybind/pybind11.git
 
 [submodule "moli-opentimelineio-rapidjson"]
-	path = moli/third_party/Timeline/OpenTimelineIO/src/deps/rapidjson
+	path = third_party/Timeline/OpenTimelineIO/src/deps/rapidjson
 	url = https://github.com/Tencent/rapidjson.git
