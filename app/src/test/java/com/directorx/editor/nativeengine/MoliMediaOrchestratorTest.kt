@@ -91,4 +91,36 @@ class MoliMediaOrchestratorTest {
     fun probeRequestRejectsBlankPaths() {
         MoliMediaOrchestrator.buildProbeRequest("", "/private/cache")
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun waveGainRequestRejectsNaNGain() {
+        MoliMediaOrchestrator.buildWaveGainRequest(
+            "/private/input.wav", "/private/output.wav", "/private", Double.NaN
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun waveGainRequestRejectsInfiniteGain() {
+        MoliMediaOrchestrator.buildWaveGainRequest(
+            "/private/input.wav", "/private/output.wav", "/private", Double.POSITIVE_INFINITY
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun waveGainRequestRejectsBlankOutputPath() {
+        MoliMediaOrchestrator.buildWaveGainRequest(
+            "/private/input.wav", "", "/private", 0.0
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun scribeRequestRejectsBlankOutputPath() {
+        MoliMediaOrchestrator.buildScribeRequest(
+            org.json.JSONArray().put(
+                JSONObject().put("start_seconds", 0.0).put("end_seconds", 1.0).put("text", "caption")
+            ),
+            "",
+            "/private"
+        )
+    }
 }
