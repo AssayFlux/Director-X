@@ -35,7 +35,7 @@ The uploaded `vocab.json` was excluded because it does not match the vocabulary 
 
 ## Model activation record
 
-A model catalogue entry is a candidate until its activation record contains all of the following evidence: immutable revision, SHA-256, Model-weight licence, Input/output tensor contract, target-device compatibility, and capability gate. A checksum match alone does not establish that a model is installed, runtime-integrated, or enabled.
+A model catalogue entry is a candidate until its activation record contains all of the following evidence: immutable revision, SHA-256, Model-weight licence, Input/output tensor contract, target-device compatibility, and capability gate. Catalogue presence is not evidence that a model is bundled and does not establish that the model is installed, runtime-integrated, or enabled.
 
 ## Separate MAAM model
 
