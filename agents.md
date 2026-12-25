@@ -10,11 +10,11 @@
 
 ## Architecture boundaries
 
-- Shared portable MOLI engine and memory manager: `native/moli-core/`.
-- Host-only POSIX process runtime and command adapters: `native/moli-host/`. Never link host process execution into Android.
+- Shared portable MOLI engine and memory manager: `engine/core/`.
+- Host-only POSIX process runtime and command adapters: `engine/host/`. Never link host process execution into Android.
 - Android JNI and platform adapters: `app/src/main/cpp/jni/` and `app/src/main/cpp/core/`.
-- Android CMake must compile the shared `native/moli-core`; it must not duplicate the core under the app module.
-- Upstream source mirrors have one canonical root at `third_party/`; model and app assets live under `Assets/MOLI/`; upstream notices remain under `LICENSES/MOLI/`.
+- Android CMake must compile the shared `engine/core`; it must not duplicate the core under the app module.
+- Upstream source mirrors have one canonical root at `third_party/`; model and app assets live under `Assets/Branding/ and Assets/Models/`; upstream notices remain under `LICENSES/third_party/`.
 - Upstream catalogue entries are not evidence of Android compilation or worker availability. Report a worker as ready only after its Android adapter, dependencies, initialization, health checks and acceptance tests pass.
 
 ## Preservation rules
