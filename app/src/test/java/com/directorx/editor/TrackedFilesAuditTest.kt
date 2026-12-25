@@ -249,6 +249,7 @@ class TrackedFilesAuditTest {
             ".github/workflows/android-validation.yml",
             ".github/workflows/api37-device-diagnostics.yml",
             ".github/workflows/code-quality.yml",
+            ".github/workflows/download-model-binaries.yml",
             ".github/workflows/ffmpeg-abi.yml",
             ".github/workflows/granite-ttm-export.yml",
             ".github/workflows/qa-apk.yml",
