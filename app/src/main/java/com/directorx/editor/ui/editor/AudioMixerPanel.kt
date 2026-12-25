@@ -52,6 +52,10 @@ import com.directorx.editor.model.AudioEffect
 import com.directorx.editor.model.AudioEffectType
 import com.directorx.editor.model.Track
 import com.directorx.editor.model.TrackType
+import com.directorx.editor.model.effectiveTimelineStartMs
+import com.directorx.editor.nativeengine.MoliWaveTrack
+import kotlin.math.abs
+import kotlin.math.log10
 
 private const val AUDIO_ROUTING_RENDERER_AVAILABLE = true
 
@@ -72,6 +76,7 @@ fun AudioMixerPanel(
     onTrackAudioEffectParamChanged: (String, String, String, Float) -> Unit,
     vuLevels: Map<String, Pair<Float, Float>>,
     onClose: () -> Unit,
+    onMoliMixRequested: (List<MoliWaveTrack>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val semanticColors = LocalDirectorXColors.current
@@ -152,6 +157,70 @@ fun AudioMixerPanel(
                         )
                     }
                 }
+            }
+        }
+
+        val audioTracks = tracks.filter { it.type == TrackType.AUDIO }
+        val hasSoloTrack = audioTracks.any { it.isSolo }
+        val audibleTracks = audioTracks.filter { if (hasSoloTrack) it.isSolo else !it.isMuted }
+        val sourceClips = audibleTracks.flatMap { track -> track.clips.map { track to it } }
+        val firstTimelineMs = sourceClips.minOfOrNull { (track, clip) ->
+            track.effectiveTimelineStartMs(clip)
+        } ?: 0L
+        val unsupportedMixFeatures = audibleTracks.any { track ->
+            abs(track.pan) > 0.001f || track.audioEffects.isNotEmpty() ||
+                track.clips.any { clip ->
+                    clip.trimStartMs != 0L || clip.trimEndMs != clip.sourceDurationMs ||
+                        clip.speed != 1f || clip.isReversed || clip.fadeInMs > 0L ||
+                        clip.fadeOutMs > 0L || clip.audioEffects.isNotEmpty()
+                }
+        }
+        val mixInputs = if (unsupportedMixFeatures) {
+            emptyList()
+        } else {
+            sourceClips.mapNotNull { (track, clip) ->
+                val multiplier = track.volume.toDouble() * clip.volume.toDouble()
+                if (multiplier <= 0.0) return@mapNotNull null
+                val gainDb = 20.0 * log10(multiplier)
+                val offsetMs = track.effectiveTimelineStartMs(clip) - firstTimelineMs
+                if (!gainDb.isFinite() || gainDb !in -24.0..12.0 ||
+                    offsetMs !in 0L..3_600_000L) return@mapNotNull null
+                MoliWaveTrack(clip.sourceUri, gainDb, offsetMs)
+            }
+        }
+        val mixReady = !unsupportedMixFeatures && mixInputs.size in 1..16 &&
+            mixInputs.size == sourceClips.count { (_, clip) -> clip.volume > 0f }
+
+        PremiumPanelCard(accent = DirectorXAccents.Green) {
+            Text(
+                text = androidx.compose.ui.res.stringResource(R.string.mixer_moli_wave_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = semanticColors.text
+            )
+            Text(
+                text = androidx.compose.ui.res.stringResource(R.string.mixer_moli_wave_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = semanticColors.subtext
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = mixReady) { onMoliMixRequested(mixInputs) },
+                color = if (mixReady) DirectorXAccents.Green.copy(alpha = 0.16f)
+                    else semanticColors.panelRaised,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, if (mixReady) DirectorXAccents.Green.copy(alpha = 0.35f)
+                    else semanticColors.cardStroke)
+            ) {
+                Text(
+                    text = androidx.compose.ui.res.stringResource(
+                        if (mixReady) R.string.mixer_moli_wave_action else R.string.mixer_moli_wave_unavailable
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (mixReady) DirectorXAccents.Green else semanticColors.subtext,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                )
             }
         }
 
