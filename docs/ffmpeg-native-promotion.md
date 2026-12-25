@@ -18,7 +18,7 @@ Example (manual operation only):
 
 ```bash
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
-FFMPEG_BUILD_JOBS=2 scripts/build_ffmpeg_android.sh arm64-v8a
+FFMPEG_BUILD_JOBS=2 bash scripts/build_ffmpeg_android.sh arm64-v8a
 ```
 
 The script records the FFmpeg source subtree SHA, release label, NDK/API, configure command and SHA-256 for each library in `directorx-ffmpeg-build-manifest.json`. It verifies ELF machine type and 16 KB LOAD alignment before promotion. Outputs are staged first, and the script refuses to overwrite an existing ABI library/header set; archive and review an existing set before replacing it.
