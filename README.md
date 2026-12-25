@@ -239,13 +239,13 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Startup performance | AndroidX Benchmark 1.5.0-beta01 |
 | Database | Room 3.0.1 |
 | User interface | Jetpack Compose and Material 3 |
-| Additional media processing | Direct upstream FFmpeg C API via JNI (runtime integration pending) |
+| Additional media processing | Direct upstream FFmpeg 9.1 C API via JNI; Gamma-only four-ABI build and promotion pipeline |
 | Dependency injection | Hilt 2.60.1 |
 | Asynchronous work | Kotlin Coroutines and WorkManager |
 | Backend services | Firebase components for configured membership and related services |
 | Build system | Gradle Kotlin DSL |
 
-The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Direct upstream FFmpeg source is vendored under `third_party/Media/Codecs/FFmpeg/`, but its Android runtime libraries are not yet packaged and it is not a resolved runtime dependency. Third-party components retain their own licenses and notices.
+The exact native libraries, model files and runtime dependencies are versioned and maintained in the repository. Direct upstream FFmpeg 9.1 source is vendored under `third_party/Media/Codecs/FFmpeg/`. Gamma now has a manual four-ABI build-and-promotion workflow; the runtime is enabled only after its six shared libraries, versioned Android loader SONAMEs, configured headers and schema-2 SHA-256 provenance manifest are built and promoted. Until that workflow succeeds, CMake deliberately keeps FFmpeg-backed native operations diagnostic-only. Third-party components retain their own licenses and notices.
 
 ## Runtime capability registry
 
@@ -349,6 +349,42 @@ Director X application source
 - **Model integrations** — optional on-device inference and model lifecycle management.
 - **Platform services** — Android media access, notifications, storage, lifecycle and configured backend integrations.
 
+## Native media runtime and ABI builds
+
+Gamma uses the upstream FFmpeg 9.1 source tree through a direct in-process libav* JNI bridge. The build profile is deliberately offline and LGPL-only: GPL, version-3 and nonfree options are disabled, as are autodetection and network support. The pinned toolchain is Android NDK `27.3.13750724`, with Android API 26 as the native minimum.
+
+| Android ABI | FFmpeg build | Application packaging |
+|---|---|---|
+| `arm64-v8a` | Matrix build target | Included after verified promotion |
+| `armeabi-v7a` | Matrix build target | Included after verified promotion |
+| `x86` | Matrix build target | Included after verified promotion |
+| `x86_64` | Matrix build target | Included after verified promotion |
+
+Each ABI package contains `libavutil`, `libswresample`, `libswscale`, `libavcodec`, `libavformat` and `libavfilter`, plus the versioned SONAME filenames required by Android's dynamic loader. The build also retains configured public headers and a manifest binding the binaries to the exact FFmpeg source-tree object, NDK/API, LGPL-only configure policy, library hashes and SONAMEs. CMake rejects incomplete, mismatched or unverified packages rather than silently enabling a partial runtime.
+
+### Gamma-only GitHub Actions workflows
+
+Both workflows are manual-dispatch only; neither runs on pushes or pull requests, and both reject refs other than `Gamma`.
+
+1. **Gamma - FFmpeg Android ABI promotion** (`.github/workflows/gamma-ffmpeg-abi.yml`) builds all four ABIs in parallel, validates ELF architecture, 16 KB LOAD alignment, dependency closure, loader SONAMEs and provenance, then promotes the complete package to Gamma in one commit.
+2. **Gamma - Android native and application verification** (`.github/workflows/gamma-android-verify.yml`) verifies all four promoted packages, runs `:app:testQaUnitTest`, and builds `:app:assembleDebug` across the configured ABI matrix.
+
+To run them, select the `Gamma` branch in GitHub Actions, run the FFmpeg promotion workflow first, and run Android verification after promotion completes. These workflows have been added to Gamma but have not yet been dispatched; therefore no FFmpeg ABI binary is claimed as built or promoted by this update. Until the promotion workflow completes successfully, the app continues to fail closed to its diagnostic-only FFmpeg path.
+
+### Local FFmpeg build
+
+Use a clean checkout and the pinned NDK. Build each ABI separately:
+
+```bash
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+export ANDROID_API_LEVEL=26
+for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+  bash scripts/build_ffmpeg_android.sh "$abi"
+done
+./gradlew :app:testQaUnitTest :app:assembleDebug
+```
+
+Do not fabricate manifests or copy libraries from another FFmpeg build. Review [FFmpeg licensing and distribution obligations](docs/LICENSING_STATUS.md) before shipping binaries; a successful technical build is not legal release clearance.
 ## Build from source
 
 ### Package identity and upgrade policy
