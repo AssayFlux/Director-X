@@ -38,8 +38,9 @@ import kotlin.coroutines.resume
  * for Android ABIs, and the `NativeDeepFilterNet` JNI surface. `processAudio`
  * decodes source audio once to 48 kHz mono signed 16-bit PCM via [FFmpegEngine],
  * processes fixed-size DeepFilterNet frames, then re-encodes the cleaned PCM to
- * M4A. If FFmpeg or the native DeepFilterNet runtime is unavailable, the method
- * keeps the old pass-through behavior rather than failing the edit.
+ * M4A. If FFmpeg is unavailable the operation returns UNAVAILABLE without
+ * writing a substitute copy; if DeepFilterNet is unavailable, the measured
+ * spectral-gate backend is used for non-OFF modes.
  *
  * ## Model registry
  *
