@@ -45,7 +45,10 @@ def main() -> None:
     for item in required:
         if item not in cmake:
             fail(f"Android CMake is missing required integration declaration: {item}")
-    if "engine/host" in cmake or "process::Runner" in cmake:
+    # Ignore comments: the Android CMake file documents the host-only
+    # source location, but documentation is not a target dependency.
+    cmake_code = re.sub(r"(?m)#.*$", "", cmake)
+    if re.search(r"(?:add_subdirectory|target_link_libraries|target_sources)\\s*\\([^)]*(?:engine/host|process::Runner)", cmake_code, re.IGNORECASE):
         fail("Android CMake must not link host process-runner adapters")
     print("PASS: Android CMake links the shared MOLI core and separate native media/JNI targets")
 
