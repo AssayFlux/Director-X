@@ -1,8 +1,8 @@
 # Director X worker backend integration
 
-MOLI separates worker identities from installed backend programs. Command workers use allowlisted absolute executable paths, no shell, explicit input/output roots, bounded arguments, cancellation and timeouts.
+The internal orchestration engine separates worker identities from installed backend programs. The host command adapters described here are deployment adapters, not Android worker implementations. Command workers use allowlisted absolute executable paths, no shell, explicit input/output roots, bounded arguments, cancellation and timeouts.
 
-## Registered roles
+## Registered roles\n\nThe table below documents host-side backend expectations. It does not establish Android registration or readiness. Android workers must use reviewed in-process/platform adapters and pass the Android readiness gates in [Android engine integration](android-engine.md).
 
 | Role | Implementation boundary | Backend expectation |
 |---|---|---|
