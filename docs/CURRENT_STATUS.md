@@ -49,7 +49,7 @@ MAAM owns the native memory governor, Android memory budgets and trimming polici
 - Preserve Alpha UI/UX, app identity, signing records, privacy/legal/release content and user-data compatibility.
 - Preserve upstream source, model cards, checksums, notices, licences and provenance.
 - Keep host worker binaries, POSIX adapters and Python deployment tooling out of Android runtime packaging.
-- Do not run ABI builds automatically. Retain the latest verified passing artifacts; ABI builds remain manual.
+- Run ABI builds only through the path-scoped Gamma workflow; do not build or promote ABI artifacts on Alpha, Beta, pull requests or unrelated paths. Retain and inspect the latest verified artifacts.
 - Do not modify Alpha, Beta or MOLI branches.
 - Do not claim a build, test, device acceptance or release gate passed unless its run and artifacts were inspected.
 
