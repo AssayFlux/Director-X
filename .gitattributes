@@ -8,4 +8,4 @@ app/src/test/screenshots/** binary
 Models/**/*.onnx filter=lfs diff=lfs merge=lfs -text
 Models/**/*.bin filter=lfs diff=lfs merge=lfs -text
 MAAM/models/**/*.onnx filter=lfs diff=lfs merge=lfs -text
-MAAM/models/**/*.safetensors filter=lfs diff=lfs merge=lfs -text
+Models/**/*.tflite filter=lfs diff=lfs merge=lfs -text
