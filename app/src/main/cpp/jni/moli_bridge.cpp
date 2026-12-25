@@ -1,6 +1,7 @@
 #include <jni.h>
 
 #include <memory>
+#include <atomic>
 #include <string>
 #include <mutex>
 #include <stop_token>
@@ -31,6 +32,7 @@ extern "C" {
 }
 #endif
 
+#include "../core/atomic_media_output.h"
 #include "moli/engine/engine.hpp"
 #include "moli/engine/workers.hpp"
 #include <nlohmann/json.hpp>
@@ -38,6 +40,11 @@ extern "C" {
 namespace {
 using nlohmann::json;
 namespace fs = std::filesystem;
+std::atomic<std::uint64_t> g_moli_output_sequence{0};
+fs::path unique_output_staging_path(const fs::path& destination) {
+    return fs::path(destination.string() + ".partial-" + std::to_string(::getpid()) + "-" +
+        std::to_string(g_moli_output_sequence.fetch_add(1, std::memory_order_relaxed)));
+}
 
 #if DIRECTORX_FFMPEG_AVAILABLE
 struct LensInterrupt {
@@ -244,11 +251,16 @@ public:
 
         const std::string contents = document.str();
         const fs::path output = parent / requested.filename();
-        const int fd = ::open(output.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, S_IRUSR | S_IWUSR);
+        directorx::media::AtomicMediaOutput publication(
+            unique_output_staging_path(output).string(), output.string(), false);
+        if (!publication.valid())
+            return moli::engine::ToolResult::fail("SCRIBE could not prepare an atomic output publication");
+        const int fd = ::open(publication.path().c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC,
+                              S_IRUSR | S_IWUSR);
         if (fd < 0)
             return moli::engine::ToolResult::fail(errno == EEXIST
-                ? "SCRIBE refuses to overwrite an existing output"
-                : "SCRIBE could not create the output file");
+                ? "SCRIBE staging path already exists"
+                : "SCRIBE could not create its staging file");
         std::size_t written = 0;
         bool ok = true;
         while (written < contents.size()) {
@@ -259,11 +271,13 @@ public:
             written += static_cast<std::size_t>(count);
         }
         if (::close(fd) != 0) ok = false;
-        if (!ok) {
-            ::unlink(output.c_str());
+        if (!ok)
             return moli::engine::ToolResult::fail(context.cancellation.stop_requested()
-                ? "SCRIBE cancelled while publishing output" : "SCRIBE failed to write the complete output");
-        }
+                ? "SCRIBE cancelled while writing staged output" : "SCRIBE failed to write the complete staged output");
+        if (context.cancellation.stop_requested())
+            return moli::engine::ToolResult::fail("SCRIBE cancelled before output publication");
+        if (publication.publish() != 0)
+            return moli::engine::ToolResult::fail("SCRIBE could not atomically publish the completed SRT output");
         return moli::engine::ToolResult::ok({
             {"worker", "SCRIBE"}, {"output_path", output.string()},
             {"segment_count", inputs["segments"].size()}, {"size_bytes", contents.size()}
@@ -408,12 +422,16 @@ public:
         }
 
         const fs::path output = parent / requested.filename();
-        const int fd = ::open(output.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC,
+        directorx::media::AtomicMediaOutput publication(
+            unique_output_staging_path(output).string(), output.string(), false);
+        if (!publication.valid())
+            return moli::engine::ToolResult::fail("WAVE could not prepare an atomic output publication");
+        const int fd = ::open(publication.path().c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC,
                               S_IRUSR | S_IWUSR);
         if (fd < 0)
             return moli::engine::ToolResult::fail(errno == EEXIST
-                ? "WAVE refuses to overwrite an existing output"
-                : "WAVE could not create output");
+                ? "WAVE staging path already exists"
+                : "WAVE could not create its staging file");
         std::size_t written = 0;
         bool ok = true;
         while (written < bytes.size()) {
@@ -424,11 +442,13 @@ public:
             written += static_cast<std::size_t>(count);
         }
         if (::close(fd) != 0) ok = false;
-        if (!ok) {
-            ::unlink(output.c_str());
+        if (!ok)
             return moli::engine::ToolResult::fail(context.cancellation.stop_requested()
-                ? "WAVE cancelled while publishing output" : "WAVE failed to write complete output");
-        }
+                ? "WAVE cancelled while writing staged output" : "WAVE failed to write complete staged output");
+        if (context.cancellation.stop_requested())
+            return moli::engine::ToolResult::fail("WAVE cancelled before output publication");
+        if (publication.publish() != 0)
+            return moli::engine::ToolResult::fail("WAVE could not atomically publish the completed WAV output");
         return moli::engine::ToolResult::ok({
             {"worker", "WAVE"}, {"output_path", output.string()},
             {"gain_db", gain_db}, {"channels", channels}, {"sample_rate", sample_rate},
