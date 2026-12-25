@@ -52,6 +52,62 @@ internal class MoliMediaOrchestrator(context: Context) {
         }
     }
 
+    /** Apply bounded PCM16 gain through the concrete MOLI WAVE worker. */
+    suspend fun applyWaveGain(uri: Uri, gainDb: Double): File = withContext(Dispatchers.IO) {
+        require(gainDb.isFinite() && gainDb in -24.0..12.0) {
+            "WAVE gain must be finite and within -24..12 dB"
+        }
+        check(MoliEngineBridge.isLoaded()) { "MOLI native engine is not loaded" }
+        val root = File(appContext.cacheDir, "moli-wave")
+        check(root.isDirectory || root.mkdirs()) { "Unable to create private WAVE directory" }
+        val input = File.createTempFile("wave-input-", ".wav", root)
+        val output = File(root, "wave-" + UUID.randomUUID().toString() + ".wav")
+        try {
+            val source = appContext.contentResolver.openInputStream(uri)
+                ?: throw IllegalArgumentException("Unable to open selected WAV document")
+            var copied = 0L
+            source.use { stream ->
+                input.outputStream().buffered().use { sink ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        if (count == 0) continue
+                        copied += count
+                        require(copied <= MAX_WAVE_INPUT_BYTES) {
+                            "WAVE input exceeds the 128 MiB processing limit"
+                        }
+                        sink.write(buffer, 0, count)
+                    }
+                }
+            }
+            require(copied >= 44L) { "WAVE input is empty or truncated" }
+            val request = buildWaveGainRequest(
+                inputPath = input.canonicalPath,
+                outputPath = output.canonicalPath,
+                allowedRoot = root.canonicalPath,
+                gainDb = gainDb
+            )
+            val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), request))
+            check(result.optBoolean("success", false)) {
+                result.optString("error").ifBlank { "MOLI WAVE processing failed" }
+            }
+            val step = result.optJSONArray("steps")?.optJSONObject(0)
+            check(step?.optString("status") == "succeeded") {
+                step?.optString("error").orEmpty().ifBlank { "MOLI WAVE did not complete" }
+            }
+            check(output.isFile && output.length() >= 44L) {
+                "MOLI WAVE reported success without producing a WAV file"
+            }
+            output
+        } catch (failure: Throwable) {
+            output.delete()
+            throw failure
+        } finally {
+            input.delete()
+        }
+    }
+
     suspend fun probe(uri: Uri): JSONObject = withContext(Dispatchers.IO) {
         check(isAvailable()) {
             "MOLI LENS is not registered; the direct FFmpeg runtime is not linked for this ABI"
@@ -116,6 +172,30 @@ internal class MoliMediaOrchestrator(context: Context) {
         }
 
         private const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
+        private const val MAX_WAVE_INPUT_BYTES = 128L * 1024L * 1024L
+
+        internal fun buildWaveGainRequest(
+            inputPath: String,
+            outputPath: String,
+            allowedRoot: String,
+            gainDb: Double
+        ): String {
+            require(inputPath.isNotBlank() && outputPath.isNotBlank() && allowedRoot.isNotBlank())
+            require(gainDb.isFinite() && gainDb in -24.0..12.0)
+            val step = JSONObject()
+                .put("id", "apply-gain")
+                .put("tool", "WAVE")
+                .put("inputs", JSONObject()
+                    .put("allowed_root", allowedRoot)
+                    .put("input_path", inputPath)
+                    .put("output_path", outputPath)
+                    .put("gain_db", gainDb))
+            return JSONObject()
+                .put("goal", "Apply bounded gain to PCM16 WAV audio")
+                .put("inputs", JSONObject())
+                .put("steps", JSONArray().put(step))
+                .toString()
+        }
 
         internal fun buildScribeRequest(segments: JSONArray, outputPath: String, allowedRoot: String): String {
             require(segments.length() in 1..10_000) { "SCRIBE requires 1..10000 caption segments" }
