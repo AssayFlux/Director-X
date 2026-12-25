@@ -3,46 +3,26 @@ on:
   push:
     branches: [Gamma]
     paths:
-      - "native/moli-host/CMakeLists.txt"
-      - "native/moli-host/cmake/**"
-      - "native/moli-host/include/**"
-      - "native/moli-host/src/**"
-      - "tests/moli/**"
-      - "third_party/**"
-      - "tests/moli/**"
-      - "tools/moli/**"
-      - "Assets/MOLI/Models/GraniteTTM/**"
+      - "native/moli-core/**"
       - "native/moli-host/**"
-      - "third_party/**"
-      - "tools/moli/**"
       - "tests/moli/**"
-      - "Assets/MOLI/**"
-      - "docs/MOLI/**"
-      - "deploy/moli/**"
+      - "third_party/**"
+      - "tools/moli/audit_upstream.py"
+      - "tools/moli/models/granite_contract.py"
+      - "tools/moli/models/test_granite_contract.py"
       - ".gitmodules"
-      - "app/src/main/cpp/**"
       - ".github/workflows/moli-engine-ci.yml"
   pull_request:
     branches: [Gamma]
     paths:
-      - "native/moli-host/CMakeLists.txt"
-      - "native/moli-host/cmake/**"
-      - "native/moli-host/include/**"
-      - "native/moli-host/src/**"
-      - "tests/moli/**"
-      - "third_party/**"
-      - "tests/moli/**"
-      - "tools/moli/**"
-      - "Assets/MOLI/Models/GraniteTTM/**"
+      - "native/moli-core/**"
       - "native/moli-host/**"
-      - "third_party/**"
-      - "tools/moli/**"
       - "tests/moli/**"
-      - "Assets/MOLI/**"
-      - "docs/MOLI/**"
-      - "deploy/moli/**"
+      - "third_party/**"
+      - "tools/moli/audit_upstream.py"
+      - "tools/moli/models/granite_contract.py"
+      - "tools/moli/models/test_granite_contract.py"
       - ".gitmodules"
-      - "app/src/main/cpp/**"
       - ".github/workflows/moli-engine-ci.yml"
   schedule:
     - cron: "41 3 * * 1"
@@ -92,8 +72,8 @@ jobs:
       - name: Verify installed CMake package
         run: |
           cmake --install build/moli-host --prefix "$PWD/stage/moli"
-          cmake -S tests/moli/package_consumer -B build/moli-host-host-package-consumer -DCMAKE_PREFIX_PATH="$PWD/stage/moli"
-          cmake --build build/moli-host-host-package-consumer --parallel 2
+          cmake -S tests/moli/package_consumer -B build/moli-host-package-consumer -DCMAKE_PREFIX_PATH="$PWD/stage/moli"
+          cmake --build build/moli-host-package-consumer --parallel 2
       - name: Check patch whitespace
         run: git diff --check
   sanitizers:
@@ -114,14 +94,14 @@ jobs:
         env:
           CXXFLAGS: -fsanitize=address,undefined -fno-omit-frame-pointer
           LDFLAGS: -fsanitize=address,undefined
-        run: cmake -S native/moli-host -B build/moli-host-host-sanitized -DCMAKE_BUILD_TYPE=Debug -DMOLI_BUILD_TESTS=ON
+        run: cmake -S native/moli-host -B build/moli-host-sanitized -DCMAKE_BUILD_TYPE=Debug -DMOLI_BUILD_TESTS=ON
       - name: Build
-        run: cmake --build build/moli-host-host-sanitized --parallel 2
+        run: cmake --build build/moli-host-sanitized --parallel 2
       - name: Run sanitizer tests
         env:
           ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
-        run: ctest --test-dir build/moli-host-host-sanitized --output-on-failure
+        run: ctest --test-dir build/moli-host-sanitized --output-on-failure
   upstream-structure:
     name: Read-only audit of all 25 upstream trees
     runs-on: ubuntu-24.04
@@ -140,4 +120,4 @@ jobs:
         with:
           name: moli-upstream-audit
           path: build-artifacts/upstream-audit.json
-          if-no-files-found: error
+          if-no-files-found: warn

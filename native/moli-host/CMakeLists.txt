@@ -10,11 +10,12 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+set(MOLI_CORE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../moli-core")
 set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/Core/Serialization/nlohmann-json/single_include")
 set(MOLI_USE_SYSTEM_NLOHMANN_JSON OFF)
 add_library(moli_engine STATIC
-  src/engine.cpp
-  src/memory_manager.cpp
+  "${MOLI_CORE_ROOT}/src/engine.cpp"
+  "${MOLI_CORE_ROOT}/src/memory_manager.cpp"
   src/process_runner.cpp
   src/ffmpeg_workers.cpp
   src/orbit_worker.cpp
@@ -22,6 +23,7 @@ add_library(moli_engine STATIC
 add_library(MOLI::Engine ALIAS moli_engine)
 set_target_properties(moli_engine PROPERTIES EXPORT_NAME Engine)
 target_include_directories(moli_engine PUBLIC
+  $<BUILD_INTERFACE:${MOLI_CORE_ROOT}/include>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
 if(EXISTS "${MOLI_JSON_INCLUDE_DIR}/nlohmann/json.hpp")
@@ -54,6 +56,7 @@ install(TARGETS moli_engine
   EXPORT MOLITargets
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
   INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY "${MOLI_CORE_ROOT}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 if(NOT MOLI_USE_SYSTEM_NLOHMANN_JSON)
   install(DIRECTORY "${MOLI_JSON_INCLUDE_DIR}/nlohmann" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})

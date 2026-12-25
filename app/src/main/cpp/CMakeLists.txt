@@ -5,12 +5,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# MOLI is the canonical engine source tree in Gamma. Keep its public headers
-# and vendored JSON dependency together so the Android build cannot silently
-# resolve a different or missing copy.
-# Gamma owns the Android-portable MOLI core here. The host engine lives in native/moli-host; Android must not compile its
-# POSIX process runner or command-backed worker implementations.
-set(MOLI_ROOT "${CMAKE_CURRENT_LIST_DIR}/moli")
+# Both Android and host targets compile the same portable MOLI core from
+# native/moli-core. Host-only POSIX runners remain in native/moli-host.
+set(MOLI_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../native/moli-core")
 set(MOLI_INCLUDE "${MOLI_ROOT}/include")
 set(MOLI_JSON_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/../../../../third_party/Core/Serialization/nlohmann-json/single_include")
 if(NOT EXISTS "${MOLI_JSON_INCLUDE}/nlohmann/json.hpp")
