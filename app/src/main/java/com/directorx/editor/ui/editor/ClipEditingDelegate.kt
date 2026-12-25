@@ -132,6 +132,41 @@ class ClipEditingDelegate(
     }
 
     /**
+     * Import a known-good PCM16 WAV without relying on device-specific WAV
+     * metadata probing. The WAVE worker already validated the RIFF/PCM contract
+     * and supplies an exact duration derived from its fixed 48 kHz stereo output.
+     */
+    suspend fun addPcmAudioClipAwait(uri: Uri, durationMs: Long): Boolean {
+        require(uri.scheme == "content" || uri.scheme == "file") {
+            "Generated PCM audio must use a content:// or file:// URI"
+        }
+        require(durationMs > 0L) { "Generated PCM audio duration must be positive" }
+        val mediaInfo = ImportedMediaInfo(
+            durationMs = durationMs,
+            hasVisualTrack = false,
+            hasAudioTrack = true,
+            sourceColorMetadata = SourceColorMetadata(),
+        )
+        saveUndoState("Add MOLI WAVE mix")
+        val clipId = UUID.randomUUID().toString()
+        stateFlow.update {
+            appendImportedClip(
+                state = it,
+                prepared = PreparedClipInsertion(
+                    item = SequenceMediaItem(uri, TrackType.AUDIO),
+                    mediaInfo = mediaInfo,
+                    clipId = clipId,
+                    linkedAudioClipId = null,
+                ),
+            )
+        }
+        rebuildPlayerTimeline()
+        saveProject()
+        onClipAdded?.invoke(clipId, uri)
+        return true
+    }
+
+    /**
      * Append a reviewed starter sequence as one document mutation. The media
      * reads happen before the undo snapshot so a failed decoder never leaves
      * an empty undo entry, and all successful clips share one undo action.
