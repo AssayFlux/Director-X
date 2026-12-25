@@ -4,7 +4,7 @@
 
 ## 1. Director X licence
 
-`Licences/DirectorX/LICENSE` is the project-level licence document for Director X-authored material. Any owner, jurisdiction, venue, contact, ownership-schedule or other legal placeholders must be resolved by the rights holder and qualified legal reviewer; do not fill them by inference. The root licence does not replace or override third-party terms.
+`Licences/DirectorX/LICENSE` is the project-level licence document for Director X-authored material. Any owner, jurisdiction, venue, contact, ownership-schedule or other legal placeholders must be resolved by the rights holder and qualified legal reviewer; do not fill them by inference. The Director X licence does not replace or override third-party terms.
 
 ## 2. Central legal-material layout
 
@@ -43,7 +43,7 @@ Generate and inspect runtime open-source notices from the exact release dependen
 
 ## 6. Release approval gates
 
-1. Resolve root licence placeholders with owner/legal approval.
+1. Resolve placeholders in `Licences/DirectorX/LICENSE` with owner/legal approval.
 2. Confirm ownership and contributor permissions for original Director X material.
 3. Verify every upstream licence, notice and nested dependency.
 4. Complete direct FFmpeg Android builds and source/relinking compliance review.
