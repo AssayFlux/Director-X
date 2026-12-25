@@ -43,21 +43,11 @@ samples containing integer `timestamp_ms`, `available_bytes`, and
 1 second through 1 hour. The warning threshold defaults to 12% available
 memory.
 
-The implementation uses bounded least-squares linear extrapolation over
-available-memory telemetry. It returns current and predicted available bytes,
-ratios, estimated bytes/second, horizon, risk band, fit R-squared, observation
-window and a confidence value derived from fit quality and sample coverage.
-Samples must have non-negative monotonic timestamps, a consistent total-memory
-capacity and an observation window no longer than 24 hours. It checks
-cancellation while validating samples and uses a fixed 4 MiB admission estimate.
-It does not read arbitrary paths, collect private application data, or modify
-memory admission policy.
+The native GRANITE Tool remains a bounded least-squares fallback over available-memory telemetry. It returns current and predicted available bytes, ratios, estimated bytes/second, horizon, risk band, fit R-squared, observation window and a confidence value derived from fit quality and sample coverage. It validates monotonic timestamps, consistent capacity and a maximum 24-hour window; it does not read arbitrary paths or modify admission policy.
 
-GRANITE is advisory only. The existing MOLI memory admission controller remains
-the enforcement mechanism and must continue to make the actual allow/deny
-decision. The catalogue identifies the native trend forecaster accurately;
-IBM Granite TTM-R2 and ONNX Runtime are not linked or included in this build.
-A trained model backend remains a separate integration and validation task.
+The pinned IBM Granite TTM-R2 checkpoint is a separate model backend. Android now includes an optional ONNX Runtime adapter under MAAM: an owner-supplied ONNX export and manifest are verified against the pinned revision/checkpoint digest and ONNX checksum before installation into app-private storage. When present, the application samples aggregate OS memory counters at a fixed cadence, keeps a bounded in-memory context window, and exposes the TTM forecast as advisory data. If the model is absent or invalid, the existing native trend forecaster remains available. Native live memory admission remains the only enforcement mechanism.
+
+The manual `.github/workflows/granite-ttm-export.yml` workflow builds and validates the ONNX export and stores it as a short-retention Actions artifact; it does not package the model into the APK. Model-weight redistribution/commercial rights remain under review. Do not ship model weights until that review and target-device latency, peak-memory and forecast-error acceptance are complete.
 
 ## Verification status
 
