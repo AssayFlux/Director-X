@@ -12,7 +12,7 @@ class EditorCoordinatorOwnershipTest {
             // Rebased 2026-12-25 to the reviewed Alpha source footprint (328,913 bytes); retain a strict 330 KB ceiling.
             "app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt" to 330_000L,
             "app/src/main/java/com/directorx/editor/ui/editor/Timeline.kt" to 172_000L,
-            // Re-reviewed 2026-12-25: current export enforcement footprint is 156,130 bytes; retain a tight 157 KB ceiling.
+            // Re-reviewed 2026-12-25 after the latest export enforcement changes (156,130 bytes); retain a tight 157 KB ceiling.
             "app/src/main/java/com/directorx/editor/ui/editor/ExportDelegate.kt" to 157_000L,
             "app/src/main/java/com/directorx/editor/ui/export/ExportSheet.kt" to 131_072L,
             "app/src/main/java/com/directorx/editor/ui/editor/TimelineToolbar.kt" to 8_000L,
