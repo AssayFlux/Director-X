@@ -1,6 +1,8 @@
 package com.directorx.editor.nativeengine
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import com.directorx.editor.ai.AiFeatures
 import com.directorx.editor.ai.ColorCorrection
@@ -63,21 +65,30 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
             }
             when (codename.uppercase()) {
                 "CHROMA" -> {
-                    onProgress(0.05f)
-                    val correction = aiFeatures.autoColorCorrect(uri) { progress ->
-                        onProgress((0.05f + progress * 0.9f).coerceIn(0f, 1f))
+                    if (inputs.optString("mode", "AUTO_COLOR").equals("KEY", ignoreCase = true)) {
+                        val result = chromaKeyWorkerResult(inputs)
+                        onProgress(1f)
+                        result
+                    } else {
+                        onProgress(0.05f)
+                        val correction = aiFeatures.autoColorCorrect(uri) { progress ->
+                            onProgress((0.05f + progress * 0.9f).coerceIn(0f, 1f))
+                        }
+                        currentCoroutineContext().ensureActive()
+                        check(correction.confidence.isFinite() && correction.confidence >= 0.1f) {
+                            "CHROMA could not obtain a reliable colour analysis from the selected media"
+                        }
+                        val result = chromaWorkerResult(correction)
+                        onProgress(1f)
+                        result
                     }
-                    currentCoroutineContext().ensureActive()
-                    check(correction.confidence.isFinite() && correction.confidence >= 0.1f) {
-                        "CHROMA could not obtain a reliable colour analysis from the selected media"
-                    }
-                    val result = chromaWorkerResult(correction)
-                    onProgress(1f)
-                    result
                 }
                 "DENOISE" -> {
+                    if (inputs.optString("media_kind", "AUDIO").equals("IMAGE", ignoreCase = true)) {
+                        return@withContext denoiseStillImage(uri, onProgress)
+                    }
                     check(noiseReduction.isAvailable()) {
-                        "DENOISE requires the FFmpeg audio decode/encode runtime"
+                        "DENOISE audio mode requires the FFmpeg audio decode/encode runtime"
                     }
                     val mode = when (inputs.optString("mode", "MODERATE").uppercase()) {
                         "LIGHT" -> NoiseReductionEngine.NoiseReductionMode.LIGHT
@@ -163,8 +174,109 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
             }
         }
 
+    private suspend fun denoiseStillImage(uri: Uri, onProgress: (Float) -> Unit): JSONObject {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        appContext.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            ?: throw IllegalArgumentException("DENOISE could not open the selected image")
+        require(bounds.outWidth > 0 && bounds.outHeight > 0) { "DENOISE input is not a decodable image" }
+        var sample = 1
+        while ((bounds.outWidth.toLong() / sample) * (bounds.outHeight.toLong() / sample) > MAX_IMAGE_PIXELS) {
+            sample *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+        val source = appContext.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, options)
+        } ?: throw IllegalArgumentException("DENOISE could not decode the selected image")
+        try {
+            val width = source.width
+            val height = source.height
+            val count = width.toLong() * height
+            require(width > 0 && height > 0 && count <= MAX_IMAGE_PIXELS) {
+                "DENOISE image exceeds the 8-megapixel processing limit"
+            }
+            val pixels = IntArray(count.toInt())
+            source.getPixels(pixels, 0, width, 0, 0, width, height)
+            val outputPixels = IntArray(pixels.size)
+            val spatial = intArrayOf(1, 2, 1, 2, 4, 2, 1, 2, 1)
+            for (y in 0 until height) {
+                currentCoroutineContext().ensureActive()
+                for (x in 0 until width) {
+                    val center = pixels[y * width + x]
+                    val cr = android.graphics.Color.red(center)
+                    val cg = android.graphics.Color.green(center)
+                    val cb = android.graphics.Color.blue(center)
+                    var red = 0.0
+                    var green = 0.0
+                    var blue = 0.0
+                    var weightSum = 0.0
+                    var k = 0
+                    for (dy in -1..1) for (dx in -1..1) {
+                        val sx = (x + dx).coerceIn(0, width - 1)
+                        val sy = (y + dy).coerceIn(0, height - 1)
+                        val pixel = pixels[sy * width + sx]
+                        val pr = android.graphics.Color.red(pixel)
+                        val pg = android.graphics.Color.green(pixel)
+                        val pb = android.graphics.Color.blue(pixel)
+                        val distance = kotlin.math.abs(pr - cr) + kotlin.math.abs(pg - cg) + kotlin.math.abs(pb - cb)
+                        val rangeWeight = kotlin.math.exp(-distance / 72.0)
+                        val weight = spatial[k++].toDouble() * rangeWeight
+                        red += pr * weight
+                        green += pg * weight
+                        blue += pb * weight
+                        weightSum += weight
+                    }
+                    outputPixels[y * width + x] = android.graphics.Color.argb(
+                        android.graphics.Color.alpha(center),
+                        (red / weightSum).toInt().coerceIn(0, 255),
+                        (green / weightSum).toInt().coerceIn(0, 255),
+                        (blue / weightSum).toInt().coerceIn(0, 255),
+                    )
+                }
+                if (y % 16 == 0 || y == height - 1) onProgress((y + 1f) / height)
+            }
+            currentCoroutineContext().ensureActive()
+            val result = Bitmap.createBitmap(outputPixels, width, height, Bitmap.Config.ARGB_8888)
+            val root = File(appContext.cacheDir, "moli-phase-three")
+            check(root.isDirectory || root.mkdirs()) { "DENOISE output directory is unavailable" }
+            val output = File(root, "denoise-image-${UUID.randomUUID()}.png")
+            val staging = File(root, ".${output.name}.partial")
+            try {
+                FileOutputStream(staging).use { stream ->
+                    check(result.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                        "DENOISE could not encode the processed image"
+                    }
+                    stream.fd.sync()
+                }
+                currentCoroutineContext().ensureActive()
+                check(staging.isFile && staging.length() > 0L && staging.renameTo(output)) {
+                    "DENOISE could not atomically publish the processed image"
+                }
+                onProgress(1f)
+                return JSONObject()
+                    .put("worker", "DENOISE")
+                    .put("media_kind", "IMAGE")
+                    .put("backend", "edge_preserving_bilateral_3x3")
+                    .put("changed", true)
+                    .put("output_path", output.canonicalPath)
+                    .put("output_bytes", output.length())
+                    .put("width", width)
+                    .put("height", height)
+                    .put("source_sample_factor", sample)
+            } catch (failure: Throwable) {
+                staging.delete()
+                output.delete()
+                throw failure
+            } finally {
+                result.recycle()
+            }
+        } finally {
+            source.recycle()
+        }
+    }
+
     private companion object {
         const val MAX_DENOISE_OUTPUT_BYTES = 1024L * 1024L * 1024L
+        const val MAX_IMAGE_PIXELS = 8L * 1024L * 1024L
     }
 
     private fun capability(code: String, ready: Boolean, backend: String) = JSONObject()
