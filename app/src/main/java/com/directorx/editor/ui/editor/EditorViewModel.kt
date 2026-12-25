@@ -5465,8 +5465,9 @@ class EditorViewModel @Inject constructor(
                     staging.delete()
                 }
                 durableArtifact = destination
-                // Reuse the editor's normal media-import path: it probes duration,
-                // creates an undoable AUDIO clip, rebuilds playback, and autosaves.
+                // Use the worker's validated PCM frame count rather than relying on
+                // device-specific WAV metadata probing; the import still creates an
+                // undoable AUDIO clip, rebuilds playback, and autosaves.
                 val pcmDataBytes = destination.length() - 44L
                 check(pcmDataBytes > 0L && pcmDataBytes % 4L == 0L) {
                     "Generated WAVE file has an invalid PCM16 stereo data length"
@@ -5481,6 +5482,8 @@ class EditorViewModel @Inject constructor(
                 try {
                     val published = saveExportedFileToMediaStore(appContext, destination)
                     showToast(published)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (publicationFailure: Exception) {
                     AppLog.w(
                         "MOLI WAVE",
