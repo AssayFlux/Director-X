@@ -91,7 +91,7 @@ import java.io.File
 
 
 private enum class SettingsCategory {
-    EXPORT, EDITING, AI_STORAGE, APPEARANCE, APP, MEMBERSHIP
+    EXPORT, EDITING, AI_STORAGE, APPEARANCE, APP, MEMBERSHIP, PRIVACY, THIRD_PARTY, DIAGNOSTICS
 }
 
 private data class AppLanguageOption(val tag: String, val label: String)
@@ -248,8 +248,6 @@ fun SettingsScreen(
     val canRemoveWhisperModel = whisperModelState == WhisperModelState.READY && aiModelStorage.whisperBytes > 0L
     val canRemoveSegmentationModel = segmentationModelState == SegmentationModelState.READY && aiModelStorage.segmentationBytes > 0L
     var pendingAiModelRemoval by remember { mutableStateOf<SettingsAiModelRemovalTarget?>(null) }
-    var showPrivacyDashboard by remember { mutableStateOf(false) }
-    var showOpenSourceLicenses by remember { mutableStateOf(false) }
     var notificationStatusRefreshKey by remember { mutableIntStateOf(0) }
 
     val projectStorage by viewModel.projectStorage.collectAsStateWithLifecycle()
@@ -804,6 +802,43 @@ fun SettingsScreen(
             }
         }
 
+        // Privacy (R5.5c UI) — opens the PrivacyDashboardPanel in a dialog.
+        // Engine helpers (groupForDisplay / controlSummary) are pure so the
+        // panel re-renders without any view-model state today.
+        SettingsSection(
+            title = stringResource(R.string.settings_privacy_section_title),
+            description = stringResource(R.string.settings_privacy_section_description)
+        ) {
+            SettingsActionRow(
+                icon = Icons.Default.Shield,
+                accent = LocalDirectorXColors.current.accentTertiary,
+                label = stringResource(R.string.settings_privacy_open_label),
+                description = stringResource(R.string.settings_privacy_open_description),
+                actionLabel = stringResource(R.string.settings_privacy_open_action),
+                onClick = { selectedCategory = SettingsCategory.PRIVACY },
+                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_PRIVACY_OPEN)
+            )
+        }
+
+        // Third-party notices
+        SettingsSection(
+            title = stringResource(R.string.settings_open_source_licenses_section_title),
+            description = stringResource(R.string.settings_open_source_licenses_section_description)
+        ) {
+            SettingsActionRow(
+                icon = Icons.Default.Info,
+                accent = LocalDirectorXColors.current.accentSecondary,
+                label = stringResource(R.string.settings_open_source_licenses),
+                description = stringResource(R.string.settings_open_source_licenses_description),
+                actionLabel = stringResource(R.string.settings_open_source_licenses_action),
+                onClick = { selectedCategory = SettingsCategory.THIRD_PARTY },
+                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_LICENSES_OPEN)
+            )
+        }
+
+        } // End SettingsCategory.APP content
+
+        if (selectedCategory == SettingsCategory.DIAGNOSTICS) {
         // Diagnostics
         SettingsSection(
             title = stringResource(R.string.settings_diagnostics),
@@ -846,97 +881,33 @@ fun SettingsScreen(
             )
         }
 
-        // Privacy (R5.5c UI) — opens the PrivacyDashboardPanel in a dialog.
-        // Engine helpers (groupForDisplay / controlSummary) are pure so the
-        // panel re-renders without any view-model state today.
-        SettingsSection(
-            title = stringResource(R.string.settings_privacy_section_title),
-            description = stringResource(R.string.settings_privacy_section_description)
-        ) {
-            SettingsActionRow(
-                icon = Icons.Default.Shield,
-                accent = LocalDirectorXColors.current.accentTertiary,
-                label = stringResource(R.string.settings_privacy_open_label),
-                description = stringResource(R.string.settings_privacy_open_description),
-                actionLabel = stringResource(R.string.settings_privacy_open_action),
-                onClick = { showPrivacyDashboard = true },
-                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_PRIVACY_OPEN)
-            )
         }
 
-        // Third-party notices
-        SettingsSection(
-            title = stringResource(R.string.settings_open_source_licenses_section_title),
-            description = stringResource(R.string.settings_open_source_licenses_section_description)
-        ) {
-            SettingsActionRow(
-                icon = Icons.Default.Info,
-                accent = LocalDirectorXColors.current.accentSecondary,
-                label = stringResource(R.string.settings_open_source_licenses),
-                description = stringResource(R.string.settings_open_source_licenses_description),
-                actionLabel = stringResource(R.string.settings_open_source_licenses_action),
-                onClick = { showOpenSourceLicenses = true },
-                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_LICENSES_OPEN)
-            )
-        }
-
-        // Updates (sideload / GitHub-release installs only). Compiled out when
-        // the build opts out via BuildConfig.UPDATE_CHECK_AVAILABLE.
-        if (BuildConfig.UPDATE_CHECK_AVAILABLE) {
-            SettingsSection(
-                title = stringResource(R.string.settings_updates_section_title),
-                description = stringResource(R.string.settings_updates_section_description)
-            ) {
-                SettingsSwitch(
-                    icon = Icons.Default.SystemUpdate,
-                    accent = LocalDirectorXColors.current.accent,
-                    label = stringResource(R.string.settings_update_check_label),
-                    description = stringResource(R.string.settings_update_check_description),
-                    checked = settings.updateCheckEnabled,
-                    onChanged = viewModel::setUpdateCheckEnabled
-                )
-                if (settings.updateCheckEnabled) {
-                    if (updateCheck.updateAvailable) {
-                        SettingsActionRow(
-                            icon = Icons.Default.NewReleases,
-                            accent = LocalDirectorXColors.current.success,
-                            label = stringResource(
-                                R.string.settings_update_available_label,
-                                updateCheck.latestVersion.orEmpty()
-                            ),
-                            description = stringResource(
-                                if (networkAvailable) {
-                                    R.string.settings_update_available_description
-                                } else {
-                                    R.string.settings_update_offline
-                                }
-                            ),
-                            actionLabel = stringResource(R.string.settings_update_view_action),
-                            actionIcon = Icons.AutoMirrored.Filled.OpenInNew,
-                            onClick = { updateCheck.releaseUrl?.let { uriHandler.openUri(it) } },
-                            enabled = networkAvailable,
-                        )
-                    } else {
-                        SettingsActionRow(
-                            icon = Icons.Default.SystemUpdate,
-                            accent = LocalDirectorXColors.current.accent,
-                            label = stringResource(R.string.settings_update_check_now_label),
-                            description = stringResource(R.string.settings_update_check_now_description),
-                            actionLabel = if (updateCheck.isChecking) {
-                                stringResource(R.string.settings_update_checking_action)
-                            } else {
-                                stringResource(R.string.settings_update_check_now_action)
-                            },
-                            actionIcon = Icons.Default.Refresh,
-                            onClick = { if (!updateCheck.isChecking) viewModel.checkForUpdate() },
-                            enabled = networkAvailable && !updateCheck.isChecking,
-                        )
-                    }
+        if (selectedCategory == SettingsCategory.PRIVACY) {
+            PrivacyDashboardPanel(
+                actionsFor = { entry ->
+                    privacyDashboardActions(
+                        entry = entry,
+                        canRemoveWhisperModel = canRemoveWhisperModel,
+                        canRemoveSegmentationModel = canRemoveSegmentationModel,
+                        mediaPipeConsentGranted = settings.mediaPipeConsentVersion >=
+                            com.directorx.editor.engine.MediaPipeUsageGate.CONSENT_VERSION,
+                        updateCheckEnabled = settings.updateCheckEnabled,
+                        onExportDiagnostics = { viewModel.exportDiagnosticBundle() },
+                        onRemoveWhisperModel = { pendingAiModelRemoval = SettingsAiModelRemovalTarget.WHISPER },
+                        onRemoveSegmentationModel = { pendingAiModelRemoval = SettingsAiModelRemovalTarget.SEGMENTATION },
+                        onRevokeMediaPipeConsent = { viewModel.setMediaPipeConsent(false) },
+                        onDisableUpdateCheck = { viewModel.setUpdateCheckEnabled(false) },
+                        labels = privacyDashboardActionLabels(),
+                    )
                 }
-            }
+            )
         }
 
-        } // End SettingsCategory.APP content
+        if (selectedCategory == SettingsCategory.THIRD_PARTY) {
+            OpenSourceLicensesPanel()
+        }
+
 
         // About is shown only on the main Settings overview, at the very bottom.
         if (selectedCategory == null) {
@@ -1093,109 +1064,6 @@ fun SettingsScreen(
                 }
             )
         }
-
-        if (showPrivacyDashboard) {
-            androidx.compose.ui.window.Dialog(
-                onDismissRequest = { showPrivacyDashboard = false }
-            ) {
-                androidx.compose.material3.Surface(
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(Radius.xxl),
-                    color = LocalDirectorXColors.current.panelHighest,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 480.dp, max = 640.dp)
-                        .testTag(DirectorXTestTags.SETTINGS_PRIVACY_DASHBOARD)
-                ) {
-                    Column {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .verticalScroll(rememberScrollState())
-                        ) {
-                            val privacyActionLabels = privacyDashboardActionLabels()
-                            PrivacyDashboardPanel(
-                                actionsFor = { entry ->
-                                    privacyDashboardActions(
-                                        entry = entry,
-                                        canRemoveWhisperModel = canRemoveWhisperModel,
-                                        canRemoveSegmentationModel = canRemoveSegmentationModel,
-                                        mediaPipeConsentGranted = settings.mediaPipeConsentVersion >=
-                                            com.directorx.editor.engine.MediaPipeUsageGate.CONSENT_VERSION,
-                                        updateCheckEnabled = settings.updateCheckEnabled,
-                                        onExportDiagnostics = {
-                                            showPrivacyDashboard = false
-                                            viewModel.exportDiagnosticBundle()
-                                        },
-                                        onRemoveWhisperModel = {
-                                            showPrivacyDashboard = false
-                                            pendingAiModelRemoval = SettingsAiModelRemovalTarget.WHISPER
-                                        },
-                                        onRemoveSegmentationModel = {
-                                            showPrivacyDashboard = false
-                                            pendingAiModelRemoval = SettingsAiModelRemovalTarget.SEGMENTATION
-                                        },
-                                        onRevokeMediaPipeConsent = { viewModel.setMediaPipeConsent(false) },
-                                        onDisableUpdateCheck = { viewModel.setUpdateCheckEnabled(false) },
-                                        labels = privacyActionLabels,
-                                    )
-                                }
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            DirectorXSecondaryButton(
-                                text = stringResource(R.string.settings_privacy_close),
-                                onClick = { showPrivacyDashboard = false },
-                                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_PRIVACY_CLOSE)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-
-        if (showOpenSourceLicenses) {
-            androidx.compose.ui.window.Dialog(
-                onDismissRequest = { showOpenSourceLicenses = false }
-            ) {
-                androidx.compose.material3.Surface(
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(Radius.xxl),
-                    color = LocalDirectorXColors.current.panelHighest,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(560.dp)
-                        .testTag(DirectorXTestTags.SETTINGS_LICENSES_DIALOG)
-                ) {
-                    Column {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .verticalScroll(rememberScrollState())
-                        ) {
-                            OpenSourceLicensesPanel()
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            DirectorXSecondaryButton(
-                                text = stringResource(R.string.settings_open_source_licenses_close),
-                                onClick = { showOpenSourceLicenses = false },
-                                modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_LICENSES_CLOSE)
-                            )
-                        }
-                    }
-                }
-            }
-
-            }
 
         if (confirmDiscardAppearance) {
             AlertDialog(
@@ -1656,7 +1524,10 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                 SettingsCategory.MEMBERSHIP,
                 stringResource(R.string.settings_membership_title),
                 stringResource(R.string.settings_membership_subtitle)
-            )
+            ),
+            Triple(SettingsCategory.PRIVACY, "Privacy & Data", stringResource(R.string.privacy_dashboard_subtitle)),
+            Triple(SettingsCategory.THIRD_PARTY, "Third-party notices", stringResource(R.string.settings_open_source_licenses_section_description)),
+            Triple(SettingsCategory.DIAGNOSTICS, "Diagnostics", stringResource(R.string.settings_diagnostics_description))
         ).forEach { (category, title, description) ->
             val (icon, accent) = when (category) {
                 SettingsCategory.EXPORT -> Icons.Default.Movie to LocalDirectorXColors.current.accentTertiary
@@ -1665,6 +1536,9 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                 SettingsCategory.APPEARANCE -> Icons.Default.Palette to LocalDirectorXColors.current.accentSecondary
                 SettingsCategory.APP -> Icons.Default.Tune to LocalDirectorXColors.current.accentTertiary
                 SettingsCategory.MEMBERSHIP -> Icons.Default.WorkspacePremium to LocalDirectorXColors.current.success
+                SettingsCategory.PRIVACY -> Icons.Default.Shield to LocalDirectorXColors.current.accentTertiary
+                SettingsCategory.THIRD_PARTY -> Icons.Default.Info to LocalDirectorXColors.current.accentSecondary
+                SettingsCategory.DIAGNOSTICS -> Icons.Default.BugReport to LocalDirectorXColors.current.accent
             }
             Surface(
                 modifier = Modifier
@@ -1678,6 +1552,9 @@ private fun SettingsCategoryOverview(onSelect: (SettingsCategory) -> Unit) {
                             SettingsCategory.APPEARANCE -> DirectorXTestTags.SETTINGS_CATEGORY_APPEARANCE
                             SettingsCategory.APP -> DirectorXTestTags.SETTINGS_CATEGORY_APP
                             SettingsCategory.MEMBERSHIP -> "settings_category_membership"
+                            SettingsCategory.PRIVACY -> "settings_category_privacy"
+                            SettingsCategory.THIRD_PARTY -> "settings_category_third_party"
+                            SettingsCategory.DIAGNOSTICS -> "settings_category_diagnostics"
                         }
                     )
                     .clickable(role = Role.Button) { onSelect(category) },
