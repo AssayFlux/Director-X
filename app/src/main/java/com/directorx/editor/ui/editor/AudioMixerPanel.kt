@@ -52,9 +52,7 @@ import com.directorx.editor.model.AudioEffect
 import com.directorx.editor.model.AudioEffectType
 import com.directorx.editor.model.Track
 import com.directorx.editor.model.TrackType
-import com.directorx.editor.model.effectiveTimelineStartMs
 import com.directorx.editor.nativeengine.MoliWaveTrack
-import kotlin.math.abs
 import kotlin.math.log10
 
 private const val AUDIO_ROUTING_RENDERER_AVAILABLE = true
