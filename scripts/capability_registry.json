@@ -159,30 +159,140 @@
       "publicStatus": "bundled"
     },
     {
-      "id": "sherpa_target",
-      "label": "Sherpa-ONNX",
-      "version": "1.13.2 target",
-      "coordinate": "official GitHub release AAR",
-      "catalogKeys": [],
-      "purpose": "Future native Moonshine v2 ASR path",
-      "publicStatus": "target"
+      "id": "sherpa_onnx",
+      "label": "Sherpa-ONNX Android",
+      "version": "2.0.4",
+      "coordinate": "com.k2fsa.sherpa.onnx:sherpa-onnx-android",
+      "catalogKeys": [
+        "sherpaOnnx"
+      ],
+      "purpose": "Offline Kokoro and Piper ONNX inference runtime",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "Sherpa-ONNX Android",
+        "licenseName": "Apache License 2.0",
+        "licenseText": "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
+        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "projectUrl": "https://github.com/k2-fsa/sherpa-onnx",
+        "sourceOfferText": null,
+        "complianceNote": null
+      }
     },
     {
-      "id": "sam_target",
-      "label": "SAM 2.1 ONNX",
-      "version": "Targeted",
-      "coordinate": "explicit model download",
+      "id": "sam21_model",
+      "label": "SAM 2.1 Hiera Tiny ONNX",
+      "version": "SAM 2.1",
+      "coordinate": "Models/Segmentation/Sam21HieraTiny/encoder.onnx + decoder.onnx",
       "catalogKeys": [],
-      "purpose": "Future tracked-mask path; MobileSAM fallback",
-      "publicStatus": "target"
+      "purpose": "Bundled point-prompt tap-to-segment model; image mode only",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "SAM 2.1 Hiera Tiny ONNX model",
+        "licenseName": "Apache License 2.0",
+        "licenseText": "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
+        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "projectUrl": "https://github.com/cstr/sam2.1-hiera-tiny-ONNX",
+        "sourceOfferText": null,
+        "complianceNote": "Model export is bundled as offline ONNX weights; no model download is required."
+      }
+    },
+    {
+      "id": "kokoro_tts_model",
+      "label": "Kokoro English TTS model",
+      "version": "kokoro-int8-en-v0_19",
+      "coordinate": "Models/Speech/SherpaTts/Kokoro/model.onnx + voices.bin",
+      "catalogKeys": [],
+      "purpose": "Bundled English Kokoro synthesis model and speaker embeddings",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "Kokoro English TTS model",
+        "licenseName": "Apache License 2.0",
+        "licenseText": "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
+        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "projectUrl": "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
+        "sourceOfferText": null,
+        "complianceNote": null
+      }
+    },
+    {
+      "id": "piper_tts_model",
+      "label": "Piper Lessac English voice",
+      "version": "vits-piper-en_US-lessac-medium-int8",
+      "coordinate": "Models/Speech/SherpaTts/Piper/model.onnx",
+      "catalogKeys": [],
+      "purpose": "Bundled English Piper VITS voice model",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "Piper en_US-lessac-medium voice model",
+        "licenseName": "MIT License",
+        "licenseText": "MIT License. Permission is granted to use, copy, modify, merge, publish, distribute, sublicense and sell copies, provided the copyright and permission notice are included.",
+        "licenseUrl": "https://opensource.org/licenses/MIT",
+        "projectUrl": "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
+        "sourceOfferText": null,
+        "complianceNote": null
+      }
+    },
+    {
+      "id": "whisper_tiny_en_model",
+      "label": "Whisper tiny.en ONNX",
+      "version": "onnx-community/whisper-tiny.en@2575352",
+      "coordinate": "Models/Speech/WhisperTinyEn/WhisperEncoder.onnx + WhisperDecoder.onnx + vocab.json",
+      "catalogKeys": [],
+      "purpose": "Bundled English speech recognition weights and vocabulary",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "Whisper tiny.en ONNX model",
+        "licenseName": "MIT License",
+        "licenseText": "MIT License. Permission is granted to use, copy, modify, merge, publish, distribute, sublicense and sell copies, provided the copyright and permission notice are included.",
+        "licenseUrl": "https://opensource.org/licenses/MIT",
+        "projectUrl": "https://huggingface.co/onnx-community/whisper-tiny.en",
+        "sourceOfferText": null,
+        "complianceNote": null
+      }
+    },
+    {
+      "id": "selfie_segmenter_model",
+      "label": "MediaPipe Selfie Segmenter model",
+      "version": "Selfie Segmenter",
+      "coordinate": "Models/Segmentation/SelfieSegmenter",
+      "catalogKeys": [],
+      "purpose": "Bundled on-device background removal model",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "MediaPipe Selfie Segmenter model",
+        "licenseName": "Apache License 2.0",
+        "licenseText": "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
+        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "projectUrl": "https://developers.google.com/mediapipe",
+        "sourceOfferText": null,
+        "complianceNote": null
+      }
+    },
+    {
+      "id": "granite_ttm_model",
+      "label": "IBM Granite TTM-R2 ONNX",
+      "version": "granite-timeseries-ttm-r2@5b53f7d",
+      "coordinate": "MAAM/models/GraniteTTM/model.onnx + model.onnx.manifest.json",
+      "catalogKeys": [],
+      "purpose": "Bundled optional on-device memory trend forecasting model and manifest",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "IBM Granite TTM-R2 model",
+        "licenseName": "Apache License 2.0",
+        "licenseText": "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
+        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "projectUrl": "https://huggingface.co/ibm-granite/granite-timeseries-ttm-r2",
+        "sourceOfferText": null,
+        "complianceNote": null
+      }
     }
   ],
   "capabilities": [
     {
       "id": "auto_captions",
       "name": "Auto Captions",
-      "engine": "ONNX Runtime Whisper tiny.en (English; multilingual Sherpa/Whisper path gated)",
-      "onDevice": "Yes",
+      "engine": "ONNX Runtime Whisper tiny.en English speech recognition; weights, decoder vocabulary and checksums are bundled and installed automatically",
+      "onDevice": "Yes (bundled; no manual download)",
       "status": "available",
       "reachability": "model_gated",
       "evidence": [
@@ -190,7 +300,8 @@
           "path": "app/src/main/java/com/directorx/editor/engine/AiToolRequirements.kt",
           "terms": [
             "Tool.AUTO_CAPTIONS",
-            "Availability.MODEL_DOWNLOAD_REQUIRED"
+            "Availability.READY",
+            "DeliveryMode.BUILT_IN"
           ]
         }
       ]
@@ -198,8 +309,8 @@
     {
       "id": "background_removal",
       "name": "Background Removal",
-      "engine": "MediaPipe Selfie Segmentation (Free preview/export) + MODNet quantized ONNX (Pro portrait matting)",
-      "onDevice": "Yes",
+      "engine": "MediaPipe Selfie Segmenter bundled TFLite inference for background removal; MODNet remains a separate Pro portrait-matting path",
+      "onDevice": "Yes (Selfie Segmenter bundled; no manual download)",
       "status": "available",
       "reachability": "model_gated",
       "evidence": [
@@ -207,7 +318,8 @@
           "path": "app/src/main/java/com/directorx/editor/engine/AiToolRequirements.kt",
           "terms": [
             "Tool.REMOVE_BACKGROUND",
-            "Availability.MODEL_DOWNLOAD_REQUIRED"
+            "Availability.READY",
+            "DeliveryMode.BUILT_IN"
           ]
         }
       ]
@@ -404,8 +516,8 @@
     {
       "id": "tap_to_segment",
       "name": "Tap-to-Segment",
-      "engine": "SAM 2.1 Hiera Tiny image-mode point prompts and editable FREEHAND masks; video propagation and device acceptance pending",
-      "onDevice": "Yes (explicit 130 MB encoder/decoder download; image mode only)",
+      "engine": "SAM 2.1 Hiera Tiny image-mode point prompts and editable FREEHAND masks; encoder/decoder are bundled and verified automatically; video memory propagation is not included",
+      "onDevice": "Yes (bundled; image-mode point prompts; no manual download)",
       "status": "available",
       "reachability": "model_gated",
       "evidence": [
@@ -413,7 +525,8 @@
           "path": "app/src/main/java/com/directorx/editor/engine/AiToolRequirements.kt",
           "terms": [
             "Tool.TAP_SEGMENT",
-            "Availability.MODEL_DOWNLOAD_REQUIRED"
+            "Availability.READY",
+            "DeliveryMode.BUILT_IN"
           ]
         },
         {
@@ -510,6 +623,63 @@
           "terms": [
             "class NoiseReductionEngine",
             "DeepFilterNet 3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "offline_tts",
+      "name": "Offline Text-to-Speech",
+      "engine": "Kokoro English and Piper Lessac VITS through Sherpa-ONNX; bundled ONNX inference, phoneme lexicon and WAV output",
+      "onDevice": "Yes (bundled English voices; offline after installation)",
+      "status": "available",
+      "reachability": "model_gated",
+      "evidence": [
+        {
+          "path": "app/src/main/java/com/directorx/editor/engine/TtsEngine.kt",
+          "terms": [
+            "OfflineTtsKokoroModelConfig",
+            "OfflineTtsVitsModelConfig",
+            "synthesizeWithSherpa",
+            "writePcm16Wav"
+          ]
+        },
+        {
+          "path": "app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt",
+          "terms": [
+            "SherpaTts/Kokoro/model.onnx",
+            "SherpaTts/Piper/model.onnx",
+            "SherpaTts/lexicon-en-us.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "granite_ttm_forecasting",
+      "name": "Granite TTM-R2 Memory Forecasting",
+      "engine": "IBM Granite TTM-R2 ONNX with its manifest, SHA-256 validation and local ONNX Runtime inference; advisory only",
+      "onDevice": "Yes (ONNX model and manifest bundled; no manual import)",
+      "status": "available",
+      "reachability": "model_gated",
+      "evidence": [
+        {
+          "path": "MAAM/platform/android/src/main/java/com/directorx/editor/engine/GraniteTtmForecaster.kt",
+          "terms": [
+            "class GraniteTtmForecaster",
+            "model.onnx.manifest.json",
+            "OrtEnvironment"
+          ]
+        },
+        {
+          "path": "app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt",
+          "terms": [
+            "latestGraniteMemoryForecast"
+          ]
+        },
+        {
+          "path": "app/src/main/java/com/directorx/editor/DirectorXApp.kt",
+          "terms": [
+            "graniteTtmForecaster.runTelemetrySampler()"
           ]
         }
       ]
