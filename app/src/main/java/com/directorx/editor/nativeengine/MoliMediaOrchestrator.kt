@@ -62,7 +62,7 @@ internal class MoliMediaOrchestrator(context: Context) {
             check(step?.optString("status") == "succeeded") {
                 step?.optString("error").orEmpty().ifBlank { "MOLI LENS did not complete" }
             }
-            step.optJSONObject("outputs")
+            step?.optJSONObject("outputs")
                 ?: throw IllegalStateException("MOLI LENS returned no probe metadata")
         } finally {
             staged.delete()
