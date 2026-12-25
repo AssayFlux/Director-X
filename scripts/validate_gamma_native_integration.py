@@ -78,9 +78,19 @@ def main() -> None:
     ):
         if contract not in kotlin_moli:
             fail(f"Kotlin MOLI job API is missing {contract}")
-    for contract in ("nativeBeginJob", "g_cancellations.emplace(job_id, std::stop_source{})", "g_cancellations.erase(job_id)"):
+    for contract in (
+        "nativeBeginJob",
+        "g_cancellations.emplace(job_id, std::stop_source{})",
+        "g_cancellations.erase(job_id)",
+        "g_job_events",
+        "const moli::engine::EngineEvent& event",
+        '{"events", events}',
+    ):
         if contract not in bridge:
-            fail(f"Native MOLI job cancellation lifecycle is missing {contract}")
+            fail(f"Native MOLI job lifecycle/event history is missing {contract}")
+    for contract in ("if (!continuation.isActive)", "if (!nativeBeginJob(jobId))", "invokeOnCancellation"):
+        if contract not in kotlin_moli:
+            fail(f"Kotlin MOLI job registration/cancellation race protection is missing {contract}")
     for contract in (
         "class AndroidLensWorker",
         "workers.add(std::make_shared<AndroidLensWorker>())",
