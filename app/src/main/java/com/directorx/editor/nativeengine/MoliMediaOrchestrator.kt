@@ -1,7 +1,9 @@
 package com.directorx.editor.nativeengine
 
+import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.annotation.Keep
 import com.directorx.editor.model.Caption
 import com.directorx.editor.engine.FFmpegEngine
@@ -250,6 +252,36 @@ internal class MoliMediaOrchestrator @Inject constructor(
                 .put("text", segment.text))
         }
         writeSubtitles(segments, onEvent, format)
+    }
+
+    /**
+     * Collect a short system-memory telemetry window and ask GRANITE to forecast
+     * near-term pressure. Values are system-wide Android MemoryInfo readings.
+     */
+    suspend fun forecastCurrentMemoryPressure(
+        sampleCount: Int = 8,
+        sampleIntervalMs: Long = 1_000L,
+        horizonMs: Long = 60_000L,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): JSONObject = withContext(Dispatchers.IO) {
+        require(sampleCount in 3..32) { "GRANITE sampleCount must be within 3..32" }
+        require(sampleIntervalMs in 250L..10_000L) {
+            "GRANITE sampleIntervalMs must be within 250..10000 ms"
+        }
+        val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            ?: throw IllegalStateException("Android ActivityManager is unavailable")
+        val info = ActivityManager.MemoryInfo()
+        val samples = JSONArray()
+        repeat(sampleCount) { index ->
+            currentCoroutineContext().ensureActive()
+            manager.getMemoryInfo(info)
+            samples.put(JSONObject()
+                .put("timestamp_ms", SystemClock.elapsedRealtime())
+                .put("available_bytes", info.availMem)
+                .put("total_bytes", info.totalMem))
+            if (index + 1 < sampleCount) delay(sampleIntervalMs)
+        }
+        forecastMemoryPressure(samples, horizonMs, onEvent)
     }
 
     /**
