@@ -30,7 +30,7 @@ public:
     }
 
     JobPlan create_plan(const JobRequest& job, const ToolRegistry& tools,
-                        std::stop_token cancellation) override {
+                        CancellationToken cancellation) override {
         if (cancellation.stop_requested())
             throw std::runtime_error("SAGE planning cancelled");
         if (!job.inputs.is_object())
