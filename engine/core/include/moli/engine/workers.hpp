@@ -18,7 +18,7 @@ inline constexpr std::array<Codename, 15> catalog{{
     {"WAVE", "Audio processing and mixing", "FFmpeg"},
     {"VOX", "Speech recognition and transcription", "whisper.cpp"},
     {"SCRIBE", "Subtitle alignment and caption generation", "MOLI caption pipeline"},
-    {"SAGE", "Prompt understanding and semantic planning", "llama.cpp"},
+    {"SAGE", "Deterministic media-intent planning (local; model adapter optional)", "native planner"},
     {"VISION", "Object and scene understanding", "MediaPipe / ONNX Runtime"},
     {"TRACK", "Motion and object tracking", "OpenCV"},
     {"FLOW", "Frame interpolation and motion smoothing", "RIFE"},
@@ -26,6 +26,6 @@ inline constexpr std::array<Codename, 15> catalog{{
     {"CHROMA", "Color correction and grading", "OpenCV / FFmpeg"},
     {"DENOISE", "Audio and image noise reduction", "RNNoise / OpenCV"},
     {"FORGE", "Final render, mux and export validation", "FFmpeg"},
-    {"GRANITE", "Advisory memory telemetry forecasting (optional worker)", "IBM Granite TTM-R2 / ONNX Runtime"}
+    {"GRANITE", "Advisory memory telemetry forecasting (optional worker)", "native bounded trend forecaster"}
 }};
 } // namespace moli::engine::workers
