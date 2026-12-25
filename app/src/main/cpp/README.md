@@ -40,9 +40,15 @@ The editor injects this singleton for LENS media probing, SCRIBE subtitle artifa
 
 ## FFmpeg Android runtime
 
-The direct libav* integration is optional per ABI. scripts/build_ffmpeg_android.sh builds the pinned vendored source with the LGPL-only, offline, no-autodetect configuration. It requires Android NDK 27.3.13750724 and API level 26 or newer, validates the source tree is unmodified, checks the ELF machine and 16 KB LOAD alignment, and stages six shared libraries, configured headers and a SHA-256 build manifest.
+The direct libav* integration is optional per ABI. scripts/build_ffmpeg_android.sh builds the pinned vendored source with the LGPL-only, offline, no-autodetect configuration and disables x86 assembly for a consistent NDK cross-build. It requires Android NDK 27.3.13750724 and API level 26 or newer, validates the source tree is unmodified, checks the ELF machine and 16 KB LOAD alignment, captures each versioned DT_SONAME, packages both linker and loader filenames, checks the DT_NEEDED dependency closure, and stages six shared libraries, configured headers and a schema-2 SHA-256 build manifest.
 
-CMake rejects partial or unproven runtime packages. It verifies ABI, FFmpeg release, source-tree SHA, exact NDK/API, license profile, offline/no-autodetect flags, all six library hashes and required headers before enabling LENS/ORBIT/FORGE and the direct media bridge. Do not check in placeholder .so files or manifests. A worker remains unavailable when the runtime is absent.
+CMake rejects partial or unproven runtime packages. It verifies ABI, FFmpeg release, source-tree SHA, exact NDK/API, license profile, offline/no-autodetect flags, all six library hashes, versioned SONAME files and required headers before enabling LENS/ORBIT/FORGE and the direct media bridge. Do not check in placeholder .so files or manifests. A worker remains unavailable when the runtime is absent.
+
+## Gamma build workflows
+
+- `.github/workflows/gamma-ffmpeg-abi.yml` is a manual-only, Gamma-ref-guarded four-ABI FFmpeg build and promotion workflow. It commits only the validated native packages and configured headers back to Gamma.
+- `.github/workflows/gamma-android-verify.yml` is a manual-only, Gamma-ref-guarded Gradle/native verification workflow. It checks all four promoted manifests before running Android unit tests and building the debug APK matrix.
+- Neither workflow has been dispatched by this source update. FFmpeg remains unavailable until the promotion workflow has produced and committed its verified packages.
 
 ## Remaining product gates
 
