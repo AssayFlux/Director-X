@@ -89,7 +89,7 @@ def main() -> None:
             fail(f"Kotlin MOLI job/event/cancellation API is missing {contract}")
     for contract in (
         "nativeBeginJob",
-        "g_cancellations.emplace(job_id, std::stop_source{})",
+        "g_cancellations.emplace(job_id, moli::engine::CancellationSource{})",
         "g_cancellations.erase(job_id)",
         "g_job_events",
         "const moli::engine::EngineEvent& event",
