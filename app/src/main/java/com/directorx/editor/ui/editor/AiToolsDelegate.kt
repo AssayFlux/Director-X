@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import com.directorx.editor.engine.AppLog
+import com.directorx.editor.nativeengine.MoliEditorResultMapper
 import com.directorx.editor.R
 import com.directorx.editor.ai.AiFeatures
 import com.directorx.editor.ai.TrackingRegion
