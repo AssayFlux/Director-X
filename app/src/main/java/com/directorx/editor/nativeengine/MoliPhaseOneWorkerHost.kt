@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import com.directorx.editor.engine.SmartReframeEngine
+import com.directorx.editor.engine.whisper.WhisperModelState
 import com.directorx.editor.engine.whisper.WhisperEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -63,9 +64,9 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
     fun availability(): JSONArray = JSONArray().put(
         capability("PIXEL", true, "Android Bitmap decode, bounded crop/resize and PNG output")
     ).put(
-        capability("VOX", whisper.isReady(), "Whisper tiny.en ONNX transcription; verified model required")
+        capability("VOX", whisper.refreshModelState() == WhisperModelState.READY, "Whisper tiny.en ONNX transcription; verified model required")
     ).put(
-        capability("VISION", vision.isReady(), "MediaPipe BlazeFace analysis; verified model and consent required")
+        capability("VISION", vision.isAvailable(), "MediaPipe BlazeFace analysis; verified model and consent required")
     )
 
     /**
@@ -176,7 +177,7 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
         require(targetAspectRatio.isFinite() && targetAspectRatio in 0.2f..5f) {
             "VISION target aspect ratio must be within 0.2..5.0"
         }
-        check(vision.isReady()) {
+        check(vision.isAvailable()) {
             "VISION model is not ready or MediaPipe consent has not been granted"
         }
         val result = vision.analyzeForReframe(
