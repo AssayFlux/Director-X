@@ -105,10 +105,11 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                 require(multiplier in setOf(2, 4, 8)) { "FLOW multiplier must be 2, 4, or 8" }
                 val resolutionCap = inputs.optInt("resolution_cap", 720).coerceIn(256, 2160)
                 val output = createOutput("flow", ".mp4")
+                val staging = createOutput(".flow-stage", ".mp4")
                 try {
                     val result = interpolation.interpolateFrames(
                         inputUri = source,
-                        outputUri = Uri.fromFile(output),
+                        outputUri = Uri.fromFile(staging),
                         config = FrameInterpolationEngine.SlowMotionConfig(
                             multiplier = multiplier,
                             quality = FrameInterpolationEngine.SlowMotionConfig.Quality.EXPORT,
@@ -117,7 +118,9 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                         onProgress = { onProgress(it.coerceIn(0f, 1f)) },
                     ) ?: throw IllegalStateException("FLOW interpolation failed or exceeded engine limits")
                     currentCoroutineContext().ensureActive()
-                    check(output.isFile && output.length() > 0L) { "FLOW returned without a published video" }
+                    check(staging.isFile && staging.length() > 0L && staging.renameTo(output)) {
+                        "FLOW could not atomically publish its interpolated video"
+                    }
                     JSONObject()
                         .put("worker", "FLOW")
                         .put("output_path", output.canonicalPath)
@@ -127,6 +130,7 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                         .put("processing_time_ms", result.processingTimeMs)
                         .put("used_ml_model", result.usedMlModel)
                 } catch (failure: Throwable) {
+                    staging.delete()
                     output.delete()
                     throw failure
                 }
@@ -142,6 +146,7 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                     else -> throw IllegalArgumentException("UPSCALE quality must be FAST, BALANCED, or HIGH")
                 }
                 val output = createOutput("upscale", ".mp4")
+                val staging = createOutput(".upscale-stage", ".mp4")
                 try {
                     val result = upscale.upscaleVideo(
                         uri = source,
@@ -150,11 +155,13 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                             modelVariant = UpscaleEngine.UpscaleConfig.ModelVariant.X4PLUS,
                             quality = quality,
                         ),
-                        outputUri = Uri.fromFile(output),
+                        outputUri = Uri.fromFile(staging),
                         onProgress = { onProgress(it.coerceIn(0f, 1f)) },
                     ) ?: throw IllegalStateException("UPSCALE inference failed or exceeded engine limits")
                     currentCoroutineContext().ensureActive()
-                    check(output.isFile && output.length() > 0L) { "UPSCALE returned without a published video" }
+                    check(staging.isFile && staging.length() > 0L && staging.renameTo(output)) {
+                        "UPSCALE could not atomically publish its upscaled video"
+                    }
                     JSONObject()
                         .put("worker", "UPSCALE")
                         .put("output_path", output.canonicalPath)
@@ -165,6 +172,7 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                         .put("processing_time_ms", result.totalProcessingTimeMs)
                         .put("average_frame_time_ms", result.averageFrameTimeMs)
                 } catch (failure: Throwable) {
+                    staging.delete()
                     output.delete()
                     throw failure
                 }
