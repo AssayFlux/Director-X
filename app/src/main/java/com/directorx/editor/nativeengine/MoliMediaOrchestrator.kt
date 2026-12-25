@@ -184,8 +184,8 @@ internal class MoliMediaOrchestrator @Inject constructor(
     /** Execute SCRIBE through MOLI and return the private SRT artifact. */
     suspend fun writeSubtitles(
         segments: JSONArray,
-        format: String = "SRT",
         onEvent: (MoliJobEvent) -> Unit = {},
+        format: String = "SRT",
     ): File = withContext(Dispatchers.IO) {
         require(segments.length() in 1..10_000) { "SCRIBE requires 1..10000 caption segments" }
         val safeFormat = format.uppercase()
@@ -227,8 +227,8 @@ internal class MoliMediaOrchestrator @Inject constructor(
      */
     suspend fun transcribeAndWriteSubtitles(
         uri: Uri,
-        format: String = "SRT",
         onEvent: (MoliJobEvent) -> Unit = {},
+        format: String = "SRT",
     ): File = withContext(Dispatchers.IO) {
         check(isWorkerAvailable("VOX")) { "MOLI VOX is unavailable; verify/download the Whisper model first" }
         check(isScribeAvailable()) { "MOLI SCRIBE is unavailable" }
@@ -241,7 +241,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
                 .put("end_ms", segment.endMs)
                 .put("text", segment.text))
         }
-        writeSubtitles(segments, format, onEvent)
+        writeSubtitles(segments, onEvent, format)
     }
 
     /** Apply bounded PCM16 gain through the concrete MOLI WAVE worker. */
