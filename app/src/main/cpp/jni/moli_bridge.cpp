@@ -7,6 +7,14 @@
 #include <unordered_map>
 #include <filesystem>
 #include <system_error>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fcntl.h>
+#include <iomanip>
+#include <sstream>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #ifndef DIRECTORX_FFMPEG_AVAILABLE
 #define DIRECTORX_FFMPEG_AVAILABLE 0
@@ -145,6 +153,120 @@ public:
 };
 #endif
 
+// SCRIBE is a portable in-process Android worker: it converts validated
+// timestamped segments into an SRT artifact without a shell or external binary.
+class AndroidScribeWorker final : public moli::engine::Tool {
+public:
+    std::string name() const override { return "moli.subtitle.write_srt"; }
+    std::string codename() const override { return "SCRIBE"; }
+    std::string description() const override { return "Write validated timestamped captions as an SRT file"; }
+    moli::engine::Payload input_schema() const override {
+        return {
+            {"type", "object"},
+            {"required", {"allowed_root", "output_path", "segments"}},
+            {"properties", {
+                {"allowed_root", {{"type", "string"}}},
+                {"output_path", {{"type", "string"}}},
+                {"segments", {{"type", "array"}, {"minItems", 1}, {"maxItems", 10000}}}
+            }},
+            {"additionalProperties", false}
+        };
+    }
+    std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
+        return 8ULL * 1024ULL * 1024ULL;
+    }
+    moli::engine::ToolResult execute(
+        const moli::engine::ToolContext& context,
+        const moli::engine::Payload& inputs) override {
+        if (context.cancellation.stop_requested())
+            return moli::engine::ToolResult::fail("SCRIBE cancelled before writing");
+        if (!inputs.is_object() || !inputs.contains("allowed_root") ||
+            !inputs["allowed_root"].is_string() || !inputs.contains("output_path") ||
+            !inputs["output_path"].is_string() || !inputs.contains("segments") ||
+            !inputs["segments"].is_array() || inputs["segments"].empty() ||
+            inputs["segments"].size() > 10000)
+            return moli::engine::ToolResult::fail("SCRIBE requires allowed_root, output_path and 1..10000 segments");
+
+        std::error_code ec;
+        const fs::path root = fs::canonical(inputs["allowed_root"].get<std::string>(), ec);
+        if (ec || !fs::is_directory(root, ec) || ec)
+            return moli::engine::ToolResult::fail("SCRIBE allowed_root must be an existing directory");
+        const fs::path requested(inputs["output_path"].get<std::string>());
+        if (!requested.is_absolute() || requested.extension() != ".srt" || requested.filename().empty())
+            return moli::engine::ToolResult::fail("SCRIBE output_path must be an absolute .srt file");
+        const fs::path parent = fs::canonical(requested.parent_path(), ec);
+        if (ec || parent != root)
+            return moli::engine::ToolResult::fail("SCRIBE output must be a direct child of allowed_root");
+
+        auto timestamp = [](double seconds) {
+            const auto millis = static_cast<std::int64_t>(std::llround(seconds * 1000.0));
+            const auto hours = millis / 3600000;
+            const auto minutes = (millis / 60000) % 60;
+            const auto secs = (millis / 1000) % 60;
+            const auto fraction = millis % 1000;
+            std::ostringstream out;
+            out << std::setfill('0') << std::setw(2) << hours << ':'
+                << std::setw(2) << minutes << ':' << std::setw(2) << secs << ','
+                << std::setw(3) << fraction;
+            return out.str();
+        };
+
+        std::ostringstream document;
+        double previous_start = -1.0;
+        for (std::size_t i = 0; i < inputs["segments"].size(); ++i) {
+            if (context.cancellation.stop_requested())
+                return moli::engine::ToolResult::fail("SCRIBE cancelled while formatting captions");
+            const auto& segment = inputs["segments"][i];
+            if (!segment.is_object() || !segment.contains("start_seconds") ||
+                !segment["start_seconds"].is_number() || !segment.contains("end_seconds") ||
+                !segment["end_seconds"].is_number() || !segment.contains("text") ||
+                !segment["text"].is_string())
+                return moli::engine::ToolResult::fail("Each SCRIBE segment requires numeric start/end and text");
+            const double start = segment["start_seconds"].get<double>();
+            const double end = segment["end_seconds"].get<double>();
+            const std::string text = segment["text"].get<std::string>();
+            if (!std::isfinite(start) || !std::isfinite(end) || start < 0.0 ||
+                end <= start || start < previous_start || text.empty() || text.size() > 16384)
+                return moli::engine::ToolResult::fail("SCRIBE segment timing or text is outside supported bounds");
+            previous_start = start;
+            document << (i + 1) << '\n' << timestamp(start) << " --> " << timestamp(end) << '\n';
+            for (const char ch : text) {
+                if (ch != '\r') document << ch;
+            }
+            document << "\n\n";
+            if (document.tellp() > static_cast<std::streamoff>(4U * 1024U * 1024U))
+                return moli::engine::ToolResult::fail("SCRIBE output exceeds 4 MiB");
+        }
+
+        const std::string contents = document.str();
+        const fs::path output = parent / requested.filename();
+        const int fd = ::open(output.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, S_IRUSR | S_IWUSR);
+        if (fd < 0)
+            return moli::engine::ToolResult::fail(errno == EEXIST
+                ? "SCRIBE refuses to overwrite an existing output"
+                : "SCRIBE could not create the output file");
+        std::size_t written = 0;
+        bool ok = true;
+        while (written < contents.size()) {
+            if (context.cancellation.stop_requested()) { ok = false; break; }
+            const ssize_t count = ::write(fd, contents.data() + written, contents.size() - written);
+            if (count < 0 && errno == EINTR) continue;
+            if (count <= 0) { ok = false; break; }
+            written += static_cast<std::size_t>(count);
+        }
+        if (::close(fd) != 0) ok = false;
+        if (!ok) {
+            ::unlink(output.c_str());
+            return moli::engine::ToolResult::fail(context.cancellation.stop_requested()
+                ? "SCRIBE cancelled while publishing output" : "SCRIBE failed to write the complete output");
+        }
+        return moli::engine::ToolResult::ok({
+            {"worker", "SCRIBE"}, {"output_path", output.string()},
+            {"segment_count", inputs["segments"].size()}, {"size_bytes", contents.size()}
+        });
+    }
+};
+
 std::mutex g_cancellations_mutex;
 std::unordered_map<std::string, std::stop_source> g_cancellations;
 
@@ -157,6 +279,7 @@ struct AndroidMoliRuntime {
 #if DIRECTORX_FFMPEG_AVAILABLE
         workers.add(std::make_shared<AndroidLensWorker>());
 #endif
+        workers.add(std::make_shared<AndroidScribeWorker>());
     }
 };
 
