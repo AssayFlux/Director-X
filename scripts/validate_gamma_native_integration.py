@@ -123,10 +123,30 @@ def main() -> None:
         "sample_rate = u32(payload + 4);",
         "sample_rate < 8000 || sample_rate > 192000",
         "PCM16 WAV",
-        "WAVE refuses to overwrite an existing output",
+        "AtomicMediaOutput publication",
+        "output.string(), false",
+        "publication.publish()",
     ):
         if contract not in bridge:
             fail(f"Android WAVE worker implementation is missing {contract}")
+    for contract in (
+        "class AndroidOrbitWorker",
+        "workers.add(std::make_shared<AndroidOrbitWorker>())",
+        'return "ORBIT";',
+        "timeline_start_seconds",
+        "otio_document",
+    ):
+        if contract not in bridge:
+            fail(f"Android ORBIT worker implementation is missing {contract}")
+    for contract in (
+        "class AndroidForgeWorker",
+        "workers.add(std::make_shared<AndroidForgeWorker>())",
+        'return "FORGE";',
+        "avformat_find_stream_info",
+        "FORGE export is missing its required video stream",
+    ):
+        if contract not in bridge:
+            fail(f"Android FORGE worker implementation is missing {contract}")
     for contract in (
         "class AndroidScribeWorker",
         "workers.add(std::make_shared<AndroidScribeWorker>())",
@@ -143,7 +163,7 @@ def main() -> None:
     for contract in ("--disable-gpl", "--disable-version3", "--disable-nonfree", "--disable-autodetect", "sourceTreeSha"):
         if contract not in ffmpeg_build:
             fail(f"Manual FFmpeg build policy is missing {contract}")
-    print("PASS: cancellable Kotlin job API, conditional LENS and native SCRIBE/WAVE Android workers are registered")
+    print("PASS: cancellable Kotlin job API, conditional LENS/ORBIT/FORGE and native SCRIBE/WAVE Android workers are registered")
     orchestrator = (APP / "MoliMediaOrchestrator.kt").read_text(encoding="utf-8")
     for contract in (
         "suspend fun writeSubtitles(",
@@ -187,7 +207,7 @@ def main() -> None:
     ffmpeg_engine = (ROOT / "app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt").read_text(encoding="utf-8")
     # Enforce executable dependency removal below with syntax-oriented checks.
     # Do not reject explanatory comments that mention the retired library.
-    for contract in ("NativeMediaBridge", "descriptor.statSize >= 0L", "ParcelFileDescriptor.AutoCloseInputStream", "MAX_STAGED_MEDIA_BYTES"):
+    for contract in ("NativeMediaBridge", "descriptor.statSize > 0L", "ParcelFileDescriptor.AutoCloseInputStream", "MAX_STAGED_MEDIA_BYTES"):
         if contract not in ffmpeg_engine:
             fail(f"Direct FFmpegEngine SAF/native contract is missing {contract}")
     print("PASS: FFmpegEngine uses typed JNI operations and bounded staging for non-seekable SAF providers")
