@@ -20,15 +20,19 @@ The shared core's upstream provenance is MOLI branch `1cc88ab0bced227f01e4517abc
 
 ## Current integration status
 
-The JNI worker catalogue is descriptive; only workers with concrete Android adapters, required ABI/model assets, lifecycle and cancellation behaviour, resource limits and device acceptance tests may be reported ready. The Kotlin-to-JNI MOLI job API now executes plans through the shared Engine and supports cooperative cancellation. LENS is the first concrete Android adapter and is registered only when the pinned direct FFmpeg runtime is linked; it probes staged app-private media paths. SAGE remains a planner role, not a media worker. GRANITE remains optional and advisory.
+The JNI worker catalogue is descriptive; only workers with concrete Android adapters, required ABI/model assets, lifecycle and cancellation behaviour, resource limits and device acceptance tests may be reported ready. The Kotlin-to-JNI MOLI job API executes plans through the shared Engine and supports cooperative cancellation. LENS is the first concrete Android adapter and is registered only when the pinned direct FFmpeg runtime is linked; it probes staged app-private media paths. SAGE remains a planner role, not a media worker. GRANITE remains optional and advisory.
+
+The application-facing `FFmpegEngine` has been migrated away from FFmpegKit command execution to typed direct JNI operations for the native functions currently implemented in Gamma. Those operations are still invoked through `NativeMediaBridge`; they are not yet all submitted as MOLI jobs. Therefore, direct JNI availability must not be confused with MOLI worker availability, and the descriptive 15-entry catalogue must not be treated as 15 implemented Android workers.
 
 ## Next integration gates
 
-1. Complete FFmpegKit removal from FFmpegEngine and route all existing editor operations through typed JNI/platform APIs.
-2. Extend Android-safe worker adapters beyond LENS (FORGE, WAVE, CHROMA and the remaining supported roles), with per-worker schemas and acceptance tests.
-3. Implement descriptor-backed SAF/MediaStore input and atomic output staging for worker jobs.
+1. Route the typed native media operations through concrete registered MOLI Android workers so editor jobs use the shared MOLI planner, registry, resource admission, cancellation and result contracts rather than bypassing the engine.
+2. Extend Android-safe worker adapters beyond LENS (including the supported FORGE, WAVE and CHROMA operations), with per-worker schemas, bounded inputs/outputs and acceptance tests.
+3. Complete descriptor-backed SAF/MediaStore input and atomic output staging for MOLI-managed worker jobs; preserve descriptor lifetime through native execution.
 4. Add progress/event delivery, persistent job lifecycle ownership and bounded Android memory telemetry.
-5. Run device-level tests for cancellation, resource limits, malformed media and output integrity across supported ABIs.
+5. Run device-level tests for cancellation, resource limits, malformed media, output integrity and all enabled filters across supported ABIs.
 6. Add optional upstream projects individually, with pinned revisions, licence notices, ABI/model checks and runtime tests.
+
+Native ABI builds remain manual. Do not rebuild ABI artifacts automatically on ordinary commits. A worker must remain unavailable until its required runtime assets and device acceptance tests pass.
 
 Native ABI builds remain manual. Do not rebuild ABI artifacts automatically on ordinary commits.
