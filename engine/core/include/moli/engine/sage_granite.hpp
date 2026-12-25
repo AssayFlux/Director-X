@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
 #include <nlohmann/json.hpp>
 #include "moli/engine/engine.hpp"
 
@@ -54,14 +55,14 @@ public:
             // Ordered pipeline rules. Matching is conservative: a requested
             // capability must be named by the task rather than guessed from
             // an arbitrary prompt.
-            if (contains_any(goal, {"transcrib", "speech to text", "voice to text"})) requested.push_back("VOX");
+            if (contains_any(goal, {"transcrib", "transcript", "transcription", "speech to text", "voice to text"})) requested.push_back("VOX");
             if (contains_any(goal, {"subtitle", "captions", "srt"})) requested.push_back("SCRIBE");
             if (contains_any(goal, {"reframe", "portrait", "subject tracking", "face tracking"})) requested.push_back("VISION");
             if (contains_any(goal, {"stabiliz", "camera shake", "motion track"})) requested.push_back("TRACK");
             if (contains_any(goal, {"slow motion", "interpolat", "frame rate"})) requested.push_back("FLOW");
             if (contains_any(goal, {"upscale", "super resolution", "increase resolution"})) requested.push_back("UPSCALE");
-            if (contains_any(goal, {"denois", "remove noise", "clean audio"})) requested.push_back("DENOISE");
-            if (contains_any(goal, {"color correct", "colour correct", "color grade", "colour grade"})) requested.push_back("CHROMA");
+            if (contains_any(goal, {"denois", "noise reduction", "remove noise", "clean audio"})) requested.push_back("DENOISE");
+            if (contains_any(goal, {"color correct", "colour correct", "color grade", "colour grade", "color grading", "colour grading"})) requested.push_back("CHROMA");
             if (contains_any(goal, {"crop", "resize image", "image transform"})) requested.push_back("PIXEL");
             if (contains_any(goal, {"audio gain", "volume gain", "normalize audio"})) requested.push_back("WAVE");
             if (contains_any(goal, {"probe media", "inspect media", "media metadata"})) requested.push_back("LENS");
