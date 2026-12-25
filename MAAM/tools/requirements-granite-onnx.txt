@@ -3,7 +3,7 @@
 # NumPy 2.5.x requires Python 3.12; the exporter runs on Python 3.11.
 granite-tsfm==0.3.12
 transformers==5.25.0
-huggingface_hub==0.36.0
+huggingface_hub==2.4.0
 safetensors==0.5.3
 numpy==2.4.6
 onnx==1.22.0
