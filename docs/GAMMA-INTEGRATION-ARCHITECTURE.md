@@ -211,6 +211,9 @@ This status reflects source inspection of Gamma and the latest observed Gamma In
 
 ### Latest test evidence
 
-The observed Gamma Integration run `51731667418` passed the JNI contract validator, both host FFmpeg JNI syntax checks, MOLI host engine build, and MOLI host tests. Its Android QA unit-test job was still running at the last status check. The manual ABI job was skipped by design. The newer Gamma commits have queued another run; do not describe the APK or ABI build as passing until that run reports success.
+- Gamma Integration run `51731667418`: JNI symbol checks, both host FFmpeg JNI syntax checks, MOLI host build, and MOLI host tests passed. Android QA failed at `compileQaKotlin`: the nine relocated MAAM Kotlin files were added through `AndroidSourceSet.java`, which AGP 9 built-in Kotlin does not use for additional Kotlin roots.
+- Corrected `app/build.gradle.kts` to add MAAM main and test roots through `AndroidSourceSet.kotlin.directories`, following the AGP 9 migration guidance. Added a validator guard so the source-set wiring cannot silently regress.
+- Gamma Integration run `51732251893` checked the corrected source-set configuration but its host validator failed on a false positive: a migration comment mentioned FFmpegKit even though there were no FFmpegKit imports or calls. The validator now checks actual import/call tokens instead.
+- The follow-up Gamma Integration run `51732587963` is pending at the time of this update. Android QA for the earlier run and the manual ABI lane have not established a passing APK or device runtime. ABI compilation remains manual by design.
 
 A feature is complete only after its Android adapter, runtime dependencies, real-media tests, cancellation/error handling, and device acceptance gates pass. Source presence or host compilation alone is not sufficient.
