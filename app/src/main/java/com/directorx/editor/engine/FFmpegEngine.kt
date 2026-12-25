@@ -408,7 +408,7 @@ class FFmpegEngine @Inject constructor(
         }
         return try {
             val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return false
-            if (descriptor.statSize >= 0L) {
+            if (descriptor.statSize > 0L) {
                 descriptor.use { operation("/proc/self/fd/${it.fd}") }
             } else {
                 // Some document providers return pipe-backed descriptors. FFmpeg
