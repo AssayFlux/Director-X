@@ -1,3 +1,5 @@
+> **Gamma model-policy note:** The artifact records below are historical candidate/source records. Verify every artifact, checksum, model card, runtime path and model-weight licence against the current Gamma tree before activation or redistribution. Memory-prediction model records belong under `MAAM/models/` and its model-specific documentation; these notices do not replace MAAM's advisory-only safety rules.
+
 > **Current status — 16 Dec 2026:** Model availability is controlled by `scripts/capability_registry.json` and runtime requirements. A model notice is not proof that a weight is bundled, licensed for commercial redistribution, or validated on-device. Do not add model files or change availability without provenance, checksum, runtime and license review. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
 
 # AI model notices and attribution
