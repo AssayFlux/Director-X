@@ -55,7 +55,7 @@ MAAM owns the native memory governor, Android memory budgets and trimming polici
 
 ## Remaining integration sequence
 
-1. Connect MOLI lifecycle events, granular progress, stable error categories and job-result observation to Kotlin/ViewModel state.
+1. Surface the existing live MOLI step-event callback in ViewModel/UI state, add percentage progress for native media operations, and map low-level failures to stable user-facing error categories.
 2. Route remaining editor media operations through MOLI and add the FORGE export/mux/verification worker with transactional output publication.
 3. Finish the WAVE application entry point and define supported audio formats beyond the current PCM16 WAV operation where required.
 4. Add Android-safe adapters for ORBIT, PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE using the already-present application engines and only the upstream dependencies actually needed.
