@@ -60,16 +60,19 @@ The initial concrete Android worker is `LENS` (media probe). It is registered on
 
 This is the first working native job vertical slice, not completion of every editor operation or all 15 MOLI catalogue roles.
 
-## Remaining migration work after FFmpegKit removal
+## Remaining integration work after FFmpegKit removal
 
-The FFmpegKit Gradle/AAR/provenance integration and its dedicated build workflow/scripts have been removed from Gamma. `FFmpegEngine.kt` still contains legacy imports and call sites and must be migrated before the Android app can build against the new dependency set. Complete these gates in order:
+The Kotlin application facade has been migrated: `FFmpegEngine.kt` now uses typed `NativeMediaBridge` calls for WAV/PCM extraction, PCM-to-M4A encoding, video transcode, reverse, image-sequence encoding, subtitle burn/extraction, loudness normalization, stream-copy trim, and concatenation. The old FFmpegKit imports, AAR calls, command argument execution helpers, and SAF parameter adapter have been removed from this application class.
 
-1. Build and package the direct FFmpeg runtime for all configured ABIs.
-2. Route each existing `FFmpegEngine` operation to a typed JNI/native operation or a documented Android platform API.
-3. Remove generic command-string execution only after all call sites have migrated.
-4. Add parity tests for trim, concatenate, probe, subtitle extraction/burn-in, audio extraction/encoding, reverse, proxy/transcode, image-sequence encoding, and loudness normalization.
-5. Verify cancellation, SAF/content-URI handling, atomic output, memory limits, error mapping, and progress reporting.
-6. Route the native media operations through a registered MOLI Android worker and the app's job lifecycle.
-7. Keep the obsolete FFmpegKit wrapper artifacts removed; do not reintroduce the AAR or promotion workflow. Close the remaining Kotlin migration debt.
+SAF content URIs are opened through Android file descriptors and passed to native operations as live `/proc/self/fd/<n>` paths. Native job IDs are cancelled when the calling coroutine is cancelled. Progress currently reports start/completion only; granular native progress events are still outstanding. The generic legacy `execute(command)` API deliberately rejects raw command strings rather than introducing an unsafe compatibility shim.
+
+The remaining gates are:
+
+1. **MOLI worker routing:** media operations currently call `directorx_media` directly. The Android MOLI registry still has the concrete `LENS` probe worker only. Register typed `WAVE` and `FORGE` Android adapters and route application media jobs through the MOLI job planner before calling the native media core.
+2. **Subtitle sidecar parity:** native subtitle extraction currently stream-copies the selected subtitle codec. It does not transcode arbitrary embedded subtitle codecs to VTT/SRT; reject unsupported source codecs or implement explicit conversion.
+3. **Native progress and error mapping:** add operation progress callbacks, stable error categories, and atomic output promotion.
+4. **Runtime promotion:** the six FFmpeg shared libraries and matching configured headers are not yet present for the Android ABI matrix. Until each ABI is manually built and promoted, CMake intentionally emits a diagnostic-only media stub.
+5. **Device acceptance:** test SAF-backed input, cancellation during long-running jobs, reverse/transcode output validity, audio preservation, subtitle paths, and memory behaviour on supported Android ABIs.
+6. **Parity tests:** add operation-level tests for trim, concatenate, probe, subtitle extraction/burn-in, audio extraction/encoding, reverse, proxy/transcode, image-sequence encoding, and loudness normalization.
 
 ABI builds remain manual. Do not trigger them automatically on ordinary commits, and do not replace any previously verified passing artifact without recording the new verification evidence.
