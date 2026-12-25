@@ -20,9 +20,9 @@ def check_bridge(class_name: str, cpp_name: str) -> int:
         fail(f"missing bridge source: {kotlin_path} or {cpp_path}")
     kotlin = kotlin_path.read_text(encoding="utf-8")
     cpp = cpp_path.read_text(encoding="utf-8")
-    declared = set(re.findall(r"external\\s+fun\\s+(native[A-Za-z0-9_]+)\\s*\\(", kotlin))
+    declared = set(re.findall(r"external\s+fun\s+(native[A-Za-z0-9_]+)\s*\(", kotlin))
     exported = set(re.findall(
-        rf"Java_com_directorx_editor_nativeengine_{class_name}_(native[A-Za-z0-9_]+)\\s*\\(", cpp
+        rf"Java_com_directorx_editor_nativeengine_{class_name}_(native[A-Za-z0-9_]+)\s*\(", cpp
     ))
     missing = sorted(declared - exported)
     orphaned = sorted(exported - declared)
