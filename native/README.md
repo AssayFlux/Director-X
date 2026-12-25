@@ -1,10 +1,13 @@
 # Native runtime ownership
 
-The Android NDK implementation currently lives in `app/src/main/cpp` and is the source of truth. This directory defines ownership, not a duplicate native tree.
+The Android NDK implementation lives in `app/src/main/cpp`.
 
-- MOLI orchestration source and public headers: `moli/src` and `moli/include`.
+- Android-portable MOLI engine and public headers: `app/src/main/cpp/moli/include` and `app/src/main/cpp/moli/src`.
+- Linux host-only process runner and command-backed workers: `native/moli-host`.
+- MOLI host tests: `tests/moli`.
+- MOLI upstream sources: repository-level `third_party`; source presence is not Android ABI readiness.
+- MOLI tooling and host deployment material: `tools/moli` and `deploy/moli`.
 - Android JNI bridges and native media implementation: `app/src/main/cpp/jni`.
 - Native media safety primitives: `app/src/main/cpp/core`.
-- ABI-specific FFmpeg runtime artifacts and configured headers: expected under documented app native locations; not yet present in Gamma.
 
-Keep Linux process execution and command-backed MOLI adapters out of the Android target. Enable a backend only after its Android implementation, ABI assets, license review and acceptance tests exist.
+Do not compile POSIX process execution or command-backed host adapters into the Android APK. Android worker availability must be derived from actual in-process registration, ABI assets, initialization and self-tests.

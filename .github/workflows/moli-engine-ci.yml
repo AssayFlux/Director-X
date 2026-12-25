@@ -3,22 +3,20 @@ on:
   push:
     branches: [Gamma]
     paths:
-      - "moli/CMakeLists.txt"
-      - "moli/cmake/**"
-      - "moli/include/**"
-      - "moli/src/**"
-      - "moli/tests/**"
-      - "app/src/main/cpp/**"
+      - "native/moli-host/**"
+      - "app/src/main/cpp/moli/**"
+      - "tests/moli/**"
+      - "third_party/**"
+      - "tools/moli/**"
       - ".github/workflows/moli-engine-ci.yml"
   pull_request:
     branches: [Gamma]
     paths:
-      - "moli/CMakeLists.txt"
-      - "moli/cmake/**"
-      - "moli/include/**"
-      - "moli/src/**"
-      - "moli/tests/**"
-      - "app/src/main/cpp/**"
+      - "native/moli-host/**"
+      - "app/src/main/cpp/moli/**"
+      - "tests/moli/**"
+      - "third_party/**"
+      - "tools/moli/**"
       - ".github/workflows/moli-engine-ci.yml"
   schedule:
     - cron: "41 3 * * 1"
@@ -44,7 +42,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake g++ nlohmann-json3-dev ffmpeg
       - name: Configure
-        run: cmake -S moli -B build/moli -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
+        run: cmake -S native/moli-host -B build/moli -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
       - name: Build
         run: cmake --build build/moli --parallel 2
       - name: Run tests
@@ -52,7 +50,7 @@ jobs:
       - name: Verify installed CMake package
         run: |
           cmake --install build/moli --prefix "$PWD/stage/moli"
-          cmake -S moli/tests/package_consumer -B build/moli-package-consumer -DCMAKE_PREFIX_PATH="$PWD/stage/moli"
+          cmake -S tests/moli/package_consumer -B build/moli-package-consumer -DCMAKE_PREFIX_PATH="$PWD/stage/moli"
           cmake --build build/moli-package-consumer --parallel 2
       - name: Check patch whitespace
         run: git diff --check
@@ -74,7 +72,7 @@ jobs:
         env:
           CXXFLAGS: -fsanitize=address,undefined -fno-omit-frame-pointer
           LDFLAGS: -fsanitize=address,undefined
-        run: cmake -S moli -B build/moli-sanitized -DCMAKE_BUILD_TYPE=Debug -DMOLI_BUILD_TESTS=ON
+        run: cmake -S native/moli-host -B build/moli-sanitized -DCMAKE_BUILD_TYPE=Debug -DMOLI_BUILD_TESTS=ON
       - name: Build
         run: cmake --build build/moli-sanitized --parallel 2
       - name: Run sanitizer tests
@@ -82,3 +80,15 @@ jobs:
           ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: ctest --test-dir build/moli-sanitized --output-on-failure
+  upstream-structure:
+    name: Audit 25 upstream project directories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Gamma
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: Gamma
+          submodules: false
+      - name: Audit upstream catalogue
+        run: python3 tools/moli/audit_upstream.py --root third_party --output build-artifacts/upstream-audit.json
