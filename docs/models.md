@@ -1,54 +1,45 @@
 # Director X model registry
 
-This page is the canonical index for application model artifacts in the Gamma branch. The repository catalogue is **not** an Android assets directory: large model weights are not packaged into the APK. Runtime engines download accepted artifacts into feature-owned app-private storage and verify SHA-256 before activation.
+The canonical repository-side model catalogue is `Models/`. It stores version-pinned artifacts and provenance; it is **not** an Android assets directory. Runtime engines download models into feature-owned app-private storage and verify SHA-256 before inference. Do not package these weights in the APK or copy them into `app/src/main/assets` or `res/raw`.
 
-## Canonical locations
+## Catalogue layout
 
-- **Application model artifact catalogue:** `Models/<Capability>/<ModelName>/`.
-- **Temporary upload staging:** `X/` — documentation and handoff only; no accepted model weights remain here.
-- **Android runtime installation:** feature-owned app-private storage under `Context.filesDir`.
-- **MAAM memory prediction:** `MAAM/models/GraniteTTM/` — separate IBM Granite TTM-R2 advisory forecaster. It is not part of the application model catalogue.
-- **MAAM model tooling:** `MAAM/tools/`.
+| Model | Catalogue directory | Runtime engine | App-private runtime destination |
+|---|---|---|---|
+| Whisper tiny.en | `Models/Speech/WhisperTinyEn/` | `WhisperEngine` | `filesDir/whisper/` |
+| SAM 2.1 Hiera Tiny | `Models/Segmentation/Sam21HieraTiny/` | `TapToSegmentEngine` | `filesDir/models/sam2/` |
+| MediaPipe Selfie Segmenter | `Models/Segmentation/SelfieSegmenter/` | `SegmentationEngine` | `filesDir/mediapipe/` |
+| MODNet | `Models/Matting/ModNet/` | `VideoMattingEngine` | `filesDir/models/matting/` |
+| Udnie | `Models/StyleTransfer/Udnie/` | `StyleTransferEngine` | `filesDir/models/style-transfer/` |
+| Real-ESRGAN x4plus | `Models/Upscaling/RealEsrganX4Plus/` | `UpscaleEngine` | `filesDir/models/upscale/` |
+| RIFE 4.9 | `Models/Interpolation/Rife49/` | `FrameInterpolationEngine` | `filesDir/models/rife/` |
+| LaMa-Dilated | `Models/Inpainting/LamaDilated/` | `InpaintingEngine` | `filesDir/models/inpainting/` |
 
-See [the model catalogue README](../Models/README.md) and [the X handoff map](../X/INTEGRATION_MAP.md).
+Each model directory contains `Source.txt` and `Sha256Sums.txt`. Model files use PascalCase names while retaining their original `.onnx` or `.tflite` format. The runtime engine may intentionally save a downloaded file under a different feature-local filename; that does not change the catalogue artifact name.
 
-## Model catalogue → runtime integrations
+## Runtime download and integrity policy
 
-The eight model packages below are stored in the repository catalogue using PascalCase directory and artifact names. Runtime filenames are deliberately retained where required by existing engine contracts; catalogue names and app-private runtime names do not need to be identical.
+- Engines download from the model owner's pinned upstream revision (or immutable source URL), not from GitHub's raw view of this repository's LFS files.
+- GitHub raw URLs for Git LFS-backed files return pointer text unless the LFS media endpoint is explicitly used. The application must never treat an LFS pointer as model bytes.
+- Every download is checked against its expected SHA-256 and size limits before the model can be activated.
+- Keep explicit user download flows, cancellation, app-private storage, cleanup and existing ONNX/TFLite session contracts.
+- A catalogue copy is for provenance and review; its presence does not automatically install a model on a device.
 
-| Catalogue artifact | Runtime engine / capability | App-private destination |
-|---|---|---|
-| `Models/Speech/WhisperTinyEn/WhisperEncoder.onnx`, `WhisperDecoder.onnx` | `WhisperEngine` — Auto Captions | `filesDir/whisper/` |
-| `Models/Segmentation/Sam21HieraTiny/Sam2Encoder.onnx`, `Sam2Decoder.onnx` | `TapToSegmentEngine` — tap-to-segment | `filesDir/models/sam2/` |
-| `Models/Segmentation/SelfieSegmenter/SelfieSegmenter.tflite` | `SegmentationEngine` — Remove Background | `filesDir/mediapipe/` |
-| `Models/Matting/ModNet/ModNetQuantized.onnx` | `VideoMattingEngine` — portrait matting / AI Background | `filesDir/models/matting/` |
-| `Models/StyleTransfer/Udnie/Udnie9.onnx` | `StyleTransferEngine` — Udnie style transfer | `filesDir/models/style-transfer/` |
-| `Models/Upscaling/RealEsrganX4Plus/RealEsrganX4Plus128.onnx` | `UpscaleEngine` — x4 upscale | `filesDir/models/upscale/` |
-| `Models/Interpolation/Rife49/Rife49.onnx` | `FrameInterpolationEngine` — frame interpolation | `filesDir/models/rife/` |
-| `Models/Inpainting/LamaDilated/LamaDilated.onnx` | `InpaintingEngine` — object removal | `filesDir/models/inpainting/` |
+## Whisper vocabulary exception
 
-Each model directory contains `Source.txt` and `Sha256Sums.txt`. The catalogue's `Models/.gitattributes` applies Git LFS to supported model-weight extensions. A Git LFS pointer is not model data; consumers must receive the actual object bytes.
+The uploaded `vocab.json` was excluded because it does not match the vocabulary pinned for the encoder/decoder revision. `WhisperEngine` downloads the vocabulary from the matching pinned Hugging Face revision and verifies its expected SHA-256 before activation. Do not restore the mismatched upload.
 
-## Integrity, downloads and activation
+## Separate MAAM model
 
-- Runtime engines retain their explicit download flow, pinned SHA-256 values, byte-size bounds, cancellation behavior and inference/session contracts.
-- Engine artifact URLs reference the immutable model snapshot commit `9a23c7e7f914516295d05f695714e4c9eaa8f55c`; do not silently replace these with branch-relative URLs.
-- Downloaded artifacts are installed under app-private storage only after integrity checks. Do not copy these large weights into `app/src/main/assets` or `res/raw`.
-- The uploaded Whisper `vocab.json` was excluded because it does not match the engine's pinned vocabulary. `WhisperEngine` fetches the correct vocabulary from its pinned upstream revision and verifies its SHA-256 independently.
-- Granite TTM-R2 remains under `MAAM/models/GraniteTTM/`; it is a MAAM advisory telemetry forecaster, not an editor effect or worker-admission authority.
+Granite TTM-R2 remains owned by MAAM under `MAAM/models/GraniteTTM/`. It is an advisory telemetry forecaster, not an editor effect model, and must not be wired into editor worker admission or effect execution.
 
-A matching checksum proves byte identity with the pinned artifact. It does **not** prove tensor-contract parity, device performance, legal redistribution rights, or physical-device acceptance. MODNet and LaMa model-weight redistribution/commercial-use reviews remain release gates.
+## Release gates
 
-## Model activation record
+A checksum match proves byte identity only. Before enabling or claiming production acceptance, each model still requires:
+1. Model-weight licence and redistribution/commercial-use review, separate from source-code licensing.
+2. Input/output tensor-contract and preprocessing/postprocessing parity tests.
+3. ONNX/TFLite provider and ABI compatibility on supported Android devices.
+4. Peak-memory, latency, cancellation, low-memory and corruption-recovery tests.
+5. Physical-device acceptance and model-specific notices/attributions.
 
-Before enabling any model, record:
-
-1. Upstream owner, source URL, immutable revision and model-card reference.
-2. Exact artifact filenames, byte sizes and SHA-256 values verified against downloaded bytes.
-3. Model-weight licence and redistribution/commercial-use review, separate from the source-code licence.
-4. Input/output tensor contract, preprocessing/postprocessing and reference-output parity tests.
-5. Runtime provider and ABI requirements, target-device compatibility, latency and peak-memory measurements.
-6. Cancellation, low-memory behavior, corruption recovery and deletion behavior.
-7. A capability gate that remains disabled until required evidence is accepted.
-
-Use explicit lifecycle labels: `candidate`, `exported`, `validated`, `runtime-integrated` and `enabled`. A file's presence in this catalogue does not by itself mean that it is installed, validated or enabled.
+MODNet and LaMa retain outstanding redistribution/commercial review gates. Do not label any model device-validated or release-enabled without recorded evidence.
