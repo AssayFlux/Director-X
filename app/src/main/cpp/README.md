@@ -40,7 +40,7 @@ The editor injects this singleton for LENS media probing, SCRIBE subtitle artifa
 
 ## FFmpeg Android runtime
 
-The direct libav* integration is optional per ABI. scripts/build_ffmpeg_android.sh builds the pinned vendored source with the LGPL-only, offline, no-autodetect configuration and disables x86 assembly for a consistent NDK cross-build. It requires Android NDK 27.3.13750724 and API level 26 or newer, validates the source tree is unmodified, checks the ELF machine and 16 KB LOAD alignment, captures each versioned DT_SONAME, packages both linker and loader filenames, checks the DT_NEEDED dependency closure, and stages six shared libraries, configured headers and a schema-2 SHA-256 build manifest.
+The direct libav* integration is optional per ABI. scripts/build_ffmpeg_android.sh builds the pinned vendored source with the LGPL-only, offline, no-autodetect configuration and disables x86 assembly for a consistent NDK cross-build. It requires Android NDK 27.3.13750724 and API level 26 or newer, validates the source tree is unmodified, checks the ELF machine and 16 KB LOAD alignment, captures each DT_SONAME (versioned or unversioned), packages both linker and loader filenames, checks the DT_NEEDED dependency closure, and stages six shared libraries, configured headers and a schema-2 SHA-256 build manifest.
 
 CMake rejects partial or unproven runtime packages. It verifies ABI, FFmpeg release, source-tree SHA, exact NDK/API, license profile, offline/no-autodetect flags, all six library hashes, versioned SONAME files and required headers before enabling LENS/ORBIT/FORGE and the direct media bridge. Do not check in placeholder .so files or manifests. A worker remains unavailable when the runtime is absent.
 
