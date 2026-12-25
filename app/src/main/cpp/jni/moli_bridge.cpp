@@ -781,7 +781,7 @@ public:
     std::string name() const override { return "audio.pcm16.apply_gain"; }
     std::string codename() const override { return "WAVE"; }
     std::string description() const override {
-        return "Apply bounded gain or peak normalization to interleaved PCM16 WAV audio";
+        return "Apply bounded PCM16 gain/peak normalization or dispatch multitrack MIX to the Android streaming mixer";
     }
     moli::engine::Payload input_schema() const override {
         return {
