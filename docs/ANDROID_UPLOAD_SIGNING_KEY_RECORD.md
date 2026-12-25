@@ -1,3 +1,5 @@
+> **Gamma release note:** This is an owner-controlled signing-identity record inherited from the existing production workflow. It is not evidence that a Gamma AAB has been signed or that the certificate is registered for a Gamma release. Keep all private keystore bytes and passwords outside the repository; verify the public certificate fingerprint against Play Console before release.
+
 > **Current status — 16 Dec 2026:** This record is operational guidance, not proof of possession or validity of the private upload keystore. Do not commit private keystores/passwords. The upload certificate must be compared with the certificate registered in Play Console by the owner. No signed AAB tied to current Alpha SHA has been evidenced. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
 
 # Director X Android upload-signing key record
