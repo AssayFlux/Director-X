@@ -28,21 +28,21 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-internal data class MoliOrbitVideoClip(
+data class MoliOrbitVideoClip(
     val uri: Uri,
     val sourceStartSeconds: Double,
     val durationSeconds: Double,
     val timelineStartSeconds: Double = 0.0,
 )
 
-internal data class MoliOrbitAudioClip(
+data class MoliOrbitAudioClip(
     val uri: Uri,
     val sourceStartSeconds: Double,
     val durationSeconds: Double,
     val timelineStartSeconds: Double,
 )
 
-internal data class MoliWaveTrack(
+data class MoliWaveTrack(
     val uri: Uri,
     val gainDb: Double = 0.0,
     val offsetMs: Long = 0L,
@@ -56,7 +56,7 @@ internal data class MoliWaveTrack(
  * orchestrator; FFmpeg-backed LENS/ORBIT/FORGE remain native C++ workers.
  */
 @Singleton
-internal class MoliMediaOrchestrator @Inject constructor(
+class MoliMediaOrchestrator @Inject internal constructor(
     @ApplicationContext context: Context,
     private val phaseOneWorkers: MoliPhaseOneWorkerHost,
     private val phaseTwoWorkers: MoliPhaseTwoWorkerHost,
@@ -769,7 +769,7 @@ internal class MoliMediaOrchestrator @Inject constructor(
     }
 
     /** PIXEL: bounded still-image crop/resize with private PNG publication. */
-    suspend fun pixelTransform(
+    internal suspend fun pixelTransform(
         uri: Uri,
         left: Float = 0f,
         top: Float = 0f,
@@ -783,13 +783,13 @@ internal class MoliMediaOrchestrator @Inject constructor(
     )
 
     /** VOX: Whisper transcription with model readiness and timed segments. */
-    suspend fun voxTranscribe(
+    internal suspend fun voxTranscribe(
         uri: Uri,
         onProgress: (Float) -> Unit = {},
     ): MoliPhaseOneWorkerHost.VoxResult = phaseOneWorkers.voxTranscribe(uri, onProgress)
 
     /** VISION: consent-gated MediaPipe frame analysis and smoothed crop trajectory. */
-    suspend fun visionAnalyze(
+    internal suspend fun visionAnalyze(
         uri: Uri,
         targetAspectRatio: Float = 9f / 16f,
         onProgress: (Float) -> Unit = {},
