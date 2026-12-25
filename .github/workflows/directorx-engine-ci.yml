@@ -1,4 +1,4 @@
-name: MOLI Engine CI
+name: Director X Engine CI
 on:
   push:
     branches: [Gamma]
@@ -11,7 +11,7 @@ on:
       - "tools/engine/models/granite_contract.py"
       - "tools/engine/models/test_granite_contract.py"
       - ".gitmodules"
-      - ".github/workflows/moli-engine-ci.yml"
+      - ".github/workflows/directorx-engine-ci.yml"
   pull_request:
     branches: [Gamma]
     paths:
@@ -23,14 +23,14 @@ on:
       - "tools/engine/models/granite_contract.py"
       - "tools/engine/models/test_granite_contract.py"
       - ".gitmodules"
-      - ".github/workflows/moli-engine-ci.yml"
+      - ".github/workflows/directorx-engine-ci.yml"
   schedule:
     - cron: "41 3 * * 1"
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: moli-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: directorx-engine-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   granite-contract:
@@ -77,7 +77,7 @@ jobs:
       - name: Check patch whitespace
         run: git diff --check
   sanitizers:
-    name: MOLI ASan and UBSan
+    name: Director X Engine ASan and UBSan
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -118,6 +118,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: moli-upstream-audit
+          name: directorx-upstream-audit
           path: build-artifacts/upstream-audit.json
           if-no-files-found: warn

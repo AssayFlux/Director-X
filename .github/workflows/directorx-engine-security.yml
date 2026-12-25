@@ -1,4 +1,4 @@
-name: MOLI Security Analysis
+name: Director X Engine Security Analysis
 on:
   push:
     branches: [Gamma]

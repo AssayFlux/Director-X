@@ -1,4 +1,4 @@
-name: MOLI Granite TTM-R2 ONNX Export
+name: Director X Granite TTM-R2 Model Export
 
 on:
   push:
