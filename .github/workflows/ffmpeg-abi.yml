@@ -220,6 +220,16 @@ jobs:
           test -s "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
 
+      - name: Install Python branding renderers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/directorx-build-venv"
+          "$RUNNER_TEMP/directorx-build-venv/bin/python" -m pip install --disable-pip-version-check --upgrade pip
+          "$RUNNER_TEMP/directorx-build-venv/bin/python" -m pip install --disable-pip-version-check CairoSVG Pillow
+          echo "$RUNNER_TEMP/directorx-build-venv/bin" >> "$GITHUB_PATH"
+          python3 -c "import cairosvg; from PIL import Image; print(\"Branding renderers ready\")"
+
       - name: Compile QA against all four ABIs
         run: ./gradlew :app:assembleQa --no-daemon --console=plain --stacktrace --warning-mode all
 
