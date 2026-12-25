@@ -1,7 +1,6 @@
 Director X v0.1.3
 
-- Bundles Whisper tiny.en, SAM 2.1 Hiera Tiny, Kokoro, Piper and Granite TTM-R2 model assets with the app. Model files and the Granite manifest are installed automatically into private app storage; no manual model import is required.
-- Adds offline English text-to-speech through Sherpa-ONNX with Kokoro and Piper voices, plus Android system TTS fallback for other locales.
-- Connects SAM 2.1 point-prompt inference to the tap-to-segment workflow.
-- Separates Privacy & Data, Third-party Notices and Diagnostics into dedicated Settings pages.
-- Adds model integrity checks and automatic recovery when a bundled model file is missing.
+- Bundles Whisper tiny.en, SAM 2.1, Kokoro, Piper and Granite TTM-R2. Models and the Granite manifest install automatically; no manual imports.
+- Adds offline English TTS through Sherpa-ONNX, with Android TTS fallback for other locales.
+- Connects SAM 2.1 point prompts to tap-to-segment.
+- Gives Privacy & Data, Third-party Notices and Diagnostics dedicated Settings pages.
