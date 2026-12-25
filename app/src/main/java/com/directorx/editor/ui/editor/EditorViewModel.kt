@@ -7,6 +7,8 @@ import android.os.SystemClock
 import android.provider.OpenableColumns
 import com.directorx.editor.engine.AppLog
 import com.directorx.editor.nativeengine.MoliMediaOrchestrator
+import com.directorx.editor.nativeengine.MoliOrbitAudioClip
+import com.directorx.editor.nativeengine.MoliOrbitVideoClip
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -5189,6 +5191,49 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             val s = _state.value
             try {
+                if (format == TimelineExportCoordinator.Format.OTIO &&
+                    MoliMediaOrchestrator.isWorkerAvailable("ORBIT")) {
+                    val videoClips = s.tracks
+                        .filter { it.type == TrackType.VIDEO }
+                        .flatMap { it.clips }
+                        .map { clip ->
+                            MoliOrbitVideoClip(
+                                uri = clip.sourceUri,
+                                sourceStartSeconds = clip.trimStartMs / 1000.0,
+                                durationSeconds = (clip.trimEndMs - clip.trimStartMs) / 1000.0,
+                            )
+                        }
+                    val audioClips = s.tracks
+                        .filter { it.type == TrackType.AUDIO }
+                        .flatMap { it.clips }
+                        .sortedBy { it.timelineStartMs }
+                        .map { clip ->
+                            MoliOrbitAudioClip(
+                                uri = clip.sourceUri,
+                                sourceStartSeconds = clip.trimStartMs / 1000.0,
+                                durationSeconds = (clip.trimEndMs - clip.trimStartMs) / 1000.0,
+                                timelineStartSeconds = clip.timelineStartMs.coerceAtLeast(0L) / 1000.0,
+                            )
+                        }
+                    if (videoClips.isNotEmpty() && videoClips.size <= 128 && audioClips.size <= 32) {
+                        try {
+                            MoliMediaOrchestrator(appContext).buildTimeline(
+                                name = s.project.name,
+                                frameRate = s.exportConfig.frameRate.toDouble(),
+                                clips = videoClips,
+                                audioTracks = audioClips,
+                            )
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            AppLog.w(
+                                "MOLI ORBIT",
+                                "Timeline preflight was unavailable; retaining the full-fidelity Kotlin OTIO exporter",
+                                failure,
+                            )
+                        }
+                    }
+                }
                 val result = timelineExportCoordinator.export(
                     TimelineExportCoordinator.Request(
                         format = format,
