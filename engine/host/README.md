@@ -1,4 +1,4 @@
-# MOLI host engine
+# Director X host engine
 
 This is Gamma's host-side C++20 orchestration target. It adds POSIX process execution and command-backed workers on top of the shared portable core.
 
@@ -7,7 +7,7 @@ This is Gamma's host-side C++20 orchestration target. It adds POSIX process exec
 - Host implementations: `engine/host/src/`
 - Shared upstream dependencies: repository-root `third_party/`
 - Host tests: repository-root `tests/engine/`
-- Android target: the app CMake project compiles the same `native/moli-core` sources and adds only Android-safe adapters.
+- Android target: the app CMake project compiles the same `engine/core` sources and adds only Android-safe adapters.
 
 Build and test from the repository root:
 
