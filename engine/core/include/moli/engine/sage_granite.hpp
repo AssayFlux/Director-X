@@ -64,7 +64,7 @@ public:
             if (contains_any(goal, {"denois", "noise reduction", "remove noise", "clean audio"})) requested.push_back("DENOISE");
             if (contains_any(goal, {"color correct", "colour correct", "color grade", "colour grade", "color grading", "colour grading", "chroma key", "green screen"})) requested.push_back("CHROMA");
             if (contains_any(goal, {"crop", "resize image", "image transform"})) requested.push_back("PIXEL");
-            if (contains_any(goal, {"audio gain", "volume gain", "normalize audio"})) requested.push_back("WAVE");
+            if (contains_any(goal, {"audio gain", "volume gain", "normalize audio", "audio normalization", "peak normalize", "peak normalization"})) requested.push_back("WAVE");
             if (contains_any(goal, {"probe media", "inspect media", "media metadata"})) requested.push_back("LENS");
             if (contains_any(goal, {"build timeline", "create timeline", "edit timeline"})) requested.push_back("ORBIT");
             if (contains_any(goal, {"render", "export validation", "validate export"})) requested.push_back("FORGE");
@@ -75,6 +75,8 @@ public:
         JobPlan plan;
         std::set<std::string> seen;
         const auto worker_inputs = job.inputs.find("worker_inputs");
+        if (worker_inputs != job.inputs.end() && !worker_inputs->is_object())
+            throw std::invalid_argument("SAGE worker_inputs must be a JSON object");
         for (const auto& code : requested) {
             if (cancellation.stop_requested()) throw std::runtime_error("SAGE planning cancelled");
             if (!seen.insert(code).second) continue;
