@@ -4,7 +4,6 @@
 #include <atomic>
 #include <string>
 #include <mutex>
-#include <stop_token>
 #include <unordered_map>
 #include <filesystem>
 #include <system_error>
@@ -52,7 +51,7 @@ fs::path unique_output_staging_path(const fs::path& destination) {
 
 #if DIRECTORX_FFMPEG_AVAILABLE
 struct LensInterrupt {
-    std::stop_token cancellation;
+    moli::engine::CancellationToken cancellation;
 };
 int interrupt_lens(void* opaque) {
     const auto* state = static_cast<const LensInterrupt*>(opaque);
@@ -1004,7 +1003,7 @@ public:
 };
 
 std::mutex g_cancellations_mutex;
-std::unordered_map<std::string, std::stop_source> g_cancellations;
+std::unordered_map<std::string, moli::engine::CancellationSource> g_cancellations;
 std::mutex g_job_events_mutex;
 std::unordered_map<std::string, std::vector<json>> g_job_events;
 
