@@ -382,7 +382,10 @@ int extractSubtitleTrack(const std::string& input_path, const std::string& outpu
 cleanup_subtitle:
     if (packet != nullptr) av_packet_free(&packet);
     if (output != nullptr && output->oformat != nullptr &&
-        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
+        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) {
+        const int close_status = avio_closep(&output->pb);
+        if (status >= 0 && close_status < 0) status = close_status;
+    }
     if (output != nullptr) avformat_free_context(output);
     if (input != nullptr) avformat_close_input(&input);
     if (status < 0) std::remove(output_path.c_str());
@@ -515,7 +518,10 @@ int concatenateInputs(const std::vector<std::string>& input_paths, const std::st
     if (status >= 0 && output != nullptr) status = av_write_trailer(output);
     if (packet != nullptr) av_packet_free(&packet);
     if (output != nullptr && output->oformat != nullptr &&
-        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
+        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) {
+        const int close_status = avio_closep(&output->pb);
+        if (status >= 0 && close_status < 0) status = close_status;
+    }
     if (output != nullptr) avformat_free_context(output);
     if (status < 0) std::remove(output_path.c_str());
     return status;
@@ -720,7 +726,10 @@ cleanup_audio:
     if (decoder != nullptr) avcodec_free_context(&decoder);
     if (encoder != nullptr) avcodec_free_context(&encoder);
     if (output != nullptr && output->oformat != nullptr &&
-        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
+        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) {
+        const int close_status = avio_closep(&output->pb);
+        if (status >= 0 && close_status < 0) status = close_status;
+    }
     if (output != nullptr) avformat_free_context(output);
     if (input != nullptr) avformat_close_input(&input);
     if (status < 0) std::remove(output_path.c_str());
@@ -956,7 +965,10 @@ cleanup_pcm_m4a:
     if (decoder != nullptr) avcodec_free_context(&decoder);
     if (encoder != nullptr) avcodec_free_context(&encoder);
     if (output != nullptr && output->oformat != nullptr &&
-        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
+        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) {
+        const int close_status = avio_closep(&output->pb);
+        if (status >= 0 && close_status < 0) status = close_status;
+    }
     if (output != nullptr) avformat_free_context(output);
     av_dict_free(&input_options);
     if (input != nullptr) avformat_close_input(&input);
@@ -1191,7 +1203,10 @@ cleanup_transcode:
     if (decoder != nullptr) avcodec_free_context(&decoder);
     if (encoder != nullptr) avcodec_free_context(&encoder);
     if (output != nullptr && output->oformat != nullptr &&
-        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
+        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) {
+        const int close_status = avio_closep(&output->pb);
+        if (status >= 0 && close_status < 0) status = close_status;
+    }
     if (output != nullptr) avformat_free_context(output);
     if (input != nullptr) avformat_close_input(&input);
     if (status < 0) std::remove(output_path.c_str());
@@ -1435,7 +1450,10 @@ cleanup_image_sequence:
     if (encoder != nullptr) avcodec_free_context(&encoder);
     if (audio_input != nullptr) avformat_close_input(&audio_input);
     if (output != nullptr && output->oformat != nullptr &&
-        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) avio_closep(&output->pb);
+        !(output->oformat->flags & AVFMT_NOFILE) && output->pb != nullptr) {
+        const int close_status = avio_closep(&output->pb);
+        if (status >= 0 && close_status < 0) status = close_status;
+    }
     if (output != nullptr) avformat_free_context(output);
     if (status < 0) std::remove(output_path.c_str());
     return status;
