@@ -693,6 +693,7 @@ class EditorViewModel @Inject constructor(
                 },
             )
         },
+        moliMediaOrchestrator = moliMediaOrchestrator,
     )
 
     val aiToolsDelegate = AiToolsDelegate(
