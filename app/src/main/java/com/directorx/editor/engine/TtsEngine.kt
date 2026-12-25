@@ -3,10 +3,19 @@ package com.directorx.editor.engine
 import android.content.Context
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.directorx.editor.engine.AppLog
+import com.k2fsa.sherpa.onnx.GenerationConfig
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import com.github.csukuangfj.piper.phonemize.piperPhonemizeInitialize
+import com.github.csukuangfj.piper.phonemize.piperPhonemizeText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +24,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
@@ -40,6 +50,11 @@ class TtsEngine @Inject constructor(
     private var activePreviewFocusRequest: AudioFocusRequest? = null
     @Volatile private var finishActivePreview: (() -> Unit)? = null
     private var tts: TextToSpeech? = null
+    private val sherpaLock = Any()
+    @Volatile private var kokoroRuntime: OfflineTts? = null
+    @Volatile private var piperRuntime: OfflineTts? = null
+    @Volatile private var phonemizerReady = false
+    private val sherpaModelRoot = File(context.filesDir, "models/tts")
     @Volatile private var isReady = false
     private val outputDir = File(context.filesDir, TTS_OUTPUT_DIR_NAME).also { it.mkdirs() }
     private val mutex = Mutex()
@@ -68,7 +83,7 @@ class TtsEngine @Inject constructor(
         }
     }
 
-    fun isAvailable(): Boolean = isReady
+    fun isAvailable(): Boolean = isReady || hasBundledOfflineModels()
 
     /**
      * Get list of available locales on this device.
@@ -87,7 +102,13 @@ class TtsEngine @Inject constructor(
         style: VoiceStyle = VoiceStyle.NARRATOR,
         locale: Locale = Locale.US,
         onProgress: (Float) -> Unit = {}
-    ): File? = withContext(Dispatchers.Main) {
+    ): File? {
+        if (text.isBlank()) return null
+        val offlineFile = withContext(Dispatchers.Default) {
+            synthesizeWithSherpa(text, style, locale)
+        }
+        if (offlineFile != null) return offlineFile
+        return withContext(Dispatchers.Main) {
         val engine = tts ?: return@withContext null
         if (!isReady) return@withContext null
         if (text.isBlank()) return@withContext null
@@ -191,78 +212,59 @@ class TtsEngine @Inject constructor(
             outputFile.delete()
             null
         }
+        }
     }
 
     /**
-     * Preview text with TTS (plays through speaker, doesn't save file).
+     * Preview the same synthesized WAV that is used for generated voiceover clips.
      */
     suspend fun preview(
         text: String,
         style: VoiceStyle = VoiceStyle.NARRATOR,
         locale: Locale = Locale.US
-    ) = withContext(Dispatchers.Main) {
-        val engine = tts ?: return@withContext
-        if (!isReady) return@withContext
-        if (text.isBlank()) return@withContext
+    ) {
         stopPreview()
-        mutex.withLock {
-            engine.language = locale
-            engine.setPitch(style.pitch)
-            engine.setSpeechRate(style.rate)
-            if (!requestPreviewAudioFocus()) return@withLock
-            val utteranceId = "${TTS_PREVIEW_UTTERANCE_ID}_${UUID.randomUUID()}"
+        val previewFile = synthesize(text, style, locale) ?: return
+        withContext(Dispatchers.Main) {
+            if (!requestPreviewAudioFocus()) {
+                previewFile.delete()
+                return@withContext
+            }
             suspendCancellableCoroutine<Unit> { cont ->
                 var finished = false
-
+                val player = MediaPlayer()
                 fun finish() {
                     if (finished) return
                     finished = true
                     finishActivePreview = null
-                    try { engine.setOnUtteranceProgressListener(null) } catch (_: Exception) {}
+                    runCatching { player.release() }
+                    previewFile.delete()
                     abandonPreviewAudioFocus()
                     if (cont.isActive) cont.resume(Unit)
                 }
-
                 finishActivePreview = ::finish
-                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(id: String?) = Unit
-
-                    override fun onDone(id: String?) {
-                        if (id == utteranceId) finish()
-                    }
-
-                    @Deprecated("Deprecated in API")
-                    override fun onError(id: String?) {
-                        if (id == utteranceId) finish()
-                    }
-
-                    override fun onError(id: String?, errorCode: Int) {
-                        if (id == utteranceId) finish()
-                    }
-
-                    override fun onStop(id: String?, interrupted: Boolean) {
-                        if (id == utteranceId) finish()
-                    }
-                })
-                val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
-                if (result != TextToSpeech.SUCCESS) {
+                player.setOnPreparedListener { prepared ->
+                    runCatching { prepared.start() }.onFailure { finish() }
+                }
+                player.setOnCompletionListener { finish() }
+                player.setOnErrorListener { _, _, _ -> finish(); true }
+                try {
+                    player.setDataSource(previewFile.absolutePath)
+                    player.prepareAsync()
+                } catch (failure: Exception) {
+                    AppLog.w("TtsEngine", "Offline TTS preview playback failed", failure)
                     finish()
                 }
-
-                cont.invokeOnCancellation {
-                    try { engine.stop() } catch (_: Exception) {}
-                    finish()
-                }
+                cont.invokeOnCancellation { finish() }
             }
         }
     }
-
     fun stopPreview() {
         val finish = finishActivePreview
         if (finish != null) {
-            try { tts?.stop() } catch (_: Exception) {}
             finish()
         } else {
+            try { tts?.stop() } catch (_: Exception) {}
             abandonPreviewAudioFocus()
         }
     }
@@ -271,9 +273,139 @@ class TtsEngine @Inject constructor(
         stopPreview()
         tts?.shutdown()
         tts = null
+        synchronized(sherpaLock) {
+            kokoroRuntime?.free()
+            piperRuntime?.free()
+            kokoroRuntime = null
+            piperRuntime = null
+            phonemizerReady = false
+        }
         isReady = false
     }
 
+    private fun hasBundledOfflineModels(): Boolean {
+        val kokoro = File(sherpaModelRoot, "kokoro")
+        val piper = File(sherpaModelRoot, "piper")
+        return (File(kokoro, "model.onnx").length() > 20_000_000L &&
+            File(kokoro, "voices.bin").length() > 1_000_000L &&
+            File(kokoro, "tokens.txt").length() > 1_000L) ||
+            (File(piper, "model.onnx").length() > 1_000_000L &&
+                File(piper, "tokens.txt").length() > 1_000L)
+    }
+
+    private fun initializePhonemizer() {
+        if (phonemizerReady) return
+        synchronized(sherpaLock) {
+            if (!phonemizerReady) {
+                piperPhonemizeInitialize(context)
+                phonemizerReady = true
+            }
+        }
+    }
+
+    private fun loadKokoroRuntime(): OfflineTts? = synchronized(sherpaLock) {
+        kokoroRuntime?.let { return@synchronized it }
+        val directory = File(sherpaModelRoot, "kokoro")
+        val model = File(directory, "model.onnx")
+        val voices = File(directory, "voices.bin")
+        val tokens = File(directory, "tokens.txt")
+        if (model.length() <= 20_000_000L || voices.length() <= 1_000_000L || tokens.length() <= 1_000L) {
+            return@synchronized null
+        }
+        runCatching {
+            initializePhonemizer()
+            OfflineTts(
+                config = OfflineTtsConfig(
+                    model = OfflineTtsModelConfig(
+                        kokoro = OfflineTtsKokoroModelConfig(
+                            model = model.absolutePath,
+                            voices = voices.absolutePath,
+                            tokens = tokens.absolutePath,
+                            lang = "en-us",
+                        ),
+                        numThreads = 2,
+                        provider = "cpu",
+                    ),
+                ),
+            ).also { kokoroRuntime = it }
+        }.onFailure { AppLog.w("TtsEngine", "Kokoro ONNX runtime initialization failed", it) }.getOrNull()
+    }
+
+    private fun loadPiperRuntime(): OfflineTts? = synchronized(sherpaLock) {
+        piperRuntime?.let { return@synchronized it }
+        val directory = File(sherpaModelRoot, "piper")
+        val model = File(directory, "model.onnx")
+        val tokens = File(directory, "tokens.txt")
+        if (model.length() <= 1_000_000L || tokens.length() <= 1_000L) return@synchronized null
+        runCatching {
+            initializePhonemizer()
+            OfflineTts(
+                config = OfflineTtsConfig(
+                    model = OfflineTtsModelConfig(
+                        vits = OfflineTtsVitsModelConfig(
+                            model = model.absolutePath,
+                            tokens = tokens.absolutePath,
+                        ),
+                        numThreads = 2,
+                        provider = "cpu",
+                    ),
+                ),
+            ).also { piperRuntime = it }
+        }.onFailure { AppLog.w("TtsEngine", "Piper ONNX runtime initialization failed", it) }.getOrNull()
+    }
+
+    private fun synthesizeWithSherpa(text: String, style: VoiceStyle, locale: Locale): File? {
+        if (text.isBlank() || !locale.language.equals("en", ignoreCase = true)) return null
+        val phonemes = runCatching {
+            initializePhonemizer()
+            val result = piperPhonemizeText(text, "en-us") ?: return null
+            try { Array(result.numSentences) { index -> result.getPhonemes(index) } }
+            finally { result.close() }
+        }.onFailure { AppLog.w("TtsEngine", "English phonemization failed", it) }.getOrNull() ?: return null
+        val engines = listOfNotNull(loadKokoroRuntime(), loadPiperRuntime())
+        if (engines.isEmpty()) return null
+        cleanupOldFiles()
+        val id = UUID.randomUUID().toString()
+        val outputFile = File(outputDir, "${TTS_FILE_PREFIX}${id}.wav")
+        val partialFile = File(outputDir, "${TTS_FILE_PREFIX}${id}.partial.wav")
+        for (engine in engines) {
+            try {
+                val audio = engine.generateWithConfig(
+                    text,
+                    GenerationConfig(sid = 0, speed = style.rate.coerceIn(0.6f, 1.6f), phonemeCodepoints = phonemes),
+                )
+                check(audio.samples.isNotEmpty() && audio.sampleRate > 0) { "TTS runtime returned empty audio" }
+                writePcm16Wav(partialFile, audio.samples, audio.sampleRate)
+                val finalized = finalizeSynthesizedTtsFile(partialFile, outputFile)
+                if (finalized != null) return finalized
+            } catch (failure: Exception) {
+                AppLog.w("TtsEngine", "Sherpa ONNX synthesis attempt failed", failure)
+                partialFile.delete()
+                outputFile.delete()
+            }
+        }
+        return null
+    }
+
+    private fun writePcm16Wav(file: File, samples: FloatArray, sampleRate: Int) {
+        require(samples.isNotEmpty() && sampleRate in 8_000..96_000)
+        val dataBytes = Math.multiplyExact(samples.size, 2)
+        FileOutputStream(file).buffered().use { output ->
+            fun ascii(value: String) = output.write(value.toByteArray(Charsets.US_ASCII))
+            fun intLe(value: Int) {
+                output.write(value and 0xff); output.write((value ushr 8) and 0xff)
+                output.write((value ushr 16) and 0xff); output.write((value ushr 24) and 0xff)
+            }
+            fun shortLe(value: Int) { output.write(value and 0xff); output.write((value ushr 8) and 0xff) }
+            ascii("RIFF"); intLe(36 + dataBytes); ascii("WAVE"); ascii("fmt "); intLe(16)
+            shortLe(1); shortLe(1); intLe(sampleRate); intLe(sampleRate * 2); shortLe(2); shortLe(16)
+            ascii("data"); intLe(dataBytes)
+            samples.forEach { sample ->
+                val pcm = (sample.takeIf { it.isFinite() } ?: 0f).coerceIn(-1f, 1f)
+                shortLe((pcm * if (pcm < 0f) 32768f else 32767f).toInt())
+            }
+        }
+    }
     /**
      * Clean up abandoned partial TTS files. Finished clips are project assets and
      * can be referenced by saved timelines, so age-based deletion is unsafe.
