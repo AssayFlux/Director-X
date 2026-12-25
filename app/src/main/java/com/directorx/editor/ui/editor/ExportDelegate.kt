@@ -1911,6 +1911,48 @@ class ExportDelegate(
                     }
                 }
 
+                val forgeFailure = try {
+                    validateWithForge(outputFile)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    outputFile.delete()
+                    throw cancelled
+                }
+                if (forgeFailure != null) {
+                    outputFile.delete()
+                    val message = "Export validation failed: $forgeFailure"
+                    updateExport {
+                        it.copy(
+                            state = ExportState.ERROR,
+                            progress = 0f,
+                            errorMessage = message,
+                            lastExportedFilePath = null,
+                        )
+                    }
+                    recordExportHistory(
+                        sourceState = currentState,
+                        status = ExportHistoryStatus.FAILED,
+                        startedAtMs = startedAtMs,
+                        outputFile = null,
+                        config = configWithChapters,
+                        timelineDurationMs = totalDurationMs,
+                        errorMessage = message,
+                        diagnosticSummary = "MOLI FORGE rejected the completed video export.",
+                        healthReport = healthReport,
+                    )
+                    recordExportIncident(
+                        sourceState = currentState,
+                        failedPhase = "forge-validation",
+                        error = IllegalStateException(forgeFailure),
+                        errorMessage = forgeFailure,
+                        config = configWithChapters,
+                        timelineDurationMs = totalDurationMs,
+                        startedAtMs = startedAtMs,
+                        healthReport = healthReport,
+                    )
+                    showToast(message)
+                    return@launch
+                }
+
                 // Finalize the `{sizeMB}` filename token (if used) by
                 // renaming the output to include the actual MB count.
                 // No-op when the template didn't reference the token,
