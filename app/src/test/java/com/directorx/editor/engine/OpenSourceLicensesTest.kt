@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class OpenSourceLicensesTest {
     @Test
@@ -45,11 +46,26 @@ class OpenSourceLicensesTest {
         val generatedArtifacts = RuntimeOpenSourceLicensesGenerated.notices.map { it.artifact }
 
         assertEquals(generatedArtifacts.size, generatedArtifacts.distinct().size)
-        assertTrue(RuntimeOpenSourceLicensesGenerated.notices.count { it.artifact.startsWith("native:") } >= 15)
+        // The generated Kotlin inventory intentionally covers releaseRuntimeClasspath only.
+        // Vendored native notices are maintained as reviewed upstream licence files, not
+        // fabricated Maven-style runtime coordinates.
+        assertTrue(generatedArtifacts.none { it.startsWith("native:") })
         assertTrue(RuntimeOpenSourceLicensesGenerated.notices.count { !it.artifact.startsWith("native:") } >= 200)
         RuntimeOpenSourceLicensesGenerated.notices.forEach { generated ->
             assertNotNull(OpenSourceLicenses.noticeForArtifact(generated.artifact))
         }
+
+        val repositoryRoot = generateSequence(File("").absoluteFile) { it.parentFile }
+            .firstOrNull { File(it, "Licences/Upstream").isDirectory }
+            ?: error("Could not locate the vendored upstream licence inventory")
+        val nativeLicences = File(repositoryRoot, "Licences/Upstream")
+        assertTrue("The upstream licence index must be present", File(nativeLicences, "UPSTREAM_LICENSES.md").isFile)
+        val legalFiles = nativeLicences.walkTopDown()
+            .filter { file ->
+                file.isFile && Regex("(?i)(license|licence|copying|copyright|notice)").containsMatchIn(file.name)
+            }
+            .count()
+        assertTrue("Vendored native projects must retain their own licence/notice files", legalFiles >= 15)
     }
 
     @Test
