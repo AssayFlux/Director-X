@@ -361,6 +361,7 @@ public:
 
         std::size_t cursor = 12, data_offset = 0, data_size = 0;
         std::uint16_t format = 0, channels = 0, bits = 0, block_align = 0;
+        std::uint32_t sample_rate = 0;
         while (cursor + 8 <= bytes.size()) {
             const std::uint32_t chunk_size = u32(cursor + 4);
             const std::size_t payload = cursor + 8;
@@ -371,6 +372,7 @@ public:
                     return moli::engine::ToolResult::fail("WAVE format chunk is incomplete");
                 format = u16(payload);
                 channels = u16(payload + 2);
+                sample_rate = u32(payload + 4);
                 block_align = u16(payload + 12);
                 bits = u16(payload + 14);
             } else if (std::memcmp(bytes.data() + cursor, "data", 4) == 0) {
@@ -380,6 +382,7 @@ public:
             cursor = payload + chunk_size + (chunk_size & 1U);
         }
         if (format != 1 || bits != 16 || channels == 0 || channels > 8 ||
+            sample_rate < 8000 || sample_rate > 192000 ||
             block_align != channels * 2 || data_offset == 0 || data_size == 0 ||
             data_size % block_align != 0)
             return moli::engine::ToolResult::fail("WAVE supports PCM16 WAV with 1..8 channels only");
@@ -422,7 +425,7 @@ public:
         }
         return moli::engine::ToolResult::ok({
             {"worker", "WAVE"}, {"output_path", output.string()},
-            {"gain_db", gain_db}, {"channels", channels}, {"sample_rate", u32(24)},
+            {"gain_db", gain_db}, {"channels", channels}, {"sample_rate", sample_rate},
             {"samples_processed", sample_count}, {"size_bytes", bytes.size()}
         });
     }
