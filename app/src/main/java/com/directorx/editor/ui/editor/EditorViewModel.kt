@@ -2844,6 +2844,8 @@ class EditorViewModel @Inject constructor(
                     snapshot.label.ifEmpty { appContext.getString(R.string.panel_snapshot_untitled) }
                 )
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.w("EditorViewModel", "Snapshot restore failed for ${snapshot.id}", e)
             showToast(appContext.getString(R.string.snapshot_restore_failed))
@@ -3005,6 +3007,8 @@ class EditorViewModel @Inject constructor(
                 } else {
                     showToast(text(R.string.vm_backup_export_failed_toast))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 AppLog.e("EditorViewModel", "Backup export failed", e)
                 showToast(text(R.string.editor_backup_failed_toast))
@@ -3101,6 +3105,8 @@ class EditorViewModel @Inject constructor(
                     }
                     showToast(text(R.string.editor_backup_import_failed_toast))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 AppLog.e("EditorViewModel", "Backup import failed", e)
                 showToast(text(R.string.editor_import_failed_toast))
@@ -3357,6 +3363,9 @@ class EditorViewModel @Inject constructor(
                     .distinct()
                 _state.update { it.copy(beatMarkers = beats, isAnalyzingBeats = false) }
                 showToast(text(R.string.vm_beats_detected_toast, beats.size))
+            } catch (cancelled: CancellationException) {
+                _state.update { it.copy(isAnalyzingBeats = false) }
+                throw cancelled
             } catch (e: Exception) {
                 _state.update { it.copy(isAnalyzingBeats = false) }
                 showToast(text(R.string.vm_beat_detection_failed_toast))
@@ -3546,6 +3555,9 @@ class EditorViewModel @Inject constructor(
                 saveProject()
                 showToast(text(R.string.vm_reframed_toast, targetAspect.label))
                 hideSmartReframe()
+            } catch (cancelled: CancellationException) {
+                _state.update { it.copyAi { ai -> ai.copy(isReframing = false) } }
+                throw cancelled
             } catch (e: Exception) {
                 _state.update { it.copyAi { ai -> ai.copy(isReframing = false) } }
                 AppLog.e("EditorViewModel", "Smart reframe failed", e)
@@ -3861,6 +3873,16 @@ class EditorViewModel @Inject constructor(
                 }
                 saveProject()
                 showToast(text(R.string.vm_noise_reduction_applied_toast, mode.displayName))
+            } catch (cancelled: CancellationException) {
+                _state.update {
+                    it.copyAi { ai ->
+                        ai.copy(
+                            isAnalyzingNoise = false,
+                            noiseAnalysisResult = null
+                        )
+                    }
+                }
+                throw cancelled
             } catch (e: Exception) {
                 _state.update {
                     it.copyAi { ai ->
@@ -4439,6 +4461,8 @@ class EditorViewModel @Inject constructor(
                 } else {
                     showToast(text(R.string.vm_sync_failed_toast))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 AppLog.e("EditorViewModel", "Multi-cam sync failed", e)
                 showToast(text(R.string.editor_multicam_sync_failed_toast))
@@ -5056,6 +5080,8 @@ class EditorViewModel @Inject constructor(
                         text(R.string.vm_backup_export_failed_toast)
                     }
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 AppLog.e("EditorViewModel", "Project archive export failed", e)
                 showToast(text(R.string.editor_archive_export_failed_toast))
@@ -5898,6 +5924,8 @@ class EditorViewModel @Inject constructor(
                 }
                 saveProject()
                 showToast(text(R.string.vm_ducking_applied_toast, speechRegions.size))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 AppLog.e("EditorViewModel", "Auto-duck failed", e)
                 showToast(text(R.string.editor_auto_duck_failed_toast))
@@ -6274,6 +6302,17 @@ class EditorViewModel @Inject constructor(
                     }
                 }
                 showToast(text(R.string.vm_frame_saved_toast, file.name))
+            } catch (cancelled: CancellationException) {
+                _state.update {
+                    it.copyExport { export ->
+                        export.copy(
+                            state = ExportState.CANCELLED,
+                            errorMessage = null,
+                            lastExportedFilePath = null,
+                        )
+                    }
+                }
+                throw cancelled
             } catch (e: Exception) {
                 AppLog.w("EditorVM", "Frame capture failed", e)
                 _state.update {
@@ -6669,6 +6708,8 @@ class EditorViewModel @Inject constructor(
                 } else {
                     showToast(text(R.string.vm_template_export_failed_toast))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 AppLog.e("EditorViewModel", "Template export failed", e)
                 showToast(text(R.string.project_template_export_failed))
@@ -6685,6 +6726,8 @@ class EditorViewModel @Inject constructor(
                 } else {
                     showToast(text(R.string.vm_template_import_failed_toast))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 AppLog.e("EditorViewModel", "Template import failed", e)
                 showToast(text(R.string.editor_import_failed_toast))
