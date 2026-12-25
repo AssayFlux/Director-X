@@ -86,10 +86,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only \\
-            -DDIRECTORX_FFMPEG_AVAILABLE=1 \\
-            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \\
-            -Iapp/src/main/cpp/core \\
+          g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only \
+            -DDIRECTORX_FFMPEG_AVAILABLE=1 \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            -Iapp/src/main/cpp/core \
             app/src/main/cpp/jni/native_media_bridge.cpp
       - name: Configure MOLI host tests
         run: cmake -S engine/host -B build/gamma-engine -DCMAKE_BUILD_TYPE=Release -DMOLI_BUILD_TESTS=ON
