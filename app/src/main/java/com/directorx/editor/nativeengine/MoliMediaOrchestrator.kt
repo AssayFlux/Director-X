@@ -429,6 +429,65 @@ class MoliMediaOrchestrator @Inject internal constructor(
         }
     }
 
+    /**
+     * Execute multitrack mixing as a first-class SAGE -> WAVE MIX plan step.
+     * The native WAVE Tool dispatches the bounded decode/mix operation back
+     * into this Android host, then returns a validated app-private WAV artifact.
+     */
+    suspend fun runSageWaveMix(
+        tracks: List<MoliWaveTrack>,
+        targetPeakDbfs: Double = -1.0,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): File = withContext(Dispatchers.IO) {
+        require(tracks.size in 1..16) { "WAVE mixing requires 1..16 audio tracks" }
+        require(targetPeakDbfs.isFinite() && targetPeakDbfs in -12.0..0.0) {
+            "WAVE target peak must be within -12..0 dBFS"
+        }
+        tracks.forEachIndexed { index, track ->
+            require(track.gainDb.isFinite() && track.gainDb in -24.0..12.0) {
+                "WAVE track $index gain must be within -24..12 dB"
+            }
+            require(track.offsetMs in 0L..3_600_000L) {
+                "WAVE track $index offset must be within 0..1 hour"
+            }
+            require(track.uri.scheme == "content" || track.uri.scheme == "file") {
+                "WAVE track $index accepts only content:// or file:// URIs"
+            }
+        }
+        check(ffmpegEngine.isAvailable()) { "WAVE multitrack decode requires the verified FFmpeg runtime" }
+        val trackInputs = JSONArray().apply {
+            tracks.forEach { track ->
+                put(JSONObject()
+                    .put("uri", track.uri.toString())
+                    .put("gain_db", track.gainDb)
+                    .put("offset_ms", track.offsetMs))
+            }
+        }
+        val workerInputs = JSONObject().put("WAVE", JSONObject()
+            .put("operation", "MIX")
+            .put("tracks", trackInputs)
+            .put("target_peak_dbfs", targetPeakDbfs))
+        val result = runSagePlan(
+            goal = "mix audio tracks with bounded peak normalization",
+            workerInputs = workerInputs,
+            requestedWorkers = listOf("WAVE"),
+            onEvent = onEvent,
+        )
+        val step = result.optJSONArray("steps")?.optJSONObject(0)
+        check(step?.optString("status") == "succeeded") {
+            step?.optString("error").orEmpty().ifBlank { "SAGE WAVE MIX did not complete" }
+        }
+        val outputs = step?.optJSONObject("outputs")
+            ?: throw IllegalStateException("SAGE WAVE MIX returned no output descriptor")
+        val root = File(appContext.cacheDir, "moli-wave-mix").canonicalFile
+        val output = File(outputs.optString("output_path")).canonicalFile
+        check(output.parentFile == root && output.extension.equals("wav", ignoreCase = true) &&
+            output.isFile && isValidPcm16Wave(output)) {
+            "SAGE WAVE MIX returned an invalid or out-of-scope PCM16 WAV artifact"
+        }
+        output
+    }
+
     /** Apply bounded PCM16 gain through the concrete MOLI WAVE worker. */
     suspend fun applyWaveGain(
         uri: Uri,
