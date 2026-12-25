@@ -49,7 +49,7 @@ class TrackedFilesAuditTest {
 
     /**
      * Sanity check: the public local-build/release contract files must remain tracked.
-     * Vendored MOLI sources retain their upstream documentation and licence notices;
+     * MAAM retains its subsystem documentation and model records; upstream sources retain their own documentation and licence notices;
      * Gamma's native integration records are approved engineering documentation.
      */
     @Test
@@ -75,15 +75,22 @@ class TrackedFilesAuditTest {
             return
         }
 
-        // Public release documents, Gamma integration records, MOLI component
-        // documentation, legal notices, native-module READMEs, asset guidance,
+        // Public release documents, Gamma integration records, MAAM subsystem
+        // documentation, per-project legal records, native-module READMEs, asset guidance,
         // and vendored upstream documentation are approved tracked Markdown.
         // Private planning notes outside these explicit project-owned locations
         // remain local-only.
         val releaseContractMarkdown = setOf(
             "agents.md",
             "README.md",
-            "ACKNOWLEDGMENTS.md",
+            "Acknowledgements/README.md",
+            "Notices/README.md",
+            "Licences/README.md",
+            "Acknowledgements/DirectorX/ACKNOWLEDGEMENT.md",
+            "Notices/DirectorX/NOTICE.md",
+            "MAAM/README.md",
+            "MAAM/models/GraniteTTM/README.md",
+            "MAAM/models/GraniteTTM/INFERENCE.md",
             "app/src/main/cpp/README.md",
             "docs/README.md",
             "docs/CURRENT_STATUS.md",
@@ -109,16 +116,14 @@ class TrackedFilesAuditTest {
             "docs/GAMMA-IMPLEMENTATION-AUDIT.md",
             "docs/GAMMA-INTEGRATION-ARCHITECTURE.md",
             "docs/GAMMA_INTEGRATION_ARCHITECTURE.md",
-            "docs/MOLI-Gamma-Integration.md",
+
         )
         val approvedMarkdownPrefixes = listOf(
-            "Assets/MOLI/",
-            "LICENSES/MOLI/",
-            "docs/MOLI/",
-            "directorx/",
-            "native/",
+            "MAAM/",
+            "Licences/",
+            "Acknowledgements/",
+            "Notices/",
             "third_party/",
-            "tools/moli/",
         )
         val trackedPrivateMarkdown = tracked.filter { path ->
             path.endsWith(".md") &&
