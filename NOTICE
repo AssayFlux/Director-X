@@ -9,11 +9,11 @@ https://github.com/SysAdminDoc/ClearCut
 
 The covered upstream portions remain under the MIT License. Preserve the exact copyright and permission notice in UPSTREAM-LICENSE-MIT.txt.
 
-## MOLI and mirrored upstream projects
+## Director X engine and mirrored upstream projects
 
-Gamma contains the MOLI orchestration core and a catalogue of upstream source mirrors. The catalogue includes GGML, llama.cpp, ONNX Runtime, SentencePiece, MediaPipe, FAISS, whisper.cpp, Real-ESRGAN, RIFE, SAM2, RNNoise, spdlog, FlatBuffers, nlohmann/json, fmt, Google Benchmark, CLI11, GoogleTest, Taskflow, FFmpeg, libplacebo, XNNPACK, OpenTimelineIO, Open3D, and OpenCV.
+Gamma contains the Director X processing engine and a catalogue of upstream source mirrors. The catalogue includes GGML, llama.cpp, ONNX Runtime, SentencePiece, MediaPipe, FAISS, whisper.cpp, Real-ESRGAN, RIFE, SAM2, RNNoise, spdlog, FlatBuffers, nlohmann/json, fmt, Google Benchmark, CLI11, GoogleTest, Taskflow, FFmpeg, libplacebo, XNNPACK, OpenTimelineIO, Open3D, and OpenCV.
 
-Individual upstream licence texts are retained in the source trees and under LICENSES/MOLI/. The consolidated index is LICENSES/MOLI/UPSTREAM_LICENSES.md. Some projects contain nested dependencies, file-specific exceptions, model/data licences, or additional notices; consult those original files before redistribution. Presence in the catalogue is not evidence that a project is linked into the Android application.
+Individual upstream licence texts are retained in the source trees and under LICENSES/Upstream/. The consolidated index is LICENSES/Upstream/UPSTREAM_LICENSES.md. Some projects contain nested dependencies, file-specific exceptions, model/data licences, or additional notices; consult those original files before redistribution. Presence in the catalogue is not evidence that a project is linked into the Android application.
 
 ## FFmpeg source
 
