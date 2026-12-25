@@ -32,20 +32,22 @@ OPSET = 17
 
 
 class ForecastWrapper(torch.nn.Module):
-    def __init__(self, model: torch.nn.Module) -> None:
+    def __init__(self, model: torch.nn.Module, channels: int) -> None:
         super().__init__()
         self.model = model
+        self.channels = channels
+        self.context_length = int(model.config.context_length)
+        self.prediction_length = int(model.config.prediction_length)
 
     def forward(self, past_values: torch.Tensor) -> torch.Tensor:
         # The pinned TTM-R2 checkpoint is univariate (num_input_channels=1).
         # Apply its shared channel-independent model to each telemetry feature,
-        # then restore the public [batch, horizon, feature] contract.
-        context_length = past_values.shape[1]
-        channels = past_values.shape[2]
-        per_channel = past_values.permute(0, 2, 1).reshape(-1, context_length, 1)
+        # then restore the public [batch, horizon, feature] contract. Keep
+        # context/channel dimensions static for the model's patch Unfold op.
+        per_channel = past_values.permute(0, 2, 1).reshape(-1, self.context_length, 1)
         result = self.model(past_values=per_channel, return_loss=False)
         forecast = result.prediction_outputs.squeeze(-1)
-        return forecast.reshape(-1, channels, self.model.config.prediction_length).transpose(1, 2)
+        return forecast.reshape(-1, self.channels, self.prediction_length).transpose(1, 2)
 
 
 def sha256(path: Path) -> str:
@@ -122,7 +124,7 @@ def main() -> int:
                 f"horizon={horizon}, channels={channels}"
             )
 
-        wrapper = ForecastWrapper(model).eval()
+        wrapper = ForecastWrapper(model, channels).eval()
         example = torch.zeros((1, context, channels), dtype=torch.float32)
         with torch.inference_mode():
             reference = wrapper(example)
