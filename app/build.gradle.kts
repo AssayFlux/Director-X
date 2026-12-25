@@ -124,6 +124,7 @@ val bundleTaskRequested = gradle.startParameter.taskNames.any { taskName ->
 android {
     namespace = "com.directorx.editor"
     compileSdk = 37
+    compileSdkMinor = 0
     // Pin the Android NDK used by the direct upstream native toolchain. AGP needs its
     // LLVM tools to extract SYMBOL_TABLE payloads from packaged JNI libraries.
     ndkVersion = "27.3.13750724"
