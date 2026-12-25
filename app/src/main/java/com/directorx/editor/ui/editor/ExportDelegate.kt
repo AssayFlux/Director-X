@@ -1864,9 +1864,12 @@ class ExportDelegate(
                             check(burnedFile.isFile && burnedFile.length() > 0L) {
                                 "Subtitle renderer produced no output"
                             }
-                            check(outputFile.delete() && burnedFile.renameTo(outputFile)) {
-                                "Could not replace the uncaptioned export"
-                            }
+                            // Same-directory POSIX rename atomically replaces the old render.
+                            // Never delete the valid original before the replacement is ready.
+                            android.system.Os.rename(
+                                burnedFile.absolutePath,
+                                outputFile.absolutePath,
+                            )
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             // cancelExport() already reported CANCELLED; a cancelled
                             // export leaves no file, captioned or not.
