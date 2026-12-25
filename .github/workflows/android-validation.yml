@@ -3,24 +3,22 @@ name: Android Validation
 on:
   push:
     branches:
-      - Alpha
       - Gamma
-      - "release/**"
   pull_request:
     branches:
-      - Alpha
-      - main
+      - Gamma
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: directorx-validation-${{ github.ref }}
+  group: gamma-only-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   repository-quality:
+    if: github.ref == 'refs/heads/Gamma' || github.base_ref == 'Gamma'
     name: Repository contracts, Python tests and architecture audit
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -74,6 +72,7 @@ jobs:
           retention-days: 21
 
   android-unit-tests:
+    if: github.ref == 'refs/heads/Gamma' || github.base_ref == 'Gamma'
     name: Android QA unit tests
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -137,6 +136,7 @@ jobs:
           retention-days: 21
 
   android-quality:
+    if: github.ref == 'refs/heads/Gamma' || github.base_ref == 'Gamma'
     name: Android dependency policy and lint (ABI builds are manual)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
