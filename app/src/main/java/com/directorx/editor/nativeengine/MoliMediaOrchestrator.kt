@@ -780,6 +780,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
         }
     }
 
+    /** True only when the native WAVE Tool and verified direct FFmpeg runtime are both ready. */
+    fun isWaveMixAvailable(): Boolean = isWorkerAvailable("WAVE") && ffmpegEngine.isAvailable()
+
     /** Current Android host-adapter state; distinct from the native C++ Tool registry. */
     fun phaseOneHostWorkerCatalog(): JSONArray = phaseOneWorkers.availability()
 
