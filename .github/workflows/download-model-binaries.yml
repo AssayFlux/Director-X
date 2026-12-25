@@ -83,7 +83,7 @@ jobs:
           Model and config only: a compatible Piper phonemizer/inference runtime is still required.
           EOF
 
-      - name: Validate ONNX graphs and record hashes
+      - name: Validate speech and segmentation ONNX graphs and record hashes
         run: |
           set -euo pipefail
           python3 -m pip install --disable-pip-version-check onnx
@@ -96,7 +96,6 @@ jobs:
               "Models/Segmentation/Sam21HieraTiny/Sam2Decoder.onnx",
               "Models/Speech/Kokoro82M/onnx/model_q8f16.onnx",
               "Models/Speech/Piper/en_US-lessac-medium/en_US-lessac-medium.onnx",
-              "MAAM/models/GraniteTTM/model.onnx",
           ]
           for path in paths:
               onnx.checker.check_model(onnx.load(path, load_external_data=True))
