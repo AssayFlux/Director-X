@@ -13,9 +13,10 @@ import org.json.JSONObject
 /**
  * Minimal JNI visibility for the integrated MOLI core.
  *
- * This bridge exposes cancellable MOLI job execution. The initial Android
- * FFmpeg-backed LENS adapter is registered only when the pinned native runtime
- * is linked; catalogue entries without a concrete adapter remain unavailable.
+ * This bridge exposes cancellable MOLI job execution and bounded worker progress
+ * events. Android FFmpeg-backed LENS, ORBIT and FORGE adapters are registered only
+ * when the pinned native runtime is linked; unavailable catalogue entries are not
+ * represented as executable workers.
  */
 internal data class MoliJobEvent(
     val jobId: String,
