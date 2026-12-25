@@ -10,7 +10,7 @@ Use an isolated, preferably ephemeral runner dedicated to this repository. Do no
 
 ## systemd deployment
 
-The file deploy/systemd/moli-worker-hardening.conf is a starting-point drop-in. Install it under the actual worker unit's .service.d directory, then run systemctl daemon-reload and restart the service. Adjust CPU and memory values to the host and model footprint; do not use the sample 4 GiB memory limit blindly.
+The file deploy/engine/systemd/moli-worker-hardening.conf is a starting-point drop-in. Install it under the actual worker unit's .service.d directory, then run systemctl daemon-reload and restart the service. Adjust CPU and memory values to the host and model footprint; do not use the sample 4 GiB memory limit blindly.
 
 The drop-in applies a per-process file-size ceiling (`LimitFSIZE=2G`) in addition to cgroup CPU/RAM/process/descriptor controls. This is a single-file limit, not a total disk quota. It intentionally does not impose a service lifetime cutoff; per-job deadlines remain the process runner's timeout and the host job supervisor's responsibility.\n\nThe drop-in restricts network address families to Unix sockets. If a configured worker genuinely needs network access, explicitly add only the required address families and enforce outbound destinations separately. Configure the actual state, model, input and output paths in the service unit with narrowly scoped ReadWritePaths; keep the rest of the filesystem read-only.
 
