@@ -1,18 +1,30 @@
 # MOLI integration into Director X Gamma
 
-The filesystem migration is complete: the standalone root `moli/` directory has been removed. MOLI components now live in Gamma's existing application, native, documentation, workflow, asset, dependency, test, tool, deployment and licence locations.
+Gamma is the integration/testing branch. Alpha, Beta and MOLI remain the authoritative working source branches; this branch is being reorganized to host Alpha's application experience and MOLI's engine/upstream toolchain.
 
-The canonical relocation map and source-boundary decisions are maintained in [`docs/MOLI/REPOSITORY_INTEGRATION_MAP.md`](MOLI/REPOSITORY_INTEGRATION_MAP.md).
+## Repository layout
 
-## Runtime status
+- Alpha application, Compose UI/UX, navigation, branding, signing certificates and important release/privacy documents remain in the Android app and root documentation.
+- Shared MOLI orchestration contracts and memory management live in `native/moli-core`.
+- Android JNI entry points live in `app/src/main/cpp/jni`; Android CMake builds the shared MOLI core and the Android-specific media bridge.
+- Host-only process execution and command adapters live in `native/moli-host`; host tests live in `tests/moli`.
+- MOLI upstream projects live once under `third_party/`; application/model assets live under `Assets/MOLI/`; notices are retained under `LICENSES/MOLI/`.
+- MOLI workflows, scripts, deployment configuration and documentation remain in their respective root locations.
 
-Filesystem integration does not mean every MOLI upstream project is built or available in the Android app.
+## Current integration boundary
 
-- Android compiles the portable orchestration and memory-management core under `app/src/main/cpp/moli`.
-- POSIX process execution and command-backed workers are host-only under `native/moli-host`.
-- Host tests and CMake package checks live under `tests/moli` and are run by MOLI Engine CI.
-- The 25 upstream projects are catalogued under root `third_party`; each requires its own platform, ABI, licence and runtime validation.
-- Android worker availability remains unavailable until a real in-process adapter is registered and passes initialization and device tests.
-- FFmpegKitNext remains until the native media implementation has full operation parity and no Kotlin callers remain.
+- The Android MOLI JNI bridge currently exposes engine diagnostics and a descriptive worker catalogue. It does not yet expose typed job submission, cancellation, progress/events or results to Kotlin, and it has no concrete Android worker registrations.
+- The Android media JNI bridge contains direct libav* operation implementations, but the configured per-ABI FFmpeg shared libraries and matching generated headers are not present in the current Gamma tree. CMake therefore selects the diagnostic-only media stub.
+- The Kotlin media layer still contains FFmpegKit imports/call sites. The FFmpegKit AAR dependency, Gradle checksum/provenance wiring, FFmpegKit capability entry, source-offer resource and FFmpegKit-specific build scripts/workflow have been removed from Gamma. Those Kotlin call sites are migration debt, not proof of a working direct-native path.
+- RIFE is a separate upstream tool and must be integrated as its own worker/runtime; it is not supplied by FFmpeg.
+- Upstream source presence does not mean a tool is built for Android, packaged, registered or available.
 
-The next work is runtime integration: typed Kotlin job APIs, Android worker adapters, JNI lifecycle and cancellation, and device-level validation.
+## Next integration work
+
+1. Connect Kotlin to MOLI through typed job submission, cancellation, events/progress and structured results.
+2. Register Android-safe in-process workers only after their native/model dependencies and lifecycle contracts exist.
+3. Promote direct FFmpeg only after ABI libraries, generated headers, provenance, licensing profile and operation parity are verified.
+4. Migrate the Kotlin media call sites away from FFmpegKit to the direct native API and MOLI workers.
+5. Keep each worker unavailable until initialization, resource limits, cancellation, error mapping and acceptance tests pass.
+
+This document describes source layout and known integration gaps; it does not claim a successful Android build, device test or worker acceptance.
