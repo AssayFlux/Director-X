@@ -4,6 +4,7 @@ on:
   push:
     branches: [Gamma]
     paths:
+      - .github/workflows/gamma-android-verify.yml
       - app/src/main/java/**
       - app/src/main/cpp/jni/**
       - app/src/test/**
