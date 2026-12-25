@@ -44,7 +44,7 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
         .put(capability(
             "CHROMA",
             true,
-            "AiFeatures histogram auto-colour analysis; BRIGHTNESS/CONTRAST/SATURATION/TEMPERATURE effect descriptors"
+            "AiFeatures histogram auto-colour and edge-sampled background analysis; auto CHROMA_KEY and grading descriptors"
         ))
         .put(capability(
             "DENOISE",
@@ -65,22 +65,42 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
             }
             when (codename.uppercase()) {
                 "CHROMA" -> {
-                    if (inputs.optString("mode", "AUTO_COLOR").equals("KEY", ignoreCase = true)) {
-                        val result = chromaKeyWorkerResult(inputs)
-                        onProgress(1f)
-                        result
-                    } else {
-                        onProgress(0.05f)
-                        val correction = aiFeatures.autoColorCorrect(uri) { progress ->
-                            onProgress((0.05f + progress * 0.9f).coerceIn(0f, 1f))
+                    when (inputs.optString("mode", "AUTO_COLOR").uppercase()) {
+                        "KEY" -> chromaKeyWorkerResult(inputs).also { onProgress(1f) }
+                        "AUTO_KEY" -> {
+                            onProgress(0.05f)
+                            val background = aiFeatures.analyzeBackground(uri)
+                            currentCoroutineContext().ensureActive()
+                            check(background.confidence >= 0.5f) {
+                                "CHROMA could not obtain a reliable edge-background estimate"
+                            }
+                            val result = chromaKeyWorkerResult(JSONObject()
+                                .put("key_r", android.graphics.Color.red(background.backgroundColor) / 255.0)
+                                .put("key_g", android.graphics.Color.green(background.backgroundColor) / 255.0)
+                                .put("key_b", android.graphics.Color.blue(background.backgroundColor) / 255.0)
+                                .put("similarity", background.recommendedSimilarity.toDouble())
+                                .put("smoothness", background.recommendedSmoothness.toDouble())
+                                .put("spill", background.recommendedSpill.toDouble()))
+                            result.put("analysis", "edge_sampled_background_estimate")
+                                .put("confidence", background.confidence)
+                                .put("detected_green_screen", background.isGreenScreen)
+                                .put("detected_blue_screen", background.isBlueScreen)
+                            onProgress(1f)
+                            result
                         }
-                        currentCoroutineContext().ensureActive()
-                        check(correction.confidence.isFinite() && correction.confidence >= 0.1f) {
-                            "CHROMA could not obtain a reliable colour analysis from the selected media"
+                        else -> {
+                            onProgress(0.05f)
+                            val correction = aiFeatures.autoColorCorrect(uri) { progress ->
+                                onProgress((0.05f + progress * 0.9f).coerceIn(0f, 1f))
+                            }
+                            currentCoroutineContext().ensureActive()
+                            check(correction.confidence.isFinite() && correction.confidence >= 0.1f) {
+                                "CHROMA could not obtain a reliable colour analysis from the selected media"
+                            }
+                            val result = chromaWorkerResult(correction)
+                            onProgress(1f)
+                            result
                         }
-                        val result = chromaWorkerResult(correction)
-                        onProgress(1f)
-                        result
                     }
                 }
                 "DENOISE" -> {
