@@ -369,16 +369,17 @@ class TtsEngine @Inject constructor(
         // or fails, so lower-memory devices never hold both ONNX sessions at once.
         val kokoro = loadKokoroRuntime()
         if (kokoro != null) {
-            try {
-                render(kokoro)?.let { return it }
+            val kokoroOutput = try {
+                render(kokoro)
             } catch (failure: Exception) {
                 AppLog.w("TtsEngine", "Kokoro synthesis failed; falling back to Piper", failure)
-            } finally {
-                synchronized(sherpaLock) {
-                    if (kokoroRuntime === kokoro) {
-                        kokoro.free()
-                        kokoroRuntime = null
-                    }
+                null
+            }
+            if (kokoroOutput != null) return kokoroOutput
+            synchronized(sherpaLock) {
+                if (kokoroRuntime === kokoro) {
+                    kokoro.free()
+                    kokoroRuntime = null
                 }
             }
             partialFile.delete()
