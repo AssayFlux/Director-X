@@ -5253,6 +5253,14 @@ class EditorViewModel @Inject constructor(
                                 frameRate = s.exportConfig.frameRate.toDouble(),
                                 clips = videoClips,
                                 audioTracks = audioClips,
+                                onEvent = { event ->
+                                    if (event.status == "running") {
+                                        AppLog.d(
+                                            "MOLI ORBIT",
+                                            "${(event.progress * 100f).toInt()}% ${event.message}",
+                                        )
+                                    }
+                                },
                             )
                         } catch (cancelled: CancellationException) {
                             throw cancelled
