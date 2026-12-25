@@ -1476,4 +1476,39 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativePollJobEvents(
     return to_java(env, events.dump());
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeCancelJob(
+    JNIEnv* env, jobject, jstring java_job_id) {
+    if (java_job_id == nullptr) return JNI_FALSE;
+    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
+    if (chars == nullptr) return JNI_FALSE;
+    const std::string job_id(chars);
+    env->ReleaseStringUTFChars(java_job_id, chars);
+    if (job_id.empty()) return JNI_FALSE;
+
+    std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+    const auto found = g_cancellations.find(job_id);
+    if (found == g_cancellations.end()) return JNI_FALSE;
+    found->second.request_stop();
+    return JNI_TRUE;
+}
+
 extern "C" JNIEXPORT void JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeFinishJob(
+    JNIEnv* env, jobject, jstring java_job_id) {
+    if (java_job_id == nullptr) return;
+    const char* chars = env->GetStringUTFChars(java_job_id, nullptr);
+    if (chars == nullptr) return;
+    const std::string job_id(chars);
+    env->ReleaseStringUTFChars(java_job_id, chars);
+    if (job_id.empty()) return;
+
+    {
+        std::lock_guard<std::mutex> lock(g_cancellations_mutex);
+        g_cancellations.erase(job_id);
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_job_events_mutex);
+        g_job_events.erase(job_id);
+    }
+}
