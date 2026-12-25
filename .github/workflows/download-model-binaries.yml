@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: Alpha
           lfs: true
           fetch-depth: 0
 
@@ -118,5 +118,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json
           git diff --cached --quiet && exit 0
-          git commit -m 'models: add verified Kokoro and Piper assets'
+          git commit -m 'models: add verified Kokoro, Piper and Whisper assets'
+          git fetch origin Alpha
+          git rebase origin/Alpha
           git push origin HEAD:Alpha
