@@ -5,10 +5,13 @@ import com.directorx.editor.model.Clip
 import com.directorx.editor.model.Track
 import com.directorx.editor.model.TrackType
 import org.junit.Assert.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@RunWith(RobolectricTestRunner::class)
 class MoliWaveMixPlannerTest {
     private fun clip(
         startMs: Long = 0L,
