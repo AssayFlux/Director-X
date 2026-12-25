@@ -3884,4 +3884,5 @@
     <string name="settings_sam21_model">SAM 2.1 Hiera Tiny (Tap-to-Segment)</string>
     <string name="settings_tts_models">Kokoro + Piper offline speech</string>
     <string name="settings_granite_model">Granite TTM-R2 forecasting</string>
+    <string name="privacy_dashboard_section_bundled">Bundled with the app</string>
 </resources>
