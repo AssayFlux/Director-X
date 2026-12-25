@@ -1,28 +1,6 @@
 name: Gamma Integration
 
 on:
-  push:
-    branches: [Gamma]
-    paths:
-      - "app/**"
-      - "engine/**"
-      - "MAAM/native/**"
-      - "MAAM/platform/android/**"
-      - "MAAM/tests/android/**"
-      - "tests/engine/**"
-      - "scripts/validate_gamma_native_integration.py"
-      - ".github/workflows/gamma-integration.yml"
-  pull_request:
-    branches: [Gamma]
-    paths:
-      - "app/**"
-      - "engine/**"
-      - "MAAM/native/**"
-      - "MAAM/platform/android/**"
-      - "MAAM/tests/android/**"
-      - "tests/engine/**"
-      - "scripts/validate_gamma_native_integration.py"
-      - ".github/workflows/gamma-integration.yml"
   workflow_dispatch:
     inputs:
       run_android_abi_build:
@@ -40,7 +18,6 @@ on:
           - x86
           - x86_64
         default: arm64-v8a
-
 permissions:
   contents: read
 

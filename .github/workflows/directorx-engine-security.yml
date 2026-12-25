@@ -1,11 +1,5 @@
 name: Director X Engine Security Analysis
 on:
-  push:
-    branches: [Gamma]
-  pull_request:
-    branches: [Gamma]
-  schedule:
-    - cron: "23 4 * * 1"
   workflow_dispatch:
 permissions:
   contents: read

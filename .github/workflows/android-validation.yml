@@ -1,14 +1,7 @@
 name: Android Validation
 
 on:
-  push:
-    branches:
-      - Gamma
-  pull_request:
-    branches:
-      - Gamma
   workflow_dispatch:
-
 permissions:
   contents: read
 

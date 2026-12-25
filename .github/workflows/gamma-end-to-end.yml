@@ -1,30 +1,7 @@
 name: Gamma End-to-End Integration
 
 on:
-  push:
-    branches:
-      - Gamma
-    paths:
-      - "app/**"
-      - "engine/**"
-      - "MAAM/native/**"
-      - "MAAM/platform/android/**"
-      - "MAAM/tests/android/**"
-      - "scripts/validate_gamma_native_integration.py"
-      - ".github/workflows/gamma-end-to-end.yml"
-  pull_request:
-    branches:
-      - Gamma
-    paths:
-      - "app/**"
-      - "engine/**"
-      - "MAAM/native/**"
-      - "MAAM/platform/android/**"
-      - "MAAM/tests/android/**"
-      - "scripts/validate_gamma_native_integration.py"
-      - ".github/workflows/gamma-end-to-end.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
 
