@@ -365,12 +365,12 @@ Each ABI package contains `libavutil`, `libswresample`, `libswscale`, `libavcode
 
 ### Gamma-only GitHub Actions workflows
 
-Both workflows are manual-dispatch only; neither runs on pushes or pull requests, and both reject refs other than `Gamma`.
+Both workflows are push-triggered only for scoped paths on `Gamma`; neither runs on Alpha, Beta or pull requests. The FFmpeg pipeline starts when its workflow, build script or CMake gate changes, then promotes the verified four-ABI set and runs Android verification. The separate Android verification workflow covers subsequent Gamma application/JNI/test changes.
 
 1. **Gamma - FFmpeg Android ABI promotion** (`.github/workflows/gamma-ffmpeg-abi.yml`) builds all four ABIs in parallel, validates ELF architecture, 16 KB LOAD alignment, dependency closure, loader SONAMEs and provenance, then promotes the complete package to Gamma in one commit.
 2. **Gamma - Android native and application verification** (`.github/workflows/gamma-android-verify.yml`) verifies all four promoted packages, runs `:app:testQaUnitTest`, and builds `:app:assembleDebug` across the configured ABI matrix.
 
-To run them, select the `Gamma` branch in GitHub Actions, run the FFmpeg promotion workflow first, and run Android verification after promotion completes. These workflows have been added to Gamma but have not yet been dispatched; therefore no FFmpeg ABI binary is claimed as built or promoted by this update. Until the promotion workflow completes successfully, the app continues to fail closed to its diagnostic-only FFmpeg path.
+The Gamma FFmpeg workflow is configured to build all four ABIs, promote the verified package to Gamma, and then run the Android verification job. The Android verification workflow also runs on later scoped application changes. No successful build or promotion is claimed until the workflow run and its artifacts are inspected. Until that run succeeds, the app continues to fail closed to its diagnostic-only FFmpeg path.
 
 ### Local FFmpeg build
 
