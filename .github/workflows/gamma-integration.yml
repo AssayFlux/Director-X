@@ -136,6 +136,25 @@ jobs:
         run: ./gradlew :app:testQaUnitTest --no-daemon --console=plain --stacktrace
       - name: Run Android QA lint
         run: ./gradlew :app:lintQa --no-daemon --console=plain --stacktrace
+      - name: Assemble the Gamma QA APK
+        run: ./gradlew :app:assembleQa --no-daemon --console=plain --stacktrace
+      - name: Verify the Gamma QA APK exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/qa/app-qa.apk"
+          if [[ ! -f "$APK" ]]; then
+            APK="$(find app/build/outputs/apk/qa -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          fi
+          test -n "$APK" && test -s "$APK"
+          echo "Gamma QA APK: $APK ($(stat -c '%s' "$APK") bytes)"
+      - name: Upload Gamma QA APK
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gamma-qa-apk
+          path: app/build/outputs/apk/qa/*.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Android test reports
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
