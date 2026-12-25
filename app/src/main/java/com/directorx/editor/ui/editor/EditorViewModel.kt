@@ -5236,6 +5236,12 @@ class EditorViewModel @Inject constructor(
                                 "Timeline preflight was unavailable; retaining the full-fidelity Kotlin OTIO exporter",
                                 failure
                             )
+                        } catch (failure: LinkageError) {
+                            AppLog.w(
+                                "MOLI ORBIT",
+                                "Native ORBIT linkage failed; retaining the full-fidelity Kotlin OTIO exporter",
+                                failure
+                            )
                         }
                     }
                 }
