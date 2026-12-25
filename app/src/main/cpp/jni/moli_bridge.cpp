@@ -667,7 +667,7 @@ public:
         if (ec || parent != root)
             return moli::engine::ToolResult::fail("SCRIBE output must be a direct child of allowed_root");
 
-        auto timestamp = [](double seconds) {
+        auto timestamp = [&format](double seconds) {
             const auto millis = static_cast<std::int64_t>(std::llround(seconds * 1000.0));
             const auto hours = millis / 3600000;
             const auto minutes = (millis / 60000) % 60;
@@ -682,7 +682,7 @@ public:
 
         if (context.report_progress) context.report_progress(0.05, "Validating subtitle segments");
         std::ostringstream document;
-        if (format == "VTT") document << "WEBVTT\\n\\n";
+        if (format == "VTT") document << "WEBVTT\n\n";
         double previous_start = -1.0;
         for (std::size_t i = 0; i < segments.size(); ++i) {
             if (context.cancellation.stop_requested())
@@ -709,7 +709,8 @@ public:
                 start < previous_start || text.empty() || text.size() > 16384)
                 return moli::engine::ToolResult::fail("SCRIBE segment timing or text is outside supported bounds");
             previous_start = start;
-            document << (i + 1) << '\n' << timestamp(start) << " --> " << timestamp(end) << '\n';
+            if (format == "SRT") document << (i + 1) << '\n';
+            document << timestamp(start) << " --> " << timestamp(end) << '\n';
             for (const char ch : text) {
                 if (ch != '\r') document << ch;
             }
@@ -717,7 +718,7 @@ public:
             if (document.tellp() > static_cast<std::streamoff>(4U * 1024U * 1024U))
                 return moli::engine::ToolResult::fail("SCRIBE output exceeds 4 MiB");
             if (context.report_progress &&
-                ((i + 1) % 50 == 0 || i + 1 == inputs["segments"].size())) {
+                ((i + 1) % 50 == 0 || i + 1 == segments.size())) {
                 const double fraction = static_cast<double>(i + 1) /
                     static_cast<double>(segments.size());
                 context.report_progress(0.05 + 0.65 * fraction,
