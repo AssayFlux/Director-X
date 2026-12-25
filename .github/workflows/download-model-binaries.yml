@@ -54,9 +54,7 @@ jobs:
           curl -fL --retry 5 "$url" -o "$root/vocab.json"
           echo 'f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f  '"$root/vocab.json" | sha256sum --check
           python3 -c 'import json; v=json.load(open("Models/Speech/WhisperTinyEn/vocab.json")); assert isinstance(v, dict) and len(v) > 1000'
-          grep -v 'vocab.json$' "$root/Sha256Sums.txt" > "$root/Sha256Sums.txt.tmp"
-          printf '%s  vocab.json\n' 'f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f' >> "$root/Sha256Sums.txt.tmp"
-          mv "$root/Sha256Sums.txt.tmp" "$root/Sha256Sums.txt"
+          grep -v 'vocab.json$'
       - name: Download Kokoro model and voice packs
         run: |
           set -euo pipefail
