@@ -1024,8 +1024,10 @@ public:
     moli::engine::Payload input_schema() const override {
         return {
             {"type", "object"},
-            {"required", {"uri"}},
-            {"properties", {{"uri", {{"type", "string"}, {"minLength", 1}}}}},
+            {"properties", {
+                {"uri", {{"type", "string"}, {"minLength", 1}}},
+                {"tracks", {{"type", "array"}, {"minItems", 1}, {"maxItems", 16}}}
+            }},
         };
     }
     std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
