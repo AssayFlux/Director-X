@@ -22,6 +22,7 @@ fun resolveSigningSecret(vararg keys: String): String? {
     }
 }
 
+val directorXMinSdk = 31
 val runtimeNoticeGeneratedDir = layout.buildDirectory.dir("generated/source/runtimeNotices")
 val assayFluxBrandAssetsDir = layout.buildDirectory.dir("generated/assets/assayfluxBrand")
 val directorXLauncherResDir = layout.buildDirectory.dir("generated/res/directorXLauncher")
@@ -131,7 +132,7 @@ android {
 
     defaultConfig {
         applicationId = "com.directorx.editor"
-        minSdk = 31
+        minSdk = directorXMinSdk
         targetSdk = 37
         versionCode = 3
         versionName = "v0.1.2"
@@ -157,6 +158,7 @@ android {
         }
         externalNativeBuild {
             cmake {
+                arguments += listOf("-DDIRECTORX_APP_NATIVE_API=$directorXMinSdk")
                 cppFlags += listOf("-std=c++20", "-fvisibility=hidden")
             }
         }
