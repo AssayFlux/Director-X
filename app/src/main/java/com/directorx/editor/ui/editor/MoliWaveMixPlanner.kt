@@ -37,7 +37,8 @@ internal object MoliWaveMixPlanner {
         val unsupported = audibleTracks.any { track ->
             abs(track.pan) > 0.001f || track.audioEffects.isNotEmpty() ||
                 track.clips.any { clip ->
-                    clip.trimStartMs != 0L || clip.trimEndMs != clip.sourceDurationMs ||
+                    clip.sourceUri.scheme !in setOf("content", "file") || clip.durationMs <= 0L ||
+                clip.trimStartMs != 0L || clip.trimEndMs != clip.sourceDurationMs ||
                         clip.speed != 1f || clip.speedCurve != null || clip.isReversed ||
                         clip.fadeInMs > 0L || clip.fadeOutMs > 0L || clip.audioEffects.isNotEmpty()
                 }
