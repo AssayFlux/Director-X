@@ -24,6 +24,7 @@ struct ToolContext {
     std::stop_token cancellation;
     const Payload* previous_output{nullptr};
     std::string previous_step_id;
+    std::function<void(double, const std::string&)> report_progress;
 };
 struct ToolResult {
     bool success{false};
@@ -85,7 +86,7 @@ struct StepReport {
     Payload outputs{Payload::object()};
     std::string error;
 };
-struct EngineEvent { std::string job_id; std::string step_id; StepStatus status{StepStatus::pending}; std::size_t attempt{0}; std::string message; };
+struct EngineEvent { std::string job_id; std::string step_id; StepStatus status{StepStatus::pending}; std::size_t attempt{0}; std::string message; double progress{0.0}; };
 using EventHandler = std::function<void(const EngineEvent&)>;
 struct JobResult {
     bool success{false};
@@ -123,6 +124,6 @@ private:
     EventHandler events_;
     std::shared_ptr<memory::MemoryAdmissionController> admission_controller_;
     EngineLimits limits_;
-    void emit(const JobRequest&, const Step&, StepStatus, std::size_t, const std::string&) const noexcept;
+    void emit(const JobRequest&, const Step&, StepStatus, std::size_t, const std::string&, double progress = 0.0) const noexcept;
 };
 } // namespace moli::engine
