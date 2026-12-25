@@ -5,9 +5,9 @@ This page replaces the historical Beta/Alpha model inventory. It is an index and
 ## Canonical model locations
 
 - **Memory prediction:** `MAAM/models/GraniteTTM/` — IBM Granite TTM-R2 advisory telemetry forecaster.
-- **Shared application model assets:** `Assets/Models/` — non-MAAM models used by application capabilities, organized by model/capability.
+- **Other application models:** use app-private runtime storage or an explicitly documented feature-owned location with its own model card and licence record; do not use `Assets/Models/` for MAAM or general-purpose model storage.
 - **Android-delivered runtime models:** app-private runtime storage or an explicitly documented Android asset location; do not confuse downloaded runtime files with source-controlled shared assets.
-- **Model tooling:** `tools/engine/models/` until a complete path migration updates every script, workflow, test and documentation reference.
+- **MAAM model tooling:** `MAAM/tools/` — export, inference, telemetry sampling and contract tests.
 
 ## Model activation record
 
