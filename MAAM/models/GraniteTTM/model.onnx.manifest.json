@@ -5,7 +5,7 @@
   "checkpoint_file": "model.safetensors",
   "checkpoint_sha256": "a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710",
   "onnx_file": "model.onnx",
-  "onnx_sha256": "1dc4cf4748dc6e0b60fa29a0aefae7d248ccb86ea7ac1e8ef30be336120f41e1",
+  "onnx_sha256": "94e6170d28c02117797e861212eed3585588d5dc19b2f0c815966df023edc598",
   "opset": 17,
   "onnx_ir_version": 10,
   "input": {
@@ -42,7 +42,7 @@
       1
     ],
     "pytorch_parity": "passed",
-    "max_absolute_error": 1.7881393432617188e-07
+    "max_absolute_error": 2.384185791015625e-07
   },
   "runtime_policy": "Advisory forecasts only. Deterministic C++ resource admission, hard limits, worker permissions, queueing, cancellation and recovery remain authoritative.",
   "versions": {
