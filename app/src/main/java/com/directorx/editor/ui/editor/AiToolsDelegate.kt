@@ -307,7 +307,17 @@ class AiToolsDelegate(
 
     private fun beginTapToSegment() {
         if (!tapToSegmentEngine.isModelReady()) {
-            showAiRequirementPrompt("tap_segment")
+            // SAM 2.1 ships in the app. Re-check the private extracted copy;
+            // never send the user to a download/import flow for this model.
+            scope.launch {
+                val ready = withContext(Dispatchers.IO) { tapToSegmentEngine.verifyModel() }
+                if (ready) {
+                    stateFlow.update { it.copyAi { ai -> ai.copy(tapSegmentMode = true) } }
+                    showToast(text(R.string.ai_tap_segment_prompt_toast))
+                } else {
+                    showToast(text(R.string.ai_bundled_model_preparing_toast))
+                }
+            }
             return
         }
         stateFlow.update { it.copyAi { ai -> ai.copy(tapSegmentMode = true) } }
