@@ -12,6 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.directorx.editor.R
 import kotlinx.coroutines.launch
 
 /**
@@ -28,7 +30,7 @@ internal fun GraniteTtmInstallerPanel(
     var manifestUri by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember {
-        mutableStateOf(if (installed) "Granite TTM-R2 is installed and verified." else "Optional memory forecasting model is not installed.")
+        mutableStateOf(if (installed) R.string.settings_granite_ttm_installed else R.string.settings_granite_ttm_not_installed)
     }
     val scope = rememberCoroutineScope()
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
@@ -39,21 +41,21 @@ internal fun GraniteTtmInstallerPanel(
     }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Granite TTM-R2 memory forecasting")
-        Text("Download the validated ONNX model and manifest from the manual Granite TTM-R2 Actions run. Select both files here. Installation verifies the pinned checkpoint identity, export contract and ONNX SHA-256 before enabling inference. Forecasts remain advisory; native MAAM admission stays authoritative.")
+        Text(stringResource(R.string.settings_granite_ttm_title))
+        Text(stringResource(R.string.settings_granite_ttm_description))
         OutlinedButton(
             onClick = { modelPicker.launch(arrayOf("application/octet-stream", "application/onnx", "*/*")) },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(if (modelUri == null) "Select model.onnx" else "Model selected")
+            Text(stringResource(if (modelUri == null) R.string.settings_granite_ttm_select_model else R.string.settings_granite_ttm_model_selected))
         }
         OutlinedButton(
             onClick = { manifestPicker.launch(arrayOf("application/json", "text/json", "*/*")) },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(if (manifestUri == null) "Select model.onnx.manifest.json" else "Manifest selected")
+            Text(stringResource(if (manifestUri == null) R.string.settings_granite_ttm_select_manifest else R.string.settings_granite_ttm_manifest_selected))
         }
         Button(
             onClick = {
@@ -61,10 +63,10 @@ internal fun GraniteTtmInstallerPanel(
                 val manifest = manifestUri ?: return@Button
                 scope.launch {
                     busy = true
-                    message = "Verifying and installing Granite TTM-R2…"
+                    message = R.string.settings_granite_ttm_installing
                     val success = onInstall(model, manifest)
                     busy = false
-                    message = if (success) "Granite TTM-R2 installed and SHA-256 verified." else "Installation failed. The model or manifest did not pass integrity checks."
+                    message = if (success) R.string.settings_granite_ttm_success else R.string.settings_granite_ttm_failed
                     if (success) {
                         modelUri = null
                         manifestUri = null
@@ -74,8 +76,8 @@ internal fun GraniteTtmInstallerPanel(
             enabled = !busy && modelUri != null && manifestUri != null,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(if (busy) "Installing…" else "Verify and install model")
+            Text(stringResource(if (busy) R.string.settings_granite_ttm_installing else R.string.settings_granite_ttm_install))
         }
-        Text(message)
+        Text(stringResource(message))
     }
 }
