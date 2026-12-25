@@ -24,7 +24,7 @@ struct ToolContext {
     std::stop_token cancellation;
     const Payload* previous_output{nullptr};
     std::string previous_step_id;
-    std::function<void(double, const std::string&)> report_progress;
+    std::function<void(double, const std::string&)> report_progress{};
 };
 struct ToolResult {
     bool success{false};
