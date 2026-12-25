@@ -405,9 +405,39 @@ class FFmpegEngine @Inject constructor(
         }
         return try {
             val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return false
-            descriptor.use { operation("/proc/self/fd/${it.fd}") }
+            if (descriptor.statSize >= 0L) {
+                descriptor.use { operation("/proc/self/fd/${it.fd}") }
+            } else {
+                // Some document providers return pipe-backed descriptors. FFmpeg
+                // demuxers and filters need seeking, so stage those streams to a
+                // bounded private file before entering the native C API.
+                val staged = File.createTempFile("directorx-native-input-", ".media", context.cacheDir)
+                try {
+                    android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+                        staged.outputStream().buffered().use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            var copied = 0L
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                if (count == 0) continue
+                                copied += count
+                                require(copied <= MAX_STAGED_MEDIA_BYTES) {
+                                    "Selected media exceeds the native staging limit"
+                                }
+                                output.write(buffer, 0, count)
+                            }
+                            require(copied > 0L) { "Selected media document is empty" }
+                        }
+                    }
+                    operation(staged.absolutePath)
+                } finally {
+                    runCatching { descriptor.close() }
+                    staged.delete()
+                }
+            }
         } catch (error: Exception) {
-            AppLog.w(TAG, "Could not open media URI through Android's file-descriptor API", error)
+            AppLog.w(TAG, "Could not open or stage media URI for the native FFmpeg API", error)
             false
         }
     }
@@ -515,6 +545,7 @@ class FFmpegEngine @Inject constructor(
 
     companion object {
         private const val TAG = "FFmpegEngine"
+        private const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
 
         fun escapeFilterPath(path: String): String = path
             .replace("\\", "\\\\")
