@@ -147,7 +147,7 @@ libraries = {name: hashlib.sha256((lib_dir / f'lib{name}.so').read_bytes()).hexd
 sonames = {}
 for name in components:
     dynamic = subprocess.check_output([readelf, '-d', str(lib_dir / f'lib{name}.so')], text=True)
-    match = re.search(r'\\(SONAME\\).*?\\[([^]]+)\\]', dynamic)
+    match = re.search(r'\(SONAME\).*?\[([^]]+)\]', dynamic)
     if not match:
         raise SystemExit(f'missing SONAME for lib{name}.so')
     sonames[name] = match.group(1)
