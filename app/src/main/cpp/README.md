@@ -31,7 +31,7 @@ The editor injects this singleton for LENS media probing, SCRIBE subtitle artifa
 - **FLOW / UPSCALE:** RIFE interpolation and Real-ESRGAN x4plus video processing through existing Kotlin engines. Both remain unavailable until model files are verified.
 - **CHROMA:** auto-colour and background-key analysis. It returns bounded descriptors; the editor transaction applies them to the project. It does not itself render a flattened video.
 - **DENOISE:** bounded still-image spatial denoise; audio processing uses DeepFilterNet/spectral-gate through the FFmpeg audio path. Published artifacts are app-private; callers own editor replacement/export decisions.
-- **WAVE:** native PCM16 gain, peak normalization and MIX operation. MIX dispatches through the registered WAVE Tool into the Android streaming mixer, which decodes up to 16 SAF sources with the verified FFmpeg runtime and publishes a bounded PCM16 WAV. SAGE can route multitrack mixing when callers supply each track URI, gain and offset. The artifact remains app-private until an editor import/publication step consumes it.
+- **WAVE:** native PCM16 gain, peak normalization and MIX operation. MIX dispatches through the registered WAVE Tool into the Android streaming mixer, which decodes up to 16 SAF sources with the verified FFmpeg runtime and publishes a bounded PCM16 WAV. The EditorViewModel end-to-end action runs the SAGE plan, atomically retains the mix under app files, imports it as an undoable AUDIO timeline clip through the standard media-import/autosave path, and publishes a Gallery-visible WAV copy through MediaStore. The project references the durable app-private copy; the MediaStore copy is a separate user-facing export.
 - **LENS:** staged app-private media probing; not a general-purpose decode/encode service.
 - **ORBIT:** validates staged source ranges and builds a structured OTIO document. The current editor path uses this as a preflight and retains the richer Kotlin OTIO exporter as the authoritative export, so ORBIT is not yet the editor's timeline commit path.
 - **FORGE:** validates the completed export artifact from the export delegate after the normal output verifier. It does not render or mux the export; failed validation rejects the export before it is reported complete.
@@ -47,10 +47,9 @@ CMake rejects partial or unproven runtime packages. It verifies ABI, FFmpeg rele
 ## Remaining product gates
 
 1. Make ORBIT's OTIO result an explicit preview/import/commit workflow, preserving the existing canonical ProjectDocument and fidelity gates.
-2. Connect WAVE MIX output to an editor audio-track import/placement workflow and user-facing SAF/MediaStore publication.
-3. Complete MediaStore/SAF publication and recovery for all private-cache worker artifacts.
-4. Add native unit/contract tests for SAGE, GRANITE, WAVE, SCRIBE, LENS, ORBIT and FORGE, plus Android host tests for all eight Kotlin workers.
-5. Build every supported ABI with the pinned FFmpeg package, run Gradle/native tests, and perform device acceptance for cancellation, malformed media, memory admission, model readiness, thermal limits and output integrity.
+2. Complete MediaStore/SAF publication and recovery for private-cache artifacts outside the WAVE workflow, including retry/cleanup policy.
+3. Add native unit/contract tests for SAGE, GRANITE, WAVE, SCRIBE, LENS, ORBIT and FORGE, plus Android host tests for all eight Kotlin workers.
+4. Build every supported ABI with the pinned FFmpeg package, run Gradle/native tests, and perform device acceptance for cancellation, malformed media, memory admission, model readiness, thermal limits and output integrity.
 
 ## Verification discipline
 
