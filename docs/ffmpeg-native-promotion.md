@@ -64,7 +64,7 @@ These three workers are the current native job vertical slice, not completion of
 
 The Kotlin application facade has been migrated: `FFmpegEngine.kt` now uses typed `NativeMediaBridge` calls for WAV/PCM extraction, PCM-to-M4A encoding, video transcode, reverse, image-sequence encoding, subtitle burn/extraction, loudness normalization, stream-copy trim, and concatenation. The old FFmpegKit imports, AAR calls, command argument execution helpers, and SAF parameter adapter have been removed from this application class.
 
-SAF content URIs are opened through Android file descriptors and passed to native operations as live `/proc/self/fd/<n>` paths. Native job IDs are cancelled when the calling coroutine is cancelled. Progress currently reports start/completion only; granular native progress events are still outstanding. The generic legacy `execute(command)` API deliberately rejects raw command strings rather than introducing an unsafe compatibility shim.
+SAF content URIs are opened through Android file descriptors and passed to native operations as live `/proc/self/fd/<n>` paths. Native job IDs are cancelled when the calling coroutine is cancelled. The MOLI JNI response now includes per-step lifecycle-event history (status, attempt and message); Kotlin does not yet stream those events while work is running. The direct media bridge still reports start/completion only; granular native media progress callbacks remain outstanding. The generic legacy `execute(command)` API deliberately rejects raw command strings rather than introducing an unsafe compatibility shim.
 
 The remaining gates are:
 
