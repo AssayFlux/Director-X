@@ -991,7 +991,17 @@ class AiToolsDelegate(
     }
 
     private suspend fun runAutoCaptions(clip: Clip) {
-        val useWhisper = aiFeatures.whisperEngine.isReady()
+        val useWhisper = if (aiFeatures.whisperEngine.isReady()) {
+            true
+        } else {
+            withContext(Dispatchers.IO) {
+                aiFeatures.whisperEngine.refreshModelState() == WhisperModelState.READY
+            }
+        }
+        if (!useWhisper) {
+            showToast(text(R.string.ai_bundled_model_preparing_toast))
+            return
+        }
         if (useWhisper) showToast(text(R.string.ai_transcribing_whisper_toast))
         val outcome = withContext(Dispatchers.Default) { aiFeatures.generateAutoCaptions(clip.sourceUri) }
         // A transcription that crashed is not silence. Reporting the two the same way
@@ -1195,6 +1205,15 @@ class AiToolsDelegate(
 
     private suspend fun runRemoveBg(clip: Clip) {
         val segEngine = aiFeatures.segmentationEngine
+        if (!segEngine.isReady()) {
+            val ready = withContext(Dispatchers.IO) {
+                segEngine.refreshModelState() == SegmentationModelState.READY
+            }
+            if (!ready) {
+                showToast(text(R.string.ai_bundled_model_preparing_toast))
+                return
+            }
+        }
         if (segEngine.isReady()) {
             val result = withContext(Dispatchers.Default) { segEngine.segmentVideoFrame(clip.sourceUri) }
             if (result == null || safeConfidence(result.confidence) < 0.05f) {
@@ -1217,6 +1236,15 @@ class AiToolsDelegate(
 
     private suspend fun runBgReplace(clip: Clip) {
         val segEngine = aiFeatures.segmentationEngine
+        if (!segEngine.isReady()) {
+            val ready = withContext(Dispatchers.IO) {
+                segEngine.refreshModelState() == SegmentationModelState.READY
+            }
+            if (!ready) {
+                showToast(text(R.string.ai_bundled_model_preparing_toast))
+                return
+            }
+        }
         if (segEngine.isReady()) {
             val result = withContext(Dispatchers.Default) { segEngine.segmentVideoFrame(clip.sourceUri) }
             if (result != null && safeConfidence(result.confidence) >= 0.05f) {
