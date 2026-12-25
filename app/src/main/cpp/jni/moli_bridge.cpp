@@ -781,12 +781,14 @@ public:
     moli::engine::Payload input_schema() const override {
         return {
             {"type", "object"},
-            {"required", {"allowed_root", "input_path", "output_path", "gain_db"}},
+            {"required", {"allowed_root", "input_path", "output_path"}},
             {"properties", {
                 {"allowed_root", {{"type", "string"}}},
                 {"input_path", {{"type", "string"}}},
                 {"output_path", {{"type", "string"}}},
-                {"gain_db", {{"type", "number"}, {"minimum", -24.0}, {"maximum", 12.0}}}
+                {"operation", {{"type", "string"}, {"enum", {"GAIN", "NORMALIZE_PEAK"}}}},
+                {"gain_db", {{"type", "number"}, {"minimum", -24.0}, {"maximum", 12.0}}},
+                {"target_peak_dbfs", {{"type", "number"}, {"minimum", -12.0}, {"maximum", 0.0}}}
             }},
             {"additionalProperties", false}
         };
@@ -802,13 +804,20 @@ public:
         if (!inputs.is_object() || !inputs.contains("allowed_root") ||
             !inputs["allowed_root"].is_string() || !inputs.contains("input_path") ||
             !inputs["input_path"].is_string() || !inputs.contains("output_path") ||
-            !inputs["output_path"].is_string() || !inputs.contains("gain_db") ||
-            !inputs["gain_db"].is_number())
-            return moli::engine::ToolResult::fail("WAVE requires allowed_root, input_path, output_path and gain_db");
+            !inputs["output_path"].is_string())
+            return moli::engine::ToolResult::fail("WAVE requires allowed_root, input_path and output_path");
 
-        const double gain_db = inputs["gain_db"].get<double>();
-        if (!std::isfinite(gain_db) || gain_db < -24.0 || gain_db > 12.0)
+        const std::string operation = inputs.value("operation", std::string("GAIN"));
+        if (operation != "GAIN" && operation != "NORMALIZE_PEAK")
+            return moli::engine::ToolResult::fail("WAVE operation must be GAIN or NORMALIZE_PEAK");
+        const double gain_db = inputs.value("gain_db", 0.0);
+        const double target_peak_dbfs = inputs.value("target_peak_dbfs", -1.0);
+        if (operation == "GAIN" &&
+            (!inputs.contains("gain_db") || !std::isfinite(gain_db) || gain_db < -24.0 || gain_db > 12.0))
             return moli::engine::ToolResult::fail("WAVE gain_db must be finite and within -24..12 dB");
+        if (operation == "NORMALIZE_PEAK" &&
+            (!std::isfinite(target_peak_dbfs) || target_peak_dbfs < -12.0 || target_peak_dbfs > 0.0))
+            return moli::engine::ToolResult::fail("WAVE target_peak_dbfs must be finite and within -12..0 dBFS");
 
         std::error_code ec;
         const fs::path root = fs::canonical(inputs["allowed_root"].get<std::string>(), ec);
@@ -899,8 +908,19 @@ public:
             data_size % block_align != 0)
             return moli::engine::ToolResult::fail("WAVE supports PCM16 WAV with 1..8 channels only");
 
-        const double multiplier = std::pow(10.0, gain_db / 20.0);
         const std::size_t sample_count = data_size / 2;
+        double peak_before = 0.0;
+        for (std::size_t i = 0; i < sample_count; ++i) {
+            const auto sample = static_cast<std::int16_t>(u16(data_offset + i * 2));
+            peak_before = std::max(peak_before, std::abs(static_cast<double>(sample)));
+        }
+        double multiplier = std::pow(10.0, gain_db / 20.0);
+        if (operation == "NORMALIZE_PEAK" && peak_before > 0.0) {
+            const double target_linear = std::pow(10.0, target_peak_dbfs / 20.0) * 32767.0;
+            // Avoid extreme amplification of near-silence and noise floors.
+            multiplier = std::min(target_linear / peak_before, std::pow(10.0, 24.0 / 20.0));
+        }
+        double peak_after = 0.0;
         for (std::size_t i = 0; i < sample_count; ++i) {
             if ((i & 0x3fffU) == 0 && context.cancellation.stop_requested())
                 return moli::engine::ToolResult::fail("WAVE cancelled while applying gain");
@@ -914,6 +934,7 @@ public:
             const auto sample = static_cast<std::int16_t>(raw);
             const double scaled = std::clamp(static_cast<double>(sample) * multiplier, -32768.0, 32767.0);
             const auto result = static_cast<std::int16_t>(std::lrint(scaled));
+            peak_after = std::max(peak_after, std::abs(static_cast<double>(result)));
             bytes[p] = static_cast<std::uint8_t>(result & 0xff);
             bytes[p + 1] = static_cast<std::uint8_t>((static_cast<std::uint16_t>(result) >> 8U) & 0xff);
         }
@@ -957,8 +978,11 @@ public:
             return moli::engine::ToolResult::fail("WAVE could not atomically publish the completed WAV output");
         if (context.report_progress) context.report_progress(0.95, "WAV artifact published");
         return moli::engine::ToolResult::ok({
-            {"worker", "WAVE"}, {"output_path", output.string()},
-            {"gain_db", gain_db}, {"channels", channels}, {"sample_rate", sample_rate},
+            {"worker", "WAVE"}, {"operation", operation}, {"output_path", output.string()},
+            {"gain_db", operation == "GAIN" ? gain_db : 20.0 * std::log10(std::max(multiplier, 1e-12))},
+            {"target_peak_dbfs", operation == "NORMALIZE_PEAK" ? target_peak_dbfs : nullptr},
+            {"peak_before", peak_before / 32768.0}, {"peak_after", peak_after / 32768.0},
+            {"channels", channels}, {"sample_rate", sample_rate},
             {"samples_processed", sample_count}, {"size_bytes", bytes.size()}
         });
     }
@@ -1446,4 +1470,3 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeFinishJob(
     }
     {
         std::lock_guard<std::mutex> lock(g_job_events_mutex);
-        g_job_events.erase(job_id);
