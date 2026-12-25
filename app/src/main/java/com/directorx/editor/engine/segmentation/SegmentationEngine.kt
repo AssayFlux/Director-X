@@ -72,7 +72,7 @@ class SegmentationEngine @Inject constructor(
 
     companion object {
         private const val MODEL_URL =
-            "https://raw.githubusercontent.com/AssayFlux/Director-X/9e0feff637913ff4483393923aba959485dafccf/X/selfie-segmenter/selfie_segmenter.tflite"
+            "https://raw.githubusercontent.com/AssayFlux/Director-X/5399ea35dee230faa409481b08dc5614fabf80c4/Models/Segmentation/SelfieSegmenter/SelfieSegmenter.tflite"
         private const val MODEL_SHA256 =
             "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
         private const val MIN_MODEL_BYTES = 32L * 1024L
