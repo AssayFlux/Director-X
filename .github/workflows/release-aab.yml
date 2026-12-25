@@ -1,10 +1,10 @@
-name: Alpha — Signed Release AAB
+name: Director X | Signed Release AAB
 
 on:
   workflow_dispatch:
     inputs:
       release_label:
-        description: Human-readable label for this signed AAB build
+        description: Release label recorded in the build summary
         required: true
         type: string
 
@@ -12,12 +12,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: directorx-signed-release-aab
+  group: directorx-production-release
   cancel-in-progress: false
 
 jobs:
-  signed-aab:
-    name: Verify release identity and build signed AAB
+  release:
+    name: Verify signing identity and package production AAB
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     environment: directorx-production-signing-v2
@@ -31,83 +31,81 @@ jobs:
       DIRECTORX_FIREBASE_API_KEY: ${{ secrets.DIRECTORX_FIREBASE_API_KEY }}
       DIRECTORX_FIREBASE_PROJECT_ID: ${{ secrets.DIRECTORX_FIREBASE_PROJECT_ID }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Checkout release revision
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+      - name: Configure JDK
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
           cache: gradle
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - name: Configure Python
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: scripts/requirements.txt
-      - name: Install Python asset renderers
+      - name: Install asset tooling
         run: |
           python -m pip install --disable-pip-version-check -r scripts/requirements.txt
           python -c "import cairosvg; from PIL import Image; import opentimelineio"
-      - name: Install Android SDK, NDK and CMake
+      - name: Install Android SDK components
         shell: bash
         run: |
           set -euo pipefail
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x 2>/dev/null | sort -V | tail -n 1)"
-          test -n "$SDKMANAGER" || { echo "::error::sdkmanager not found"; exit 1; }
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
-          test -f "$SDK_ROOT/platforms/android-37.0/android.jar"
-          test -x "$SDK_ROOT/build-tools/37.0.0/aapt"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
-      - name: Validate required environment secrets and materialize signing keystore
+          sdkmanager="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1)"
+          test -n "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+          test -s "$ANDROID_SDK_ROOT/platforms/android-37.0/android.jar"
+          test -x "$ANDROID_SDK_ROOT/build-tools/37.0.0/aapt"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Validate signing inputs and materialize private keystore
         env:
           DIRECTORX_KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
         shell: bash
         run: |
           set -euo pipefail
           for name in DIRECTORX_KEYSTORE_BASE64 DIRECTORX_STORE_PASSWORD DIRECTORX_KEY_ALIAS DIRECTORX_KEY_PASSWORD DIRECTORX_FIREBASE_APP_ID DIRECTORX_FIREBASE_API_KEY DIRECTORX_FIREBASE_PROJECT_ID; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing production environment secret: $name"
-              exit 1
-            fi
+            [[ -n "${!name:-}" ]] || { echo "::error::Missing required production environment secret: $name"; exit 1; }
           done
-          KEYSTORE="$RUNNER_TEMP/directorx-release-keystore.p12"
-          printf '%s' "$DIRECTORX_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
-          chmod 600 "$KEYSTORE"
-          test -s "$KEYSTORE"
-          echo "DIRECTORX_STORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
-          keytool -list -storetype PKCS12 -keystore "$KEYSTORE" -storepass "$DIRECTORX_STORE_PASSWORD" -alias "$DIRECTORX_KEY_ALIAS" >/dev/null
-          keytool -exportcert -rfc -storetype PKCS12 -keystore "$KEYSTORE" -storepass "$DIRECTORX_STORE_PASSWORD" -alias "$DIRECTORX_KEY_ALIAS" -file "$RUNNER_TEMP/directorx-release-cert.pem" >/dev/null
-          ACTUAL_FINGERPRINT="$(openssl x509 -in "$RUNNER_TEMP/directorx-release-cert.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          EXPECTED_FINGERPRINT="$(python -c 'import json; print(json.load(open("app/release-signing-identity.json"))["certificateSha256"])')"
-          [[ "$ACTUAL_FINGERPRINT" == "$EXPECTED_FINGERPRINT" ]] || { echo "::error::Environment keystore certificate does not match the pinned production signing identity."; exit 1; }
-      - name: Verify pinned signing certificate and build production AAB
-        run: |
-          set -euo pipefail
-          ./gradlew :app:verifyReleaseSigningIdentity :app:verifyResolvedAdvisoryFloors :app:bundleRelease --no-daemon --console=plain --stacktrace --warning-mode all
-      - name: Verify AAB exists and create checksum
+          keystore="$RUNNER_TEMP/directorx-release-keystore.p12"
+          printf '%s' "$DIRECTORX_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          chmod 600 "$keystore"
+          test -s "$keystore"
+          echo "DIRECTORX_STORE_FILE=$keystore" >> "$GITHUB_ENV"
+          keytool -list -storetype PKCS12 -keystore "$keystore" -storepass "$DIRECTORX_STORE_PASSWORD" -alias "$DIRECTORX_KEY_ALIAS" >/dev/null
+          keytool -exportcert -rfc -storetype PKCS12 -keystore "$keystore" -storepass "$DIRECTORX_STORE_PASSWORD" -alias "$DIRECTORX_KEY_ALIAS" -file "$RUNNER_TEMP/release-cert.pem" >/dev/null
+          actual="$(openssl x509 -in "$RUNNER_TEMP/release-cert.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          expected="$(python -c 'import json; print(json.load(open("app/release-signing-identity.json"))["certificateSha256"])')"
+          [[ "$actual" == "$expected" ]] || { echo "::error::Keystore certificate does not match the repository's production signing identity."; exit 1; }
+      - name: Verify release identity and build signed bundle
+        run: ./gradlew :app:verifyReleaseSigningIdentity :app:verifyResolvedAdvisoryFloors :app:bundleRelease --no-daemon --console=plain --stacktrace --warning-mode all
+      - name: Verify bundle and generate SHA-256 checksum
         shell: bash
+        env:
+          RELEASE_LABEL: ${{ inputs.release_label }}
         run: |
           set -euo pipefail
-          mapfile -t aabs < <(find app/build/outputs/bundle/release -type f -name '*.aab' -size +0c -print | sort)
-          test "${#aabs[@]}" -eq 1 || { echo "::error::Expected exactly one release AAB, found ${#aabs[@]}"; exit 1; }
-          sha256sum "${aabs[0]}" > "${aabs[0]}.sha256"
+          mapfile -t bundles < <(find app/build/outputs/bundle/release -type f -name '*.aab' -size +0c -print | sort)
+          test "${#bundles[@]}" -eq 1 || { echo "::error::Expected exactly one non-empty AAB; found ${#bundles[@]}."; exit 1; }
+          sha256sum "${bundles[0]}" > "${bundles[0]}.sha256"
           {
-            echo "### Signed Director X release AAB"
-            echo "- Label: ${{ inputs.release_label }}"
+            echo "## Signed Director X release"
+            echo "- Label: $RELEASE_LABEL"
             echo "- Commit: $GITHUB_SHA"
-            echo "- AAB: ${aabs[0]}"
-            echo "- Signing certificate: pinned identity verified"
+            echo "- Bundle: ${bundles[0]}"
+            echo "- Signing identity: verified against repository fingerprint"
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload signed AAB and mapping/native symbols
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+      - name: Upload signed bundle, checksum and symbols
+        uses: actions/upload-artifact@v6
         with:
-          name: directorx-signed-release-aab-${{ github.sha }}
+          name: directorx-production-aab-${{ github.run_id }}
           path: |
             app/build/outputs/bundle/release/*.aab
             app/build/outputs/bundle/release/*.sha256
@@ -115,3 +113,13 @@ jobs:
             app/build/outputs/native-debug-symbols/release/
           if-no-files-found: error
           retention-days: 90
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: directorx-release-diagnostics-${{ github.run_id }}
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
