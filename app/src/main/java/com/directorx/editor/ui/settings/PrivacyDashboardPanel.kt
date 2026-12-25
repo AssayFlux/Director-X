@@ -107,6 +107,11 @@ private fun SectionHeader(section: Section) {
             DirectorXAccents.Peach,
             R.string.privacy_dashboard_section_cloud,
         )
+        Section.BUNDLED_APP_CONTENT -> Triple(
+            Icons.Default.Apps,
+            DirectorXAccents.Green,
+            R.string.privacy_dashboard_section_bundled,
+        )
         Section.ON_DEVICE_COLLECTED -> Triple(
             Icons.Default.Computer,
             DirectorXAccents.Sky,
