@@ -291,8 +291,20 @@ android {
         getByName("main").kotlin.directories.add("$rootDir/MAAM/platform/android/src/main/java")
         getByName("test").kotlin.directories.add("$rootDir/MAAM/tests/android/src/test/java")
         getByName("main").assets.srcDir(assayFluxBrandAssetsDir.get().asFile)
+        // Model payloads are sourced from the repository's verified LFS-backed
+        // model directories. Packaging them as app assets removes first-run
+        // model downloads and keeps inference independent of network access.
+        getByName("main").assets.srcDir(rootProject.file("Models/Speech"))
+        getByName("main").assets.srcDir(rootProject.file("Models/Segmentation"))
+        getByName("main").assets.srcDir(rootProject.file("MAAM/models/GraniteTTM"))
         getByName("main").res.srcDir(directorXLauncherResDir.get().asFile)
         getByName("androidTest").assets.directories += "$projectDir/schemas"
+    }
+
+    androidResources {
+        // ONNX, voice embeddings and TFLite are already compressed/opaque
+        // binary payloads; store them uncompressed for direct file extraction.
+        noCompress += listOf("onnx", "bin", "tflite", "safetensors")
     }
 
     lint {
