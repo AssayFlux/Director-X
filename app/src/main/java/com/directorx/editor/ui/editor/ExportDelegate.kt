@@ -153,6 +153,8 @@ class ExportDelegate(
             throw cancelled
         } catch (failure: Exception) {
             failure.message ?: failure::class.java.simpleName
+        } catch (failure: LinkageError) {
+            failure.message ?: "MOLI FORGE native runtime linkage failed"
         }
     }
 
