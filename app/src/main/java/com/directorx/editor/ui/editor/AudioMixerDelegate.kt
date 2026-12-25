@@ -10,6 +10,7 @@ import com.directorx.editor.engine.billing.EntitlementSnapshot
 import com.directorx.editor.model.AudioEffect
 import com.directorx.editor.model.AudioEffectType
 import com.directorx.editor.model.TrackType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -247,6 +248,9 @@ class AudioMixerDelegate(
                     ""
                 }
                 showToast(text(R.string.audio_beats_found, analysis.beats.size, bpmText))
+            } catch (cancelled: CancellationException) {
+                stateFlow.update { it.copy(isAnalyzingBeats = false) }
+                throw cancelled
             } catch (e: Exception) {
                 stateFlow.update { it.copy(isAnalyzingBeats = false) }
                 showToast(text(R.string.audio_beat_detection_failed))
@@ -301,6 +305,8 @@ class AudioMixerDelegate(
                 hideAudioNorm()
                 saveProject()
                 showToast(text(R.string.audio_normalized_clip, measurement.integratedLufs, targetLufs))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 showToast(text(R.string.audio_normalization_failed))
             }
