@@ -75,6 +75,8 @@ fun AudioMixerPanel(
     vuLevels: Map<String, Pair<Float, Float>>,
     onClose: () -> Unit,
     onMoliMixRequested: (List<MoliWaveTrack>) -> Unit,
+    isMoliMixing: Boolean = false,
+    moliMixProgress: Float = 0f,
     modifier: Modifier = Modifier
 ) {
     val semanticColors = LocalDirectorXColors.current
@@ -177,7 +179,7 @@ fun AudioMixerPanel(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = mixReady) { onMoliMixRequested(mixInputs) },
+                    .clickable(enabled = mixReady && !isMoliMixing) { onMoliMixRequested(mixInputs) },
                 color = if (mixReady) DirectorXAccents.Green.copy(alpha = 0.16f)
                     else semanticColors.panelRaised,
                 shape = RoundedCornerShape(12.dp),
@@ -186,8 +188,16 @@ fun AudioMixerPanel(
             ) {
                 Text(
                     text = androidx.compose.ui.res.stringResource(
-                        if (mixReady) R.string.mixer_moli_wave_action else R.string.mixer_moli_wave_unavailable
-                    ),
+                        when {
+                            isMoliMixing -> R.string.mixer_moli_wave_running
+                            mixReady -> R.string.mixer_moli_wave_action
+                            else -> R.string.mixer_moli_wave_unavailable
+                        }
+                    ).let { label ->
+                        if (isMoliMixing) androidx.compose.ui.res.stringResource(
+                            R.string.mixer_moli_wave_running, (moliMixProgress * 100f).toInt()
+                        ) else label
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = if (mixReady) DirectorXAccents.Green else semanticColors.subtext,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
