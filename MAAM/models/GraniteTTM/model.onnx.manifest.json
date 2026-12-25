@@ -1,0 +1,54 @@
+{
+  "model": "IBM Granite Time-Series TTM-R2",
+  "source_repository": "ibm-granite/granite-timeseries-ttm-r2",
+  "source_revision": "5b53f7d55d58e6af41957533437d6a1c86c59b61",
+  "checkpoint_file": "model.safetensors",
+  "checkpoint_sha256": "a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710",
+  "onnx_file": "model.onnx",
+  "onnx_sha256": "1dc4cf4748dc6e0b60fa29a0aefae7d248ccb86ea7ac1e8ef30be336120f41e1",
+  "opset": 17,
+  "onnx_ir_version": 10,
+  "input": {
+    "name": "past_values",
+    "dtype": "float32",
+    "shape": [
+      1,
+      512,
+      3
+    ],
+    "context_length": 512,
+    "channels": 3,
+    "features": [
+      "total_bytes",
+      "available_bytes",
+      "process_bytes"
+    ],
+    "channel_mode": "independent per-channel forecasting; univariate checkpoint applied per feature"
+  },
+  "output": {
+    "name": "prediction_outputs",
+    "dtype": "float32",
+    "shape": [
+      1,
+      96,
+      3
+    ],
+    "forecast_horizon": 96
+  },
+  "validation": {
+    "onnx_checker": "passed",
+    "onnxruntime_cpu": "passed",
+    "batch_sizes": [
+      1
+    ],
+    "pytorch_parity": "passed",
+    "max_absolute_error": 1.7881393432617188e-07
+  },
+  "runtime_policy": "Advisory forecasts only. Deterministic C++ resource admission, hard limits, worker permissions, queueing, cancellation and recovery remain authoritative.",
+  "versions": {
+    "python": "3.11.18",
+    "torch": "2.10.0+cpu",
+    "onnx": "1.22.0",
+    "onnxruntime": "1.32.0"
+  }
+}
