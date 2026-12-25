@@ -8,7 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # MOLI is the canonical engine source tree in Gamma. Keep its public headers
 # and vendored JSON dependency together so the Android build cannot silently
 # resolve a different or missing copy.
-set(MOLI_ROOT "${CMAKE_CURRENT_LIST_DIR}/moli")
+set(MOLI_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../moli")
 set(MOLI_INCLUDE "${MOLI_ROOT}/include")
 set(MOLI_JSON_INCLUDE "${MOLI_ROOT}/third_party/Core/Serialization/nlohmann-json/single_include")
 if(NOT EXISTS "${MOLI_JSON_INCLUDE}/nlohmann/json.hpp")
@@ -19,8 +19,8 @@ endif()
 # adapters are deliberately excluded; Android workers must use in-process
 # APIs (JNI/NDK, SAF descriptors, and platform services), never shell tools.
 add_library(moli_engine STATIC
-    moli/src/engine.cpp
-    moli/src/memory_manager.cpp
+    "${MOLI_ROOT}/src/engine.cpp"
+    "${MOLI_ROOT}/src/memory_manager.cpp"
 )
 set_target_properties(moli_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(moli_engine PUBLIC "${MOLI_INCLUDE}" "${MOLI_JSON_INCLUDE}")
