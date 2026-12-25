@@ -468,13 +468,38 @@ public:
 
 std::mutex g_cancellations_mutex;
 std::unordered_map<std::string, std::stop_source> g_cancellations;
+std::mutex g_job_events_mutex;
+std::unordered_map<std::string, std::vector<json>> g_job_events;
+
+std::vector<json> take_job_events(const std::string& job_id) {
+    std::lock_guard<std::mutex> lock(g_job_events_mutex);
+    const auto found = g_job_events.find(job_id);
+    if (found == g_job_events.end()) return {};
+    auto events = std::move(found->second);
+    g_job_events.erase(found);
+    return events;
+}
 
 // Keep the registry alive longer than Engine: Engine intentionally retains a
 // reference to the registry. This is the process-wide Android MOLI runtime.
 struct AndroidMoliRuntime {
     moli::engine::ToolRegistry workers;
     moli::engine::Engine engine;
-    AndroidMoliRuntime() : engine(workers) {
+    AndroidMoliRuntime() : engine(workers, [](const moli::engine::EngineEvent& event) {
+        std::string status;
+        switch (event.status) {
+            case moli::engine::StepStatus::pending: status = "pending"; break;
+            case moli::engine::StepStatus::running: status = "running"; break;
+            case moli::engine::StepStatus::succeeded: status = "succeeded"; break;
+            case moli::engine::StepStatus::failed: status = "failed"; break;
+            case moli::engine::StepStatus::skipped: status = "skipped"; break;
+        }
+        std::lock_guard<std::mutex> lock(g_job_events_mutex);
+        g_job_events[event.job_id].push_back({
+            {"jobId", event.job_id}, {"stepId", event.step_id},
+            {"status", status}, {"attempt", event.attempt}, {"message", event.message}
+        });
+    }) {
 #if DIRECTORX_FFMPEG_AVAILABLE
         workers.add(std::make_shared<AndroidLensWorker>());
 #endif
@@ -567,7 +592,12 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeBeginJob(
     env->ReleaseStringUTFChars(java_job_id, chars);
     if (job_id.empty()) return JNI_FALSE;
     std::lock_guard<std::mutex> lock(g_cancellations_mutex);
-    return g_cancellations.emplace(job_id, std::stop_source{}).second ? JNI_TRUE : JNI_FALSE;
+    const bool inserted = g_cancellations.emplace(job_id, std::stop_source{}).second;
+    if (inserted) {
+        std::lock_guard<std::mutex> events_lock(g_job_events_mutex);
+        g_job_events[job_id].clear();
+    }
+    return inserted ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jstring JNICALL
@@ -626,6 +656,7 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
         }
 
         moli::engine::JobResult result = runtime().engine.run(job, plan, cancellation.get_token());
+        const auto events = take_job_events(job_id);
         {
             std::lock_guard<std::mutex> lock(g_cancellations_mutex);
             g_cancellations.erase(job_id);
@@ -652,20 +683,23 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
         return to_java(env, json{
             {"success", result.success}, {"cancelled", result.cancelled},
             {"jobId", result.job_id}, {"error", result.error},
-            {"steps", std::move(steps)}, {"outputs", std::move(outputs)}
+            {"steps", std::move(steps)}, {"outputs", std::move(outputs)},
+            {"events", events}
         }.dump());
     } catch (const std::exception& error) {
         if (registered) {
             std::lock_guard<std::mutex> lock(g_cancellations_mutex);
             g_cancellations.erase(job_id);
         }
-        return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", error.what()}}.dump());
+        const auto events = take_job_events(job_id);
+        return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", error.what()}, {"events", events}}.dump());
     } catch (...) {
         if (registered) {
             std::lock_guard<std::mutex> lock(g_cancellations_mutex);
             g_cancellations.erase(job_id);
         }
-        return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", "Unknown native MOLI error"}}.dump());
+        const auto events = take_job_events(job_id);
+        return to_java(env, json{{"success", false}, {"jobId", job_id}, {"error", "Unknown native MOLI error"}, {"events", events}}.dump());
     }
 }
 
