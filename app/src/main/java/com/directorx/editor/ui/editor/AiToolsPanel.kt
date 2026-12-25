@@ -1009,7 +1009,6 @@ private fun AiModelRemovalConfirmDialog(
         AiModelRemovalTarget.UPSCALE -> "Remove upscaling model?"
         AiModelRemovalTarget.FRAME_INTERPOLATION -> "Remove frame interpolation model?"
         AiModelRemovalTarget.STYLE_TRANSFER -> "Remove neural style model?"
-        AiModelRemovalTarget.TAP_SEGMENT -> "Remove SAM 2.1 object-selection model?"
     }
     val body = when (target) {
         AiModelRemovalTarget.WHISPER -> stringResource(R.string.ai_remove_whisper_message)
@@ -1018,7 +1017,6 @@ private fun AiModelRemovalConfirmDialog(
         AiModelRemovalTarget.UPSCALE -> "The Real-ESRGAN model will be deleted from this device. You can download it again later."
         AiModelRemovalTarget.FRAME_INTERPOLATION -> "The RIFE model will be deleted from this device. You can download it again later."
         AiModelRemovalTarget.STYLE_TRANSFER -> "The Udnie neural style model will be deleted from this device. You can download it again later."
-        AiModelRemovalTarget.TAP_SEGMENT -> "The SAM 2.1 encoder and decoder will be deleted from this device. You can download them again later."
     }
 
     AlertDialog(
