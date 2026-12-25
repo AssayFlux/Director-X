@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/AssayFlux/Director-X/releases"><img src="https://img.shields.io/badge/RELEASE-v0.1.2-527D75?style=flat-square&labelColor=302A35" alt="Release v0.1.2"></a>
   <a href="https://github.com/AssayFlux/Director-X"><img src="https://img.shields.io/badge/PLATFORM-Android-527D75?style=flat-square&labelColor=302A35" alt="Android"></a>
-  <a href="https://developer.android.com/about/versions/oreo"><img src="https://img.shields.io/badge/MIN%20ANDROID-8.0%20(API%2026)-456D78?style=flat-square&labelColor=302A35" alt="Minimum Android 8.0"></a>
+  <a href="https://developer.android.com/about/versions/12"><img src="https://img.shields.io/badge/MIN%20ANDROID-12%20(API%2031)-456D78?style=flat-square&labelColor=302A35" alt="Minimum Android 12"></a>
   <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/BUILT%20WITH-Kotlin-78649A?style=flat-square&labelColor=302A35" alt="Kotlin"></a>
   <a href="https://github.com/AssayFlux/Director-X/stargazers"><img src="https://img.shields.io/github/stars/AssayFlux/Director-X?style=flat-square&label=STARS&labelColor=45372D&color=C69B58" alt="GitHub stars"></a>
   <a href="https://github.com/AssayFlux/Director-X/issues"><img src="https://img.shields.io/github/issues/AssayFlux/Director-X?style=flat-square&label=ISSUES&labelColor=49344B&color=A98AB8" alt="GitHub issues"></a>
@@ -478,7 +478,7 @@ Then exercise **TTS preview**, **voiceover** recording, and **export** independe
 **Current repository version:** `v0.1.2`  
 **Android version code:** `3`  
 **Application ID:** `com.directorx.editor`  
-**Minimum Android version:** Android 8.0 (API 26)
+**Minimum Android version:** Android 12 (API 31); compile/target SDK: API 37 (Android 17)
 
 Director X is under active development. Feature maturity, device compatibility, model availability and release readiness should be assessed against the exact source revision and build being used. A successful build alone is not a substitute for the full test, device-acceptance, security, privacy, licensing and release checks.
 
