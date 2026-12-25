@@ -110,7 +110,6 @@ public:
             return moli::engine::ToolResult::fail("LENS input must remain inside allowed_root");
         }
 
-        if (context.report_progress) context.report_progress(0.05, "Opening completed export");
         LensInterrupt interrupt{context.cancellation};
         AVFormatContext* format = avformat_alloc_context();
         if (format == nullptr) {
@@ -538,6 +537,7 @@ public:
         if (ec || file_size == 0)
             return moli::engine::ToolResult::fail("FORGE export artifact is empty or unreadable");
 
+        if (context.report_progress) context.report_progress(0.05, "Opening completed export");
         LensInterrupt interrupt{context.cancellation};
         AVFormatContext* format = avformat_alloc_context();
         if (format == nullptr)
