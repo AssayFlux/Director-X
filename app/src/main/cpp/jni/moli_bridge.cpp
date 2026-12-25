@@ -910,6 +910,13 @@ public:
         const std::size_t sample_count = data_size / 2;
         double peak_before = 0.0;
         for (std::size_t i = 0; i < sample_count; ++i) {
+            if ((i & 0x3fffU) == 0 && context.cancellation.stop_requested())
+                return moli::engine::ToolResult::fail("WAVE cancelled while measuring input peak");
+            if ((i % 1048576U) == 0 && context.report_progress) {
+                const double fraction = sample_count == 0 ? 1.0 :
+                    static_cast<double>(i) / static_cast<double>(sample_count);
+                context.report_progress(0.15 + 0.15 * fraction, "Measuring PCM16 peak level");
+            }
             const auto sample = static_cast<std::int16_t>(u16(data_offset + i * 2));
             peak_before = std::max(peak_before, std::abs(static_cast<double>(sample)));
         }
@@ -926,7 +933,7 @@ public:
             if ((i % 1048576U) == 0 && context.report_progress) {
                 const double fraction = sample_count == 0 ? 1.0 :
                     static_cast<double>(i) / static_cast<double>(sample_count);
-                context.report_progress(0.15 + 0.65 * fraction, "Applying PCM16 gain");
+                context.report_progress(0.30 + 0.50 * fraction, "Applying PCM16 gain");
             }
             const std::size_t p = data_offset + i * 2;
             const std::uint16_t raw = u16(p);
