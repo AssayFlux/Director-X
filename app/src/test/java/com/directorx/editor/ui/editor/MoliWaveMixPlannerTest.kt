@@ -82,6 +82,15 @@ class MoliWaveMixPlannerTest {
         assertEquals(MoliWaveMixPlan.Reason.UNSUPPORTED_TIMELINE_FEATURES, plan.unavailableReason)
     }
     @Test
+    fun `refuses aggregate decoded staging above 512 MiB`() {
+        val clips = (0 until 10).map { clip(sourceDurationMs = 300_000L, trimEndMs = 300_000L) }
+        val plan = MoliWaveMixPlanner.plan(listOf(
+            Track(type = TrackType.AUDIO, index = 0, clips = clips)
+        ))
+        assertFalse(plan.isAvailable)
+        assertEquals(MoliWaveMixPlan.Reason.STAGING_TOO_LARGE, plan.unavailableReason)
+    }
+    @Test
     fun `refuses more than sixteen clips`() {
         val track = Track(type = TrackType.AUDIO, index = 0, clips = (0..16).map { clip(startMs = it * 5_000L) })
         assertEquals(MoliWaveMixPlan.Reason.TOO_MANY_CLIPS, MoliWaveMixPlanner.plan(listOf(track)).unavailableReason)
