@@ -148,7 +148,7 @@ jobs:
                   digest = hashlib.sha256(base.read_bytes()).hexdigest()
                   assert digest == manifest['librariesSha256'][name], (abi, name, 'hash mismatch')
                   soname = manifest['librariesSoname'][name]
-                  assert re.fullmatch(rf'lib{name}\\.so(?:\\.[0-9]+)?', soname), (abi, name, 'bad SONAME')
+                  assert re.fullmatch(rf'lib{name}\.so(?:\.[0-9]+)?', soname), (abi, name, 'bad SONAME')
                   alias = libdir / soname
                   assert alias.is_file(), (abi, name, 'loader SONAME file missing')
                   assert hashlib.sha256(alias.read_bytes()).hexdigest() == digest, (abi, name, 'SONAME hash mismatch')
