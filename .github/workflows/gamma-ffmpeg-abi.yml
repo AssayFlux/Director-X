@@ -122,7 +122,7 @@ jobs:
         shell: bash
         run: |
           python3 - "${{ runner.temp }}/ffmpeg-promotion" <<'PY'
-          import hashlib, json, pathlib, subprocess, sys
+          import hashlib, json, pathlib, re, subprocess, sys
           root = pathlib.Path(sys.argv[1])
           repo = pathlib.Path.cwd()
           expected_source = subprocess.check_output(['git', 'rev-parse', 'HEAD:third_party/Media/Codecs/FFmpeg'], text=True).strip()
@@ -148,7 +148,7 @@ jobs:
                   digest = hashlib.sha256(base.read_bytes()).hexdigest()
                   assert digest == manifest['librariesSha256'][name], (abi, name, 'hash mismatch')
                   soname = manifest['librariesSoname'][name]
-                  assert soname.startswith(f'lib{name}.so.'), (abi, name, 'bad SONAME')
+                  assert re.fullmatch(rf'lib{name}\\.so(?:\\.[0-9]+)?', soname), (abi, name, 'bad SONAME')
                   alias = libdir / soname
                   assert alias.is_file(), (abi, name, 'loader SONAME file missing')
                   assert hashlib.sha256(alias.read_bytes()).hexdigest() == digest, (abi, name, 'SONAME hash mismatch')
