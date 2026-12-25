@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   export-and-validate:
+    if: github.ref == 'refs/heads/Alpha'
     name: Export pinned Granite checkpoint to ONNX
     runs-on: ubuntu-24.04
     timeout-minutes: 120
