@@ -8,9 +8,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # MOLI is the canonical engine source tree in Gamma. Keep its public headers
 # and vendored JSON dependency together so the Android build cannot silently
 # resolve a different or missing copy.
-set(MOLI_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../moli")
+# Gamma owns the Android-portable MOLI core here. The full upstream/host
+# development tree remains under /moli until its host tools and tests are
+# migrated; Android must not compile from that parallel source tree.
+set(MOLI_ROOT "${CMAKE_CURRENT_LIST_DIR}/moli")
 set(MOLI_INCLUDE "${MOLI_ROOT}/include")
-set(MOLI_JSON_INCLUDE "${MOLI_ROOT}/third_party/Core/Serialization/nlohmann-json/single_include")
+set(MOLI_JSON_INCLUDE "${CMAKE_CURRENT_LIST_DIR}/third_party/nlohmann-json/include")
 if(NOT EXISTS "${MOLI_JSON_INCLUDE}/nlohmann/json.hpp")
     message(FATAL_ERROR "MOLI vendored nlohmann-json header is missing: ${MOLI_JSON_INCLUDE}")
 endif()
