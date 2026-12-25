@@ -10,7 +10,7 @@ This page is the canonical index for application model artifacts in the Gamma br
 - **MAAM memory prediction:** `MAAM/models/GraniteTTM/` — separate IBM Granite TTM-R2 advisory forecaster. It is not part of the application model catalogue.
 - **MAAM model tooling:** `MAAM/tools/`.
 
-See [the model catalogue README](../Models/README.md) and [the X handoff map](../X/INTEGRATION_MAP.md).
+See [the model catalogue README](../Models/README.md).
 
 ## Model catalogue → runtime integrations
 
