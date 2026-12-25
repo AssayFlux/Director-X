@@ -5217,7 +5217,9 @@ class EditorViewModel @Inject constructor(
                                 timelineStartSeconds = clip.timelineStartMs.coerceAtLeast(0L) / 1000.0,
                             )
                         }
-                    if (videoClips.isNotEmpty() && videoClips.size <= 128 && audioClips.size <= 32) {
+                    if (videoClips.isNotEmpty() && videoClips.size <= 128 && audioClips.size <= 32 &&
+                        s.tracks.count { it.type == TrackType.VIDEO } == 1 &&
+                        s.tracks.count { it.type == TrackType.AUDIO } <= 1) {
                         try {
                             MoliMediaOrchestrator(appContext).buildTimeline(
                                 name = s.project.name,
