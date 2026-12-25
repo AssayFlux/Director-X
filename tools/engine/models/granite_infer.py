@@ -137,8 +137,8 @@ def run_inference(model_path: Path, values: np.ndarray, contract: dict) -> list:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=Path("Assets/MOLI/Models/GraniteTTM/model.onnx.manifest.json"))
-    parser.add_argument("--model", type=Path, default=Path("Assets/MOLI/Models/GraniteTTM/model.onnx"))
+    parser.add_argument("--manifest", type=Path, default=Path("Assets/Models/GraniteTTM/model.onnx.manifest.json"))
+    parser.add_argument("--model", type=Path, default=Path("Assets/Models/GraniteTTM/model.onnx"))
     parser.add_argument("--input", type=Path, required=True, help="JSON telemetry window")
     parser.add_argument("--output", type=Path, help="Optional result JSON file; created without overwriting")
     parser.add_argument("--advisory-failure", action="store_true",
