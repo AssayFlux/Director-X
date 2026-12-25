@@ -104,7 +104,7 @@ val validateDirectorXBranding by tasks.registering(Exec::class) {
 val generateDirectorXLauncherIcons by tasks.registering(Exec::class) {
     group = "branding"
     description = "Generates Android launcher resources from the selected PNG icon and splash resources from the selected SVG logo."
-    inputs.file(rootProject.file("branding/branding.json"))
+    inputs.file(rootProject.file("Assets/Branding/branding.json"))
     inputs.dir(rootProject.file("Assets"))
     inputs.file(rootProject.file("scripts/generate_launcher_icons.py"))
     outputs.dir(directorXLauncherResDir)
