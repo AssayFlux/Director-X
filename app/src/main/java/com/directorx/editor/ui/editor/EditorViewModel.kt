@@ -578,7 +578,6 @@ class EditorViewModel @Inject constructor(
     val styleModelState get() = aiToolsDelegate.styleModelState
     val styleDownloadProgress get() = aiToolsDelegate.styleDownloadProgress
     val tapSegmentModelState get() = aiToolsDelegate.tapSegmentModelState
-    val tapSegmentDownloadProgress get() = aiToolsDelegate.tapSegmentDownloadProgress
     val mattingModelState get() = aiToolsDelegate.mattingModelState
     val mattingDownloadProgress get() = aiToolsDelegate.mattingDownloadProgress
 
@@ -6961,11 +6960,8 @@ class EditorViewModel @Inject constructor(
     fun downloadStyleTransferModel() = aiToolsDelegate.downloadStyleTransferModel()
     fun cancelStyleTransferModelDownload() = aiToolsDelegate.cancelStyleTransferModelDownload()
     fun deleteStyleTransferModel() = aiToolsDelegate.deleteStyleTransferModel()
-    fun downloadTapSegmentModel() = aiToolsDelegate.downloadTapSegmentModel()
     fun downloadMattingModel() = aiToolsDelegate.downloadMattingModel()
     fun cancelMattingModelDownload() = aiToolsDelegate.cancelMattingModelDownload()
-    fun cancelTapSegmentModelDownload() = aiToolsDelegate.cancelTapSegmentModelDownload()
-    fun deleteTapSegmentModel() = aiToolsDelegate.deleteTapSegmentModel()
     fun completeTapToSegment(x: Float, y: Float) = aiToolsDelegate.completeTapToSegment(x, y)
     fun cancelTapToSegment() = aiToolsDelegate.cancelTapToSegment()
     fun downloadSegmentationModel() = aiToolsDelegate.downloadSegmentationModel()
