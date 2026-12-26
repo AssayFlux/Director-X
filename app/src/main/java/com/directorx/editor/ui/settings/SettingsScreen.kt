@@ -248,7 +248,6 @@ fun SettingsScreen(
 
     val projectStorage by viewModel.projectStorage.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
-        viewModel.refreshAiModelStorage()
         viewModel.refreshProjectStorage()
     }
     DisposableEffect(lifecycleOwner) {
@@ -807,6 +806,7 @@ fun SettingsScreen(
             }
         }
 
+        val privacyActionLabels = privacyDashboardActionLabels()
         if (selectedCategory == SettingsCategory.PRIVACY) {
             PrivacyDashboardPanel(
                 modifier = Modifier.testTag(DirectorXTestTags.SETTINGS_PRIVACY_PAGE),
@@ -816,7 +816,7 @@ fun SettingsScreen(
                         updateCheckEnabled = settings.updateCheckEnabled,
                         onExportDiagnostics = { viewModel.exportDiagnosticBundle() },
                         onDisableUpdateCheck = { viewModel.setUpdateCheckEnabled(false) },
-                        labels = privacyDashboardActionLabels(),
+                        labels = privacyActionLabels,
                     )
                 }
             )
