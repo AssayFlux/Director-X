@@ -108,7 +108,7 @@ private fun SectionHeader(section: Section) {
             R.string.privacy_dashboard_section_cloud,
         )
         Section.BUNDLED_APP_CONTENT -> Triple(
-            Icons.Default.Apps,
+            Icons.Default.Computer,
             DirectorXAccents.Green,
             R.string.privacy_dashboard_section_bundled,
         )
@@ -226,58 +226,60 @@ private fun MetaLine(label: String, value: String, accent: Color = Color.Unspeci
 }
 
 private fun categoryLabelRes(category: PrivacyDashboard.Category): Int = when (category) {
+    PrivacyDashboard.Category.PROJECT_CONTENT -> R.string.privacy_dashboard_category_project_content
+    PrivacyDashboard.Category.MEDIA_METADATA -> R.string.privacy_dashboard_category_media_metadata
+    PrivacyDashboard.Category.ML_MODELS -> R.string.privacy_dashboard_category_ml_models
+    PrivacyDashboard.Category.APP_PREFERENCES -> R.string.privacy_dashboard_category_app_preferences
+    PrivacyDashboard.Category.TEMPLATE_LIBRARY -> R.string.privacy_dashboard_category_template_library
     PrivacyDashboard.Category.SETTINGS_RESET_REPORTS -> R.string.privacy_dashboard_category_settings_reset_reports
     PrivacyDashboard.Category.DIAGNOSTIC_LOGS -> R.string.privacy_dashboard_category_diagnostic_logs
     PrivacyDashboard.Category.CRASH_RECORDS -> R.string.privacy_dashboard_category_crash_records
     PrivacyDashboard.Category.PROCESS_EXIT_HISTORY -> R.string.privacy_dashboard_category_process_exit_history
-    PrivacyDashboard.Category.ML_MODELS -> R.string.privacy_dashboard_category_ml_models
-    PrivacyDashboard.Category.AI_USAGE_LEDGER -> R.string.privacy_dashboard_category_ai_usage_ledger
-    PrivacyDashboard.Category.PROJECT_CONTENT -> R.string.privacy_dashboard_category_project_content
     PrivacyDashboard.Category.CLOUD_GENERATIVE -> R.string.privacy_dashboard_category_cloud_generative
-    PrivacyDashboard.Category.OPT_IN_TELEMETRY -> R.string.privacy_dashboard_category_opt_in_telemetry
     PrivacyDashboard.Category.MEDIAPIPE_METRICS -> R.string.privacy_dashboard_category_mediapipe_metrics
+    PrivacyDashboard.Category.AI_USAGE_LEDGER -> R.string.privacy_dashboard_category_ai_usage_ledger
+    PrivacyDashboard.Category.OPT_IN_TELEMETRY -> R.string.privacy_dashboard_category_opt_in_telemetry
     PrivacyDashboard.Category.UPDATE_CHECK -> R.string.privacy_dashboard_category_update_check
-    PrivacyDashboard.Category.CLOUD_PROJECT_SYNC -> R.string.privacy_dashboard_category_cloud_project_sync
-    PrivacyDashboard.Category.CLOUD_ACCOUNT -> R.string.privacy_dashboard_category_cloud_account
 }
 
 private fun storageLocationLabelRes(location: PrivacyDashboard.StorageLocation): Int = when (location) {
     PrivacyDashboard.StorageLocation.DEVICE_INTERNAL -> R.string.privacy_dashboard_location_device_internal
+    PrivacyDashboard.StorageLocation.DEVICE_SHARED -> R.string.privacy_dashboard_location_device
     PrivacyDashboard.StorageLocation.CLOUD_ON_DEMAND -> R.string.privacy_dashboard_location_cloud
-    PrivacyDashboard.StorageLocation.ON_DEVICE -> R.string.privacy_dashboard_location_device
-    PrivacyDashboard.StorageLocation.ON_DEVICE_OPTIONAL -> R.string.privacy_dashboard_location_opt_in
 }
 
 private fun retentionPolicyRes(category: PrivacyDashboard.Category): Int = when (category) {
+    PrivacyDashboard.Category.PROJECT_CONTENT -> R.string.privacy_dashboard_retention_project_content
+    PrivacyDashboard.Category.MEDIA_METADATA -> R.string.privacy_dashboard_retention_media_metadata
+    PrivacyDashboard.Category.ML_MODELS -> R.string.privacy_dashboard_retention_ml_models
+    PrivacyDashboard.Category.APP_PREFERENCES -> R.string.privacy_dashboard_retention_app_preferences
+    PrivacyDashboard.Category.TEMPLATE_LIBRARY -> R.string.privacy_dashboard_retention_template_library
     PrivacyDashboard.Category.SETTINGS_RESET_REPORTS -> R.string.privacy_dashboard_retention_settings_reset_reports
     PrivacyDashboard.Category.DIAGNOSTIC_LOGS -> R.string.privacy_dashboard_retention_diagnostic_logs
     PrivacyDashboard.Category.CRASH_RECORDS -> R.string.privacy_dashboard_retention_crash_records
     PrivacyDashboard.Category.PROCESS_EXIT_HISTORY -> R.string.privacy_dashboard_retention_process_exit_history
-    PrivacyDashboard.Category.ML_MODELS -> R.string.privacy_dashboard_retention_ml_models
-    PrivacyDashboard.Category.AI_USAGE_LEDGER -> R.string.privacy_dashboard_retention_ai_usage_ledger
-    PrivacyDashboard.Category.PROJECT_CONTENT -> R.string.privacy_dashboard_retention_project_content
     PrivacyDashboard.Category.CLOUD_GENERATIVE -> R.string.privacy_dashboard_retention_cloud_generative
-    PrivacyDashboard.Category.OPT_IN_TELEMETRY -> R.string.privacy_dashboard_retention_opt_in_telemetry
     PrivacyDashboard.Category.MEDIAPIPE_METRICS -> R.string.privacy_dashboard_retention_mediapipe_metrics
+    PrivacyDashboard.Category.AI_USAGE_LEDGER -> R.string.privacy_dashboard_retention_ai_usage_ledger
+    PrivacyDashboard.Category.OPT_IN_TELEMETRY -> R.string.privacy_dashboard_retention_opt_in_telemetry
     PrivacyDashboard.Category.UPDATE_CHECK -> R.string.privacy_dashboard_retention_update_check
-    PrivacyDashboard.Category.CLOUD_PROJECT_SYNC -> R.string.privacy_dashboard_retention_cloud_project_sync
-    PrivacyDashboard.Category.CLOUD_ACCOUNT -> R.string.privacy_dashboard_retention_cloud_account
 }
 
 private fun controlLocationRes(category: PrivacyDashboard.Category): Int = when (category) {
+    PrivacyDashboard.Category.PROJECT_CONTENT -> R.string.privacy_dashboard_controls_project_content
+    PrivacyDashboard.Category.MEDIA_METADATA -> R.string.privacy_dashboard_controls_media_metadata
+    PrivacyDashboard.Category.ML_MODELS -> R.string.privacy_dashboard_controls_ml_models
+    PrivacyDashboard.Category.APP_PREFERENCES -> R.string.privacy_dashboard_controls_app_preferences
+    PrivacyDashboard.Category.TEMPLATE_LIBRARY -> R.string.privacy_dashboard_controls_template_library
     PrivacyDashboard.Category.SETTINGS_RESET_REPORTS -> R.string.privacy_dashboard_controls_settings_reset_reports
     PrivacyDashboard.Category.DIAGNOSTIC_LOGS -> R.string.privacy_dashboard_controls_diagnostic_logs
     PrivacyDashboard.Category.CRASH_RECORDS -> R.string.privacy_dashboard_controls_crash_records
     PrivacyDashboard.Category.PROCESS_EXIT_HISTORY -> R.string.privacy_dashboard_controls_process_exit_history
-    PrivacyDashboard.Category.ML_MODELS -> R.string.privacy_dashboard_controls_ml_models
-    PrivacyDashboard.Category.AI_USAGE_LEDGER -> R.string.privacy_dashboard_controls_ai_usage_ledger
-    PrivacyDashboard.Category.PROJECT_CONTENT -> R.string.privacy_dashboard_controls_project_content
     PrivacyDashboard.Category.CLOUD_GENERATIVE -> R.string.privacy_dashboard_controls_cloud_generative
-    PrivacyDashboard.Category.OPT_IN_TELEMETRY -> R.string.privacy_dashboard_controls_opt_in_telemetry
     PrivacyDashboard.Category.MEDIAPIPE_METRICS -> R.string.privacy_dashboard_controls_mediapipe_metrics
+    PrivacyDashboard.Category.AI_USAGE_LEDGER -> R.string.privacy_dashboard_controls_ai_usage_ledger
+    PrivacyDashboard.Category.OPT_IN_TELEMETRY -> R.string.privacy_dashboard_controls_opt_in_telemetry
     PrivacyDashboard.Category.UPDATE_CHECK -> R.string.privacy_dashboard_controls_update_check
-    PrivacyDashboard.Category.CLOUD_PROJECT_SYNC -> R.string.privacy_dashboard_controls_cloud_project_sync
-    PrivacyDashboard.Category.CLOUD_ACCOUNT -> R.string.privacy_dashboard_controls_cloud_account
 }
 
 private fun controlSummaryRes(entry: DashboardEntry): Int = when {
@@ -290,6 +292,7 @@ private fun controlSummaryRes(entry: DashboardEntry): Int = when {
     entry.controls.hasOptOut -> R.string.privacy_dashboard_control_opt_out
     else -> R.string.privacy_dashboard_control_read_only
 }
+
 @Composable
 private fun sectionAccent(section: Section): Color = when (section) {
     Section.CLOUD_AND_TELEMETRY -> DirectorXAccents.Peach
