@@ -655,7 +655,10 @@ class VideoEngine @Inject constructor(
         val previous = getPlayer() as CompositionPlayer
         val userIntentChangedDuringBuild = interactionGenerationAtBuild != null &&
             previewInteractionGeneration.get() != interactionGenerationAtBuild
-        val resumePlayback = if (userIntentChangedDuringBuild) {
+        val resumePlayback = if (interactionGenerationAtBuild != null) {
+            // Async builds use the engine's user-intent ledger. The old player's
+            // playWhenReady may already be false because a recovery/renewal paused
+            // it before rebuilding, even though the user still expects playback.
             latestPreviewPlayRequested
         } else {
             previous.playWhenReady && previous.playbackState != Player.STATE_ENDED
