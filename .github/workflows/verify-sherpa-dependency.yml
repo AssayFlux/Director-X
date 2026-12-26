@@ -6,6 +6,8 @@ on:
     paths:
       - .github/workflows/verify-sherpa-dependency.yml
       - app/src/main/res/values/strings.xml
+      - app/src/main/java/com/directorx/editor/ui/settings/PrivacyDashboardPanel.kt
+      - app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt
   workflow_dispatch:
 
 permissions:
