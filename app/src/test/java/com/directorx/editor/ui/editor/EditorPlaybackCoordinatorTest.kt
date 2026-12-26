@@ -240,7 +240,7 @@ class EditorPlaybackCoordinatorTest {
             playRequests++
         }
 
-        override fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+        override suspend fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
             positionMs.let { this.positionMs = it }
             recoveryRequests++
             lastRecoveryResumed = resumePlayback
