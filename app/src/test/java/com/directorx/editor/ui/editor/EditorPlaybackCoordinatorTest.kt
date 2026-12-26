@@ -108,6 +108,35 @@ class EditorPlaybackCoordinatorTest {
 
     @OptIn(UnstableApi::class)
     @Test
+    fun playbackWatchdogWaitsForAsyncCompositionRenewalBeforeRetrying() = runBlocking {
+        val port = FakePlaybackPort().apply { compositionPreparing = true }
+        val coordinator = EditorPlaybackCoordinator(
+            port = port,
+            wait = {
+                if (port.compositionPreparing) {
+                    port.compositionPreparing = false
+                    positionMs += 300L
+                }
+            },
+            frameWait = { delay(60_000L) },
+            playbackStartRecoveryDelayMs = 1L,
+            playbackStartFailureDelayMs = 1L,
+        )
+        coordinator.start(this, callbacks(
+            events = mutableListOf(),
+            snapshot = { snapshot(playheadMs = 100L, totalDurationMs = 5_000L) },
+        ))
+
+        coordinator.playFromTimelinePosition(100L, restartSession = true)
+        yield()
+        coordinator.stop()
+
+        assertEquals("watchdog must not cancel/reissue a pending renewal", 1, port.playRequests)
+        assertEquals(0, port.pauseCount)
+        assertTrue(port.requested)
+    }
+
+    @Test
     fun pausedPreviewDecoderInitFailureRebuildsWithoutStartingPlayback() = runBlocking {
         val port = FakePlaybackPort()
         val events = mutableListOf<String>()
@@ -216,6 +245,7 @@ class EditorPlaybackCoordinatorTest {
         var lastRestartSession = false
         var recoveryRequests = 0
         var lastRecoveryResumed = false
+        var compositionPreparing = false
         private var listener: Player.Listener? = null
 
         override fun setPlayerListener(listener: Player.Listener) {
@@ -255,6 +285,8 @@ class EditorPlaybackCoordinatorTest {
         }
 
         override fun isPlaybackRequested(): Boolean = requested
+
+        override fun isPreviewCompositionPreparing(): Boolean = compositionPreparing
 
         override fun isPlaybackEnded(): Boolean = ended
 
