@@ -165,7 +165,7 @@ class DirectorXApp : Application(), Configuration.Provider {
     }
 
     private fun isRobolectricTestRuntime(): Boolean =
-        runCatching { Class.forName("org.robolectric.Robolectric") }.isSuccess
+        runCatching { Class.forName("org.robolectric.Robolectric", false, javaClass.classLoader) }.isSuccess
 
     private fun initializeFirebaseIfConfigured() {
         // Firebase remains disabled in local builds until owner-supplied public
