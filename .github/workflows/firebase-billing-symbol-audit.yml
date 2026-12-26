@@ -11,6 +11,7 @@ on:
       - "app/src/main/java/com/directorx/editor/engine/firebase/**"
       - "app/src/main/java/com/directorx/editor/engine/billing/**"
       - "app/src/test/java/com/directorx/editor/engine/billing/**"
+      - "app/src/test/java/com/directorx/editor/TrackedFilesAuditTest.kt"
       - "gradle/libs.versions.toml"
       - "backend/functions/**"
       - "firebase.json"
