@@ -66,7 +66,7 @@ class EditorPlaybackCoordinator internal constructor(
         fun isPlaying(): Boolean
         fun getAbsolutePositionMs(): Long
         fun playFromTimelinePosition(positionMs: Long, restartSession: Boolean)
-        fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean)
+        suspend fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean)
         fun pause()
         fun isPlaybackRequested(): Boolean
         fun isPlaybackEnded(): Boolean
@@ -91,7 +91,7 @@ class EditorPlaybackCoordinator internal constructor(
                     videoEngine.playFromTimelinePosition(positionMs, restartSession)
                 }
 
-                override fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+                override suspend fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
                     videoEngine.recoverPreviewSession(positionMs, resumePlayback)
                 }
 
