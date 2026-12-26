@@ -3271,13 +3271,23 @@ class VideoEngine @Inject constructor(
         if (mode == colorBlindMode) return
         colorBlindMode = mode
         if (previewTracks.isNotEmpty()) {
-            prepareTimeline(
-                tracks = previewTracks,
-                missingClipIds = previewMissingClipIds,
-                startPositionMs = getAbsolutePositionMs(),
-                config = previewConfig,
-                trackedObjects = previewTrackedObjects,
-            )
+            previewRenewalJob?.cancel()
+            previewRenewalJob = previewRenewalScope.launch {
+                val positionMs = getAbsolutePositionMs()
+                try {
+                    prepareTimelineAsync(
+                        tracks = previewTracks,
+                        missingClipIds = previewMissingClipIds,
+                        startPositionMs = positionMs,
+                        config = previewConfig,
+                        trackedObjects = previewTrackedObjects,
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    AppLog.e(TAG, "Could not rebuild preview for color-blind mode", error)
+                }
+            }
         }
     }
 
