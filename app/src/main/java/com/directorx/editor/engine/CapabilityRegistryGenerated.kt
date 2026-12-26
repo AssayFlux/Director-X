@@ -81,7 +81,7 @@ internal object CapabilityRegistryGenerated {
             engine = "SAM 2.1 Hiera Tiny image-mode point prompts and editable FREEHAND masks; encoder/decoder are bundled and verified automatically; video memory propagation is not included",
             onDevice = "Yes (bundled; image-mode point prompts; no manual download)",
             status = "available",
-            reachability = "model_gated",
+            reachability = "reachable",
         ),
         CapabilityRecord(
             id = "scene_detection",
