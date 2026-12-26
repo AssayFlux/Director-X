@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -306,6 +307,9 @@ class VideoEngine @Inject constructor(
     // seeks supersede stale rebuilds without racing player ownership.
     private val previewRenewalScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var previewRenewalJob: Job? = null
+    // One generation gate covers edit rebuilds, decoder recovery and spent-player
+    // renewal so an older composition can never overwrite a newer preview request.
+    private val previewTimelineGeneration = AtomicLong(0L)
     private val _previewPlayerGeneration = MutableStateFlow(0)
 
     /** Bumped whenever the preview player instance is replaced; views rebind to [getPlayer]. */
@@ -569,6 +573,7 @@ class VideoEngine @Inject constructor(
         config: ExportConfig = ExportConfig(),
         trackedObjects: List<TrackedObject> = emptyList(),
     ) {
+        val generation = previewTimelineGeneration.incrementAndGet()
         val (plan, composition) = withContext(Dispatchers.Default) {
             val nextPlan = PreviewCompositionPlan.create(tracks)
             nextPlan to buildPreviewComposition(
@@ -580,8 +585,10 @@ class VideoEngine @Inject constructor(
             )
         }
         currentCoroutineContext().ensureActive()
+        if (generation != previewTimelineGeneration.get()) return
         withContext(Dispatchers.Main.immediate) {
             currentCoroutineContext().ensureActive()
+            if (generation != previewTimelineGeneration.get()) return@withContext
             applyPreparedTimeline(
                 tracks = tracks,
                 missingClipIds = missingClipIds,
@@ -3337,6 +3344,7 @@ class VideoEngine @Inject constructor(
     }
 
     fun release() {
+        previewTimelineGeneration.incrementAndGet()
         previewRenewalJob?.cancel()
         previewRenewalJob = null
         previewRenewalScope.cancel()
