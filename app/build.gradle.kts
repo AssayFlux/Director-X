@@ -1110,3 +1110,17 @@ afterEvaluate {
     registerJvmVisualVerificationTask("compareJvmVisualVerification", "compare")
     registerJvmVisualVerificationTask("verifyJvmVisualVerification", "verify")
 }
+
+/**
+ * Resolve every artifact on the QA runtime classpath without compiling or packaging.
+ * Used by the dependency-verification refresh workflow so checksums are generated
+ * from the exact downloaded bytes rather than metadata-only dependency reports.
+ */
+tasks.register("resolveQaRuntimeArtifactsForVerification") {
+    group = "verification"
+    doLast {
+        val resolved = configurations.getByName("qaRuntimeClasspath").resolve()
+        check(resolved.isNotEmpty()) { "QA runtime classpath resolved no artifacts" }
+        logger.lifecycle("Resolved ${resolved.size} QA runtime artifacts for SHA-256 verification.")
+    }
+}
