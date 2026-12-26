@@ -700,6 +700,13 @@ class VideoEngine @Inject constructor(
      */
     @androidx.annotation.OptIn(UnstableApi::class)
     suspend fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+        // The coordinator pauses the failed player before requesting recovery. Carry
+        // its pre-failure intent into the replacement, but let any newer user action
+        // (especially Pause) supersede it while the graph is being rebuilt.
+        previewInteractionGeneration.incrementAndGet()
+        latestPreviewPositionMs = positionMs.coerceAtLeast(0L)
+        latestPreviewPlayRequested = resumePlayback
+        val recoveryIntentGeneration = previewInteractionGeneration.get()
         val committed = prepareTimelineAsync(
             tracks = previewTracks,
             missingClipIds = previewMissingClipIds,
@@ -707,9 +714,14 @@ class VideoEngine @Inject constructor(
             config = previewConfig,
             trackedObjects = previewTrackedObjects,
         )
-        if (committed && resumePlayback) {
+        if (committed && resumePlayback &&
+            previewInteractionGeneration.get() == recoveryIntentGeneration
+        ) {
             withContext(Dispatchers.Main.immediate) {
-                player?.play()
+                if (previewInteractionGeneration.get() == recoveryIntentGeneration) {
+                    latestPreviewPlayRequested = true
+                    player?.play()
+                }
             }
         }
     }
@@ -748,6 +760,7 @@ class VideoEngine @Inject constructor(
     ) {
         previewRenewalJob?.cancel()
         previewRenewalJob = previewRenewalScope.launch {
+            val requestedIntentGeneration = previewInteractionGeneration.get()
             try {
                 val committed = prepareTimelineAsync(
                     tracks = previewTracks,
@@ -756,7 +769,12 @@ class VideoEngine @Inject constructor(
                     config = previewConfig,
                     trackedObjects = previewTrackedObjects,
                 )
-                if (committed && resumePlayback) player?.play()
+                if (committed && resumePlayback &&
+                    previewInteractionGeneration.get() == requestedIntentGeneration
+                ) {
+                    latestPreviewPlayRequested = true
+                    player?.play()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
