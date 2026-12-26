@@ -572,7 +572,7 @@ class VideoEngine @Inject constructor(
         startPositionMs: Long = 0L,
         config: ExportConfig = ExportConfig(),
         trackedObjects: List<TrackedObject> = emptyList(),
-    ) {
+    ): Boolean {
         val generation = previewTimelineGeneration.incrementAndGet()
         val (plan, composition) = withContext(Dispatchers.Default) {
             val nextPlan = PreviewCompositionPlan.create(tracks)
@@ -585,19 +585,23 @@ class VideoEngine @Inject constructor(
             )
         }
         currentCoroutineContext().ensureActive()
-        if (generation != previewTimelineGeneration.get()) return
-        withContext(Dispatchers.Main.immediate) {
+        if (generation != previewTimelineGeneration.get()) return false
+        return withContext(Dispatchers.Main.immediate) {
             currentCoroutineContext().ensureActive()
-            if (generation != previewTimelineGeneration.get()) return@withContext
-            applyPreparedTimeline(
-                tracks = tracks,
-                missingClipIds = missingClipIds,
-                config = config,
-                trackedObjects = trackedObjects,
-                plan = plan,
-                composition = composition,
-                startPositionMs = startPositionMs,
-            )
+            if (generation != previewTimelineGeneration.get()) {
+                false
+            } else {
+                applyPreparedTimeline(
+                    tracks = tracks,
+                    missingClipIds = missingClipIds,
+                    config = config,
+                    trackedObjects = trackedObjects,
+                    plan = plan,
+                    composition = composition,
+                    startPositionMs = startPositionMs,
+                )
+                true
+            }
         }
     }
 
@@ -669,14 +673,14 @@ class VideoEngine @Inject constructor(
      */
     @androidx.annotation.OptIn(UnstableApi::class)
     suspend fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
-        prepareTimelineAsync(
+        val committed = prepareTimelineAsync(
             tracks = previewTracks,
             missingClipIds = previewMissingClipIds,
             startPositionMs = positionMs,
             config = previewConfig,
             trackedObjects = previewTrackedObjects,
         )
-        if (resumePlayback) {
+        if (committed && resumePlayback) {
             withContext(Dispatchers.Main.immediate) {
                 player?.play()
             }
@@ -716,14 +720,14 @@ class VideoEngine @Inject constructor(
         previewRenewalJob?.cancel()
         previewRenewalJob = previewRenewalScope.launch {
             try {
-                prepareTimelineAsync(
+                val committed = prepareTimelineAsync(
                     tracks = previewTracks,
                     missingClipIds = previewMissingClipIds,
                     startPositionMs = positionMs,
                     config = previewConfig,
                     trackedObjects = previewTrackedObjects,
                 )
-                if (resumePlayback) player?.play()
+                if (committed && resumePlayback) player?.play()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
