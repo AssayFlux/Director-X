@@ -136,15 +136,11 @@ class JvmVisualVerificationTest {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS).performClick()
         waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
         capture("settings-high-contrast-cream.png")
-        compose.onNodeWithText("App & Preferences").performClick()
-
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_PRIVACY_OPEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_CATEGORY_PRIVACY)
             .performScrollTo()
             .performClick()
-        waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_PRIVACY_DASHBOARD)
+        waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_PRIVACY_PAGE)
         capture("privacy-dashboard-high-contrast-cream.png")
-        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_PRIVACY_CLOSE).performClick()
-        waitUntilNoExists(DirectorXTestTags.SETTINGS_PRIVACY_DASHBOARD)
 
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
