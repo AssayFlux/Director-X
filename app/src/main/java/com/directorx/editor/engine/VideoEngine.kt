@@ -301,6 +301,11 @@ class VideoEngine @Inject constructor(
     private val previewPlayerNeedsReplacement: Boolean
         get() = shouldReplacePreviewPlayer(previewGraphSpent, player?.playerError != null)
     private var previewScrubbingEnabled = false
+    // Player replacement is requested by synchronous seek/play APIs, but composition
+    // construction must remain asynchronous. Keep one Main-owned renewal job so rapid
+    // seeks supersede stale rebuilds without racing player ownership.
+    private val previewRenewalScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var previewRenewalJob: Job? = null
     private val _previewPlayerGeneration = MutableStateFlow(0)
 
     /** Bumped whenever the preview player instance is replaced; views rebind to [getPlayer]. */
@@ -685,23 +690,39 @@ class VideoEngine @Inject constructor(
             AppLog.d(TAG, "Deferring preview seek until the composition is prepared")
             return
         }
-        if (renewSpentPreviewPlayer(clampedPositionMs)) return
+        if (previewPlayerNeedsReplacement && player != null) {
+            scheduleSpentPreviewPlayerRenewal(clampedPositionMs, resumePlayback = false)
+            return
+        }
         player?.seekTo(clampedPositionMs)
     }
 
-    /** Swaps a spent preview player for a fresh one prepared at [positionMs]. */
-    @androidx.annotation.OptIn(UnstableApi::class)
-    private fun renewSpentPreviewPlayer(positionMs: Long): Boolean {
-        if (!previewPlayerNeedsReplacement || player == null) return false
-        replaceSpentPreviewPlayer()
-        prepareTimeline(
-            tracks = previewTracks,
-            missingClipIds = previewMissingClipIds,
-            startPositionMs = positionMs,
-            config = previewConfig,
-            trackedObjects = previewTrackedObjects,
-        )
-        return true
+    /**
+     * Rebuild a spent compositor without blocking the editor thread. This is shared
+     * by seek and Play because Media3's composition graph cannot be reused after
+     * end-of-input. The latest requested position wins.
+     */
+    private fun scheduleSpentPreviewPlayerRenewal(
+        positionMs: Long,
+        resumePlayback: Boolean,
+    ) {
+        previewRenewalJob?.cancel()
+        previewRenewalJob = previewRenewalScope.launch {
+            try {
+                prepareTimelineAsync(
+                    tracks = previewTracks,
+                    missingClipIds = previewMissingClipIds,
+                    startPositionMs = positionMs,
+                    config = previewConfig,
+                    trackedObjects = previewTrackedObjects,
+                )
+                if (resumePlayback) player?.play()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                AppLog.e(TAG, "Could not renew spent preview player", error)
+            }
+        }
     }
 
     fun getAbsolutePositionMs(): Long = player?.currentPosition
@@ -714,8 +735,8 @@ class VideoEngine @Inject constructor(
             AppLog.w(TAG, "Ignoring playback request before a preview composition has been prepared")
             return
         }
-        if (renewSpentPreviewPlayer(positionMs)) {
-            player?.play()
+        if (previewPlayerNeedsReplacement && player != null) {
+            scheduleSpentPreviewPlayerRenewal(positionMs, resumePlayback = true)
             return
         }
         val p = player ?: return
@@ -3316,6 +3337,9 @@ class VideoEngine @Inject constructor(
     }
 
     fun release() {
+        previewRenewalJob?.cancel()
+        previewRenewalJob = null
+        previewRenewalScope.cancel()
         removePlayerListener()
         player?.release()
         player = null
