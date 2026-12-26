@@ -3912,7 +3912,7 @@
     <string name="privacy_dashboard_retention_ml_models">Bundled model files remain in app-private storage until uninstall or app data is cleared.</string>
     <string name="privacy_dashboard_retention_mediapipe_metrics">MediaPipe usage counters are stored locally only when the user grants consent.</string>
     <string name="privacy_dashboard_retention_update_check">Update checks run only when the user opens the update screen.</string>
-    <string name="privacy_dashboard_retention_cloud_project_sync">Cloud-synced project files remain in the user's connected storage until deleted there.</string>
+    <string name="privacy_dashboard_retention_cloud_project_sync">Cloud-synced project files remain in the user\'s connected storage until deleted there.</string>
     <string name="privacy_dashboard_retention_cloud_account">Account information is retained by the selected identity provider and Director X service according to their policies.</string>
     <string name="privacy_dashboard_controls_settings_reset_reports">Settings → Diagnostics → Reset reports → Clear history.</string>
     <string name="privacy_dashboard_controls_diagnostic_logs">Settings → Diagnostics → Clear logs or export a diagnostic bundle.</string>
@@ -3929,7 +3929,7 @@
     <string name="privacy_dashboard_category_opt_in_telemetry">Optional telemetry</string>
     <string name="privacy_dashboard_retention_ai_usage_ledger">Project-scoped AI usage history is saved with project autosave. The .c2pa-draft-manifest.json remains unsigned, unverifiable and local; remote C2PA signing requires an external service.</string>
     <string name="privacy_dashboard_retention_project_content">Project content includes imported managed source media, overlay assets and stabilization profiles. It remains in app-private storage until project deletion or device-to-device transfer; project archives preserve the content.</string>
-    <string name="privacy_dashboard_retention_cloud_generative">Cloud AI prompts are sent only when the user chooses a cloud provider; provider-side retention follows that provider's policy.</string>
+    <string name="privacy_dashboard_retention_cloud_generative">Cloud AI prompts are sent only when the user chooses a cloud provider; provider-side retention follows that provider\'s policy.</string>
     <string name="privacy_dashboard_retention_opt_in_telemetry">Optional telemetry is not sent unless the user explicitly enables it; retention follows the selected telemetry setting.</string>
     <string name="privacy_dashboard_controls_ai_usage_ledger">Export the project with its C2PA draft manifest, or delete the project from the project browser to remove the local ledger.</string>
     <string name="privacy_dashboard_controls_project_content">Delete the project from the project browser or export a project archive for device-to-device transfer.</string>
@@ -4044,5 +4044,5 @@
     <string name="settings_appearance_preview_feedback">Feedback: %1$s</string>
     <string name="settings_appearance_preview_shadow">Shadow: %1$s</string>
     <string name="settings_appearance_preview_motion_duration">Motion %1$d%% · Duration %2$d%%</string>
-    <string name="brand_signature_content_description">Md Safarujjaman's signature</string>
+    <string name="brand_signature_content_description">Md Safarujjaman\'s signature</string>
 </resources>
