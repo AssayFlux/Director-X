@@ -49,8 +49,9 @@ class PrivacyDashboardDisplayTest {
         val ranks = sorted.map {
             when (PrivacyDashboard.sectionFor(it)) {
                 Section.CLOUD_AND_TELEMETRY -> 0
-                Section.ON_DEVICE_COLLECTED -> 1
-                Section.ON_DEVICE_OPT_IN -> 2
+                Section.BUNDLED_APP_CONTENT -> 1
+                Section.ON_DEVICE_COLLECTED -> 2
+                Section.ON_DEVICE_OPT_IN -> 3
             }
         }
         for (i in 1 until ranks.size) {
@@ -70,6 +71,7 @@ class PrivacyDashboardDisplayTest {
         val iteratedSections = grouped.keys.toList()
         val expectedOrder = listOf(
             Section.CLOUD_AND_TELEMETRY,
+            Section.BUNDLED_APP_CONTENT,
             Section.ON_DEVICE_COLLECTED,
             Section.ON_DEVICE_OPT_IN,
         ).filter { it in iteratedSections }
