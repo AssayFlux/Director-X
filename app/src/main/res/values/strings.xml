@@ -3885,6 +3885,15 @@
     <string name="settings_tts_models">Kokoro + Piper offline speech</string>
     <string name="settings_granite_model">Granite TTM-R2 forecasting</string>
     <string name="privacy_dashboard_section_bundled">Bundled with the app</string>
+    <string name="privacy_dashboard_category_media_metadata">Media metadata</string>
+    <string name="privacy_dashboard_category_app_preferences">App preferences</string>
+    <string name="privacy_dashboard_category_template_library">Saved templates and effect packs</string>
+    <string name="privacy_dashboard_retention_media_metadata">Media metadata is kept with its project entry and removed when the source clip is removed from the project.</string>
+    <string name="privacy_dashboard_retention_app_preferences">Preferences remain on this device until reset, app data is cleared, or Director X is uninstalled.</string>
+    <string name="privacy_dashboard_retention_template_library">Saved templates and effect packs remain on this device until the user deletes them or clears app data.</string>
+    <string name="privacy_dashboard_controls_media_metadata">Editor → Media Manager → remove the clip from the project.</string>
+    <string name="privacy_dashboard_controls_app_preferences">Settings → Storage → Reset preferences, or Android app-info → Clear storage.</string>
+    <string name="privacy_dashboard_controls_template_library">Projects → Templates → select a saved template → Delete.</string>
     <string name="privacy_dashboard_category_settings_reset_reports">Settings reset reports</string>
     <string name="privacy_dashboard_category_diagnostic_logs">Diagnostic logs</string>
     <string name="privacy_dashboard_category_crash_records">Crash records</string>
