@@ -285,7 +285,9 @@ class VideoEngine @Inject constructor(
     // before that point throws a NullPointerException inside Media3. We wait
     // until prepare() completes before allowing any seek into the new session.
     private var previewCompositionPrepared = false
+    private var previewCompositionPreparing = false
     private var pendingPreviewSeekPositionMs: Long? = null
+    private var pendingPreviewPlayRequest = false
     private var playerLease: CodecLease<Unit>? = null
     private var playerListener: Player.Listener? = null
 
