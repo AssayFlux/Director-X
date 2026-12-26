@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AssayFlux/Director-X/releases"><img src="https://img.shields.io/badge/RELEASE-v0.1.2-527D75?style=flat-square&labelColor=302A35" alt="Release v0.1.2"></a>
+  <a href="https://github.com/AssayFlux/Director-X/releases"><img src="https://img.shields.io/badge/RELEASE-v0.1.3-527D75?style=flat-square&labelColor=302A35" alt="Release v0.1.3"></a>
   <a href="https://github.com/AssayFlux/Director-X"><img src="https://img.shields.io/badge/PLATFORM-Android-527D75?style=flat-square&labelColor=302A35" alt="Android"></a>
   <a href="https://developer.android.com/about/versions/12"><img src="https://img.shields.io/badge/MIN%20ANDROID-12%20(API%2031)-456D78?style=flat-square&labelColor=302A35" alt="Minimum Android 12"></a>
   <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/BUILT%20WITH-Kotlin-78649A?style=flat-square&labelColor=302A35" alt="Kotlin"></a>
