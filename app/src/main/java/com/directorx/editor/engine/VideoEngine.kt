@@ -550,6 +550,46 @@ class VideoEngine @Inject constructor(
         playerListener = null
     }
 
+    /**
+     * Builds the immutable Media3 composition graph away from the UI thread, then
+     * commits it on Main where CompositionPlayer is owned. Cancellation while a
+     * newer edit is being prepared prevents an obsolete graph from replacing the
+     * latest preview.
+     */
+    @androidx.annotation.OptIn(UnstableApi::class)
+    suspend fun prepareTimelineAsync(
+        tracks: List<Track>,
+        missingClipIds: Set<String> = emptySet(),
+        startPositionMs: Long = 0L,
+        config: ExportConfig = ExportConfig(),
+        trackedObjects: List<TrackedObject> = emptyList(),
+    ) {
+        val (plan, composition) = withContext(Dispatchers.Default) {
+            val nextPlan = PreviewCompositionPlan.create(tracks)
+            nextPlan to buildPreviewComposition(
+                plan = nextPlan,
+                tracks = tracks,
+                missingClipIds = missingClipIds,
+                config = config,
+                trackedObjects = trackedObjects,
+            )
+        }
+        currentCoroutineContext().ensureActive()
+        withContext(Dispatchers.Main.immediate) {
+            currentCoroutineContext().ensureActive()
+            applyPreparedTimeline(
+                tracks = tracks,
+                missingClipIds = missingClipIds,
+                config = config,
+                trackedObjects = trackedObjects,
+                plan = plan,
+                composition = composition,
+                startPositionMs = startPositionMs,
+            )
+        }
+    }
+
+    /** Synchronous entry point retained for instrumentation tests and recovery. */
     @androidx.annotation.OptIn(UnstableApi::class)
     fun prepareTimeline(
         tracks: List<Track>,
@@ -557,6 +597,35 @@ class VideoEngine @Inject constructor(
         startPositionMs: Long = 0L,
         config: ExportConfig = ExportConfig(),
         trackedObjects: List<TrackedObject> = emptyList(),
+    ) {
+        val plan = PreviewCompositionPlan.create(tracks)
+        val composition = buildPreviewComposition(
+            plan = plan,
+            tracks = tracks,
+            missingClipIds = missingClipIds,
+            config = config,
+            trackedObjects = trackedObjects,
+        )
+        applyPreparedTimeline(
+            tracks = tracks,
+            missingClipIds = missingClipIds,
+            config = config,
+            trackedObjects = trackedObjects,
+            plan = plan,
+            composition = composition,
+            startPositionMs = startPositionMs,
+        )
+    }
+
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun applyPreparedTimeline(
+        tracks: List<Track>,
+        missingClipIds: Set<String>,
+        config: ExportConfig,
+        trackedObjects: List<TrackedObject>,
+        plan: PreviewCompositionPlan,
+        composition: Composition,
+        startPositionMs: Long,
     ) {
         val previous = getPlayer() as CompositionPlayer
         val resumePlayback = previous.playWhenReady && previous.playbackState != Player.STATE_ENDED
@@ -568,22 +637,15 @@ class VideoEngine @Inject constructor(
         previewMissingClipIds = missingClipIds
         previewConfig = config
         previewCompositionPrepared = false
-        previewCompositionPlan = PreviewCompositionPlan.create(tracks)
-        val composition = buildPreviewComposition(
-            plan = previewCompositionPlan,
-            tracks = tracks,
-            missingClipIds = missingClipIds,
-            config = config,
-            trackedObjects = trackedObjects,
-        )
-        p.setComposition(composition, startPositionMs.coerceIn(0L, previewCompositionPlan.durationMs))
+        previewCompositionPlan = plan
+        p.setComposition(composition, startPositionMs.coerceIn(0L, plan.durationMs))
         setPreviewSpeed(1f)
         p.prepare()
         previewCompositionPrepared = true
         val pendingSeek = pendingPreviewSeekPositionMs
         pendingPreviewSeekPositionMs = null
         if (pendingSeek != null) {
-            p.seekTo(pendingSeek.coerceIn(0L, previewCompositionPlan.durationMs))
+            p.seekTo(pendingSeek.coerceIn(0L, plan.durationMs))
         }
         if (resumePlayback) p.play()
     }
