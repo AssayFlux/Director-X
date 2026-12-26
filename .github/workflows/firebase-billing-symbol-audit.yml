@@ -62,55 +62,63 @@ jobs:
         shell: bash
         env:
           DIRECTORX_KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          DIRECTORX_FIREBASE_APP_ID: ${{ secrets.DIRECTORX_FIREBASE_APP_ID }}
+          DIRECTORX_FIREBASE_PROJECT_ID: ${{ secrets.DIRECTORX_FIREBASE_PROJECT_ID }}
+          DIRECTORX_FIREBASE_API_KEY: ${{ secrets.DIRECTORX_FIREBASE_API_KEY }}
           FIREBASE_SA_KEY: ${{ secrets.FIREBASE_SA_KEY }}
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF" == "refs/heads/Alpha" ]] || { echo "::error::Run this audit from Alpha only."; exit 1; }
 
-          # Validate the Android client JSON separately from the Firebase Admin
-          # service account. The private service-account key is never written
-          # to the workspace, GITHUB_ENV, artifacts, or logs.
-          if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
+          # Validate the three separately stored Firebase Android client secrets.
+          # Reconstruct the minimal client JSON consumed by app/build.gradle.kts.
+          firebase_client_ready=false
+          if [[ -n "${DIRECTORX_FIREBASE_APP_ID:-}" && -n "${DIRECTORX_FIREBASE_PROJECT_ID:-}" && -n "${DIRECTORX_FIREBASE_API_KEY:-}" ]]; then
+            export DIRECTORX_FIREBASE_APP_ID DIRECTORX_FIREBASE_PROJECT_ID DIRECTORX_FIREBASE_API_KEY
             python - <<'PY'
           import json
           import os
+          import re
           from pathlib import Path
 
-          client_config = json.loads(os.environ["GOOGLE_SERVICES_JSON"])
-          project_info = client_config.get("project_info") or {}
-          project_id = project_info.get("project_id")
-          clients = client_config.get("client") or []
-          client = next(
-              (entry for entry in clients
-               if ((entry.get("client_info") or {}).get("android_client_info") or {}).get("package_name")
-               == "com.directorx.editor"),
-              None,
-          )
-          if not project_id or client is None:
-              raise SystemExit("GOOGLE_SERVICES_JSON must contain project_info.project_id and the com.directorx.editor Android client.")
-          app_id = (client.get("client_info") or {}).get("mobilesdk_app_id")
-          api_keys = client.get("api_key") or []
-          api_key = next((entry.get("current_key") for entry in api_keys if entry.get("current_key")), None)
-          if not app_id or not api_key:
-              raise SystemExit("GOOGLE_SERVICES_JSON is missing the Android Firebase app ID or API key.")
+          app_id = os.environ["DIRECTORX_FIREBASE_APP_ID"].strip()
+          project_id = os.environ["DIRECTORX_FIREBASE_PROJECT_ID"].strip()
+          api_key = os.environ["DIRECTORX_FIREBASE_API_KEY"].strip()
+          match = re.fullmatch(r"1:(\\d+):android:[0-9a-fA-F]+", app_id)
+          if not match:
+              raise SystemExit("DIRECTORX_FIREBASE_APP_ID must be a Firebase Android app ID (1:<project-number>:android:<hash>).")
+          project_number = match.group(1)
+          if not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", project_id):
+              raise SystemExit("DIRECTORX_FIREBASE_PROJECT_ID is not a valid Firebase project ID.")
+          if not api_key.startswith("AIza") or len(api_key) < 30:
+              raise SystemExit("DIRECTORX_FIREBASE_API_KEY does not look like a Google API key.")
+          config = {
+              "project_info": {"project_number": project_number, "project_id": project_id},
+              "client": [{
+                  "client_info": {
+                      "mobilesdk_app_id": app_id,
+                      "android_client_info": {"package_name": "com.directorx.editor"},
+                  },
+                  "api_key": [{"current_key": api_key}],
+              }],
+          }
           config_path = Path("app/google-services.json")
           if config_path.exists():
               raise SystemExit("Refusing to overwrite an existing app/google-services.json.")
-          config_path.write_text(json.dumps(client_config), encoding="utf-8")
+          config_path.write_text(json.dumps(config), encoding="utf-8")
           config_path.chmod(0o600)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"DIRECTORX_FIREBASE_APP_ID={app_id}\n")
-              env.write(f"DIRECTORX_FIREBASE_API_KEY={api_key}\n")
-              env.write(f"DIRECTORX_FIREBASE_PROJECT_ID={project_id}\n")
+              env.write(f"DIRECTORX_FIREBASE_APP_ID={app_id}\\n")
+              env.write(f"DIRECTORX_FIREBASE_API_KEY={api_key}\\n")
+              env.write(f"DIRECTORX_FIREBASE_PROJECT_ID={project_id}\\n")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("firebase_client_ready=true\n")
-              output.write(f"firebase_project_id={project_id}\n")
-          print("Firebase Android client JSON validated for com.directorx.editor; values withheld.")
+              output.write("firebase_client_ready=true\\n")
+              output.write(f"firebase_project_id={project_id}\\n")
+          print("Firebase Android client secrets validated and temporary client config generated for com.directorx.editor; values withheld.")
           PY
-          else
-            echo "firebase_client_ready=false" >> "$GITHUB_OUTPUT"
+            firebase_client_ready=true
           fi
+          echo "firebase_client_ready=$firebase_client_ready" >> "$GITHUB_OUTPUT"
 
           if [[ -n "${FIREBASE_SA_KEY:-}" ]]; then
             python - <<'PY'
@@ -122,11 +130,9 @@ jobs:
               raise SystemExit("FIREBASE_SA_KEY must be a Google service-account JSON credential.")
           if not service_account.get("project_id") or not service_account.get("client_email") or not service_account.get("private_key"):
               raise SystemExit("FIREBASE_SA_KEY is missing required service-account fields.")
-          client_json = os.environ.get("GOOGLE_SERVICES_JSON")
-          if client_json:
-              client_project = (json.loads(client_json).get("project_info") or {}).get("project_id")
-              if client_project != service_account["project_id"]:
-                  raise SystemExit("Firebase client JSON and service-account JSON refer to different projects.")
+          client_project = os.environ.get("DIRECTORX_FIREBASE_PROJECT_ID", "").strip()
+          if client_project and client_project != service_account["project_id"]:
+              raise SystemExit("Firebase client secrets and service-account JSON refer to different projects.")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               env.write(f"DIRECTORX_FIREBASE_PROJECT_ID={service_account['project_id']}\n")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
@@ -142,8 +148,8 @@ jobs:
           for name in DIRECTORX_KEYSTORE_BASE64 DIRECTORX_STORE_PASSWORD DIRECTORX_KEY_ALIAS DIRECTORX_KEY_PASSWORD; do
             [[ -n "${!name:-}" ]] || missing+=("$name")
           done
-          if [[ -z "${GOOGLE_SERVICES_JSON:-}" ]]; then
-            missing+=("GOOGLE_SERVICES_JSON")
+          if [[ "$firebase_client_ready" != "true" ]]; then
+            missing+=("DIRECTORX_FIREBASE_APP_ID/DIRECTORX_FIREBASE_PROJECT_ID/DIRECTORX_FIREBASE_API_KEY")
           fi
           if (( ${#missing[@]} == 0 )); then
             echo "release_ready=true" >> "$GITHUB_OUTPUT"
