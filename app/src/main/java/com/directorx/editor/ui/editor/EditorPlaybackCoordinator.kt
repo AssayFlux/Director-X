@@ -69,6 +69,7 @@ class EditorPlaybackCoordinator internal constructor(
         suspend fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean)
         fun pause()
         fun isPlaybackRequested(): Boolean
+        fun isPreviewCompositionPreparing(): Boolean = false
         fun isPlaybackEnded(): Boolean
         fun seekTo(positionMs: Long)
         fun setScrubbingMode(enabled: Boolean)
@@ -100,6 +101,9 @@ class EditorPlaybackCoordinator internal constructor(
                 }
 
                 override fun isPlaybackRequested(): Boolean = videoEngine.isPlaybackRequested()
+
+                override fun isPreviewCompositionPreparing(): Boolean =
+                    videoEngine.isPreviewCompositionPreparing()
 
                 override fun isPlaybackEnded(): Boolean = videoEngine.isPlaybackEnded()
 
@@ -294,6 +298,18 @@ class EditorPlaybackCoordinator internal constructor(
         val scope = playbackScope ?: return
         playbackStartRecoveryJob = scope.launch {
             wait(playbackStartRecoveryDelayMs)
+            // A spent Media3 compositor is renewed asynchronously. Do not interpret
+            // the intentional preparation window as a stalled decoder and cancel
+            // the renewal by issuing another play request. Give the build a bounded
+            // window, then leave it alone if it is still preparing.
+            var preparationWaitedMs = 0L
+            while (port.isPreviewCompositionPreparing() &&
+                preparationWaitedMs < MAX_COMPOSITION_PREPARATION_WAIT_MS
+            ) {
+                wait(COMPOSITION_PREPARATION_POLL_MS)
+                preparationWaitedMs += COMPOSITION_PREPARATION_POLL_MS
+            }
+            if (port.isPreviewCompositionPreparing()) return@launch
             val active = this@EditorPlaybackCoordinator.callbacks ?: return@launch
             if (!port.isPlaybackRequested()) return@launch
 
@@ -350,6 +366,8 @@ class EditorPlaybackCoordinator internal constructor(
         const val PLAYBACK_START_RECOVERY_DELAY_MS = 3_000L
         const val PLAYBACK_START_FAILURE_DELAY_MS = 7_000L
         const val PREVIEW_SURFACE_RECOVERY_DELAY_MS = 250L
+        const val COMPOSITION_PREPARATION_POLL_MS = 100L
+        const val MAX_COMPOSITION_PREPARATION_WAIT_MS = 30_000L
         const val LOOP_RESTART_DELAY_MS = 16L
     }
 }
