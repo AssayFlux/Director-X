@@ -312,7 +312,7 @@
       "engine": "MediaPipe Selfie Segmenter bundled TFLite inference for background removal; MODNet remains a separate Pro portrait-matting path",
       "onDevice": "Yes (Selfie Segmenter bundled; no manual download)",
       "status": "available",
-      "reachability": "model_gated",
+      "reachability": "reachable",
       "evidence": [
         {
           "path": "app/src/main/java/com/directorx/editor/engine/AiToolRequirements.kt",
