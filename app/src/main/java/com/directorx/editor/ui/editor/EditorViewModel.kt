@@ -1454,7 +1454,7 @@ class EditorViewModel @Inject constructor(
         val hasUnverifiedCurrentMedia = currentMediaSources.any { (id, sourceUri) ->
             reconciledReports[id]?.sourceUri != sourceUri
         }
-        if (hasUnverifiedCurrentMedia) {
+        if (hasUnverifiedCurrentMedia || reconciledReports != currentReports) {
             mediaRelinkRefreshJob?.cancel()
             mediaRelinkRefreshJob = viewModelScope.launch {
                 delay(350L)
