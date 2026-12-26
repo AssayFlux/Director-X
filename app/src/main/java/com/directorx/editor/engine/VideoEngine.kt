@@ -339,7 +339,7 @@ class VideoEngine @Inject constructor(
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(receivingContext: Context?, intent: Intent?) {
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                player?.pause()
+                pause()
             }
         }
     }
@@ -680,11 +680,14 @@ class VideoEngine @Inject constructor(
         previewCompositionPrepared = true
         val pendingSeek = pendingPreviewSeekPositionMs
         pendingPreviewSeekPositionMs = null
-        if (pendingSeek != null) {
-            p.seekTo(pendingSeek.coerceIn(0L, plan.durationMs))
+        val committedPosition = (if (userIntentChangedDuringBuild) {
+            effectiveStartPositionMs
+        } else {
+            pendingSeek ?: effectiveStartPositionMs
+        }).coerceIn(0L, plan.durationMs)
+        if (pendingSeek != null || userIntentChangedDuringBuild) {
+            p.seekTo(committedPosition)
         }
-        val committedPosition = (pendingSeek ?: effectiveStartPositionMs)
-            .coerceIn(0L, plan.durationMs)
         latestPreviewPositionMs = committedPosition
         latestPreviewPlayRequested = resumePlayback
         if (resumePlayback) p.play()
