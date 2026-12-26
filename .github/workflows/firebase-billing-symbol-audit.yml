@@ -94,6 +94,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install project asset tooling
+        run: |
+          python -m pip install --disable-pip-version-check -r scripts/requirements.txt
+          python -c "import cairosvg; from PIL import Image; import opentimelineio"
+
       - name: Verify Firebase and billing source wiring
         run: python scripts/verify_play_billing_release.py
 
@@ -126,7 +131,7 @@ jobs:
         run: ./gradlew :app:testQaUnitTest --no-daemon --console=plain --stacktrace --warning-mode all
 
       - name: Probe deployed Firebase callable endpoint
-        if: env.DIRECTORX_FIREBASE_PROJECT_ID != ''
+        if: always() && env.DIRECTORX_FIREBASE_PROJECT_ID != ''
         shell: bash
         run: |
           set -euo pipefail
@@ -204,7 +209,7 @@ jobs:
           retention-days: 90
 
       - name: Report production AAB verification blocker
-        if: steps.config.outputs.release_ready != 'true'
+        if: always() && steps.config.outputs.release_ready != 'true'
         shell: bash
         run: |
           {
