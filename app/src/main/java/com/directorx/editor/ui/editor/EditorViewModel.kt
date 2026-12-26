@@ -1445,9 +1445,7 @@ class EditorViewModel @Inject constructor(
             }
         }
         val currentReports = currentState.media.relinkReports
-        val reconciledReports = currentReports.filter { (id, report) ->
-            currentMediaSources[id] == report.sourceUri
-        }
+        val reconciledReports = reconcileMediaRelinkReports(currentMediaSources, currentReports)
         if (reconciledReports != currentReports) {
             _state.update { state ->
                 state.copy(media = state.media.copy(relinkReports = reconciledReports))
