@@ -656,15 +656,19 @@ class VideoEngine @Inject constructor(
      * replacing a player whose codec/compositor session has failed.
      */
     @androidx.annotation.OptIn(UnstableApi::class)
-    fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
-        prepareTimeline(
+    suspend fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+        prepareTimelineAsync(
             tracks = previewTracks,
             missingClipIds = previewMissingClipIds,
             startPositionMs = positionMs,
             config = previewConfig,
             trackedObjects = previewTrackedObjects,
         )
-        if (resumePlayback) player?.play()
+        if (resumePlayback) {
+            withContext(Dispatchers.Main.immediate) {
+                player?.play()
+            }
+        }
     }
 
     fun seekTo(positionMs: Long) {
