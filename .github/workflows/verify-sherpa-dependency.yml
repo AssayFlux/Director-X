@@ -5,6 +5,7 @@ on:
     branches: [Alpha]
     paths:
       - .github/workflows/verify-sherpa-dependency.yml
+      - app/src/main/res/values/strings.xml
   workflow_dispatch:
 
 permissions:
