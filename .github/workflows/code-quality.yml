@@ -125,6 +125,26 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: gradle
+      - name: Configure Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+      - name: Install asset tooling
+        run: |
+          python -m pip install --disable-pip-version-check -r scripts/requirements.txt
+          python -c "import cairosvg; from PIL import Image; import opentimelineio"
+      - name: Install Android build components
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1)"
+          test -n "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+          ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
