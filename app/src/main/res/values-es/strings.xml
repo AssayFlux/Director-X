@@ -3770,4 +3770,20 @@
     <string name="settings_appearance_preview_shadow">Sombra: %1$s</string>
     <string name="settings_appearance_preview_motion_duration">Movimiento %1$d%% · Duración %2$d%%</string>
     <string name="brand_signature_content_description">Firma de Md Safarujjaman</string>
+    <string name="media_handling_engine_credit">Motor de gestión de medios</string>
+    <string name="settings_privacy_category_title">Privacidad y datos</string>
+    <string name="settings_privacy_category_description">Almacenamiento local, funciones opcionales en la nube y controles de tus datos.</string>
+    <string name="settings_third_party_category_title">Avisos de terceros</string>
+    <string name="settings_third_party_category_description">Licencias e información de origen de bibliotecas, código nativo y modelos de IA incluidos.</string>
+    <string name="settings_diagnostics_category_title">Diagnóstico</string>
+    <string name="settings_diagnostics_category_description">Diagnósticos locales, incidencias de exportación y paquetes de asistencia.</string>
+    <string name="privacy_dashboard_category_media_metadata">Metadatos multimedia</string>
+    <string name="privacy_dashboard_category_app_preferences">Preferencias de la aplicación</string>
+    <string name="privacy_dashboard_category_template_library">Plantillas y paquetes de efectos guardados</string>
+    <string name="privacy_dashboard_retention_media_metadata">Los metadatos se conservan con la entrada del proyecto y se eliminan al quitar el clip de origen del proyecto.</string>
+    <string name="privacy_dashboard_retention_app_preferences">Las preferencias permanecen en este dispositivo hasta que se restablecen, se borran los datos de la aplicación o se desinstala Director X.</string>
+    <string name="privacy_dashboard_retention_template_library">Las plantillas y los paquetes de efectos guardados permanecen en este dispositivo hasta que se eliminan o se borran los datos de la aplicación.</string>
+    <string name="privacy_dashboard_controls_media_metadata">Editor → Administrador de medios → quitar el clip del proyecto.</string>
+    <string name="privacy_dashboard_controls_app_preferences">Ajustes → Almacenamiento → Restablecer preferencias, o información de la aplicación Android → Borrar almacenamiento.</string>
+    <string name="privacy_dashboard_controls_template_library">Proyectos → Plantillas → seleccionar una plantilla guardada → Eliminar.</string>
 </resources>
