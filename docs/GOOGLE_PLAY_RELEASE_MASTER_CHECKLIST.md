@@ -2,7 +2,7 @@
 
 # Director X — Google Play release master checklist
 
-> **Live status — 16 December 2026:** This is the release-owner checklist, not a current CI report. Current Beta engineering and verification state is tracked in [Beta completion status](CURRENT_STATUS.md). Alpha is unchanged by the current task; production release remains NO-GO until all applicable gates below are evidenced.
+> **Live status — 16 December 2026:** This is the release-owner checklist, not a current CI report. Current Beta engineering and verification state is tracked in [Beta completion status](CURRENT_STATUS.md). The current Alpha app identity is `versionName = v0.1.3` / `versionCode = 4`; production release remains NO-GO until all applicable gates below are evidenced.
 
 
 **Audit snapshot:** 12 December 2026; monetization follow-up 13 December 2026  
@@ -26,7 +26,7 @@ The current Alpha revision is not release-cleared. Latest evidence is [acceptanc
 | Release AAB | Optional signed-AAB job was skipped in run 48985898987. | **NOT BUILT** |
 | Signed release artifact | No AAB from run 48985898987; owner-supplied local artifact/hash must be separately recorded and verified. | **NOT VERIFIED IN CI** |
 | Play App Signing / upload identity | Repository records a certificate/alias that needs owner-side comparison with Play Console | **OWNER ACTION REQUIRED** |
-| Version code | Gradle now declares code 3 / name v0.1.2, matching the owner-confirmed Play Console version code | **OWNER ACTION REQUIRED** |
+| Version code | Gradle declares code 4 / name v0.1.3; verify code 4 is unused in every Play track and inspect the final AAB | **OWNER ACTION REQUIRED** |
 | Billing and paid entitlements | Android BillingClient, anonymous Firebase client, server verification/RTDN and secret-code source are present; Firebase deployment and live purchase lifecycle are not evidenced | **BLOCKED if Plus/Pro are sold or unlocked** |
 | Privacy / Data Safety | Source-level worksheet exists; no exact-release network capture or final Play declaration evidence | **BLOCKED** |
 | Licensing | Root LICENSE still contains owner/legal placeholders; native/model obligations need release-variant reconciliation | **BLOCKED** |
@@ -72,7 +72,7 @@ Known capability boundary: the current project documentation marks AI green scre
 
 ## 4. Signing and version identity — owner-controlled
 
-Current Gradle values: package `com.directorx.editor`, `versionCode = 3`, `versionName = v0.1.2`. The owner confirmed Play Console version code 3; verify the uploaded AAB carries these exact values.
+Current Gradle values: package `com.directorx.editor`, `versionCode = 4`, `versionName = v0.1.3`. Verify code 4 is greater than every version code already uploaded to every Play track and confirm the uploaded AAB carries these exact values.
 
 - [ ] In Play Console, confirm whether Play App Signing is enabled.
 - [ ] Record the Play app-signing certificate and upload certificate fingerprints separately.
