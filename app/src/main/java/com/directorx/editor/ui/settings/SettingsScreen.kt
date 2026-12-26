@@ -1941,7 +1941,6 @@ private fun SegmentationModelState.displayLabel(): String = when (this) {
 }
 
 @Composable
-@Composable
 internal fun AppearanceMode.displayLabel(): String = stringResource(
     when (this) {
         AppearanceMode.PRIMARY_BRAND -> R.string.appearance_theme_primary_brand
