@@ -209,7 +209,20 @@ class MediaRelinkProbe @Inject constructor(
         } catch (io: java.io.IOException) {
             throw io
         }
-        descriptor?.use { fd -> ProbeResult(fd.length) }
+
+        val descriptorLength = descriptor?.use { fd -> fd.length }
+        // Several document/photo providers return a zero/unknown descriptor
+        // length even though the stream is readable. Treating that metadata as
+        // proof of an empty file incorrectly marks valid imported clips missing,
+        // which hides them from preview and blocks export. Verify one byte before
+        // classifying a zero-length or absent descriptor as missing.
+        if (descriptorLength != null && descriptorLength != 0L) {
+            return@UriOpener ProbeResult(descriptorLength)
+        }
+        val hasReadableByte = context.contentResolver.openInputStream(parsed)?.use { input ->
+            input.read() != -1
+        } ?: false
+        ProbeResult(if (hasReadableByte) 1L else 0L)
     }
 
     private fun parseScheme(uri: String): String? {
