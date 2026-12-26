@@ -9,7 +9,7 @@ internal object CapabilityRegistryGenerated {
             engine = "ONNX Runtime Whisper tiny.en English speech recognition; weights, decoder vocabulary and checksums are bundled and installed automatically",
             onDevice = "Yes (bundled; no manual download)",
             status = "available",
-            reachability = "model_gated",
+            reachability = "reachable",
         ),
         CapabilityRecord(
             id = "background_removal",
