@@ -117,23 +117,29 @@ class DirectorXApp : Application(), Configuration.Provider {
         CrashRecordStore(this).installGlobalHandler(VERSION)
         processExitRecorder.recordStartupExitReasons()
         processExitRecorder.startMemoryCapture()
-        // Extract verified model payloads shipped in the APK/AAB into app-private
-        // storage before AI engines initialize. This is offline and requires no
-        // model picker, import step, or first-run network transfer.
-        applicationScope.launch {
-            val result = BundledModelAssets.install(this@DirectorXApp)
-            AppLog.i(
-                "BundledModelAssets",
-                "Model assets installed=" + result.installed.size + ", cached=" + result.alreadyPresent.size + ", unavailable=" + result.unavailable,
-            )
-            runCatching { whisperEngineProvider.get().refreshModelState() }
-                .onFailure { AppLog.w("BundledModelAssets", "Whisper model state refresh failed", it) }
-            runCatching { segmentationEngineProvider.get().refreshModelState() }
-                .onFailure { AppLog.w("BundledModelAssets", "Segmentation model state refresh failed", it) }
-            runCatching { tapToSegmentEngineProvider.get().verifyModel() }
-                .onFailure { AppLog.w("BundledModelAssets", "SAM 2.1 model verification failed", it) }
-            // Granite remains advisory; native deterministic admission is authoritative.
-            graniteTtmForecaster.runTelemetrySampler()
+        // Robolectric maps APK assets into its simulated resource space. Extracting
+        // the complete offline model bundle there can exhaust the test JVM heap and
+        // is unrelated to the UI contracts under test. Real Android processes do
+        // not include Robolectric on the classpath, so production startup is unchanged.
+        if (!isRobolectricTestRuntime()) {
+            // Extract verified model payloads shipped in the APK/AAB into app-private
+            // storage before AI engines initialize. This is offline and requires no
+            // model picker, import step, or first-run network transfer.
+            applicationScope.launch {
+                val result = BundledModelAssets.install(this@DirectorXApp)
+                AppLog.i(
+                    "BundledModelAssets",
+                    "Model assets installed=" + result.installed.size + ", cached=" + result.alreadyPresent.size + ", unavailable=" + result.unavailable,
+                )
+                runCatching { whisperEngineProvider.get().refreshModelState() }
+                    .onFailure { AppLog.w("BundledModelAssets", "Whisper model state refresh failed", it) }
+                runCatching { segmentationEngineProvider.get().refreshModelState() }
+                    .onFailure { AppLog.w("BundledModelAssets", "Segmentation model state refresh failed", it) }
+                runCatching { tapToSegmentEngineProvider.get().verifyModel() }
+                    .onFailure { AppLog.w("BundledModelAssets", "SAM 2.1 model verification failed", it) }
+                // Granite remains advisory; native deterministic admission is authoritative.
+                graniteTtmForecaster.runTelemetrySampler()
+            }
         }
         createNotificationChannels()
         applicationScope.launch {
@@ -157,6 +163,9 @@ class DirectorXApp : Application(), Configuration.Provider {
         memoryTrimDispatcher.onTrimMemory(level)
         super.onTrimMemory(level)
     }
+
+    private fun isRobolectricTestRuntime(): Boolean =
+        runCatching { Class.forName("org.robolectric.Robolectric") }.isSuccess
 
     private fun initializeFirebaseIfConfigured() {
         // Firebase remains disabled in local builds until owner-supplied public
