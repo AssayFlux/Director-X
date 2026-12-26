@@ -84,10 +84,13 @@ jobs:
           app_id = os.environ["DIRECTORX_FIREBASE_APP_ID"].strip()
           project_id = os.environ["DIRECTORX_FIREBASE_PROJECT_ID"].strip()
           api_key = os.environ["DIRECTORX_FIREBASE_API_KEY"].strip()
-          match = re.fullmatch(r"1:(\d+):android:[0-9a-fA-F]+", app_id)
-          if not match:
+          app_id_parts = app_id.split(":")
+          if (len(app_id_parts) != 4 or app_id_parts[0] != "1"
+                  or not app_id_parts[1].isdigit()
+                  or app_id_parts[2] != "android"
+                  or not re.fullmatch(r"[0-9a-fA-F]+", app_id_parts[3])):
               raise SystemExit("DIRECTORX_FIREBASE_APP_ID must be a Firebase Android app ID (1:<project-number>:android:<hash>).")
-          project_number = match.group(1)
+          project_number = app_id_parts[1]
           if not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", project_id):
               raise SystemExit("DIRECTORX_FIREBASE_PROJECT_ID is not a valid Firebase project ID.")
           if not api_key.startswith("AIza") or len(api_key) < 30:
