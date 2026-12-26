@@ -131,7 +131,7 @@ object PrivacyDashboard {
             collectedBy = listOf("BundledModelAssets", "Android app package"),
             retentionPolicy = "Model weights and manifests ship inside the installed app. On first launch they are copied into private app storage and verified locally. No model download or account is required. Files remain on-device until the app is uninstalled or its storage is cleared; an app update may replace them with the version shipped in that update.",
             collectedByDefault = true,
-            controlLocation = "Bundled assets cannot be deleted separately. Uninstall Director X to remove them; clearing app storage also deletes projects and preferences. The app restores the bundled copies automatically after an update or reinstall.",
+            controlLocation = "Android app-info → Uninstall Director X to remove bundled model assets; clearing app storage also removes project data and preferences.",
         ),
         DashboardEntry(
             category = Category.APP_PREFERENCES,
