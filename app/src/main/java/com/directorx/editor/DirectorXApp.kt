@@ -168,6 +168,14 @@ class DirectorXApp : Application(), Configuration.Provider {
         runCatching { Class.forName("org.robolectric.Robolectric", false, javaClass.classLoader) }.isSuccess
 
     private fun initializeFirebaseIfConfigured() {
+        // Firebase client credentials are present in release/CI builds, but
+        // Robolectric shares Firebase's process-global DEFAULT app registry
+        // across isolated Application instances. Initializing Firebase there
+        // makes unrelated JVM UI/unit tests fail with "DEFAULT already exists".
+        // Firebase integration is exercised by the dedicated backend/source
+        // checks and on-device QA; do not initialize the Android SDK in JVM tests.
+        if (isRobolectricTestRuntime()) return
+
         // Firebase remains disabled in local builds until owner-supplied public
         // Android app configuration is provided through Gradle properties/env.
         if (BuildConfig.FIREBASE_APP_ID.isBlank() ||
