@@ -314,6 +314,8 @@ class VideoEngine @Inject constructor(
     // can arrive while a graph is being assembled on Dispatchers.Default; the commit
     // must apply the newest intent rather than the stale position captured at launch.
     private val previewInteractionGeneration = AtomicLong(0L)
+    @Volatile private var previewCompositionPreparing = false
+    @Volatile private var previewCompositionPreparingGeneration: Long = 0L
     @Volatile private var latestPreviewPositionMs: Long = 0L
     @Volatile private var latestPreviewPlayRequested: Boolean = false
     private val _previewPlayerGeneration = MutableStateFlow(0)
@@ -580,38 +582,48 @@ class VideoEngine @Inject constructor(
         trackedObjects: List<TrackedObject> = emptyList(),
     ): Boolean {
         val generation = previewTimelineGeneration.incrementAndGet()
+        previewCompositionPreparingGeneration = generation
+        previewCompositionPreparing = true
         val interactionGeneration = previewInteractionGeneration.get()
-        val (plan, composition) = withContext(Dispatchers.Default) {
-            val nextPlan = PreviewCompositionPlan.create(tracks)
-            nextPlan to buildPreviewComposition(
-                plan = nextPlan,
-                tracks = tracks,
-                missingClipIds = missingClipIds,
-                config = config,
-                trackedObjects = trackedObjects,
-            )
-        }
-        currentCoroutineContext().ensureActive()
-        if (generation != previewTimelineGeneration.get()) return false
-        return withContext(Dispatchers.Main.immediate) {
-            currentCoroutineContext().ensureActive()
-            if (generation != previewTimelineGeneration.get()) {
-                false
-            } else {
-                applyPreparedTimeline(
+        try {
+            val (plan, composition) = withContext(Dispatchers.Default) {
+                val nextPlan = PreviewCompositionPlan.create(tracks)
+                nextPlan to buildPreviewComposition(
+                    plan = nextPlan,
                     tracks = tracks,
                     missingClipIds = missingClipIds,
                     config = config,
                     trackedObjects = trackedObjects,
-                    plan = plan,
-                    composition = composition,
-                    startPositionMs = startPositionMs,
-                    interactionGenerationAtBuild = interactionGeneration,
                 )
-                true
+            }
+            currentCoroutineContext().ensureActive()
+            if (generation != previewTimelineGeneration.get()) return false
+            return withContext(Dispatchers.Main.immediate) {
+                currentCoroutineContext().ensureActive()
+                if (generation != previewTimelineGeneration.get()) {
+                    false
+                } else {
+                    applyPreparedTimeline(
+                        tracks = tracks,
+                        missingClipIds = missingClipIds,
+                        config = config,
+                        trackedObjects = trackedObjects,
+                        plan = plan,
+                        composition = composition,
+                        startPositionMs = startPositionMs,
+                        interactionGenerationAtBuild = interactionGeneration,
+                    )
+                    true
+                }
+            }
+        } finally {
+            if (previewCompositionPreparingGeneration == generation) {
+                previewCompositionPreparing = false
             }
         }
     }
+
+    fun isPreviewCompositionPreparing(): Boolean = previewCompositionPreparing
 
     /** Synchronous entry point retained for instrumentation tests and recovery. */
     @androidx.annotation.OptIn(UnstableApi::class)
@@ -622,6 +634,11 @@ class VideoEngine @Inject constructor(
         config: ExportConfig = ExportConfig(),
         trackedObjects: List<TrackedObject> = emptyList(),
     ) {
+        // A synchronous setup/recovery path supersedes any composition still being
+        // built in the background; that stale async result must never commit later.
+        previewTimelineGeneration.incrementAndGet()
+        previewCompositionPreparingGeneration = previewTimelineGeneration.get()
+        previewCompositionPreparing = false
         val plan = PreviewCompositionPlan.create(tracks)
         val composition = buildPreviewComposition(
             plan = plan,
@@ -3429,6 +3446,8 @@ class VideoEngine @Inject constructor(
 
     fun release() {
         previewTimelineGeneration.incrementAndGet()
+        previewCompositionPreparingGeneration = previewTimelineGeneration.get()
+        previewCompositionPreparing = false
         previewInteractionGeneration.incrementAndGet()
         latestPreviewPositionMs = 0L
         latestPreviewPlayRequested = false
