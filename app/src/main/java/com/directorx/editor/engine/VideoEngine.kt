@@ -791,7 +791,9 @@ class VideoEngine @Inject constructor(
 
     fun play() {
         previewInteractionGeneration.incrementAndGet()
-        latestPreviewPositionMs = getAbsolutePositionMs()
+        if (player?.playWhenReady == true) {
+            latestPreviewPositionMs = getAbsolutePositionMs()
+        }
         latestPreviewPlayRequested = true
         player?.play()
     }
@@ -830,12 +832,17 @@ class VideoEngine @Inject constructor(
 
     fun pause() {
         previewInteractionGeneration.incrementAndGet()
-        latestPreviewPositionMs = getAbsolutePositionMs()
+        // During a pending replacement the old player may already be paused;
+        // keep the most recent requested scrub position rather than reading stale
+        // position from that old player. While it is actively playing, capture it.
+        if (player?.playWhenReady == true) {
+            latestPreviewPositionMs = getAbsolutePositionMs()
+        }
         latestPreviewPlayRequested = false
         player?.pause()
     }
     fun isPlaying(): Boolean = player?.isPlaying ?: false
-    fun isPlaybackRequested(): Boolean = player?.playWhenReady == true
+    fun isPlaybackRequested(): Boolean = latestPreviewPlayRequested
     fun isPlaybackEnded(): Boolean = player?.playbackState == Player.STATE_ENDED
 
     fun getVideoDuration(uri: Uri): Long {
