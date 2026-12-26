@@ -172,13 +172,6 @@ class SettingsViewModel @Inject constructor(
      */
     fun checkForUpdate() {
         if (_updateCheck.value.isChecking) return
-        if (!networkAvailable.value) {
-            _updateCheck.value = UpdateCheckUiState(
-                message = appContext.getString(R.string.settings_update_offline),
-                isError = false,
-            )
-            return
-        }
         viewModelScope.launch {
             val enabled = repo.settings.first().updateCheckEnabled
             _updateCheck.update { it.copy(isChecking = true, message = null, isError = false) }
