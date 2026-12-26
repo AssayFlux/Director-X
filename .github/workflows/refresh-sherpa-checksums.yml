@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/refresh-sherpa-checksums.yml
       - app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt
+      - app/build.gradle.kts
   workflow_dispatch:
 
 permissions:
@@ -60,7 +61,7 @@ jobs:
       - name: Resolve and download QA runtime artifacts while recording SHA-256
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --write-verification-metadata sha256 :app:assembleQa --console=plain
+          ./gradlew --no-daemon --write-verification-metadata sha256 :app:resolveQaRuntimeArtifactsForVerification --console=plain
       - name: Verify Sherpa AAR against the immutable upstream release digest
         shell: bash
         run: |
