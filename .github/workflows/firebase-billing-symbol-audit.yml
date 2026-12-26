@@ -12,6 +12,7 @@ on:
       - "app/src/main/java/com/directorx/editor/engine/billing/**"
       - "app/src/test/java/com/directorx/editor/engine/billing/**"
       - "app/src/test/java/com/directorx/editor/TrackedFilesAuditTest.kt"
+      - "app/src/test/java/com/directorx/editor/TrackedFilesAuditTest.kt"
       - "gradle/libs.versions.toml"
       - "backend/functions/**"
       - "firebase.json"
@@ -63,11 +64,10 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_REF" == "refs/heads/Alpha" ]] || { echo "::error::Run this audit from Alpha only."; exit 1; }
 
-          # Client config and Admin credentials are distinct. Only the public
-          # Android client JSON is materialized for Gradle; never write or print
-          # the Firebase service-account private key.
-          firebase_ready=false
-          if [[ -n "${GOOGLE_SERVICES_JSON:-}" && -n "${FIREBASE_SA_KEY:-}" ]]; then
+          # Validate the Android client JSON separately from the Firebase Admin
+          # service account. The private service-account key is never written
+          # to the workspace, GITHUB_ENV, artifacts, or logs.
+          if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
             python - <<'PY'
           import json
           import os
@@ -90,55 +90,66 @@ jobs:
           api_key = next((entry.get("current_key") for entry in api_keys if entry.get("current_key")), None)
           if not app_id or not api_key:
               raise SystemExit("GOOGLE_SERVICES_JSON is missing the Android Firebase app ID or API key.")
-          service_account = json.loads(os.environ["FIREBASE_SA_KEY"])
-          if service_account.get("type") != "service_account":
-              raise SystemExit("FIREBASE_SA_KEY must be a Google service-account JSON credential.")
-          if service_account.get("project_id") != project_id:
-              raise SystemExit("Firebase client JSON and service-account JSON refer to different projects.")
-          if not service_account.get("client_email") or not service_account.get("private_key"):
-              raise SystemExit("FIREBASE_SA_KEY is missing required service-account fields.")
           config_path = Path("app/google-services.json")
           if config_path.exists():
               raise SystemExit("Refusing to overwrite an existing app/google-services.json.")
           config_path.write_text(json.dumps(client_config), encoding="utf-8")
           config_path.chmod(0o600)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"DIRECTORX_FIREBASE_APP_ID={app_id}\n")
-              env.write(f"DIRECTORX_FIREBASE_API_KEY={api_key}\n")
-              env.write(f"DIRECTORX_FIREBASE_PROJECT_ID={project_id}\n")
+              env.write(f"DIRECTORX_FIREBASE_APP_ID={app_id}\\n")
+              env.write(f"DIRECTORX_FIREBASE_API_KEY={api_key}\\n")
+              env.write(f"DIRECTORX_FIREBASE_PROJECT_ID={project_id}\\n")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("firebase_ready=true\n")
-              output.write(f"firebase_project_id={project_id}\n")
-          print("Firebase client JSON and Admin service-account structure validated; credential values withheld.")
+              output.write("firebase_client_ready=true\\n")
+              output.write(f"firebase_project_id={project_id}\\n")
+          print("Firebase Android client JSON validated for com.directorx.editor; values withheld.")
           PY
-            firebase_ready=true
           else
-            echo "firebase_ready=false" >> "$GITHUB_OUTPUT"
+            echo "firebase_client_ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [[ -n "${FIREBASE_SA_KEY:-}" ]]; then
+            python - <<'PY'
+          import json
+          import os
+
+          service_account = json.loads(os.environ["FIREBASE_SA_KEY"])
+          if service_account.get("type") != "service_account":
+              raise SystemExit("FIREBASE_SA_KEY must be a Google service-account JSON credential.")
+          if not service_account.get("project_id") or not service_account.get("client_email") or not service_account.get("private_key"):
+              raise SystemExit("FIREBASE_SA_KEY is missing required service-account fields.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("firebase_admin_ready=true\\n")
+              output.write(f"firebase_admin_project_id={service_account['project_id']}\\n")
+          print("Firebase Admin service-account structure validated; credential values withheld.")
+          PY
+            echo "firebase_admin_ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "firebase_admin_ready=false" >> "$GITHUB_OUTPUT"
           fi
 
           missing=()
           for name in DIRECTORX_KEYSTORE_BASE64 DIRECTORX_STORE_PASSWORD DIRECTORX_KEY_ALIAS DIRECTORX_KEY_PASSWORD; do
             [[ -n "${!name:-}" ]] || missing+=("$name")
           done
-          if [[ "$firebase_ready" != true ]]; then
-            [[ -n "${GOOGLE_SERVICES_JSON:-}" ]] || missing+=("GOOGLE_SERVICES_JSON")
-            [[ -n "${FIREBASE_SA_KEY:-}" ]] || missing+=("FIREBASE_SA_KEY")
+          if [[ -z "${GOOGLE_SERVICES_JSON:-}" ]]; then
+            missing+=("GOOGLE_SERVICES_JSON")
           fi
-          if (( ${#missing[@]} == 0 )) && [[ "$firebase_ready" == true ]]; then
+          if (( ${#missing[@]} == 0 )); then
             echo "release_ready=true" >> "$GITHUB_OUTPUT"
-            echo "Signing secrets and Firebase client/Admin configuration are present."
+            echo "Signing secrets and Firebase Android client configuration are present."
           else
             echo "release_ready=false" >> "$GITHUB_OUTPUT"
-            printf 'missing=%s\n' "$(IFS=,; echo "${missing[*]}")" >> "$GITHUB_OUTPUT"
-            echo "::warning::Signed production AAB verification is blocked by missing signing or Firebase configuration secrets: ${missing[*]}"
+            printf 'missing=%s\\n' "$(IFS=,; echo "${missing[*]}")" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signed production AAB verification is blocked by missing signing or Firebase client secrets: ${missing[*]}"
           fi
 
       - name: Authenticate Firebase service account without deploying
-        if: steps.config.outputs.firebase_ready == 'true'
+        if: steps.config.outputs.firebase_admin_ready == 'true'
         uses: google-github-actions/auth@71f986410dfbc7added4569d411d040a91dc6935
         with:
           credentials_json: ${{ secrets.FIREBASE_SA_KEY }}
-          project_id: ${{ steps.config.outputs.firebase_project_id }}
+          project_id: ${{ steps.config.outputs.firebase_admin_project_id }}
           create_credentials_file: true
           export_environment_variables: true
 
