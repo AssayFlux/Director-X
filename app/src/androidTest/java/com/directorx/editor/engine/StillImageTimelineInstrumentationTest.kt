@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -117,6 +118,13 @@ class StillImageTimelineInstrumentationTest {
     fun pauseDuringAsyncCompositionBuildIsNotOverriddenByCommit() = withPreviewSession { session ->
         session.prepare(startPositionMs = 0L, play = false)
         session.rebuildWhileApplyingLatestPauseIntent()
+    }
+
+    @Test
+    fun pauseAfterSpentPlayerRenewalDoesNotAutoResume() = withPreviewSession { session ->
+        session.prepare(startPositionMs = 0L, play = true)
+        session.awaitEnded("initial playback before renewal")
+        session.pauseWhileRenewing()
     }
 
     @Test
@@ -222,6 +230,19 @@ class StillImageTimelineInstrumentationTest {
             rebuild.join()
             instrumentation.runOnMainSync {
                 assertTrue("Pause was overridden by the async composition commit", !engine.isPlaybackRequested())
+            }
+        }
+
+        fun pauseWhileRenewing() {
+            val previousGeneration = engine.previewPlayerGeneration.value
+            onMain {
+                engine.playFromTimelinePosition(500L, restartSession = true)
+                engine.pause()
+            }
+            awaitPlayerReplacement(previousGeneration, "paused spent-player renewal")
+            onMain {
+                bindSurface()
+                assertFalse("spent-player renewal restarted after Pause", engine.isPlaybackRequested())
             }
         }
 
