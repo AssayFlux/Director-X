@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail the signed Play AAB workflow if Android and Firebase billing contracts drift."""
+"""Verify Firebase/Play Billing source wiring and the contents of a signed release AAB."""
 from __future__ import annotations
 
 import argparse
@@ -21,13 +21,6 @@ ANDROID_CALLABLES = (
     "prepareWatermarkRentalRepurchase",
 )
 BACKEND_EXPORTS = ANDROID_CALLABLES + ("playRtdn",)
-FIREBASE_DEPLOY_CALLABLES = BACKEND_EXPORTS + (
-    "createDeviceChallenge",
-    "redeemSecretCode",
-    "adminGenerateSecretCodes",
-    "adminRevokeSecretCode",
-    "deleteMyAccountData",
-)
 
 
 def require(text: str, needles: tuple[str, ...], label: str) -> None:
@@ -39,53 +32,177 @@ def require(text: str, needles: tuple[str, ...], label: str) -> None:
 def verify_sources() -> None:
     app_gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
     versions = (ROOT / "gradle/libs.versions.toml").read_text(encoding="utf-8")
+    app = (ROOT / "app/src/main/java/com/directorx/editor/DirectorXApp.kt").read_text(encoding="utf-8")
+    app_check = (ROOT / "app/src/main/java/com/directorx/editor/engine/firebase/FirebaseAppCheckInstaller.kt").read_text(encoding="utf-8")
     billing = (ROOT / "app/src/main/java/com/directorx/editor/engine/billing/PlayBillingRepository.kt").read_text(encoding="utf-8")
     firebase_client = (ROOT / "app/src/main/java/com/directorx/editor/engine/billing/FirebasePaymentBackend.kt").read_text(encoding="utf-8")
     backend = (ROOT / "backend/functions/src/index.ts").read_text(encoding="utf-8")
-    deploy = (ROOT / ".github/workflows/firebase-deploy.yml").read_text(encoding="utf-8")
+    backend_package = (ROOT / "backend/functions/package.json").read_text(encoding="utf-8")
+    firebase_config = (ROOT / "firebase.json").read_text(encoding="utf-8")
     rules = (ROOT / "firestore.rules").read_text(encoding="utf-8")
 
-    require(app_gradle, ('applicationId = "com.directorx.editor"', "implementation(libs.billing)"), "Android release configuration")
-    require(versions, ('billing = "9.2.1"', 'name = "billing", version.ref = "billing"'), "Google Play Billing dependency")
-    require(billing, PRODUCTS + PLANS + ("BillingClient.ProductType.SUBS", "BillingClient.ProductType.INAPP"), "Android billing catalogue")
-    require(firebase_client, ANDROID_CALLABLES, "Android-to-Firebase callable contract")
-    require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS), "Firebase backend exports")
-    require(deploy, tuple(f"            {name}" for name in FIREBASE_DEPLOY_CALLABLES), "Firebase deployment workflow")
-    require(deploy, ("PLAY_PACKAGE_NAME=com.directorx.editor", "PLAY_RTDN_TOPIC=directorx-play-rtdn"), "Firebase Play configuration")
-    require(rules, ("match /purchases/{document=**} { allow read, write: if false; }",
-                    "match /entitlements/{grantId}",
-                    "allow create, update, delete: if false;"), "Firestore purchase/entitlement write protection")
-    print("PASS: Play Billing dependency, all four subscription plans, 72-hour rental product, Android callables, backend exports, deployment list, and Firestore protections.")
+    require(app_gradle, (
+        'applicationId = "com.directorx.editor"',
+        "implementation(libs.billing)",
+        "implementation(libs.firebase.auth)",
+        "implementation(libs.firebase.functions)",
+        "implementation(libs.firebase.appcheck)",
+        'debugSymbolLevel = "SYMBOL_TABLE"',
+        'buildConfigField("String", "FIREBASE_APP_ID"',
+        'buildConfigField("String", "FIREBASE_API_KEY"',
+        'buildConfigField("String", "FIREBASE_PROJECT_ID"',
+    ), "Android release configuration")
+    require(versions, (
+        'billing = "9.2.1"',
+        'name = "billing", version.ref = "billing"',
+        'firebase-bom = { group = "com.google.firebase"',
+    ), "Google Play Billing/Firebase dependencies")
+    require(app, (
+        "initializeFirebaseIfConfigured()",
+        "FirebaseApp.initializeApp(this, options)",
+        "FirebaseAppCheckInstaller.install(app)",
+    ), "Application Firebase bootstrap")
+    require(app_check, (
+        "PlayIntegrityAppCheckProviderFactory",
+        "FirebaseAppCheck.getInstance(app).installAppCheckProviderFactory(factory)",
+    ), "Release Firebase App Check")
+    require(firebase_client, (
+        "FirebaseAuth.getInstance(it)",
+        "FirebaseFunctions.getInstance(it, BuildConfig.FIREBASE_FUNCTIONS_REGION)",
+        "signInAnonymously()",
+        "getHttpsCallable(name).call(data)",
+        "val isConfigured: Boolean get() = auth != null && functions != null",
+    ), "Firebase billing client")
+    require(billing, PRODUCTS + PLANS + (
+        "BillingClient.ProductType.SUBS",
+        "BillingClient.ProductType.INAPP",
+        "queryProductDetailsAsync",
+        "launchBillingFlow",
+        "queryPurchasesAsync",
+        "backend.verifyPurchase",
+        "backend.restorePurchases",
+        "backend.verifyWatermarkRental",
+    ), "Android Play Billing lifecycle")
+    require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS), "Firebase callable/RTDN backend")
+    require(firebase_config, (
+        '"source": "backend/functions"',
+        '"rules": "firestore.rules"',
+        '"indexes": "firestore.indexes.json"',
+    ), "Firebase project deployment configuration")
+    require(backend_package, (
+        '"node": "22"',
+        '"test": "npm run build && node --test lib/*.test.js"',
+    ), "Firebase backend test configuration")
+    require(rules, (
+        "match /purchases/{document=**} { allow read, write: if false; }",
+        "match /entitlements/{grantId}",
+        "allow create, update, delete: if false;",
+    ), "Firestore purchase/entitlement write protection")
+    print("PASS: Firebase bootstrap/App Check, Firebase Auth/Functions client, Play Billing catalogue and purchase/restore flow, backend callable exports, Firebase project config, and Firestore protections.")
 
 
-def verify_aab(path: Path) -> None:
-    if not path.is_file():
-        raise RuntimeError(f"AAB does not exist: {path}")
+def verify_aab(
+    path: Path,
+    firebase_app_id: str,
+    firebase_api_key: str,
+    firebase_project_id: str,
+    mapping_file: Path,
+    symbol_manifest: Path,
+) -> None:
+    if not path.is_file() or path.stat().st_size == 0:
+        raise RuntimeError(f"Signed AAB does not exist or is empty: {path}")
+    if not all((firebase_app_id, firebase_api_key, firebase_project_id)):
+        raise RuntimeError("Firebase app ID, API key and project ID must be supplied for AAB verification.")
+
     with zipfile.ZipFile(path) as archive:
-        dex_names = [name for name in archive.namelist()
-                     if re.fullmatch(r"base/dex/classes(?:[0-9]+)?\.dex", name)]
+        names = archive.namelist()
+        dex_names = [
+            name for name in names
+            if re.fullmatch(r"base/dex/classes(?:[0-9]+)?\.dex", name)
+        ]
         if not dex_names:
             raise RuntimeError("AAB contains no base DEX files.")
         dex = b"".join(archive.read(name) for name in dex_names)
-    required = PRODUCTS + PLANS + ("preparePlayPurchaseAccount", "verifyPlayPurchase",
-                                   "restorePlayPurchases", "getMyEntitlements",
-                                   "verifyWatermarkFreeRental", "prepareWatermarkRentalRepurchase")
-    missing = [value for value in required if value.encode("utf-8") not in dex]
-    if missing:
-        raise RuntimeError("Signed AAB DEX is missing billing identifiers/callables: " + ", ".join(missing))
-    print(f"PASS: signed AAB contains all subscription/rental product identifiers and callable names ({len(dex_names)} DEX files).")
+
+        required = PRODUCTS + PLANS + ANDROID_CALLABLES
+        missing = [value for value in required if value.encode("utf-8") not in dex]
+        if missing:
+            raise RuntimeError("AAB DEX is missing billing identifiers/callables: " + ", ".join(missing))
+
+        # These values are public Firebase Android client configuration, not
+        # service-account credentials. Never print their contents in CI logs.
+        firebase_values = {
+            "Firebase application ID": firebase_app_id,
+            "Firebase API key": firebase_api_key,
+            "Firebase project ID": firebase_project_id,
+        }
+        missing_config = [
+            label for label, value in firebase_values.items()
+            if value.encode("utf-8") not in dex
+        ]
+        if missing_config:
+            raise RuntimeError("Release AAB does not contain configured " + ", ".join(missing_config) + ".")
+
+        symbol_prefix = "BUNDLE-METADATA/com.android.tools.build.debugsymbols/"
+        symbol_entries = [
+            info for info in archive.infolist()
+            if info.filename.startswith(symbol_prefix) and not info.is_dir()
+        ]
+        symbol_entries = [info for info in symbol_entries if info.file_size > 0]
+        if not symbol_entries:
+            raise RuntimeError(
+                "AAB has no non-empty native debug-symbol payload under "
+                "BUNDLE-METADATA/com.android.tools.build.debugsymbols/. "
+                "Check release.ndk.debugSymbolLevel and native ABI packaging."
+            )
+        symbol_bytes = sum(info.file_size for info in symbol_entries)
+        if symbol_bytes > 1_600_000_000:
+            raise RuntimeError(f"Native debug-symbol payload exceeds Play's 1.6 GB limit: {symbol_bytes} bytes.")
+
+        manifest_lines = [
+            "Director X native debug-symbol verification",
+            f"AAB: {path.name}",
+            f"Symbol entry count: {len(symbol_entries)}",
+            f"Uncompressed symbol bytes: {symbol_bytes}",
+            "",
+        ]
+        manifest_lines.extend(
+            f"{info.filename}\t{info.file_size} bytes" for info in symbol_entries
+        )
+
+    if not mapping_file.is_file() or mapping_file.stat().st_size == 0:
+        raise RuntimeError(f"R8 mapping file is missing or empty: {mapping_file}")
+    symbol_manifest.parent.mkdir(parents=True, exist_ok=True)
+    symbol_manifest.write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
+    print(f"PASS: signed AAB contains Firebase client configuration and all {len(required)} billing identifiers/callables.")
+    print(f"PASS: AAB embeds {len(symbol_entries)} non-empty native debug-symbol entries ({symbol_bytes} uncompressed bytes).")
+    print("PASS: non-empty R8 mapping.txt is available alongside the AAB.")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--aab", type=Path)
+    parser.add_argument("--firebase-app-id", default="")
+    parser.add_argument("--firebase-api-key", default="")
+    parser.add_argument("--firebase-project-id", default="")
+    parser.add_argument("--mapping-file", type=Path)
+    parser.add_argument("--symbol-manifest", type=Path, default=Path("NATIVE-DEBUG-SYMBOLS-MANIFEST.txt"))
     args = parser.parse_args()
     try:
         verify_sources()
         if args.aab:
-            verify_aab(args.aab)
+            if args.mapping_file is None:
+                raise RuntimeError("--mapping-file is required when --aab is supplied.")
+            verify_aab(
+                args.aab,
+                args.firebase_app_id,
+                args.firebase_api_key,
+                args.firebase_project_id,
+                args.mapping_file,
+                args.symbol_manifest,
+            )
     except (OSError, RuntimeError, zipfile.BadZipFile) as error:
-        print(f"PLAY BILLING RELEASE GATE FAILED: {error}", file=sys.stderr)
+        print(f"FIREBASE / PLAY BILLING / AAB VERIFICATION FAILED: {error}", file=sys.stderr)
         return 1
     return 0
 
