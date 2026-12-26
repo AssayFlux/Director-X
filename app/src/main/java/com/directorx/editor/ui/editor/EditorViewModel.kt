@@ -1106,65 +1106,81 @@ class EditorViewModel @Inject constructor(
         }
     }
 
-    /** Rebuild ExoPlayer timeline from current tracks. Call after any clip mutation. */
-    private fun rebuildPlayerTimeline() {
-        previewRebuildJob?.cancel()
-        previewRebuildJob = null
-        val livePlayheadMs = _playheadMs.value
-        _state.update { state ->
-            normalizeTimelineState(state.copy(playheadMs = livePlayheadMs))
-        }
-        _playheadMs.value = _state.value.playheadMs
+    /**
+     * Request a preview rebuild without blocking the editor thread. Only the
+     * newest request is allowed to commit; cancelled composition builds may finish
+     * their CPU work, but cannot replace a newer edit's preview.
+     */
+    private var previewRebuildGeneration = 0L
 
-        // Relink reports are keyed by clip ID, but editing operations such as
-        // split, duplicate, replace and relink can change IDs or source URIs.
-        // Never let a report for an old clip/source hide the new clip in preview
-        // or block export after the original clip has been replaced/deleted.
-        val currentState = _state.value
-        val currentMediaSources = buildMap<String, String> {
-            fun addClipSources(clips: List<Clip>) {
-                clips.forEach { clip ->
-                    if (clip.isCompound) {
-                        addClipSources(clip.compoundClips)
-                    } else {
-                        put(clip.id, clip.sourceUri.toString())
+    private fun rebuildPlayerTimeline() {
+        schedulePlayerTimelineRebuild(debounceMs = 0L)
+    }
+
+    private fun schedulePlayerTimelineRebuild(debounceMs: Long) {
+        previewRebuildJob?.cancel()
+        val generation = ++previewRebuildGeneration
+        previewRebuildJob = viewModelScope.launch {
+            if (debounceMs > 0L) delay(debounceMs)
+
+            val livePlayheadMs = _playheadMs.value
+            _state.update { state ->
+                normalizeTimelineState(state.copy(playheadMs = livePlayheadMs))
+            }
+            _playheadMs.value = _state.value.playheadMs
+
+            // Relink reports are keyed by clip ID, but editing operations such as
+            // split, duplicate, replace and relink can change IDs or source URIs.
+            // Never let a report for an old clip/source hide the new clip in preview
+            // or block export after the original clip has been replaced/deleted.
+            val currentState = _state.value
+            val currentMediaSources = buildMap<String, String> {
+                fun addClipSources(clips: List<Clip>) {
+                    clips.forEach { clip ->
+                        if (clip.isCompound) {
+                            addClipSources(clip.compoundClips)
+                        } else {
+                            put(clip.id, clip.sourceUri.toString())
+                        }
                     }
                 }
+                currentState.tracks.forEach { track -> addClipSources(track.clips) }
+                currentState.imageOverlays.forEach { overlay ->
+                    put(overlay.id, overlay.sourceUri.toString())
+                }
             }
-            currentState.tracks.forEach { track -> addClipSources(track.clips) }
-            currentState.imageOverlays.forEach { overlay ->
-                put(overlay.id, overlay.sourceUri.toString())
+            val currentReports = currentState.media.relinkReports
+            val reconciledReports = reconcileMediaRelinkReports(currentMediaSources, currentReports)
+            if (reconciledReports != currentReports) {
+                _state.update { state ->
+                    state.copy(media = state.media.copy(relinkReports = reconciledReports))
+                }
             }
-        }
-        val currentReports = currentState.media.relinkReports
-        val reconciledReports = reconcileMediaRelinkReports(currentMediaSources, currentReports)
-        if (reconciledReports != currentReports) {
-            _state.update { state ->
-                state.copy(media = state.media.copy(relinkReports = reconciledReports))
+            val hasUnverifiedCurrentMedia = currentMediaSources.any { (id, sourceUri) ->
+                reconciledReports[id]?.sourceUri != sourceUri
             }
-        }
-        val hasUnverifiedCurrentMedia = currentMediaSources.any { (id, sourceUri) ->
-            reconciledReports[id]?.sourceUri != sourceUri
-        }
-        if (hasUnverifiedCurrentMedia || reconciledReports != currentReports) {
-            mediaRelinkRefreshJob?.cancel()
-            mediaRelinkRefreshJob = viewModelScope.launch {
-                delay(350L)
-                refreshMediaRelinkReports(openPanelOnProblems = false)
+            if (hasUnverifiedCurrentMedia || reconciledReports != currentReports) {
+                mediaRelinkRefreshJob?.cancel()
+                mediaRelinkRefreshJob = viewModelScope.launch {
+                    delay(350L)
+                    refreshMediaRelinkReports(openPanelOnProblems = false)
+                }
             }
-        }
 
-        val missingClipIds = reconciledReports
-            .filter { it.value.state == MediaRelinkProbe.RelinkState.MISSING }
-            .keys
-        videoEngine.prepareTimeline(
-            tracks = _state.value.tracks,
-            missingClipIds = missingClipIds,
-            startPositionMs = _state.value.playheadMs,
-            config = _state.value.exportConfig.copy(aspectRatio = _state.value.project.aspectRatio),
-            trackedObjects = _state.value.trackedObjects,
-        )
-        preloadVisibleWaveforms(_state.value)
+            val missingClipIds = reconciledReports
+                .filter { it.value.state == MediaRelinkProbe.RelinkState.MISSING }
+                .keys
+            videoEngine.prepareTimelineAsync(
+                tracks = currentState.tracks,
+                missingClipIds = missingClipIds,
+                startPositionMs = currentState.playheadMs,
+                config = currentState.exportConfig.copy(aspectRatio = currentState.project.aspectRatio),
+                trackedObjects = currentState.trackedObjects,
+            )
+            if (generation == previewRebuildGeneration) {
+                preloadVisibleWaveforms(_state.value)
+            }
+        }
     }
 
     private fun preloadVisibleWaveforms(state: EditorState = _state.value) {
@@ -1286,13 +1302,9 @@ class EditorViewModel @Inject constructor(
         }
     }
 
-    /** Debounce expensive composition graph replacement during slider and gesture updates. */
+    /** Debounce composition graph replacement during slider and gesture updates. */
     private fun updatePreview() {
-        previewRebuildJob?.cancel()
-        previewRebuildJob = viewModelScope.launch {
-            delay(100L)
-            rebuildPlayerTimeline()
-        }
+        schedulePlayerTimelineRebuild(debounceMs = 100L)
     }
 
     /**
