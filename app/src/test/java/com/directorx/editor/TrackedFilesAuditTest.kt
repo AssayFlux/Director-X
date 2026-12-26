@@ -268,6 +268,7 @@ class TrackedFilesAuditTest {
             ".github/workflows/deep-code-audit.yml",
             ".github/workflows/ffmpeg-native-build-9.0.2.yml",
             ".github/workflows/firebase-rules.yml",
+            ".github/workflows/firebase-billing-symbol-audit.yml",
             ".github/workflows/firebase-deploy.yml",
             ".github/workflows/google-play-aab-production.yml",
             ".github/workflows/qa-apk-api-35.yml",
