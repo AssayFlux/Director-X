@@ -54,17 +54,26 @@ jobs:
           persist-credentials: false
           lfs: true
 
-      - name: Enforce Alpha and required production configuration
+      - name: Enforce Alpha and detect production configuration
+        id: config
         shell: bash
         env:
           DIRECTORX_KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF" == "refs/heads/Alpha" ]] || { echo "::error::Run this audit from Alpha only."; exit 1; }
+          missing=()
           for name in DIRECTORX_KEYSTORE_BASE64 DIRECTORX_STORE_PASSWORD DIRECTORX_KEY_ALIAS DIRECTORX_KEY_PASSWORD DIRECTORX_FIREBASE_APP_ID DIRECTORX_FIREBASE_API_KEY DIRECTORX_FIREBASE_PROJECT_ID; do
-            [[ -n "${!name:-}" ]] || { echo "::error::Missing required production environment secret: $name"; exit 1; }
+            [[ -n "${!name:-}" ]] || missing+=("$name")
           done
-          echo "Required signing and Firebase client configuration is present (values are not printed)."
+          if (( ${#missing[@]} == 0 )); then
+            echo "release_ready=true" >> "$GITHUB_OUTPUT"
+            echo "All signing and Firebase client configuration is present."
+          else
+            echo "release_ready=false" >> "$GITHUB_OUTPUT"
+            printf 'missing=%s\n' "$(IFS=,; echo "${missing[*]}")" >> "$GITHUB_OUTPUT"
+            echo "::warning::Production AAB verification is blocked by missing environment secrets: ${missing[*]}"
+          fi
 
       - name: Configure JDK
         uses: actions/setup-java@v6
@@ -113,7 +122,26 @@ jobs:
           validate-wrappers: true
           cache-cleanup: on-success
 
+      - name: Run Android billing unit tests
+        run: ./gradlew :app:testQaUnitTest --no-daemon --console=plain --stacktrace --warning-mode all
+
+      - name: Probe deployed Firebase callable endpoint
+        if: env.DIRECTORX_FIREBASE_PROJECT_ID != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          region="${DIRECTORX_FIREBASE_FUNCTIONS_REGION:-us-central1}"
+          endpoint="https://${region}-${DIRECTORX_FIREBASE_PROJECT_ID}.cloudfunctions.net/getMyEntitlements"
+          status="$(curl --silent --show-error --output "$RUNNER_TEMP/firebase-callable-probe.json" --write-out '%{http_code}' \
+            --request POST --header 'Content-Type: application/json' --data '{"data":{}}' "$endpoint")"
+          case "$status" in
+            400|401) echo "PASS: deployed getMyEntitlements callable is reachable and rejects the unauthenticated probe (HTTP $status)." ;;
+            404) echo "::error::Firebase callable getMyEntitlements is not deployed in the configured project/region (HTTP 404)."; exit 1 ;;
+            *) echo "::error::Firebase callable probe returned unexpected HTTP $status."; exit 1 ;;
+          esac
+
       - name: Validate release signing identity
+        if: steps.config.outputs.release_ready == 'true'
         shell: bash
         env:
           DIRECTORX_KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
@@ -130,10 +158,12 @@ jobs:
           expected="$(python -c 'import json; print(json.load(open("app/release-signing-identity.json"))["certificateSha256"])')"
           [[ "$actual" == "$expected" ]] || { echo "::error::Release keystore does not match the pinned production signing identity."; exit 1; }
 
-      - name: Run Android billing tests and build production AAB
-        run: ./gradlew :app:testQaUnitTest :app:verifyReleaseSigningIdentity :app:verifyResolvedAdvisoryFloors :app:bundleRelease --no-daemon --console=plain --stacktrace --warning-mode all
+      - name: Build production AAB with Firebase enabled
+        if: steps.config.outputs.release_ready == 'true'
+        run: ./gradlew :app:verifyReleaseSigningIdentity :app:verifyResolvedAdvisoryFloors :app:bundleRelease --no-daemon --console=plain --stacktrace --warning-mode all
 
       - name: Inspect Firebase configuration, billing DEX and native symbols inside AAB
+        if: steps.config.outputs.release_ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -161,6 +191,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Probe deployed Firebase callable endpoint
+        if: env.DIRECTORX_FIREBASE_PROJECT_ID != ''
         shell: bash
         run: |
           set -euo pipefail
@@ -181,6 +212,7 @@ jobs:
           esac
 
       - name: Upload verified AAB, mapping and symbol manifest
+        if: steps.config.outputs.release_ready == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: directorx-firebase-billing-symbol-audit-${{ github.run_id }}
@@ -191,6 +223,19 @@ jobs:
             NATIVE-DEBUG-SYMBOLS-MANIFEST.txt
           if-no-files-found: error
           retention-days: 90
+
+      - name: Report production AAB verification blocker
+        if: steps.config.outputs.release_ready != 'true'
+        shell: bash
+        run: |
+          {
+            echo "## Production AAB verification: BLOCKED"
+            echo "- Missing environment secrets: ${{ steps.config.outputs.missing }}"
+            echo "- Firebase source wiring and backend tests still ran."
+            echo "- Android billing unit tests still ran."
+            echo "- Firebase project reachability probe: skipped if project ID is missing."
+            echo "- No signed AAB or symbol claim is made."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload failure diagnostics
         if: failure()
