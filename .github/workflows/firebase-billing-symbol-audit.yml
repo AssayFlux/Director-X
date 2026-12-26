@@ -84,7 +84,7 @@ jobs:
           app_id = os.environ["DIRECTORX_FIREBASE_APP_ID"].strip()
           project_id = os.environ["DIRECTORX_FIREBASE_PROJECT_ID"].strip()
           api_key = os.environ["DIRECTORX_FIREBASE_API_KEY"].strip()
-          match = re.fullmatch(r"1:(\\d+):android:[0-9a-fA-F]+", app_id)
+          match = re.fullmatch(r"1:(\d+):android:[0-9a-fA-F]+", app_id)
           if not match:
               raise SystemExit("DIRECTORX_FIREBASE_APP_ID must be a Firebase Android app ID (1:<project-number>:android:<hash>).")
           project_number = match.group(1)
