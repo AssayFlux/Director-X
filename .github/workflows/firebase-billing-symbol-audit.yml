@@ -37,7 +37,8 @@ jobs:
     if: github.ref == 'refs/heads/Alpha'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-    environment: directorx-production-signing-v2
+    environment:
+      name: Director-X Play AAB Production
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
