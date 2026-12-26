@@ -655,7 +655,10 @@ class VideoEngine @Inject constructor(
         val previous = getPlayer() as CompositionPlayer
         val userIntentChangedDuringBuild = interactionGenerationAtBuild != null &&
             previewInteractionGeneration.get() != interactionGenerationAtBuild
-        val resumePlayback = if (userIntentChangedDuringBuild) {
+        val resumePlayback = if (interactionGenerationAtBuild != null) {
+            // Async builds use the engine's user-intent ledger. The old player's
+            // playWhenReady may already be false because a recovery/renewal paused
+            // it before rebuilding, even though the user still expects playback.
             latestPreviewPlayRequested
         } else {
             previous.playWhenReady && previous.playbackState != Player.STATE_ENDED
@@ -700,6 +703,13 @@ class VideoEngine @Inject constructor(
      */
     @androidx.annotation.OptIn(UnstableApi::class)
     suspend fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
+        // The coordinator pauses the failed player before requesting recovery. Carry
+        // its pre-failure intent into the replacement, but let any newer user action
+        // (especially Pause) supersede it while the graph is being rebuilt.
+        previewInteractionGeneration.incrementAndGet()
+        latestPreviewPositionMs = positionMs.coerceAtLeast(0L)
+        latestPreviewPlayRequested = resumePlayback
+        val recoveryIntentGeneration = previewInteractionGeneration.get()
         val committed = prepareTimelineAsync(
             tracks = previewTracks,
             missingClipIds = previewMissingClipIds,
@@ -707,9 +717,14 @@ class VideoEngine @Inject constructor(
             config = previewConfig,
             trackedObjects = previewTrackedObjects,
         )
-        if (committed && resumePlayback) {
+        if (committed && resumePlayback &&
+            previewInteractionGeneration.get() == recoveryIntentGeneration
+        ) {
             withContext(Dispatchers.Main.immediate) {
-                player?.play()
+                if (previewInteractionGeneration.get() == recoveryIntentGeneration) {
+                    latestPreviewPlayRequested = true
+                    player?.play()
+                }
             }
         }
     }
@@ -748,6 +763,7 @@ class VideoEngine @Inject constructor(
     ) {
         previewRenewalJob?.cancel()
         previewRenewalJob = previewRenewalScope.launch {
+            val requestedIntentGeneration = previewInteractionGeneration.get()
             try {
                 val committed = prepareTimelineAsync(
                     tracks = previewTracks,
@@ -756,7 +772,12 @@ class VideoEngine @Inject constructor(
                     config = previewConfig,
                     trackedObjects = previewTrackedObjects,
                 )
-                if (committed && resumePlayback) player?.play()
+                if (committed && resumePlayback &&
+                    previewInteractionGeneration.get() == requestedIntentGeneration
+                ) {
+                    latestPreviewPlayRequested = true
+                    player?.play()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -770,7 +791,9 @@ class VideoEngine @Inject constructor(
 
     fun play() {
         previewInteractionGeneration.incrementAndGet()
-        latestPreviewPositionMs = getAbsolutePositionMs()
+        if (player?.playWhenReady == true) {
+            latestPreviewPositionMs = getAbsolutePositionMs()
+        }
         latestPreviewPlayRequested = true
         player?.play()
     }
@@ -809,12 +832,17 @@ class VideoEngine @Inject constructor(
 
     fun pause() {
         previewInteractionGeneration.incrementAndGet()
-        latestPreviewPositionMs = getAbsolutePositionMs()
+        // During a pending replacement the old player may already be paused;
+        // keep the most recent requested scrub position rather than reading stale
+        // position from that old player. While it is actively playing, capture it.
+        if (player?.playWhenReady == true) {
+            latestPreviewPositionMs = getAbsolutePositionMs()
+        }
         latestPreviewPlayRequested = false
         player?.pause()
     }
     fun isPlaying(): Boolean = player?.isPlaying ?: false
-    fun isPlaybackRequested(): Boolean = player?.playWhenReady == true
+    fun isPlaybackRequested(): Boolean = latestPreviewPlayRequested
     fun isPlaybackEnded(): Boolean = player?.playbackState == Player.STATE_ENDED
 
     fun getVideoDuration(uri: Uri): Long {
@@ -3401,6 +3429,10 @@ class VideoEngine @Inject constructor(
 
     fun release() {
         previewTimelineGeneration.incrementAndGet()
+        previewInteractionGeneration.incrementAndGet()
+        latestPreviewPositionMs = 0L
+        latestPreviewPlayRequested = false
+        pendingPreviewSeekPositionMs = null
         previewRenewalJob?.cancel()
         previewRenewalJob = null
         previewRenewalScope.cancel()
