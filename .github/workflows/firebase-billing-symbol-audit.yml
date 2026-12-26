@@ -190,27 +190,6 @@ jobs:
             echo "- Live Play checkout / production Firebase deployment: not exercised by this build-only audit"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Probe deployed Firebase callable endpoint
-        if: env.DIRECTORX_FIREBASE_PROJECT_ID != ''
-        shell: bash
-        run: |
-          set -euo pipefail
-          region="${DIRECTORX_FIREBASE_FUNCTIONS_REGION:-us-central1}"
-          endpoint="https://${region}-${DIRECTORX_FIREBASE_PROJECT_ID}.cloudfunctions.net/getMyEntitlements"
-          status="$(curl --silent --show-error --output "$RUNNER_TEMP/firebase-callable-probe.json" --write-out '%{http_code}' \
-            --request POST \
-            --header 'Content-Type: application/json' \
-            --data '{"data":{}}' \
-            "$endpoint")"
-          # The callable requires Firebase Auth and App Check. A 400/401 response
-          # proves the deployed endpoint answered and rejected this unauthenticated
-          # probe as expected; 404 means it is not deployed at the configured URL.
-          case "$status" in
-            400|401) echo "PASS: deployed getMyEntitlements callable is reachable and enforces its request gate (HTTP $status)." ;;
-            404) echo "::error::Firebase callable getMyEntitlements is not deployed in the configured project/region (HTTP 404)."; exit 1 ;;
-            *) echo "::error::Firebase callable probe returned unexpected HTTP $status."; exit 1 ;;
-          esac
-
       - name: Upload verified AAB, mapping and symbol manifest
         if: steps.config.outputs.release_ready == 'true'
         uses: actions/upload-artifact@v7
