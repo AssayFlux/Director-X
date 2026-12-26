@@ -852,6 +852,7 @@ fun SettingsScreen(
             ) {
                 SettingsInfo(Icons.Default.Info, stringResource(R.string.settings_version), BuildConfig.VERSION_NAME, LocalDirectorXColors.current.accent)
                 SettingsInfo(Icons.Default.AutoAwesome, stringResource(R.string.brand_credit), "AssayFlux", LocalDirectorXColors.current.accentTertiary)
+                SettingsInfo(Icons.Default.Tune, stringResource(R.string.media_handling_engine_credit), "C++20 · MOLI", LocalDirectorXColors.current.accent)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
