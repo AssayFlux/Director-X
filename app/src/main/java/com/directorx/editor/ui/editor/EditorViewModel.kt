@@ -551,6 +551,7 @@ class EditorViewModel @Inject constructor(
     private var lastAutoSaveIntervalSec: Int? = null
     private val savedStateTracker = SavedStateTracker()
     private var mediaRelinkProbeJob: Job? = null
+    private var mediaRelinkRefreshJob: Job? = null
     private var cutAssistantReviewJob: Job? = null
     private val projectMediaManifestCacheLock = Any()
     private var projectMediaManifestCache: CachedProjectMediaManifest? = null
@@ -1429,7 +1430,41 @@ class EditorViewModel @Inject constructor(
             normalizeTimelineState(state.copy(playheadMs = livePlayheadMs))
         }
         _playheadMs.value = _state.value.playheadMs
-        val missingClipIds = _state.value.media.relinkReports
+
+        // Relink reports are keyed by clip ID, but editing operations such as
+        // split, duplicate, replace and relink can change IDs or source URIs.
+        // Never let a report for an old clip/source hide the new clip in preview
+        // or block export after the original clip has been replaced/deleted.
+        val currentState = _state.value
+        val currentMediaSources = buildMap<String, String> {
+            currentState.tracks.flatMap { it.clips }.forEach { clip ->
+                put(clip.id, clip.sourceUri.toString())
+            }
+            currentState.imageOverlays.forEach { overlay ->
+                put(overlay.id, overlay.sourceUri.toString())
+            }
+        }
+        val currentReports = currentState.media.relinkReports
+        val reconciledReports = currentReports.filter { (id, report) ->
+            currentMediaSources[id] == report.sourceUri
+        }
+        if (reconciledReports != currentReports) {
+            _state.update { state ->
+                state.copy(media = state.media.copy(relinkReports = reconciledReports))
+            }
+        }
+        val hasUnverifiedCurrentMedia = currentMediaSources.any { (id, sourceUri) ->
+            reconciledReports[id]?.sourceUri != sourceUri
+        }
+        if (hasUnverifiedCurrentMedia) {
+            mediaRelinkRefreshJob?.cancel()
+            mediaRelinkRefreshJob = viewModelScope.launch {
+                delay(350L)
+                refreshMediaRelinkReports(openPanelOnProblems = false)
+            }
+        }
+
+        val missingClipIds = reconciledReports
             .filter { it.value.state == MediaRelinkProbe.RelinkState.MISSING }
             .keys
         videoEngine.prepareTimeline(
@@ -4822,7 +4857,19 @@ class EditorViewModel @Inject constructor(
                 .keys
             val reports = mediaRelinkProbe.probeClips(tracks) + mediaRelinkProbe.probeImageOverlays(imageOverlays)
             val diagnostics = mediaDiagnosticsProbe.probeTracks(tracks, imageOverlays)
-            val healthReport = analyzeMediaHealthForState(_state.value, diagnostics.values)
+
+            // A probe may finish after the user has already edited/relinked media.
+            // Discard that stale result instead of reintroducing old missing IDs.
+            val latestState = _state.value
+            if (latestState.tracks != tracks || latestState.imageOverlays != imageOverlays) {
+                mediaRelinkRefreshJob?.cancel()
+                mediaRelinkRefreshJob = viewModelScope.launch {
+                    delay(250L)
+                    refreshMediaRelinkReports(openPanelOnProblems = false)
+                }
+                return@launch
+            }
+            val healthReport = analyzeMediaHealthForState(latestState, diagnostics.values)
             val missingCount = reports.values.count { it.state == MediaRelinkProbe.RelinkState.MISSING }
             val unknownCount = reports.values.count { it.state == MediaRelinkProbe.RelinkState.UNKNOWN }
             val healthBlockingCount = healthReport.blockingCount
