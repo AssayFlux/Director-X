@@ -508,8 +508,8 @@ Then exercise **TTS preview**, **voiceover** recording, and **export** independe
 
 ## Project status
 
-**Current repository version:** `v0.1.2`  
-**Android version code:** `3`  
+**Current repository version:** `v0.1.3`  
+**Google Play version code:** `4`  
 **Application ID:** `com.directorx.editor`  
 **Minimum Android version:** Android 12 (API 31); compile/target SDK: API 37 (Android 17)
 
