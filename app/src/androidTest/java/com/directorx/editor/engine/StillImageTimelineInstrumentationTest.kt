@@ -22,7 +22,9 @@ import com.directorx.editor.model.Resolution
 import com.directorx.editor.model.Track
 import com.directorx.editor.model.TrackType
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -106,6 +108,12 @@ class StillImageTimelineInstrumentationTest {
     }
 
     @Test
+    fun asyncCompositionCommitUsesLatestSeekAndPlayIntent() = withPreviewSession { session ->
+        session.prepare(startPositionMs = 0L, play = false)
+        session.rebuildWhileApplyingLatestPlayIntent()
+    }
+
+    @Test
     fun previewOpenedWithThePlayheadAtTheEndPlaysFromTheTop() = withPreviewSession { session ->
         // A project reopens at its saved playhead. Parked at the end, the sequences
         // signal end of input without the player ever reporting it ended.
@@ -176,6 +184,26 @@ class StillImageTimelineInstrumentationTest {
             bindSurface()
             engine.prepareTimeline(listOf(track), startPositionMs = startPositionMs)
             if (play) engine.play()
+        }
+
+        fun rebuildWhileApplyingLatestPlayIntent() = runBlocking {
+            // UNDISTPATCHED enters prepareTimelineAsync immediately and suspends at
+            // its background composition build, leaving a deterministic window for
+            // a main-thread Play/scrub request before the new graph is committed.
+            val rebuild = launch(start = CoroutineStart.UNDISPATCHED) {
+                engine.prepareTimelineAsync(listOf(track), startPositionMs = 0L)
+            }
+            instrumentation.runOnMainSync {
+                engine.playFromTimelinePosition(500L, restartSession = true)
+            }
+            rebuild.join()
+            instrumentation.runOnMainSync {
+                assertTrue("latest Play intent was lost during composition commit", engine.isPlaybackRequested())
+                assertTrue(
+                    "latest scrub position was replaced by the stale build position",
+                    kotlin.math.abs(engine.getAbsolutePositionMs() - 500L) <= 250L,
+                )
+            }
         }
 
         fun playFromTop() {
