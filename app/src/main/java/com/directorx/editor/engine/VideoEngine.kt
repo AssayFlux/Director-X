@@ -310,6 +310,12 @@ class VideoEngine @Inject constructor(
     // One generation gate covers edit rebuilds, decoder recovery and spent-player
     // renewal so an older composition can never overwrite a newer preview request.
     private val previewTimelineGeneration = AtomicLong(0L)
+    // User intent is independent of composition-build generations. Scrub/play/pause
+    // can arrive while a graph is being assembled on Dispatchers.Default; the commit
+    // must apply the newest intent rather than the stale position captured at launch.
+    private val previewInteractionGeneration = AtomicLong(0L)
+    @Volatile private var latestPreviewPositionMs: Long = 0L
+    @Volatile private var latestPreviewPlayRequested: Boolean = false
     private val _previewPlayerGeneration = MutableStateFlow(0)
 
     /** Bumped whenever the preview player instance is replaced; views rebind to [getPlayer]. */
@@ -574,6 +580,7 @@ class VideoEngine @Inject constructor(
         trackedObjects: List<TrackedObject> = emptyList(),
     ): Boolean {
         val generation = previewTimelineGeneration.incrementAndGet()
+        val interactionGeneration = previewInteractionGeneration.get()
         val (plan, composition) = withContext(Dispatchers.Default) {
             val nextPlan = PreviewCompositionPlan.create(tracks)
             nextPlan to buildPreviewComposition(
@@ -599,6 +606,7 @@ class VideoEngine @Inject constructor(
                     plan = plan,
                     composition = composition,
                     startPositionMs = startPositionMs,
+                    interactionGenerationAtBuild = interactionGeneration,
                 )
                 true
             }
@@ -642,9 +650,21 @@ class VideoEngine @Inject constructor(
         plan: PreviewCompositionPlan,
         composition: Composition,
         startPositionMs: Long,
+        interactionGenerationAtBuild: Long? = null,
     ) {
         val previous = getPlayer() as CompositionPlayer
-        val resumePlayback = previous.playWhenReady && previous.playbackState != Player.STATE_ENDED
+        val userIntentChangedDuringBuild = interactionGenerationAtBuild != null &&
+            previewInteractionGeneration.get() != interactionGenerationAtBuild
+        val resumePlayback = if (userIntentChangedDuringBuild) {
+            latestPreviewPlayRequested
+        } else {
+            previous.playWhenReady && previous.playbackState != Player.STATE_ENDED
+        }
+        val effectiveStartPositionMs = if (userIntentChangedDuringBuild) {
+            latestPreviewPositionMs
+        } else {
+            startPositionMs
+        }
         replaceSpentPreviewPlayer()
         val p = getPlayer() as CompositionPlayer
         p.pause()
@@ -654,7 +674,7 @@ class VideoEngine @Inject constructor(
         previewConfig = config
         previewCompositionPrepared = false
         previewCompositionPlan = plan
-        p.setComposition(composition, startPositionMs.coerceIn(0L, plan.durationMs))
+        p.setComposition(composition, effectiveStartPositionMs.coerceIn(0L, plan.durationMs))
         setPreviewSpeed(1f)
         p.prepare()
         previewCompositionPrepared = true
@@ -663,6 +683,10 @@ class VideoEngine @Inject constructor(
         if (pendingSeek != null) {
             p.seekTo(pendingSeek.coerceIn(0L, plan.durationMs))
         }
+        val committedPosition = (pendingSeek ?: effectiveStartPositionMs)
+            .coerceIn(0L, plan.durationMs)
+        latestPreviewPositionMs = committedPosition
+        latestPreviewPlayRequested = resumePlayback
         if (resumePlayback) p.play()
     }
 
@@ -688,6 +712,8 @@ class VideoEngine @Inject constructor(
     }
 
     fun seekTo(positionMs: Long) {
+        previewInteractionGeneration.incrementAndGet()
+        latestPreviewPositionMs = positionMs.coerceAtLeast(0L)
         val clampedPositionMs = positionMs.coerceIn(0L, previewCompositionPlan.durationMs)
         if (!canSeekPreviewPlayer(previewCompositionPrepared)) {
             // A surface can create a CompositionPlayer before a project composition
@@ -739,9 +765,17 @@ class VideoEngine @Inject constructor(
     fun getAbsolutePositionMs(): Long = player?.currentPosition
         ?.coerceIn(0L, previewCompositionPlan.durationMs) ?: 0L
 
-    fun play() { player?.play() }
+    fun play() {
+        previewInteractionGeneration.incrementAndGet()
+        latestPreviewPositionMs = getAbsolutePositionMs()
+        latestPreviewPlayRequested = true
+        player?.play()
+    }
 
     fun playFromTimelinePosition(positionMs: Long, restartSession: Boolean = false) {
+        previewInteractionGeneration.incrementAndGet()
+        latestPreviewPositionMs = positionMs.coerceAtLeast(0L)
+        latestPreviewPlayRequested = true
         if (!canSeekPreviewPlayer(previewCompositionPrepared)) {
             AppLog.w(TAG, "Ignoring playback request before a preview composition has been prepared")
             return
@@ -770,7 +804,12 @@ class VideoEngine @Inject constructor(
         p.play()
     }
 
-    fun pause() { player?.pause() }
+    fun pause() {
+        previewInteractionGeneration.incrementAndGet()
+        latestPreviewPositionMs = getAbsolutePositionMs()
+        latestPreviewPlayRequested = false
+        player?.pause()
+    }
     fun isPlaying(): Boolean = player?.isPlaying ?: false
     fun isPlaybackRequested(): Boolean = player?.playWhenReady == true
     fun isPlaybackEnded(): Boolean = player?.playbackState == Player.STATE_ENDED
