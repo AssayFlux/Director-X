@@ -17,7 +17,7 @@ internal object CapabilityRegistryGenerated {
             engine = "MediaPipe Selfie Segmenter bundled TFLite inference for background removal; MODNet remains a separate Pro portrait-matting path",
             onDevice = "Yes (Selfie Segmenter bundled; no manual download)",
             status = "available",
-            reachability = "model_gated",
+            reachability = "reachable",
         ),
         CapabilityRecord(
             id = "ai_green_screen",
