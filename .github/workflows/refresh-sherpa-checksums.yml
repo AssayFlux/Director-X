@@ -5,6 +5,7 @@ on:
     branches: [Alpha]
     paths:
       - .github/workflows/refresh-sherpa-checksums.yml
+      - app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt
   workflow_dispatch:
 
 permissions:
