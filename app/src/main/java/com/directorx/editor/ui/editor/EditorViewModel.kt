@@ -1170,13 +1170,25 @@ class EditorViewModel @Inject constructor(
             val missingClipIds = reconciledReports
                 .filter { it.value.state == MediaRelinkProbe.RelinkState.MISSING }
                 .keys
-            videoEngine.prepareTimelineAsync(
-                tracks = currentState.tracks,
-                missingClipIds = missingClipIds,
-                startPositionMs = currentState.playheadMs,
-                config = currentState.exportConfig.copy(aspectRatio = currentState.project.aspectRatio),
-                trackedObjects = currentState.trackedObjects,
-            )
+            try {
+                videoEngine.prepareTimelineAsync(
+                    tracks = currentState.tracks,
+                    missingClipIds = missingClipIds,
+                    startPositionMs = currentState.playheadMs,
+                    config = currentState.exportConfig.copy(aspectRatio = currentState.project.aspectRatio),
+                    trackedObjects = currentState.trackedObjects,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // Keep the last working preview if an edited composition cannot be
+                // assembled (for example, a source becomes unreadable mid-edit).
+                AppLog.e(
+                    "EditorViewModel",
+                    "Preview composition rebuild failed; retaining the previous preview",
+                    error,
+                )
+            }
             if (generation == previewRebuildGeneration) {
                 preloadVisibleWaveforms(_state.value)
             }
