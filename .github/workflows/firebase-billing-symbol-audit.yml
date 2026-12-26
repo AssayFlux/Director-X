@@ -108,12 +108,12 @@ jobs:
           config_path.write_text(json.dumps(config), encoding="utf-8")
           config_path.chmod(0o600)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"DIRECTORX_FIREBASE_APP_ID={app_id}\\n")
-              env.write(f"DIRECTORX_FIREBASE_API_KEY={api_key}\\n")
-              env.write(f"DIRECTORX_FIREBASE_PROJECT_ID={project_id}\\n")
+              env.write(f"DIRECTORX_FIREBASE_APP_ID={app_id}\n")
+              env.write(f"DIRECTORX_FIREBASE_API_KEY={api_key}\n")
+              env.write(f"DIRECTORX_FIREBASE_PROJECT_ID={project_id}\n")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("firebase_client_ready=true\\n")
-              output.write(f"firebase_project_id={project_id}\\n")
+              output.write("firebase_client_ready=true\n")
+              output.write(f"firebase_project_id={project_id}\n")
           print("Firebase Android client secrets validated and temporary client config generated for com.directorx.editor; values withheld.")
           PY
             firebase_client_ready=true
