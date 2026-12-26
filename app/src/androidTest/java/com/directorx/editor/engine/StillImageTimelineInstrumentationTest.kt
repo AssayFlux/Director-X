@@ -24,6 +24,7 @@ import com.directorx.editor.model.TrackType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertNull
@@ -177,19 +178,36 @@ class StillImageTimelineInstrumentationTest {
             if (play) engine.play()
         }
 
-        fun playFromTop() = onMain {
-            engine.playFromTimelinePosition(0L, restartSession = true)
-            if (bindSurface()) {
-                // The replacement asked for audio focus before bindSurface() could
-                // turn focus handling off, and the denial dropped its play request.
-                engine.pause()
+        fun playFromTop() {
+            val previousGeneration = engine.previewPlayerGeneration.value
+            onMain { engine.playFromTimelinePosition(0L, restartSession = true) }
+            awaitPlayerReplacement(previousGeneration, "replay after compositor end")
+            onMain {
+                if (bindSurface()) {
+                    // The replacement asked for audio focus before bindSurface() could
+                    // turn focus handling off, and the denial dropped its play request.
+                    engine.pause()
+                }
                 engine.play()
             }
         }
 
-        fun seekTo(positionMs: Long) = onMain {
-            engine.seekTo(positionMs)
-            bindSurface()
+        fun seekTo(positionMs: Long) {
+            val previousGeneration = engine.previewPlayerGeneration.value
+            onMain { engine.seekTo(positionMs) }
+            if (engine.previewPlayerGeneration.value == previousGeneration) {
+                awaitPlayerReplacement(previousGeneration, "scrub after compositor end")
+            }
+            onMain { bindSurface() }
+        }
+
+        private fun awaitPlayerReplacement(previousGeneration: Int, step: String) {
+            runBlocking {
+                withTimeout(30_000L) {
+                    engine.previewPlayerGeneration.first { it > previousGeneration }
+                }
+            }
+            instrumentation.runOnMainSync { bindSurface() }
         }
 
         fun awaitEnded(step: String) = await(ended, step, "end")

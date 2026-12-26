@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -301,6 +302,14 @@ class VideoEngine @Inject constructor(
     private val previewPlayerNeedsReplacement: Boolean
         get() = shouldReplacePreviewPlayer(previewGraphSpent, player?.playerError != null)
     private var previewScrubbingEnabled = false
+    // Player replacement is requested by synchronous seek/play APIs, but composition
+    // construction must remain asynchronous. Keep one Main-owned renewal job so rapid
+    // seeks supersede stale rebuilds without racing player ownership.
+    private val previewRenewalScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var previewRenewalJob: Job? = null
+    // One generation gate covers edit rebuilds, decoder recovery and spent-player
+    // renewal so an older composition can never overwrite a newer preview request.
+    private val previewTimelineGeneration = AtomicLong(0L)
     private val _previewPlayerGeneration = MutableStateFlow(0)
 
     /** Bumped whenever the preview player instance is replaced; views rebind to [getPlayer]. */
@@ -563,7 +572,8 @@ class VideoEngine @Inject constructor(
         startPositionMs: Long = 0L,
         config: ExportConfig = ExportConfig(),
         trackedObjects: List<TrackedObject> = emptyList(),
-    ) {
+    ): Boolean {
+        val generation = previewTimelineGeneration.incrementAndGet()
         val (plan, composition) = withContext(Dispatchers.Default) {
             val nextPlan = PreviewCompositionPlan.create(tracks)
             nextPlan to buildPreviewComposition(
@@ -575,17 +585,23 @@ class VideoEngine @Inject constructor(
             )
         }
         currentCoroutineContext().ensureActive()
-        withContext(Dispatchers.Main.immediate) {
+        if (generation != previewTimelineGeneration.get()) return false
+        return withContext(Dispatchers.Main.immediate) {
             currentCoroutineContext().ensureActive()
-            applyPreparedTimeline(
-                tracks = tracks,
-                missingClipIds = missingClipIds,
-                config = config,
-                trackedObjects = trackedObjects,
-                plan = plan,
-                composition = composition,
-                startPositionMs = startPositionMs,
-            )
+            if (generation != previewTimelineGeneration.get()) {
+                false
+            } else {
+                applyPreparedTimeline(
+                    tracks = tracks,
+                    missingClipIds = missingClipIds,
+                    config = config,
+                    trackedObjects = trackedObjects,
+                    plan = plan,
+                    composition = composition,
+                    startPositionMs = startPositionMs,
+                )
+                true
+            }
         }
     }
 
@@ -657,14 +673,14 @@ class VideoEngine @Inject constructor(
      */
     @androidx.annotation.OptIn(UnstableApi::class)
     suspend fun recoverPreviewSession(positionMs: Long, resumePlayback: Boolean) {
-        prepareTimelineAsync(
+        val committed = prepareTimelineAsync(
             tracks = previewTracks,
             missingClipIds = previewMissingClipIds,
             startPositionMs = positionMs,
             config = previewConfig,
             trackedObjects = previewTrackedObjects,
         )
-        if (resumePlayback) {
+        if (committed && resumePlayback) {
             withContext(Dispatchers.Main.immediate) {
                 player?.play()
             }
@@ -685,23 +701,39 @@ class VideoEngine @Inject constructor(
             AppLog.d(TAG, "Deferring preview seek until the composition is prepared")
             return
         }
-        if (renewSpentPreviewPlayer(clampedPositionMs)) return
+        if (previewPlayerNeedsReplacement && player != null) {
+            scheduleSpentPreviewPlayerRenewal(clampedPositionMs, resumePlayback = false)
+            return
+        }
         player?.seekTo(clampedPositionMs)
     }
 
-    /** Swaps a spent preview player for a fresh one prepared at [positionMs]. */
-    @androidx.annotation.OptIn(UnstableApi::class)
-    private fun renewSpentPreviewPlayer(positionMs: Long): Boolean {
-        if (!previewPlayerNeedsReplacement || player == null) return false
-        replaceSpentPreviewPlayer()
-        prepareTimeline(
-            tracks = previewTracks,
-            missingClipIds = previewMissingClipIds,
-            startPositionMs = positionMs,
-            config = previewConfig,
-            trackedObjects = previewTrackedObjects,
-        )
-        return true
+    /**
+     * Rebuild a spent compositor without blocking the editor thread. This is shared
+     * by seek and Play because Media3's composition graph cannot be reused after
+     * end-of-input. The latest requested position wins.
+     */
+    private fun scheduleSpentPreviewPlayerRenewal(
+        positionMs: Long,
+        resumePlayback: Boolean,
+    ) {
+        previewRenewalJob?.cancel()
+        previewRenewalJob = previewRenewalScope.launch {
+            try {
+                val committed = prepareTimelineAsync(
+                    tracks = previewTracks,
+                    missingClipIds = previewMissingClipIds,
+                    startPositionMs = positionMs,
+                    config = previewConfig,
+                    trackedObjects = previewTrackedObjects,
+                )
+                if (committed && resumePlayback) player?.play()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                AppLog.e(TAG, "Could not renew spent preview player", error)
+            }
+        }
     }
 
     fun getAbsolutePositionMs(): Long = player?.currentPosition
@@ -714,8 +746,8 @@ class VideoEngine @Inject constructor(
             AppLog.w(TAG, "Ignoring playback request before a preview composition has been prepared")
             return
         }
-        if (renewSpentPreviewPlayer(positionMs)) {
-            player?.play()
+        if (previewPlayerNeedsReplacement && player != null) {
+            scheduleSpentPreviewPlayerRenewal(positionMs, resumePlayback = true)
             return
         }
         val p = player ?: return
@@ -3239,13 +3271,23 @@ class VideoEngine @Inject constructor(
         if (mode == colorBlindMode) return
         colorBlindMode = mode
         if (previewTracks.isNotEmpty()) {
-            prepareTimeline(
-                tracks = previewTracks,
-                missingClipIds = previewMissingClipIds,
-                startPositionMs = getAbsolutePositionMs(),
-                config = previewConfig,
-                trackedObjects = previewTrackedObjects,
-            )
+            previewRenewalJob?.cancel()
+            previewRenewalJob = previewRenewalScope.launch {
+                val positionMs = getAbsolutePositionMs()
+                try {
+                    prepareTimelineAsync(
+                        tracks = previewTracks,
+                        missingClipIds = previewMissingClipIds,
+                        startPositionMs = positionMs,
+                        config = previewConfig,
+                        trackedObjects = previewTrackedObjects,
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    AppLog.e(TAG, "Could not rebuild preview for color-blind mode", error)
+                }
+            }
         }
     }
 
@@ -3316,6 +3358,10 @@ class VideoEngine @Inject constructor(
     }
 
     fun release() {
+        previewTimelineGeneration.incrementAndGet()
+        previewRenewalJob?.cancel()
+        previewRenewalJob = null
+        previewRenewalScope.cancel()
         removePlayerListener()
         player?.release()
         player = null
