@@ -166,6 +166,15 @@ val bundleTaskRequested = gradle.startParameter.taskNames.any { taskName ->
 }
 
 android {
+    packaging {
+        jniLibs {
+            // Sherpa-ONNX ships libonnxruntime.so inside its AAR while the app
+            // also uses the standalone ONNX Runtime AAR for Whisper/SAM/Granite.
+            // Keep one shared runtime library in the APK; Java APIs remain from
+            // onnxruntime-android and the Sherpa JNI bridge links to that SONAME.
+            pickFirsts += "**/libonnxruntime.so"
+        }
+    }
     namespace = "com.directorx.editor"
     compileSdk = 37
     compileSdkMinor = 0
