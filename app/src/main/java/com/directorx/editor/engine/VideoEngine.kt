@@ -3429,6 +3429,10 @@ class VideoEngine @Inject constructor(
 
     fun release() {
         previewTimelineGeneration.incrementAndGet()
+        previewInteractionGeneration.incrementAndGet()
+        latestPreviewPositionMs = 0L
+        latestPreviewPlayRequested = false
+        pendingPreviewSeekPositionMs = null
         previewRenewalJob?.cancel()
         previewRenewalJob = null
         previewRenewalScope.cancel()
