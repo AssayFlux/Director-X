@@ -1,0 +1,38 @@
+name: Refresh pinned Sherpa-ONNX checksums
+
+on:
+  push:
+    branches: [Alpha]
+    paths:
+      - .github/workflows/refresh-sherpa-checksums.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checksum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: Alpha
+          lfs: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Resolve the exact pinned JitPack release and calculate SHA-256
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --write-verification-metadata sha256 :app:dependencies --configuration qaRuntimeClasspath
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("gradle/verification-metadata.xml").getroot()
+          ns = {"v": "https://schema.gradle.org/dependency-verification"}
+          for component in root.findall(".//v:component", ns):
+              if component.attrib.get("group") == "com.github.k2-fsa" and component.attrib.get("name") == "sherpa-onnx":
+                  print(ET.tostring(component, encoding="unicode"))
+          PY
