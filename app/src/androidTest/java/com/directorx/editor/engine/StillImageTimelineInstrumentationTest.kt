@@ -114,6 +114,12 @@ class StillImageTimelineInstrumentationTest {
     }
 
     @Test
+    fun pauseDuringAsyncCompositionBuildIsNotOverriddenByCommit() = withPreviewSession { session ->
+        session.prepare(startPositionMs = 0L, play = false)
+        session.rebuildWhileApplyingLatestPauseIntent()
+    }
+
+    @Test
     fun previewOpenedWithThePlayheadAtTheEndPlaysFromTheTop() = withPreviewSession { session ->
         // A project reopens at its saved playhead. Parked at the end, the sequences
         // signal end of input without the player ever reporting it ended.
@@ -187,9 +193,8 @@ class StillImageTimelineInstrumentationTest {
         }
 
         fun rebuildWhileApplyingLatestPlayIntent() = runBlocking {
-            // UNDISTPATCHED enters prepareTimelineAsync immediately and suspends at
-            // its background composition build, leaving a deterministic window for
-            // a main-thread Play/scrub request before the new graph is committed.
+            // UNDISPATCHED enters prepareTimelineAsync immediately and suspends at
+            // its background composition build, leaving a window for main-thread input.
             val rebuild = launch(start = CoroutineStart.UNDISPATCHED) {
                 engine.prepareTimelineAsync(listOf(track), startPositionMs = 0L)
             }
@@ -203,6 +208,20 @@ class StillImageTimelineInstrumentationTest {
                     "latest scrub position was replaced by the stale build position",
                     kotlin.math.abs(engine.getAbsolutePositionMs() - 500L) <= 250L,
                 )
+            }
+        }
+
+        fun rebuildWhileApplyingLatestPauseIntent() = runBlocking {
+            val rebuild = launch(start = CoroutineStart.UNDISPATCHED) {
+                engine.prepareTimelineAsync(listOf(track), startPositionMs = 0L)
+            }
+            instrumentation.runOnMainSync {
+                engine.playFromTimelinePosition(500L, restartSession = true)
+                engine.pause()
+            }
+            rebuild.join()
+            instrumentation.runOnMainSync {
+                assertTrue("Pause was overridden by the async composition commit", !engine.isPlaybackRequested())
             }
         }
 
