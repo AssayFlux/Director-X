@@ -1,6 +1,20 @@
 name: Director X | Firebase, Play Billing & AAB Symbols Audit
 
 on:
+  push:
+    branches: [Alpha]
+    paths:
+      - ".github/workflows/firebase-billing-symbol-audit.yml"
+      - "scripts/verify_play_billing_release.py"
+      - "app/build.gradle.kts"
+      - "app/src/main/java/com/directorx/editor/DirectorXApp.kt"
+      - "app/src/main/java/com/directorx/editor/engine/firebase/**"
+      - "app/src/main/java/com/directorx/editor/engine/billing/**"
+      - "app/src/test/java/com/directorx/editor/engine/billing/**"
+      - "gradle/libs.versions.toml"
+      - "backend/functions/**"
+      - "firebase.json"
+      - "firestore.rules"
   workflow_dispatch:
     inputs:
       audit_label:
@@ -165,6 +179,5 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
-            backend/functions/
           if-no-files-found: warn
           retention-days: 14
