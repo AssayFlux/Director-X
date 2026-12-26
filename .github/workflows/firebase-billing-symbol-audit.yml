@@ -102,12 +102,12 @@ jobs:
           config_path.write_text(json.dumps(client_config), encoding="utf-8")
           config_path.chmod(0o600)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"DIRECTORX_FIREBASE_APP_ID={app_id}\\n")
-              env.write(f"DIRECTORX_FIREBASE_API_KEY={api_key}\\n")
-              env.write(f"DIRECTORX_FIREBASE_PROJECT_ID={project_id}\\n")
+              env.write(f"DIRECTORX_FIREBASE_APP_ID={app_id}\n")
+              env.write(f"DIRECTORX_FIREBASE_API_KEY={api_key}\n")
+              env.write(f"DIRECTORX_FIREBASE_PROJECT_ID={project_id}\n")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("firebase_ready=true\\n")
-              output.write(f"firebase_project_id={project_id}\\n")
+              output.write("firebase_ready=true\n")
+              output.write(f"firebase_project_id={project_id}\n")
           print("Firebase client JSON and Admin service-account structure validated; credential values withheld.")
           PY
             firebase_ready=true
@@ -128,7 +128,7 @@ jobs:
             echo "Signing secrets and Firebase client/Admin configuration are present."
           else
             echo "release_ready=false" >> "$GITHUB_OUTPUT"
-            printf 'missing=%s\\n' "$(IFS=,; echo "${missing[*]}")" >> "$GITHUB_OUTPUT"
+            printf 'missing=%s\n' "$(IFS=,; echo "${missing[*]}")" >> "$GITHUB_OUTPUT"
             echo "::warning::Signed production AAB verification is blocked by missing signing or Firebase configuration secrets: ${missing[*]}"
           fi
 
