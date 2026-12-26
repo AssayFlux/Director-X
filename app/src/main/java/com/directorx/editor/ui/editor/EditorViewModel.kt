@@ -1437,9 +1437,16 @@ class EditorViewModel @Inject constructor(
         // or block export after the original clip has been replaced/deleted.
         val currentState = _state.value
         val currentMediaSources = buildMap<String, String> {
-            currentState.tracks.flatMap { it.clips }.forEach { clip ->
-                put(clip.id, clip.sourceUri.toString())
+            fun addClipSources(clips: List<Clip>) {
+                clips.forEach { clip ->
+                    if (clip.isCompound) {
+                        addClipSources(clip.compoundClips)
+                    } else {
+                        put(clip.id, clip.sourceUri.toString())
+                    }
+                }
             }
+            currentState.tracks.forEach { track -> addClipSources(track.clips) }
             currentState.imageOverlays.forEach { overlay ->
                 put(overlay.id, overlay.sourceUri.toString())
             }
