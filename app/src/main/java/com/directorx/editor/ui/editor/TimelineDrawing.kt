@@ -20,6 +20,7 @@ internal fun DrawScope.drawTimeRuler(
     labelColor: Color,
     majorTickColor: Color,
     minorTickColor: Color,
+    totalDurationMs: Long = Long.MAX_VALUE,
 ) {
     if (pixelsPerMs <= 0f || !pixelsPerMs.isFinite() || width <= 0f || height <= 0f) return
 
@@ -38,8 +39,9 @@ internal fun DrawScope.drawTimeRuler(
     val firstTickMs = (scrollOffsetMs / minorIntervalMs) * minorIntervalMs
     val labelStyle = TextStyle(color = labelColor, fontSize = 10.sp)
 
+    val endMs = totalDurationMs.coerceAtLeast(0L)
     var currentMs = firstTickMs
-    while (currentMs >= 0L) {
+    while (currentMs >= 0L && currentMs <= endMs) {
         val x = (currentMs - scrollOffsetMs) * pixelsPerMs
         if (x > width) break
 
@@ -70,6 +72,19 @@ internal fun DrawScope.drawTimeRuler(
 
         if (Long.MAX_VALUE - currentMs < minorIntervalMs) break
         currentMs += minorIntervalMs
+    }
+
+    // Mark the real project end, even when it falls between regular ruler ticks.
+    // The old ruler kept drawing time indefinitely across the empty tail of the
+    // viewport, making the displayed scale look longer than the actual edit.
+    val endX = (endMs - scrollOffsetMs) * pixelsPerMs
+    if (endMs != Long.MAX_VALUE && endX.isFinite() && endX in 0f..width) {
+        drawLine(
+            color = majorTickColor,
+            start = Offset(endX, 0f),
+            end = Offset(endX, height),
+            strokeWidth = 1.5f * density,
+        )
     }
 }
 
