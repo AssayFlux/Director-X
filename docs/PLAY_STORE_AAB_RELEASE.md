@@ -80,7 +80,7 @@ The private keystore is not included in the artifact. GitHub-hosted runner stora
 - The repo's public `certificate.pem` cannot reconstruct a missing private key. If the upload keystore is lost, first determine whether Play App Signing is enabled and follow Google's upload-key reset process; do not replace the Google-managed app-signing key.
 - The workflow's signature/fingerprint checks prove which upload key signed the bundle. They do not prove the Play Console app record accepts it, that the version code is unused, or that the app passes Play review.
 - Release-AAB-specific 16 KB alignment, bundle-derived APK split/installability, device-specific download-size reporting, physical-device testing, privacy/Data Safety, licensing, and Play Console declarations remain separate release checks. Track the AAB/16 KB work in [issue #18](https://github.com/AssayFlux/Director-X/issues/18) and bundle-size reporting in [issue #22](https://github.com/AssayFlux/Director-X/issues/22).
-- The current app configuration is `versionCode = 3` and `versionName = v0.1.2`, matching the owner-confirmed Google Play version code 3. Verify the generated AAB reports these exact values before upload.
+- The current app configuration is `versionCode = 4` and `versionName = v0.1.3`. Verify the generated AAB reports these exact values and confirm code 4 has not already been used on any Play track before upload.
 - Plus/Pro subscriptions are not made live merely by building this AAB. Firebase deployment, Play Console products/base plans/RTDN, and real license-tester lifecycle acceptance remain independent requirements.
 
 ## Before uploading to Play Console
