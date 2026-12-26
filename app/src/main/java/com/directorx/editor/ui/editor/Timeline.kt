@@ -1275,6 +1275,7 @@ fun Timeline(
                                 labelColor = semanticColors.subtext,
                                 majorTickColor = semanticColors.overlayStrong,
                                 minorTickColor = semanticColors.overlay,
+                                totalDurationMs = totalDurationMs,
                             )
 
                             // Draw timeline marker flags
