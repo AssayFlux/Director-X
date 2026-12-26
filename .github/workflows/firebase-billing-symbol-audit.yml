@@ -1,0 +1,170 @@
+name: Director X | Firebase, Play Billing & AAB Symbols Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      audit_label:
+        description: Label recorded in the audit summary
+        required: true
+        default: v0.1.3 (Play code 4)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directorx-firebase-billing-symbol-audit-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify Firebase, billing integration and signed AAB symbols
+    if: github.ref == 'refs/heads/Alpha'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: directorx-production-signing-v2
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      DIRECTORX_STORE_PASSWORD: ${{ secrets.DIRECTORX_STORE_PASSWORD }}
+      DIRECTORX_KEY_ALIAS: ${{ secrets.DIRECTORX_KEY_ALIAS }}
+      DIRECTORX_KEY_PASSWORD: ${{ secrets.DIRECTORX_KEY_PASSWORD }}
+      DIRECTORX_FIREBASE_APP_ID: ${{ secrets.DIRECTORX_FIREBASE_APP_ID }}
+      DIRECTORX_FIREBASE_API_KEY: ${{ secrets.DIRECTORX_FIREBASE_API_KEY }}
+      DIRECTORX_FIREBASE_PROJECT_ID: ${{ secrets.DIRECTORX_FIREBASE_PROJECT_ID }}
+    steps:
+      - name: Checkout Alpha source and LFS assets
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: true
+
+      - name: Enforce Alpha and required production configuration
+        shell: bash
+        env:
+          DIRECTORX_KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == "refs/heads/Alpha" ]] || { echo "::error::Run this audit from Alpha only."; exit 1; }
+          for name in DIRECTORX_KEYSTORE_BASE64 DIRECTORX_STORE_PASSWORD DIRECTORX_KEY_ALIAS DIRECTORX_KEY_PASSWORD DIRECTORX_FIREBASE_APP_ID DIRECTORX_FIREBASE_API_KEY DIRECTORX_FIREBASE_PROJECT_ID; do
+            [[ -n "${!name:-}" ]] || { echo "::error::Missing required production environment secret: $name"; exit 1; }
+          done
+          echo "Required signing and Firebase client configuration is present (values are not printed)."
+
+      - name: Configure JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/functions/package-lock.json
+
+      - name: Configure Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Verify Firebase and billing source wiring
+        run: python scripts/verify_play_billing_release.py
+
+      - name: Build and test Firebase billing backend
+        working-directory: backend/functions
+        run: |
+          npm ci
+          npm test
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1)"
+          test -n "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+          ln -sfn android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
+          test -s "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"
+          test -x "$ANDROID_SDK_ROOT/build-tools/37.0.0/aapt"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
+
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          validate-wrappers: true
+          cache-cleanup: on-success
+
+      - name: Validate release signing identity
+        shell: bash
+        env:
+          DIRECTORX_KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/directorx-release-keystore.p12"
+          printf '%s' "$DIRECTORX_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          chmod 600 "$keystore"
+          test -s "$keystore"
+          echo "DIRECTORX_STORE_FILE=$keystore" >> "$GITHUB_ENV"
+          keytool -list -storetype PKCS12 -keystore "$keystore" -storepass "$DIRECTORX_STORE_PASSWORD" -alias "$DIRECTORX_KEY_ALIAS" >/dev/null
+          keytool -exportcert -rfc -storetype PKCS12 -keystore "$keystore" -storepass "$DIRECTORX_STORE_PASSWORD" -alias "$DIRECTORX_KEY_ALIAS" -file "$RUNNER_TEMP/release-cert.pem" >/dev/null
+          actual="$(openssl x509 -in "$RUNNER_TEMP/release-cert.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          expected="$(python -c 'import json; print(json.load(open("app/release-signing-identity.json"))["certificateSha256"])')"
+          [[ "$actual" == "$expected" ]] || { echo "::error::Release keystore does not match the pinned production signing identity."; exit 1; }
+
+      - name: Run Android billing tests and build production AAB
+        run: ./gradlew :app:testQaUnitTest :app:verifyReleaseSigningIdentity :app:verifyResolvedAdvisoryFloors :app:bundleRelease --no-daemon --console=plain --stacktrace --warning-mode all
+
+      - name: Inspect Firebase configuration, billing DEX and native symbols inside AAB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t bundles < <(find app/build/outputs/bundle/release -type f -name '*.aab' -size +0c -print | sort)
+          test "${#bundles[@]}" -eq 1 || { echo "::error::Expected exactly one non-empty production AAB; found ${#bundles[@]}."; exit 1; }
+          mapping="app/build/outputs/mapping/release/mapping.txt"
+          python scripts/verify_play_billing_release.py \
+            --aab "${bundles[0]}" \
+            --firebase-app-id "$DIRECTORX_FIREBASE_APP_ID" \
+            --firebase-api-key "$DIRECTORX_FIREBASE_API_KEY" \
+            --firebase-project-id "$DIRECTORX_FIREBASE_PROJECT_ID" \
+            --mapping-file "$mapping" \
+            --symbol-manifest "NATIVE-DEBUG-SYMBOLS-MANIFEST.txt"
+          sha256sum "${bundles[0]}" > "${bundles[0]}.sha256"
+          {
+            echo "## Firebase, Play Billing and native symbol audit"
+            echo "- Label: ${{ inputs.audit_label }}"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Firebase client configuration: embedded in release AAB"
+            echo "- Play Billing product IDs and callable names: present in release DEX"
+            echo "- R8 mapping: generated and non-empty"
+            echo "- Native debug symbols: non-empty symbol payload verified inside AAB"
+            echo "- Live Play checkout / production Firebase deployment: not exercised by this build-only audit"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verified AAB, mapping and symbol manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: directorx-firebase-billing-symbol-audit-${{ github.run_id }}
+          path: |
+            app/build/outputs/bundle/release/*.aab
+            app/build/outputs/bundle/release/*.sha256
+            app/build/outputs/mapping/release/mapping.txt
+            NATIVE-DEBUG-SYMBOLS-MANIFEST.txt
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: directorx-firebase-billing-symbol-audit-diagnostics-${{ github.run_id }}
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            backend/functions/
+          if-no-files-found: warn
+          retention-days: 14
