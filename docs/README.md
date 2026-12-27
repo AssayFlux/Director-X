@@ -24,6 +24,7 @@ This is the documentation set for the unified Director X Android application and
 MADAM is the single home for memory telemetry, forecasting, admission/allocation policy, reclamation and memory-platform integration. Do not create a second memory-management implementation or move runtime code without updating all build, package, JNI, test and CI references.
 
 ## Product, privacy and release
+- [Release versioning](../VERSIONING.md) — canonical app version source and release update procedure.
 - [Privacy notice draft](privacy-policy.md)
 - [Play Data Safety worksheet](play-data-safety.md)
 - [Firebase backend setup](FIREBASE_BACKEND_SETUP.md)

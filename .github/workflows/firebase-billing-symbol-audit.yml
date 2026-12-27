@@ -25,7 +25,7 @@ on:
       audit_label:
         description: Label recorded in the audit summary
         required: true
-        default: v0.1.3 (Play code 4)
+        default: v0.1.4 (Play code 5)
         type: string
 
 permissions:

@@ -1,5 +1,6 @@
 package com.directorx.editor.engine
 
+import com.directorx.editor.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -12,6 +13,12 @@ import org.junit.Test
  * major/minor/patch counts as newer.
  */
 class AppVersionTest {
+
+    @Test
+    fun releaseIdentity_matchesVersionPropertiesThroughGradle() {
+        assertEquals("v0.1.4", BuildConfig.VERSION_NAME)
+        assertEquals(5, BuildConfig.VERSION_CODE)
+    }
 
     @Test
     fun parse_stripsLeadingVAndReadsComponents() {
