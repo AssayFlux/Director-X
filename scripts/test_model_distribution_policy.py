@@ -33,6 +33,17 @@ class ModelDistributionPolicyTests(unittest.TestCase):
             self.assertNotIn(model_path, gradle)
             self.assertNotIn(model_path, installer)
 
+    def test_code_quality_fetches_only_model_payloads_required_by_android(self):
+        workflow = self.read(".github/workflows/code-quality.yml")
+        self.assertEqual(workflow.count("lfs: false"), 3)
+        self.assertEqual(workflow.count("Fetch only Android-packaged model payloads"), 2)
+        self.assertNotIn("lfs: true", workflow)
+        self.assertIn('git lfs pull --include="Models/Speech/WhisperTinyEn/**', workflow)
+        self.assertIn("Models/Segmentation/Sam21HieraTiny/**", workflow)
+        self.assertIn("Models/Segmentation/SelfieSegmenter/**", workflow)
+        self.assertNotIn("Granite3.3-2B-Instruct", workflow)
+        self.assertNotIn("SigLIP2W8A16", workflow)
+
     def test_bundled_model_fast_path_rechecks_pinned_digests(self):
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
         self.assertIn("The marker is only a performance hint", installer)
