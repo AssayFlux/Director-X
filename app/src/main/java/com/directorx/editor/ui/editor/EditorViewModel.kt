@@ -6791,8 +6791,16 @@ class EditorViewModel @Inject constructor(
             .filter { it.type == TrackType.VIDEO }
             .flatMap { it.clips }
             .firstOrNull()?.sourceUri?.toString()
+        val nextRevisionTimestamp = if (state.project.updatedAt == Long.MAX_VALUE) {
+            Long.MAX_VALUE
+        } else {
+            maxOf(System.currentTimeMillis(), state.project.updatedAt + 1L)
+        }
         return state.project.copy(
-            updatedAt = System.currentTimeMillis(),
+            // Keep the revision clock strictly increasing even when two saves
+            // happen in the same millisecond. Autosave uses it to reject a
+            // delayed snapshot captured before a newer Room/autosave commit.
+            updatedAt = nextRevisionTimestamp,
             durationMs = state.totalDurationMs,
             thumbnailUri = firstClipUri,
         )
