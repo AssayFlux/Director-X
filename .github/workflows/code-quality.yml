@@ -116,6 +116,9 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      # Newer Android Emulator builds require an explicit opt-in for TCG when
+      # hosted Linux runners do not expose KVM hardware acceleration.
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
