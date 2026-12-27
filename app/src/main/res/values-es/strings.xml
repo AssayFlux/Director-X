@@ -3786,4 +3786,27 @@
     <string name="privacy_dashboard_controls_media_metadata">Editor → Administrador de medios → quitar el clip del proyecto.</string>
     <string name="privacy_dashboard_controls_app_preferences">Ajustes → Almacenamiento → Restablecer preferencias, o información de la aplicación Android → Borrar almacenamiento.</string>
     <string name="privacy_dashboard_controls_template_library">Proyectos → Plantillas → seleccionar una plantilla guardada → Eliminar.</string>
+
+    <string name="ai_edit_granite_title">Edición con IA — Granite 3.3 2B</string>
+    <string name="ai_edit_granite_description">Deja que el modelo sin conexión analice tus vídeos y cree una línea de tiempo editable. Esta función es independiente del selector automático de momentos destacados anterior.</string>
+    <string name="ai_edit_prompt_label">Describe el vídeo que quieres crear</string>
+    <string name="ai_edit_output_format">Formato de salida</string>
+    <string name="ai_edit_running_status">Analizando el contenido y preparando la edición sin conexión…</string>
+    <string name="ai_edit_cancel">Cancelar edición con IA</string>
+    <string name="ai_edit_warning_bullet">• %1$s</string>
+    <string name="ai_edit_apply_timeline">Aplicar la línea de tiempo editable generada</string>
+    <string name="ai_edit_discard">Descartar la edición generada</string>
+    <string name="ai_edit_create">Crear vídeo con IA</string>
+    <string name="ai_edit_granite_installed">El modelo Granite 3.3 2B se ha verificado e instalado localmente.</string>
+    <string name="chroma_supported_operations">MOLI CHROMA admite AUTO_COLOR o AUTO_KEY desde el editor.</string>
+    <string name="chroma_no_correction">MOLI CHROMA no encontró ninguna corrección que aplicar.</string>
+    <string name="chroma_stale_clip">El clip seleccionado cambió durante el análisis de CHROMA; no se aplicó ningún resultado.</string>
+    <string name="chroma_effects_applied">MOLI CHROMA aplicó %1$d efecto(s).</string>
+    <string name="chroma_analysis_failed">El análisis de MOLI CHROMA falló; el proyecto no se modificó.</string>
+    <string name="ai_edit_stale_or_empty">La edición con IA está desactualizada o no contiene una línea de tiempo de vídeo. Genérala de nuevo.</string>
+    <string name="ai_edit_document_invalid">El documento de edición con IA no superó la validación: %1$s</string>
+    <string name="ai_edit_applied">La edición con IA se aplicó a la línea de tiempo editable.</string>
+    <string name="unknown_error">error desconocido</string>
+    <string name="ai_edit_model_importing">Verificando e importando el modelo…</string>
+    <string name="ai_edit_import_model">Importar modelo Granite GGUF</string>
 </resources>
