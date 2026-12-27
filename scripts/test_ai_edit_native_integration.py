@@ -98,6 +98,26 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("cancellationDuringFrameSamplingIsNotConverted", validator_test)
         self.assertIn("cancellationDuringAudioDecodeIsNotConverted", validator_test)
 
+    def test_interrupted_autosave_and_worker_resources_are_recoverable(self):
+        autosave = self.read("app/src/main/java/com/directorx/editor/engine/ProjectAutoSave.kt")
+        recovery_test = self.read("app/src/test/java/com/directorx/editor/engine/ProjectAutoSaveReadOnlyRecoveryTest.kt")
+        gc_test = self.read("app/src/test/java/com/directorx/editor/engine/ManagedMediaGcTest.kt")
+        pixel = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseOneWorkerHost.kt")
+        denoise = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseThreeWorkerHost.kt")
+
+        self.assertIn("val interruptedTemp = getTempFile(projectId)", autosave)
+        self.assertIn("Recovering the complete interrupted auto-save", autosave)
+        self.assertIn("getTempFile(projectId).exists()", autosave)
+        self.assertIn('f.name.endsWith(".tmp")', autosave)
+        self.assertNotIn('endsWith(".tmp") }?.forEach { it.delete() }', autosave)
+        self.assertIn("completeInterruptedTempIsRecoveredBeforeOlderPrimary", recovery_test)
+        self.assertIn("tempOnlyRecoveryIsDiscoverableAndReadWithoutPromotion", recovery_test)
+        self.assertIn('proj-interrupted.tmp', gc_test)
+        self.assertIn("cropped.recycle()", pixel)
+        self.assertIn("fileStream.fd.sync()", pixel)
+        self.assertIn("val result = Bitmap.createBitmap(outputPixels, width, height", denoise)
+        self.assertIn("finally {\n                result.recycle()", denoise)
+
     def test_ai_plan_is_compiled_and_applied_through_editor_transaction(self):
         compiler = self.read("app/src/main/java/com/directorx/editor/ai/AiEditProjectDocumentCompiler.kt")
         view_model = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt")
