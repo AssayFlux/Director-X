@@ -21,6 +21,7 @@ class MemoryTrimPolicyTest {
             listOf(
                 MemoryTrimAction.CLEAR_THUMBNAILS,
                 MemoryTrimAction.CLEAR_WAVEFORMS,
+                MemoryTrimAction.UNLOAD_LARGE_MODELS,
             ),
             decision.actions,
         )
@@ -53,6 +54,7 @@ class MemoryTrimPolicyTest {
                 MemoryTrimAction.CLEAR_THUMBNAILS,
                 MemoryTrimAction.CLEAR_WAVEFORMS,
                 MemoryTrimAction.CLEAR_PROXY_SCRATCH,
+                MemoryTrimAction.UNLOAD_LARGE_MODELS,
             ),
             decision.actions,
         )
@@ -74,6 +76,7 @@ class MemoryTrimPolicyTest {
                     MemoryTrimAction.CLEAR_THUMBNAILS,
                     MemoryTrimAction.CLEAR_WAVEFORMS,
                     MemoryTrimAction.CLEAR_PROXY_SCRATCH,
+                    MemoryTrimAction.UNLOAD_LARGE_MODELS,
                 ),
                 decision.actions,
             )
