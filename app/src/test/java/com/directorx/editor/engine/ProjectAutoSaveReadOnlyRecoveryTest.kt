@@ -259,6 +259,12 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
 
         val committed = autoSave.commitDocument(newest) { _ -> }
         assertTrue(committed.databaseSaved && committed.autoSaveSaved)
+        var databaseRevision = ""
+        val staleManualCommit = autoSave.commitDocument(delayed) { persisted ->
+            databaseRevision = persisted.project.name
+        }
+        assertTrue(staleManualCommit.databaseSaved && staleManualCommit.autoSaveSaved)
+        assertEquals("Newest", databaseRevision)
         assertTrue(autoSave.saveNow(delayed))
         val outcome = autoSave.loadRecoveryDataWithOutcome(projectId)
 
