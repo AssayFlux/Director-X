@@ -2,7 +2,7 @@
 
 **Target branch:** Alpha  
 **Audit baseline:** Alpha `e0cf6e9c8f5433206d82a67143e112772df378a7`  
-**Status:** Architecture and implementation plan only. This document does not claim that autonomous AI editing is implemented or release-ready.
+**Status:** The foundational three-phase offline AI-editing path is implemented on Alpha: validated requests/plans, MADAM/MOLI admission, bounded local analysis, Granite 3.3 2B planning, canonical ProjectDocument application, editor preview, revision patches and manual takeover are wired. This is not a release-readiness claim. Physical-device acceptance, CI, model provenance/licensing gates, specialist-model adapters, full semantic analysis, preview/export parity and long-form reliability remain outstanding. See [the three-phase implementation record](AI_EDITING_THREE_PHASE_IMPLEMENTATION.md), [Phase 2 implementation details](AI_EDITING_PHASE2.md), and [Phase 3 validation contracts](AI_EDITING_PHASE3.md).
 
 ## 1. Product contract
 
@@ -17,6 +17,11 @@ AI mode is an autonomous editing workflow, not a collection of suggestion button
 
 Offline is the default and required operating mode for this workflow. Cloud services, if ever offered for a separate feature, must remain explicitly opt-in and must never be a silent fallback.
 
+## Current implementation boundary (Alpha)
+
+The current product path is more complete than the original architecture-only baseline: a user can submit a bounded offline editing brief from the active editor, selected local media is analyzed through currently verified signals, Granite generates a constrained structured plan, MOLI/MADAM gate execution, and the resulting canonical ProjectDocument is applied through the editor's revision-aware undo/save path. The editor then previews that same project, supports revision patches, and retains manual editing as a first-class workflow.
+
+This baseline must not be confused with the broader specialist-AI vision in this document. The currently verified analysis signals are limited (scene-change sampling, spectral-flux beat/onset analysis, consent-gated smart-reframe analysis when available, and English-only Whisper tiny.en when ready). New intake models remain unavailable until their exact weights, licenses, sidecars, runtime contracts and delivery paths are verified. The code path is implemented; actual runtime, performance, thermal, playback, export and persistence acceptance remains unverified until the later test stage.
 ## 2. Alpha repository audit — what exists today
 
 ### Useful foundations already present
