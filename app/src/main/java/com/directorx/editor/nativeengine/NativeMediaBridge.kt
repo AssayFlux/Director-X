@@ -2,10 +2,12 @@ package com.directorx.editor.nativeengine
 
 import android.content.Context
 import android.net.Uri
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /** JNI boundary. Feature code depends on NativeMediaEngine contracts, never this object. */
 internal object NativeMediaBridge {
@@ -39,33 +41,50 @@ internal object NativeMediaBridge {
      * forwarded to the C++ job before its resources are released.
      */
     suspend fun runJob(operation: (Long) -> String, onProgress: (Float) -> Unit = {}): Boolean =
-        suspendCancellableCoroutine { continuation ->
-            if (!isFfmpegLinked()) {
-                continuation.resume(false)
-                return@suspendCancellableCoroutine
-            }
+        withContext(Dispatchers.IO) {
+            if (!isFfmpegLinked()) return@withContext false
             val jobId = try {
                 nativeCreateJob()
             } catch (failure: Throwable) {
-                continuation.resumeWithException(failure)
-                return@suspendCancellableCoroutine
+                throw failure
             }
-            continuation.invokeOnCancellation { nativeCancelJob(jobId) }
-            Thread({
-                try {
-                    if (!continuation.isActive) return@Thread
+            if (jobId <= 0L) return@withContext false
+
+            // The native call owns SAF staging paths and job resources until it
+            // returns. Keep the worker independent of the caller Job, signal native
+            // cancellation, and join completion before allowing the caller to
+            // unwind/delete any inputs or outputs.
+            val completion = CompletableDeferred<Result<Boolean>>()
+            val worker = Thread({
+                val outcome = try {
                     val response = JSONObject(operation(jobId))
                     val success = response.optBoolean("success", false)
-                    if (success) onProgress(1f)
-                    if (continuation.isActive) continuation.resume(success)
+                    if (success) runCatching { onProgress(1f) }
+                    Result.success(success)
                 } catch (failure: Throwable) {
-                    if (continuation.isActive) continuation.resumeWithException(failure)
+                    Result.failure(failure)
                 } finally {
                     runCatching { nativeReleaseJob(jobId) }
                 }
-            }, "DirectorX-NativeMedia-$jobId").apply {
-                isDaemon = true
-                start()
+                completion.complete(outcome)
+            }, "DirectorX-NativeMedia-$jobId").apply { isDaemon = true }
+
+            try {
+                worker.start()
+            } catch (failure: Throwable) {
+                runCatching { nativeReleaseJob(jobId) }
+                throw failure
+            }
+
+            try {
+                completion.await().getOrThrow()
+            } catch (cancelled: CancellationException) {
+                runCatching { nativeCancelJob(jobId) }
+                withContext(NonCancellable) {
+                    // Do not return while native code still owns caller resources.
+                    completion.await()
+                }
+                throw cancelled
             }
         }
 
