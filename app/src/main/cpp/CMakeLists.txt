@@ -28,13 +28,32 @@ target_include_directories(moli_engine PUBLIC "${ENGINE_INCLUDE}" "${MADAM_INCLU
 target_compile_features(moli_engine PUBLIC cxx_std_20)
 target_compile_options(moli_engine PRIVATE -Wall -Wextra -Werror -fexceptions -frtti)
 
-add_library(directorx_moli SHARED jni/moli_bridge.cpp)
+# Offline Granite 3.3 2B inference. CPU-only llama.cpp; no tools, network or subprocesses.
+set(DIRECTORX_LLAMA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../third_party/AI/Inference/llama.cpp")
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_COMMON OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_APP OFF CACHE BOOL "" FORCE)
+set(LLAMA_OPENSSL OFF CACHE BOOL "" FORCE)
+set(LLAMA_SUBPROCESS OFF CACHE BOOL "" FORCE)
+set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+set(GGML_BACKEND_DL OFF CACHE BOOL "" FORCE)
+set(GGML_CPU_ALL_VARIANTS OFF CACHE BOOL "" FORCE)
+set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+add_subdirectory("${DIRECTORX_LLAMA_ROOT}" "${CMAKE_BINARY_DIR}/llama.cpp" EXCLUDE_FROM_ALL)
+
+add_library(directorx_moli SHARED jni/moli_bridge.cpp jni/granite_bridge.cpp)
 target_include_directories(directorx_moli PRIVATE "${ENGINE_INCLUDE}" "${MADAM_INCLUDE}" "${MOLI_JSON_INCLUDE}")
+target_include_directories(directorx_moli PRIVATE "${DIRECTORX_LLAMA_ROOT}/include")
 target_compile_features(directorx_moli PRIVATE cxx_std_20)
 target_compile_options(directorx_moli PRIVATE -Wall -Wextra -Werror -fexceptions -frtti -fvisibility=hidden)
 target_link_options(directorx_moli PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
 find_library(android-log-lib log)
-target_link_libraries(directorx_moli PRIVATE moli_engine ${android-log-lib})
+target_link_libraries(directorx_moli PRIVATE moli_engine llama ${android-log-lib})
 
 # Gamma's direct libav* JNI implementation is staged separately. Until the
 # pinned six-library runtime and configured headers exist for an ABI, media

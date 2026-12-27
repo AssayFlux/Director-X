@@ -15,25 +15,36 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Add a last-mile validation gate that returns typed validated-plan/validated-patch tokens only after request, source-set, operation and current-revision checks pass. Revision patches reuse the complete first-pass operation validator.
 - Add the Phase 1 execution boundary: re-read the authoritative project/source snapshot, acquire MADAM's resource lease, re-check revision after admission, and pass only a validated token to MOLI's atomic mutation port. Reject unchanged/blank commit revisions and report lease-cleanup failures without falsely converting an already-committed edit into a failed edit. The MOLI implementation must enforce the expected revision inside its transaction.
 - Keep plans declarative: no LLM-generated shell commands, arbitrary FFmpeg strings, filesystem paths or direct project mutation.
-- Keep MADAM resource descriptors advisory; its live measurements and native deterministic admission remain authoritative. The Phase 2 scheduler will connect descriptors to the actual reservation/admission path.
+- Keep MADAM resource descriptors advisory; live measurements and native deterministic MOLI admission remain authoritative. The Granite worker now declares a 2,200 MiB peak estimate to MOLI before llama.cpp is invoked.
 - Preserve AutoEditPlanner as a deterministic selection component, not the complete AI editor.
 - Add contract tests for malformed requests and unsafe local URIs, stale revisions, invalid source ranges, audio/video type mismatches, source fingerprint drift, patch validation, MADAM denial/races, MOLI failure, lease cleanup and preview approval eligibility.
 - Disable automatic QA APK pushes during this build effort; keep manual workflow dispatch available.
 
-**Exit gate:** contracts and execution-boundary tests compile and pass; invalid, stale, source-mismatched or resource-denied plans never reach the MOLI mutation port. The runtime-specific MADAM and MOLI adapters remain Phase 2 work; the Phase 1 boundary is deliberately fail-closed.
+**Exit gate:** contracts and execution-boundary tests compile and pass; invalid, stale, source-mismatched or resource-denied plans never reach the MOLI mutation port. The generic validated mutation boundary remains fail-closed. Phase 2 now connects Granite inference to MOLI native admission, but the production adapter that atomically persists a compiled ProjectDocument through the live editor store remains open.
 
-**Phase 1 implementation checklist:** versioned offline-only request/output/asset contracts; typed allowlisted edit operations; source-set SHA-256 identity; stale project/source checks before and after resource admission; non-copyable validated plan/patch tokens; MADAM lease acquisition and guaranteed release; atomic MOLI mutation-port contract with expected-revision compare; and tests proving invalid, stale, source-changed, offline-disabled and resource-denied requests cannot reach mutation. The production adapters that bind these interfaces to the live ProjectDocument store, MADAM admission implementation and MOLI transaction API are intentionally Phase 2 integration work, not claimed as complete here.
+**Phase 1 implementation checklist:** versioned offline-only request/output/asset contracts; typed allowlisted edit operations; source-set SHA-256 identity; stale project/source checks before and after resource admission; non-copyable validated plan/patch tokens; MADAM lease acquisition and guaranteed release; atomic MOLI mutation-port contract with expected-revision compare; and tests proving invalid, stale, source-changed, offline-disabled and resource-denied requests cannot reach mutation. The Granite inference path now uses MOLI's native memory admission and Android host dispatch. The live ProjectDocument store transaction, undo/redo and autosave adapter remains an explicit integration gate.
 
 ## Phase 2 — Autonomous analysis and edit execution
 
-- Add local Granite 3.3 2B inference with constrained structured output. Keep Granite TTM-R2 separate as MADAM's advisory memory forecaster.
-- Build media analysis: metadata, scene boundaries, sampled frames, semantic embeddings, object/pose cues, multilingual Whisper, Silero VAD, YAMNet audio events and separate beat/onset DSP.
-- Integrate model adapters only after verifying assets, sidecars, runtime compatibility, checksums, redistribution rights and target-device resource requirements.
-- Extend MOLI with typed allowlisted analysis and editing tools; MADAM admits work, schedules models and controls concurrency/lifecycle.
-- Apply validated plans through one canonical reversible ProjectDocument transaction path with undo/redo, autosave and revision history.
-- Reuse AutoEditPlanner only after analysis has produced evidence windows.
+**Implemented on Alpha (integration scope):**
+- Compile the vendored llama.cpp CPU runtime into the native MOLI library and add a JNI-backed Granite 3.3 2B model lifecycle.
+- Import the pinned GGUF locally into app-private storage with exact byte-length and SHA-256 verification. Do not silently embed the 1.545 GB model in the base APK/AAB.
+- Register `GRANITE_EDIT` as an Android-hosted MOLI worker with a 2,200 MiB native memory-admission estimate.
+- Analyze video metadata, invoke the existing consent-gated MediaPipe reframe adapter when ready, and invoke the existing verified Whisper tiny.en transcription adapter when ready.
+- Build a bounded Granite prompt from the user's request, output constraints, asset IDs and verified analysis evidence; do not pass file paths or raw URIs to the model.
+- Strictly decode Granite JSON into the Phase 1 typed operations and reject unknown operations, malformed values, invalid ranges, stale revisions and unsupported transitions.
+- Compile validated operations into the canonical editable `ProjectDocument` with clips, captions, transitions and audio gain; reject overlapping same-track clips.
+- Add decoder/compiler regression tests and document the model provisioning and evidence boundaries.
 
-**Exit gate:** offline analysis can create, save, reopen and reproduce an editable timeline on supported devices without modifying source media.
+**Still gated (not claimed as integrated):**
+- The ProjectDocument compiler currently returns pure data; wiring its output to the live editor's atomic mutation, undo/redo and autosave store remains open.
+- Whisper tiny.en is English-only. The multilingual Whisper intake pair is not connected.
+- Silero VAD, YAMNet, EfficientDet-Lite0, Pose Landmarker Lite and SigLIP2 remain catalogue intake only until source provenance, exact weight licences, tensor/sidecar contracts, runtime compatibility and device tests are complete.
+- Beat/onset DSP, audio event classification and full scene-boundary/semantic retrieval analysis are not yet connected.
+- Granite chat-template conformance, constrained JSON/grammar decoding, on-device latency, thermal and memory acceptance remain required.
+- MADAM memory-pressure unload/reload lifecycle callbacks for the Granite runtime remain to be connected.
+
+**Exit gate:** supported-device native build and inference pass; the live editor persists the compiled ProjectDocument atomically with undo/autosave; all activated analysis signals have verified model/runtime/licence contracts; and offline request → analysis → Granite plan → editable timeline is reproducible.
 
 ## Phase 3 — Preview, revision, approval and manual handoff
 

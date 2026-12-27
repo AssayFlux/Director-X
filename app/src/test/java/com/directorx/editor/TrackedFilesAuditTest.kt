@@ -135,6 +135,8 @@ class TrackedFilesAuditTest {
             "Models/Speech/SherpaTts/Kokoro/README.md",
             "docs/security/deployment-isolation.md",
             "docs/security/engine-security.md",
+            "docs/AI_EDITING_PHASE2.md",
+            "docs/AI_EDITING_THREE_PHASE_IMPLEMENTATION.md",
             "engine/README.md",
             "engine/core/README.md",
             "engine/host/README.md",

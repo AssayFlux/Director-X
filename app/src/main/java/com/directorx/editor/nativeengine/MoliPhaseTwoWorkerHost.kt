@@ -3,6 +3,7 @@ package com.directorx.editor.nativeengine
 import android.content.Context
 import android.net.Uri
 import com.directorx.editor.ai.AiFeatures
+import com.directorx.editor.ai.GraniteEditModel
 import com.directorx.editor.ai.TrackingRegion
 import com.directorx.editor.engine.FrameInterpolationEngine
 import com.directorx.editor.engine.FrameInterpolationModelState
@@ -32,12 +33,15 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
     private val aiFeatures: AiFeatures,
     private val interpolation: FrameInterpolationEngine,
     private val upscale: UpscaleEngine,
+    private val graniteEditModel: GraniteEditModel,
 ) {
     private val appContext = context.applicationContext
 
     suspend fun availability(): JSONArray = withContext(Dispatchers.IO) {
         JSONArray()
             .put(capability("TRACK", true, "Android object-region template matching and sparse-motion stabilization analysis"))
+            .put(capability("GRANITE_EDIT", graniteEditModel.isInstalled(),
+                "Granite 3.3 2B GGUF through llama.cpp CPU; checksum-verified local model required"))
             .put(capability(
                 "FLOW",
                 interpolation.verifyModel() && interpolation.modelState.value == FrameInterpolationModelState.READY,
@@ -55,13 +59,29 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
         inputs: JSONObject,
         onProgress: (Float) -> Unit = {},
     ): JSONObject = withContext(Dispatchers.IO) {
-        val uriText = inputs.optString("uri").takeIf { it.isNotBlank() }
-            ?: throw IllegalArgumentException("$codename requires a non-empty SAF uri")
-        val source = Uri.parse(uriText)
-        require(source.scheme == "content" || source.scheme == "file") {
-            "$codename accepts only content:// or file:// media URIs"
+        val normalizedCode = codename.uppercase()
+        val source = if (normalizedCode == "GRANITE_EDIT") {
+            Uri.EMPTY
+        } else {
+            val uriText = inputs.optString("uri").takeIf { it.isNotBlank() }
+                ?: throw IllegalArgumentException("$codename requires a non-empty SAF uri")
+            Uri.parse(uriText).also { uri ->
+                require(uri.scheme == "content" || uri.scheme == "file") {
+                    "$codename accepts only content:// or file:// media URIs"
+                }
+            }
         }
-        when (codename.uppercase()) {
+        when (normalizedCode) {
+            "GRANITE_EDIT" -> {
+                val prompt = inputs.optString("prompt")
+                require(prompt.isNotBlank() && prompt.length <= 80_000) {
+                    "GRANITE_EDIT requires a bounded structured planning prompt"
+                }
+                val maxTokens = inputs.optInt("max_tokens", 1_536).coerceIn(64, 2_048)
+                val rawPlan = graniteEditModel.generateJson(prompt, maxTokens)
+                onProgress(1f)
+                JSONObject().put("worker", "GRANITE_EDIT").put("raw_plan", rawPlan)
+            }
             "TRACK" -> {
                 if (inputs.optString("mode", "STABILIZE").equals("OBJECT", ignoreCase = true)) {
                     val startMs = inputs.optLong("start_ms", 0L)
@@ -224,6 +244,12 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
             else -> throw IllegalArgumentException("Unsupported Phase 2 worker: $codename")
         }
     }
+
+    suspend fun importGraniteEditModel(uri: Uri): File = graniteEditModel.installFromUri(uri)
+
+    fun isGraniteEditModelInstalled(): Boolean = graniteEditModel.isInstalled()
+
+    suspend fun releaseGraniteEditModel() = graniteEditModel.release()
 
     private fun createOutput(prefix: String, extension: String): File {
         val root = File(appContext.cacheDir, "moli-phase-two")

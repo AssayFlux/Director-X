@@ -71,6 +71,17 @@ public:
         return "Probe a staged app-private media file with the in-process FFmpeg C API";
     }
     moli::engine::Payload input_schema() const override {
+        if (code_ == "GRANITE_EDIT") {
+            return {
+                {"type", "object"},
+                {"properties", {
+                    {"prompt", {{"type", "string"}, {"minLength", 1}, {"maxLength", 80000}}},
+                    {"max_tokens", {{"type", "integer"}, {"minimum", 64}, {"maximum", 2048}}}
+                }},
+                {"required", {"prompt"}},
+                {"additionalProperties", false},
+            };
+        }
         return {
             {"type", "object"},
             {"required", {"input_path", "allowed_root"}},

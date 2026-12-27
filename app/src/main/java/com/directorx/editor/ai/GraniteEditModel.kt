@@ -1,0 +1,122 @@
+package com.directorx.editor.ai
+
+import android.content.Context
+import android.net.Uri
+import androidx.annotation.Keep
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.security.MessageDigest
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Verified offline Granite 3.3 2B model lifecycle. Import from a local model pack or file. */
+@Singleton
+class GraniteEditModel @Inject constructor(@ApplicationContext private val context: Context) {
+    private val lock = Mutex()
+    private val modelFile = File(context.filesDir, "models/language/granite-3.3-2b-instruct-Q4_K_M.gguf")
+    @Volatile private var loaded = false
+
+    /** Fast UI readiness check. Full SHA-256 is rechecked before every native load. */
+    fun isInstalled(): Boolean = modelFile.isFile && modelFile.length() == EXPECTED_BYTES
+
+    suspend fun installFromUri(uri: Uri): File = withContext(Dispatchers.IO) {
+        require(uri.scheme == "content" || uri.scheme == "file") { "Only local model files are accepted" }
+        lock.withLock {
+            val parent = modelFile.parentFile ?: error("Granite model directory unavailable")
+            check(parent.isDirectory || parent.mkdirs()) { "Unable to create Granite model directory" }
+            val staged = File(parent, "${modelFile.name}.installing")
+            staged.delete()
+            try {
+                val input = context.contentResolver.openInputStream(uri)
+                    ?: throw IllegalArgumentException("Unable to open selected Granite model")
+                val digest = MessageDigest.getInstance("SHA-256")
+                var copied = 0L
+                input.use { source ->
+                    staged.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(1024 * 1024)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val count = source.read(buffer)
+                            if (count < 0) break
+                            if (count == 0) continue
+                            require(copied <= EXPECTED_BYTES - count) { "Granite model exceeds pinned payload size" }
+                            copied += count
+                            digest.update(buffer, 0, count)
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                val hash = digest.digest().joinToString("") { "%02x".format(it) }
+                require(copied == EXPECTED_BYTES && hash == EXPECTED_SHA256) {
+                    "Granite model size or SHA-256 does not match the pinned repository asset"
+                }
+                if (loaded) { GraniteNativeBridge.nativeUnload(); loaded = false }
+                if (modelFile.exists()) check(modelFile.delete()) { "Unable to replace prior Granite model" }
+                check(staged.renameTo(modelFile)) { "Unable to publish verified Granite model" }
+                modelFile
+            } catch (failure: Throwable) {
+                staged.delete()
+                throw failure
+            }
+        }
+    }
+
+    suspend fun generateJson(prompt: String, maxTokens: Int = 1_536): String =
+        withContext(Dispatchers.Default) {
+            require(prompt.isNotBlank() && prompt.length <= 80_000)
+            require(maxTokens in 64..2_048)
+            lock.withLock {
+                check(verifyModelFile()) {
+                    "Granite 3.3 2B is missing or failed pinned size/SHA-256 verification"
+                }
+                if (!loaded) {
+                    check(GraniteNativeBridge.nativeLoad(modelFile.absolutePath, 4, 4_096)) {
+                        "llama.cpp could not load Granite on this device"
+                    }
+                    loaded = true
+                }
+                GraniteNativeBridge.nativeGenerate(prompt, maxTokens)
+                    ?: throw IllegalStateException("Granite generation failed or returned no output")
+            }
+        }
+
+    private suspend fun verifyModelFile(): Boolean = withContext(Dispatchers.IO) {
+        if (!modelFile.isFile || modelFile.length() != EXPECTED_BYTES) return@withContext false
+        val digest = MessageDigest.getInstance("SHA-256")
+        modelFile.inputStream().buffered().use { input ->
+            val buffer = ByteArray(1024 * 1024)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count > 0) digest.update(buffer, 0, count)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) } == EXPECTED_SHA256
+    }
+
+    suspend fun release() = withContext(Dispatchers.IO) {
+        lock.withLock { if (loaded) { GraniteNativeBridge.nativeUnload(); loaded = false } }
+    }
+
+    companion object {
+        const val EXPECTED_BYTES = 1_545_303_328L
+        const val EXPECTED_SHA256 = "787cd06d2daea37e4ec85ff29fbc2fff49cd370f71949a6efc57a3db7e12ca10"
+        const val MODEL_ID = "granite-3.3-2b-instruct-q4_k_m"
+        const val ESTIMATED_PEAK_MEMORY_BYTES = 2_200L * 1024L * 1024L
+    }
+}
+
+@Keep
+internal object GraniteNativeBridge {
+    init { System.loadLibrary("directorx_moli") }
+    external fun nativeLoad(modelPath: String, threads: Int, contextTokens: Int): Boolean
+    external fun nativeGenerate(prompt: String, maxTokens: Int): String?
+    external fun nativeUnload()
+}

@@ -1,0 +1,46 @@
+# Director X — Phase 2: Offline analysis, Granite planning and timeline compilation
+
+## Implemented Alpha integration
+
+The Phase 2 path is wired through the Android MOLI host boundary:
+
+1. `MoliMediaOrchestrator.analyzeAiEditSources(request)` validates the offline request, inspects local video metadata with Android's `MediaMetadataRetriever`, invokes the existing consent-gated MediaPipe reframe analyzer when ready, and invokes the existing verified Whisper tiny.en transcription adapter when ready.
+2. Analysis output includes per-asset evidence, explicit warnings and an unavailable-signal list. The model is never told that an unverified model ran.
+3. `GraniteEditPlanDecoder.buildPrompt` supplies the user's intent, output requirements, stable asset IDs and analysis evidence to Granite 3.3 2B. It does not send source paths or raw URI values to the model.
+4. The native MOLI registry exposes `GRANITE_EDIT`. The Android host worker invokes the llama.cpp CPU runtime only after MOLI's native memory admission accepts the worker's declared 2,200 MiB peak estimate.
+5. `GraniteEditPlanDecoder.decode` converts model text to typed operations. Unknown operations, malformed values, invalid asset references, out-of-range timings, stale revisions and unsupported transitions are rejected.
+6. `AiEditProjectDocumentCompiler` compiles validated clip, caption, transition and audio-gain operations into the existing canonical `ProjectDocument` representation. It rejects same-track overlap and returns warnings when the editor's volume ceiling requires gain limiting.
+7. The returned ProjectDocument is pure data. The editor must persist it through its existing undo/autosave transaction; this compiler does not bypass the editor's mutation boundary.
+
+## Granite model provisioning
+
+The pinned Granite GGUF is 1,545,303,328 bytes with SHA-256:
+
+`787cd06d2daea37e4ec85ff29fbc2fff49cd370f71949a6efc57a3db7e12ca10`
+
+Import it through `MoliMediaOrchestrator.installGraniteEditModel(uri)`. The installer accepts only local `content://` or `file://` URIs, stages the complete file, verifies exact byte length and SHA-256, and atomically publishes it under app-private storage. The native runtime is CPU-only and uses a bounded 4,096-token context. Release the native model with `releaseGraniteEditModel()` when the app is under memory pressure.
+
+The 1.545 GB model is **not silently embedded in the base APK/AAB**. Its upstream provenance and weight redistribution terms must be confirmed before public distribution. A user-provided/imported model file must match the pinned hash.
+
+## Explicitly not activated
+
+The additional intake catalogue is not equivalent to a verified runtime. The following remain gated until upstream source/revision, weight licence, sidecars/tensor contracts, runtime compatibility and device acceptance are recorded:
+
+- Silero VAD ONNX
+- YAMNet audio-event model
+- EfficientDet-Lite0
+- Pose Landmarker Lite
+- SigLIP2 W8A16 archive
+- Multilingual Whisper encoder/decoder
+
+The current analysis path uses the existing Whisper tiny.en model (English-only) and existing consent-gated MediaPipe reframe capability. It does not claim multilingual transcription, YAMNet classification, Silero speech segmentation, EfficientDet object detection, pose analysis, SigLIP semantic retrieval or beat matching. Beat/onset DSP remains a separate adapter requirement.
+
+## Remaining Phase 2 exit gates
+
+- Build and run the native llama.cpp target on the supported Android ABI/device matrix.
+- Validate the exact Granite GGUF chat template and JSON reliability on-device; retry/repair and strict schema/grammar decoding need acceptance tests.
+- Connect the compiled ProjectDocument to the live editor's atomic mutation, undo/redo and autosave store.
+- Add model-pressure unload/reload callbacks from MADAM, and device acceptance benchmarks for memory, thermals and latency.
+- Complete the gated specialist-model provenance/licence/runtime work before activating those signals.
+
+Do not report Phase 2 as release-complete until those gates and Code Quality/device tests pass.

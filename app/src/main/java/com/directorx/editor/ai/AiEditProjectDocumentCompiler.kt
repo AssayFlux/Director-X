@@ -1,0 +1,151 @@
+package com.directorx.editor.ai
+
+import android.net.Uri
+import com.directorx.editor.engine.ProjectDocument
+import com.directorx.editor.engine.ProjectDocumentApplicator
+import com.directorx.editor.model.Clip
+import com.directorx.editor.model.Project
+import com.directorx.editor.model.TextOverlay
+import com.directorx.editor.model.Track
+import com.directorx.editor.model.TrackType
+import com.directorx.editor.model.Transition
+import com.directorx.editor.model.TransitionType
+import kotlin.math.pow
+
+data class CompiledAiEditDocument(
+    val document: ProjectDocument,
+    val warnings: List<String>,
+)
+
+/** Pure compiler from validated AI operations to the canonical editable ProjectDocument. */
+object AiEditProjectDocumentCompiler {
+    fun compile(
+        project: Project,
+        request: AiEditRequest,
+        plan: AiEditPlan,
+        nowEpochMs: Long = System.currentTimeMillis(),
+    ): CompiledAiEditDocument {
+        request.validate()
+        require(project.id == request.projectId) { "AI plan targets another project" }
+        plan.validateAgainst(request)
+        require(plan.sourceFingerprint == AiEditSourceFingerprint.compute(request.sourceAssets)) {
+            "AI plan source fingerprint changed before timeline compilation"
+        }
+        val assets = request.sourceAssets.associateBy { it.id }
+        val placeOperations = plan.operations.filterIsInstance<AiEditOperation.PlaceClip>()
+        require(placeOperations.isNotEmpty()) { "A video edit plan must place at least one video clip" }
+        val warnings = mutableListOf<String>()
+        val clipsByOperation = linkedMapOf<String, Clip>()
+
+        placeOperations.forEach { operation ->
+            val asset = assets.getValue(operation.sourceAssetId)
+            clipsByOperation[operation.operationId] = Clip(
+                id = operation.operationId,
+                assetId = asset.id,
+                sourceUri = Uri.parse(asset.uri),
+                sourceDurationMs = asset.durationMs,
+                timelineStartMs = operation.timelineStartMs,
+                trimStartMs = operation.sourceStartMs,
+                trimEndMs = operation.sourceEndMs,
+            )
+        }
+
+        placeOperations.groupBy { it.trackId }.forEach { (trackId, operations) ->
+            val sorted = operations.sortedBy { it.timelineStartMs }
+            sorted.zipWithNext().forEach { (left, right) ->
+                val leftEnd = left.timelineStartMs + left.sourceEndMs - left.sourceStartMs
+                require(leftEnd <= right.timelineStartMs) {
+                    "Granite placed overlapping clips on track $trackId; replan before compilation"
+                }
+            }
+        }
+
+        plan.operations.filterIsInstance<AiEditOperation.AddTransition>().forEach { operation ->
+            val type = when (operation.kind) {
+                "CUT" -> null
+                "CROSS_DISSOLVE" -> TransitionType.DISSOLVE
+                "FADE" -> TransitionType.FADE_BLACK
+                "WIPE" -> TransitionType.WIPE_LEFT
+                else -> throw IllegalArgumentException("Unsupported transition kind")
+            } ?: return@forEach
+            val from = clipsByOperation[operation.fromOperationId]
+                ?: throw IllegalArgumentException("Transition source clip is missing")
+            val to = clipsByOperation[operation.toOperationId]
+                ?: throw IllegalArgumentException("Transition target clip is missing")
+            clipsByOperation[operation.fromOperationId] = from.copy(
+                tailTransition = Transition(type, operation.durationMs),
+            )
+            clipsByOperation[operation.toOperationId] = to.copy(
+                headTransition = Transition(type, operation.durationMs),
+            )
+        }
+
+        val tracks = placeOperations.map { it.trackId }.distinct().sorted().mapIndexed { index, trackId ->
+            Track(
+                id = trackId,
+                type = TrackType.VIDEO,
+                index = index,
+                clips = placeOperations.filter { it.trackId == trackId }
+                    .map { clipsByOperation.getValue(it.operationId) }
+                    .sortedWith(compareBy<Clip> { it.timelineStartMs }.thenBy { it.id }),
+            )
+        }.toMutableList()
+
+        val audioClips = plan.operations.filterIsInstance<AiEditOperation.SetAudioGain>().map { operation ->
+            val asset = assets.getValue(operation.sourceAssetId)
+            val requestedDuration = operation.timelineEndMs - operation.timelineStartMs
+            val sourceDuration = minOf(requestedDuration, asset.durationMs)
+            if (sourceDuration < requestedDuration) {
+                warnings += "Audio source ${asset.id} is shorter than its requested gain range; the clip was shortened."
+            }
+            val requestedGain = 10.0.pow(operation.gainDb.toDouble() / 20.0).toFloat()
+            val boundedGain = requestedGain.coerceIn(0f, 2f)
+            if (boundedGain != requestedGain) {
+                warnings += "Audio gain for ${asset.id} was limited to the editor's supported 0..2 clip-volume range."
+            }
+            Clip(
+                id = operation.operationId,
+                assetId = asset.id,
+                sourceUri = Uri.parse(asset.uri),
+                sourceDurationMs = asset.durationMs,
+                timelineStartMs = operation.timelineStartMs,
+                trimStartMs = 0L,
+                trimEndMs = sourceDuration,
+                volume = boundedGain,
+            )
+        }
+        if (audioClips.isNotEmpty()) {
+            tracks += Track(
+                id = "audio-main",
+                type = TrackType.AUDIO,
+                index = tracks.size,
+                clips = audioClips.sortedWith(compareBy<Clip> { it.timelineStartMs }.thenBy { it.id }),
+            )
+        }
+
+        val overlays = plan.operations.filterIsInstance<AiEditOperation.AddCaption>().map { caption ->
+            TextOverlay(
+                id = caption.operationId,
+                text = caption.text,
+                startTimeMs = caption.timelineStartMs,
+                endTimeMs = caption.timelineEndMs,
+            )
+        }
+        val durationMs = maxOf(
+            placeOperations.maxOf { it.timelineStartMs + it.sourceEndMs - it.sourceStartMs },
+            audioClips.maxOfOrNull { it.timelineEndMs } ?: 0L,
+            overlays.maxOfOrNull { it.endTimeMs } ?: 0L,
+        )
+        val updatedProject = project.copy(
+            durationMs = durationMs,
+            updatedAt = nowEpochMs,
+            version = project.version + 1,
+        )
+        val document = ProjectDocumentApplicator.fromTimelineExchange(
+            project = updatedProject,
+            tracks = tracks,
+            textOverlays = overlays,
+        )
+        return CompiledAiEditDocument(document, warnings)
+    }
+}

@@ -3,6 +3,7 @@ package com.directorx.editor.nativeengine
 import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
+import android.media.MediaMetadataRetriever
 import android.os.SystemClock
 import androidx.annotation.Keep
 import com.directorx.editor.model.Caption
@@ -196,7 +197,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 when (codename.uppercase()) {
                     "PIXEL", "VOX", "VISION" ->
                         executePhaseOneWorker(codename, inputs, progress).toString()
-                    "TRACK", "FLOW", "UPSCALE" ->
+                    "TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT" ->
                         executePhaseTwoWorker(codename, inputs, progress).toString()
                     "WAVE" -> executeWaveWorker(inputs, progress).toString()
                     "CHROMA", "DENOISE" ->
@@ -207,6 +208,144 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 withContext(NonCancellable) { cancellationMonitor.cancelAndJoin() }
             }
         }
+    }
+
+    /**
+     * Analyze local source media with currently verified Android adapters.
+     * Whisper tiny.en is explicitly English-only; vision is consent/model gated.
+     * Unverified intake models are reported as unavailable, never simulated.
+     */
+    suspend fun analyzeAiEditSources(
+        request: com.directorx.editor.ai.AiEditRequest,
+    ): JSONObject = withContext(Dispatchers.IO) {
+        request.validate()
+        val capabilities = phaseOneWorkers.availability()
+        fun ready(code: String): Boolean = (0 until capabilities.length()).any { index ->
+            val item = capabilities.optJSONObject(index)
+            item?.optString("codename") == code && item.optBoolean("available", false)
+        }
+        val analyzed = JSONArray()
+        val warnings = JSONArray()
+        request.sourceAssets.forEach { asset ->
+            currentCoroutineContext().ensureActive()
+            val uri = Uri.parse(asset.uri)
+            val item = JSONObject()
+                .put("assetId", asset.id)
+                .put("kind", asset.kind.name)
+                .put("durationMs", asset.durationMs)
+            if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO) {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(appContext, uri)
+                    item.put("width", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0)
+                    item.put("height", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0)
+                    item.put("rotationDegrees", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0)
+                } catch (failure: Exception) {
+                    warnings.put("Metadata probe unavailable for ${asset.id}: ${failure.message ?: "unsupported media"}")
+                } finally {
+                    runCatching { retriever.release() }
+                }
+                if (ready("VISION")) {
+                    try {
+                        val vision = visionAnalyze(uri)
+                        val crops = JSONArray()
+                        vision.cropWindows.forEach { crop ->
+                            crops.put(JSONObject().put("centerX", crop.centerX).put("centerY", crop.centerY)
+                                .put("width", crop.width).put("height", crop.height))
+                        }
+                        item.put("visualAnalysis", JSONObject()
+                            .put("engine", "consent-gated MediaPipe smart reframe")
+                            .put("strategy", vision.strategy).put("frameRate", vision.frameRate)
+                            .put("cropWindows", crops))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("Visual analysis unavailable for ${asset.id}: ${failure.message ?: "analysis failed"}")
+                    }
+                } else {
+                    warnings.put("Vision analysis skipped for ${asset.id}: model or user consent is unavailable")
+                }
+            }
+            if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.AUDIO ||
+                asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO
+            ) {
+                if (ready("VOX")) {
+                    try {
+                        val transcript = phaseOneWorkers.voxTranscribe(uri)
+                        val segments = JSONArray()
+                        transcript.segments.forEach { segment ->
+                            segments.put(JSONObject().put("startMs", segment.startMs)
+                                .put("endMs", segment.endMs).put("text", segment.text))
+                        }
+                        item.put("speech", JSONObject()
+                            .put("engine", "Whisper tiny.en ONNX")
+                            .put("languageScope", "English-only model")
+                            .put("segments", segments))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("Speech transcription unavailable for ${asset.id}: ${failure.message ?: "transcription failed"}")
+                    }
+                } else {
+                    warnings.put("Speech transcription skipped for ${asset.id}: verified Whisper tiny.en model is not ready")
+                }
+            }
+            analyzed.put(item)
+        }
+        JSONObject()
+            .put("schemaVersion", 1)
+            .put("analysisMode", "offline_verified_adapters")
+            .put("assets", analyzed)
+            .put("warnings", warnings)
+            .put("unavailableSignals", JSONArray()
+                .put("Silero VAD: intake graph contract/runtime adapter not verified")
+                .put("YAMNet: class map/window contract/runtime adapter not verified")
+                .put("EfficientDet and Pose: model metadata/runtime/license acceptance pending")
+                .put("SigLIP2: archive contents/tokenizer/processor/runtime/license acceptance pending")
+                .put("Beat/onset analysis: dedicated DSP adapter not yet connected"))
+    }
+
+    /** One-call Phase 2 path: local media analysis followed by Granite structured planning. */
+    suspend fun createAiEditPlan(
+        request: com.directorx.editor.ai.AiEditRequest,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): com.directorx.editor.ai.AiEditPlan {
+        val analysis = analyzeAiEditSources(request)
+        return generateAiEditPlan(request, analysis, onEvent)
+    }
+
+    /** Import the pinned Granite GGUF into app-private storage after size/hash verification. */
+    suspend fun installGraniteEditModel(uri: Uri): File = phaseTwoWorkers.importGraniteEditModel(uri)
+
+    fun isGraniteEditModelInstalled(): Boolean = phaseTwoWorkers.isGraniteEditModelInstalled()
+
+    suspend fun releaseGraniteEditModel() = phaseTwoWorkers.releaseGraniteEditModel()
+
+    /** Generate and strictly decode a plan through MOLI's native memory-admitted worker. */
+    suspend fun generateAiEditPlan(
+        request: com.directorx.editor.ai.AiEditRequest,
+        analysis: JSONObject,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): com.directorx.editor.ai.AiEditPlan = withContext(Dispatchers.IO) {
+        request.validate()
+        check(isWorkerAvailable("GRANITE_EDIT")) { "MOLI Granite edit worker is not registered" }
+        check(phaseTwoWorkers.isGraniteEditModelInstalled()) { "Import the verified Granite 3.3 2B model first" }
+        val prompt = com.directorx.editor.ai.GraniteEditPlanDecoder.buildPrompt(request, analysis)
+        val step = JSONObject().put("id", "granite-edit-plan").put("tool", "GRANITE_EDIT")
+            .put("inputs", JSONObject().put("prompt", prompt).put("max_tokens", 1_536))
+        val job = JSONObject().put("goal", "Generate a typed offline AI video edit plan with Granite 3.3 2B")
+            .put("inputs", JSONObject()).put("steps", JSONArray().put(step))
+        val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), job.toString(), onEvent))
+        check(result.optBoolean("success", false)) {
+            result.optString("error").ifBlank { "MOLI Granite edit planning failed" }
+        }
+        val completed = result.optJSONArray("steps")?.optJSONObject(0)
+        check(completed?.optString("status") == "succeeded") {
+            completed?.optString("error").orEmpty().ifBlank { "Granite edit planning did not complete" }
+        }
+        val rawPlan = completed?.optJSONObject("outputs")?.optString("raw_plan")
+            ?.takeIf(String::isNotBlank) ?: throw IllegalStateException("Granite returned no plan")
+        com.directorx.editor.ai.GraniteEditPlanDecoder.decode(rawPlan, request)
     }
 
     /** Run CHROMA through the registered MOLI Tool and return editor-ready effect descriptors. */

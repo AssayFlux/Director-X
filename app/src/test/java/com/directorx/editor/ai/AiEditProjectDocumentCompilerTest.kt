@@ -1,0 +1,82 @@
+package com.directorx.editor.ai
+
+import com.directorx.editor.model.Project
+import com.directorx.editor.model.TrackType
+import com.directorx.editor.model.TransitionType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+
+class AiEditProjectDocumentCompilerTest {
+    @Test fun compilesValidatedOperationsIntoCanonicalEditableDocument() {
+        val request = AiEditRequest(
+            sessionId = "session-1",
+            projectId = "project-1",
+            baseProjectRevision = "revision-1",
+            prompt = "Make a short travel edit with captions",
+            sourceAssets = listOf(
+                AiEditSourceAsset("video-1", "fingerprint-v1", "content://media/video/1", AiEditAssetKind.VIDEO, 10_000),
+                AiEditSourceAsset("video-2", "fingerprint-v2", "content://media/video/2", AiEditAssetKind.VIDEO, 10_000),
+                AiEditSourceAsset("audio-1", "fingerprint-a1", "content://media/audio/1", AiEditAssetKind.AUDIO, 10_000),
+            ),
+            output = AiEditOutputSpec(5_000, 1080, 1920),
+        )
+        val plan = AiEditPlan(
+            planId = "plan-1",
+            sessionId = request.sessionId,
+            baseProjectRevision = request.baseProjectRevision,
+            sourceFingerprint = AiEditSourceFingerprint.compute(request.sourceAssets),
+            summary = "Two-shot travel edit",
+            confidence = 0.9f,
+            operations = listOf(
+                AiEditOperation.PlaceClip("clip-1", "video-1", 0, 2_000, 0),
+                AiEditOperation.PlaceClip("clip-2", "video-2", 2_000, 4_000, 2_000),
+                AiEditOperation.AddTransition("transition-1", "clip-1", "clip-2", 400, "CROSS_DISSOLVE"),
+                AiEditOperation.AddCaption("caption-1", "A new journey", 500, 1_500),
+                AiEditOperation.SetAudioGain("gain-1", "audio-1", 0, 3_000, -6f),
+            ),
+        )
+        val compiled = AiEditProjectDocumentCompiler.compile(
+            Project(id = "project-1", name = "Travel"),
+            request,
+            plan,
+            nowEpochMs = 1234L,
+        )
+        val state = compiled.document.state
+        val video = state.tracks.single { it.type == TrackType.VIDEO }
+        val audio = state.tracks.single { it.type == TrackType.AUDIO }
+        assertEquals(2, video.clips.size)
+        assertEquals(TransitionType.DISSOLVE, video.clips[0].tailTransition?.type)
+        assertEquals(TransitionType.DISSOLVE, video.clips[1].headTransition?.type)
+        assertEquals(1, audio.clips.size)
+        assertEquals(0.501f, audio.clips.single().volume, 0.01f)
+        assertEquals("A new journey", state.textOverlays.single().text)
+        assertEquals(4_000L, compiled.document.project.durationMs)
+        assertNotNull(compiled.document)
+    }
+
+    @Test fun rejectsOverlappingClipsOnTheSameTrack() {
+        val request = AiEditRequest(
+            sessionId = "session-1", projectId = "project-1", baseProjectRevision = "revision-1",
+            prompt = "Make a short edit",
+            sourceAssets = listOf(
+                AiEditSourceAsset("video-1", "f1", "content://media/video/1", AiEditAssetKind.VIDEO, 10_000),
+                AiEditSourceAsset("video-2", "f2", "content://media/video/2", AiEditAssetKind.VIDEO, 10_000),
+            ),
+            output = AiEditOutputSpec(5_000, 1920, 1080),
+        )
+        val plan = AiEditPlan(
+            planId = "plan-1", sessionId = request.sessionId,
+            baseProjectRevision = request.baseProjectRevision,
+            sourceFingerprint = AiEditSourceFingerprint.compute(request.sourceAssets),
+            summary = "Overlapping shots", confidence = 0.5f,
+            operations = listOf(
+                AiEditOperation.PlaceClip("clip-1", "video-1", 0, 2_000, 0),
+                AiEditOperation.PlaceClip("clip-2", "video-2", 0, 2_000, 1_000),
+            ),
+        )
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            AiEditProjectDocumentCompiler.compile(Project(id = "project-1"), request, plan)
+        }
+    }
+}
