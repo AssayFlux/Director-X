@@ -146,7 +146,7 @@ class GraniteEditModel @Inject constructor(
         }
 
     private suspend fun verifyGraniteModelPayload(): Boolean = withContext(Dispatchers.IO) {
-        if (!modelFile.isFile || modelFile.length() != EXPECTED_BYTES) return@withContext false
+        if (!modelFile.isFile || modelFile.length() !in 1..MAX_MODEL_BYTES) return@withContext false
         val digest = MessageDigest.getInstance("SHA-256")
         modelFile.inputStream().buffered().use { input ->
             val buffer = ByteArray(1024 * 1024)
