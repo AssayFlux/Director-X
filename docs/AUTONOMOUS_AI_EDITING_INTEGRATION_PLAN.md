@@ -41,7 +41,7 @@ Current operation vocabulary is deliberately limited to:
 - `SetAudioGain`
 - `AddTransition`
 
-Model inventory is not equivalent to active runtime inventory. EfficientDet-Lite0 INT8, Pose Landmarker Lite, Silero VAD, YAMNet, SigLIP2 W8A16 and multilingual Whisper remain intake/gated until exact model files, sidecars, provenance, licence review, checksums, typed adapters, resource declarations and readiness checks are complete. Granite 3.3 2B runtime code exists, but the accepted verified model payload must be provisioned; the currently staged GGUF checksum is rejected by the importer. Granite TTM-R2 remains a separate MADAM memory-forecast model.
+Model inventory is not equivalent to active runtime inventory. EfficientDet-Lite0 INT8, Pose Landmarker Lite, Silero VAD, YAMNet, SigLIP2 W8A16 and multilingual Whisper remain intake/gated until exact model files, sidecars, provenance, licence review, checksums, typed adapters, resource declarations and readiness checks are complete. Granite 3.3 2B runtime code exists and the exact IBM publisher GGUF is now provisioned in Alpha LFS at immutable revision `5696108c96089f29893129f14ab5b1c66c32f3e2`, SHA-256 `ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852`, size 1,545,303,328 bytes. Runtime/device acceptance and redistribution review remain open. Granite TTM-R2 remains a separate MADAM memory-forecast model.
 
 Remaining engineering:
 - Finish the model readiness/asset integrity boundary and wire only models with verified inputs and adapters.
