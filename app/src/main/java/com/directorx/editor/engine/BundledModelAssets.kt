@@ -98,10 +98,9 @@ object BundledModelAssets {
         val present = mutableListOf<String>()
         val unavailable = mutableListOf<String>()
         val root = context.applicationContext.filesDir
-        // Model payloads are immutable within an installed app version. Avoid
-        // hashing hundreds of megabytes on every cold start; engines still run
-        // their own integrity checks before inference. A versionCode bump
-        // invalidates this marker and causes a verified re-extraction.
+        // Model payloads are immutable within an installed app version, but the
+        // marker never bypasses digest verification. A versionCode bump invalidates
+        // the marker and causes a verified re-extraction from the packaged assets.
         val installMarker = File(root, "bundled-model-assets-v${BuildConfig.VERSION_CODE}")
         // The marker is only a performance hint, never an integrity authority.
         // Verify every pinned digest even on the fast path so same-length corruption
