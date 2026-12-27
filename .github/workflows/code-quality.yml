@@ -67,18 +67,6 @@ jobs:
         run: |
           set -euo pipefail
           git lfs install --local
-          git lfs pull --include="Models/Speech/WhisperTinyEn/**,Models/Speech/SherpaTts/Kokoro/model.onnx,Models/Speech/SherpaTts/Kokoro/voices.bin,Models/Speech/SherpaTts/Kokoro/tokens.txt,Models/Speech/SherpaTts/Piper/model.onnx,Models/Speech/SherpaTts/Piper/tokens.txt,Models/Speech/SherpaTts/lexicon-en-us.txt,Models/Segmentation/Sam21HieraTiny/**,Models/Segmentation/SelfieSegmenter/**"
-      - name: Fetch only Android-packaged model payloads
-        shell: bash
-        run: |
-          set -euo pipefail
-          git lfs install --local
-          git lfs pull origin "${GITHUB_SHA}" --include="Models/Speech/WhisperTinyEn/**,Models/Speech/SherpaTts/Kokoro/model.onnx,Models/Speech/SherpaTts/Kokoro/voices.bin,Models/Speech/SherpaTts/Kokoro/tokens.txt,Models/Speech/SherpaTts/Piper/model.onnx,Models/Speech/SherpaTts/Piper/tokens.txt,Models/Speech/SherpaTts/lexicon-en-us.txt,Models/Segmentation/Sam21HieraTiny/**,Models/Segmentation/SelfieSegmenter/**"
-      - name: Fetch only Android-packaged model payloads
-        shell: bash
-        run: |
-          set -euo pipefail
-          git lfs install --local
           git lfs pull --include="Models/Speech/WhisperTinyEn/**,Models/Speech/SherpaTts/Kokoro/model.onnx,Models/Speech/SherpaTts/Kokoro/voices.bin,Models/Speech/SherpaTts/Kokoro/tokens.txt,Models/Speech/SherpaTts/Piper/model.onnx,Models/Speech/SherpaTts/Piper/tokens.txt,Models/Speech/SherpaTts/lexicon-en-us.txt,Models/Segmentation/Sam21HieraTiny/**,Models/Segmentation/SelfieSegmenter/**" origin "${GITHUB_SHA}"
       - name: Configure JDK
         uses: actions/setup-java@v6
@@ -115,7 +103,7 @@ jobs:
         with:
           # Keep Gradle's supply-chain check enabled now that all wrapper JARs are verified.
           validate-wrappers: true
-           instrumentation:
+  instrumentation:
     name: Android instrumentation (API 35 emulator)
     runs-on: ubuntu-24.04
     timeout-minutes: 180
