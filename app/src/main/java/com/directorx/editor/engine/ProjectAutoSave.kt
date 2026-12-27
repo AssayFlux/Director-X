@@ -423,9 +423,9 @@ class ProjectAutoSave @Inject constructor(
     fun release() {
         autoSaveJob?.cancel()
         autoSaveJob = null
-        // Cancel the scope, but deliberately preserve interrupted .tmp artifacts.
-        // A complete temp payload may be the newest recoverable snapshot after
-        // process death between fsync and the final rename.
+        // Cancel the scope, but deliberately preserve interrupted autosave and
+        // Room commit-journal artifacts. A synced temp payload may be the newest
+        // recoverable snapshot after process death before its final rename.
         scope.cancel()
     }
 
