@@ -66,7 +66,8 @@ internal fun unescapeJsonStringValue(raw: String): String {
             't' -> { sb.append('\t'); i += 2 }
             'r' -> { sb.append('\r'); i += 2 }
             'b' -> { sb.append('\b'); i += 2 }
-            'f' -> { sb.append(''); i += 2 }
+            'f' -> { sb.append('
+'); i += 2 }
             'u' -> {
                 val code = if (i + 6 <= raw.length) {
                     raw.substring(i + 2, i + 6).toIntOrNull(16)
@@ -105,9 +106,13 @@ class ProjectAutoSave @Inject constructor(
         onSaveResult: (Boolean, AutoSaveRequest?) -> Unit = { _, _ -> },
         getRequest: () -> AutoSaveRequest,
     ) {
-        autoSaveJob?.cancel()
+        val previousJob = autoSaveJob
+        previousJob?.cancel()
         consecutiveFailures = 0
         autoSaveJob = scope.launch {
+            // Do not let a cancelled previous loop deliver a late callback or
+            // enqueue a stale snapshot after this project's new loop has started.
+            previousJob?.join()
             while (isActive) {
                 delay(intervalMs.coerceIn(10_000, 600_000))
                 var request: AutoSaveRequest? = null
@@ -158,7 +163,9 @@ class ProjectAutoSave @Inject constructor(
     }
 
     fun hasRecoveryData(projectId: String): Boolean {
-        return getAutoSaveFile(projectId).exists()
+        return getAutoSaveFile(projectId).exists() ||
+            getBackupFile(projectId).exists() ||
+            getTempFile(projectId).exists()
     }
 
     /**
@@ -196,6 +203,28 @@ class ProjectAutoSave @Inject constructor(
      */
     suspend fun loadRecoveryDataWithOutcome(projectId: String): LoadOutcome = withContext(Dispatchers.IO) {
         saveMutex.withLock {
+            // A process can die after the complete temp payload has been fsynced
+            // but before the primary/backup rename sequence finishes. A valid temp
+            // file is therefore the newest recoverable snapshot and must be offered
+            // before the older primary. Invalid temp data is preserved for diagnosis
+            // while the last committed primary/backup remains available.
+            val interruptedTemp = getTempFile(projectId)
+            if (interruptedTemp.exists()) {
+                when (val interrupted = readLoadOutcome(interruptedTemp, projectId)) {
+                    is LoadOutcome.Loaded -> {
+                        AppLog.w(TAG, "Recovering the complete interrupted auto-save for $projectId")
+                        return@withLock interrupted
+                    }
+                    is LoadOutcome.FutureSchema -> return@withLock interrupted
+                    is LoadOutcome.Corrupt -> AppLog.w(
+                        TAG,
+                        "Interrupted auto-save temp is incomplete for $projectId; checking committed recovery",
+                        interrupted.cause,
+                    )
+                    LoadOutcome.NotFound -> Unit
+                }
+            }
+
             val file = getAutoSaveFile(projectId)
             val backupFile = getBackupFile(projectId)
             val source = when {
@@ -303,12 +332,15 @@ class ProjectAutoSave @Inject constructor(
     suspend fun collectReferencedSourceUris(): Set<String> = withContext(Dispatchers.IO) {
         saveMutex.withLock {
             val uris = mutableSetOf<String>()
-            // Include .bak files: a crash between the two renames in
-            // writeAutoSaveFileLocked can leave a project's only recovery
-            // artifact as <stem>.bak (self-healed on next open). Skipping it
-            // here would let the GC delete that project's managed media.
+            // Include .bak and .tmp files: a crash during the two-rename
+            // transaction can leave the only recoverable document in either
+            // artifact. Skipping either would let GC delete media it references.
             autoSaveDir.listFiles { f ->
-                f.isFile && (f.name.endsWith(".json") || f.name.endsWith(".bak"))
+                f.isFile && (
+                    f.name.endsWith(".json") ||
+                        f.name.endsWith(".bak") ||
+                        f.name.endsWith(".tmp")
+                    )
             }
                 ?.forEach { file ->
                     try {
@@ -368,15 +400,10 @@ class ProjectAutoSave @Inject constructor(
     fun release() {
         autoSaveJob?.cancel()
         autoSaveJob = null
-        // Cancel the entire scope which also cancels any in-flight save.
-        // This is safe because saveDocument() is idempotent. An incomplete write
-        // leaves a .tmp file that recovery reads preserve until an explicit save.
+        // Cancel the scope, but deliberately preserve interrupted .tmp artifacts.
+        // A complete temp payload may be the newest recoverable snapshot after
+        // process death between fsync and the final rename.
         scope.cancel()
-        // Sweep any leftover .tmp files from interrupted saves so the autosave directory
-        // doesn't accumulate orphans across process lifetimes (filesDir has quota pressure).
-        runCatching {
-            autoSaveDir.listFiles { f -> f.isFile && f.name.endsWith(".tmp") }?.forEach { it.delete() }
-        }.onFailure { e -> AppLog.w(TAG, "Failed to sweep orphan .tmp files on release()", e) }
     }
 
     private suspend fun saveDocument(
