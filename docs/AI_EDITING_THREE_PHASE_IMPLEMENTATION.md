@@ -44,7 +44,7 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Silero VAD, YAMNet, EfficientDet-Lite0, Pose Landmarker Lite and SigLIP2 remain catalogue intake only until source provenance, exact weight licences, tensor/sidecar contracts, runtime compatibility and device tests are complete.
 - Spectral-flux beat/onset timing is connected with a five-minute source limit. YAMNet audio-event classification and full scene-boundary/semantic retrieval analysis remain gated.
 - Granite chat-template conformance, constrained JSON/grammar decoding, on-device latency, thermal and memory acceptance remain required.
-- MADAM memory-pressure unload/reload lifecycle callbacks for the Granite runtime remain to be connected.
+- MADAM now schedules serialized Granite unloads on background/critical memory pressure; physical-device race, reload and memory-reclamation acceptance remains required.
 
 **Exit gate:** supported-device native build and inference pass; the live editor persists the compiled ProjectDocument atomically with undo/autosave; all activated analysis signals have verified model/runtime/licence contracts; and offline request → analysis → Granite plan → editable timeline is reproducible.
 
