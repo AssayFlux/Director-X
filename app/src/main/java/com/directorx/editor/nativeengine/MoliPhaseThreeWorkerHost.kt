@@ -253,36 +253,41 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
             }
             currentCoroutineContext().ensureActive()
             val result = Bitmap.createBitmap(outputPixels, width, height, Bitmap.Config.ARGB_8888)
-            val root = File(appContext.cacheDir, "moli-phase-three")
-            check(root.isDirectory || root.mkdirs()) { "DENOISE output directory is unavailable" }
-            val output = File(root, "denoise-image-${UUID.randomUUID()}.png")
-            val staging = File(root, ".${output.name}.partial")
             try {
-                FileOutputStream(staging).use { stream ->
-                    check(result.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
-                        "DENOISE could not encode the processed image"
+                // Keep the bitmap under a finally from immediately after
+                // allocation: directory creation and file construction can
+                // fail before the actual encoder transaction begins.
+                val root = File(appContext.cacheDir, "moli-phase-three")
+                check(root.isDirectory || root.mkdirs()) { "DENOISE output directory is unavailable" }
+                val output = File(root, "denoise-image-${UUID.randomUUID()}.png")
+                val staging = File(root, ".${output.name}.partial")
+                try {
+                    FileOutputStream(staging).use { stream ->
+                        check(result.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                            "DENOISE could not encode the processed image"
+                        }
+                        stream.fd.sync()
                     }
-                    stream.fd.sync()
+                    currentCoroutineContext().ensureActive()
+                    check(staging.isFile && staging.length() > 0L && staging.renameTo(output)) {
+                        "DENOISE could not atomically publish the processed image"
+                    }
+                    onProgress(1f)
+                    return JSONObject()
+                        .put("worker", "DENOISE")
+                        .put("media_kind", "IMAGE")
+                        .put("backend", "edge_preserving_bilateral_3x3")
+                        .put("changed", true)
+                        .put("output_path", output.canonicalPath)
+                        .put("output_bytes", output.length())
+                        .put("width", width)
+                        .put("height", height)
+                        .put("source_sample_factor", sample)
+                } catch (failure: Throwable) {
+                    staging.delete()
+                    output.delete()
+                    throw failure
                 }
-                currentCoroutineContext().ensureActive()
-                check(staging.isFile && staging.length() > 0L && staging.renameTo(output)) {
-                    "DENOISE could not atomically publish the processed image"
-                }
-                onProgress(1f)
-                return JSONObject()
-                    .put("worker", "DENOISE")
-                    .put("media_kind", "IMAGE")
-                    .put("backend", "edge_preserving_bilateral_3x3")
-                    .put("changed", true)
-                    .put("output_path", output.canonicalPath)
-                    .put("output_bytes", output.length())
-                    .put("width", width)
-                    .put("height", height)
-                    .put("source_sample_factor", sample)
-            } catch (failure: Throwable) {
-                staging.delete()
-                output.delete()
-                throw failure
             } finally {
                 result.recycle()
             }
