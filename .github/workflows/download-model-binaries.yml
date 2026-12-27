@@ -57,6 +57,34 @@ jobs:
           lines.append('f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f  vocab.json')
           path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
           PY
+      - name: Replace staged Granite GGUF with the immutable IBM publisher artifact
+        run: |
+          set -euo pipefail
+          root='Models/Language/Granite3.3-2B-Instruct'
+          file="$root/granite-3.3-2b-instruct-Q4_K_M.gguf"
+          revision='5696108c96089f29893129f14ab5b1c66c32f3e2'
+          expected_sha='ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852'
+          expected_bytes='1545303328'
+          mkdir -p "$root"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://huggingface.co/ibm-granite/granite-3.3-2b-instruct-GGUF/resolve/$revision/granite-3.3-2b-instruct-Q4_K_M.gguf" \
+            --output "$file"
+          actual_bytes="$(stat -c%s "$file")"
+          test "$actual_bytes" = "$expected_bytes"
+          printf '%s  %s\n' "$expected_sha" "$file" | sha256sum --check
+          printf '%s  %s\n' "$expected_sha" "$(basename "$file")" > "$root/Sha256Sums.txt"
+          cat > "$root/VERIFIED-UPSTREAM.md" <<EOF
+          Publisher: IBM Granite
+          Repository: ibm-granite/granite-3.3-2b-instruct-GGUF
+          File: $(basename "$file")
+          Immutable revision: $revision
+          Exact bytes: $expected_bytes
+          SHA-256: $expected_sha
+          Source: https://huggingface.co/ibm-granite/granite-3.3-2b-instruct-GGUF/blob/$revision/$(basename "$file")
+          Verification: downloaded in GitHub Actions, exact byte count checked, SHA-256 independently checked before Git LFS staging.
+          EOF
+          echo "Verified IBM Granite GGUF: $actual_bytes bytes, SHA-256 $expected_sha"
+
       - name: Download Kokoro model and voice packs
         run: |
           set -euo pipefail
@@ -183,21 +211,23 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git lfs track 'Models/**/*.onnx' 'Models/**/*.bin' 'Models/**/*.tflite' 'MADAM/models/**/*.onnx'
           git add .gitattributes
-          git add Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt
+          git add Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt Models/Language/Granite3.3-2B-Instruct
           git diff --cached --quiet && exit 0
           git commit -m 'models: add verified Kokoro, Piper and Whisper assets'
           # LFS smudge/clean filters can leave generated binary working files
           # modified after commit. Preserve the validated payloads, reset to
           # the newest Alpha tree, then re-stage through Git LFS clean filters.
-          mkdir -p "$RUNNER_TEMP/directorx-model-promotion/Speech"
+          mkdir -p "$RUNNER_TEMP/directorx-model-promotion/Speech" "$RUNNER_TEMP/directorx-model-promotion/Language"
           cp -a Models/Speech/. "$RUNNER_TEMP/directorx-model-promotion/Speech/"
+          cp -a Models/Language/. "$RUNNER_TEMP/directorx-model-promotion/Language/"
           cp .gitattributes "$RUNNER_TEMP/directorx-model-promotion/gitattributes"
           git fetch origin Alpha
           git reset --hard origin/Alpha
-          mkdir -p Models/Speech
+          mkdir -p Models/Speech Models/Language
           cp -a "$RUNNER_TEMP/directorx-model-promotion/Speech/." Models/Speech/
+          cp -a "$RUNNER_TEMP/directorx-model-promotion/Language/." Models/Language/
           cp "$RUNNER_TEMP/directorx-model-promotion/gitattributes" .gitattributes
-          git add .gitattributes Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt
+          git add .gitattributes Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt Models/Language/Granite3.3-2B-Instruct
           if git diff --cached --quiet; then
             echo 'All validated model payloads are already present on Alpha.'
             exit 0
