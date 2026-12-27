@@ -491,11 +491,8 @@ class ProjectAutoSave @Inject constructor(
                         AppLog.w(TAG, "Ignoring partially restored persisted revision candidate ${file.redacted()}")
                         return@forEach
                     }
-                    val document = if (decoded.migratedFromLegacyState) {
-                        decoded.document.copy(project = decoded.document.project.copy(updatedAt = decoded.document.state.timestamp))
-                    } else {
-                        decoded.document
-                    }
+                    // The legacy reader already synthesizes canonical project metadata.
+                    val document = decoded.document
                     if (document.project.updatedAt > latestRevision) {
                         latest = document
                         latestRevision = document.project.updatedAt
