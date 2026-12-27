@@ -2,7 +2,10 @@ package com.directorx.editor.engine
 
 import android.content.Context
 import com.directorx.editor.BuildConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
@@ -97,6 +100,7 @@ object BundledModelAssets {
         val installed = mutableListOf<String>()
         val present = mutableListOf<String>()
         val unavailable = mutableListOf<String>()
+        val coroutineContext = currentCoroutineContext()
         val root = context.applicationContext.filesDir
         // Model payloads are immutable within an installed app version, but the
         // marker never bypasses digest verification. A versionCode bump invalidates
@@ -123,6 +127,7 @@ object BundledModelAssets {
         payloads.forEach { payload ->
             val target = File(root, payload.targetPath)
             try {
+                coroutineContext.ensureActive()
                 migrateLegacyMadamTarget(root, payload.targetPath)
                 // Recover the previous complete model if the process died after
                 // moving the old target aside but before publishing the staged file.
@@ -154,7 +159,15 @@ object BundledModelAssets {
                 val staged = File(parent, "${target.name}.installing")
                 staged.delete()
                 java.io.FileOutputStream(staged).use { fileOutput ->
-                    context.assets.open(payload.assetPath).use { input -> input.copyTo(fileOutput) }
+                    context.assets.open(payload.assetPath).use { input ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            fileOutput.write(buffer, 0, count)
+                        }
+                    }
                     fileOutput.fd.sync()
                 }
                 check(staged.isFile && staged.length() > 0L) { "Empty bundled asset: ${payload.assetPath}" }
@@ -164,6 +177,7 @@ object BundledModelAssets {
                 // Keep the previous verified copy until the staged replacement is
                 // ready. If publication fails, restore it instead of leaving the
                 // model path missing after an interrupted install.
+                coroutineContext.ensureActive()
                 val stagedLength = staged.length()
                 backup.delete()
                 val hadTarget = target.exists()
