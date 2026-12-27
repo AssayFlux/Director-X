@@ -1050,6 +1050,7 @@ public:
         else if (code_ == "UPSCALE") mebibytes = 512;
         else if (code_ == "CHROMA") mebibytes = 128;
         else if (code_ == "DENOISE") mebibytes = 256;
+        else if (code_ == "BEAT" || code_ == "SCENE") mebibytes = 64;
         else if (code_ == "GRANITE_EDIT") mebibytes = 2200;
         return mebibytes * 1024ULL * 1024ULL;
     }
@@ -1178,7 +1179,7 @@ struct AndroidMoliRuntime {
         workers.add(std::make_shared<AndroidScribeWorker>());
         workers.add(std::make_shared<AndroidWaveWorker>());
         workers.add(std::make_shared<moli::engine::GraniteTelemetryWorker>());
-        for (const char* code : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "GRANITE_EDIT"})
+        for (const char* code : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "BEAT", "SCENE", "GRANITE_EDIT"})
             workers.add(std::make_shared<AndroidHostWorker>(code));
     }
 };
@@ -1236,7 +1237,7 @@ std::string worker_catalog() {
         const bool android_host_worker =
             code == "PIXEL" || code == "VOX" || code == "VISION" ||
             code == "TRACK" || code == "FLOW" || code == "UPSCALE" ||
-            code == "CHROMA" || code == "DENOISE" || code == "GRANITE_EDIT";
+            code == "CHROMA" || code == "DENOISE" || code == "BEAT" || code == "SCENE" || code == "GRANITE_EDIT";
         const bool sage_planner = code == "SAGE";
         const bool available = sage_planner || (registered_tool && (!android_host_worker || host_dispatcher_ready));
         result.push_back({

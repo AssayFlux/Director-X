@@ -231,9 +231,13 @@ class MoliMediaOrchestrator @Inject internal constructor(
             "This on-device analysis pass supports up to $MAX_AI_EDIT_ANALYSIS_ASSETS source assets. Split larger projects into batches."
         }
         val capabilities = phaseOneWorkers.availability()
-        fun ready(code: String): Boolean = (0 until capabilities.length()).any { index ->
-            val item = capabilities.optJSONObject(index)
-            item?.optString("codename") == code && item.optBoolean("available", false)
+        fun ready(code: String): Boolean {
+            if (!isWorkerAvailable(code)) return false
+            if (code == "BEAT" || code == "SCENE") return true
+            return (0 until capabilities.length()).any { index ->
+                val item = capabilities.optJSONObject(index)
+                item?.optString("codename") == code && item.optBoolean("available", false)
+            }
         }
         val analyzed = JSONArray()
         val warnings = JSONArray()
@@ -251,7 +255,6 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     item.put("width", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0)
                     item.put("height", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0)
                     item.put("rotationDegrees", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0)
-                    item.put("sceneAnalysis", sampleSceneChanges(retriever, asset.durationMs))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
@@ -259,17 +262,31 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } finally {
                     runCatching { retriever.release() }
                 }
+                if (ready("SCENE")) {
+                    try {
+                        val scene = runAiEditAnalysisWorker("SCENE", uri, asset.durationMs)
+                        item.put("sceneAnalysis", scene.optJSONObject("scene_analysis") ?: JSONObject())
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("Scene analysis unavailable for ${asset.id}: ${failure.message ?: "frame sampling failed"}")
+                    }
+                }
                 if (ready("VISION")) {
                     try {
-                        val vision = visionAnalyze(uri)
+                        val vision = runAiEditAnalysisWorker("VISION", uri)
+                        val sourceCrops = vision.optJSONArray("crop_windows") ?: JSONArray()
                         val crops = JSONArray()
-                        vision.cropWindows.forEach { crop ->
-                            crops.put(JSONObject().put("centerX", crop.centerX).put("centerY", crop.centerY)
-                                .put("width", crop.width).put("height", crop.height))
+                        for (index in 0 until sourceCrops.length()) {
+                            val crop = sourceCrops.optJSONObject(index) ?: continue
+                            crops.put(JSONObject().put("centerX", crop.optDouble("center_x"))
+                                .put("centerY", crop.optDouble("center_y"))
+                                .put("width", crop.optDouble("width")).put("height", crop.optDouble("height")))
                         }
                         item.put("visualAnalysis", JSONObject()
                             .put("engine", "consent-gated MediaPipe smart reframe")
-                            .put("strategy", vision.strategy).put("frameRate", vision.frameRate)
+                            .put("strategy", vision.optString("strategy"))
+                            .put("frameRate", vision.optDouble("frame_rate"))
                             .put("cropWindows", crops))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -285,15 +302,18 @@ class MoliMediaOrchestrator @Inject internal constructor(
             ) {
                 if (ready("VOX")) {
                     try {
-                        val transcript = phaseOneWorkers.voxTranscribe(uri)
+                        val transcript = runAiEditAnalysisWorker("VOX", uri)
+                        val sourceSegments = transcript.optJSONArray("segments") ?: JSONArray()
                         val segments = JSONArray()
-                        transcript.segments.take(MAX_AI_EDIT_TRANSCRIPT_SEGMENTS).forEach { segment ->
-                            segments.put(JSONObject().put("startMs", segment.startMs)
-                                .put("endMs", segment.endMs).put("text", segment.text.take(180)))
+                        for (index in 0 until minOf(sourceSegments.length(), MAX_AI_EDIT_TRANSCRIPT_SEGMENTS)) {
+                            val segment = sourceSegments.optJSONObject(index) ?: continue
+                            segments.put(JSONObject().put("startMs", segment.optLong("start_ms"))
+                                .put("endMs", segment.optLong("end_ms")).put("text", segment.optString("text").take(180)))
                         }
                         item.put("speech", JSONObject()
                             .put("engine", "Whisper tiny.en ONNX")
                             .put("languageScope", "English-only model")
+                            .put("language", transcript.optString("language"))
                             .put("segments", segments))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -305,14 +325,18 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
                 if (asset.durationMs <= MAX_AI_EDIT_RHYTHM_ANALYSIS_MS) {
                     try {
-                        val rhythm = beatDetectionEngine.detectBeats(uri)
+                        val rhythm = runAiEditAnalysisWorker("BEAT", uri)
+                        val sourceBeats = rhythm.optJSONArray("beats") ?: JSONArray()
                         val beats = JSONArray()
-                        rhythm.beats.take(MAX_AI_EDIT_BEATS_PER_ASSET).forEach { beat ->
-                            beats.put(JSONObject().put("timestampMs", beat.timestampMs)
-                                .put("strength", beat.strength).put("downbeat", beat.isDownbeat))
+                        for (index in 0 until minOf(sourceBeats.length(), MAX_AI_EDIT_BEATS_PER_ASSET)) {
+                            val beat = sourceBeats.optJSONObject(index) ?: continue
+                            beats.put(JSONObject().put("timestampMs", beat.optLong("timestamp_ms"))
+                                .put("strength", beat.optDouble("strength"))
+                                .put("downbeat", beat.optBoolean("downbeat")))
                         }
                         item.put("rhythm", JSONObject().put("engine", "spectral-flux onset DSP")
-                            .put("bpm", rhythm.bpm).put("timeSignature", rhythm.timeSignature).put("beats", beats))
+                            .put("bpm", rhythm.optDouble("bpm"))
+                            .put("timeSignature", rhythm.optString("time_signature")).put("beats", beats))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
@@ -1073,6 +1097,41 @@ class MoliMediaOrchestrator @Inject internal constructor(
      * Execute one Android-hosted Phase 1 worker using the same codename/input-object
      * convention as a MOLI step. The URI remains a SAF capability, never a raw path.
      */
+    /** Run a specialist through native MOLI so MADAM's live admission wraps its memory use. */
+    private suspend fun runAiEditAnalysisWorker(
+        codename: String,
+        uri: Uri,
+        durationMs: Long? = null,
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val worker = codename.trim().uppercase()
+        require(worker in setOf("SCENE", "VISION", "VOX", "BEAT")) {
+            "Unsupported AI analysis worker $worker"
+        }
+        require(uri.scheme == "content" || uri.scheme == "file") {
+            "AI analysis accepts only local content:// or file:// media"
+        }
+        check(isWorkerAvailable(worker)) { "MOLI $worker analysis worker is unavailable" }
+        val inputs = JSONObject().put("uri", uri.toString())
+        if (worker == "VISION") inputs.put("target_aspect_ratio", 9.0 / 16.0)
+        if (worker == "SCENE") {
+            require(durationMs != null && durationMs > 0L) { "SCENE requires a verified source duration" }
+            inputs.put("duration_ms", durationMs)
+        }
+        val step = JSONObject().put("id", "ai-analysis-$worker").put("tool", worker).put("inputs", inputs)
+        val job = JSONObject().put("goal", "Run bounded offline $worker analysis for AI editing")
+            .put("inputs", JSONObject()).put("steps", JSONArray().put(step))
+        val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), job.toString()))
+        check(result.optBoolean("success", false)) {
+            result.optString("error").ifBlank { "MOLI $worker analysis failed" }
+        }
+        val completed = result.optJSONArray("steps")?.optJSONObject(0)
+        check(completed?.optString("status") == "succeeded") {
+            completed?.optString("error").orEmpty().ifBlank { "MOLI $worker analysis did not complete" }
+        }
+        completed?.optJSONObject("outputs")
+            ?: throw IllegalStateException("MOLI $worker returned no analysis output")
+    }
+
     suspend fun executePhaseOneWorker(
         codename: String,
         inputs: JSONObject,
@@ -1134,6 +1193,32 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     .put("frame_rate", result.frameRate)
                     .put("strategy", result.strategy)
                     .put("crop_windows", windows)
+            }
+            "BEAT" -> {
+                val rhythm = beatDetectionEngine.detectBeats(uri)
+                val beats = JSONArray()
+                rhythm.beats.forEach { beat ->
+                    beats.put(JSONObject()
+                        .put("timestamp_ms", beat.timestampMs)
+                        .put("strength", beat.strength)
+                        .put("downbeat", beat.isDownbeat))
+                }
+                onProgress(1f)
+                JSONObject().put("worker", "BEAT").put("bpm", rhythm.bpm)
+                    .put("time_signature", rhythm.timeSignature).put("beats", beats)
+            }
+            "SCENE" -> {
+                val durationMs = inputs.optLong("duration_ms", 0L)
+                require(durationMs > 0L) { "SCENE requires a positive source duration" }
+                val retriever = MediaMetadataRetriever()
+                val analysis = try {
+                    retriever.setDataSource(appContext, uri)
+                    sampleSceneChanges(retriever, durationMs)
+                } finally {
+                    runCatching { retriever.release() }
+                }
+                onProgress(1f)
+                JSONObject().put("worker", "SCENE").put("scene_analysis", analysis)
             }
             else -> throw IllegalArgumentException("Unsupported Phase 1 worker: $codename")
         }
