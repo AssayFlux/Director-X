@@ -185,8 +185,12 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     fun pendingRoomCommitJournalRecoversCompleteDocumentAfterDatabaseFailure() = runBlocking {
         val projectId = projectIds[8]
         val autoSave = ProjectAutoSave(context)
+        autoSave.saveNow(ProjectDocumentApplicator.capture(
+            project = Project(id = projectId, name = "Older primary", updatedAt = 10L),
+            state = AutoSaveState(projectId = projectId),
+        ))
         val document = ProjectDocumentApplicator.capture(
-            project = Project(id = projectId, name = "Journal snapshot"),
+            project = Project(id = projectId, name = "Journal snapshot", updatedAt = 20L),
             state = AutoSaveState(projectId = projectId),
         )
 
@@ -203,6 +207,28 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
         assertTrue(outcome is ProjectAutoSave.LoadOutcome.Loaded)
         assertEquals("Journal snapshot", (outcome as ProjectAutoSave.LoadOutcome.Loaded).document?.project?.name)
         assertTrue("read-only recovery must preserve the journal", journal.isFile)
+    }
+
+    @Test
+    fun delayedOlderAutosaveCannotReplaceNewerCommittedRevision() = runBlocking {
+        val projectId = projectIds[9]
+        val autoSave = ProjectAutoSave(context)
+        val newest = ProjectDocumentApplicator.capture(
+            project = Project(id = projectId, name = "Newest", updatedAt = 200L),
+            state = AutoSaveState(projectId = projectId),
+        )
+        val delayed = ProjectDocumentApplicator.capture(
+            project = Project(id = projectId, name = "Delayed stale snapshot", updatedAt = 100L),
+            state = AutoSaveState(projectId = projectId),
+        )
+
+        val committed = autoSave.commitDocument(newest) {}
+        assertTrue(committed.databaseSaved && committed.autoSaveSaved)
+        assertTrue(autoSave.saveNow(delayed))
+        val outcome = autoSave.loadRecoveryDataWithOutcome(projectId)
+
+        assertTrue(outcome is ProjectAutoSave.LoadOutcome.Loaded)
+        assertEquals("Newest", (outcome as ProjectAutoSave.LoadOutcome.Loaded).document?.project?.name)
     }
 
     @Test
