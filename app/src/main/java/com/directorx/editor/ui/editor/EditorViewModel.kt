@@ -7015,11 +7015,6 @@ class EditorViewModel @Inject constructor(
     }
 
     /**
-     * Atomically replace the active project's timeline with a validated interchange result.
-     * The project identity and non-timeline editor data remain intact; the canonical
-     * ProjectDocument boundary is used to construct the imported timeline payload.
-     */
-    /**
      * Build the canonical source set from the active editor timeline. Prefer the
      * media manifest's SHA-256 quick fingerprint; the deterministic metadata
      * fallback is used only for older projects without a sidecar fingerprint.
@@ -7066,10 +7061,6 @@ class EditorViewModel @Inject constructor(
             .digest(value).joinToString("") { "%02x".format(it) }
     }
 
-    /**
-     * Revision token for an AI edit request. Capture it with the selected media
-     * fingerprints and reject the result if the editor changes during inference.
-     */
     fun currentAiEditProjectRevision(): String = currentProjectFingerprint(_state.value)
 
     suspend fun createAiEditDocument(request: AiEditRequest): CompiledAiEditDocument {
@@ -7081,10 +7072,6 @@ class EditorViewModel @Inject constructor(
         return moliMediaOrchestrator.createAiEditDocument(snapshot.project, request)
     }
 
-    /**
-     * Commit a compiled AI timeline through the live editor state boundary.
-     * Stale results are rejected; undo, preview rebuild and autosave are included.
-     */
     fun applyAiEditDocument(
         compiled: CompiledAiEditDocument,
         expectedProjectRevision: String,
