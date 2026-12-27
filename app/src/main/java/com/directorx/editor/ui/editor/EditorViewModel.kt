@@ -3523,6 +3523,11 @@ class EditorViewModel @Inject constructor(
                     request = request,
                     baseDocument = baseDocument,
                 )
+                // Granite/native work may finish at the same moment the user
+                // cancels or starts a newer request. Re-check both cancellation
+                // and generation before publishing a plan into editor state.
+                ensureActive()
+                if (generation != aiEditGeneration) return@launch
                 val live = _state.value
                 val liveRevision = currentProjectFingerprint(live)
                 check(live.project.id == request.projectId && liveRevision == request.baseProjectRevision) {
