@@ -8,19 +8,8 @@ on:
         type: boolean
         required: true
         default: true
-  push:
-    branches: [Alpha]
-    paths:
-      - app/build.gradle.kts
-      - app/src/main/**
-      - app/src/test/**
-      - app/src/androidTest/**
-      - Models/**
-      - MADAM/models/GraniteTTM/**
-      - gradle/libs.versions.toml
-      - gradle/verification-metadata.xml
-      - settings.gradle.kts
-      - .github/workflows/qa-apk.yml
+  # Automatic Alpha pushes are validated by Code Quality only during the AI editing build.
+  # QA APK packaging remains available through workflow_dispatch.
 
 permissions:
   contents: read

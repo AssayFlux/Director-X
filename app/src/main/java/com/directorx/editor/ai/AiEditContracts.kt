@@ -1,0 +1,223 @@
+package com.directorx.editor.ai
+
+/** Versioned declarative contracts for autonomous offline editing. These types never execute commands or mutate projects. */
+const val AI_EDIT_CONTRACT_VERSION = 1
+const val AI_EDIT_MAX_SOURCE_ASSETS = 200
+const val AI_EDIT_MAX_OPERATIONS = 1_000
+const val AI_EDIT_MAX_PROMPT_CHARS = 4_000
+
+enum class AiEditAssetKind { VIDEO, AUDIO, IMAGE }
+
+data class AiEditSourceAsset(
+    val id: String,
+    val fingerprint: String,
+    val uri: String,
+    val kind: AiEditAssetKind,
+    val durationMs: Long,
+)
+
+data class AiEditOutputSpec(
+    val targetDurationMs: Long,
+    val width: Int,
+    val height: Int,
+    val frameRateNumerator: Int = 30,
+    val frameRateDenominator: Int = 1,
+)
+
+data class AiEditRequest(
+    val schemaVersion: Int = AI_EDIT_CONTRACT_VERSION,
+    val sessionId: String,
+    val projectId: String,
+    val baseProjectRevision: String,
+    val prompt: String,
+    val sourceAssets: List<AiEditSourceAsset>,
+    val output: AiEditOutputSpec,
+    val offlineRequired: Boolean = true,
+) {
+    fun validate() {
+        require(schemaVersion == AI_EDIT_CONTRACT_VERSION) { "Unsupported AI edit request schema" }
+        require(sessionId.isContractId() && projectId.isContractId() && baseProjectRevision.isContractId()) {
+            "Session, project and base revision IDs are required"
+        }
+        require(prompt.isNotBlank() && prompt.length <= AI_EDIT_MAX_PROMPT_CHARS) {
+            "Prompt is empty or exceeds the supported length"
+        }
+        require(sourceAssets.size in 1..AI_EDIT_MAX_SOURCE_ASSETS) { "Invalid source asset count" }
+        require(sourceAssets.map { it.id }.toSet().size == sourceAssets.size) { "Source asset IDs must be unique" }
+        sourceAssets.forEach { asset ->
+            require(asset.id.isContractId()) { "Source asset ID is invalid" }
+            require(asset.fingerprint.isNotBlank() && asset.fingerprint.length <= 256) {
+                "A stable source fingerprint is required"
+            }
+            val scheme = asset.uri.substringBefore(':', "").lowercase()
+            require(scheme == "content" || scheme == "file") { "Only local content:// and file:// assets are accepted" }
+            require(asset.durationMs > 0L) { "Source asset duration must be positive" }
+        }
+        require(output.targetDurationMs > 0L) { "Target duration must be positive" }
+        require(output.width in 1..8_192 && output.height in 1..8_192) { "Output dimensions are invalid" }
+        require(output.frameRateNumerator in 1..240_000 && output.frameRateDenominator in 1..10_000) {
+            "Output frame rate is invalid"
+        }
+    }
+}
+
+sealed interface AiEditOperation {
+    val operationId: String
+
+    data class PlaceClip(
+        override val operationId: String,
+        val sourceAssetId: String,
+        val sourceStartMs: Long,
+        val sourceEndMs: Long,
+        val timelineStartMs: Long,
+        val trackId: String = "video-main",
+    ) : AiEditOperation
+
+    data class AddCaption(
+        override val operationId: String,
+        val text: String,
+        val timelineStartMs: Long,
+        val timelineEndMs: Long,
+        val languageTag: String? = null,
+    ) : AiEditOperation
+
+    data class SetAudioGain(
+        override val operationId: String,
+        val sourceAssetId: String,
+        val timelineStartMs: Long,
+        val timelineEndMs: Long,
+        val gainDb: Float,
+    ) : AiEditOperation
+
+    data class AddTransition(
+        override val operationId: String,
+        val fromOperationId: String,
+        val toOperationId: String,
+        val durationMs: Long,
+        val kind: String,
+    ) : AiEditOperation
+}
+
+data class AiEditPlan(
+    val schemaVersion: Int = AI_EDIT_CONTRACT_VERSION,
+    val planId: String,
+    val sessionId: String,
+    val baseProjectRevision: String,
+    val sourceFingerprint: String,
+    val operations: List<AiEditOperation>,
+    val summary: String,
+    val confidence: Float,
+) {
+    fun validateAgainst(request: AiEditRequest) {
+        request.validate()
+        require(schemaVersion == AI_EDIT_CONTRACT_VERSION) { "Unsupported AI edit plan schema" }
+        require(planId.isContractId() && sessionId == request.sessionId) { "Plan identity does not match request" }
+        require(baseProjectRevision == request.baseProjectRevision) { "Plan targets a stale project revision" }
+        require(sourceFingerprint.isNotBlank()) { "Source-set fingerprint is required" }
+        require(summary.isNotBlank() && summary.length <= 2_000) { "Plan summary is missing or too long" }
+        require(confidence.isFinite() && confidence in 0f..1f) { "Plan confidence must be within 0..1" }
+        require(operations.isNotEmpty() && operations.size <= AI_EDIT_MAX_OPERATIONS) { "Invalid operation count" }
+        require(operations.map { it.operationId }.all(String::isContractId)) { "Operation IDs are required" }
+        require(operations.map { it.operationId }.toSet().size == operations.size) { "Operation IDs must be unique" }
+
+        val assets = request.sourceAssets.associateBy { it.id }
+        val operationIds = operations.map { it.operationId }.toSet()
+        operations.forEach { operation ->
+            when (operation) {
+                is AiEditOperation.PlaceClip -> {
+                    val asset = assets[operation.sourceAssetId]
+                        ?: throw IllegalArgumentException("Unknown video source asset")
+                    require(asset.kind == AiEditAssetKind.VIDEO) { "PlaceClip requires a video source" }
+                    require(operation.sourceStartMs >= 0L && operation.sourceEndMs > operation.sourceStartMs &&
+                        operation.sourceEndMs <= asset.durationMs) { "Clip source range is invalid" }
+                    require(operation.timelineStartMs >= 0L && operation.trackId.isContractId()) {
+                        "Clip timeline position or track ID is invalid"
+                    }
+                }
+                is AiEditOperation.AddCaption -> {
+                    require(operation.text.isNotBlank() && operation.text.length <= 10_000) { "Caption text is invalid" }
+                    require(operation.timelineStartMs >= 0L &&
+                        operation.timelineEndMs > operation.timelineStartMs &&
+                        operation.timelineEndMs <= request.output.targetDurationMs) { "Caption time range is invalid" }
+                }
+                is AiEditOperation.SetAudioGain -> {
+                    val asset = assets[operation.sourceAssetId]
+                        ?: throw IllegalArgumentException("Unknown audio source asset")
+                    require(asset.kind == AiEditAssetKind.AUDIO) { "SetAudioGain requires an audio source" }
+                    require(operation.timelineStartMs >= 0L &&
+                        operation.timelineEndMs > operation.timelineStartMs &&
+                        operation.timelineEndMs <= request.output.targetDurationMs) { "Audio gain time range is invalid" }
+                    require(operation.gainDb.isFinite() && operation.gainDb in -60f..24f) { "Audio gain is outside -60..24 dB" }
+                }
+                is AiEditOperation.AddTransition -> {
+                    require(operation.fromOperationId in operationIds && operation.toOperationId in operationIds) {
+                        "Transition references an unknown operation"
+                    }
+                    require(operation.fromOperationId != operation.toOperationId) { "Transition endpoints must differ" }
+                    require(operation.durationMs in 1L..10_000L) { "Transition duration is invalid" }
+                    require(operation.kind in ALLOWED_TRANSITIONS) { "Transition kind is not allowlisted" }
+                }
+            }
+        }
+    }
+
+    private companion object {
+        val ALLOWED_TRANSITIONS = setOf("CUT", "CROSS_DISSOLVE", "FADE", "WIPE")
+    }
+}
+
+/** Revision patches must be checked against the current project before any mutation. */
+data class AiEditPatch(
+    val schemaVersion: Int = AI_EDIT_CONTRACT_VERSION,
+    val patchId: String,
+    val sessionId: String,
+    val baseProjectRevision: String,
+    val operations: List<AiEditOperation>,
+) {
+    fun validateFor(currentProjectRevision: String) {
+        require(schemaVersion == AI_EDIT_CONTRACT_VERSION) { "Unsupported AI edit patch schema" }
+        require(patchId.isContractId() && sessionId.isContractId() && baseProjectRevision.isContractId()) {
+            "Patch identity and base revision are required"
+        }
+        require(baseProjectRevision == currentProjectRevision) { "Stale AI edit patch; rebase before applying" }
+        require(operations.isNotEmpty() && operations.size <= AI_EDIT_MAX_OPERATIONS) { "Invalid patch operation count" }
+        require(operations.map { it.operationId }.all(String::isContractId)) { "Patch operation IDs are required" }
+        require(operations.map { it.operationId }.toSet().size == operations.size) { "Patch operation IDs must be unique" }
+    }
+}
+
+enum class AiEditSessionState {
+    QUEUED, INGESTING, ANALYSING, PLANNING, WAITING_FOR_RESOURCES, APPLYING,
+    PREVIEW_RENDERING, PREVIEW_READY, REVISION_PENDING, EXPORTING, COMPLETED, CANCELLED, FAILED,
+}
+
+/** Resource hints are submitted to MADAM; live measurements and native admission remain authoritative. */
+data class AiEditCapabilityDescriptor(
+    val capabilityId: String,
+    val requiredModelIds: Set<String>,
+    val estimatedPeakMemoryBytes: Long,
+    val estimatedScratchBytes: Long,
+    val supportsCancellation: Boolean,
+) {
+    fun validate() {
+        require(capabilityId.isContractId()) { "Capability ID is required" }
+        require(requiredModelIds.all(String::isContractId)) { "Model IDs must be valid" }
+        require(estimatedPeakMemoryBytes >= 0L && estimatedScratchBytes >= 0L) { "Resource estimates cannot be negative" }
+    }
+}
+
+data class AiEditPreviewValidation(
+    val videoDecoded: Boolean,
+    val audioDecoded: Boolean,
+    val audioVideoSyncValid: Boolean,
+    val timelineCovered: Boolean,
+    val durationMs: Long,
+    val missingAssetIds: Set<String> = emptySet(),
+    val warnings: List<String> = emptyList(),
+) {
+    val isExportEligible: Boolean
+        get() = videoDecoded && audioDecoded && audioVideoSyncValid &&
+            timelineCovered && durationMs > 0L && missingAssetIds.isEmpty()
+}
+
+private fun String.isContractId(): Boolean = isNotBlank() && length <= 128 && none(Char::isWhitespace)
