@@ -3809,4 +3809,12 @@
     <string name="unknown_error">error desconocido</string>
     <string name="ai_edit_model_importing">Verificando e importando el modelo…</string>
     <string name="ai_edit_import_model">Importar modelo Granite GGUF</string>
+    <string name="ai_edit_apply_revision">Aplicar revisión de IA</string>
+    <string name="ai_edit_preview_ready_title">Vista previa reproducible lista en el editor</string>
+    <string name="ai_edit_preview_ready_body">Revisa la línea de tiempo en la vista previa del editor. Revisiones aplicadas: %1$d. La exportación requiere una aprobación independiente.</string>
+    <string name="ai_edit_revision_prompt">Describe qué quieres cambiar</string>
+    <string name="ai_edit_revise">Revisar esta edición con IA</string>
+    <string name="ai_edit_play_preview">Reproducir vista previa en el editor</string>
+    <string name="ai_edit_approve_export">Aprobar y abrir Exportar</string>
+    <string name="ai_edit_manual_takeover">Continuar con la edición manual</string>
 </resources>
