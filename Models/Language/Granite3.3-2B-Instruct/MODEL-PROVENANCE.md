@@ -13,9 +13,7 @@
 
 ## Staged repository payload
 
-The Git LFS object currently present at `Models/Language/Granite3.3-2B-Instruct/granite-3.3-2b-instruct-Q4_K_M.gguf` has SHA-256 `787cd06d2daea37e4ec85ff29fbc2fff49cd370f71949a6efc57a3db7e12ca10` and is **not the same byte-for-byte artifact** as the upstream file above.
-
-It is intake-only. Do not package, distribute, or import it into the production runtime. The Android importer is pinned to the upstream digest and rejects the staged payload.
+The previous intake-only LFS object (`787cd06d2daea37e4ec85ff29fbc2fff49cd370f71949a6efc57a3db7e12ca10`) was replaced on Alpha by the exact IBM publisher artifact. The current Git LFS pointer is `ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852`, size 1,545,303,328 bytes. The GitHub Actions download step independently checked both exact size and SHA-256 before the LFS upload; the committed pointer and sidecar were then fetched back from Alpha and verified.
 
 ## Pinning and remaining gates
 
@@ -26,4 +24,4 @@ It is intake-only. Do not package, distribute, or import it into the production 
 - Confirm the Apache-2.0 terms and attribution/NOTICE obligations for the exact model and base model before redistribution.
 - Complete Android ABI/device inference, memory, thermal, cancellation and latency acceptance before enabling this model for release.
 
-**Release status: BLOCKED.** The importer integrity pin is corrected, but the staged file has not been replaced and physical-device acceptance has not been completed.
+**Model artifact integrity status: VERIFIED.** The official bytes are now stored in Git LFS on Alpha. Runtime inference, memory/thermal/latency and physical-device acceptance remain separate release gates.
