@@ -18,6 +18,7 @@ import androidx.lifecycle.viewModelScope
 import com.directorx.editor.R
 import com.directorx.editor.ai.AiFeatures
 import com.directorx.editor.ai.AiEditRequest
+import com.directorx.editor.ai.AiEditDocumentPatchEngine
 import com.directorx.editor.ai.AiEditAssetKind
 import com.directorx.editor.ai.AiEditOutputSpec
 import com.directorx.editor.ai.AiEditSourceAsset
@@ -3386,6 +3387,56 @@ class EditorViewModel @Inject constructor(
         _state.update { it.copyAi { ai -> ai.copy(aiEditPrompt = value.take(4_000), aiEditError = null) } }
     }
 
+    fun updateAiEditRevisionPrompt(value: String) {
+        _state.update { it.copyAi { ai -> ai.copy(aiEditRevisionPrompt = value.take(4_000), aiEditError = null) } }
+    }
+
+    /** Re-plan against the latest canonical timeline; the commit is reduced to a minimal document patch. */
+    fun reviseAiEdit(prompt: String = _state.value.ai.aiEditRevisionPrompt) {
+        val cleanPrompt = prompt.trim()
+        if (cleanPrompt.isBlank()) {
+            _state.update { it.copyAi { ai -> ai.copy(aiEditError = "Describe what you want changed in the current edit.") } }
+            return
+        }
+        val project = _state.value.project
+        val canvas = project.canvasDimensions
+        revisePromptForNextRun(cleanPrompt)
+        runAiEdit(
+            prompt = cleanPrompt,
+            targetDurationMs = project.durationMs.coerceAtLeast(1_000L),
+            width = canvas.width,
+            height = canvas.height,
+        )
+    }
+
+    private fun revisePromptForNextRun(prompt: String) {
+        _state.update { it.copyAi { ai -> ai.copy(aiEditRevisionPrompt = prompt) } }
+    }
+
+    /** Opens the canonical editor composition player for a user-reviewed preview. */
+    fun previewAiEditInEditor() {
+        val ai = _state.value.ai
+        if (!ai.aiEditPreviewReady || ai.aiEditPreviewRevision != currentProjectFingerprint(_state.value)) {
+            _state.update { it.copyAi { it.copy(aiEditPreviewReady = false, aiEditError = "The project changed after preview. Review the current timeline again before approval.") } }
+            return
+        }
+        seekTo(0L)
+        if (!_state.value.isPlaybackRequested) togglePlayback()
+        hidePanel(PanelId.AUTO_EDIT)
+    }
+
+    /** Approval always hands the exact reviewed revision to the existing export pipeline. */
+    fun exportApprovedAiEdit() {
+        val ai = _state.value.ai
+        if (!ai.aiEditPreviewReady || ai.aiEditPreviewRevision != currentProjectFingerprint(_state.value)) {
+            _state.update { it.copyAi { it.copy(aiEditPreviewReady = false, aiEditError = "The timeline changed after preview. Review it again before exporting.") } }
+            showToast("AI preview is stale; review the current timeline before exporting.", ToastSeverity.Warning)
+            return
+        }
+        hidePanel(PanelId.AUTO_EDIT)
+        showExportSheet()
+    }
+
     fun refreshGraniteEditModelStatus() {
         val installed = moliMediaOrchestrator.isGraniteEditModelInstalled()
         _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalled = installed) } }
@@ -3509,11 +3560,20 @@ class EditorViewModel @Inject constructor(
             return
         }
         pendingAiEdit = null
+        val wasRevision = _state.value.ai.aiEditPreviewReady
         val applied = applyAiEditDocument(compiled, request.baseProjectRevision)
+        val appliedRevision = if (applied) currentProjectFingerprint(_state.value) else null
         _state.update { it.copyAi { ai ->
-            ai.copy(aiEditReadyToApply = false, aiEditSummary = compiled.summary,
+            ai.copy(
+                aiEditReadyToApply = false,
+                aiEditPreviewReady = applied,
+                aiEditPreviewRevision = appliedRevision,
+                aiEditRevisionCount = if (applied && wasRevision) ai.aiEditRevisionCount + 1 else if (applied) 0 else ai.aiEditRevisionCount,
+                aiEditRevisionPrompt = if (applied) "" else ai.aiEditRevisionPrompt,
+                aiEditSummary = compiled.summary,
                 aiEditWarnings = compiled.warnings,
-                aiEditError = if (applied) null else "The generated timeline could not be committed.")
+                aiEditError = if (applied) null else "The generated timeline could not be committed.",
+            )
         } }
     }
 
@@ -7090,28 +7150,41 @@ class EditorViewModel @Inject constructor(
             return false
         }
 
-        val imported = compiled.document.state
+        val currentDocument = buildProjectDocument(before)
+        val patchedDocument = try {
+            val patch = AiEditDocumentPatchEngine.diff(
+                base = currentDocument,
+                target = compiled.document,
+                baseProjectRevision = expectedProjectRevision,
+            )
+            AiEditDocumentPatchEngine.apply(currentDocument, patch, expectedProjectRevision)
+                .also { ProjectDocumentApplicator.encode(it) }
+        } catch (error: Exception) {
+            showToast(text(R.string.ai_edit_document_invalid, error.message ?: text(R.string.unknown_error)), ToastSeverity.Error)
+            return false
+        }
+        val imported = patchedDocument.state
         val importedTracks = ensureEditorTracks(imported.tracks)
         val firstTrack = importedTracks.firstOrNull { it.clips.isNotEmpty() } ?: importedTracks.firstOrNull()
         val firstClip = firstTrack?.clips?.firstOrNull()
         saveUndoState("AI edit")
         try {
             _state.update { current ->
-                check(current.project.id == compiled.document.project.id &&
+                check(current.project.id == patchedDocument.project.id &&
                     currentProjectFingerprint(current) == expectedProjectRevision) {
                     "Project changed before the AI timeline could be committed"
                 }
                 recalculateDuration(current.copy(
-                    project = compiled.document.project.copy(
+                    project = patchedDocument.project.copy(
                         id = current.project.id,
                         name = current.project.name,
                         createdAt = current.project.createdAt,
-                        version = maxOf(current.project.version + 1, compiled.document.project.version),
+                        version = maxOf(current.project.version + 1, patchedDocument.project.version),
                     ),
                     tracks = importedTracks,
                     textOverlays = imported.textOverlays,
                     timelineMarkers = imported.timelineMarkers,
-                    playheadMs = 0L,
+                    playheadMs = imported.playheadMs,
                     selectedTrackId = firstTrack?.id,
                     selectedClipId = firstClip?.id,
                     selectedClipIds = firstClip?.let { setOf(it.id) }.orEmpty(),
