@@ -60,7 +60,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
-          lfs: true
+          lfs: false
           persist-credentials: false
       - name: Fetch only Android-packaged model payloads
         shell: bash
@@ -138,7 +138,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
-          lfs: true
+          lfs: false
           persist-credentials: false
       - name: Configure JDK
         uses: actions/setup-java@v6
