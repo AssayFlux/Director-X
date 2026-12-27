@@ -10,22 +10,18 @@ import android.system.Os
 import android.system.OsConstants
 import com.directorx.editor.nativeengine.NativeMediaBridge
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.coroutines.resume
 
 internal fun isSupportedEditingProxyMimeType(mimeType: String?): Boolean =
     mimeType == "video/avc" || mimeType == "video/hevc"
@@ -374,39 +370,49 @@ class FFmpegEngine @Inject constructor(
             AppLog.w(TAG, "Direct FFmpeg runtime is unavailable for this Android ABI")
             return false
         }
-        return suspendCancellableCoroutine { continuation ->
-            val jobId = runCatching { NativeMediaBridge.nativeCreateJob() }.getOrDefault(0L)
-            if (jobId <= 0L) {
-                continuation.resume(false)
-                return@suspendCancellableCoroutine
-            }
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-            continuation.invokeOnCancellation {
-                runCatching { NativeMediaBridge.nativeCancelJob(jobId) }
-            }
-            scope.launch {
-                try {
-                    runCatching { onProgress(0f) }
-                    val response = JSONObject(operation(jobId))
-                    val success = response.optBoolean("success", false)
-                    if (!success) {
-                        AppLog.w(TAG, "Native FFmpeg operation failed: ${response.optString("error", response.optString("errorCode"))}")
-                    }
-                    if (continuation.isActive) {
-                        if (success) runCatching { onProgress(1f) }
-                        continuation.resume(success)
-                    }
-                } catch (error: Exception) {
-                    AppLog.w(TAG, "Native FFmpeg operation raised an exception", error)
-                    if (continuation.isActive) continuation.resume(false)
-                } catch (error: LinkageError) {
-                    AppLog.e(TAG, "Native FFmpeg runtime linkage failed", error)
-                    if (continuation.isActive) continuation.resume(false)
-                } finally {
-                    runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
-                    scope.cancel()
+        val jobId = runCatching { NativeMediaBridge.nativeCreateJob() }.getOrDefault(0L)
+        if (jobId <= 0L) return false
+
+        // The worker is deliberately independent of the caller Job. On caller
+        // cancellation we signal native cancellation, then join the operation
+        // before returning. This keeps SAF file descriptors and staged inputs
+        // alive until FFmpeg has stopped using them.
+        val completion = CompletableDeferred<Result<Boolean>>()
+        Thread({
+            val outcome = try {
+                runCatching { onProgress(0f) }
+                val response = JSONObject(operation(jobId))
+                val success = response.optBoolean("success", false)
+                if (!success) {
+                    AppLog.w(TAG, "Native FFmpeg operation failed: ${response.optString("error", response.optString("errorCode"))}")
+                } else {
+                    runCatching { onProgress(1f) }
                 }
+                Result.success(success)
+            } catch (failure: Throwable) {
+                Result.failure(failure)
+            } finally {
+                runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+            }.also(completion::complete)
+        }, "DirectorX-NativeMedia-$jobId").apply {
+            isDaemon = true
+            start()
+        }
+
+        return try {
+            completion.await().getOrThrow()
+        } catch (cancelled: CancellationException) {
+            runCatching { NativeMediaBridge.nativeCancelJob(jobId) }
+            withContext(NonCancellable) {
+                runCatching { completion.await().getOrThrow() }
             }
+            throw cancelled
+        } catch (error: Exception) {
+            AppLog.w(TAG, "Native FFmpeg operation raised an exception", error)
+            false
+        } catch (error: LinkageError) {
+            AppLog.e(TAG, "Native FFmpeg runtime linkage failed", error)
+            false
         }
     }
 
