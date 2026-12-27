@@ -1,0 +1,84 @@
+package com.directorx.editor.ai
+
+import android.net.Uri
+import com.directorx.editor.engine.ProjectDocumentApplicator
+import com.directorx.editor.model.Clip
+import com.directorx.editor.model.Project
+import com.directorx.editor.model.Track
+import com.directorx.editor.model.TrackType
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class AiEditPreviewValidatorTest {
+    private fun clip(id: String, start: Long, end: Long, uri: String = "content://media/video/$id") =
+        Clip(
+            id = id,
+            assetId = id,
+            sourceUri = Uri.parse(uri),
+            sourceDurationMs = end,
+            timelineStartMs = start,
+            trimStartMs = 0L,
+            trimEndMs = end,
+        )
+
+    @Test
+    fun continuousDecodedVideoWithoutSeparateAudioIsPreviewEligible() {
+        val project = Project(id = "project-1", durationMs = 5_000L)
+        val document = ProjectDocumentApplicator.fromTimelineExchange(
+            project,
+            listOf(Track(id = "video", type = TrackType.VIDEO, index = 0, clips = listOf(clip("v1", 0L, 5_000L)))),
+        )
+
+        val report = AiEditPreviewValidator.validate(document, { _, _ -> true }, { true })
+
+        assertTrue(report.videoDecoded)
+        assertTrue(report.audioDecoded)
+        assertTrue(report.audioVideoSyncValid)
+        assertTrue(report.timelineCovered)
+        assertTrue(report.isExportEligible)
+    }
+
+    @Test
+    fun decoderFailureBlocksPreviewApprovalAndNamesMissingAsset() {
+        val project = Project(id = "project-1", durationMs = 5_000L)
+        val document = ProjectDocumentApplicator.fromTimelineExchange(
+            project,
+            listOf(Track(id = "video", type = TrackType.VIDEO, index = 0, clips = listOf(clip("missing-video", 0L, 5_000L)))),
+        )
+
+        val report = AiEditPreviewValidator.validate(document, { _, _ -> false }, { true })
+
+        assertFalse(report.videoDecoded)
+        assertFalse(report.isExportEligible)
+        assertTrue("missing-video" in report.missingAssetIds)
+    }
+
+    @Test
+    fun uncoveredTimelineAndUndecodableAudioBlockApproval() {
+        val project = Project(id = "project-1", durationMs = 5_000L)
+        val video = Track(
+            id = "video",
+            type = TrackType.VIDEO,
+            index = 0,
+            clips = listOf(clip("v1", 0L, 2_000L), clip("v2", 3_000L, 2_000L)),
+        )
+        val audio = Track(
+            id = "audio",
+            type = TrackType.AUDIO,
+            index = 1,
+            clips = listOf(clip("a1", 0L, 5_000L, "content://media/audio/a1")),
+        )
+        val document = ProjectDocumentApplicator.fromTimelineExchange(project, listOf(video, audio))
+
+        val report = AiEditPreviewValidator.validate(document, { _, _ -> true }, { false })
+
+        assertFalse(report.timelineCovered)
+        assertFalse(report.audioDecoded)
+        assertFalse(report.isExportEligible)
+        assertTrue("a1" in report.missingAssetIds)
+    }
+}
