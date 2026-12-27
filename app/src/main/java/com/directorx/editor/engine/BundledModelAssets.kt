@@ -90,12 +90,6 @@ object BundledModelAssets {
             "models/tts/lexicon-en-us.txt",
             "8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a",
         ),
-        Payload(
-            "GraniteTTM/model.onnx",
-            "models/madam/granite/model.onnx",
-            "94e6170d28c02117797e861212eed3585588d5dc19b2f0c815966df023edc598",
-        ),
-        Payload("GraniteTTM/model.onnx.manifest.json", "models/madam/granite/model.onnx.manifest.json"),
     )
 
     suspend fun install(context: Context): Result = withContext(Dispatchers.IO) {
