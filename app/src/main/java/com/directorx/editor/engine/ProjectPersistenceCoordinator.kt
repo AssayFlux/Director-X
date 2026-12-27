@@ -19,6 +19,7 @@ import javax.inject.Singleton
 class ProjectPersistenceCoordinator internal constructor(
     private val databaseWriter: suspend (ProjectDocument) -> Unit,
     private val autoSaveWriter: suspend (ProjectDocument) -> Boolean,
+    private val transactionalWriter: (suspend (ProjectDocument, suspend () -> Unit) -> ProjectAutoSave.CommitResult)? = null,
 ) {
 
     @Inject
@@ -33,6 +34,9 @@ class ProjectPersistenceCoordinator internal constructor(
             )
         },
         autoSaveWriter = { document: ProjectDocument -> autoSave.saveNow(document) },
+        transactionalWriter = { document, persistDatabase ->
+            autoSave.commitDocument(document, persistDatabase)
+        },
     )
 
     data class SaveResult(
@@ -53,6 +57,15 @@ class ProjectPersistenceCoordinator internal constructor(
                 databaseSaved = false,
                 autoSaveAttempted = false,
                 autoSaveSaved = false,
+            )
+        }
+
+        transactionalWriter?.let { writer ->
+            val committed = writer(document) { databaseWriter(document) }
+            return@withContext SaveResult(
+                databaseSaved = committed.databaseSaved,
+                autoSaveAttempted = true,
+                autoSaveSaved = committed.autoSaveSaved,
             )
         }
 
