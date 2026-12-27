@@ -151,6 +151,7 @@ data class EditorAiState(
     val aiEditError: String? = null,
     val aiEditReadyToApply: Boolean = false,
     val aiEditPreviewReady: Boolean = false,
+    val aiEditPreviewValidated: Boolean = false,
     val aiEditPreviewRevision: String? = null,
     val aiEditRevisionPrompt: String = "",
     val aiEditRevisionCount: Int = 0,
