@@ -304,7 +304,7 @@ fun AutoEditPanel(
                 color = semanticColors.subtext,
             )
             Text(
-                if (aiEditModelInstalled) "Granite model: verified and installed on this device"
+                if (aiEditModelInstalled) "Granite model: installed; checksum is rechecked before inference"
                 else "Granite model: not installed (1.55 GB model pack required)",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (aiEditModelInstalled) DirectorXAccents.Green else DirectorXAccents.Peach,

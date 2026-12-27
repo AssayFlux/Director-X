@@ -13,6 +13,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         native = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
         self.assertIn('"GRANITE_EDIT"})', native)
         self.assertIn('else if (code_ == "GRANITE_EDIT") mebibytes = 2200;', native)
+        self.assertIn('else if (code_ == "BEAT" || code_ == "SCENE") mebibytes = 64;', native)
+        self.assertIn('"BEAT", "SCENE", "GRANITE_EDIT"', native)
         self.assertIn('code == "CHROMA" || code == "DENOISE" || code == "GRANITE_EDIT";', native)
         self.assertIn('{"additionalProperties", false}', native)
 

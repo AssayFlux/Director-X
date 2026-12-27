@@ -33,8 +33,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val MAX_AI_EDIT_ANALYSIS_ASSETS = 24
-private const val MAX_AI_EDIT_TRANSCRIPT_SEGMENTS = 6
-private const val MAX_AI_EDIT_BEATS_PER_ASSET = 8
+private const val MAX_AI_EDIT_TRANSCRIPT_SEGMENTS = 4
+private const val MAX_AI_EDIT_BEATS_PER_ASSET = 4
+private const val MAX_AI_EDIT_SCENE_CUTS_PER_ASSET = 4
 private const val SCENE_CHANGE_THRESHOLD = 0.28f
 
 data class MoliOrbitVideoClip(
@@ -402,7 +403,8 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     }
                     previousLuma?.let { previous ->
                         val score = SceneChangeAnalyzer.meanAbsoluteDifference(previous, luma)
-                        if (score >= SCENE_CHANGE_THRESHOLD && timestampMs - lastCutMs >= 750L) {
+                        if (score >= SCENE_CHANGE_THRESHOLD && timestampMs - lastCutMs >= 750L &&
+                            cuts.length() < MAX_AI_EDIT_SCENE_CUTS_PER_ASSET) {
                             cuts.put(JSONObject().put("timestampMs", timestampMs).put("differenceScore", score))
                             lastCutMs = timestampMs
                         }
