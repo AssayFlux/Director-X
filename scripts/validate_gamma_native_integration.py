@@ -92,7 +92,7 @@ def main() -> None:
     for contract in (
         "EXPECTED_BYTES_ESTIMATE = 1_545_303_328L",
         "MAX_MODEL_BYTES = 2_000_000_000L",
-        'EXPECTED_SHA256 = "ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852",'
+        'EXPECTED_SHA256 = "ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852",',
         "installFromUri",
         'MessageDigest.getInstance("SHA-256")',
     ):
