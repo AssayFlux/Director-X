@@ -1159,7 +1159,9 @@ class EditorViewModel @Inject constructor(
      * manual edit supersedes it rather than allowing an obsolete graph to win.
      */
     private suspend fun rebuildPlayerTimelineAndAwait(): Boolean {
-        previewRebuildJob?.cancelAndJoin()
+        val previousBuild = previewRebuildJob
+        previousBuild?.cancel()
+        previousBuild?.join()
         val generation = ++previewRebuildGeneration
         var committed = false
         val buildJob = viewModelScope.launch {
