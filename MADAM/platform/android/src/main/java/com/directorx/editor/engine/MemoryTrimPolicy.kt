@@ -8,6 +8,7 @@ enum class MemoryTrimAction {
     CLEAR_THUMBNAILS,
     CLEAR_WAVEFORMS,
     CLEAR_PROXY_SCRATCH,
+    UNLOAD_LARGE_MODELS,
 }
 
 enum class MemoryTrimReason {
@@ -34,6 +35,12 @@ class MemoryTrimPolicy @Inject constructor() {
             MemoryTrimAction.CLEAR_THUMBNAILS,
             MemoryTrimAction.CLEAR_WAVEFORMS,
             MemoryTrimAction.CLEAR_PROXY_SCRATCH,
+            MemoryTrimAction.UNLOAD_LARGE_MODELS,
+        )
+        val backgroundedActions = listOf(
+            MemoryTrimAction.CLEAR_THUMBNAILS,
+            MemoryTrimAction.CLEAR_WAVEFORMS,
+            MemoryTrimAction.UNLOAD_LARGE_MODELS,
         )
         val visibleCacheTrim = listOf(
             MemoryTrimAction.CLEAR_THUMBNAILS,
@@ -47,7 +54,7 @@ class MemoryTrimPolicy @Inject constructor() {
         when (level) {
             ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
                 reason = MemoryTrimReason.UI_HIDDEN
-                actions = visibleCacheTrim
+                actions = backgroundedActions
                 logBreadcrumb = true
             }
             ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE -> {
