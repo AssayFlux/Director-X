@@ -483,6 +483,7 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 | [Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) | Release preparation and owner acceptance gates |
 | [AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md) | Production bundle workflow |
 | [Licensing status](docs/LICENSING_STATUS.md) | Licensing and attribution review register |
+| [Version control](docs/VERSIONING.md) | Canonical Android and Google Play version maintenance |
 | [MADAM](MADAM/README.md) | Memory Allocation, Diagnostics, Automation & Adaptive Management subsystem and model safety contract |
 | [Licences](Licences/README.md) | Central third-party software and model licence collection |
 | [Notices](Notices/README.md) | Project and per-upstream distribution notices |
