@@ -28,6 +28,13 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('"raw_plan"', host)
         self.assertIn('hash == EXPECTED_SHA256', model)
 
+    def test_granite_native_generation_is_json_grammar_constrained(self):
+        bridge = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
+        self.assertIn("llama_sampler_init_grammar", bridge)
+        self.assertIn("kGraniteJsonObjectGrammar", bridge)
+        self.assertIn("llama_sampler_chain_add(sampler, json_grammar)", bridge)
+        self.assertIn("llama_sampler_chain_add(sampler, llama_sampler_init_greedy())", bridge)
+
     def test_ai_plan_is_compiled_and_applied_through_editor_transaction(self):
         compiler = self.read("app/src/main/java/com/directorx/editor/ai/AiEditProjectDocumentCompiler.kt")
         view_model = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt")
@@ -35,8 +42,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('baseDocument?.takeIf', compiler)
         self.assertIn('baseDocument = baseDocument', self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt"))
         self.assertIn('applyAiEditDocument(compiled, request.baseProjectRevision)', view_model)
-        self.assertIn('Create edit with AI', panel)
-        self.assertIn('Import Granite GGUF model', panel)
+        self.assertIn('stringResource(R.string.ai_edit_create)', panel)
+        self.assertIn('stringResource(R.string.ai_edit_import_model)', panel)
 
 
 if __name__ == "__main__":
