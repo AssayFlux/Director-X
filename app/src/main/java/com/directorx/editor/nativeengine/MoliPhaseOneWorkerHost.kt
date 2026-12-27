@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -120,12 +121,21 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
             val x1 = (decoded.width * right).toInt().coerceIn(x0 + 1, decoded.width)
             val y1 = (decoded.height * bottom).toInt().coerceIn(y0 + 1, decoded.height)
             val cropped = Bitmap.createBitmap(decoded, x0, y0, x1 - x0, y1 - y0)
-            transformed = if (outputWidth != null && outputHeight != null &&
-                (cropped.width != outputWidth || cropped.height != outputHeight)) {
-                Bitmap.createScaledBitmap(cropped, outputWidth, outputHeight, true).also {
-                    if (it !== cropped) cropped.recycle()
+            transformed = try {
+                if (outputWidth != null && outputHeight != null &&
+                    (cropped.width != outputWidth || cropped.height != outputHeight)) {
+                    Bitmap.createScaledBitmap(cropped, outputWidth, outputHeight, true).also {
+                        if (it !== cropped) cropped.recycle()
+                    }
+                } else {
+                    cropped
                 }
-            } else cropped
+            } catch (failure: Throwable) {
+                // If scaling fails, the crop is not yet owned by the outer
+                // cleanup path; release it explicitly before propagating.
+                cropped.recycle()
+                throw failure
+            }
             onProgress(0.7f)
             currentCoroutineContext().ensureActive()
 
@@ -134,11 +144,13 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
             val destination = File(root, "pixel-${UUID.randomUUID()}.png")
             val staging = File(root, ".${destination.name}.partial")
             try {
-                staging.outputStream().buffered().use { stream ->
+                FileOutputStream(staging).use { fileStream ->
+                    val stream = fileStream.buffered()
                     check(transformed!!.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
                         "PIXEL failed to encode the PNG output"
                     }
                     stream.flush()
+                    fileStream.fd.sync()
                 }
                 currentCoroutineContext().ensureActive()
                 check(staging.isFile && staging.length() > 0L && staging.renameTo(destination)) {
