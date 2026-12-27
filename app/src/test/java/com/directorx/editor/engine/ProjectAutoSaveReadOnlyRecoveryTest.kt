@@ -194,7 +194,7 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
             state = AutoSaveState(projectId = projectId),
         )
 
-        val result = autoSave.commitDocument(document) {
+        val result = autoSave.commitDocument(document) { _ ->
             throw java.io.IOException("simulated Room write failure")
         }
         val journal = commitJournal(projectId)
@@ -238,7 +238,7 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
             state = AutoSaveState(projectId = projectId),
         )
 
-        val committed = autoSave.commitDocument(newest) {}
+        val committed = autoSave.commitDocument(newest) { _ -> }
         assertTrue(committed.databaseSaved && committed.autoSaveSaved)
         assertTrue(autoSave.saveNow(delayed))
         val outcome = autoSave.loadRecoveryDataWithOutcome(projectId)
@@ -257,7 +257,7 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
         )
         var databaseWritten = false
 
-        val result = autoSave.commitDocument(document) { databaseWritten = true }
+        val result = autoSave.commitDocument(document) { _ -> databaseWritten = true }
 
         assertTrue(databaseWritten)
         assertTrue(result.databaseSaved)
