@@ -106,7 +106,7 @@ def main() -> None:
         "suspend fun analyzeAiEditSources(",
         "suspend fun createAiEditPlan(",
         "suspend fun createAiEditDocument(",
-        "GraniteEditPlanDecoder.decode(rawPlan, request)",
+        "GraniteEditPlanDecoder.decode(rawPlan, request, analysis)",
     ):
         if contract not in orchestrator_contract:
             fail(f"Offline Granite analysis/planning pipeline is missing {contract}")
