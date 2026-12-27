@@ -46,7 +46,7 @@ data class AiEditDocumentPatch(
             upsertTracks.map { it.id }.toSet().size == upsertTracks.size) {
             "AI revision patch contains invalid or duplicate track IDs"
         }
-        require(removeTrackIds.all(String::isContractId) &&
+        require(removeTrackIds.all { it.isAiPatchId() } &&
             removeTrackIds.intersect(upsertTracks.map { it.id }.toSet()).isEmpty()) {
             "AI revision patch has conflicting track operations"
         }
@@ -54,7 +54,7 @@ data class AiEditDocumentPatch(
             upsertTextOverlays.map { it.id }.toSet().size == upsertTextOverlays.size) {
             "AI revision patch contains invalid or duplicate overlay IDs"
         }
-        require(removeTextOverlayIds.all(String::isContractId) &&
+        require(removeTextOverlayIds.all { it.isAiPatchId() } &&
             removeTextOverlayIds.intersect(upsertTextOverlays.map { it.id }.toSet()).isEmpty()) {
             "AI revision patch has conflicting overlay operations"
         }
