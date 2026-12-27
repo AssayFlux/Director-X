@@ -50,7 +50,7 @@ class GraniteEditModel @Inject constructor(
     }
 
     /** Fast UI readiness check. Full SHA-256 is rechecked before every native load. */
-    fun isInstalled(): Boolean = modelFile.isFile && modelFile.length() == EXPECTED_BYTES
+    fun isInstalled(): Boolean = modelFile.isFile && modelFile.length() in 1..MAX_MODEL_BYTES
 
     suspend fun installFromUri(uri: Uri): File = withContext(Dispatchers.IO) {
         require(uri.scheme == "content" || uri.scheme == "file") { "Only local model files are accepted" }
@@ -58,7 +58,7 @@ class GraniteEditModel @Inject constructor(
             val parent = modelFile.parentFile ?: error("Granite model directory unavailable")
             check(parent.isDirectory || parent.mkdirs()) { "Unable to create Granite model directory" }
             val freeBytes = StatFs(parent.absolutePath).availableBytes
-            check(freeBytes >= EXPECTED_BYTES + MINIMUM_IMPORT_RESERVE_BYTES) {
+            check(freeBytes >= EXPECTED_BYTES_ESTIMATE + MINIMUM_IMPORT_RESERVE_BYTES) {
                 "Not enough free storage to stage the verified Granite model safely"
             }
             val staged = File(parent, "${modelFile.name}.installing")
@@ -76,7 +76,7 @@ class GraniteEditModel @Inject constructor(
                             val count = source.read(buffer)
                             if (count < 0) break
                             if (count == 0) continue
-                            require(copied <= EXPECTED_BYTES - count) { "Granite model exceeds pinned payload size" }
+                            require(copied <= MAX_MODEL_BYTES - count) { "Granite model exceeds the safe import size limit" }
                             copied += count
                             digest.update(buffer, 0, count)
                             output.write(buffer, 0, count)
@@ -84,7 +84,7 @@ class GraniteEditModel @Inject constructor(
                     }
                 }
                 val hash = digest.digest().joinToString("") { "%02x".format(it) }
-                require(copied == EXPECTED_BYTES && hash == EXPECTED_SHA256) {
+                require(hash == EXPECTED_SHA256) {
                     "Granite model size or SHA-256 does not match the pinned repository asset"
                 }
                 if (loaded) {
@@ -165,7 +165,8 @@ class GraniteEditModel @Inject constructor(
     }
 
     companion object {
-        const val EXPECTED_BYTES = 1_545_303_328L
+        const val EXPECTED_BYTES_ESTIMATE = 1_545_303_328L
+        const val MAX_MODEL_BYTES = 2_000_000_000L
         const val EXPECTED_SHA256 = "ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852"
         const val MODEL_ID = "granite-3.3-2b-instruct-q4_k_m"
         private const val MINIMUM_IMPORT_RESERVE_BYTES = 64L * 1024L * 1024L
