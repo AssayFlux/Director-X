@@ -30,6 +30,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('check(isWorkerAvailable("GRANITE_EDIT"))', orchestrator)
         self.assertIn('"raw_plan"', host)
         self.assertIn('hash == EXPECTED_SHA256', model)
+        self.assertIn('EXPECTED_SHA256 = "ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852"', model)
 
     def test_granite_native_generation_is_json_grammar_constrained(self):
         bridge = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
