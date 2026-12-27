@@ -45,8 +45,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('beatDetectionEngine.detectBeats(uri, onProgress)', orchestrator)
         self.assertIn('capability("SCENE", true', host)
         self.assertIn('capability("BEAT", true', host)
-        self.assertIn('else if (code_ == "BEAT") mebibytes = 64;', native)
-        self.assertIn('else if (code_ == "SCENE") mebibytes = 128;', native)
+        self.assertIn('else if (code_ == "BEAT") mebibytes = 256;', native)
+        self.assertIn('else if (code_ == "SCENE") mebibytes = 256;', native)
 
     def test_ai_plan_is_compiled_and_applied_through_editor_transaction(self):
         compiler = self.read("app/src/main/java/com/directorx/editor/ai/AiEditProjectDocumentCompiler.kt")
