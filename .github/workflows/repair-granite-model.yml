@@ -70,7 +70,8 @@ jobs:
           file='Models/Language/Granite3.3-2B-Instruct/granite-3.3-2b-instruct-Q4_K_M.gguf'
           expected_sha='ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852'
           expected_bytes='1545303328'
-          git add "$file" 'Models/Language/Granite3.3-2B-Instruct/Sha256Sums.txt' 'Models/Language/Granite3.3-2B-Instruct/VERIFIED-UPSTREAM.md'
+          git add "$file" 'Models/Language/Granite3.3-2B-Instruct/Sha256Sums.txt'
+          git add -f 'Models/Language/Granite3.3-2B-Instruct/VERIFIED-UPSTREAM.md'
           git commit -m 'models: replace Granite GGUF with verified IBM artifact'
           git show "HEAD:$file" | grep -Fx "oid sha256:$expected_sha"
           git show "HEAD:$file" | grep -Fx "size $expected_bytes"
