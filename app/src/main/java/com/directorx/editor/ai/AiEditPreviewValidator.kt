@@ -104,17 +104,78 @@ object AiEditPreviewValidator {
                     runCatching { retriever.release() }
                 }
             },
-            probeAudioTrack = { uri ->
-                val extractor = MediaExtractor()
-                try {
-                    extractor.setDataSource(context, uri, null)
-                    (0 until extractor.trackCount).any { index ->
-                        extractor.getTrackFormat(index).getString(android.media.MediaFormat.KEY_MIME)
-                            ?.startsWith("audio/") == true
-                    }
-                } finally {
-                    runCatching { extractor.release() }
-                }
-            },
+            probeAudioTrack = { uri -> probeDecodableAudio(context, uri) },
         )
+
+    /**
+     * Merely finding an audio MIME track is not a decode check. Feed bounded source
+     * packets to Android's decoder and require at least one decoded PCM output buffer.
+     */
+    private fun probeDecodableAudio(context: Context, uri: Uri): Boolean {
+        val extractor = MediaExtractor()
+        var decoder: android.media.MediaCodec? = null
+        var decoderStarted = false
+        try {
+            extractor.setDataSource(context, uri, null)
+            val audioTrack = (0 until extractor.trackCount).firstOrNull { index ->
+                extractor.getTrackFormat(index).getString(android.media.MediaFormat.KEY_MIME)
+                    ?.startsWith("audio/") == true
+            } ?: return false
+            val format = extractor.getTrackFormat(audioTrack)
+            val mime = format.getString(android.media.MediaFormat.KEY_MIME) ?: return false
+            extractor.selectTrack(audioTrack)
+            extractor.seekTo(0L, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+
+            decoder = android.media.MediaCodec.createDecoderByType(mime)
+            decoder.configure(format, null, null, 0)
+            decoder.start()
+            decoderStarted = true
+
+            val info = android.media.MediaCodec.BufferInfo()
+            var outputEnded = false
+            var decodedPcm = false
+            var iterations = 0
+            while (!outputEnded && !decodedPcm && iterations++ < MAX_AUDIO_DECODE_PROBE_ITERATIONS) {
+                val inputIndex = decoder.dequeueInputBuffer(AUDIO_DECODE_TIMEOUT_US)
+                if (inputIndex >= 0) {
+                    val input = decoder.getInputBuffer(inputIndex) ?: return false
+                    input.clear()
+                    val sampleSize = extractor.readSampleData(input, 0)
+                    if (sampleSize < 0) {
+                        decoder.queueInputBuffer(
+                            inputIndex, 0, 0, 0L,
+                            android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+                        )
+                    } else {
+                        val presentationTimeUs = extractor.sampleTime.coerceAtLeast(0L)
+                        decoder.queueInputBuffer(
+                            inputIndex, 0, sampleSize, presentationTimeUs, extractor.sampleFlags,
+                        )
+                        extractor.advance()
+                    }
+                }
+
+                val outputIndex = decoder.dequeueOutputBuffer(info, AUDIO_DECODE_TIMEOUT_US)
+                if (outputIndex >= 0) {
+                    decodedPcm = info.size > 0
+                    outputEnded = info.flags and android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                    decoder.releaseOutputBuffer(outputIndex, false)
+                } else if (outputIndex == android.media.MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED ||
+                    outputIndex == android.media.MediaCodec.INFO_OUTPUT_FORMAT_CHANGED
+                ) {
+                    // The next dequeue call observes the newly configured output buffers/format.
+                }
+            }
+            return decodedPcm
+        } catch (_: Exception) {
+            return false
+        } finally {
+            if (decoderStarted) runCatching { decoder?.stop() }
+            runCatching { decoder?.release() }
+            runCatching { extractor.release() }
+        }
+    }
+
+    private const val AUDIO_DECODE_TIMEOUT_US = 10_000L
+    private const val MAX_AUDIO_DECODE_PROBE_ITERATIONS = 256
 }
