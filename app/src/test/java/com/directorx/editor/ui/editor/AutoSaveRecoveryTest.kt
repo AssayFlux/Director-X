@@ -78,7 +78,7 @@ class AutoSaveRecoveryTest {
         val viewModel = locate("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt").readText()
         val autoSave = locate("app/src/main/java/com/directorx/editor/engine/ProjectAutoSave.kt").readText()
 
-        assertTrue(autoSave.contains("onSaveResult(true, request)"))
+        assertTrue(autoSave.contains("onSaveResult(true, request.copy(writeDisposition = disposition))"))
         assertTrue(autoSave.contains("onSaveResult(false, request)"))
         assertTrue(viewModel.contains("onSaveResult = { succeeded, request ->"))
         assertTrue(viewModel.contains("savedStateTracker.saveSucceeded(attempt, currentProjectFingerprint())"))
