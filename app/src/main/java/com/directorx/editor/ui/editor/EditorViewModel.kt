@@ -1073,7 +1073,12 @@ class EditorViewModel @Inject constructor(
                             val attempt = request?.let {
                                 SaveAttempt(it.saveToken, it.documentFingerprint)
                             }
-                            if (succeeded && request != null && attempt != null) {
+                            if (succeeded && request == null) {
+                                // The autosave worker reports null when the
+                                // snapshot was unchanged or superseded by a
+                                // newer durable revision. No Room mirror is
+                                // needed and this is not a save failure.
+                            } else if (succeeded && request != null && attempt != null) {
                                 try {
                                     if (currentFingerprint == request.documentFingerprint) {
                                         documentCoordinator.saveDatabase(
