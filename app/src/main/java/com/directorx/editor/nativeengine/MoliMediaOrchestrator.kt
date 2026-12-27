@@ -7,6 +7,7 @@ import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.os.SystemClock
 import androidx.annotation.Keep
+import com.directorx.editor.ai.SceneChangeAnalyzer
 import com.directorx.editor.model.Caption
 import com.directorx.editor.engine.FFmpegEngine
 import com.directorx.editor.engine.BeatDetectionEngine
@@ -1142,6 +1143,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
         val uriText = inputs.optString("uri").takeIf { it.isNotBlank() }
             ?: throw IllegalArgumentException("$codename requires a non-empty uri")
         val uri = Uri.parse(uriText)
+        require(uri.scheme == "content" || uri.scheme == "file") {
+            "$codename accepts only local content:// or file:// media URIs"
+        }
         return when (codename.uppercase()) {
             "PIXEL" -> {
                 val result = pixelTransform(
