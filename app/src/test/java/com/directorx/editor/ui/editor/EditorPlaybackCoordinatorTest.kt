@@ -115,7 +115,7 @@ class EditorPlaybackCoordinatorTest {
             wait = {
                 if (port.compositionPreparing) {
                     port.compositionPreparing = false
-                    positionMs += 300L
+                    port.positionMs += 300L
                 }
             },
             frameWait = { delay(60_000L) },
