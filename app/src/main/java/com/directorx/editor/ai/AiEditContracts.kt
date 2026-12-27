@@ -121,7 +121,8 @@ data class AiEditPlan(
         require(operations.map { it.operationId }.toSet().size == operations.size) { "Operation IDs must be unique" }
 
         val assets = request.sourceAssets.associateBy { it.id }
-        val operationIds = operations.map { it.operationId }.toSet()
+        val clipOperationIds = operations.filterIsInstance<AiEditOperation.PlaceClip>()
+            .map { it.operationId }.toSet()
         operations.forEach { operation ->
             when (operation) {
                 is AiEditOperation.PlaceClip -> {
@@ -130,8 +131,12 @@ data class AiEditPlan(
                     require(asset.kind == AiEditAssetKind.VIDEO) { "PlaceClip requires a video source" }
                     require(operation.sourceStartMs >= 0L && operation.sourceEndMs > operation.sourceStartMs &&
                         operation.sourceEndMs <= asset.durationMs) { "Clip source range is invalid" }
-                    require(operation.timelineStartMs >= 0L && operation.trackId.isContractId()) {
-                        "Clip timeline position or track ID is invalid"
+                    val clipDurationMs = operation.sourceEndMs - operation.sourceStartMs
+                    require(operation.timelineStartMs >= 0L &&
+                        operation.timelineStartMs <= request.output.targetDurationMs - clipDurationMs &&
+                        operation.trackId.isContractId()
+                    ) {
+                        "Clip timeline position exceeds the requested output or its track ID is invalid"
                     }
                 }
                 is AiEditOperation.AddCaption -> {
@@ -150,8 +155,8 @@ data class AiEditPlan(
                     require(operation.gainDb.isFinite() && operation.gainDb in -60f..24f) { "Audio gain is outside -60..24 dB" }
                 }
                 is AiEditOperation.AddTransition -> {
-                    require(operation.fromOperationId in operationIds && operation.toOperationId in operationIds) {
-                        "Transition references an unknown operation"
+                    require(operation.fromOperationId in clipOperationIds && operation.toOperationId in clipOperationIds) {
+                        "Transition endpoints must reference placed video clips"
                     }
                     require(operation.fromOperationId != operation.toOperationId) { "Transition endpoints must differ" }
                     require(operation.durationMs in 1L..10_000L) { "Transition duration is invalid" }
