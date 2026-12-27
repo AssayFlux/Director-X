@@ -190,7 +190,10 @@ object BundledModelAssets {
         }
         if (unavailable.isEmpty()) {
             val stagedMarker = File(root, "bundled-model-assets.installing")
-            stagedMarker.writeText(BuildConfig.VERSION_CODE.toString(), Charsets.UTF_8)
+            java.io.FileOutputStream(stagedMarker).use { markerOutput ->
+                markerOutput.write(BuildConfig.VERSION_CODE.toString().toByteArray(Charsets.UTF_8))
+                markerOutput.fd.sync()
+            }
             if (installMarker.exists()) installMarker.delete()
             check(stagedMarker.renameTo(installMarker)) { "Unable to publish bundled model installation marker" }
         }
