@@ -11,7 +11,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -122,8 +125,20 @@ class GraniteEditModel @Inject constructor(
                     }
                     loaded = true
                 }
-                GraniteNativeBridge.nativeGenerate(prompt, maxTokens)
-                    ?: throw IllegalStateException("Granite generation failed or returned no output")
+                val generation = async(Dispatchers.IO) {
+                    GraniteNativeBridge.nativeGenerate(prompt, maxTokens)
+                }
+                try {
+                    generation.await()
+                        ?: throw IllegalStateException("Granite generation failed or returned no output")
+                } catch (cancelled: CancellationException) {
+                    // llama.cpp runs inside a blocking JNI call. Coroutine cancellation
+                    // alone cannot stop it; signal the native token loop and join before
+                    // releasing the model mutex or allowing a subsequent inference.
+                    GraniteNativeBridge.nativeCancel()
+                    generation.cancelAndJoin()
+                    throw cancelled
+                }
             }
         }
 
@@ -160,5 +175,6 @@ internal object GraniteNativeBridge {
     init { System.loadLibrary("directorx_moli") }
     external fun nativeLoad(modelPath: String, threads: Int, contextTokens: Int): Boolean
     external fun nativeGenerate(prompt: String, maxTokens: Int): String?
+    external fun nativeCancel()
     external fun nativeUnload()
 }

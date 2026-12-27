@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <algorithm>
+#include <atomic>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -11,6 +12,7 @@ llama_model* g_model = nullptr;
 llama_context* g_context = nullptr;
 const llama_vocab* g_vocab = nullptr;
 bool g_backend_ready = false;
+std::atomic<bool> g_cancel_requested{false};
 
 // Generic JSON-object grammar. The Kotlin decoder remains the authoritative
 // schema/allowlist validator for AI edit operations after token generation.
@@ -99,6 +101,7 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
     env->ReleaseStringUTFChars(prompt_value, chars);
     if (prompt.empty() || prompt.size() > 80U * 1024U) return nullptr;
 
+    g_cancel_requested.store(false, std::memory_order_relaxed);
     std::lock_guard<std::mutex> guard(g_mutex);
     if (!g_context || !g_vocab) return nullptr;
     llama_memory_clear(llama_get_memory(g_context), true);
@@ -108,7 +111,7 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
         static_cast<int32_t>(tokens.size()), true, false);
     if (count <= 0 || static_cast<uint32_t>(count) >= llama_n_ctx(g_context)) return nullptr;
     tokens.resize(static_cast<size_t>(count));
-    if (!decode(tokens)) return nullptr;
+    if (!decode(tokens) || g_cancel_requested.load(std::memory_order_relaxed)) return nullptr;
 
     auto sampler_params = llama_sampler_chain_default_params();
     llama_sampler* sampler = llama_sampler_chain_init(sampler_params);
@@ -124,6 +127,7 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
     std::string output;
     const uint32_t context_limit = llama_n_ctx(g_context);
     for (int32_t i = 0; i < max_tokens; ++i) {
+        if (g_cancel_requested.load(std::memory_order_relaxed)) break;
         const llama_token token = llama_sampler_sample(sampler, g_context, -1);
         if (llama_vocab_is_eog(g_vocab, token)) break;
         llama_sampler_accept(sampler, token);
@@ -160,10 +164,18 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
         llama_batch_free(batch);
 #pragma GCC diagnostic pop
-        if (status != 0) break;
+        if (status != 0 || g_cancel_requested.load(std::memory_order_relaxed)) break;
     }
+    const bool cancelled = g_cancel_requested.load(std::memory_order_relaxed);
     llama_sampler_free(sampler);
-    return output.empty() ? nullptr : env->NewStringUTF(output.c_str());
+    return cancelled || output.empty() ? nullptr : env->NewStringUTF(output.c_str());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_directorx_editor_ai_GraniteNativeBridge_nativeCancel(JNIEnv*, jobject) {
+    // This deliberately does not acquire g_mutex: nativeGenerate owns it while
+    // decoding tokens, and cancellation must be able to reach that loop.
+    g_cancel_requested.store(true, std::memory_order_relaxed);
 }
 
 extern "C" JNIEXPORT void JNICALL

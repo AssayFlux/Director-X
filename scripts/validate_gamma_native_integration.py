@@ -92,6 +92,9 @@ def main() -> None:
         "llama_memory_clear",
         "llama_sampler_init_greedy",
         "llama_decode",
+        "std::atomic<bool> g_cancel_requested",
+        "g_cancel_requested.load",
+        "nativeCancel",
     ):
         if contract not in granite_native:
             fail(f"Granite llama.cpp inference bridge is missing {contract}")
