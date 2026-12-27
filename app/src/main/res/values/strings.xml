@@ -4055,4 +4055,25 @@
     <string name="settings_appearance_preview_shadow">Shadow: %1$s</string>
     <string name="settings_appearance_preview_motion_duration">Motion %1$d%% · Duration %2$d%%</string>
     <string name="brand_signature_content_description">Md Safarujjaman\'s signature</string>
+    <!-- Offline autonomous AI editing and local engine feedback. -->
+    <string name="ai_edit_granite_title">AI Editing — Granite 3.3 2B</string>
+    <string name="ai_edit_granite_description">Let the offline model analyse your footage and build an editable timeline. This is separate from the automatic highlight scorer above.</string>
+    <string name="ai_edit_prompt_label">Describe the video you want</string>
+    <string name="ai_edit_output_format">Output format</string>
+    <string name="ai_edit_running_status">Analysing media and planning the edit offline…</string>
+    <string name="ai_edit_cancel">Cancel AI editing</string>
+    <string name="ai_edit_warning_bullet">• %1$s</string>
+    <string name="ai_edit_apply_timeline">Apply generated editable timeline</string>
+    <string name="ai_edit_discard">Discard generated edit</string>
+    <string name="ai_edit_create">Create edit with AI</string>
+    <string name="ai_edit_granite_installed">Granite 3.3 2B model verified and installed locally.</string>
+    <string name="chroma_supported_operations">MOLI CHROMA supports AUTO_COLOR or AUTO_KEY from the editor.</string>
+    <string name="chroma_no_correction">MOLI CHROMA found no correction to apply.</string>
+    <string name="chroma_stale_clip">The selected clip changed during CHROMA analysis; no result was applied.</string>
+    <string name="chroma_effects_applied">MOLI CHROMA applied %1$d effect(s).</string>
+    <string name="chroma_analysis_failed">MOLI CHROMA analysis failed; the project was not changed.</string>
+    <string name="ai_edit_stale_or_empty">AI edit is stale or contains no video timeline. Generate it again.</string>
+    <string name="ai_edit_document_invalid">AI edit document failed validation: %1$s</string>
+    <string name="ai_edit_applied">AI edit applied to the editable timeline.</string>
+    <string name="unknown_error">unknown error</string>
 </resources>
