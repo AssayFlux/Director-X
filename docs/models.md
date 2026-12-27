@@ -1,6 +1,8 @@
 # Director X model registry
 
-The canonical repository-side model catalogue is `Models/`. It stores version-pinned artifacts and provenance; it is **not** an Android assets directory. Runtime engines download models into feature-owned app-private storage and verify SHA-256 before inference. Do not package these weights in the APK or copy them into `app/src/main/assets` or `res/raw`.
+The canonical repository-side model catalogue is `Models/`. It stores version-pinned artifacts and provenance. Director X supports two offline delivery modes: selected model assets embedded in the Play application package, and a separately transferred, checksum-verified offline model pack for complete sideload provisioning. The app must never require an upstream model host for a feature advertised as offline-ready. The exact release packaging contract and remaining implementation gates are documented in [offline-model-pack.md](offline-model-pack.md).
+
+Do not infer that a catalogue entry is installed or integrated. Only verified runtime assets with an activation record, a matching tensor contract, a cleared model-weight licence, and device acceptance may be marked ready. Existing explicit HTTP download flows are optional online conveniences only; they are not the provisioning path for the complete offline pack.
 
 ## Canonical model locations
 
@@ -21,21 +23,20 @@ The canonical repository-side location for each model family is the model catalo
 
 Each model directory contains `Source.txt` and `Sha256Sums.txt`. Model files use PascalCase names while retaining their original `.onnx` or `.tflite` format. The runtime engine may intentionally save a downloaded file under a different feature-local filename; that does not change the catalogue artifact name.
 
-## Runtime download and integrity policy
+## Runtime integrity policy
 
-- Engines download from the model owner's pinned upstream revision (or immutable source URL), not from GitHub's raw view of this repository's LFS files.
+- Every model payload must be pinned to an immutable revision and checked against expected SHA-256 and size limits before activation.
 - GitHub raw URLs for Git LFS-backed files return pointer text unless the LFS media endpoint is explicitly used. The application must never treat an LFS pointer as model bytes.
-- Every download is checked against its expected SHA-256 and size limits before the model can be activated.
-- Keep explicit user download flows, cancellation, app-private storage, cleanup and existing ONNX/TFLite session contracts.
 - A catalogue copy is for provenance and review; its presence does not automatically install a model on a device.
+- Local offline-pack import must use the hardened, transactional contract in `docs/offline-model-pack.md`. Do not silently fall back to HTTP when a local pack is missing or invalid.
 
 ## Whisper vocabulary exception
 
-The uploaded `vocab.json` was excluded because it does not match the vocabulary pinned for the encoder/decoder revision. `WhisperEngine` downloads the vocabulary from the matching pinned Hugging Face revision and verifies its expected SHA-256 before activation. Do not restore the mismatched upload.
+The uploaded `vocab.json` was excluded because it does not match the vocabulary pinned for the encoder/decoder revision. `WhisperEngine` downloads the vocabulary from the matching pinned Hugging Face revision and verifies its expected SHA-256 before activation. Do not restore the mismatched upload until a matching offline vocabulary artifact has been pinned and verified.
 
 ## Model activation record
 
-A model catalogue entry is a candidate until its activation record contains all of the following evidence: immutable revision, SHA-256, Model-weight licence, Input/output tensor contract, target-device compatibility, and capability gate. Catalogue presence is not evidence that a model is bundled and does not establish that the model is installed, runtime-integrated, or enabled.
+A model catalogue entry is a candidate until its activation record contains all of the following evidence: immutable revision, SHA-256, model-weight licence, input/output tensor contract, target-device compatibility, and capability gate. Catalogue presence is not evidence that a model is bundled, installed, runtime-integrated, or enabled.
 
 ## Separate MAAM model
 
