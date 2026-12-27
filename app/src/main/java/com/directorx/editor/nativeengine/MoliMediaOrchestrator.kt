@@ -268,7 +268,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 if (ready("SCENE")) {
                     try {
                         val scene = runAiEditAnalysisWorker("SCENE", uri, asset.durationMs)
-                        item.put("sceneAnalysis", scene.optJSONObject("scene_analysis") ?: JSONObject())
+                        item.put("sceneAnalysis", scene)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {

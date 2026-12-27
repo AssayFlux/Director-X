@@ -44,6 +44,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         native = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
         self.assertIn('"TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT", "SCENE", "BEAT"', orchestrator)
         self.assertIn('sampleSceneChanges(retriever, durationMs)', orchestrator)
+        self.assertIn('item.put("sceneAnalysis", scene)', orchestrator)
         self.assertIn('getScaledFrameAtTime', orchestrator)
         self.assertIn('beatDetectionEngine.detectBeats(uri, onProgress)', orchestrator)
         self.assertIn('capability("SCENE", true', host)
