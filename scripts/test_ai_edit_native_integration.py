@@ -59,7 +59,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("GraniteNativeBridge.nativeResetCancel()", model)
         self.assertIn("external fun nativeResetCancel()", model)
         self.assertIn("nativeResetCancel(JNIEnv*", bridge)
-        self.assertNotIn("g_cancel_requested.store(false, std::memory_order_relaxed);\\n    std::lock_guard<std::mutex> guard(g_mutex);", bridge)
+        generation = bridge.split("Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate", 1)[1].split("Java_com_directorx_editor_ai_GraniteNativeBridge_nativeResetCancel", 1)[0]
+        self.assertNotIn("g_cancel_requested.store(false", generation)
 
     def test_granite_bridge_uses_non_deprecated_llama_batch_api(self):
         bridge = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
