@@ -67,6 +67,19 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
         check(missing.isEmpty()) {
             "Bundled offline model payloads missing from Android assets: ${missing.joinToString()}"
         }
+
+        // A Git LFS pointer is a non-empty text file, so existence/size checks
+        // alone can accidentally package a pointer as an ONNX/TFLite model.
+        val unresolvedLfsPointers = requiredAssets.filter { relative ->
+            val file = bundledModelAssetsDir.get().file(relative).asFile
+            file.isFile && file.inputStream().bufferedReader().use { reader ->
+                reader.readLine()?.trim() == "version https://git-lfs.github.com/spec/v1"
+            }
+        }
+        check(unresolvedLfsPointers.isEmpty()) {
+            "Bundled model assets contain unresolved Git LFS pointers: ${unresolvedLfsPointers.joinToString()}. " +
+                "Fetch the LFS objects before building; pointer files must never be packaged as model weights."
+        }
         val totalBytes = requiredAssets.sumOf { bundledModelAssetsDir.get().file(it).asFile.length() }
         println("Verified ${requiredAssets.size} bundled offline model payloads (${totalBytes / 1_000_000} MB)")
     }
