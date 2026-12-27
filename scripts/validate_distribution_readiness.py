@@ -131,7 +131,7 @@ def write_fixture(root: Path, relative: str, text: str) -> None:
 
 
 def write_minimal_repo(root: Path, readme: str, full_description: str) -> None:
-    write_fixture(root, "version.properties", "versionName=v3.74.63\\nversionCode=200\\n")
+    write_fixture(root, "version.properties", "versionName=v3.74.63\nversionCode=200\n")
     write_fixture(root, "README.md", readme)
     write_fixture(root, "fastlane/metadata/android/en-US/title.txt", "ClearCut\n")
     write_fixture(
