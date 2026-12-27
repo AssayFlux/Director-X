@@ -6743,39 +6743,44 @@ class EditorViewModel @Inject constructor(
 
     fun saveProject() {
         val snapshot = _state.value
+        viewModelScope.launch { persistProjectSnapshot(snapshot) }
+    }
+
+    /** AI commits await this path so the editor does not report a completed apply before persistence responds. */
+    private suspend fun saveProjectAndAwait(): Boolean = persistProjectSnapshot(_state.value)
+
+    private suspend fun persistProjectSnapshot(snapshot: EditorState): Boolean {
         val project = projectForSave(snapshot)
         val document = buildProjectDocument(snapshot, project)
         val fingerprint = projectStateFingerprint(project, document.state)
         val (attempt, status) = savedStateTracker.beginSave(fingerprint)
         applySavedStateStatus(status)
 
-        viewModelScope.launch {
-            try {
-                val result = documentCoordinator.save(
-                    document = document,
-                    persistenceAllowed = recoveryOpenComplete && !autoSaveBlockedByRecovery,
-                )
-                if (result.databaseSaved) {
-                    applySavedProjectMetadata(project)
-                }
+        return try {
+            val result = documentCoordinator.save(
+                document = document,
+                persistenceAllowed = recoveryOpenComplete && !autoSaveBlockedByRecovery,
+            )
+            if (result.databaseSaved) applySavedProjectMetadata(project)
 
-                // Credit snapshot; later edits stay dirty.
-                if (result.succeeded) {
-                    applySavedStateStatus(
-                        savedStateTracker.saveSucceeded(attempt, currentProjectFingerprint())
-                    )
-                } else {
-                    applySavedStateStatus(
-                        savedStateTracker.saveFailed(attempt, currentProjectFingerprint())
-                    )
-                }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                AppLog.e("EditorVM", "Project save failed", e)
+            // Credit only this exact snapshot; later manual edits remain dirty.
+            if (result.succeeded) {
+                applySavedStateStatus(
+                    savedStateTracker.saveSucceeded(attempt, currentProjectFingerprint())
+                )
+            } else {
                 applySavedStateStatus(
                     savedStateTracker.saveFailed(attempt, currentProjectFingerprint())
                 )
             }
+            result.succeeded
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            AppLog.e("EditorVM", "Project save failed", e)
+            applySavedStateStatus(
+                savedStateTracker.saveFailed(attempt, currentProjectFingerprint())
+            )
+            false
         }
     }
 
