@@ -4078,4 +4078,12 @@
     <string name="unknown_error">unknown error</string>
     <string name="ai_edit_model_importing">Verifying and importing model…</string>
     <string name="ai_edit_import_model">Import Granite GGUF model</string>
+    <string name="ai_edit_apply_revision">Apply AI revision</string>
+    <string name="ai_edit_preview_ready_title">Playable preview ready in the editor</string>
+    <string name="ai_edit_preview_ready_body">Review the current timeline in the editor preview. Revisions applied: %1$d. Export remains a separate approval action.</string>
+    <string name="ai_edit_revision_prompt">Describe what you want changed</string>
+    <string name="ai_edit_revise">Revise this edit with AI</string>
+    <string name="ai_edit_play_preview">Play preview in editor</string>
+    <string name="ai_edit_approve_export">Approve and open Export</string>
+    <string name="ai_edit_manual_takeover">Continue in Manual Editing</string>
 </resources>
