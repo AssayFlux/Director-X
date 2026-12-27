@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.content.Context
 import android.net.Uri
 import android.media.MediaMetadataRetriever
+import android.os.Build
 import android.os.SystemClock
 import androidx.annotation.Keep
 import com.directorx.editor.ai.SceneChangeAnalyzer
@@ -386,10 +387,19 @@ class MoliMediaOrchestrator @Inject internal constructor(
         while (timestampMs < durationMs && attemptedFrames < maxSamples) {
             attemptedFrames++
             currentCoroutineContext().ensureActive()
-            val frame = retriever.getFrameAtTime(
-                timestampMs.coerceAtMost(Long.MAX_VALUE / 1_000L) * 1_000L,
-                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-            )
+            val timestampUs = timestampMs.coerceAtMost(Long.MAX_VALUE / 1_000L) * 1_000L
+            // API 27+ can downsample during decode. Avoid allocating a full 4K/8K
+            // bitmap for every scene sample; older devices retain the bounded fallback.
+            val frame = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                retriever.getScaledFrameAtTime(
+                    timestampUs,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    64,
+                    36,
+                )
+            } else {
+                retriever.getFrameAtTime(timestampUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            }
             if (frame != null) {
                 var scaled: Bitmap? = null
                 try {

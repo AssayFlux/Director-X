@@ -1050,8 +1050,8 @@ public:
         else if (code_ == "UPSCALE") mebibytes = 512;
         else if (code_ == "CHROMA") mebibytes = 128;
         else if (code_ == "DENOISE") mebibytes = 256;
-        else if (code_ == "BEAT") mebibytes = 64;
-        else if (code_ == "SCENE") mebibytes = 128;
+        else if (code_ == "BEAT") mebibytes = 256;
+        else if (code_ == "SCENE") mebibytes = 256;
         else if (code_ == "GRANITE_EDIT") mebibytes = 2200;
         return mebibytes * 1024ULL * 1024ULL;
     }
