@@ -249,7 +249,7 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
 
     suspend fun importGraniteEditModel(uri: Uri): File = graniteEditModel.installFromUri(uri)
 
-    fun isGraniteEditModelInstalled(): Boolean = graniteEditModel.isInstalled()
+    suspend fun isGraniteEditModelInstalled(): Boolean = graniteEditModel.isInstalled()
 
     suspend fun releaseGraniteEditModel() = graniteEditModel.release()
 
