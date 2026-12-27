@@ -116,18 +116,22 @@ object GraniteEditPlanDecoder {
             Do not overlap clips on the same track. All source ranges and operations must fit their source and output durations.
             <|end_of_text|>
             <|start_of_role|>user<|end_of_role|>
-            USER INTENT:
-            ${request.prompt}
+            USER INTENT (JSON string; special-token delimiters escaped):
+            ${escapeSpecialTokenDelimiters(JSONObject.quote(request.prompt))}
             OUTPUT:
             ${output}
             SOURCES:
             ${assets}
             ANALYSIS:
-            ${analysis}
+            ${escapeSpecialTokenDelimiters(analysis.toString())}
             <|end_of_text|>
             <|start_of_role|>assistant<|end_of_role|>
         """.trimIndent()
     }
+
+    /** Keep untrusted user/transcript text from injecting Granite's structural tokens. */
+    private fun escapeSpecialTokenDelimiters(value: String): String =
+        value.replace("<", "\\u003c").replace(">", "\\u003e")
 
     private fun JSONObject.requiredString(key: String): String {
         val value = opt(key)
