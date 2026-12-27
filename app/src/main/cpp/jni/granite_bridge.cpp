@@ -117,7 +117,6 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
     env->ReleaseStringUTFChars(prompt_value, chars);
     if (prompt.empty() || prompt.size() > 80U * 1024U) return nullptr;
 
-    g_cancel_requested.store(false, std::memory_order_relaxed);
     std::lock_guard<std::mutex> guard(g_mutex);
     if (!g_context || !g_vocab) return nullptr;
     llama_memory_clear(llama_get_memory(g_context), true);
@@ -163,6 +162,14 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
     const bool cancelled = g_cancel_requested.load(std::memory_order_relaxed);
     llama_sampler_free(sampler);
     return cancelled || output.empty() ? nullptr : env->NewStringUTF(output.c_str());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_directorx_editor_ai_GraniteNativeBridge_nativeResetCancel(JNIEnv*, jobject) {
+    // Kotlin calls this while holding the model lifecycle mutex, before it
+    // schedules nativeGenerate. Never reset cancellation inside generation:
+    // that would erase a cancellation that races with JNI thread startup.
+    g_cancel_requested.store(false, std::memory_order_relaxed);
 }
 
 extern "C" JNIEXPORT void JNICALL
