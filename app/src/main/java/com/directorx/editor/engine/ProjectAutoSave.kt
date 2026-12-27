@@ -18,11 +18,18 @@ import javax.inject.Singleton
 private const val TAG = "ProjectAutoSave"
 private const val MAX_AUTOSAVE_FILE_BYTES = 25_000_000L
 
+enum class AutoSaveWriteDisposition {
+    WRITTEN,
+    UNCHANGED,
+    SUPERSEDED,
+}
+
 data class AutoSaveRequest(
     val project: Project,
     val state: AutoSaveState,
     val saveToken: Long,
     val documentFingerprint: String,
+    val writeDisposition: AutoSaveWriteDisposition = AutoSaveWriteDisposition.WRITTEN,
 )
 
 internal fun collectMediaReferenceUrisFromAutoSaveJson(raw: String): Set<String> {
@@ -122,12 +129,9 @@ class ProjectAutoSave @Inject constructor(
                     request = getRequest()
                     val document = ProjectDocumentApplicator.capture(request.project, request.state)
                     val fingerprint = projectDocumentPersistenceFingerprint(document)
-                    val wroteSnapshot = saveDocument(document, fingerprint)
+                    val disposition = saveDocument(document, fingerprint)
                     consecutiveFailures = 0
-                    // Only ask Room to mirror a snapshot that this pass actually
-                    // committed. Unchanged or superseded requests must not write
-                    // stale project metadata back into the database.
-                    onSaveResult(true, request.takeIf { wroteSnapshot })
+                    onSaveResult(true, request.copy(writeDisposition = disposition))
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     consecutiveFailures++
@@ -433,24 +437,24 @@ class ProjectAutoSave @Inject constructor(
     private suspend fun saveDocument(
         document: ProjectDocument,
         fingerprint: String,
-    ): Boolean = saveMutex.withLock {
+    ): AutoSaveWriteDisposition = saveMutex.withLock {
         val projectId = document.project.id
         val contents = ProjectDocumentApplicator.encode(document)
+        val latest = latestPersistedDocument(projectId)
+        if (latest != null && latest.project.updatedAt > document.project.updatedAt) {
+            AppLog.w(TAG, "Skipped stale autosave snapshot for $projectId; a newer revision is already recoverable")
+            return@withLock AutoSaveWriteDisposition.SUPERSEDED
+        }
         // Skip the temp-write + double-rename + backup churn when nothing
         // changed since the last save — the periodic loop fires every 30s
         // regardless of activity, which otherwise grinds flash storage all
         // session long on an idle project.
         if (lastSavedFingerprints[projectId] == fingerprint && getAutoSaveFile(projectId).exists()) {
-            return@withLock false
-        }
-        val latest = latestPersistedDocument(projectId)
-        if (latest != null && latest.project.updatedAt > document.project.updatedAt) {
-            AppLog.w(TAG, "Skipped stale autosave snapshot for $projectId; a newer revision is already recoverable")
-            return@withLock false
+            return@withLock AutoSaveWriteDisposition.UNCHANGED
         }
         writeAutoSaveFileLocked(projectId, contents)
         lastSavedFingerprints[projectId] = fingerprint
-        true
+        AutoSaveWriteDisposition.WRITTEN
     }
 
     private fun recoveryRevision(outcome: LoadOutcome.Loaded): Long =
