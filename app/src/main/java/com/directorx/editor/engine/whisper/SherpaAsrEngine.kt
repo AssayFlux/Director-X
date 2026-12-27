@@ -13,13 +13,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Stub engine -- requires the official Sherpa-ONNX Android AAR for the native backend.
- * See ROADMAP.md (Tier A.1, refreshed in Round 6 R6.8).
+ * ASR adapter status: the active transcription path currently uses built-in Whisper
+ * tiny.en through ONNX Runtime. Sherpa-ONNX v2.0.4 is already a project dependency
+ * for offline TTS, but its Whisper ASR API is not wired into this class yet.
  *
- * Delegates to built-in [WhisperEngine] (ONNX Runtime) when Sherpa-ONNX is unavailable.
- *
- * Sherpa-ONNX target:
- *   https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.2/sherpa-onnx-1.13.2.aar
+ * The model recommendations below describe intended future targets, not active
+ * runtime capabilities. The current backend must never advertise multilingual
+ * support or label English-only output with a caller-supplied non-English language.
  *
  * ## Three-target model policy (R6.8)
  *
@@ -168,7 +168,11 @@ class SherpaAsrEngine @Inject constructor(
         language: String = "en",
         onProgress: (Float) -> Unit = {}
     ): TranscriptionResult = withContext(Dispatchers.IO) {
-        AppLog.d(TAG, "transcribe: delegating to built-in WhisperEngine (Sherpa-ONNX not available)")
+        require(supportsLanguageForBackend(activeBackend, language)) {
+            "The active Whisper tiny.en backend supports English only. " +
+                "Multilingual Whisper is not integrated yet."
+        }
+        AppLog.d(TAG, "transcribe: using verified English-only Whisper tiny.en backend")
         val segments = whisperEngine.transcribe(uri, onProgress)
         TranscriptionResult(
             segments = segments.map { seg ->
@@ -178,28 +182,37 @@ class SherpaAsrEngine @Inject constructor(
                     endTimeMs = seg.endMs
                 )
             },
-            language = language,
+            language = "en",
             durationMs = segments.lastOrNull()?.endMs ?: 0L
         )
     }
 
-    /**
-     * Get list of supported languages for the active model.
-     */
-    fun getSupportedLanguages(): List<String> {
-        return WHISPER_LANGUAGES
-    }
+    /** Languages actually supported by the currently wired backend (not target models). */
+    fun getSupportedLanguages(): List<String> = supportedLanguagesForBackend(activeBackend)
 
     companion object {
         private const val TAG = "SherpaASR"
-        const val TARGET_SHERPA_ONNX_VERSION = "1.13.2"
-        const val MIN_MOONSHINE_V2_SHERPA_VERSION = "1.12.28"
-        const val ANDROID_AAR_ASSET_NAME = "sherpa-onnx-$TARGET_SHERPA_ONNX_VERSION.aar"
-        const val ANDROID_AAR_DOWNLOAD_URL =
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$TARGET_SHERPA_ONNX_VERSION/$ANDROID_AAR_ASSET_NAME"
+        const val TARGET_SHERPA_ONNX_VERSION = "v2.0.4"
+        const val SHERPA_ONNX_DEPENDENCY_COORDINATE =
+            "com.github.k2-fsa.sherpa-onnx:sherpa-onnx:$TARGET_SHERPA_ONNX_VERSION"
         val DEFAULT_ENGLISH_MODEL: ModelVariant = ModelVariant.MOONSHINE_V2_TINY_EN
         val MULTILINGUAL_FALLBACK_MODEL: ModelVariant = ModelVariant.WHISPER_TINY_MULTILINGUAL
         val PREMIUM_MULTILINGUAL_MODEL: ModelVariant = ModelVariant.WHISPER_LARGE_V3_TURBO_MULTILINGUAL
+
+        /** The built-in Whisper tiny.en path is the only ASR backend currently wired. */
+        fun supportedLanguagesForBackend(backend: AsrBackend): List<String> = when (backend) {
+            AsrBackend.BUILTIN_WHISPER -> listOf("en")
+            AsrBackend.SHERPA_ONNX -> emptyList()
+        }
+
+        fun supportsLanguageForBackend(backend: AsrBackend, language: String): Boolean {
+            val normalized = language.trim().lowercase(Locale.US)
+            return when (backend) {
+                AsrBackend.BUILTIN_WHISPER ->
+                    normalized == "en" || normalized.startsWith("en-") || normalized == "english"
+                AsrBackend.SHERPA_ONNX -> false
+            }
+        }
 
         /**
          * Three-target ASR policy (R6.8):
@@ -227,6 +240,7 @@ class SherpaAsrEngine @Inject constructor(
         // function above accepts defaults for both premium flags, so existing one-arg
         // call sites keep working. Avoids Kotlin overload-resolution ambiguity.
 
+        /** Candidate language set for a future multilingual model; not active support. */
         val WHISPER_LANGUAGES = listOf(
             "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr",
             "pl", "ca", "nl", "ar", "sv", "it", "id", "hi", "fi", "vi",

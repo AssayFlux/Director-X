@@ -2,6 +2,7 @@ package com.directorx.editor.engine
 
 import com.directorx.editor.engine.whisper.SherpaAsrEngine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,14 +25,29 @@ class SherpaAsrEngineTest {
     }
 
     @Test
-    fun releaseTargetIsPinnedAboveMoonshineV2Minimum() {
-        assertEquals("1.13.2", SherpaAsrEngine.TARGET_SHERPA_ONNX_VERSION)
-        assertEquals("1.12.28", SherpaAsrEngine.MIN_MOONSHINE_V2_SHERPA_VERSION)
+    fun sherpaRuntimeVersionMatchesTheResolvedGradleCoordinate() {
+        assertEquals("v2.0.4", SherpaAsrEngine.TARGET_SHERPA_ONNX_VERSION)
         assertEquals(
-            "sherpa-onnx-1.13.2.aar",
-            SherpaAsrEngine.ANDROID_AAR_ASSET_NAME
+            "com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4",
+            SherpaAsrEngine.SHERPA_ONNX_DEPENDENCY_COORDINATE,
         )
-        assertTrue(SherpaAsrEngine.ANDROID_AAR_DOWNLOAD_URL.endsWith("/sherpa-onnx-1.13.2.aar"))
+    }
+
+    @Test
+    fun builtinWhisperTinyEnDoesNotAdvertiseOrAcceptMultilingualInput() {
+        assertEquals(
+            listOf("en"),
+            SherpaAsrEngine.supportedLanguagesForBackend(SherpaAsrEngine.AsrBackend.BUILTIN_WHISPER),
+        )
+        assertTrue(
+            SherpaAsrEngine.supportsLanguageForBackend(SherpaAsrEngine.AsrBackend.BUILTIN_WHISPER, "en-US"),
+        )
+        assertFalse(
+            SherpaAsrEngine.supportsLanguageForBackend(SherpaAsrEngine.AsrBackend.BUILTIN_WHISPER, "hi"),
+        )
+        assertTrue(
+            SherpaAsrEngine.supportedLanguagesForBackend(SherpaAsrEngine.AsrBackend.SHERPA_ONNX).isEmpty(),
+        )
     }
 
     // --- R6.8 three-target policy ---
