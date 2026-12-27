@@ -4,10 +4,15 @@ import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import com.directorx.editor.engine.ProjectDocument
 import com.directorx.editor.model.TrackType
 import com.directorx.editor.model.effectiveTimelineEndMs
 import com.directorx.editor.model.effectiveTimelineStartMs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /**
  * Validates the exact canonical timeline that the editor's CompositionPlayer previews
@@ -19,6 +24,7 @@ object AiEditPreviewValidator {
         document: ProjectDocument,
         probeVideoFrame: (Uri, Long) -> Boolean,
         probeAudioTrack: (Uri) -> Boolean,
+        checkActive: () -> Unit = {},
     ): AiEditPreviewValidation {
         val durationMs = document.project.durationMs
         val videoTracks = document.state.tracks.filter { it.type == TrackType.VIDEO }
@@ -29,6 +35,7 @@ object AiEditPreviewValidator {
         val warnings = mutableListOf<String>()
 
         val videoDecoded = videoClips.isNotEmpty() && videoClips.all { clip ->
+            checkActive()
             // Probe the beginning, middle and final in-range source positions.
             // This catches more truncated/corrupt clips than a single first-frame
             // sample, while remaining a bounded structural check (not playback QA).
@@ -40,12 +47,14 @@ object AiEditPreviewValidator {
                 (sourceEndMs - 1L).coerceAtLeast(sourceStartMs),
             ).distinct().map { it * 1_000L }
             val decoded = sampleTimesUs.all { timeUs ->
+                checkActive()
                 runCatching { probeVideoFrame(clip.sourceUri, timeUs) }.getOrDefault(false)
             }
             if (!decoded) missing += (clip.assetId ?: clip.id)
             decoded
         }
         val audioDecoded = audioClips.all { clip ->
+            checkActive()
             val decoded = runCatching { probeAudioTrack(clip.sourceUri) }.getOrDefault(false)
             if (!decoded) missing += (clip.assetId ?: clip.id)
             decoded
@@ -97,31 +106,62 @@ object AiEditPreviewValidator {
     }
 
     fun validateLocalMedia(context: Context, document: ProjectDocument): AiEditPreviewValidation =
-        validate(
-            document = document,
-            probeVideoFrame = { uri, timeUs ->
-                val retriever = MediaMetadataRetriever()
-                try {
-                    retriever.setDataSource(context, uri)
-                    val bitmap = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                    if (bitmap == null) {
-                        false
-                    } else {
-                        bitmap.recycle()
-                        true
-                    }
-                } finally {
-                    runCatching { retriever.release() }
+        validateLocalMediaInternal(context, document) {}
+
+    /**
+     * Cancellation-aware validation for interactive AI editing. Decoder calls are
+     * bounded and cancellation is checked between every clip/sample so cancelling
+     * an AI preview cannot silently continue into project mutation.
+     */
+    suspend fun validateLocalMediaCancellable(
+        context: Context,
+        document: ProjectDocument,
+    ): AiEditPreviewValidation = withContext(Dispatchers.IO) {
+        val activeContext = currentCoroutineContext()
+        validateLocalMediaInternal(context, document) { activeContext.ensureActive() }
+    }
+
+    private fun validateLocalMediaInternal(
+        context: Context,
+        document: ProjectDocument,
+        checkActive: () -> Unit,
+    ): AiEditPreviewValidation = validate(
+        document = document,
+        probeVideoFrame = { uri, timeUs ->
+            checkActive()
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(context, uri)
+                // Never allocate a full-resolution 4K/8K bitmap just to establish
+                // decoder health. Small bounded samples keep validation from
+                // competing with the live preview for MADAM's memory budget.
+                val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    retriever.getScaledFrameAtTime(
+                        timeUs,
+                        MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                        PREVIEW_PROBE_WIDTH,
+                        PREVIEW_PROBE_HEIGHT,
+                    )
+                } else {
+                    retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 }
-            },
-            probeAudioTrack = { uri -> probeDecodableAudio(context, uri) },
-        )
+                if (bitmap == null) false else {
+                    bitmap.recycle()
+                    true
+                }
+            } finally {
+                runCatching { retriever.release() }
+            }
+        },
+        probeAudioTrack = { uri -> probeDecodableAudio(context, uri, checkActive) },
+        checkActive = checkActive,
+    )
 
     /**
      * Merely finding an audio MIME track is not a decode check. Feed bounded source
      * packets to Android's decoder and require at least one decoded PCM output buffer.
      */
-    private fun probeDecodableAudio(context: Context, uri: Uri): Boolean {
+    private fun probeDecodableAudio(context: Context, uri: Uri, checkActive: () -> Unit = {}): Boolean {
         val extractor = MediaExtractor()
         var decoder: android.media.MediaCodec? = null
         var decoderStarted = false
@@ -146,6 +186,7 @@ object AiEditPreviewValidator {
             var decodedPcm = false
             var iterations = 0
             while (!outputEnded && !decodedPcm && iterations++ < MAX_AUDIO_DECODE_PROBE_ITERATIONS) {
+                checkActive()
                 val inputIndex = decoder.dequeueInputBuffer(AUDIO_DECODE_TIMEOUT_US)
                 if (inputIndex >= 0) {
                     val input = decoder.getInputBuffer(inputIndex) ?: return false
@@ -186,6 +227,8 @@ object AiEditPreviewValidator {
         }
     }
 
+    private const val PREVIEW_PROBE_WIDTH = 256
+    private const val PREVIEW_PROBE_HEIGHT = 144
     private const val AUDIO_DECODE_TIMEOUT_US = 10_000L
     private const val MAX_AUDIO_DECODE_PROBE_ITERATIONS = 256
 }
