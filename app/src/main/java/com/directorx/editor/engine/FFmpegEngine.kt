@@ -391,9 +391,9 @@ class FFmpegEngine @Inject constructor(
                 Result.success(success)
             } catch (failure: Throwable) {
                 Result.failure(failure)
-            } finally {
-                runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
-            }.also(completion::complete)
+            }
+            runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+            completion.complete(outcome)
         }, "DirectorX-NativeMedia-$jobId").apply {
             isDaemon = true
             start()
