@@ -87,6 +87,30 @@ class AiEditPreviewValidatorTest {
         )
     }
 
+    @Test(expected = CancellationException::class)
+    fun cancellationDuringAudioDecodeIsNotConvertedIntoAValidationFailure() {
+        val project = Project(id = "project-1", durationMs = 5_000L)
+        val video = Track(
+            id = "video",
+            type = TrackType.VIDEO,
+            index = 0,
+            clips = listOf(clip("v1", 0L, 5_000L)),
+        )
+        val audio = Track(
+            id = "audio",
+            type = TrackType.AUDIO,
+            index = 1,
+            clips = listOf(clip("a1", 0L, 5_000L, "content://media/audio/a1")),
+        )
+        val document = ProjectDocumentApplicator.fromTimelineExchange(project, listOf(video, audio))
+
+        AiEditPreviewValidator.validate(
+            document = document,
+            probeVideoFrame = { _, _ -> true },
+            probeAudioTrack = { throw CancellationException("AI preview cancelled during audio decode") },
+        )
+    }
+
     @Test
     fun decoderFailureBlocksPreviewApprovalAndNamesMissingAsset() {
         val project = Project(id = "project-1", durationMs = 5_000L)
