@@ -137,9 +137,7 @@ object BundledModelAssets {
                 val staged = File(parent, "${target.name}.installing")
                 staged.delete()
                 java.io.FileOutputStream(staged).use { fileOutput ->
-                    context.assets.open(payload.assetPath).use { input ->
-                        fileOutput.buffered().use { output -> input.copyTo(output) }
-                    }
+                    context.assets.open(payload.assetPath).use { input -> input.copyTo(fileOutput) }
                     fileOutput.fd.sync()
                 }
                 check(staged.isFile && staged.length() > 0L) { "Empty bundled asset: ${payload.assetPath}" }
@@ -149,6 +147,7 @@ object BundledModelAssets {
                 // Keep the previous verified copy until the staged replacement is
                 // ready. If publication fails, restore it instead of leaving the
                 // model path missing after an interrupted install.
+                val stagedLength = staged.length()
                 val backup = File(parent, "${target.name}.previous")
                 backup.delete()
                 val hadTarget = target.exists()
@@ -157,7 +156,7 @@ object BundledModelAssets {
                 }
                 try {
                     check(staged.renameTo(target)) { "Cannot publish ${target.absolutePath}" }
-                    check(target.isFile && target.length() == staged.length().takeIf { staged.exists() } ?: target.length()) {
+                    check(target.isFile && target.length() == stagedLength) {
                         "Published model failed its size check: ${target.absolutePath}"
                     }
                     backup.delete()
