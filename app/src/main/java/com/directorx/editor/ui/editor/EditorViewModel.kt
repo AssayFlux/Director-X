@@ -596,6 +596,11 @@ class EditorViewModel @Inject constructor(
         val resolution: ProxyResolution,
     )
 
+    private data class AiEditApplyResult(
+        val applied: Boolean,
+        val previewReady: Boolean,
+    )
+
     private val waveformLoadJobs = java.util.concurrent.ConcurrentHashMap<String, WaveformLoadHandle>()
     private val loadedWaveformIdentities = java.util.concurrent.ConcurrentHashMap<String, TimelineMediaJobIdentity>()
     private var proxyGenerationJob: Job? = null
@@ -3632,15 +3637,17 @@ class EditorViewModel @Inject constructor(
                     )
                 }
                 if (generation != aiEditGeneration) return@launch
-                val applied = applyAiEditDocument(compiled, request.baseProjectRevision)
+                val applyResult = applyAiEditDocument(compiled, request.baseProjectRevision)
+                val applied = applyResult.applied
+                val previewReady = applyResult.previewReady
                 val appliedRevision = if (applied) currentProjectFingerprint(_state.value) else null
                 val combinedWarnings = compiled.warnings + validation.warnings
                 _state.update { it.copyAi { ai ->
                     ai.copy(
                         aiEditIsRunning = false,
                         aiEditReadyToApply = false,
-                        aiEditPreviewReady = applied,
-                        aiEditPreviewValidated = applied && validation.isExportEligible,
+                        aiEditPreviewReady = applied && previewReady,
+                        aiEditPreviewValidated = applied && previewReady && validation.isExportEligible,
                         aiEditPreviewRevision = appliedRevision,
                         aiEditRevisionCount = if (applied && wasRevision) ai.aiEditRevisionCount + 1 else if (applied) 0 else ai.aiEditRevisionCount,
                         aiEditRevisionPrompt = if (applied) "" else ai.aiEditRevisionPrompt,
@@ -3648,6 +3655,7 @@ class EditorViewModel @Inject constructor(
                         aiEditWarnings = combinedWarnings,
                         aiEditError = when {
                             !applied -> "The generated timeline could not be committed."
+                            !previewReady -> "The AI edits were applied, but the preview could not be refreshed. Your timeline remains editable; try rebuilding the preview."
                             !validation.isExportEligible -> "The timeline is editable, but preview validation did not pass. Review it in Manual Editing before export."
                             else -> null
                         },
@@ -7220,10 +7228,10 @@ class EditorViewModel @Inject constructor(
         return moliMediaOrchestrator.createAiEditDocument(snapshot.project, request)
     }
 
-    fun applyAiEditDocument(
+    private suspend fun applyAiEditDocument(
         compiled: CompiledAiEditDocument,
         expectedProjectRevision: String,
-    ): Boolean {
+    ): AiEditApplyResult {
         val before = _state.value
         if (compiled.document.project.id != before.project.id ||
             expectedProjectRevision.isBlank() ||
@@ -7231,11 +7239,11 @@ class EditorViewModel @Inject constructor(
             compiled.document.state.tracks.none { it.type == TrackType.VIDEO && it.clips.isNotEmpty() }
         ) {
             showToast(text(R.string.ai_edit_stale_or_empty), ToastSeverity.Warning)
-            return false
+            return AiEditApplyResult(applied = false, previewReady = false)
         }
         runCatching { ProjectDocumentApplicator.encode(compiled.document) }.getOrElse {
             showToast(text(R.string.ai_edit_document_invalid, it.message ?: text(R.string.unknown_error)), ToastSeverity.Error)
-            return false
+            return AiEditApplyResult(applied = false, previewReady = false)
         }
 
         val currentDocument = buildProjectDocument(before)
@@ -7284,11 +7292,29 @@ class EditorViewModel @Inject constructor(
             return false
         }
         _playheadMs.value = _state.value.playheadMs
-        rebuildPlayerTimeline()
-        saveProject()
+        // The timeline mutation is now committed in memory. Finish preview
+        // installation and launch persistence even if the user cancels the
+        // surrounding AI planning job at this boundary; otherwise the editor
+        // could contain an applied edit while reporting the operation cancelled.
+        var previewReady = false
+        try {
+            withContext(kotlinx.coroutines.NonCancellable) {
+                previewReady = rebuildPlayerTimelineAndAwait()
+                saveProject()
+            }
+        } catch (_: CancellationException) {
+            // NonCancellable cleanup has completed; preserve the committed edit.
+        }
         compiled.warnings.forEach { showToast(it, ToastSeverity.Warning) }
-        showToast(text(R.string.ai_edit_applied), ToastSeverity.Success)
-        return true
+        if (!previewReady) {
+            showToast(
+                "AI edits were applied, but preview refresh did not complete. You can continue in Manual Editing.",
+                ToastSeverity.Warning,
+            )
+        } else {
+            showToast(text(R.string.ai_edit_applied), ToastSeverity.Success)
+        }
+        return AiEditApplyResult(applied = true, previewReady = previewReady)
     }
 
     fun applyTimelineExchangeImport(result: TimelineImportEngine.ImportResult) {
