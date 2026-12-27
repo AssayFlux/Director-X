@@ -362,7 +362,7 @@ def main() -> None:
         if contract not in ffmpeg_engine:
             fail(f"FFmpegEngine is missing SAF/cancellation lifecycle contract: {contract}")
     subtitle_extract_start = media_bridge.index("int extractSubtitleTrack(")
-    subtitle_extract_end = media_bridge.index("int compatibleStream(", subtitle_extract_start)
+    subtitle_extract_end = media_bridge.index("bool compatibleStream(", subtitle_extract_start)
     subtitle_extract = media_bridge[subtitle_extract_start:subtitle_extract_end]
     open_input = subtitle_extract.find("avformat_open_input")
     interrupt_callback = subtitle_extract.find("input->interrupt_callback.callback = interruptJob")
