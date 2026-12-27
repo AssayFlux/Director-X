@@ -47,7 +47,7 @@ def parse_gradle_version(root: Path = ROOT) -> tuple[int, str]:
         version_code = int(values.get("versionCode", ""))
     except ValueError as error:
         raise DistributionError("version.properties versionCode must be an integer") from error
-    if not re.fullmatch(r"v[0-9]+\\.[0-9]+\\.[0-9]+", version_name):
+    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", version_name):
         raise DistributionError("version.properties versionName must use vMAJOR.MINOR.PATCH")
     if version_code < 1 or version_code > 2_100_000_000:
         raise DistributionError("version.properties versionCode is outside Android's supported range")
