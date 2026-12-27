@@ -7,7 +7,7 @@
 - Upstream file page: https://huggingface.co/ibm-granite/granite-3.3-2b-instruct-GGUF/blob/main/granite-3.3-2b-instruct-Q4_K_M.gguf
 - Direct source: https://huggingface.co/ibm-granite/granite-3.3-2b-instruct-GGUF/resolve/main/granite-3.3-2b-instruct-Q4_K_M.gguf
 - Upstream file SHA-256 reported by the file page: `ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852`
-- Expected size in the current importer: 1,545,303,328 bytes. The exact byte count must be re-confirmed when the official file is fetched; SHA-256 remains the authoritative content check.
+- The current repository intake size is 1,545,303,328 bytes (estimate only, not an upstream-verified exact byte count). The importer uses a 2,000,000,000-byte safety ceiling and treats SHA-256 as the authoritative content check.
 - Repository model metadata declares Apache-2.0. Review the base model card and applicable notices at the time of redistribution; do not infer weight rights from llama.cpp's source-code licence.
 
 ## Staged repository payload
