@@ -3444,8 +3444,16 @@ class EditorViewModel @Inject constructor(
     }
 
     fun refreshGraniteEditModelStatus() {
-        val installed = moliMediaOrchestrator.isGraniteEditModelInstalled()
-        _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalled = installed) } }
+        viewModelScope.launch {
+            val installed = try {
+                moliMediaOrchestrator.isGraniteEditModelInstalled()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalled = installed) } }
+        }
     }
 
     fun installGraniteEditModel(uri: Uri) {
