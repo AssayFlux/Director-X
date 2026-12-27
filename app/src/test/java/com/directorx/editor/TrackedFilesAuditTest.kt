@@ -94,6 +94,7 @@ class TrackedFilesAuditTest {
             "Models/README.md",
             "app/src/main/cpp/README.md",
             "docs/README.md",
+            "docs/AI_EDITING_THREE_PHASE_IMPLEMENTATION.md",
             "docs/CURRENT_STATUS.md",
             "docs/AI_MODEL_NOTICES.md",
             "docs/ANDROID_UPLOAD_SIGNING_KEY_RECORD.md",

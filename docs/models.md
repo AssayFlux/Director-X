@@ -2,7 +2,7 @@
 
 The canonical repository-side model catalogue is `Models/`. It stores version-pinned artifacts and provenance. Director X supports two offline delivery modes: selected model assets embedded in the Play application package, and a separately transferred, checksum-verified offline model pack for complete sideload provisioning. The app must never require an upstream model host for a feature advertised as offline-ready. The exact release packaging contract and remaining implementation gates are documented in [offline-model-pack.md](offline-model-pack.md).
 
-Do not infer that a catalogue entry is installed or integrated. Only verified runtime assets with an activation record, a matching tensor contract, a cleared model-weight licence, and device acceptance may be marked ready. Existing explicit HTTP download flows are optional online conveniences only; they are not the provisioning path for the complete offline pack.
+Do not infer that a catalogue entry is installed or integrated. Catalogue presence does not establish that the model is installed or enabled. Only verified runtime assets with an activation record, a matching tensor contract, a cleared model-weight licence, and device acceptance may be marked ready. Existing explicit HTTP download flows are optional online conveniences only; they are not the provisioning path for the complete offline pack.
 
 ## Canonical model locations
 
