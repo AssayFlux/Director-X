@@ -48,6 +48,14 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("if (hadTarget && backup.exists()) backup.renameTo(target)", installer)
         self.assertIn("target.length() == stagedLength", installer)
 
+    def test_bundled_model_install_propagates_cancellation(self):
+        installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
+        self.assertIn("import kotlinx.coroutines.CancellationException", installer)
+        self.assertIn("coroutineContext.ensureActive()", installer)
+        self.assertIn("while (true)", installer)
+        self.assertIn("catch (cancelled: CancellationException)", installer)
+        self.assertIn("throw cancelled", installer)
+
     def test_interrupted_model_publication_recovers_verified_previous_copy(self):
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
         self.assertIn("Recover the previous complete model", installer)
