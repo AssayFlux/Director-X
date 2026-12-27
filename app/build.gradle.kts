@@ -44,10 +44,6 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
     from(rootProject.file("Models/Segmentation")) {
         include("Sam21HieraTiny/**", "SelfieSegmenter/**")
     }
-    from(rootProject.file("MADAM/models/GraniteTTM")) {
-        include("model.onnx", "model.onnx.manifest.json")
-        into("GraniteTTM")
-    }
     into(bundledModelAssetsDir)
     doLast {
         val requiredAssets = listOf(
@@ -63,8 +59,6 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
             "SherpaTts/Piper/model.onnx",
             "SherpaTts/Piper/tokens.txt",
             "SherpaTts/lexicon-en-us.txt",
-            "GraniteTTM/model.onnx",
-            "GraniteTTM/model.onnx.manifest.json",
         )
         val missing = requiredAssets.filter { relative ->
             val file = bundledModelAssetsDir.get().file(relative).asFile
