@@ -21,7 +21,7 @@ class GraniteTtmForecasterTest {
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        modelDirectory = File(context.filesDir, "models/maam/granite")
+        modelDirectory = File(context.filesDir, "models/madam/granite")
         modelDirectory.deleteRecursively()
         forecaster = GraniteTtmForecaster(context)
     }

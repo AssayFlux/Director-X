@@ -708,7 +708,7 @@
     <string name="settings_mediapipe_consent">On-device AI (segmentation, smart reframe)</string>
     <string name="settings_mediapipe_consent_description">Allow Google MediaPipe on-device tasks. Your video never leaves the device, but the SDK sends anonymous performance metrics to Google. Off by default; turning it off stops any running task.</string>
     <string name="settings_granite_ttm_title">Granite TTM-R2 memory forecasting</string>
-    <string name="settings_granite_ttm_description">Optional on-device memory forecasting. Download the validated ONNX model and manifest from the manual Granite TTM-R2 Actions run, then select both files here. Installation verifies the pinned checkpoint identity, export contract and ONNX SHA-256. Forecasts are advisory; native MAAM admission remains authoritative.</string>
+    <string name="settings_granite_ttm_description">Optional on-device memory forecasting. Download the validated ONNX model and manifest from the manual Granite TTM-R2 Actions run, then select both files here. Installation verifies the pinned checkpoint identity, export contract and ONNX SHA-256. Forecasts are advisory; native MADAM admission remains authoritative.</string>
     <string name="settings_granite_ttm_not_installed">Optional memory forecasting model is not installed.</string>
     <string name="settings_granite_ttm_installed">Granite TTM-R2 is installed and verified.</string>
     <string name="settings_granite_ttm_select_model">Select model.onnx</string>

@@ -13,4 +13,4 @@ This directory is the canonical repository-side catalogue for version-pinned mod
 - `Interpolation/Rife49/` — RIFE 4.9.
 - `Inpainting/LamaDilated/` — LaMa-Dilated.
 
-Each model folder contains `Source.txt` and `Sha256Sums.txt` provenance records. Model-weight licensing, tensor-contract compatibility, device memory and performance must be validated independently before release. Granite TTM-R2 is MAAM-owned and remains under `MAAM/models/GraniteTTM/`.
+Each model folder contains `Source.txt` and `Sha256Sums.txt` provenance records. Model-weight licensing, tensor-contract compatibility, device memory and performance must be validated independently before release. Granite TTM-R2 is MADAM-owned and remains under `MADAM/models/GraniteTTM/`.

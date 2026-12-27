@@ -36,7 +36,7 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
     from(rootProject.file("Models/Segmentation")) {
         include("Sam21HieraTiny/**", "SelfieSegmenter/**")
     }
-    from(rootProject.file("MAAM/models/GraniteTTM")) {
+    from(rootProject.file("MADAM/models/GraniteTTM")) {
         include("model.onnx", "model.onnx.manifest.json")
         into("GraniteTTM")
     }
@@ -340,8 +340,8 @@ android {
         getByName("main").java.directories.add(runtimeNoticeGeneratedDir.get().asFile.absolutePath)
         // AGP 9 built-in Kotlin compiles custom Kotlin roots from the
         // AndroidSourceSet.kotlin directories, not AndroidSourceSet.java.
-        getByName("main").kotlin.directories.add("$rootDir/MAAM/platform/android/src/main/java")
-        getByName("test").kotlin.directories.add("$rootDir/MAAM/tests/android/src/test/java")
+        getByName("main").kotlin.directories.add("$rootDir/MADAM/platform/android/src/main/java")
+        getByName("test").kotlin.directories.add("$rootDir/MADAM/tests/android/src/test/java")
         getByName("main").assets.srcDir(assayFluxBrandAssetsDir.get().asFile)
         // Only runtime-required, verified model payloads enter the APK. Legacy
         // source archives, unused voices and export tooling remain out of the package.

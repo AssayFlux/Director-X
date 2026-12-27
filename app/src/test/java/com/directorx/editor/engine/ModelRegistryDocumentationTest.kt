@@ -20,7 +20,7 @@ class ModelRegistryDocumentationTest {
     fun modelIndexExplainsCanonicalLocationsAndActivationEvidence() {
         val text = locateModelsDoc().readText()
         assertTrue(text.contains("## Canonical model locations"))
-        assertTrue(text.contains("MAAM/models/GraniteTTM/"))
+        assertTrue(text.contains("MADAM/models/GraniteTTM/"))
         assertTrue(text.contains("## Model activation record"))
         listOf(
             "immutable revision",

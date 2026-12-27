@@ -1,6 +1,6 @@
-# MAAM — Memory Allocation, Analytics & Management
+# MADAM — Memory Allocation, Diagnostics, Automation & Adaptive Management
 
-MAAM is Director X's single owner for memory telemetry and predictive analytics, deterministic admission and allocation, memory-pressure response, cache trimming, diagnostics, and platform integration.
+MADAM is Director X's single owner for memory telemetry and predictive analytics, deterministic admission and allocation, memory-pressure response, cache trimming, diagnostics, and platform integration.
 
 ## Canonical layout
 
@@ -9,15 +9,15 @@ MAAM is Director X's single owner for memory telemetry and predictive analytics,
 - `native/include/moli/memory/` and `native/src/` — portable C++ memory snapshot, governor, admission controller and reservations.
 - `native/tests/` — native memory-governor tests.
 - `platform/android/src/main/java/com/directorx/editor/engine/` — Android memory budgets, cache policies, trim dispatch and process-exit diagnostics.
-- `tests/android/src/test/java/com/directorx/editor/engine/` — JVM tests for MAAM Android policies and diagnostics.
+- `tests/android/src/test/java/com/directorx/editor/engine/` — JVM tests for MADAM Android policies and diagnostics.
 
 ## Android source integration
 
-Android sources are included in the existing app module through explicit Gradle source directories. Their Kotlin package is temporarily retained as `com.directorx.editor.engine` to preserve the established dependency-injection graph and call sites; path ownership is MAAM. This package compatibility does not create a second memory manager.
+Android sources are included in the existing app module through explicit Gradle source directories. Their Kotlin package is temporarily retained as `com.directorx.editor.engine` to preserve the established dependency-injection graph and call sites; path ownership is MADAM. This package compatibility does not create a second memory manager.
 
 ## Native integration
 
-The portable memory governor and its public header are compiled by both the Android JNI build and the host engine build from this directory. The engine's orchestration and worker execution code remains in `engine/core/`; it consumes MAAM's memory admission API rather than owning a duplicate.
+The portable memory governor and its public header are compiled by both the Android JNI build and the host engine build from this directory. The engine's orchestration and worker execution code remains in `engine/core/`; it consumes MADAM's memory admission API rather than owning a duplicate.
 
 ## Safety invariants
 

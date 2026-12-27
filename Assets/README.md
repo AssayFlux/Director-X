@@ -3,7 +3,7 @@
 The repository has one shared source-asset library, organized by purpose rather than by internal engine or subsystem.
 
 - `Branding/` — approved Director X marks, lockups, signature artwork and attribution graphics.
-- Memory-management prediction models and their inference contracts live under `MAAM/models/`, not in the shared visual asset library.
+- Memory-management prediction models and their inference contracts live under `MADAM/models/`, not in the shared visual asset library.
 - `Icons/` — approved interface and product icons.
 - `Images/` — illustrations, interface imagery and sample stills.
 - `Fonts/` — fonts with their redistribution notices.

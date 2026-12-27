@@ -41,8 +41,8 @@ jobs:
             '14f1d425a4821feeba77cf93eeeaf812ca816f2e3fec382b4f0fa93d29de710e' 'Models/Speech/WhisperTinyEn/WhisperDecoder.onnx' \
             '4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5' 'Models/Segmentation/Sam21HieraTiny/Sam2Encoder.onnx' \
             '0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247' 'Models/Segmentation/Sam21HieraTiny/Sam2Decoder.onnx' \
-            '94e6170d28c02117797e861212eed3585588d5dc19b2f0c815966df023edc598' 'MAAM/models/GraniteTTM/model.onnx' \
-            'a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710' 'MAAM/models/GraniteTTM/model.safetensors' \
+            '94e6170d28c02117797e861212eed3585588d5dc19b2f0c815966df023edc598' 'MADAM/models/GraniteTTM/model.onnx' \
+            'a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710' 'MADAM/models/GraniteTTM/model.safetensors' \
             > /tmp/models.sha256
           sha256sum --check /tmp/models.sha256
 
@@ -185,7 +185,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git lfs track 'Models/**/*.onnx' 'Models/**/*.bin' 'Models/**/*.tflite' 'MAAM/models/**/*.onnx'
+          git lfs track 'Models/**/*.onnx' 'Models/**/*.bin' 'Models/**/*.tflite' 'MADAM/models/**/*.onnx'
           git add .gitattributes
           git add Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt
           git diff --cached --quiet && exit 0

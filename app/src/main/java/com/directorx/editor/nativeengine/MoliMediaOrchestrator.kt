@@ -140,7 +140,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         require(samples.length() in 3..512) { "GRANITE requires 3..512 telemetry samples" }
         require(horizonMs in 1_000L..3_600_000L) { "GRANITE horizon must be within 1 second..1 hour" }
         // Prefer the pinned IBM TTM-R2 ONNX model when installed and when the
-        // caller supplied the full three-channel MAAM history. Otherwise keep
+        // caller supplied the full three-channel MADAM history. Otherwise keep
         // the existing native trend forecaster as a deterministic fallback.
         graniteTtmForecaster.forecast(samples)?.let { return@withContext it }
         check(isWorkerAvailable("GRANITE")) { "MOLI GRANITE forecaster is unavailable" }

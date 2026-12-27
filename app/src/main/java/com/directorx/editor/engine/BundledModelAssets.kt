@@ -12,7 +12,7 @@ import java.security.MessageDigest
  * storage. This is an extraction step only: each inference engine remains
  * responsible for validating its own model contract before creating a session.
  *
- * The source files are packaged from the repository's Models/ and MAAM/models/
+ * The source files are packaged from the repository's Models/ and MADAM/models/
  * directories by app/build.gradle.kts. No network access or user file picker is
  * involved.
  */
@@ -92,10 +92,10 @@ object BundledModelAssets {
         ),
         Payload(
             "GraniteTTM/model.onnx",
-            "models/maam/granite/model.onnx",
+            "models/madam/granite/model.onnx",
             "94e6170d28c02117797e861212eed3585588d5dc19b2f0c815966df023edc598",
         ),
-        Payload("GraniteTTM/model.onnx.manifest.json", "models/maam/granite/model.onnx.manifest.json"),
+        Payload("GraniteTTM/model.onnx.manifest.json", "models/madam/granite/model.onnx.manifest.json"),
     )
 
     suspend fun install(context: Context): Result = withContext(Dispatchers.IO) {
@@ -123,6 +123,7 @@ object BundledModelAssets {
         payloads.forEach { payload ->
             val target = File(root, payload.targetPath)
             try {
+                migrateLegacyMadamTarget(root, payload.targetPath)
                 if (target.isFile && target.length() > 0L &&
                     (payload.sha256 == null || sha256(target) == payload.sha256)
                 ) {
@@ -157,6 +158,30 @@ object BundledModelAssets {
             check(stagedMarker.renameTo(installMarker)) { "Unable to publish bundled model installation marker" }
         }
         Result(installed, present, unavailable)
+    }
+
+
+    /**
+     * Preserve Granite TTM-R2 files installed by older app versions before
+     * MAAM was renamed to MADAM. Move only into an absent destination; never
+     * overwrite a newer MADAM installation. Normal checksum/manifest validation
+     * still runs after migration.
+     */
+    private fun migrateLegacyMadamTarget(root: File, targetPath: String) {
+        if (!targetPath.startsWith("models/madam/")) return
+        val legacyPath = targetPath.replaceFirst("models/madam/", "models/maam/")
+        val legacy = File(root, legacyPath)
+        val target = File(root, targetPath)
+        if (!legacy.isFile || target.exists()) return
+        val parent = target.parentFile ?: return
+        if (!parent.exists() && !parent.mkdirs()) return
+        if (!legacy.renameTo(target)) {
+            legacy.inputStream().buffered().use { input ->
+                target.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            if (target.isFile && target.length() == legacy.length()) legacy.delete()
+            else target.delete()
+        }
     }
 
     private fun sha256(file: File): String {

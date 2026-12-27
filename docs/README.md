@@ -17,11 +17,11 @@ This is the documentation set for the unified Director X Android application and
 - [Direct FFmpeg integration](ffmpeg-native-promotion.md)
 
 ## Memory and models
-- [MAAM — Memory Allocation, Assessment & Management](../MAAM/README.md)
-- [Granite TTM-R2 model contract](../MAAM/models/GraniteTTM/README.md)
+- [MADAM — Memory Allocation, Diagnostics, Automation & Adaptive Management](../MADAM/README.md)
+- [Granite TTM-R2 model contract](../MADAM/models/GraniteTTM/README.md)
 - [Model inventory and activation policy](models/README.md)
 
-MAAM is the single home for memory telemetry, forecasting, admission/allocation policy, reclamation and memory-platform integration. Do not create a second memory-management implementation or move runtime code without updating all build, package, JNI, test and CI references.
+MADAM is the single home for memory telemetry, forecasting, admission/allocation policy, reclamation and memory-platform integration. Do not create a second memory-management implementation or move runtime code without updating all build, package, JNI, test and CI references.
 
 ## Product, privacy and release
 - [Privacy notice draft](privacy-policy.md)

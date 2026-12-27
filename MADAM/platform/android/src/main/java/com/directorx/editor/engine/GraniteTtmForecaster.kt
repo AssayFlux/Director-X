@@ -28,7 +28,7 @@ import kotlin.math.roundToLong
 import java.util.ArrayDeque
 
 /**
- * Optional IBM Granite TTM-R2 inference adapter owned by MAAM.
+ * Optional IBM Granite TTM-R2 inference adapter owned by MADAM.
  *
  * The APK/AAB ships the pinned ONNX export and manifest. BundledModelAssets
  * copies both into app-private storage; this adapter validates the manifest and
@@ -48,7 +48,7 @@ class GraniteTtmForecaster @Inject constructor(
     }
 
     private val appContext = context.applicationContext
-    private val modelDirectory = File(appContext.filesDir, "models/maam/granite")
+    private val modelDirectory = File(appContext.filesDir, "models/madam/granite")
     private val modelFile = File(modelDirectory, "model.onnx")
     private val manifestFile = File(modelDirectory, "model.onnx.manifest.json")
     private val lock = Any()
@@ -241,7 +241,7 @@ class GraniteTtmForecaster @Inject constructor(
                         if (prediction != null) _latestForecast.value = prediction
                     }
                 } catch (_: Exception) {
-                    // Forecast telemetry is optional; deterministic MAAM remains active.
+                    // Forecast telemetry is optional; deterministic MADAM remains active.
                 }
             }
             delay(intervalMs)

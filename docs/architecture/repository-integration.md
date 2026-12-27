@@ -10,9 +10,9 @@ Director X is one Android application with one integrated application and engine
 | Portable orchestration core | `engine/core/` |
 | Host-only runtime and process adapters | `engine/host/` |
 | Android JNI and platform adapters | `app/src/main/cpp/jni/`, `app/src/main/cpp/core/` |
-| Memory assessment, prediction, allocation and management | `MAAM/` |
+| Memory assessment, prediction, allocation and management | `MADAM/` |
 | Shared product branding and visual assets | `Assets/Branding/` |
-| Memory prediction model and tools | `MAAM/models/`, `MAAM/tools/` |
+| Memory prediction model and tools | `MADAM/models/`, `MADAM/tools/` |
 | Upstream source snapshots | `third_party/` |
 | Architecture, integrations, development and security docs | `docs/` |
 | Project and upstream licence texts | `Licences/` |
@@ -23,22 +23,22 @@ Director X is one Android application with one integrated application and engine
 
 - One Director X application entry point and product identity.
 - The internal AssayFlux MOLI engine is shared infrastructure behind application-level job APIs, not a second product surface.
-- MAAM is the single owner of memory telemetry, forecasting, admission, allocation, pressure response, trimming, diagnostics and tests.
-- Android Gradle source sets include MAAM's Android policies and tests. The Android and host CMake targets both compile the same MAAM native memory governor.
-- The orchestration layer consumes MAAM's memory admission API; it does not own a duplicate memory manager.
+- MADAM is the single owner of memory telemetry, forecasting, admission, allocation, pressure response, trimming, diagnostics and tests.
+- Android Gradle source sets include MADAM's Android policies and tests. The Android and host CMake targets both compile the same MADAM native memory governor.
+- The orchestration layer consumes MADAM's memory admission API; it does not own a duplicate memory manager.
 - POSIX process runners and command-backed host adapters remain host-only.
 - `third_party/` retains upstream project boundaries, revisions and build metadata. Presence does not mean runtime readiness.
 - Granite TTM-R2 forecasting is advisory only. Live OS telemetry and deterministic admission remain authoritative.
 
-## MAAM ownership
+## MADAM ownership
 
 - `models/GraniteTTM/` — pinned model checkpoint and inference contract.
 - `tools/` — export, inference, telemetry sampling and model-contract tests.
 - `native/` — portable C++ memory snapshot, governor, reservations and native tests.
 - `platform/android/` — Android memory budgets, cache policies, trim dispatch and process-exit diagnostics.
-- `tests/android/` — JVM tests for MAAM Android policies and diagnostics.
+- `tests/android/` — JVM tests for MADAM Android policies and diagnostics.
 
-Existing Kotlin package names remain compatible with current app call sites while their source ownership is MAAM. Do not duplicate these implementations in `app/` or `engine/core/`.
+Existing Kotlin package names remain compatible with current app call sites while their source ownership is MADAM. Do not duplicate these implementations in `app/` or `engine/core/`.
 
 ## Runtime readiness
 

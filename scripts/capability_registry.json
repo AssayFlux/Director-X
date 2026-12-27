@@ -272,7 +272,7 @@
       "id": "granite_ttm_model",
       "label": "IBM Granite TTM-R2 ONNX",
       "version": "granite-timeseries-ttm-r2@5b53f7d",
-      "coordinate": "MAAM/models/GraniteTTM/model.onnx + model.onnx.manifest.json",
+      "coordinate": "MADAM/models/GraniteTTM/model.onnx + model.onnx.manifest.json",
       "catalogKeys": [],
       "purpose": "Bundled optional on-device memory trend forecasting model and manifest",
       "publicStatus": "bundled",
@@ -663,7 +663,7 @@
       "reachability": "model_gated",
       "evidence": [
         {
-          "path": "MAAM/platform/android/src/main/java/com/directorx/editor/engine/GraniteTtmForecaster.kt",
+          "path": "MADAM/platform/android/src/main/java/com/directorx/editor/engine/GraniteTtmForecaster.kt",
           "terms": [
             "class GraniteTtmForecaster",
             "model.onnx.manifest.json",

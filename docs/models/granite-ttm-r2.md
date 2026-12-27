@@ -1,6 +1,6 @@
 # Granite TTM-R2 memory forecasting
 
-Granite TTM-R2 is an optional, on-device memory-pressure forecasting model used by MAAM. It is advisory only: live Android memory readings and the deterministic native MAAM admission controller remain authoritative.
+Granite TTM-R2 is an optional, on-device memory-pressure forecasting model used by MADAM. It is advisory only: live Android memory readings and the deterministic native MADAM admission controller remain authoritative.
 
 ## Build the model export
 
@@ -24,4 +24,4 @@ The app copies both files into app-private storage and validates the model ident
 
 ## Runtime policy
 
-The adapter samples bounded, in-memory system telemetry and forecasts the three channels `total_bytes`, `available_bytes`, and `process_bytes`. It does not persist telemetry. If the model is absent, invalid, incompatible, or inference fails, MAAM continues using its existing native forecaster and deterministic resource admission. Granite forecasts must never grant worker permissions, bypass hard limits, or override live OS measurements.
+The adapter samples bounded, in-memory system telemetry and forecasts the three channels `total_bytes`, `available_bytes`, and `process_bytes`. It does not persist telemetry. If the model is absent, invalid, incompatible, or inference fails, MADAM continues using its existing native forecaster and deterministic resource admission. Granite forecasts must never grant worker permissions, bypass hard limits, or override live OS measurements.

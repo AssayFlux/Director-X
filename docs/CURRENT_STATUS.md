@@ -14,12 +14,12 @@ Director X is one Android application. Alpha supplies the application experience
 | Portable orchestration engine | `engine/core/` |
 | Host-only POSIX runtime and command adapters | `engine/host/` |
 | Android JNI and native platform adapters | `app/src/main/cpp/` |
-| Engine tests and package consumer | `tests/engine/` and `MAAM/native/tests/` |
+| Engine tests and package consumer | `tests/engine/` and `MADAM/native/tests/` |
 | Shared brand and visual assets | `Assets/` |
-| Native memory governor and admission | `MAAM/native/` |
-| Android memory budgets, cache policies and trim dispatch | `MAAM/platform/android/` |
-| Memory prediction model and model tooling | `MAAM/models/` and `MAAM/tools/` |
-| MAAM policy and integration tests | `MAAM/tests/` |
+| Native memory governor and admission | `MADAM/native/` |
+| Android memory budgets, cache policies and trim dispatch | `MADAM/platform/android/` |
+| Memory prediction model and model tooling | `MADAM/models/` and `MADAM/tools/` |
+| MADAM policy and integration tests | `MADAM/tests/` |
 | Upstream source snapshots | `third_party/` |
 | Product and engineering documentation | `docs/` |
 | Upstream licence texts | `Licences/Upstream/` |
@@ -38,11 +38,11 @@ Android runtime assets under `app/src/main/assets/` and Android resources under 
 6. Kotlin `FFmpegEngine.kt` has been migrated to typed direct JNI operations; its legacy command-string API deliberately rejects raw commands. Operation parity, granular progress/error mapping, transactional publication and real-device validation remain outstanding.
 7. Upstream projects in `third_party/` are independently licensed source mirrors. Their presence does not prove they compile, package or run on Android.
 
-## MAAM memory safety boundary
+## MADAM memory safety boundary
 
-MAAM is the single subsystem for memory telemetry, forecasting, admission/allocation policy, pressure response, reclamation and platform integration. GRANITE's current native implementation is a bounded least-squares telemetry forecaster, not the IBM Granite TTM-R2 model. Its forecast is advisory. Live OS telemetry and deterministic admission policy remain authoritative. A missing, invalid or low-confidence prediction must never block normal operation, raise a memory budget or approve unsafe work.
+MADAM is the single subsystem for memory telemetry, forecasting, admission/allocation policy, pressure response, reclamation and platform integration. GRANITE's current native implementation is a bounded least-squares telemetry forecaster, not the IBM Granite TTM-R2 model. Its forecast is advisory. Live OS telemetry and deterministic admission policy remain authoritative. A missing, invalid or low-confidence prediction must never block normal operation, raise a memory budget or approve unsafe work.
 
-MAAM owns the native memory governor, Android memory budgets and trimming policies, process-exit memory diagnostics, Granite telemetry tooling, model artifacts and focused tests. The native CMake targets and Android Gradle source sets include MAAM-owned source roots; the Kotlin package namespace remains compatible with existing app call sites.
+MADAM owns the native memory governor, Android memory budgets and trimming policies, process-exit memory diagnostics, Granite telemetry tooling, model artifacts and focused tests. The native CMake targets and Android Gradle source sets include MADAM-owned source roots; the Kotlin package namespace remains compatible with existing app call sites.
 
 ## Preservation and build policy
 
@@ -60,7 +60,7 @@ MAAM owns the native memory governor, Android memory budgets and trimming polici
 3. Extend WAVE beyond PCM16 WAV only where the editor requires additional codecs or non-destructive effect parity; the guarded PCM16 timeline-bounce workflow is now connected.
 4. Android-safe host adapters for PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE are registered and dispatched through JNI. CHROMA recommendations are connected to undoable editor actions. Remaining work is worker-level and end-to-end application workflow tests, including cancellation, model readiness and output integrity.
 5. Inspect the successful four-ABI promotion commit `bc059f6ad` and the active `.github/workflows/gamma-android-verify.yml` Gradle/native verification run. The separate Android workflow covers subsequent scoped app/JNI changes.
-6. Wire MAAM policies to relevant Android media and worker admission points; verify backpressure and low-memory recovery.
+6. Wire MADAM policies to relevant Android media and worker admission points; verify backpressure and low-memory recovery.
 7. Add worker-level contract, cancellation, failure, output-integrity and application workflow tests; then validate Android packaging and real-device behavior.
 
 No Android build, ABI build, emulator test, device acceptance or release approval is claimed by this status record.

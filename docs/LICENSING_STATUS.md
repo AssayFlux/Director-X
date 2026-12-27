@@ -35,9 +35,9 @@ Before shipping, verify:
 
 Do not enable GPL or nonfree options without a separately approved licence and distribution decision. Do not describe a native media worker as available while CMake selects a diagnostic-only stub.
 
-## 5. MAAM model and other runtime assets
+## 5. MADAM model and other runtime assets
 
-The Granite TTM-R2 checkpoint is stored under `MAAM/models/GraniteTTM/`, not under `Assets/Models/`. Its source-code licence must not be assumed to grant rights to redistribute model weights. The model-specific review under `Licences/Models/GraniteTTM/` remains **review required** until the exact pinned model-card terms, redistribution rights and commercial-use permissions are verified. Checkpoint checksums establish byte identity, not legal permission.
+The Granite TTM-R2 checkpoint is stored under `MADAM/models/GraniteTTM/`, not under `Assets/Models/`. Its source-code licence must not be assumed to grant rights to redistribute model weights. The model-specific review under `Licences/Models/GraniteTTM/` remains **review required** until the exact pinned model-card terms, redistribution rights and commercial-use permissions are verified. Checkpoint checksums establish byte identity, not legal permission.
 
 Generate and inspect runtime open-source notices from the exact release dependency graph. Reconcile native binaries against build manifests and model assets against their model cards, source licences and redistribution terms.
 

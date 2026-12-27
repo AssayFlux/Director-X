@@ -6,7 +6,7 @@ Do not infer that a catalogue entry is installed or integrated. Only verified ru
 
 ## Canonical model locations
 
-The canonical repository-side location for each model family is the model catalogue directory below. MAAM-owned Granite TTM-R2 remains at `MAAM/models/GraniteTTM/`; it is a separate advisory telemetry model and is not an editor effect model.
+The canonical repository-side location for each model family is the model catalogue directory below. MADAM-owned Granite TTM-R2 remains at `MADAM/models/GraniteTTM/`; it is a separate advisory telemetry model and is not an editor effect model.
 
 ## Catalogue layout
 
@@ -38,9 +38,9 @@ The uploaded `vocab.json` was excluded because it does not match the vocabulary 
 
 A model catalogue entry is a candidate until its activation record contains all of the following evidence: immutable revision, SHA-256, model-weight licence, input/output tensor contract, target-device compatibility, and capability gate. Catalogue presence is not evidence that a model is bundled, installed, runtime-integrated, or enabled.
 
-## Separate MAAM model
+## Separate MADAM model
 
-Granite TTM-R2 remains owned by MAAM under `MAAM/models/GraniteTTM/`. It is an advisory telemetry forecaster, not an editor effect model, and must not be wired into editor worker admission or effect execution.
+Granite TTM-R2 remains owned by MADAM under `MADAM/models/GraniteTTM/`. It is an advisory telemetry forecaster, not an editor effect model, and must not be wired into editor worker admission or effect execution.
 
 ## Release gates
 

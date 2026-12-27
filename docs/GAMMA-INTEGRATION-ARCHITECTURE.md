@@ -211,8 +211,8 @@ This status reflects source inspection of Gamma and the latest observed Gamma In
 
 ### Latest test evidence
 
-- Gamma Integration run `51731667418`: JNI symbol checks, both host FFmpeg JNI syntax checks, MOLI host build, and MOLI host tests passed. Android QA failed at `compileQaKotlin`: the nine relocated MAAM Kotlin files were added through `AndroidSourceSet.java`, which AGP 9 built-in Kotlin does not use for additional Kotlin roots.
-- Corrected `app/build.gradle.kts` to add MAAM main and test roots through `AndroidSourceSet.kotlin.directories`, following the AGP 9 migration guidance. Added a validator guard so the source-set wiring cannot silently regress.
+- Gamma Integration run `51731667418`: JNI symbol checks, both host FFmpeg JNI syntax checks, MOLI host build, and MOLI host tests passed. Android QA failed at `compileQaKotlin`: the nine relocated MADAM Kotlin files were added through `AndroidSourceSet.java`, which AGP 9 built-in Kotlin does not use for additional Kotlin roots.
+- Corrected `app/build.gradle.kts` to add MADAM main and test roots through `AndroidSourceSet.kotlin.directories`, following the AGP 9 migration guidance. Added a validator guard so the source-set wiring cannot silently regress.
 - Gamma Integration run `51732251893` checked the corrected source-set configuration but its host validator failed on a false positive: a migration comment mentioned FFmpegKit even though there were no FFmpegKit imports or calls. The validator now checks actual import/call tokens instead.
 - The follow-up Gamma Integration run `51732587963` is pending at the time of this update. Android QA for the earlier run and the manual ABI lane have not established a passing APK or device runtime. ABI compilation remains manual by design.
 

@@ -223,7 +223,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 - **Project continuity** — preserve the work behind an edit, not just the final rendered file.
 - **Creator control** — expose meaningful timeline, picture, sound and export choices.
 - **Device-aware processing** — account for codec support, memory, processing capacity and model requirements.
-- **MAAM memory safety** — Memory Allocation, Analytics & Management combines live telemetry, advisory demand forecasting and deterministic admission/reclamation. Forecasts never override live OS measurements or safety limits.
+- **MADAM memory safety** — Memory Allocation, Diagnostics, Automation & Adaptive Management combines live telemetry, advisory demand forecasting and deterministic admission/reclamation. Forecasts never override live OS measurements or safety limits.
 - **Clear AI boundaries** — distinguish optional model-backed processing from ordinary editing tools.
 - **Responsible dependencies** — keep third-party software, model and asset obligations visible.
 
@@ -240,7 +240,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Startup performance | AndroidX Benchmark 1.5.0-beta01 |
 | Database | Room 3.0.1 |
 | Native orchestration engine | **MOLI C++20 core**, built with CMake and exposed to Kotlin through JNI |
-| Native memory management | MAAM C++ memory admission/governor subsystem |
+| Native memory management | MADAM C++ memory admission/governor subsystem |
 | Optional native media runtime | Upstream FFmpeg 9.1 libav* C API, linked in-process when the verified ABI package is present |
 | User interface | Jetpack Compose and Material 3 |
 | Dependency injection | Hilt 2.60.1 |
@@ -248,7 +248,7 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Backend services | Firebase components for configured membership and related services |
 | Build system | Gradle Kotlin DSL + CMake |
 
-**Engine clarification:** MOLI is Director X's native C++ orchestration engine—not a branding-only module and not merely the WAVE audio feature. Gamma compiles the shared C++20 engine core and MAAM memory subsystem into `moli_engine`, links that into the JNI shared library `libdirectorx_moli.so`, and loads it from `MoliEngineBridge`. MOLI owns native job/plan execution, ToolRegistry dispatch, cancellation/progress plumbing and memory admission. Android-specific work is deliberately hosted by Kotlin adapters attached by the Hilt `MoliMediaOrchestrator`; Media3 and Android platform APIs remain part of the application media stack. FFmpeg is an optional native media-processing dependency used by selected MOLI workers, not the MOLI engine itself.
+**Engine clarification:** MOLI is Director X's native C++ orchestration engine—not a branding-only module and not merely the WAVE audio feature. Gamma compiles the shared C++20 engine core and MADAM memory subsystem into `moli_engine`, links that into the JNI shared library `libdirectorx_moli.so`, and loads it from `MoliEngineBridge`. MOLI owns native job/plan execution, ToolRegistry dispatch, cancellation/progress plumbing and memory admission. Android-specific work is deliberately hosted by Kotlin adapters attached by the Hilt `MoliMediaOrchestrator`; Media3 and Android platform APIs remain part of the application media stack. FFmpeg is an optional native media-processing dependency used by selected MOLI workers, not the MOLI engine itself.
 
 The exact native libraries, model files and runtime dependencies are versioned in the repository. Direct upstream FFmpeg 9.1 source is vendored under `third_party/Media/Codecs/FFmpeg/`. The four ABI packages and schema-2 manifests are present on Gamma, and the FFmpeg build/promotion matrix plus promotion job succeeded in run [#51763343468](https://github.com/AssayFlux/Director-X/actions/runs/51763343468). However, that run's downstream Android verification failed while setting up the Android SDK; the latest verification run [#51782115688](https://github.com/AssayFlux/Director-X/actions/runs/51782115688) failed at the pinned SDK/NDK installation step as well. Therefore the repository contains the promoted runtime packages, but the current branch does **not** yet have a successful end-to-end Gradle/native build result from those workflows. CMake still validates each ABI's libraries, SONAMEs, headers and provenance before enabling FFmpeg-backed workers. Third-party components retain their own licenses and notices.
 
@@ -301,7 +301,7 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 
 ## Architecture
 
-Director X combines a Kotlin Android application with the MOLI C++20 orchestration core, JNI worker adapters, Media3 and a separately gated FFmpeg runtime. The tree below lists representative Kotlin application sources relative to `app/src/main/java/com/directorx/editor/`. Native C++ implementation and build files live under `app/src/main/cpp/`, `engine/` and `MAAM/native/`.
+Director X combines a Kotlin Android application with the MOLI C++20 orchestration core, JNI worker adapters, Media3 and a separately gated FFmpeg runtime. The tree below lists representative Kotlin application sources relative to `app/src/main/java/com/directorx/editor/`. Native C++ implementation and build files live under `app/src/main/cpp/`, `engine/` and `MADAM/native/`.
 
 ```text
 Director X application source
@@ -367,7 +367,7 @@ app/build.gradle.kts
       └── app/src/main/cpp/CMakeLists.txt
           ├── moli_engine (STATIC)
           │   ├── engine/core/src/engine.cpp
-          │   └── MAAM/native/src/memory_manager.cpp
+          │   └── MADAM/native/src/memory_manager.cpp
           ├── directorx_moli (SHARED: libdirectorx_moli.so)
           │   └── app/src/main/cpp/jni/moli_bridge.cpp
           └── directorx_media (SHARED: libdirectorx_media.so)
@@ -483,7 +483,7 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 | [Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) | Release preparation and owner acceptance gates |
 | [AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md) | Production bundle workflow |
 | [Licensing status](docs/LICENSING_STATUS.md) | Licensing and attribution review register |
-| [MAAM](MAAM/README.md) | Memory Allocation, Analytics & Management subsystem and model safety contract |
+| [MADAM](MADAM/README.md) | Memory Allocation, Diagnostics, Automation & Adaptive Management subsystem and model safety contract |
 | [Licences](Licences/README.md) | Central third-party software and model licence collection |
 | [Notices](Notices/README.md) | Project and per-upstream distribution notices |
 | [Acknowledgements](Acknowledgements/README.md) | Per-project thanks and AssayFlux integration credits |

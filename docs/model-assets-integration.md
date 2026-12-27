@@ -19,4 +19,4 @@ The uploaded Whisper vocabulary was intentionally excluded: its size and digest 
 
 **Important:** do not use `raw.githubusercontent.com` URLs for these LFS-backed catalogue files as model download sources. Those URLs return Git LFS pointer text, not the model payload. Runtime downloads must use the pinned upstream URLs in the engines and must pass the existing SHA-256/size checks.
 
-Granite TTM-R2 is not part of this catalogue; it remains under `MAAM/models/GraniteTTM/`. MODNet and LaMa model-weight redistribution/commercial licensing review remains outstanding. Matching checksums do not establish tensor parity, performance, device acceptance or licence approval.
+Granite TTM-R2 is not part of this catalogue; it remains under `MADAM/models/GraniteTTM/`. MODNet and LaMa model-weight redistribution/commercial licensing review remains outstanding. Matching checksums do not establish tensor parity, performance, device acceptance or licence approval.

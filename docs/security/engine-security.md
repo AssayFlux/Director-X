@@ -13,7 +13,7 @@ The principal threat is resource and filesystem abuse through malformed or adver
 The current codebase includes:
 
 - Worker registration and plan preflight checks, including tool existence, step identity, and a supported JSON Schema subset.
-- Memory admission reservations with Linux host and cgroup memory telemetry where available. MAAM is the product-level home for memory telemetry, forecasting and policy; Granite forecasts remain advisory and cannot override admission.
+- Memory admission reservations with Linux host and cgroup memory telemetry where available. MADAM is the product-level home for memory telemetry, forecasting and policy; Granite forecasts remain advisory and cannot override admission.
 - An executable allowlist, absolute executable paths, argument arrays without shell invocation, a minimal child environment, `/dev/null` stdin, stdout/stderr capture, timeout/cancellation handling, and bounded captured output.
 - Process wait-status validation, process-group termination on output-monitor/read failures, and internal pipe descriptors moved above standard descriptors.
 - Process-group termination on timeout/cancellation.
@@ -69,7 +69,7 @@ A release intended for hostile-input processing should add and pass tests for:
 - ThreadSanitizer where supported, in addition to ASan/UBSan.
 - Clean install and downstream CMake package consumption (implementation and consumer smoke test are now present).
 
-## Android boundary\n\nThe POSIX process runner and host command adapters described here are not Android runtime components. Android must use the portable engine core and explicitly reviewed Android-safe in-process adapters. Android process-memory telemetry and platform memory callbacks must be implemented through MAAM-facing platform interfaces; do not link host isolation code into the APK.\n\n## CI interpretation
+## Android boundary\n\nThe POSIX process runner and host command adapters described here are not Android runtime components. Android must use the portable engine core and explicitly reviewed Android-safe in-process adapters. Android process-memory telemetry and platform memory callbacks must be implemented through MADAM-facing platform interfaces; do not link host isolation code into the APK.\n\n## CI interpretation
 
 A passing build and test workflow establishes that the configured jobs passed on that commit and runner image. It does not establish that all upstream mirrors are secure, that resource limits are enforced, that all filesystem races are closed, or that production isolation is correct.
 

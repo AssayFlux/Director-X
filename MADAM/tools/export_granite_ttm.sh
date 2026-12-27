@@ -13,12 +13,12 @@ PY
 
 "$PYTHON" -m pip install --upgrade pip
 "$PYTHON" -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
-"$PYTHON" -m pip install -r MAAM/tools/requirements-granite-onnx.txt
-"$PYTHON" -m unittest discover -s MAAM/tools -p 'test_*.py' -v
-"$PYTHON" MAAM/tools/export_granite_ttm.py \
+"$PYTHON" -m pip install -r MADAM/tools/requirements-granite-onnx.txt
+"$PYTHON" -m unittest discover -s MADAM/tools -p 'test_*.py' -v
+"$PYTHON" MADAM/tools/export_granite_ttm.py \
   --feature-names "total_bytes,available_bytes,process_bytes"
 sha256sum \
-  MAAM/models/GraniteTTM/model.onnx \
-  MAAM/models/GraniteTTM/model.onnx.manifest.json \
-  > MAAM/models/GraniteTTM/SHA256SUMS
+  MADAM/models/GraniteTTM/model.onnx \
+  MADAM/models/GraniteTTM/model.onnx.manifest.json \
+  > MADAM/models/GraniteTTM/SHA256SUMS
 echo "Granite TTM-R2 ONNX export and validation completed."

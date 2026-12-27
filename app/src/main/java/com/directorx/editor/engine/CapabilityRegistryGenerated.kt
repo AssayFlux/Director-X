@@ -281,7 +281,7 @@ internal object CapabilityRegistryGenerated {
             id = "granite_ttm_model",
             label = "IBM Granite TTM-R2 ONNX",
             version = "granite-timeseries-ttm-r2@5b53f7d",
-            coordinate = "MAAM/models/GraniteTTM/model.onnx + model.onnx.manifest.json",
+            coordinate = "MADAM/models/GraniteTTM/model.onnx + model.onnx.manifest.json",
             catalogKeys = emptyList(),
             purpose = "Bundled optional on-device memory trend forecasting model and manifest",
             publicStatus = "bundled",
@@ -446,7 +446,7 @@ internal object CapabilityRegistryGenerated {
         OpenSourceLicenseNotice(
             name = "IBM Granite TTM-R2 model",
             version = "granite-timeseries-ttm-r2@5b53f7d",
-            artifact = "MAAM/models/GraniteTTM/model.onnx + model.onnx.manifest.json",
+            artifact = "MADAM/models/GraniteTTM/model.onnx + model.onnx.manifest.json",
             licenseName = "Apache License 2.0",
             licenseText = "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
             licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0.txt",

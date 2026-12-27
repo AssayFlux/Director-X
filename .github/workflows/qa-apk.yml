@@ -16,7 +16,7 @@ on:
       - app/src/test/**
       - app/src/androidTest/**
       - Models/**
-      - MAAM/models/GraniteTTM/**
+      - MADAM/models/GraniteTTM/**
       - gradle/libs.versions.toml
       - gradle/verification-metadata.xml
       - settings.gradle.kts

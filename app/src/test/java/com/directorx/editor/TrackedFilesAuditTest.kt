@@ -49,7 +49,7 @@ class TrackedFilesAuditTest {
 
     /**
      * Sanity check: the public local-build/release contract files must remain tracked.
-     * MAAM retains its subsystem documentation and model records; upstream sources retain their own documentation and licence notices;
+     * MADAM retains its subsystem documentation and model records; upstream sources retain their own documentation and licence notices;
      * Gamma's native integration records are approved engineering documentation.
      */
     @Test
@@ -75,7 +75,7 @@ class TrackedFilesAuditTest {
             return
         }
 
-        // Public release documents, Gamma integration records, MAAM subsystem
+        // Public release documents, Gamma integration records, MADAM subsystem
         // documentation, per-project legal records, native-module READMEs, asset guidance,
         // and vendored upstream documentation are approved tracked Markdown.
         // Private planning notes outside these explicit project-owned locations
@@ -88,9 +88,9 @@ class TrackedFilesAuditTest {
             "Licences/README.md",
             "Acknowledgements/DirectorX/ACKNOWLEDGEMENT.md",
             "Notices/DirectorX/NOTICE.md",
-            "MAAM/README.md",
-            "MAAM/models/GraniteTTM/README.md",
-            "MAAM/models/GraniteTTM/INFERENCE.md",
+            "MADAM/README.md",
+            "MADAM/models/GraniteTTM/README.md",
+            "MADAM/models/GraniteTTM/INFERENCE.md",
             "Models/README.md",
             "app/src/main/cpp/README.md",
             "docs/README.md",
@@ -140,7 +140,7 @@ class TrackedFilesAuditTest {
 
         )
         val approvedMarkdownPrefixes = listOf(
-            "MAAM/",
+            "MADAM/",
             "Licences/",
             "Acknowledgements/",
             "Notices/",

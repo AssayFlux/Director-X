@@ -1,4 +1,4 @@
-# Granite TTM-R2 — MAAM resource forecaster
+# Granite TTM-R2 — MADAM resource forecaster
 
 Granite TTM-R2 is an **advisory resource-telemetry forecaster**. It estimates future telemetry; it does not schedule workers, allocate memory, or replace deterministic memory admission.
 
@@ -9,8 +9,8 @@ Granite TTM-R2 is an **advisory resource-telemetry forecaster**. It estimates fu
 
 The checked-in file is the pinned Safetensors source checkpoint, not a deployable ONNX graph. The manual `.github/workflows/granite-ttm-export.yml` workflow exports and validates an ONNX artifact, then publishes it as a short-retention Actions artifact; it does not commit the generated binary or put model weights into the APK.
 
-Android MAAM now has an ONNX Runtime adapter at `MAAM/platform/android/.../GraniteTtmForecaster.kt`. It accepts an owner-selected ONNX file and its manifest, verifies the pinned IBM revision, checkpoint digest, exact three-channel contract, export validation flags and ONNX SHA-256, then installs the pair in app-private storage. When installed, the app samples aggregate OS memory counters at a bounded cadence and keeps only the model-sized history window in RAM. The app startup sampler is inert when no verified model is installed.
+Android MADAM now has an ONNX Runtime adapter at `MADAM/platform/android/.../GraniteTtmForecaster.kt`. It accepts an owner-selected ONNX file and its manifest, verifies the pinned IBM revision, checkpoint digest, exact three-channel contract, export validation flags and ONNX SHA-256, then installs the pair in app-private storage. When installed, the app samples aggregate OS memory counters at a bounded cadence and keeps only the model-sized history window in RAM. The app startup sampler is inert when no verified model is installed.
 
-Input order is exactly `total_bytes`, `available_bytes`, `process_bytes`; values are bytes and rows are chronological. Forecast output is advisory only. Native MAAM live telemetry and deterministic admission remain authoritative; missing model, invalid telemetry, checksum mismatch or inference failure must not block processing.
+Input order is exactly `total_bytes`, `available_bytes`, `process_bytes`; values are bytes and rows are chronological. Forecast output is advisory only. Native MADAM live telemetry and deterministic admission remain authoritative; missing model, invalid telemetry, checksum mismatch or inference failure must not block processing.
 
 Model-weight redistribution and commercial-use rights remain under review in `Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md`. Do not bundle or automatically distribute the checkpoint or ONNX export in an APK/release until that review is resolved and target-device latency, peak-memory and forecast-error acceptance have passed.

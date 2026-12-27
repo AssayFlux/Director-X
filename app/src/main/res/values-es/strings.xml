@@ -676,7 +676,7 @@
     <string name="settings_mediapipe_consent">IA en el dispositivo (segmentación, reencuadre inteligente)</string>
     <string name="settings_mediapipe_consent_description">Permita las tareas de Google MediaPipe en el dispositivo. Su video nunca sale del dispositivo, pero el SDK envía métricas de rendimiento anónimas a Google. Desactivado de forma predeterminada; desactivarlo detiene cualquier tarea en curso.</string>
     <string name="settings_granite_ttm_title">Pronóstico de memoria Granite TTM-R2</string>
-    <string name="settings_granite_ttm_description">Pronóstico de memoria opcional en el dispositivo. Descarga el modelo ONNX validado y su manifiesto desde la ejecución manual de Granite TTM-R2 en Actions y selecciona ambos archivos aquí. La instalación verifica la identidad del checkpoint, el contrato de exportación y el SHA-256 de ONNX. Los pronósticos son orientativos; la admisión nativa de MAAM sigue siendo la autoridad.</string>
+    <string name="settings_granite_ttm_description">Pronóstico de memoria opcional en el dispositivo. Descarga el modelo ONNX validado y su manifiesto desde la ejecución manual de Granite TTM-R2 en Actions y selecciona ambos archivos aquí. La instalación verifica la identidad del checkpoint, el contrato de exportación y el SHA-256 de ONNX. Los pronósticos son orientativos; la admisión nativa de MADAM sigue siendo la autoridad.</string>
     <string name="settings_granite_ttm_not_installed">El modelo opcional de pronóstico de memoria no está instalado.</string>
     <string name="settings_granite_ttm_installed">Granite TTM-R2 está instalado y verificado.</string>
     <string name="settings_granite_ttm_select_model">Seleccionar model.onnx</string>

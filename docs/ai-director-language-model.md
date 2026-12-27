@@ -29,7 +29,7 @@ The model card lists English, German, Spanish, French, Japanese, Portuguese, Ara
 
 - Granite 3.3 Instruct: interpret the user's request, reason about the edit, choose relevant specialist analyses and emit a bounded structured edit plan.
 - MOLI C++20: validate the plan, enforce permissions and timeline invariants, execute transactions, retain undo/checkpoints and report actual outcomes.
-- Granite TTM-R2: optional MAAM time-series memory/resource forecaster only. It is not a chat model, instruction planner or editing agent.
+- Granite TTM-R2: optional MADAM time-series memory/resource forecaster only. It is not a chat model, instruction planner or editing agent.
 - Whisper, Silero VAD, YAMNet, SigLIP2, EfficientDet and Pose Landmarker: specialist perception/audio tasks. They do not replace the language model.
 
 Never let model output invoke arbitrary shell commands, paths, native symbols or unrestricted C++ operations. Use a versioned JSON command schema, strict parser/schema validation, tool allowlists, explicit user authorization, idempotency, cancellation and undo.
@@ -61,7 +61,7 @@ Therefore Granite 3.3 is **selected but not integrated or production-ready**. Do
 
 ## Separate Granite TTM-R2 release warning
 
-The TTM-R2 model is a distinct MAAM forecasting model. Its own licence-review document currently says model-weight redistribution/commercial rights require review. The audited Android Gradle asset-copy task and `BundledModelAssets` also include TTM-R2 ONNX assets, despite the model policy saying not to ship unapproved weights. Resolve that packaging/registry/privacy-documentation contradiction before release; do not infer distribution permission from the Granite 3.3 language-model licence.
+The TTM-R2 model is a distinct MADAM forecasting model. Its own licence-review document currently says model-weight redistribution/commercial rights require review. The audited Android Gradle asset-copy task and `BundledModelAssets` also include TTM-R2 ONNX assets, despite the model policy saying not to ship unapproved weights. Resolve that packaging/registry/privacy-documentation contradiction before release; do not infer distribution permission from the Granite 3.3 language-model licence.
 
 ## Acceptance decision
 

@@ -11,12 +11,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(MOLI_CORE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../core")
-set(MAAM_NATIVE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../MAAM/native")
+set(MADAM_NATIVE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../MADAM/native")
 set(MOLI_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/Core/Serialization/nlohmann-json/single_include")
 set(MOLI_USE_SYSTEM_NLOHMANN_JSON OFF)
 add_library(moli_engine STATIC
   "${MOLI_CORE_ROOT}/src/engine.cpp"
-  "${MAAM_NATIVE_ROOT}/src/memory_manager.cpp"
+  "${MADAM_NATIVE_ROOT}/src/memory_manager.cpp"
   src/process_runner.cpp
   src/ffmpeg_workers.cpp
   src/orbit_worker.cpp
@@ -25,7 +25,7 @@ add_library(MOLI::Engine ALIAS moli_engine)
 set_target_properties(moli_engine PROPERTIES EXPORT_NAME Engine)
 target_include_directories(moli_engine PUBLIC
   $<BUILD_INTERFACE:${MOLI_CORE_ROOT}/include>
-  $<BUILD_INTERFACE:${MAAM_NATIVE_ROOT}/include>
+  $<BUILD_INTERFACE:${MADAM_NATIVE_ROOT}/include>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
 if(EXISTS "${MOLI_JSON_INCLUDE_DIR}/nlohmann/json.hpp")
@@ -43,7 +43,7 @@ if(MOLI_BUILD_TESTS)
   foreach(test_target IN ITEMS engine_tests toolchain_integration_tests memory_manager_tests worker_registry_tests process_runner_tests ffmpeg_worker_tests orbit_worker_tests backend_workers_tests)
     set(test_executable "moli_${test_target}")
     if(test_target STREQUAL "memory_manager_tests")
-      set(test_source "${MAAM_NATIVE_ROOT}/tests/memory_manager_tests.cpp")
+      set(test_source "${MADAM_NATIVE_ROOT}/tests/memory_manager_tests.cpp")
     else()
       set(test_source "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/engine/${test_target}.cpp")
     endif()
@@ -64,7 +64,7 @@ install(TARGETS moli_engine
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
   INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(DIRECTORY "${MOLI_CORE_ROOT}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(DIRECTORY "${MAAM_NATIVE_ROOT}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY "${MADAM_NATIVE_ROOT}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 if(NOT MOLI_USE_SYSTEM_NLOHMANN_JSON)
   install(DIRECTORY "${MOLI_JSON_INCLUDE_DIR}/nlohmann" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
