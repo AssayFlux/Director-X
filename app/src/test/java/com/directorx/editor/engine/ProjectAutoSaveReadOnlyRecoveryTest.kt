@@ -353,11 +353,15 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     private fun artifact(projectId: String, extension: String): File =
         File(autoSaveDir, "${autoSaveFileStem(projectId)}.$extension")
 
-    private fun commitJournal(projectId: String): File =
-        File(File(context.noBackupFilesDir, "project-commit-journal"), "${autoSaveFileStem(projectId)}.txn")
+    private fun commitJournal(projectId: String): File {
+        val directory = File(context.noBackupFilesDir, "project-commit-journal").apply { mkdirs() }
+        return File(directory, "${autoSaveFileStem(projectId)}.txn")
+    }
 
-    private fun commitJournalTemp(projectId: String): File =
-        File(File(context.noBackupFilesDir, "project-commit-journal"), "${autoSaveFileStem(projectId)}.txn.tmp")
+    private fun commitJournalTemp(projectId: String): File {
+        val directory = File(context.noBackupFilesDir, "project-commit-journal").apply { mkdirs() }
+        return File(directory, "${autoSaveFileStem(projectId)}.txn.tmp")
+    }
 
     private fun clearTestArtifacts() {
         projectIds.forEach { projectId ->
