@@ -318,13 +318,16 @@ cleanup:
 
 int extractSubtitleTrack(const std::string& input_path, const std::string& output_path,
                          int stream_index, const std::shared_ptr<JobState>& job) {
-    AVFormatContext* input = nullptr;
+    AVFormatContext* input = avformat_alloc_context();
     AVFormatContext* output = nullptr;
     AVPacket* packet = nullptr;
-    int status = avformat_open_input(&input, input_path.c_str(), nullptr, nullptr);
-    if (status < 0) return status;
+    if (input == nullptr) return AVERROR(ENOMEM);
+    // Install the cancellation callback before opening the source. Opening a
+    // SAF-staged file can block on slow storage just as packet reads can.
     input->interrupt_callback.callback = interruptJob;
     input->interrupt_callback.opaque = job.get();
+    int status = avformat_open_input(&input, input_path.c_str(), nullptr, nullptr);
+    if (status < 0) goto cleanup_subtitle;
     status = avformat_find_stream_info(input, nullptr);
     if (status < 0) goto cleanup_subtitle;
     if (stream_index < 0) {

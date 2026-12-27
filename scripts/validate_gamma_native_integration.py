@@ -347,9 +347,27 @@ def main() -> None:
     missing_operations = [name for name in required_operations if name not in bridge_calls]
     if missing_operations:
         fail(f"FFmpegEngine is not routed through required typed native operations: {missing_operations}")
-    for contract in ("openFileDescriptor", "/proc/self/fd/", "invokeOnCancellation", "nativeCancelJob"):
+    # The FFmpeg wrapper owns a dedicated native worker thread. Cancellation
+    # signals JNI and joins the native operation before SAF descriptors/staged
+    # inputs are released; this is stronger than a fire-and-forget cancellation hook.
+    for contract in (
+        "openFileDescriptor",
+        "/proc/self/fd/",
+        "catch (cancelled: CancellationException)",
+        "withContext(NonCancellable)",
+        "completion.await()",
+        "NativeMediaBridge.nativeCancelJob(jobId)",
+        "NativeMediaBridge.nativeReleaseJob(jobId)",
+    ):
         if contract not in ffmpeg_engine:
-            fail(f"FFmpegEngine is missing SAF/cancellation contract: {contract}")
+            fail(f"FFmpegEngine is missing SAF/cancellation lifecycle contract: {contract}")
+    subtitle_extract_start = media_bridge.index("int extractSubtitleTrack(")
+    subtitle_extract_end = media_bridge.index("int compatibleStream(", subtitle_extract_start)
+    subtitle_extract = media_bridge[subtitle_extract_start:subtitle_extract_end]
+    open_input = subtitle_extract.find("avformat_open_input")
+    interrupt_callback = subtitle_extract.find("input->interrupt_callback.callback = interruptJob")
+    if interrupt_callback < 0 or open_input < 0 or interrupt_callback > open_input:
+        fail("Subtitle sidecar source opening must install the native cancellation callback before avformat_open_input")
     print("PASS: FFmpegEngine uses typed direct JNI operations, SAF file descriptors and native cancellation")
 
     print(f"Gamma native boundary checked: {native_media + moli} JNI methods")
