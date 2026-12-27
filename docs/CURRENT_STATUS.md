@@ -41,7 +41,7 @@ The current flow uses bounded local analysis and Granite 3.3 2B plan generation.
 The AI-edit operation vocabulary is intentionally limited to `PlaceClip`, `AddCaption`, `SetAudioGain` and `AddTransition`. The newly selected EfficientDet-Lite0, Pose Landmarker Lite, Silero VAD, YAMNet, SigLIP2 W8A16 and multilingual Whisper assets are not all active runtimes. Granite 3.3 2B requires a verified model payload; the staged repository GGUF checksum does not match the importer's accepted artifact. Do not mark an intake model as integrated until weights, sidecars, provenance/licensing, adapter, readiness checks and runtime acceptance are complete.
 
 ### Phase 3 — preview, revision and manual takeover
-The project preview, revision-bound patch path, stale-preview rejection, undoable project updates and manual editing takeover are present. The preview validator samples a frame from each video clip; it does not prove uninterrupted full-timeline playback or measured A/V synchronization. Preview/export parity and long-form repeated-revision recovery still require acceptance.
+The project preview, revision-bound patch path, stale-preview rejection, undoable project updates and manual editing takeover are present. The preview validator now probes the beginning, middle and final in-range source positions for each video clip; this is still bounded structural evidence, not uninterrupted full-timeline playback or measured A/V synchronization. Preview/export parity and long-form repeated-revision recovery still require acceptance.
 
 ## Remaining engineering priorities
 
