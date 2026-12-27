@@ -149,4 +149,27 @@ class AiEditExecutionGateTest {
         assertTrue(gate.execute(request, plan, capability) is AiEditExecutionResult.Rejected)
         assertTrue(released)
     }
+
+    @Test fun successfulCommitRemainsAppliedWhenLeaseCleanupFails() {
+        val gate = AiEditExecutionGate(
+            projectReader = AiEditProjectReader { snapshot() },
+            madam = AiEditResourceAdmission {
+                AiEditResourceLease { error("native lease cleanup failed") }
+            },
+            moli = MoliAiEditMutationPort { _, _ -> "revision-2" },
+        )
+        val result = gate.execute(request, plan, capability)
+        assertTrue(result is AiEditExecutionResult.Applied)
+        assertEquals("revision-2", (result as AiEditExecutionResult.Applied).newProjectRevision)
+        assertEquals("native lease cleanup failed", result.resourceReleaseWarning)
+    }
+
+    @Test fun invalidMoliRevisionIsNotReportedAsSuccessful() {
+        val gate = AiEditExecutionGate(
+            projectReader = AiEditProjectReader { snapshot() },
+            madam = AiEditResourceAdmission { AiEditResourceLease {} },
+            moli = MoliAiEditMutationPort { _, _ -> "revision-1" },
+        )
+        assertTrue(gate.execute(request, plan, capability) is AiEditExecutionResult.Rejected)
+    }
 }

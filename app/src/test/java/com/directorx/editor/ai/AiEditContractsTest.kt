@@ -44,6 +44,21 @@ class AiEditContractsTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun `request rejects file URI authority`() {
+        request.copy(sourceAssets = listOf(request.sourceAssets.first().copy(uri = "file://localhost/video.mp4"))).validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `request rejects file URI traversal segments`() {
+        request.copy(sourceAssets = listOf(request.sourceAssets.first().copy(uri = "file:///storage/../private/video.mp4"))).validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `request rejects content URI without media path`() {
+        request.copy(sourceAssets = listOf(request.sourceAssets.first().copy(uri = "content://media"))).validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun `request rejects duplicate asset IDs`() {
         request.copy(sourceAssets = request.sourceAssets + request.sourceAssets.first()).validate()
     }

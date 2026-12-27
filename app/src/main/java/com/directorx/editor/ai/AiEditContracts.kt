@@ -50,21 +50,32 @@ data class AiEditRequest(
             require(asset.fingerprint.isNotBlank() && asset.fingerprint.length <= 256) {
                 "A stable source fingerprint is required"
             }
-            val isContentUri = asset.uri.startsWith("content://")
-            val isFileUri = asset.uri.startsWith("file://")
-            require(isContentUri || isFileUri) {
-                "Only well-formed local content:// and file:// assets are accepted"
+            require(asset.uri.length <= 4_096) { "Local media URI is too long" }
+            val parsedUri = try {
+                java.net.URI(asset.uri)
+            } catch (_: java.net.URISyntaxException) {
+                throw IllegalArgumentException("Local media URI is malformed")
             }
-            val uriRemainder = asset.uri.substringAfter("://")
-            require(uriRemainder.isNotBlank()) { "Local media URI is incomplete" }
-            if (isContentUri) {
-                require(uriRemainder.substringBefore('/').isNotBlank()) {
-                    "Content URI must include an authority"
+            when (parsedUri.scheme) {
+                "content" -> {
+                    require(!parsedUri.rawAuthority.isNullOrBlank() &&
+                        parsedUri.rawAuthority.length <= 255 &&
+                        parsedUri.rawUserInfo == null &&
+                        !parsedUri.path.isNullOrBlank() &&
+                        parsedUri.path != "/"
+                    ) { "Content URI must include a provider authority and media path" }
                 }
-            } else {
-                require(uriRemainder.startsWith("/") && uriRemainder.length > 1) {
-                    "File URI must include an absolute local path"
+                "file" -> {
+                    val path = parsedUri.path.orEmpty()
+                    require(parsedUri.rawAuthority.isNullOrEmpty() &&
+                        parsedUri.rawQuery == null && parsedUri.rawFragment == null &&
+                        path.startsWith("/") && path.length > 1 &&
+                        path.split('/').none { it == "." || it == ".." }
+                    ) { "File URI must be an absolute local path without authority or traversal segments" }
                 }
+                else -> throw IllegalArgumentException(
+                    "Only local content:// and file:// media assets are accepted"
+                )
             }
             require(asset.durationMs > 0L) { "Source asset duration must be positive" }
         }

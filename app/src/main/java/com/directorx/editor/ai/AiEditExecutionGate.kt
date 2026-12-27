@@ -45,7 +45,10 @@ fun interface MoliAiEditMutationPort {
 }
 
 sealed interface AiEditExecutionResult {
-    data class Applied(val newProjectRevision: String) : AiEditExecutionResult
+    data class Applied(
+        val newProjectRevision: String,
+        val resourceReleaseWarning: String? = null,
+    ) : AiEditExecutionResult
     data class Rejected(val reason: String) : AiEditExecutionResult
 }
 
@@ -83,7 +86,7 @@ class AiEditExecutionGate(
             return AiEditExecutionResult.Rejected(error.message ?: "MADAM resource admission failed")
         } ?: return AiEditExecutionResult.Rejected("MADAM denied the requested resource reservation")
 
-        return try {
+        val executionResult = try {
             // Re-read after resource admission to prevent applying against a
             // project or media set that changed while resources were acquired.
             val latest = projectReader.read(request)
@@ -94,13 +97,31 @@ class AiEditExecutionGate(
             val latestValidated = AiEditPlanValidationGate.validateForMutation(
                 request, plan, latest.revision,
             )
-            AiEditExecutionResult.Applied(
-                moli.applyAtomically(latestValidated, latest.revision)
-            )
+            val committedRevision = moli.applyAtomically(latestValidated, latest.revision)
+            require(committedRevision.isNotBlank() && committedRevision != latest.revision) {
+                "MOLI returned an invalid or unchanged committed project revision"
+            }
+            AiEditExecutionResult.Applied(committedRevision)
         } catch (error: Exception) {
             AiEditExecutionResult.Rejected(error.message ?: "MOLI rejected the AI edit transaction")
-        } finally {
-            lease.close()
+        }
+
+        // A lease cleanup failure must never escape after a successful atomic
+        // commit: doing so would make the caller believe the edit failed even
+        // though the project has already changed.
+        val releaseError = runCatching { lease.close() }.exceptionOrNull()
+        return when (executionResult) {
+            is AiEditExecutionResult.Applied -> executionResult.copy(
+                resourceReleaseWarning = releaseError?.message ?: releaseError?.javaClass?.simpleName,
+            )
+            is AiEditExecutionResult.Rejected -> if (releaseError == null) {
+                executionResult
+            } else {
+                executionResult.copy(
+                    reason = "${executionResult.reason}; resource lease release failed: " +
+                        (releaseError.message ?: releaseError.javaClass.simpleName),
+                )
+            }
         }
     }
 }
