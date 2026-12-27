@@ -1,3 +1,5 @@
+> **Historical document — not current Alpha guidance.** This file records the earlier Gamma integration workstream and its branch-specific assumptions, workflow names, run IDs and implementation snapshots. The current engineering target is `Alpha`. For current source ownership, worker inventory, model readiness and remaining gaps, use [Current Alpha status](CURRENT_STATUS.md), [repository architecture](architecture/repository-integration.md) and [Android MOLI integration notes](../app/src/main/cpp/README.md). Do not execute Gamma-specific instructions from this historical record on Alpha.
+
 # Director X Gamma — Unified Application and Internal Engine Architecture
 
 **Target branch:** `Gamma`  
