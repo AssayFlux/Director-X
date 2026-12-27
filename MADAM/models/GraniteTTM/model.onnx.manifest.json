@@ -42,7 +42,7 @@
       1
     ],
     "pytorch_parity": "passed",
-    "max_absolute_error": 2.384185791015625e-07
+    "max_absolute_error": 1.7881393432617188e-07
   },
   "runtime_policy": "Advisory forecasts only. Deterministic C++ resource admission, hard limits, worker permissions, queueing, cancellation and recovery remain authoritative.",
   "versions": {
