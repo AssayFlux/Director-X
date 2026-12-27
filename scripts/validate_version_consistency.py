@@ -33,7 +33,7 @@ def validate(root: Path = ROOT) -> tuple[str, int]:
     if "versionCode = directorXVersionCode" not in gradle or "versionName = directorXVersionName" not in gradle:
         raise VersionConsistencyError("Android Gradle configuration must consume version.properties")
     readme = (root / "README.md").read_text(encoding="utf-8")
-    if f"RELEASE-{version_name}-" not in readme or "Current repository version" not in readme or version_name not in readme:
+    if f"RELEASE-{version_name}-" not in readme or "Current repository version" not in readme or version_name not in readme or f"Google Play version code:** `{version_code}`" not in readme:
         raise VersionConsistencyError("README release badge/current version does not match version.properties")
     release_doc = (root / "docs" / "PLAY_STORE_AAB_RELEASE.md").read_text(encoding="utf-8")
     if f"versionName = {version_name}" not in release_doc or f"versionCode = {version_code}" not in release_doc:
