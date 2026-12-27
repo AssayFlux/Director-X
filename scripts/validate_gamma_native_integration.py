@@ -91,7 +91,7 @@ def main() -> None:
     granite_native = granite_cpp.read_text(encoding="utf-8")
     for contract in (
         "EXPECTED_BYTES = 1_545_303_328L",
-        "EXPECTED_SHA256",
+        'EXPECTED_SHA256 = "ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852",'
         "installFromUri",
         'MessageDigest.getInstance("SHA-256")',
     ):
