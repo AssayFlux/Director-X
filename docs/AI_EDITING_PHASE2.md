@@ -4,11 +4,11 @@
 
 The Phase 2 path is wired through the Android MOLI host boundary:
 
-1. `MoliMediaOrchestrator.analyzeAiEditSources(request)` validates the offline request, inspects local video metadata with Android's `MediaMetadataRetriever`, invokes the existing consent-gated MediaPipe reframe analyzer when ready, invokes verified Whisper tiny.en transcription when ready, and runs spectral-flux beat/onset DSP on sources up to five minutes.
+1. `MoliMediaOrchestrator.analyzeAiEditSources(request)` validates the offline request, inspects local video metadata, dispatches bounded `SCENE` frame-difference analysis and five-minute-limited `BEAT` spectral-flux analysis through native MOLI, invokes the existing consent-gated MediaPipe reframe analyzer when ready, and invokes verified Whisper tiny.en transcription when ready. `SCENE` downsamples during decode on API 27+ and both analysis workers declare 256 MiB admission estimates.
 2. Analysis output includes per-asset evidence, explicit warnings and an unavailable-signal list. The model is never told that an unverified model ran.
 3. `GraniteEditPlanDecoder.buildPrompt` supplies the user's intent, output requirements, stable asset IDs and analysis evidence to Granite 3.3 2B. It does not send source paths or raw URI values to the model.
 4. The native MOLI registry exposes `GRANITE_EDIT`. The Android host worker invokes the llama.cpp CPU runtime only after MOLI's native memory admission accepts the worker's declared 2,200 MiB peak estimate.
-5. `GraniteEditPlanDecoder.decode` converts model text to typed operations. Unknown operations, malformed values, invalid asset references, out-of-range timings, stale revisions and unsupported transitions are rejected.
+5. llama.cpp constrains generation to a JSON-object grammar; `GraniteEditPlanDecoder.decode` then converts model text to typed operations. Unknown operations, malformed values, invalid asset references, out-of-range timings, stale revisions and unsupported transitions are rejected. Generated captions are additionally rejected unless their normalized text appears in verified Whisper transcript evidence.
 6. `AiEditProjectDocumentCompiler` compiles validated clip, caption, transition and audio-gain operations into the existing canonical `ProjectDocument` representation. It rejects same-track overlap and returns warnings when the editor's volume ceiling requires gain limiting.
 7. `MoliMediaOrchestrator.createAiEditDocument(project, request)` exposes the one-call analysis → Granite plan → ProjectDocument path.
 8. `EditorViewModel.buildAiEditRequest(prompt, output)` builds a validated source set from the active timeline and captures the authoritative project fingerprint. Existing media-manifest quick fingerprints are preferred; a deterministic URI/duration/size identity is used only for legacy assets without a quick fingerprint.
@@ -37,12 +37,12 @@ The additional intake catalogue is not equivalent to a verified runtime. The fol
 - SigLIP2 W8A16 archive
 - Multilingual Whisper encoder/decoder
 
-The current analysis path uses the existing Whisper tiny.en model (English-only) and existing consent-gated MediaPipe reframe capability. It does not claim multilingual transcription, YAMNet classification, Silero speech segmentation, EfficientDet object detection, pose analysis, SigLIP semantic retrieval or beat matching. Beat/onset DSP remains a separate adapter requirement.
+The current analysis path uses the existing Whisper tiny.en model (English-only), consent-gated MediaPipe reframe capability, bounded scene-change sampling and spectral-flux beat/onset DSP. It does not claim multilingual transcription, YAMNet classification, Silero speech segmentation, EfficientDet object detection, pose analysis or SigLIP semantic retrieval.
 
 ## Remaining Phase 2 exit gates
 
 - Build and run the native llama.cpp target on the supported Android ABI/device matrix, then validate actual Granite generation and the shipped GGUF chat template on representative low-memory and high-memory devices.
-- Validate the exact Granite GGUF chat template and JSON reliability on-device; retry/repair and strict schema/grammar decoding need acceptance tests.
+- Validate the exact Granite GGUF chat template and JSON reliability on-device, including the new grammar-constrained output and strict typed decoder. Automatic retry/repair is not implemented; failed generations return an explicit error for the user to retry.
 - Exercise the new live editor commit path on physical Android devices, including undo/redo of output canvas settings, autosave recovery, and stale-result rejection.
 - Validate MADAM-triggered unload/reload on physical devices and benchmark memory, thermals and latency.
 - Complete the gated specialist-model provenance/licence/runtime work before activating those signals.

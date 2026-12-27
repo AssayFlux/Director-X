@@ -45,7 +45,7 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Whisper tiny.en is English-only. The multilingual Whisper intake pair is not connected.
 - Silero VAD, YAMNet, EfficientDet-Lite0, Pose Landmarker Lite and SigLIP2 remain catalogue intake only until source provenance, exact weight licences, tensor/sidecar contracts, runtime compatibility and device tests are complete.
 - Spectral-flux beat/onset timing is connected with a five-minute source limit. YAMNet audio-event classification and full scene-boundary/semantic retrieval analysis remain gated.
-- Granite chat-template conformance, constrained JSON/grammar decoding, on-device latency, thermal and memory acceptance remain required.
+- The native JSON grammar and strict typed decoder are implemented; Granite chat-template conformance, grammar behavior on the shipped GGUF, on-device latency, thermal and memory acceptance remain required.
 - MADAM now schedules serialized Granite unloads on background/critical memory pressure; physical-device race, reload and memory-reclamation acceptance remains required.
 
 **Exit gate:** Code Quality passes Android compilation, unit tests and native contracts; a supported physical device successfully imports/loads Granite, runs the bounded analysis workers under MADAM admission, generates a valid plan, applies the canonical document, and survives save/reopen/undo. The code path is implemented, but CI and physical-device acceptance are still pending.
