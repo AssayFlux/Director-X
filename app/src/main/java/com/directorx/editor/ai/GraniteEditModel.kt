@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
@@ -136,7 +137,9 @@ class GraniteEditModel @Inject constructor(
                     // alone cannot stop it; signal the native token loop and join before
                     // releasing the model mutex or allowing a subsequent inference.
                     GraniteNativeBridge.nativeCancel()
-                    generation.cancelAndJoin()
+                    withContext(NonCancellable) {
+                        generation.cancelAndJoin()
+                    }
                     throw cancelled
                 }
             }
