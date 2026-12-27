@@ -8,6 +8,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -29,6 +30,8 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
         "recovery-diagnostic-read-only",
         "recovery-backup-only",
         "recovery-explicit-commit",
+        "recovery-interrupted-temp",
+        "recovery-invalid-temp",
     )
 
     @Before
@@ -126,6 +129,40 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     }
 
     @Test
+    fun completeInterruptedTempIsRecoveredBeforeOlderPrimary() = runBlocking {
+        val projectId = projectIds[6]
+        val files = listOf(
+            artifact(projectId, "json").apply { writeText(validDocumentJson(projectId, "Previous")) },
+            artifact(projectId, "bak").apply { writeText(validDocumentJson(projectId, "Backup")) },
+            artifact(projectId, "tmp").apply { writeText(validDocumentJson(projectId, "Interrupted")) },
+        )
+        val before = files.associateWith(::snapshot)
+
+        val outcome = ProjectAutoSave(context).loadRecoveryDataWithOutcome(projectId)
+
+        assertTrue(outcome is ProjectAutoSave.LoadOutcome.Loaded)
+        assertEquals("Interrupted", (outcome as ProjectAutoSave.LoadOutcome.Loaded).document?.project?.name)
+        assertArtifactsUnchanged(before)
+    }
+
+    @Test
+    fun corruptInterruptedTempFallsBackToCommittedPrimaryWithoutMutatingArtifacts() = runBlocking {
+        val projectId = projectIds[7]
+        val files = listOf(
+            artifact(projectId, "json").apply { writeText(validDocumentJson(projectId, "Committed")) },
+            artifact(projectId, "bak").apply { writeText(validDocumentJson(projectId, "Backup")) },
+            artifact(projectId, "tmp").apply { writeText("{incomplete") },
+        )
+        val before = files.associateWith(::snapshot)
+
+        val outcome = ProjectAutoSave(context).loadRecoveryDataWithOutcome(projectId)
+
+        assertTrue(outcome is ProjectAutoSave.LoadOutcome.Loaded)
+        assertEquals("Committed", (outcome as ProjectAutoSave.LoadOutcome.Loaded).document?.project?.name)
+        assertArtifactsUnchanged(before)
+    }
+
+    @Test
     fun explicitRecoveredCommitReplacesPrimaryThenCleansBackup() = runBlocking {
         val projectId = projectIds[5]
         val primary = artifact(projectId, "json").apply { writeText(partialRecoveryJson(projectId)) }
@@ -155,9 +192,9 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
         artifact(projectId, "tmp").apply { writeText("interrupted-temp") },
     )
 
-    private fun validDocumentJson(projectId: String): String = ProjectDocumentApplicator.encode(
+    private fun validDocumentJson(projectId: String, name: String = "Valid"): String = ProjectDocumentApplicator.encode(
         ProjectDocumentApplicator.capture(
-            project = Project(id = projectId, name = "Valid"),
+            project = Project(id = projectId, name = name),
             state = AutoSaveState(projectId = projectId),
         )
     )
