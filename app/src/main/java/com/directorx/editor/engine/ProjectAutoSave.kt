@@ -212,68 +212,68 @@ class ProjectAutoSave @Inject constructor(
      */
     suspend fun loadRecoveryDataWithOutcome(projectId: String): LoadOutcome = withContext(Dispatchers.IO) {
         saveMutex.withLock {
-            // A full-document commit journal bridges the Room/autosave boundary.
-            // It is written before either store changes and removed only after both
-            // stores succeed. Prefer it after process death, then inspect the
-            // autosave rename temp, then the committed autosave/backup.
+            // Interrupted journals and autosave temps are compared by document
+            // revision, not blindly preferred by filename: a newer periodic
+            // autosave may have been written after an earlier failed Room commit.
+            var bestInterrupted: LoadOutcome.Loaded? = null
             var partialInterrupted: LoadOutcome.Loaded? = null
-            val journalCandidates = listOf(
+            val interruptedFiles = listOf(
                 getCommitJournalTempFile(projectId),
                 getCommitJournalFile(projectId),
                 getTempFile(projectId),
             )
-            journalCandidates.forEach { candidate ->
+            interruptedFiles.forEach { candidate ->
                 if (!candidate.isFile) return@forEach
-                when (val interrupted = readLoadOutcome(candidate, projectId)) {
+                when (val outcome = readLoadOutcome(candidate, projectId)) {
                     is LoadOutcome.Loaded -> {
-                        if (!interrupted.report.isPartial) {
-                            AppLog.w(TAG, "Recovering an interrupted project commit from ${candidate.name}")
-                            return@withLock interrupted
+                        if (outcome.report.isPartial) {
+                            partialInterrupted = newerRecovery(partialInterrupted, outcome)
+                        } else {
+                            bestInterrupted = newerRecovery(bestInterrupted, outcome)
                         }
-                        if (partialInterrupted == null) partialInterrupted = interrupted
-                        AppLog.w(
-                            TAG,
-                            "Interrupted recovery artifact ${candidate.name} is only partially restorable; " +
-                                "checking committed copies before offering it",
-                        )
                     }
-                    is LoadOutcome.FutureSchema -> return@withLock interrupted
+                    is LoadOutcome.FutureSchema -> return@withLock outcome
                     is LoadOutcome.Corrupt -> AppLog.w(
                         TAG,
                         "Interrupted recovery artifact ${candidate.name} is incomplete; checking the next copy",
-                        interrupted.cause,
+                        outcome.cause,
                     )
                     LoadOutcome.NotFound -> Unit
                 }
             }
 
-            val file = getAutoSaveFile(projectId)
-            val backupFile = getBackupFile(projectId)
-            val source = when {
-                file.exists() -> file
-                backupFile.exists() -> {
+            // Preserve the explicit-backup safety rule: if the primary exists
+            // but is corrupt/partial, do not silently load the older .bak.
+            val primary = getAutoSaveFile(projectId)
+            val backup = getBackupFile(projectId)
+            val committedFile = when {
+                primary.isFile -> primary
+                backup.isFile -> {
                     AppLog.w(TAG, "Primary auto-save is missing; reading preserved backup for $projectId")
-                    backupFile
+                    backup
                 }
-                else -> return@withLock partialInterrupted ?: LoadOutcome.NotFound
+                else -> null
+            }
+            if (committedFile == null) {
+                return@withLock bestInterrupted ?: partialInterrupted ?: LoadOutcome.NotFound
             }
 
-            when (val outcome = readLoadOutcome(source, projectId)) {
-                is LoadOutcome.FutureSchema -> {
-                    AppLog.w(
-                        TAG,
-                        "Auto-save for $projectId was written by a newer Director X " +
-                            "(schema ${outcome.fileVersion} > supported ${outcome.supportedVersion}); " +
-                            "refusing to load to avoid data loss"
-                    )
-                    outcome
+            when (val committed = readLoadOutcome(committedFile, projectId)) {
+                is LoadOutcome.FutureSchema -> committed
+                is LoadOutcome.Loaded -> {
+                    if (committed.report.isPartial) {
+                        newerRecovery(partialInterrupted, committed)
+                            ?: bestInterrupted
+                            ?: committed
+                    } else {
+                        newerRecovery(bestInterrupted, committed) ?: committed
+                    }
                 }
-                is LoadOutcome.Loaded -> outcome
                 is LoadOutcome.Corrupt -> {
-                    AppLog.e(TAG, "Failed to load recovery data for $projectId", outcome.cause)
-                    partialInterrupted ?: outcome
+                    AppLog.e(TAG, "Failed to load recovery data for $projectId", committed.cause)
+                    bestInterrupted ?: partialInterrupted ?: committed
                 }
-                LoadOutcome.NotFound -> partialInterrupted ?: outcome
+                LoadOutcome.NotFound -> bestInterrupted ?: partialInterrupted ?: committed
             }
         }
     }
@@ -451,7 +451,16 @@ class ProjectAutoSave @Inject constructor(
         lastSavedFingerprints[projectId] = fingerprint
     }
 
-    /** Select the newest valid persisted full-document copy without mutating artifacts. */
+    private fun recoveryRevision(outcome: LoadOutcome.Loaded): Long =
+        outcome.document?.project?.updatedAt ?: outcome.state.timestamp
+
+    private fun newerRecovery(
+        first: LoadOutcome.Loaded?,
+        second: LoadOutcome.Loaded,
+    ): LoadOutcome.Loaded =
+        if (first == null || recoveryRevision(second) > recoveryRevision(first)) second else first
+
+    /** Select the newest complete persisted document without mutating recovery artifacts. */
     private fun latestPersistedDocument(projectId: String): ProjectDocument? {
         val candidates = listOf(
             getCommitJournalTempFile(projectId),
@@ -460,6 +469,8 @@ class ProjectAutoSave @Inject constructor(
             getAutoSaveFile(projectId),
             getBackupFile(projectId),
         )
+        var latest: ProjectDocument? = null
+        var latestRevision = Long.MIN_VALUE
         candidates.forEach { file ->
             if (!file.isFile) return@forEach
             val decoded = try {
@@ -470,15 +481,19 @@ class ProjectAutoSave @Inject constructor(
             }
             when (decoded) {
                 is ProjectDocumentReadResult.Loaded -> {
-                    if (!decoded.report.isPartial) {
-                        val document = decoded.document
-                        return if (decoded.migratedFromLegacyState) {
-                            document.copy(project = document.project.copy(updatedAt = decoded.state.timestamp))
-                        } else {
-                            document
-                        }
+                    if (decoded.report.isPartial) {
+                        AppLog.w(TAG, "Ignoring partially restored persisted revision candidate ${file.redacted()}")
+                        return@forEach
                     }
-                    AppLog.w(TAG, "Ignoring partially restored persisted revision candidate ${file.redacted()}")
+                    val document = if (decoded.migratedFromLegacyState) {
+                        decoded.document.copy(project = decoded.document.project.copy(updatedAt = decoded.state.timestamp))
+                    } else {
+                        decoded.document
+                    }
+                    if (document.project.updatedAt > latestRevision) {
+                        latest = document
+                        latestRevision = document.project.updatedAt
+                    }
                 }
                 is ProjectDocumentReadResult.FutureSchema -> return null
                 is ProjectDocumentReadResult.Corrupt -> AppLog.w(
@@ -488,7 +503,7 @@ class ProjectAutoSave @Inject constructor(
                 )
             }
         }
-        return null
+        return latest
     }
 
     private fun writeAutoSaveFileLocked(projectId: String, contents: String) {
