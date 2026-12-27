@@ -334,6 +334,19 @@ int extractSubtitleTrack(const std::string& input_path, const std::string& outpu
         status = AVERROR_STREAM_NOT_FOUND;
         goto cleanup_subtitle;
     }
+    // This operation is a packet-preserving sidecar extractor, not a subtitle
+    // transcoder. Never write a MOV_TEXT/ASS/PGS packet stream into an SRT/VTT
+    // container and report it as a valid text sidecar.
+    {
+        const AVCodecID source_codec = input->streams[stream_index]->codecpar->codec_id;
+        const std::string extension = std::filesystem::path(output_path).extension().string();
+        const bool srt_target = extension == ".srt" && source_codec == AV_CODEC_ID_SUBRIP;
+        const bool vtt_target = extension == ".vtt" && source_codec == AV_CODEC_ID_WEBVTT;
+        if (!srt_target && !vtt_target) {
+            status = AVERROR(ENOSYS);
+            goto cleanup_subtitle;
+        }
+    }
     status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
     if (status < 0 || output == nullptr) {
         if (status >= 0) status = AVERROR(EINVAL);
