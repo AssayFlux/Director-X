@@ -23,7 +23,7 @@ The AssayFlux MOLI engine is the native C++20 orchestration layer inside Directo
 
 The planner interface is replaceable: an AI planner can inspect `ToolRegistry::describe()` to discover registered tool names, descriptions, and JSON input schemas, then produce a plan without coupling model inference to execution. Tool adapters for FFmpeg, vision, speech, model inference, timeline editing, and export can register through `ToolRegistry`. Tool payloads use nlohmann/json so adapters can exchange structured media metadata rather than flat strings.
 
-The optional host-only bootstrap in `engine/host/include/moli/workers/backend_workers.hpp` registers 13 core media tools: ORBIT, LENS, WAVE, FORGE, PIXEL, VOX, SCRIBE, VISION, TRACK, FLOW, UPSCALE, CHROMA, and DENOISE. GRANITE is an optional fourteenth worker, registered only when an ONNX model, manifest, Python runtime and telemetry paths are configured. Eight roles use explicitly configured command adapters; their upstream executables and model files are deployment dependencies, not bundled binaries. Each adapter also has configurable input and output artifact size ceilings (defaults: 8 GiB input and 2 GiB output); the output check occurs before publication and does not prevent temporary-disk exhaustion. SCRIBE has a native timestamped-transcript-to-SRT implementation. SAGE is provided separately as a llama.cpp-backed `JobPlanner` and is not a media `Tool`. See [worker backend integration](../integrations/worker-backends.md) for configuration, backend requirements, and security boundaries.
+The Android application currently maintains an 18-identity MOLI catalogue. Eleven identities are Android-hosted Kotlin workers (PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA, DENOISE, BEAT, SCENE and GRANITE_EDIT); six are native workers (LENS, ORBIT, FORGE, WAVE, SCRIBE and GRANITE); SAGE is a planner role rather than a media Tool. The host-only POSIX bootstrap under `engine/host/` is a separate runtime and must not be confused with Android worker availability. Android Tool registration, dispatcher attachment, model readiness, FFmpeg ABI readiness and device acceptance are separate states. See [the Android MOLI integration notes](../../app/src/main/cpp/README.md) for the current worker boundaries.
 
 ### Granite TTM-R2 telemetry model
 
@@ -44,7 +44,7 @@ cmake --install build/engine-host --prefix "$PWD/stage"
 
 Downstream CMake projects can then use `find_package(MOLI CONFIG REQUIRED)` and link `MOLI::Engine` with `-DCMAKE_PREFIX_PATH=/path/to/stage`. CI includes a clean installed-package consumer smoke test; successful execution is still pending restoration of a working GitHub Actions runner.
 
-The current CI exercises a Linux Release build, CTest, and an AddressSanitizer/UndefinedBehaviorSanitizer configuration. A green CI run establishes that those jobs passed for the tested commit; it does not establish security under hostile inputs, resource exhaustion, all supported distributions, or production deployment conditions.
+The Alpha Code Quality workflow is the repository's current Android/repository verification path. Workflow definitions and run status are commit-specific; inspect the exact run before claiming success. A successful CI run does not establish physical-device playback, model performance, thermal behavior, preview/export parity or release qualification.
 
 ## Security and resource boundaries
 
