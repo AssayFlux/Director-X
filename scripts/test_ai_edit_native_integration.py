@@ -43,6 +43,11 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852', model_workflow)
         self.assertIn('test "$actual_bytes" = "$expected_bytes"', model_workflow)
         self.assertIn('Models/Language/Granite3.3-2B-Instruct', model_workflow)
+        repair_workflow = self.read('.github/workflows/repair-granite-model.yml')
+        self.assertIn('5696108c96089f29893129f14ab5b1c66c32f3e2', repair_workflow)
+        self.assertIn('ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852', repair_workflow)
+        self.assertIn('git lfs push origin HEAD', repair_workflow)
+        self.assertIn('branches: [Alpha]', repair_workflow)
 
     def test_granite_native_generation_is_json_grammar_constrained(self):
         bridge = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
