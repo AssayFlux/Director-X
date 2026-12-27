@@ -19,7 +19,8 @@ It is intake-only. Do not package, distribute, or import it into the production 
 ## Pinning and remaining gates
 
 - The importer pins the upstream file digest, not the mutable `main` branch name.
-- The upstream repository's immutable full commit SHA for this exact file has not yet been recorded. The content digest provides byte identity, but the provenance ledger should be supplemented with the full upstream commit/revision and retrieval timestamp when the official artifact is downloaded.
+- Immutable upstream revision for the selected file: `5696108c96089f29893129f14ab5b1c66c32f3e2` (verified from the Hugging Face file page on 2026-12-27). This pins the source revision independently of the mutable `main` branch.
+- The upstream file page reports SHA-256 `ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852`. This is the publisher-reported digest; the official binary has not yet been downloaded into the repository and independently re-hashed here.
 - Replace the staged LFS object only after downloading the official file and independently verifying its exact size and SHA-256. Do not change the expected digest to make the current staged object pass.
 - Confirm the Apache-2.0 terms and attribution/NOTICE obligations for the exact model and base model before redistribution.
 - Complete Android ABI/device inference, memory, thermal, cancellation and latency acceptance before enabling this model for release.
