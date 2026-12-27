@@ -119,7 +119,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         pixel = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseOneWorkerHost.kt")
         denoise = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseThreeWorkerHost.kt")
 
-        self.assertIn("val interruptedTemp = getTempFile(projectId)", autosave)
+        self.assertIn("getTempFile(projectId)", autosave)
+        self.assertIn("getCommitJournalTempFile(projectId)", autosave)
         self.assertIn("suspend fun commitDocument(", autosave)
         self.assertIn("getCommitJournalFile(projectId)", autosave)
         self.assertIn("latestPersistedDocument(projectId)", autosave)
