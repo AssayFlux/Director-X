@@ -216,6 +216,7 @@ class ProjectAutoSave @Inject constructor(
             // It is written before either store changes and removed only after both
             // stores succeed. Prefer it after process death, then inspect the
             // autosave rename temp, then the committed autosave/backup.
+            var partialInterrupted: LoadOutcome.Loaded? = null
             val journalCandidates = listOf(
                 getCommitJournalTempFile(projectId),
                 getCommitJournalFile(projectId),
@@ -229,6 +230,7 @@ class ProjectAutoSave @Inject constructor(
                             AppLog.w(TAG, "Recovering an interrupted project commit from ${candidate.name}")
                             return@withLock interrupted
                         }
+                        if (partialInterrupted == null) partialInterrupted = interrupted
                         AppLog.w(
                             TAG,
                             "Interrupted recovery artifact ${candidate.name} is only partially restorable; " +
@@ -253,7 +255,7 @@ class ProjectAutoSave @Inject constructor(
                     AppLog.w(TAG, "Primary auto-save is missing; reading preserved backup for $projectId")
                     backupFile
                 }
-                else -> return@withLock LoadOutcome.NotFound
+                else -> return@withLock partialInterrupted ?: LoadOutcome.NotFound
             }
 
             when (val outcome = readLoadOutcome(source, projectId)) {
@@ -269,9 +271,9 @@ class ProjectAutoSave @Inject constructor(
                 is LoadOutcome.Loaded -> outcome
                 is LoadOutcome.Corrupt -> {
                     AppLog.e(TAG, "Failed to load recovery data for $projectId", outcome.cause)
-                    outcome
+                    partialInterrupted ?: outcome
                 }
-                LoadOutcome.NotFound -> outcome
+                LoadOutcome.NotFound -> partialInterrupted ?: outcome
             }
         }
     }
