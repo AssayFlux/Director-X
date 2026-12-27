@@ -13,13 +13,14 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Validate local media URI schemes, source fingerprints, source ranges, operation allowlists and project revision preconditions.
 - Add a deterministic SHA-256 source-set fingerprint, stable across asset ordering and sensitive to URI, type, duration and source fingerprint changes.
 - Add a last-mile validation gate that returns typed validated-plan/validated-patch tokens only after request, source-set, operation and current-revision checks pass. Revision patches reuse the complete first-pass operation validator.
+- Add the Phase 1 execution boundary: re-read the authoritative project/source snapshot, acquire MADAM's resource lease, re-check revision after admission, and pass only a validated token to MOLI's atomic mutation port. The MOLI implementation must enforce the expected revision inside its transaction.
 - Keep plans declarative: no LLM-generated shell commands, arbitrary FFmpeg strings, filesystem paths or direct project mutation.
 - Keep MADAM resource descriptors advisory; its live measurements and native deterministic admission remain authoritative. The Phase 2 scheduler will connect descriptors to the actual reservation/admission path.
 - Preserve AutoEditPlanner as a deterministic selection component, not the complete AI editor.
 - Add contract tests for malformed requests, stale revisions, invalid source ranges, audio/video type mismatches, source fingerprint drift, patch validation and preview approval eligibility.
 - Disable automatic QA APK pushes during this build effort; keep manual workflow dispatch available.
 
-**Exit gate:** contracts and the mutation-validation gate compile and tests pass; invalid, stale or source-mismatched plans cannot obtain a validated mutation token. Phase 1 does not claim that the autonomous analyzer, model adapters, project mutation executor or preview/revision UI are already implemented.
+**Exit gate:** contracts and execution-boundary tests compile and pass; invalid, stale, source-mismatched or resource-denied plans never reach the MOLI mutation port. The runtime-specific MADAM and MOLI adapters remain Phase 2 work; the Phase 1 boundary is deliberately fail-closed.
 
 ## Phase 2 — Autonomous analysis and edit execution
 
