@@ -15,9 +15,9 @@ import java.io.File
 
 /**
  * Managed-media GC keep-set coverage. Two data-loss/leak regressions:
- * 1. A crash between the two renames in writeAutoSaveFileLocked leaves a
- *    project's only recovery artifact as `.bak` — the reference scan must
- *    still see its media or the sweeper deletes a recoverable project's files.
+ * 1. A crash during the autosave temp/backup rename transaction can leave a
+ *    project's only recovery artifact as `.bak` or `.tmp` — the reference
+ *    scan must protect media referenced by either recoverable artifact.
  * 2. `imported_<ts>` archive-extraction dirs were never garbage-collected;
  *    the new sweeper must remove unreferenced old ones and keep live ones.
  */
@@ -45,11 +45,16 @@ class ManagedMediaGcTest {
         // .json never landed. The media it references must stay protected.
         File(autoSaveDir, "proj-crashed.bak")
             .writeText(autoSaveJsonReferencing("file:///media/crashed.mp4"))
+        // A fully written temp file can be the newest snapshot after process
+        // death between fsync and the final rename.
+        File(autoSaveDir, "proj-interrupted.tmp")
+            .writeText(autoSaveJsonReferencing("file:///media/interrupted.mp4"))
 
         val referenced = ProjectAutoSave(context).collectReferencedSourceUris()
 
         assertTrue("got: $referenced", "file:///media/live.mp4" in referenced)
         assertTrue("got: $referenced", "file:///media/crashed.mp4" in referenced)
+        assertTrue("got: $referenced", "file:///media/interrupted.mp4" in referenced)
     }
 
     @Test
