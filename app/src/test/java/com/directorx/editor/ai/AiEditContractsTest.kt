@@ -59,6 +59,16 @@ class AiEditContractsTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun `request rejects odd output dimensions`() {
+        request.copy(output = request.output.copy(width = 1919)).validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `request rejects unsupported output aspect ratio`() {
+        request.copy(output = request.output.copy(width = 8192, height = 2)).validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun `request rejects duplicate asset IDs`() {
         request.copy(sourceAssets = request.sourceAssets + request.sourceAssets.first()).validate()
     }

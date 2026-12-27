@@ -3,6 +3,7 @@ package com.directorx.editor.ai
 import android.net.Uri
 import com.directorx.editor.engine.ProjectDocument
 import com.directorx.editor.engine.ProjectDocumentApplicator
+import com.directorx.editor.model.AspectRatio
 import com.directorx.editor.model.Clip
 import com.directorx.editor.model.Project
 import com.directorx.editor.model.TextOverlay
@@ -11,6 +12,7 @@ import com.directorx.editor.model.TrackType
 import com.directorx.editor.model.Transition
 import com.directorx.editor.model.TransitionType
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 data class CompiledAiEditDocument(
     val document: ProjectDocument,
@@ -131,12 +133,17 @@ object AiEditProjectDocumentCompiler {
                 endTimeMs = caption.timelineEndMs,
             )
         }
-        val durationMs = maxOf(
-            placeOperations.maxOf { it.timelineStartMs + it.sourceEndMs - it.sourceStartMs },
-            audioClips.maxOfOrNull { it.timelineEndMs } ?: 0L,
-            overlays.maxOfOrNull { it.endTimeMs } ?: 0L,
-        )
+        val output = request.output
+        val durationMs = output.targetDurationMs
+        val integerFrameRate = (output.frameRateNumerator.toDouble() /
+            output.frameRateDenominator.toDouble()).roundToInt().coerceIn(1, 240)
         val updatedProject = project.copy(
+            aspectRatio = AspectRatio.CUSTOM,
+            customWidth = output.width,
+            customHeight = output.height,
+            frameRate = integerFrameRate,
+            frameRateNumerator = output.frameRateNumerator,
+            frameRateDenominator = output.frameRateDenominator,
             durationMs = durationMs,
             updatedAt = nowEpochMs,
             version = project.version + 1,

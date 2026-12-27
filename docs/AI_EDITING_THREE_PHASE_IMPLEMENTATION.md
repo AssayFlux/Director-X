@@ -30,17 +30,17 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Compile the vendored llama.cpp CPU runtime into the native MOLI library and add a JNI-backed Granite 3.3 2B model lifecycle.
 - Import the pinned GGUF locally into app-private storage with exact byte-length and SHA-256 verification. Do not silently embed the 1.545 GB model in the base APK/AAB.
 - Register `GRANITE_EDIT` as an Android-hosted MOLI worker with a 2,200 MiB native memory-admission estimate.
-- Analyze video metadata, invoke the existing consent-gated MediaPipe reframe adapter when ready, and invoke the existing verified Whisper tiny.en transcription adapter when ready.
+- Analyze video metadata, invoke the existing consent-gated MediaPipe reframe adapter when ready, invoke verified Whisper tiny.en transcription when ready, and run spectral-flux beat/onset DSP on sources up to five minutes.
 - Build a bounded Granite prompt from the user's request, output constraints, asset IDs and verified analysis evidence; do not pass file paths or raw URIs to the model.
 - Strictly decode Granite JSON into the Phase 1 typed operations and reject unknown operations, malformed values, invalid ranges, stale revisions and unsupported transitions.
-- Compile validated operations into the canonical editable `ProjectDocument` with clips, captions, transitions and audio gain; reject overlapping same-track clips.
+- Compile validated operations into the canonical editable `ProjectDocument` with clips, captions, transitions and audio gain; reject overlapping same-track clips. `MoliMediaOrchestrator.createAiEditDocument(project, request)` exposes the one-call analysis → Granite plan → document path.
 - Add decoder/compiler regression tests and document the model provisioning and evidence boundaries.
 
 **Still gated (not claimed as integrated):**
 - The ProjectDocument compiler currently returns pure data; wiring its output to the live editor's atomic mutation, undo/redo and autosave store remains open.
 - Whisper tiny.en is English-only. The multilingual Whisper intake pair is not connected.
 - Silero VAD, YAMNet, EfficientDet-Lite0, Pose Landmarker Lite and SigLIP2 remain catalogue intake only until source provenance, exact weight licences, tensor/sidecar contracts, runtime compatibility and device tests are complete.
-- Beat/onset DSP, audio event classification and full scene-boundary/semantic retrieval analysis are not yet connected.
+- Spectral-flux beat/onset timing is connected with a five-minute source limit. YAMNet audio-event classification and full scene-boundary/semantic retrieval analysis remain gated.
 - Granite chat-template conformance, constrained JSON/grammar decoding, on-device latency, thermal and memory acceptance remain required.
 - MADAM memory-pressure unload/reload lifecycle callbacks for the Granite runtime remain to be connected.
 

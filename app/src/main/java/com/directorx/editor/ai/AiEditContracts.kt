@@ -80,7 +80,11 @@ data class AiEditRequest(
             require(asset.durationMs > 0L) { "Source asset duration must be positive" }
         }
         require(output.targetDurationMs > 0L) { "Target duration must be positive" }
-        require(output.width in 1..8_192 && output.height in 1..8_192) { "Output dimensions are invalid" }
+        require(output.width in 2..8_192 && output.height in 2..8_192 &&
+            output.width % 2 == 0 && output.height % 2 == 0
+        ) { "Output dimensions must be even values between 2 and 8192" }
+        val outputAspectRatio = output.width.toDouble() / output.height.toDouble()
+        require(outputAspectRatio in 0.1..10.0) { "Output aspect ratio is outside the supported canvas range" }
         require(output.frameRateNumerator in 1..240_000 && output.frameRateDenominator in 1..10_000) {
             "Output frame rate is invalid"
         }

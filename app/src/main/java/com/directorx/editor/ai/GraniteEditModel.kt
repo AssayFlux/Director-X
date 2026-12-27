@@ -57,8 +57,19 @@ class GraniteEditModel @Inject constructor(@ApplicationContext private val conte
                     "Granite model size or SHA-256 does not match the pinned repository asset"
                 }
                 if (loaded) { GraniteNativeBridge.nativeUnload(); loaded = false }
-                if (modelFile.exists()) check(modelFile.delete()) { "Unable to replace prior Granite model" }
-                check(staged.renameTo(modelFile)) { "Unable to publish verified Granite model" }
+                val backup = File(parent, "${modelFile.name}.previous")
+                if (backup.exists()) check(backup.delete()) { "Unable to clear prior Granite model backup" }
+                val hadPrevious = modelFile.exists()
+                if (hadPrevious) check(modelFile.renameTo(backup)) {
+                    "Unable to stage the previous Granite model for replacement"
+                }
+                try {
+                    check(staged.renameTo(modelFile)) { "Unable to publish verified Granite model" }
+                    if (hadPrevious) runCatching { backup.delete() }
+                } catch (failure: Throwable) {
+                    if (!modelFile.exists() && backup.exists()) backup.renameTo(modelFile)
+                    throw failure
+                }
                 modelFile
             } catch (failure: Throwable) {
                 staged.delete()

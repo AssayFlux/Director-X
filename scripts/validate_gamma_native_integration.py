@@ -34,6 +34,20 @@ def check_bridge(class_name: str, cpp_name: str) -> int:
 def main() -> None:
     native_media = check_bridge("NativeMediaBridge", "native_media_bridge.cpp")
     moli = check_bridge("MoliEngineBridge", "moli_bridge.cpp")
+    granite_kotlin = ROOT / "app/src/main/java/com/directorx/editor/ai/GraniteEditModel.kt"
+    granite_cpp = JNI / "granite_bridge.cpp"
+    if not granite_kotlin.is_file() or not granite_cpp.is_file():
+        fail("Granite Kotlin/JNI runtime source is missing")
+    granite_declared = set(re.findall(
+        r"external\s+fun\s+(native[A-Za-z0-9_]+)\s*\(", granite_kotlin.read_text(encoding="utf-8")
+    ))
+    granite_exported = set(re.findall(
+        r"Java_com_directorx_editor_ai_GraniteNativeBridge_(native[A-Za-z0-9_]+)\s*\(",
+        granite_cpp.read_text(encoding="utf-8")
+    ))
+    if granite_declared != granite_exported:
+        fail(f"Granite JNI mismatch; declarations={sorted(granite_declared)} exports={sorted(granite_exported)}")
+    print(f"PASS: Granite JNI: {len(granite_declared)} Kotlin native declarations match llama.cpp exports")
     gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
     for source_root in (
         'getByName("main").kotlin.directories.add("$rootDir/MADAM/platform/android/src/main/java")',
@@ -45,7 +59,9 @@ def main() -> None:
     cmake = CMAKE.read_text(encoding="utf-8")
     required = [
         "add_library(moli_engine STATIC",
-        "add_library(directorx_moli SHARED jni/moli_bridge.cpp)",
+        "add_library(directorx_moli SHARED jni/moli_bridge.cpp jni/granite_bridge.cpp)",
+        'add_subdirectory("${DIRECTORX_LLAMA_ROOT}"',
+        "target_link_libraries(directorx_moli PRIVATE moli_engine llama",
         "add_library(directorx_media SHARED jni/native_media_bridge.cpp)",
         '"${ENGINE_CORE_ROOT}/src/engine.cpp"',
         '"${MADAM_NATIVE_ROOT}/src/memory_manager.cpp"',
@@ -58,7 +74,37 @@ def main() -> None:
     cmake_code = re.sub(r"(?m)#.*$", "", cmake)
     if re.search(r"(?:add_subdirectory|target_link_libraries|target_sources)\s*\([^)]*(?:engine/host|process::Runner)", cmake_code, re.IGNORECASE):
         fail("Android CMake must not link host process-runner adapters")
-    print("PASS: Android CMake links the shared MOLI core and separate native media/JNI targets")
+    print("PASS: Android CMake links the shared MOLI core, CPU llama.cpp and separate native media/JNI targets")
+    granite_model = granite_kotlin.read_text(encoding="utf-8")
+    granite_native = granite_cpp.read_text(encoding="utf-8")
+    for contract in (
+        "EXPECTED_BYTES = 1_545_303_328L",
+        "EXPECTED_SHA256",
+        "installFromUri",
+        'MessageDigest.getInstance("SHA-256")',
+    ):
+        if contract not in granite_model:
+            fail(f"Granite local model provisioning is missing {contract}")
+    for contract in (
+        "llama_backend_init()",
+        "llama_model_load_from_file",
+        "llama_init_from_model",
+        "llama_memory_clear",
+        "llama_sampler_init_greedy",
+        "llama_decode",
+    ):
+        if contract not in granite_native:
+            fail(f"Granite llama.cpp inference bridge is missing {contract}")
+    orchestrator_contract = (APP / "MoliMediaOrchestrator.kt").read_text(encoding="utf-8")
+    for contract in (
+        "suspend fun analyzeAiEditSources(",
+        "suspend fun createAiEditPlan(",
+        "suspend fun createAiEditDocument(",
+        "GraniteEditPlanDecoder.decode(rawPlan, request)",
+    ):
+        if contract not in orchestrator_contract:
+            fail(f"Offline Granite analysis/planning pipeline is missing {contract}")
+    print("PASS: Granite GGUF import is hash-pinned and MOLI invokes bounded CPU llama.cpp inference")
 
     bridge = (JNI / "moli_bridge.cpp").read_text(encoding="utf-8")
     for contract in (

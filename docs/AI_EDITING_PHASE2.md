@@ -4,13 +4,13 @@
 
 The Phase 2 path is wired through the Android MOLI host boundary:
 
-1. `MoliMediaOrchestrator.analyzeAiEditSources(request)` validates the offline request, inspects local video metadata with Android's `MediaMetadataRetriever`, invokes the existing consent-gated MediaPipe reframe analyzer when ready, and invokes the existing verified Whisper tiny.en transcription adapter when ready.
+1. `MoliMediaOrchestrator.analyzeAiEditSources(request)` validates the offline request, inspects local video metadata with Android's `MediaMetadataRetriever`, invokes the existing consent-gated MediaPipe reframe analyzer when ready, invokes verified Whisper tiny.en transcription when ready, and runs spectral-flux beat/onset DSP on sources up to five minutes.
 2. Analysis output includes per-asset evidence, explicit warnings and an unavailable-signal list. The model is never told that an unverified model ran.
 3. `GraniteEditPlanDecoder.buildPrompt` supplies the user's intent, output requirements, stable asset IDs and analysis evidence to Granite 3.3 2B. It does not send source paths or raw URI values to the model.
 4. The native MOLI registry exposes `GRANITE_EDIT`. The Android host worker invokes the llama.cpp CPU runtime only after MOLI's native memory admission accepts the worker's declared 2,200 MiB peak estimate.
 5. `GraniteEditPlanDecoder.decode` converts model text to typed operations. Unknown operations, malformed values, invalid asset references, out-of-range timings, stale revisions and unsupported transitions are rejected.
 6. `AiEditProjectDocumentCompiler` compiles validated clip, caption, transition and audio-gain operations into the existing canonical `ProjectDocument` representation. It rejects same-track overlap and returns warnings when the editor's volume ceiling requires gain limiting.
-7. The returned ProjectDocument is pure data. The editor must persist it through its existing undo/autosave transaction; this compiler does not bypass the editor's mutation boundary.
+7. `MoliMediaOrchestrator.createAiEditDocument(project, request)` exposes the one-call analysis → Granite plan → ProjectDocument path. The returned ProjectDocument is pure data. The editor must persist it through its existing undo/autosave transaction; this compiler does not bypass the editor's mutation boundary.
 
 ## Granite model provisioning
 

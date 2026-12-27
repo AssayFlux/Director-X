@@ -51,7 +51,10 @@ class AiEditProjectDocumentCompilerTest {
         assertEquals(1, audio.clips.size)
         assertEquals(0.501f, audio.clips.single().volume, 0.01f)
         assertEquals("A new journey", state.textOverlays.single().text)
-        assertEquals(4_000L, compiled.document.project.durationMs)
+        assertEquals(5_000L, compiled.document.project.durationMs)
+        assertEquals(1080, compiled.document.project.canvasDimensions.width)
+        assertEquals(1920, compiled.document.project.canvasDimensions.height)
+        assertEquals(30, compiled.document.project.frameRate)
         assertNotNull(compiled.document)
     }
 

@@ -8,6 +8,7 @@ import android.os.SystemClock
 import androidx.annotation.Keep
 import com.directorx.editor.model.Caption
 import com.directorx.editor.engine.FFmpegEngine
+import com.directorx.editor.engine.BeatDetectionEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -64,6 +65,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
     private val phaseTwoWorkers: MoliPhaseTwoWorkerHost,
     private val phaseThreeWorkers: MoliPhaseThreeWorkerHost,
     private val ffmpegEngine: FFmpegEngine,
+    private val beatDetectionEngine: BeatDetectionEngine,
     private val graniteTtmForecaster: com.directorx.editor.engine.GraniteTtmForecaster,
 ) {
     private val appContext = context.applicationContext
@@ -289,6 +291,24 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } else {
                     warnings.put("Speech transcription skipped for ${asset.id}: verified Whisper tiny.en model is not ready")
                 }
+                if (asset.durationMs <= MAX_AI_EDIT_RHYTHM_ANALYSIS_MS) {
+                    try {
+                        val rhythm = beatDetectionEngine.detectBeats(uri)
+                        val beats = JSONArray()
+                        rhythm.beats.take(20_000).forEach { beat ->
+                            beats.put(JSONObject().put("timestampMs", beat.timestampMs)
+                                .put("strength", beat.strength).put("downbeat", beat.isDownbeat))
+                        }
+                        item.put("rhythm", JSONObject().put("engine", "spectral-flux onset DSP")
+                            .put("bpm", rhythm.bpm).put("timeSignature", rhythm.timeSignature).put("beats", beats))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("Rhythm analysis unavailable for ${asset.id}: ${failure.message ?: "audio decode or analysis failed"}")
+                    }
+                } else {
+                    warnings.put("Rhythm analysis skipped for ${asset.id}: source exceeds the bounded five-minute DSP window")
+                }
             }
             analyzed.put(item)
         }
@@ -301,8 +321,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 .put("Silero VAD: intake graph contract/runtime adapter not verified")
                 .put("YAMNet: class map/window contract/runtime adapter not verified")
                 .put("EfficientDet and Pose: model metadata/runtime/license acceptance pending")
-                .put("SigLIP2: archive contents/tokenizer/processor/runtime/license acceptance pending")
-                .put("Beat/onset analysis: dedicated DSP adapter not yet connected"))
+                .put("SigLIP2: archive contents/tokenizer/processor/runtime/license acceptance pending"))
     }
 
     /** One-call Phase 2 path: local media analysis followed by Granite structured planning. */
@@ -312,6 +331,16 @@ class MoliMediaOrchestrator @Inject internal constructor(
     ): com.directorx.editor.ai.AiEditPlan {
         val analysis = analyzeAiEditSources(request)
         return generateAiEditPlan(request, analysis, onEvent)
+    }
+
+    /** Complete Phase 2 planning result as an editable ProjectDocument (not yet persisted). */
+    suspend fun createAiEditDocument(
+        project: com.directorx.editor.model.Project,
+        request: com.directorx.editor.ai.AiEditRequest,
+        onEvent: (MoliJobEvent) -> Unit = {},
+    ): com.directorx.editor.ai.CompiledAiEditDocument {
+        val plan = createAiEditPlan(request, onEvent)
+        return com.directorx.editor.ai.AiEditProjectDocumentCompiler.compile(project, request, plan)
     }
 
     /** Import the pinned Granite GGUF into app-private storage after size/hash verification. */
@@ -1101,6 +1130,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
     }
 
     companion object {
+        private const val MAX_AI_EDIT_RHYTHM_ANALYSIS_MS = 5L * 60L * 1000L
         private const val MAX_WAVE_MIX_TRACK_BYTES = 256L * 1024L * 1024L
         private const val MAX_WAVE_MIX_TOTAL_STAGED_BYTES = 512L * 1024L * 1024L
         internal fun isAvailable(): Boolean = isWorkerAvailable("LENS")
