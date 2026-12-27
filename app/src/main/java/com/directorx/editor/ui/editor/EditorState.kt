@@ -370,7 +370,9 @@ data class UndoAction(
     val selectedClipId: String? = null,
     val selectedTrackId: String? = null,
     val selectedClipIds: Set<String> = emptySet(),
-    val aiUsageLedger: List<AiUsageLedger.Entry> = emptyList()
+    val aiUsageLedger: List<AiUsageLedger.Entry> = emptyList(),
+    /** Project-level output settings participate in the same undo transaction as AI timeline edits. */
+    val project: Project? = null
 )
 
 internal data class SnapshotDeletionResult(
