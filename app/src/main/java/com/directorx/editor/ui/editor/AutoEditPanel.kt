@@ -297,9 +297,9 @@ fun AutoEditPanel(
 
         Spacer(modifier = Modifier.height(14.dp))
         PremiumPanelCard(accent = DirectorXAccents.Mauve) {
-            Text("AI Editing — Granite 3.3 2B", style = MaterialTheme.typography.titleMedium, color = semanticColors.text)
+            Text(stringResource(R.string.ai_edit_granite_title), style = MaterialTheme.typography.titleMedium, color = semanticColors.text)
             Text(
-                "Let the offline model analyse your footage and build an editable timeline. This is separate from the automatic highlight scorer above.",
+                stringResource(R.string.ai_edit_granite_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = semanticColors.subtext,
             )
@@ -326,12 +326,12 @@ fun AutoEditPanel(
                 value = aiEditPrompt,
                 onValueChange = onAiEditPromptChange,
                 enabled = !aiEditIsRunning && !aiEditModelInstalling,
-                label = { Text("Describe the video you want") },
+                label = { Text(stringResource(R.string.ai_edit_prompt_label)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3,
                 maxLines = 6,
             )
-            Text("Output format", style = MaterialTheme.typography.labelLarge, color = semanticColors.text)
+            Text(stringResource(R.string.ai_edit_output_format), style = MaterialTheme.typography.labelLarge, color = semanticColors.text)
             var outputShape by remember { mutableStateOf("landscape") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("landscape", "portrait", "square").forEach { shape ->
@@ -349,21 +349,21 @@ fun AutoEditPanel(
             if (aiEditIsRunning) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("Analysing media and planning the edit offline…", style = MaterialTheme.typography.bodySmall, color = semanticColors.subtext)
+                    Text(stringResource(R.string.ai_edit_running_status), style = MaterialTheme.typography.bodySmall, color = semanticColors.subtext)
                 }
                 OutlinedButton(onClick = onCancelAiEdit, modifier = Modifier.fillMaxWidth()) {
-                    Text("Cancel AI editing")
+                    Text(stringResource(R.string.ai_edit_cancel))
                 }
             } else if (aiEditReadyToApply) {
                 Text(aiEditSummary.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = semanticColors.text)
                 aiEditWarnings.forEach { warning ->
-                    Text("• $warning", style = MaterialTheme.typography.bodySmall, color = DirectorXAccents.Peach)
+                    Text(stringResource(R.string.ai_edit_warning_bullet, warning), style = MaterialTheme.typography.bodySmall, color = DirectorXAccents.Peach)
                 }
                 Button(onClick = onApplyAiEdit, modifier = Modifier.fillMaxWidth()) {
-                    Text("Apply generated editable timeline")
+                    Text(stringResource(R.string.ai_edit_apply_timeline))
                 }
                 OutlinedButton(onClick = onCancelAiEdit, modifier = Modifier.fillMaxWidth()) {
-                    Text("Discard generated edit")
+                    Text(stringResource(R.string.ai_edit_discard))
                 }
             } else {
                 Button(
@@ -385,7 +385,7 @@ fun AutoEditPanel(
                 ) {
                     Icon(Icons.Default.AutoFixHigh, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Create edit with AI")
+                    Text(stringResource(R.string.ai_edit_create))
                 }
             }
         }
