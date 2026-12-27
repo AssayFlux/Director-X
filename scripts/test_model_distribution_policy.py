@@ -47,6 +47,14 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("if (hadTarget && backup.exists()) backup.renameTo(target)", installer)
         self.assertIn("target.length() == stagedLength", installer)
 
+    def test_interrupted_model_publication_recovers_verified_previous_copy(self):
+        installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
+        self.assertIn("Recover the previous complete model", installer)
+        self.assertIn("val backupVerified", installer)
+        self.assertIn("val targetVerified", installer)
+        self.assertIn("if (!targetVerified && backupVerified)", installer)
+        self.assertIn("Cannot recover previous model copy", installer)
+
     def test_granite_ttm_adapter_is_explicit_owner_import_not_bundle(self):
         adapter = self.read("MADAM/platform/android/src/main/java/com/directorx/editor/engine/GraniteTtmForecaster.kt")
         self.assertIn("owner-imported", adapter)
