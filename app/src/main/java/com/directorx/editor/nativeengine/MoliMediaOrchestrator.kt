@@ -35,6 +35,7 @@ import javax.inject.Singleton
 private const val MAX_AI_EDIT_ANALYSIS_ASSETS = 24
 private const val MAX_AI_EDIT_TRANSCRIPT_SEGMENTS = 6
 private const val MAX_AI_EDIT_BEATS_PER_ASSET = 8
+private const val SCENE_CHANGE_THRESHOLD = 0.28f
 
 data class MoliOrbitVideoClip(
     val uri: Uri,
@@ -345,13 +346,18 @@ class MoliMediaOrchestrator @Inject internal constructor(
         durationMs: Long,
     ): JSONObject {
         val maxSamples = 24
-        val intervalMs = maxOf(500L, (durationMs + maxSamples - 1L) / maxSamples)
+        val intervalMs = maxOf(
+            500L,
+            durationMs / maxSamples + if (durationMs % maxSamples == 0L) 0L else 1L,
+        )
         val cuts = JSONArray()
         var previousLuma: IntArray? = null
         var sampledFrames = 0
+        var attemptedFrames = 0
         var lastCutMs = Long.MIN_VALUE / 2
         var timestampMs = 0L
-        while (timestampMs < durationMs && sampledFrames < maxSamples) {
+        while (timestampMs < durationMs && attemptedFrames < maxSamples) {
+            attemptedFrames++
             currentCoroutineContext().ensureActive()
             val frame = retriever.getFrameAtTime(
                 timestampMs.coerceAtMost(Long.MAX_VALUE / 1_000L) * 1_000L,
@@ -391,10 +397,6 @@ class MoliMediaOrchestrator @Inject internal constructor(
             .put("sampledFrameCount", sampledFrames)
             .put("sampleIntervalMs", intervalMs)
             .put("sceneCuts", cuts)
-    }
-
-    private companion object {
-        const val SCENE_CHANGE_THRESHOLD = 0.28f
     }
 
     /** One-call Phase 2 path: local media analysis followed by Granite structured planning. */
