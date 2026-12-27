@@ -262,11 +262,9 @@ class ProjectAutoSave @Inject constructor(
                 is LoadOutcome.FutureSchema -> committed
                 is LoadOutcome.Loaded -> {
                     if (committed.report.isPartial) {
-                        newerRecovery(partialInterrupted, committed)
-                            ?: bestInterrupted
-                            ?: committed
+                        bestInterrupted ?: newerRecovery(partialInterrupted, committed)
                     } else {
-                        newerRecovery(bestInterrupted, committed) ?: committed
+                        newerRecovery(bestInterrupted, committed)
                     }
                 }
                 is LoadOutcome.Corrupt -> {
