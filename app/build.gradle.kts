@@ -22,6 +22,14 @@ fun resolveSigningSecret(vararg keys: String): String? {
     }
 }
 
+val appVersionProperties = Properties().apply {
+    rootProject.file("version.properties").inputStream().use(::load)
+}
+val directorXVersionName = appVersionProperties.getProperty("versionName")
+    ?: throw GradleException("version.properties must define versionName")
+val directorXVersionCode = appVersionProperties.getProperty("versionCode")?.toIntOrNull()
+    ?: throw GradleException("version.properties must define an integer versionCode")
+
 val directorXMinSdk = 31
 val runtimeNoticeGeneratedDir = layout.buildDirectory.dir("generated/source/runtimeNotices")
 val assayFluxBrandAssetsDir = layout.buildDirectory.dir("generated/assets/assayfluxBrand")
@@ -186,8 +194,8 @@ android {
         applicationId = "com.directorx.editor"
         minSdk = directorXMinSdk
         targetSdk = 37
-        versionCode = 4
-        versionName = "v0.1.3"
+        versionCode = directorXVersionCode
+        versionName = directorXVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testBuildType = "qa"
 

@@ -1,0 +1,5 @@
+Director X v0.1.4
+
+- Establishes a single canonical version source shared by the Android build and release metadata.
+- Advances the Google Play version code to 5 for the v0.1.4 release.
+- Adds automated consistency checks for the app version, README, release guide and localized changelogs.
