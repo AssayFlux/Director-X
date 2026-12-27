@@ -2,6 +2,7 @@
 #include <atomic>
 #include <algorithm>
 #include <cstring>
+#include <cctype>
 #include <cmath>
 #include <cerrno>
 #include <cstdint>
@@ -339,7 +340,9 @@ int extractSubtitleTrack(const std::string& input_path, const std::string& outpu
     // container and report it as a valid text sidecar.
     {
         const AVCodecID source_codec = input->streams[stream_index]->codecpar->codec_id;
-        const std::string extension = std::filesystem::path(output_path).extension().string();
+        std::string extension = std::filesystem::path(output_path).extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+                       [](unsigned char value) { return static_cast<char>(std::tolower(value)); });
         const bool srt_target = extension == ".srt" && source_codec == AV_CODEC_ID_SUBRIP;
         const bool vtt_target = extension == ".vtt" && source_codec == AV_CODEC_ID_WEBVTT;
         if (!srt_target && !vtt_target) {
