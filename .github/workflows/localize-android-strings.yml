@@ -1,12 +1,7 @@
 name: Generate Android translations
 
 on:
-  push:
-    branches: [Alpha]
-    paths:
-      - .github/workflows/localize-android-strings.yml
-      - scripts/localize_android_strings.py
-      - app/src/main/res/values/strings.xml
+  # Localization is an explicit maintenance action; implementation pushes run Code Quality only.
   workflow_dispatch:
     inputs:
       force_regenerate:
