@@ -75,6 +75,7 @@ bool decode(const std::vector<llama_token>& tokens) {
 bool decode_next(llama_token token, size_t position) {
     return process_tokens(std::vector<llama_token>{token}, position);
 }
+} // namespace
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_directorx_editor_ai_GraniteNativeBridge_nativeLoad(
