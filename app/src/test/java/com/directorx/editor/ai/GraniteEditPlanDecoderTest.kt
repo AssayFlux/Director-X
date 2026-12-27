@@ -53,6 +53,44 @@ class GraniteEditPlanDecoderTest {
         }
     }
 
+    @Test fun acceptsCaptionsOnlyWhenTheyMatchVerifiedTranscriptText() {
+        val raw = JSONObject()
+            .put("planId", "plan-caption")
+            .put("summary", "Captioned edit")
+            .put("confidence", 0.9)
+            .put("operations", JSONArray().put(JSONObject()
+                .put("type", "add_caption")
+                .put("operationId", "caption-1")
+                .put("text", "Hello, world!")
+                .put("timelineStartMs", 0)
+                .put("timelineEndMs", 1_000)))
+            .toString()
+        val analysis = JSONObject().put("assets", JSONArray().put(JSONObject()
+            .put("speech", JSONObject().put("segments", JSONArray().put(JSONObject()
+                .put("startMs", 0).put("endMs", 1_200).put("text", "Hello, world!"))))))
+        assertEquals(1, GraniteEditPlanDecoder.decode(raw, request, analysis).operations.size)
+    }
+
+    @Test fun rejectsCaptionsThatAreNotPresentInVerifiedTranscriptText() {
+        val raw = JSONObject()
+            .put("planId", "plan-hallucinated-caption")
+            .put("summary", "Captioned edit")
+            .put("confidence", 0.9)
+            .put("operations", JSONArray().put(JSONObject()
+                .put("type", "add_caption")
+                .put("operationId", "caption-1")
+                .put("text", "Good morning everyone")
+                .put("timelineStartMs", 0)
+                .put("timelineEndMs", 1_000)))
+            .toString()
+        val analysis = JSONObject().put("assets", JSONArray().put(JSONObject()
+            .put("speech", JSONObject().put("segments", JSONArray().put(JSONObject()
+                .put("startMs", 0).put("endMs", 1_200).put("text", "Hello, world!"))))))
+        assertThrows(IllegalArgumentException::class.java) {
+            GraniteEditPlanDecoder.decode(raw, request, analysis)
+        }
+    }
+
     @Test fun rejectsNonJsonAndOversizedAnalysis() {
         assertThrows(IllegalArgumentException::class.java) {
             GraniteEditPlanDecoder.decode("not a plan", request)

@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /** Strict JSON boundary between Granite output and typed, allowlisted edit operations. */
 object GraniteEditPlanDecoder {
-    fun decode(raw: String, request: AiEditRequest): AiEditPlan {
+    fun decode(raw: String, request: AiEditRequest, analysis: JSONObject? = null): AiEditPlan {
         require(raw.length in 2..1_000_000) { "Granite response is empty or too large" }
         val start = raw.indexOf('{')
         val end = raw.lastIndexOf('}')
@@ -38,7 +38,7 @@ object GraniteEditPlanDecoder {
                 }
             }
         }
-        return AiEditPlan(
+        val plan = AiEditPlan(
             schemaVersion = root.optInt("schemaVersion", AI_EDIT_CONTRACT_VERSION),
             planId = root.requiredString("planId"),
             sessionId = request.sessionId,
@@ -48,7 +48,42 @@ object GraniteEditPlanDecoder {
             summary = root.requiredString("summary"),
             confidence = root.requiredDouble("confidence").toFloat(),
         ).also { it.validateAgainst(request) }
+        validateCaptionGrounding(plan.operations, analysis)
+        return plan
     }
+
+    /** Prevent Granite from inventing dialogue even if it ignores the prompt. */
+    private fun validateCaptionGrounding(operations: List<AiEditOperation>, analysis: JSONObject?) {
+        val captions = operations.filterIsInstance<AiEditOperation.AddCaption>()
+        if (captions.isEmpty()) return
+        val assets = analysis?.optJSONArray("assets")
+            ?: throw IllegalArgumentException("Granite returned captions without verified transcript evidence")
+        val transcriptCorpora = buildList {
+            for (assetIndex in 0 until assets.length()) {
+                val speech = assets.optJSONObject(assetIndex)?.optJSONObject("speech") ?: continue
+                val segments = speech.optJSONArray("segments") ?: continue
+                val text = buildString {
+                    for (segmentIndex in 0 until segments.length()) {
+                        val segmentText = segments.optJSONObject(segmentIndex)?.optString("text").orEmpty()
+                        if (segmentText.isNotBlank()) append(segmentText).append(' ')
+                    }
+                }.normalizedCaptionText()
+                if (text.isNotEmpty()) add(text)
+            }
+        }
+        require(transcriptCorpora.isNotEmpty()) {
+            "Granite returned captions but no verified transcript segments are available"
+        }
+        captions.forEach { caption ->
+            val normalized = caption.text.normalizedCaptionText()
+            require(normalized.length >= 2 && transcriptCorpora.any { it.contains(normalized) }) {
+                "Granite caption is not grounded in the verified source transcript"
+            }
+        }
+    }
+
+    private fun String.normalizedCaptionText(): String =
+        lowercase().filter { it.isLetterOrDigit() }
 
     fun buildPrompt(request: AiEditRequest, analysis: JSONObject): String {
         require(analysis.toString().length <= 40_000) { "Media analysis exceeds Granite planning budget" }

@@ -490,7 +490,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         }
         val rawPlan = completed?.optJSONObject("outputs")?.optString("raw_plan")
             ?.takeIf(String::isNotBlank) ?: throw IllegalStateException("Granite returned no plan")
-        com.directorx.editor.ai.GraniteEditPlanDecoder.decode(rawPlan, request)
+        com.directorx.editor.ai.GraniteEditPlanDecoder.decode(rawPlan, request, analysis)
     }
 
     /** Run CHROMA through the registered MOLI Tool and return editor-ready effect descriptors. */
