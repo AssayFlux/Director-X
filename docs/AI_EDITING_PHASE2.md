@@ -10,7 +10,9 @@ The Phase 2 path is wired through the Android MOLI host boundary:
 4. The native MOLI registry exposes `GRANITE_EDIT`. The Android host worker invokes the llama.cpp CPU runtime only after MOLI's native memory admission accepts the worker's declared 2,200 MiB peak estimate.
 5. `GraniteEditPlanDecoder.decode` converts model text to typed operations. Unknown operations, malformed values, invalid asset references, out-of-range timings, stale revisions and unsupported transitions are rejected.
 6. `AiEditProjectDocumentCompiler` compiles validated clip, caption, transition and audio-gain operations into the existing canonical `ProjectDocument` representation. It rejects same-track overlap and returns warnings when the editor's volume ceiling requires gain limiting.
-7. `MoliMediaOrchestrator.createAiEditDocument(project, request)` exposes the one-call analysis → Granite plan → ProjectDocument path. The returned ProjectDocument is pure data. The editor must persist it through its existing undo/autosave transaction; this compiler does not bypass the editor's mutation boundary.
+7. `MoliMediaOrchestrator.createAiEditDocument(project, request)` exposes the one-call analysis → Granite plan → ProjectDocument path.
+8. `EditorViewModel.buildAiEditRequest(prompt, output)` builds a validated source set from the active timeline and captures the authoritative project fingerprint. Existing media-manifest quick fingerprints are preferred; a deterministic URI/duration/size identity is used only for legacy assets without a quick fingerprint.
+9. `EditorViewModel.createAiEditDocument(request)` rejects a project that changed before/during planning. `applyAiEditDocument(compiled, expectedProjectRevision)` validates the canonical envelope and atomically swaps the timeline into the live editor state only if the revision is still current. It records undo, restores output canvas settings with undo/redo, rebuilds the playback timeline, and persists through the normal project document/autosave coordinator.
 
 ## Granite model provisioning
 
@@ -37,9 +39,9 @@ The current analysis path uses the existing Whisper tiny.en model (English-only)
 
 ## Remaining Phase 2 exit gates
 
-- Build and run the native llama.cpp target on the supported Android ABI/device matrix.
+- Build and run the native llama.cpp target on the supported Android ABI/device matrix, then validate actual Granite generation and the shipped GGUF chat template on representative low-memory and high-memory devices.
 - Validate the exact Granite GGUF chat template and JSON reliability on-device; retry/repair and strict schema/grammar decoding need acceptance tests.
-- Connect the compiled ProjectDocument to the live editor's atomic mutation, undo/redo and autosave store.
+- Exercise the new live editor commit path on physical Android devices, including undo/redo of output canvas settings, autosave recovery, and stale-result rejection.
 - Add model-pressure unload/reload callbacks from MADAM, and device acceptance benchmarks for memory, thermals and latency.
 - Complete the gated specialist-model provenance/licence/runtime work before activating those signals.
 
