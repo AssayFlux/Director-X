@@ -42,16 +42,19 @@ Existing Kotlin package names remain compatible with current app call sites whil
 
 ## Runtime readiness
 
-The Android JNI bridge currently provides engine diagnostics and a descriptive worker catalogue. A complete typed job lifecycle, concrete Android worker registration, cancellation/progress/result delivery and adapter-level acceptance tests remain required before workers can be advertised as available.
+The Android JNI bridge has a typed job lifecycle: MoliEngineBridge attaches the Android host dispatcher, begins/runs/finishes jobs, polls structured step events, forwards worker progress, requests cooperative cancellation and bounds active-plus-waiting submissions. Kotlin dispatches concrete Android adapters through MoliMediaOrchestrator; job execution is serialized at the Kotlin boundary until native scheduling owns concurrency.
 
-The direct FFmpeg JNI target remains diagnostic-only for any ABI without all required shared libraries and configured headers. Host process adapters are not Android-ready. FFmpegKit AAR integration has been removed; remaining Kotlin FFmpegKit call sites are migration debt until replaced and parity-tested.
+Concrete Android host adapters currently cover PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA and DENOISE, plus GRANITE_EDIT/SCENE/BEAT paths handled by the Phase 2 host and WAVE audio processing. Native MOLI Android workers documented as registered are LENS (only when the direct FFmpeg runtime is linked), SCRIBE and WAVE. The catalogue is broader than the set of registered native workers: a catalogue identity alone is not proof of an executable adapter. Native job lifecycle events are available to Kotlin callbacks, but user-visible editor progress and granular progress for direct native media operations remain integration work.
+
+The direct FFmpeg JNI target is deliberately diagnostic-only for an ABI that lacks the complete required shared-library set and matching configured headers. The Kotlin FFmpeg facade has migrated away from FFmpegKit to typed NativeMediaBridge calls, but this does not mean the Android FFmpeg runtime has been promoted for every ABI. Host process adapters remain host-only. SAF-backed descriptors and cancellation are supported by the current native media path; operation-level progress, stable error mapping and atomic output promotion remain open work.
 
 ## Next integration sequence
 
-1. Complete the typed Android job lifecycle and ownership model.
-2. Register Android-safe workers incrementally with real adapters and acceptance tests.
-3. Complete direct FFmpeg JNI operations and SAF/MediaStore descriptor I/O.
-4. Integrate each upstream project only when pinned source, licence, build and runtime validation are complete.
-5. Preserve the latest passing ABI artifacts; Android ABI builds remain manual and are not run as part of this layout migration.
+1. Finish routing the remaining application media operations through typed MOLI jobs where that improves validation, admission, cancellation and lifecycle consistency; retain direct typed native-media calls where routing would add no safety or functional value.
+2. Add typed FORGE and further Android worker adapters only alongside concrete input/output schemas, availability reasons, resource declarations and cancellation behavior.
+3. Surface native job lifecycle and media-operation progress in editor UI without blocking the main thread; map native failures to stable user-actionable categories.
+4. Complete subtitle conversion semantics (reject unsupported embedded subtitle codecs or explicitly transcode them) and atomic output promotion.
+5. Promote direct FFmpeg shared libraries and matching configured headers per ABI only after the manual build manifest, licensing review and device acceptance are complete.
+6. Integrate additional upstream projects only when pinned source, licence, build and runtime readiness are established.
 
-Do not infer runtime readiness from a source directory, catalogue entry, model checkpoint or placeholder JNI stub.
+Do not infer runtime readiness from a source directory, catalogue entry, model checkpoint or placeholder JNI stub. Distinguish registered workers, Android host adapters, diagnostic-only builds and device-accepted capabilities in every capability report.
