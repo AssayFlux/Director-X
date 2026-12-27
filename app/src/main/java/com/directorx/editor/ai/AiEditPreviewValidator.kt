@@ -45,7 +45,7 @@ object AiEditPreviewValidator {
                 sourceStartMs,
                 sourceStartMs + (sourceEndMs - sourceStartMs) / 2L,
                 (sourceEndMs - 1L).coerceAtLeast(sourceStartMs),
-            ).distinct().map { it * 1_000L }
+            ).distinct().map { it.coerceAtMost(Long.MAX_VALUE / 1_000L) * 1_000L }
             val decoded = sampleTimesUs.all { timeUs ->
                 checkActive()
                 val sampleDecoded = try {
