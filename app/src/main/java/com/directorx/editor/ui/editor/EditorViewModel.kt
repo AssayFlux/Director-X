@@ -1133,76 +1133,106 @@ class EditorViewModel @Inject constructor(
         val generation = ++previewRebuildGeneration
         previewRebuildJob = viewModelScope.launch {
             if (debounceMs > 0L) delay(debounceMs)
+            rebuildPlayerTimelineForGeneration(generation)
+        }
+    }
 
-            val livePlayheadMs = _playheadMs.value
-            _state.update { state ->
-                normalizeTimelineState(state.copy(playheadMs = livePlayheadMs))
-            }
-            _playheadMs.value = _state.value.playheadMs
+    /**
+     * AI commits wait for the exact preview graph to be installed. The build is
+     * still owned by the same cancellable job slot as manual edits, so a newer
+     * manual edit supersedes it rather than allowing an obsolete graph to win.
+     */
+    private suspend fun rebuildPlayerTimelineAndAwait(): Boolean {
+        previewRebuildJob?.cancelAndJoin()
+        val generation = ++previewRebuildGeneration
+        var committed = false
+        val buildJob = viewModelScope.launch {
+            committed = rebuildPlayerTimelineForGeneration(generation)
+        }
+        previewRebuildJob = buildJob
+        buildJob.join()
+        if (previewRebuildJob === buildJob) previewRebuildJob = null
+        return committed && generation == previewRebuildGeneration
+    }
 
-            // Relink reports are keyed by clip ID, but editing operations such as
-            // split, duplicate, replace and relink can change IDs or source URIs.
-            // Never let a report for an old clip/source hide the new clip in preview
-            // or block export after the original clip has been replaced/deleted.
-            val currentState = _state.value
-            val currentMediaSources = buildMap<String, String> {
-                fun addClipSources(clips: List<Clip>) {
-                    clips.forEach { clip ->
-                        if (clip.isCompound) {
-                            addClipSources(clip.compoundClips)
-                        } else {
-                            put(clip.id, clip.sourceUri.toString())
-                        }
+    private suspend fun rebuildPlayerTimelineForGeneration(generation: Long): Boolean {
+        if (generation != previewRebuildGeneration) return false
+        val livePlayheadMs = _playheadMs.value
+        _state.update { state ->
+            normalizeTimelineState(state.copy(playheadMs = livePlayheadMs))
+        }
+        _playheadMs.value = _state.value.playheadMs
+
+        // Relink reports are keyed by clip ID, but editing operations such as
+        // split, duplicate, replace and relink can change IDs or source URIs.
+        // Never let a report for an old clip/source hide the new clip in preview
+        // or block export after the original clip has been replaced/deleted.
+        val currentState = _state.value
+        val currentMediaSources = buildMap<String, String> {
+            fun addClipSources(clips: List<Clip>) {
+                clips.forEach { clip ->
+                    if (clip.isCompound) {
+                        addClipSources(clip.compoundClips)
+                    } else {
+                        put(clip.id, clip.sourceUri.toString())
                     }
                 }
-                currentState.tracks.forEach { track -> addClipSources(track.clips) }
-                currentState.imageOverlays.forEach { overlay ->
-                    put(overlay.id, overlay.sourceUri.toString())
-                }
             }
-            val currentReports = currentState.media.relinkReports
-            val reconciledReports = reconcileMediaRelinkReports(currentMediaSources, currentReports)
-            if (reconciledReports != currentReports) {
-                _state.update { state ->
-                    state.copy(media = state.media.copy(relinkReports = reconciledReports))
-                }
+            currentState.tracks.forEach { track -> addClipSources(track.clips) }
+            currentState.imageOverlays.forEach { overlay ->
+                put(overlay.id, overlay.sourceUri.toString())
             }
-            val hasUnverifiedCurrentMedia = currentMediaSources.any { (id, sourceUri) ->
-                reconciledReports[id]?.sourceUri != sourceUri
+        }
+        val currentReports = currentState.media.relinkReports
+        val reconciledReports = reconcileMediaRelinkReports(currentMediaSources, currentReports)
+        if (reconciledReports != currentReports) {
+            _state.update { state ->
+                state.copy(media = state.media.copy(relinkReports = reconciledReports))
             }
-            if (hasUnverifiedCurrentMedia || reconciledReports != currentReports) {
-                mediaRelinkRefreshJob?.cancel()
-                mediaRelinkRefreshJob = viewModelScope.launch {
-                    delay(350L)
-                    refreshMediaRelinkReports(openPanelOnProblems = false)
-                }
+        }
+        val hasUnverifiedCurrentMedia = currentMediaSources.any { (id, sourceUri) ->
+            reconciledReports[id]?.sourceUri != sourceUri
+        }
+        if (hasUnverifiedCurrentMedia || reconciledReports != currentReports) {
+            mediaRelinkRefreshJob?.cancel()
+            mediaRelinkRefreshJob = viewModelScope.launch {
+                delay(350L)
+                refreshMediaRelinkReports(openPanelOnProblems = false)
             }
+        }
 
-            val missingClipIds = reconciledReports
-                .filter { it.value.state == MediaRelinkProbe.RelinkState.MISSING }
-                .keys
-            try {
-                videoEngine.prepareTimelineAsync(
-                    tracks = currentState.tracks,
-                    missingClipIds = missingClipIds,
-                    startPositionMs = currentState.playheadMs,
-                    config = currentState.exportConfig.copy(aspectRatio = currentState.project.aspectRatio),
-                    trackedObjects = currentState.trackedObjects,
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                // Keep the last working preview if an edited composition cannot be
-                // assembled (for example, a source becomes unreadable mid-edit).
-                AppLog.e(
-                    "EditorViewModel",
-                    "Preview composition rebuild failed; retaining the previous preview",
-                    error,
-                )
-            }
-            if (generation == previewRebuildGeneration) {
+        val missingClipIds = reconciledReports
+            .filter { it.value.state == MediaRelinkProbe.RelinkState.MISSING }
+            .keys
+        return try {
+            val committed = videoEngine.prepareTimelineAsync(
+                tracks = currentState.tracks,
+                missingClipIds = missingClipIds,
+                startPositionMs = currentState.playheadMs,
+                config = currentState.exportConfig.copy(aspectRatio = currentState.project.aspectRatio),
+                trackedObjects = currentState.trackedObjects,
+            )
+            if (generation == previewRebuildGeneration && committed) {
                 preloadVisibleWaveforms(_state.value)
             }
+            committed && generation == previewRebuildGeneration
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            // Keep the last working preview and the editable timeline. Report the
+            // failed rebuild instead of silently presenting an old preview as new.
+            AppLog.e(
+                "EditorViewModel",
+                "Preview composition rebuild failed; retaining the previous preview",
+                error,
+            )
+            if (generation == previewRebuildGeneration) {
+                showToast(
+                    "Preview could not refresh. Your timeline changes are kept; check the source media or effects and try again.",
+                    ToastSeverity.Warning,
+                )
+            }
+            false
         }
     }
 
