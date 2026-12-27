@@ -114,6 +114,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("Recovering an interrupted project commit", autosave)
         view_model = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt")
         self.assertIn("succeeded && request == null", view_model)
+        self.assertIn("lastIssuedProjectSaveTimestamp", view_model)
+        self.assertIn("val project = projectForSave(snapshot)", view_model)
         self.assertIn("getTempFile(projectId).exists()", autosave)
         self.assertIn('f.name.endsWith(".tmp")', autosave)
         self.assertNotIn('endsWith(".tmp") }?.forEach { it.delete() }', autosave)
