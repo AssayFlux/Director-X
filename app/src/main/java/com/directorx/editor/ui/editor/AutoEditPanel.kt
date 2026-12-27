@@ -23,6 +23,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +49,19 @@ fun AutoEditPanel(
     onGenerate: (AutoEditIntent, Long) -> Unit,
     onCancel: () -> Unit,
     onApply: () -> Unit,
+    aiEditPrompt: String,
+    aiEditModelInstalled: Boolean,
+    aiEditModelInstalling: Boolean,
+    aiEditIsRunning: Boolean,
+    aiEditSummary: String?,
+    aiEditWarnings: List<String>,
+    aiEditError: String?,
+    aiEditReadyToApply: Boolean,
+    onAiEditPromptChange: (String) -> Unit,
+    onInstallGraniteModel: () -> Unit,
+    onRunAiEdit: (String, Long, Int, Int) -> Unit,
+    onCancelAiEdit: () -> Unit,
+    onApplyAiEdit: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -279,6 +293,101 @@ fun AutoEditPanel(
                 }
             }
         }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        PremiumPanelCard(accent = DirectorXAccents.Mauve) {
+            Text("AI Editing — Granite 3.3 2B", style = MaterialTheme.typography.titleMedium, color = semanticColors.text)
+            Text(
+                "Let the offline model analyse your footage and build an editable timeline. This is separate from the automatic highlight scorer above.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = semanticColors.subtext,
+            )
+            Text(
+                if (aiEditModelInstalled) "Granite model: verified and installed on this device"
+                else "Granite model: not installed (1.55 GB model pack required)",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (aiEditModelInstalled) DirectorXAccents.Green else DirectorXAccents.Peach,
+            )
+            if (!aiEditModelInstalled) {
+                OutlinedButton(
+                    onClick = onInstallGraniteModel,
+                    enabled = !aiEditModelInstalling && !aiEditIsRunning,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (aiEditModelInstalling) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(if (aiEditModelInstalling) "Verifying and importing model…" else "Import Granite GGUF model")
+                }
+            }
+            OutlinedTextField(
+                value = aiEditPrompt,
+                onValueChange = onAiEditPromptChange,
+                enabled = !aiEditIsRunning && !aiEditModelInstalling,
+                label = { Text("Describe the video you want") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                maxLines = 6,
+            )
+            Text("Output format", style = MaterialTheme.typography.labelLarge, color = semanticColors.text)
+            var outputShape by remember { mutableStateOf("landscape") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("landscape", "portrait", "square").forEach { shape ->
+                    FilterChip(
+                        selected = outputShape == shape,
+                        onClick = { outputShape = shape },
+                        enabled = !aiEditIsRunning,
+                        label = { Text(when (shape) { "portrait" -> "9:16"; "square" -> "1:1"; else -> "16:9" }) },
+                    )
+                }
+            }
+            if (aiEditError != null) {
+                Text(aiEditError, style = MaterialTheme.typography.bodySmall, color = DirectorXAccents.Peach)
+            }
+            if (aiEditIsRunning) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Analysing media and planning the edit offline…", style = MaterialTheme.typography.bodySmall, color = semanticColors.subtext)
+                }
+                OutlinedButton(onClick = onCancelAiEdit, modifier = Modifier.fillMaxWidth()) {
+                    Text("Cancel AI editing")
+                }
+            } else if (aiEditReadyToApply) {
+                Text(aiEditSummary.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = semanticColors.text)
+                aiEditWarnings.forEach { warning ->
+                    Text("• $warning", style = MaterialTheme.typography.bodySmall, color = DirectorXAccents.Peach)
+                }
+                Button(onClick = onApplyAiEdit, modifier = Modifier.fillMaxWidth()) {
+                    Text("Apply generated editable timeline")
+                }
+                OutlinedButton(onClick = onCancelAiEdit, modifier = Modifier.fillMaxWidth()) {
+                    Text("Discard generated edit")
+                }
+            } else {
+                Button(
+                    onClick = {
+                        val (width, height) = when (outputShape) {
+                            "portrait" -> 1080 to 1920
+                            "square" -> 1080 to 1080
+                            else -> 1920 to 1080
+                        }
+                        onRunAiEdit(aiEditPrompt, targetDurationMs, width, height)
+                    },
+                    enabled = clipCount > 0 && aiEditModelInstalled && !aiEditModelInstalling,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DirectorXAccents.Mauve,
+                        contentColor = semanticColors.surfaceBase,
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(Icons.Default.AutoFixHigh, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Create edit with AI")
+                }
+            }
         }
     }
 }

@@ -73,6 +73,9 @@ fun BoxScope.EditorUtilityPanelHost(
     ) { uri ->
         uri?.let(viewModel::relinkTimelineExchangeImportMedia)
     }
+    val graniteModelImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::installGraniteEditModel) }
 
     restorableSnapshot?.let { snapshot ->
         AlertDialog(
@@ -486,6 +489,19 @@ fun BoxScope.EditorUtilityPanelHost(
             onGenerate = viewModel::runAutoEdit,
             onCancel = viewModel::cancelAutoEdit,
             onApply = viewModel::applyAutoEditProposal,
+            aiEditPrompt = state.ai.aiEditPrompt,
+            aiEditModelInstalled = state.ai.aiEditModelInstalled,
+            aiEditModelInstalling = state.ai.aiEditModelInstalling,
+            aiEditIsRunning = state.ai.aiEditIsRunning,
+            aiEditSummary = state.ai.aiEditSummary,
+            aiEditWarnings = state.ai.aiEditWarnings,
+            aiEditError = state.ai.aiEditError,
+            aiEditReadyToApply = state.ai.aiEditReadyToApply,
+            onAiEditPromptChange = viewModel::updateAiEditPrompt,
+            onInstallGraniteModel = { graniteModelImportLauncher.launch(arrayOf("*/*")) },
+            onRunAiEdit = viewModel::runAiEdit,
+            onCancelAiEdit = viewModel::cancelAiEdit,
+            onApplyAiEdit = viewModel::applyAiEditToTimeline,
             onClose = viewModel::hideAutoEdit
         )
     }
