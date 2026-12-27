@@ -1,43 +1,38 @@
-# Director X — Gamma Agent and Contributor Rules
+# Director X — Alpha Agent and Contributor Rules
 
-## Project and branch scope
+## Repository and branch scope
 
 - Repository: `AssayFlux/Director-X`.
-- This task workspace is the `Gamma` integration/testing branch.
-- Alpha, Beta and MOLI are separate working source branches. Never write to, merge into, reset, or otherwise modify them while working on Gamma.
-- Gamma combines Alpha's Android application/UI/UX with the AssayFlux MOLI orchestration engine as an internal subsystem. There is one Director X product identity and one application asset/documentation structure; MOLI is not a second application or parallel project tree.
+- Active engineering branch for this project: `Alpha`.
+- Make requested repository changes directly on `Alpha`. Do not create branches or pull requests unless the owner explicitly changes this instruction.
+- Do not modify other branches as part of Alpha work.
+- Director X is one Android application. MOLI is its internal orchestration/worker subsystem; MADAM owns memory telemetry, admission, allocation policy and pressure response.
 - Android application ID and namespace remain `com.directorx.editor`; changing them requires explicit owner approval.
 
 ## Architecture boundaries
 
-- Shared portable MOLI engine and memory manager: `engine/core/`.
-- Host-only POSIX process runtime and command adapters: `engine/host/`. Never link host process execution into Android.
-- Android JNI and platform adapters: `app/src/main/cpp/jni/` and `app/src/main/cpp/core/`.
-- Android CMake must compile the shared `engine/core`; it must not duplicate the core under the app module.
-- Upstream source mirrors have one canonical root at `third_party/`; model and app assets live under `Assets/Branding/ and Assets/Models/`; upstream notices remain under `LICENSES/third_party/`.
-- Upstream catalogue entries are not evidence of Android compilation or worker availability. Report a worker as ready only after its Android adapter, dependencies, initialization, health checks and acceptance tests pass.
+- Android app, Compose UI, navigation and platform services: `app/`.
+- Portable MOLI engine: `engine/core/`.
+- Android JNI and platform adapters: `app/src/main/cpp/`.
+- MADAM native governor, Android policies, models and tooling: `MADAM/`.
+- Upstream source mirrors: `third_party/`; preserve their pinned revisions and per-project licensing.
+- Model intake/catalogue is not proof of runtime integration. A model is active only when its exact weights, sidecars, provenance, licensing, checksum, adapter, resource policy, readiness state and supported-device behavior are established.
+- Keep host-only POSIX executables, Python adapters and deployment tools out of Android runtime packaging.
 
-## Preservation rules
+## Preservation and safety
 
-- Preserve Alpha's user-facing UI/UX, navigation, branding, app identity, certificates, signing identity records and important documents unless the owner explicitly names a change.
-- Preserve user-project/database/archive compatibility and existing migrations.
-- Preserve third-party source trees, nested notices, upstream licences, model cards and attribution. Do not flatten or replace distinct upstream licences with the root project licence.
+- Preserve Alpha UI/UX, app identity, signing records, user-project/database compatibility, migrations and important legal/privacy/release records unless the owner explicitly requests a change.
+- Preserve model cards, upstream licences, copyright notices, attribution and provenance. Do not infer redistribution rights from repository presence.
 - Never commit private keys, keystores, passwords, API secrets or local machine paths.
-- Keep privacy, legal, licensing and release status accurate; do not fabricate legal owners, jurisdictions, approvals or distribution rights.
+- Do not allow model output to invoke arbitrary shell commands or raw FFmpeg arguments. AI output must pass typed allowlisted contracts and canonical project transactions.
+- Keep preview and export semantics aligned; never report a sampled preview check as proof of full playback or A/V synchronization.
 
-## Native and ABI policy
+## Engineering workflow
 
-- Gamma's target media architecture is direct upstream FFmpeg through libav* JNI and MOLI worker registration, not FFmpegKit.
-- Keep the upstream FFmpeg source and applicable LGPL/GPL texts. Do not enable GPL/nonfree components without a separate reviewed decision.
-- Do not claim the Android FFmpeg runtime is available while CMake selects its diagnostic-only stub.
-- Do not run ABI builds automatically or repeatedly. Preserve the latest verified passing ABI artifacts; ABI builds are manual and require explicit task scope.
-- Host-only worker executables, Python model adapters and systemd deployment files must remain outside the Android APK.
-
-## Change discipline
-
-1. Read the current Gamma branch head and relevant files before editing.
-2. Audit references, callers, tests, workflows and documentation before deleting or moving a path.
-3. Make focused changes on Gamma only; do not opportunistically remove Alpha app screens or required records.
-4. Inspect the full changed-path list and verify that no other branch was modified.
-5. Run only relevant checks that do not violate the manual ABI policy. State clearly when checks were not run.
-6. Never claim a build, test, device run, release or worker acceptance succeeded without tool evidence.
+1. Read the current `Alpha` head and relevant source files before editing.
+2. Inspect callers, tests, workflows, model manifests and documentation before changing interfaces.
+3. Make focused, end-to-end changes on Alpha; do not create a branch or PR.
+4. During the engineering-first stage, do not manually run builds, tests, emulator/device checks or QA unless the owner authorizes the verification stage.
+5. Inspect the exact changed files and current Alpha head after writes.
+6. State precisely what changed and what remains blocked by model payloads, licensing, external credentials or physical-device acceptance.
+7. Never claim a build, test, device run, release or worker acceptance succeeded without direct evidence.
