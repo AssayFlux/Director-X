@@ -1,0 +1,43 @@
+"""Release policy tests for model assets whose redistribution gates are open."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ModelDistributionPolicyTests(unittest.TestCase):
+    def read(self, relative: str) -> str:
+        return (ROOT / relative).read_text(encoding="utf-8")
+
+    def test_unapproved_granite_ttm_weights_are_not_packaged(self):
+        gradle = self.read("app/build.gradle.kts")
+        installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
+        license_review = self.read("Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md")
+        self.assertNotIn('from(rootProject.file("MADAM/models/GraniteTTM"))', gradle)
+        self.assertNotIn('"GraniteTTM/model.onnx"', gradle)
+        self.assertNotIn('"GraniteTTM/model.onnx"', installer)
+        self.assertIn("review required", license_review.lower())
+
+    def test_new_intake_models_are_not_silently_added_to_apk_assets(self):
+        gradle = self.read("app/build.gradle.kts")
+        installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
+        for model_path in (
+            "Vision/EfficientDetLite0",
+            "Vision/PoseLandmarkerLite",
+            "Vision/SigLIP2W8A16",
+            "Audio/SileroVAD",
+            "Audio/YAMNet",
+            "Speech/WhisperTinyMultilingual",
+            "Language/Granite3.3-2B-Instruct",
+        ):
+            self.assertNotIn(model_path, gradle)
+            self.assertNotIn(model_path, installer)
+
+    def test_granite_ttm_adapter_is_explicit_owner_import_not_bundle(self):
+        adapter = self.read("MADAM/platform/android/src/main/java/com/directorx/editor/engine/GraniteTtmForecaster.kt")
+        self.assertIn("owner-imported", adapter)
+        self.assertIn("not bundled in the APK/AAB", adapter)
+
+
+if __name__ == "__main__":
+    unittest.main()
