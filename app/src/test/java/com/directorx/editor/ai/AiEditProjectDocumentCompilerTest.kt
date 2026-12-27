@@ -58,6 +58,9 @@ class AiEditProjectDocumentCompilerTest {
         assertEquals(1080, compiled.document.project.canvasDimensions.width)
         assertEquals(1920, compiled.document.project.canvasDimensions.height)
         assertEquals(30, compiled.document.project.frameRate)
+        assertEquals(com.directorx.editor.model.AspectRatio.CUSTOM, compiled.document.project.aspectRatio)
+        assertEquals(2, compiled.document.project.version)
+        assertEquals(2, compiled.document.documentVersion)
         assertNotNull(compiled.document)
     }
 
