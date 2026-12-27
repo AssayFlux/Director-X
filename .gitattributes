@@ -9,3 +9,6 @@ Models/**/*.onnx filter=lfs diff=lfs merge=lfs -text
 Models/**/*.bin filter=lfs diff=lfs merge=lfs -text
 MADAM/models/**/*.onnx filter=lfs diff=lfs merge=lfs -text
 Models/**/*.tflite filter=lfs diff=lfs merge=lfs -text
+Models/**/*.task filter=lfs diff=lfs merge=lfs -text
+Models/**/*.gguf filter=lfs diff=lfs merge=lfs -text
+Models/**/*.zip filter=lfs diff=lfs merge=lfs -text
