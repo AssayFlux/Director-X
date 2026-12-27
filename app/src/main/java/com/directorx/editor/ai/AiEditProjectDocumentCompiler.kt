@@ -29,14 +29,15 @@ object AiEditProjectDocumentCompiler {
         baseDocument: ProjectDocument? = null,
         nowEpochMs: Long = System.currentTimeMillis(),
     ): CompiledAiEditDocument {
-        request.validate()
         require(project.id == request.projectId) { "AI plan targets another project" }
-        plan.validateAgainst(request)
-        require(plan.sourceFingerprint == AiEditSourceFingerprint.compute(request.sourceAssets)) {
-            "AI plan source fingerprint changed before timeline compilation"
-        }
+        val validatedPlan = AiEditPlanValidationGate.validateForMutation(
+            request = request,
+            plan = plan,
+            currentProjectRevision = request.baseProjectRevision,
+        )
+        val safePlan = validatedPlan.plan
         val assets = request.sourceAssets.associateBy { it.id }
-        val placeOperations = plan.operations.filterIsInstance<AiEditOperation.PlaceClip>()
+        val placeOperations = safePlan.operations.filterIsInstance<AiEditOperation.PlaceClip>()
         require(placeOperations.isNotEmpty()) { "A video edit plan must place at least one video clip" }
         val warnings = mutableListOf<String>()
         val clipsByOperation = linkedMapOf<String, Clip>()
@@ -188,6 +189,6 @@ object AiEditProjectDocumentCompiler {
             playheadMs = 0L,
         ) ?: generatedDocument.state
         val document = ProjectDocumentApplicator.capture(updatedProject, preservedState)
-        return CompiledAiEditDocument(document, plan.summary, warnings)
+        return CompiledAiEditDocument(document, safePlan.summary, warnings)
     }
 }
