@@ -49,7 +49,7 @@ class MemoryTrimBreadcrumbStoreTest {
         assertEquals(MemoryTrimBreadcrumbStore.SCHEMA, latest.getString("schema"))
         assertEquals(1_002L, latest.getLong("recordedAtEpochMs"))
         assertEquals("TRIM_MEMORY_COMPLETE", latest.getString("levelName"))
-        assertEquals(3, latest.getJSONArray("requestedActions").length())
+        assertEquals(4, latest.getJSONArray("requestedActions").length())
         val result = latest.getJSONArray("targetResults").getJSONObject(0)
         assertEquals("CLEAR_THUMBNAILS", result.getString("action"))
         assertEquals(false, result.getBoolean("succeeded"))
