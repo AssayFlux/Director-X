@@ -146,6 +146,23 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     }
 
     @Test
+    fun tempOnlyRecoveryIsDiscoverableAndReadWithoutPromotion() = runBlocking {
+        val projectId = projectIds[6]
+        val temp = artifact(projectId, "tmp").apply {
+            writeText(validDocumentJson(projectId, "InterruptedOnly"))
+        }
+        val before = snapshot(temp)
+        val autoSave = ProjectAutoSave(context)
+
+        assertTrue(autoSave.hasRecoveryData(projectId))
+        val outcome = autoSave.loadRecoveryDataWithOutcome(projectId)
+
+        assertTrue(outcome is ProjectAutoSave.LoadOutcome.Loaded)
+        assertEquals("InterruptedOnly", (outcome as ProjectAutoSave.LoadOutcome.Loaded).document?.project?.name)
+        assertArtifactsUnchanged(mapOf(temp to before))
+    }
+
+    @Test
     fun corruptInterruptedTempFallsBackToCommittedPrimaryWithoutMutatingArtifacts() = runBlocking {
         val projectId = projectIds[7]
         val files = listOf(
