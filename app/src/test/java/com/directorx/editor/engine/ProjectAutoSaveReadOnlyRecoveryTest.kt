@@ -210,6 +210,22 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     }
 
     @Test
+    fun syncedJournalTempIsRecoveredAfterProcessDeathBeforeJournalRename() = runBlocking {
+        val projectId = projectIds[8]
+        val journalTemp = commitJournalTemp(projectId).apply {
+            writeText(validDocumentJson(projectId, "Synced journal temp"))
+        }
+        val autoSave = ProjectAutoSave(context)
+
+        assertTrue(autoSave.hasRecoveryData(projectId))
+        val outcome = autoSave.loadRecoveryDataWithOutcome(projectId)
+
+        assertTrue(outcome is ProjectAutoSave.LoadOutcome.Loaded)
+        assertEquals("Synced journal temp", (outcome as ProjectAutoSave.LoadOutcome.Loaded).document?.project?.name)
+        assertTrue(journalTemp.isFile)
+    }
+
+    @Test
     fun delayedOlderAutosaveCannotReplaceNewerCommittedRevision() = runBlocking {
         val projectId = projectIds[9]
         val autoSave = ProjectAutoSave(context)
@@ -311,13 +327,16 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     private fun commitJournal(projectId: String): File =
         File(File(context.noBackupFilesDir, "project-commit-journal"), "${autoSaveFileStem(projectId)}.txn")
 
+    private fun commitJournalTemp(projectId: String): File =
+        File(File(context.noBackupFilesDir, "project-commit-journal"), "${autoSaveFileStem(projectId)}.txn.tmp")
+
     private fun clearTestArtifacts() {
         projectIds.forEach { projectId ->
             listOf("json", "bak", "tmp").forEach { extension ->
                 artifact(projectId, extension).delete()
             }
             commitJournal(projectId).delete()
-            File(commitJournal(projectId).parentFile, "${autoSaveFileStem(projectId)}.txn.tmp").delete()
+            commitJournalTemp(projectId).delete()
         }
     }
 
