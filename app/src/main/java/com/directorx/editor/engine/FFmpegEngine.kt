@@ -234,6 +234,15 @@ class FFmpegEngine @Inject constructor(
         if (trackIndex < 0 || format !in setOf(MetadataSidecarFormat.VTT, MetadataSidecarFormat.SRT)) {
             return@withContext false
         }
+        val expectedExtension = when (format) {
+            MetadataSidecarFormat.SRT -> "srt"
+            MetadataSidecarFormat.VTT -> "vtt"
+            else -> return@withContext false
+        }
+        if (!outputFile.extension.equals(expectedExtension, ignoreCase = true)) {
+            AppLog.w(TAG, "Subtitle sidecar output extension does not match the requested format")
+            return@withContext false
+        }
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "extractSubtitleTrack")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
