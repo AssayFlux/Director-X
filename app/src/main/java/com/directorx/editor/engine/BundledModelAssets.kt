@@ -125,6 +125,24 @@ object BundledModelAssets {
             val target = File(root, payload.targetPath)
             try {
                 migrateLegacyMadamTarget(root, payload.targetPath)
+                // Recover the previous complete model if the process died after
+                // moving the old target aside but before publishing the staged file.
+                val backup = File(target.parentFile ?: root, "${target.name}.previous")
+                if (backup.isFile) {
+                    val expected = payload.sha256
+                    val backupVerified = backup.length() > 0L &&
+                        (expected == null || sha256(backup) == expected)
+                    val targetVerified = target.isFile && target.length() > 0L &&
+                        (expected == null || sha256(target) == expected)
+                    if (!targetVerified && backupVerified) {
+                        target.delete()
+                        check(backup.renameTo(target)) {
+                            "Cannot recover previous model copy: ${target.absolutePath}"
+                        }
+                    } else if (targetVerified || !backupVerified) {
+                        backup.delete()
+                    }
+                }
                 if (target.isFile && target.length() > 0L &&
                     (payload.sha256 == null || sha256(target) == payload.sha256)
                 ) {
