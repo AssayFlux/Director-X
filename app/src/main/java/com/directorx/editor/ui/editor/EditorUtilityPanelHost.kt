@@ -504,6 +504,7 @@ fun BoxScope.EditorUtilityPanelHost(
             aiEditError = state.ai.aiEditError,
             aiEditReadyToApply = state.ai.aiEditReadyToApply,
             aiEditPreviewReady = state.ai.aiEditPreviewReady,
+            aiEditPreviewValidated = state.ai.aiEditPreviewValidated,
             aiEditRevisionCount = state.ai.aiEditRevisionCount,
             aiEditRevisionPrompt = state.ai.aiEditRevisionPrompt,
             onAiEditPromptChange = viewModel::updateAiEditPrompt,
