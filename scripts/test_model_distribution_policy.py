@@ -33,6 +33,20 @@ class ModelDistributionPolicyTests(unittest.TestCase):
             self.assertNotIn(model_path, gradle)
             self.assertNotIn(model_path, installer)
 
+    def test_bundled_model_fast_path_rechecks_pinned_digests(self):
+        installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
+        self.assertIn("The marker is only a performance hint", installer)
+        self.assertIn("(payload.sha256 == null || sha256(target) == payload.sha256)", installer)
+        self.assertIn("if (installMarker.exists()) installMarker.delete()", installer)
+
+    def test_bundled_model_replacement_is_synced_and_rollback_safe(self):
+        installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
+        self.assertIn("fileOutput.fd.sync()", installer)
+        self.assertIn("val stagedLength = staged.length()", installer)
+        self.assertIn("val backup = File(parent, \"\\${target.name}.previous\")", installer)
+        self.assertIn("if (hadTarget && backup.exists()) backup.renameTo(target)", installer)
+        self.assertIn("target.length() == stagedLength", installer)
+
     def test_granite_ttm_adapter_is_explicit_owner_import_not_bundle(self):
         adapter = self.read("MADAM/platform/android/src/main/java/com/directorx/editor/engine/GraniteTtmForecaster.kt")
         self.assertIn("owner-imported", adapter)
