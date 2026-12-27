@@ -12,6 +12,19 @@ llama_context* g_context = nullptr;
 const llama_vocab* g_vocab = nullptr;
 bool g_backend_ready = false;
 
+// Generic JSON-object grammar. The Kotlin decoder remains the authoritative
+// schema/allowlist validator for AI edit operations after token generation.
+constexpr const char* kGraniteJsonObjectGrammar = R"GBNF(
+root ::= ws object ws
+value ::= object | array | string | number | "true" | "false" | "null"
+object ::= "{" ws (string ws ":" ws value (ws "," ws string ws ":" ws value)*)? "}"
+array ::= "[" ws (value (ws "," ws value)*)? "]"
+string ::= "\"" ( [^"\\] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F]{4}) )* "\""
+number ::= "-"? ("0" | [1-9] [0-9]*) ("." [0-9]+)? ([eE] [+-]? [0-9]+)?
+ws ::= [ \t\n\r]*
+)GBNF";
+
+
 void unload_locked() {
     if (g_context) { llama_free(g_context); g_context = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; g_vocab = nullptr; }
@@ -100,6 +113,13 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
     auto sampler_params = llama_sampler_chain_default_params();
     llama_sampler* sampler = llama_sampler_chain_init(sampler_params);
     if (!sampler) return nullptr;
+    llama_sampler* json_grammar = llama_sampler_init_grammar(
+        g_vocab, kGraniteJsonObjectGrammar, "root");
+    if (!json_grammar) {
+        llama_sampler_free(sampler);
+        return nullptr;
+    }
+    llama_sampler_chain_add(sampler, json_grammar);
     llama_sampler_chain_add(sampler, llama_sampler_init_greedy());
     std::string output;
     const uint32_t context_limit = llama_n_ctx(g_context);
