@@ -1,6 +1,6 @@
 # AI Director language-model decision
 
-**Status:** selected for integration evaluation; not yet enabled in the Android app  
+**Status:** Android integration code exists on Alpha; release enablement remains blocked on verified model provisioning and physical-device acceptance  
 **Target:** Android devices with 6 GB physical RAM  
 **Decision:** IBM Granite 3.3 2B Instruct, GGUF Q4_K_M  
 **Runtime target:** vendored llama.cpp through an Android NDK/JNI inference service  
@@ -43,9 +43,9 @@ At the time of this decision:
 - `app/src/main/cpp/jni/moli_bridge.cpp` reports that llama.cpp model inference is not linked.
 - `engine/host` has a `LlamaPlanner` that runs an external `llama-cli`; it is a host deployment adapter and is not the Android runtime.
 - SAGE's Android implementation is deterministic planning, not Granite LLM inference.
-- No Android JNI model-load/generate/unload API, GGUF download/install registry entry, tokenizer/chat-template contract, or device acceptance test was found in the audited paths.
+- The Android JNI model-load/generate/unload API, local verified import path, tokenizer/chat-template contract and static integration tests now exist. Physical-device acceptance remains outstanding.
 
-Therefore Granite 3.3 is **selected but not integrated or production-ready**. Do not mark it as an enabled AI Director capability until the gates below pass.
+The current Alpha contains the Android JNI/runtime integration, strict plan validation and editor transaction path. It is **integrated in code but not release-accepted**: the staged GGUF does not match the official artifact digest, and physical-device inference/performance tests remain mandatory. Keep the capability unavailable unless a user imports a file matching the pinned official digest.
 
 ## Required Android integration gates
 
@@ -61,7 +61,7 @@ Therefore Granite 3.3 is **selected but not integrated or production-ready**. Do
 
 ## Separate Granite TTM-R2 release warning
 
-The TTM-R2 model is a distinct MADAM forecasting model. Its own licence-review document currently says model-weight redistribution/commercial rights require review. The audited Android Gradle asset-copy task and `BundledModelAssets` also include TTM-R2 ONNX assets, despite the model policy saying not to ship unapproved weights. Resolve that packaging/registry/privacy-documentation contradiction before release; do not infer distribution permission from the Granite 3.3 language-model licence.
+The TTM-R2 model is a distinct MADAM forecasting model. Its own licence-review document currently says model-weight redistribution/commercial rights require review. The TTM-R2 model is distinct from Granite 3.3. Its own model-weight redistribution/commercial-use review remains open; ensure packaging is disabled until the review is complete and do not infer its rights from the Granite 3.3 licence.
 
 ## Acceptance decision
 
