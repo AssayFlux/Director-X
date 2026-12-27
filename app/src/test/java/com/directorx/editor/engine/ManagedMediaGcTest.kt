@@ -49,12 +49,16 @@ class ManagedMediaGcTest {
         // death between fsync and the final rename.
         File(autoSaveDir, "proj-interrupted.tmp")
             .writeText(autoSaveJsonReferencing("file:///media/interrupted.mp4"))
+        val journalDir = File(context.noBackupFilesDir, "project-commit-journal").apply { mkdirs() }
+        File(journalDir, "proj-pending.txn")
+            .writeText(autoSaveJsonReferencing("file:///media/journal.mp4"))
 
         val referenced = ProjectAutoSave(context).collectReferencedSourceUris()
 
         assertTrue("got: $referenced", "file:///media/live.mp4" in referenced)
         assertTrue("got: $referenced", "file:///media/crashed.mp4" in referenced)
         assertTrue("got: $referenced", "file:///media/interrupted.mp4" in referenced)
+        assertTrue("got: $referenced", "file:///media/journal.mp4" in referenced)
     }
 
     @Test
