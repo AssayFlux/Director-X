@@ -34,10 +34,12 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Build a bounded Granite prompt from the user's request, output constraints, asset IDs and verified analysis evidence; do not pass file paths or raw URIs to the model.
 - Strictly decode Granite JSON into the Phase 1 typed operations and reject unknown operations, malformed values, invalid ranges, stale revisions and unsupported transitions.
 - Compile validated operations into the canonical editable `ProjectDocument` with clips, captions, transitions and audio gain; reject overlapping same-track clips. `MoliMediaOrchestrator.createAiEditDocument(project, request)` exposes the one-call analysis → Granite plan → document path.
+- Build AI requests from the active editor timeline with stable source identities; reject stale project revisions before and after inference.
+- Commit compiled documents through the live EditorViewModel mutation path with undo/redo of both timeline and project output settings, preview timeline rebuild, and the existing project document/autosave coordinator.
 - Add decoder/compiler regression tests and document the model provisioning and evidence boundaries.
 
 **Still gated (not claimed as integrated):**
-- The ProjectDocument compiler currently returns pure data; wiring its output to the live editor's atomic mutation, undo/redo and autosave store remains open.
+- The live editor transaction is now wired. Device-level acceptance is still required for transaction durability, playback rebuild, undo/redo, and autosave recovery under real media workloads.
 - Whisper tiny.en is English-only. The multilingual Whisper intake pair is not connected.
 - Silero VAD, YAMNet, EfficientDet-Lite0, Pose Landmarker Lite and SigLIP2 remain catalogue intake only until source provenance, exact weight licences, tensor/sidecar contracts, runtime compatibility and device tests are complete.
 - Spectral-flux beat/onset timing is connected with a five-minute source limit. YAMNet audio-event classification and full scene-boundary/semantic retrieval analysis remain gated.
