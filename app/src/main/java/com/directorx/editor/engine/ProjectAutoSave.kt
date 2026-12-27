@@ -225,8 +225,15 @@ class ProjectAutoSave @Inject constructor(
                 if (!candidate.isFile) return@forEach
                 when (val interrupted = readLoadOutcome(candidate, projectId)) {
                     is LoadOutcome.Loaded -> {
-                        AppLog.w(TAG, "Recovering an interrupted project commit from ${candidate.name}")
-                        return@withLock interrupted
+                        if (!interrupted.report.isPartial) {
+                            AppLog.w(TAG, "Recovering an interrupted project commit from ${candidate.name}")
+                            return@withLock interrupted
+                        }
+                        AppLog.w(
+                            TAG,
+                            "Interrupted recovery artifact ${candidate.name} is only partially restorable; " +
+                                "checking committed copies before offering it",
+                        )
                     }
                     is LoadOutcome.FutureSchema -> return@withLock interrupted
                     is LoadOutcome.Corrupt -> AppLog.w(
@@ -470,7 +477,17 @@ class ProjectAutoSave @Inject constructor(
                 return@forEach
             }
             when (decoded) {
-                is ProjectDocumentReadResult.Loaded -> return decoded.document
+                is ProjectDocumentReadResult.Loaded -> {
+                    if (!decoded.report.isPartial) {
+                        val document = decoded.document
+                        return if (decoded.migratedFromLegacyState) {
+                            document.copy(project = document.project.copy(updatedAt = decoded.state.timestamp))
+                        } else {
+                            document
+                        }
+                    }
+                    AppLog.w(TAG, "Ignoring partially restored persisted revision candidate ${file.redacted()}")
+                }
                 is ProjectDocumentReadResult.FutureSchema -> return null
                 is ProjectDocumentReadResult.Corrupt -> AppLog.w(
                     TAG,
