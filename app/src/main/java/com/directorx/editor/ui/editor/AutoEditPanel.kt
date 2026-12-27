@@ -57,7 +57,14 @@ fun AutoEditPanel(
     aiEditWarnings: List<String>,
     aiEditError: String?,
     aiEditReadyToApply: Boolean,
+    aiEditPreviewReady: Boolean,
+    aiEditRevisionCount: Int,
+    aiEditRevisionPrompt: String,
     onAiEditPromptChange: (String) -> Unit,
+    onAiEditRevisionPromptChange: (String) -> Unit,
+    onReviseAiEdit: (String) -> Unit,
+    onPreviewAiEditInEditor: () -> Unit,
+    onExportApprovedAiEdit: () -> Unit,
     onInstallGraniteModel: () -> Unit,
     onRunAiEdit: (String, Long, Int, Int) -> Unit,
     onCancelAiEdit: () -> Unit,
@@ -360,10 +367,53 @@ fun AutoEditPanel(
                     Text(stringResource(R.string.ai_edit_warning_bullet, warning), style = MaterialTheme.typography.bodySmall, color = DirectorXAccents.Peach)
                 }
                 Button(onClick = onApplyAiEdit, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.ai_edit_apply_timeline))
+                    Text(stringResource(
+                        if (aiEditPreviewReady) R.string.ai_edit_apply_revision
+                        else R.string.ai_edit_apply_timeline
+                    ))
                 }
                 OutlinedButton(onClick = onCancelAiEdit, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ai_edit_discard))
+                }
+            } else if (aiEditPreviewReady) {
+                Text(
+                    stringResource(R.string.ai_edit_preview_ready_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = DirectorXAccents.Green,
+                )
+                Text(
+                    stringResource(R.string.ai_edit_preview_ready_body, aiEditRevisionCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = semanticColors.subtext,
+                )
+                Text(aiEditSummary.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = semanticColors.text)
+                aiEditWarnings.forEach { warning ->
+                    Text(stringResource(R.string.ai_edit_warning_bullet, warning), style = MaterialTheme.typography.bodySmall, color = DirectorXAccents.Peach)
+                }
+                OutlinedTextField(
+                    value = aiEditRevisionPrompt,
+                    onValueChange = onAiEditRevisionPromptChange,
+                    label = { Text(stringResource(R.string.ai_edit_revision_prompt)) },
+                    enabled = !aiEditIsRunning,
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 4,
+                )
+                Button(
+                    onClick = { onReviseAiEdit(aiEditRevisionPrompt) },
+                    enabled = aiEditRevisionPrompt.isNotBlank() && !aiEditIsRunning,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.ai_edit_revise))
+                }
+                OutlinedButton(onClick = onPreviewAiEditInEditor, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.ai_edit_play_preview))
+                }
+                Button(onClick = onExportApprovedAiEdit, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.ai_edit_approve_export))
+                }
+                OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.ai_edit_manual_takeover))
                 }
             } else {
                 Button(
