@@ -66,19 +66,19 @@ object AiEditPreviewValidator {
         if (!audioDecoded) warnings += "One or more audio sources could not expose a decodable audio track."
         if (audioClips.isEmpty()) warnings += "No separate audio clips are present; review the source audio in playback."
 
-        val timingValid = durationMs > 0L && document.state.tracks.all { track ->
+        val clipTimingValid = durationMs > 0L && document.state.tracks.all { track ->
             track.clips.all { clip ->
                 val start = track.effectiveTimelineStartMs(clip)
                 val end = track.effectiveTimelineEndMs(clip)
                 start >= 0L && end > start && end <= durationMs + toleranceMs
             }
         }
-        if (!timingValid) warnings += "Audio/video clip timing falls outside the project duration."
+        if (!clipTimingValid) warnings += "One or more clip timing ranges fall outside the project duration."
 
         return AiEditPreviewValidation(
             videoDecoded = videoDecoded,
             audioDecoded = audioDecoded,
-            audioVideoSyncValid = timingValid,
+            clipTimingValid = clipTimingValid,
             timelineCovered = timelineCovered,
             durationMs = durationMs,
             missingAssetIds = missing,

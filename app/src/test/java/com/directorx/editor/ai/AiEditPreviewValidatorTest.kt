@@ -26,7 +26,7 @@ class AiEditPreviewValidatorTest {
         )
 
     @Test
-    fun continuousDecodedVideoWithoutSeparateAudioIsPreviewEligible() {
+    fun continuousDecodedVideoWithoutSeparateAudioHasValidClipTiming() {
         val project = Project(id = "project-1", durationMs = 5_000L)
         val document = ProjectDocumentApplicator.fromTimelineExchange(
             project,
@@ -37,7 +37,7 @@ class AiEditPreviewValidatorTest {
 
         assertTrue(report.videoDecoded)
         assertTrue(report.audioDecoded)
-        assertTrue(report.audioVideoSyncValid)
+        assertTrue(report.clipTimingValid)
         assertTrue(report.timelineCovered)
         assertTrue(report.isExportEligible)
     }
@@ -77,6 +77,7 @@ class AiEditPreviewValidatorTest {
         val report = AiEditPreviewValidator.validate(document, { _, _ -> true }, { false })
 
         assertFalse(report.timelineCovered)
+        assertFalse(report.clipTimingValid)
         assertFalse(report.audioDecoded)
         assertFalse(report.isExportEligible)
         assertTrue("a1" in report.missingAssetIds)

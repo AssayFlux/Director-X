@@ -3577,7 +3577,7 @@ class EditorViewModel @Inject constructor(
                             AiEditPreviewValidation(
                                 videoDecoded = false,
                                 audioDecoded = false,
-                                audioVideoSyncValid = false,
+                                clipTimingValid = false,
                                 timelineCovered = false,
                                 durationMs = compiled.document.project.durationMs,
                                 warnings = listOf("Preview validation failed: ${failure.message ?: failure.javaClass.simpleName}"),

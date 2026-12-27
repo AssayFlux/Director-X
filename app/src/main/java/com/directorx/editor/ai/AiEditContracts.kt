@@ -244,14 +244,14 @@ data class AiEditCapabilityDescriptor(
 data class AiEditPreviewValidation(
     val videoDecoded: Boolean,
     val audioDecoded: Boolean,
-    val audioVideoSyncValid: Boolean,
+    val clipTimingValid: Boolean,
     val timelineCovered: Boolean,
     val durationMs: Long,
     val missingAssetIds: Set<String> = emptySet(),
     val warnings: List<String> = emptyList(),
 ) {
     val isExportEligible: Boolean
-        get() = videoDecoded && audioDecoded && audioVideoSyncValid &&
+        get() = videoDecoded && audioDecoded && clipTimingValid &&
             timelineCovered && durationMs > 0L && missingAssetIds.isEmpty()
 }
 

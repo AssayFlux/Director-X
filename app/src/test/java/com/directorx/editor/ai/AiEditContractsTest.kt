@@ -111,7 +111,7 @@ class AiEditContractsTest {
     @Test fun `preview requires all validation gates before export`() {
         val valid = AiEditPreviewValidation(true, true, true, true, 30_000L)
         assertTrue(valid.isExportEligible)
-        assertFalse(valid.copy(audioVideoSyncValid = false).isExportEligible)
+        assertFalse(valid.copy(clipTimingValid = false).isExportEligible)
     }
 
     @Test(expected = IllegalArgumentException::class)
