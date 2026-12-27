@@ -122,9 +122,12 @@ class ProjectAutoSave @Inject constructor(
                     request = getRequest()
                     val document = ProjectDocumentApplicator.capture(request.project, request.state)
                     val fingerprint = projectDocumentPersistenceFingerprint(document)
-                    saveDocument(document, fingerprint)
+                    val wroteSnapshot = saveDocument(document, fingerprint)
                     consecutiveFailures = 0
-                    onSaveResult(true, request)
+                    // Only ask Room to mirror a snapshot that this pass actually
+                    // committed. Unchanged or superseded requests must not write
+                    // stale project metadata back into the database.
+                    onSaveResult(true, request.takeIf { wroteSnapshot })
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     consecutiveFailures++
@@ -430,7 +433,7 @@ class ProjectAutoSave @Inject constructor(
     private suspend fun saveDocument(
         document: ProjectDocument,
         fingerprint: String,
-    ) = saveMutex.withLock {
+    ): Boolean = saveMutex.withLock {
         val projectId = document.project.id
         val contents = ProjectDocumentApplicator.encode(document)
         // Skip the temp-write + double-rename + backup churn when nothing
@@ -438,15 +441,16 @@ class ProjectAutoSave @Inject constructor(
         // regardless of activity, which otherwise grinds flash storage all
         // session long on an idle project.
         if (lastSavedFingerprints[projectId] == fingerprint && getAutoSaveFile(projectId).exists()) {
-            return@withLock
+            return@withLock false
         }
         val latest = latestPersistedDocument(projectId)
         if (latest != null && latest.project.updatedAt > document.project.updatedAt) {
             AppLog.w(TAG, "Skipped stale autosave snapshot for $projectId; a newer revision is already recoverable")
-            return@withLock
+            return@withLock false
         }
         writeAutoSaveFileLocked(projectId, contents)
         lastSavedFingerprints[projectId] = fingerprint
+        true
     }
 
     private fun recoveryRevision(outcome: LoadOutcome.Loaded): Long =
