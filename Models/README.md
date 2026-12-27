@@ -10,8 +10,8 @@ This directory is the canonical repository-side catalogue for version-pinned mod
 - `Vision/PoseLandmarkerLite/` — newly staged MediaPipe pose task model; task metadata, runtime API and device acceptance still require verification.
 - `Vision/SigLIP2W8A16/` — newly staged archive; archive contents, both encoder paths, tokenizer, processor configuration and ONNX Runtime/device compatibility require verification.
 - `Audio/YAMNet/` — newly staged audio-event classifier; class labels, sample-rate/window contract and runtime adapter require verification.
+- `Audio/SileroVAD/` — staged ONNX payload identified by the project owner as Silero VAD; graph metadata, tensor/state contract, source and runtime compatibility still require verification.
 - `Language/Granite3.3-2B-Instruct/` — newly staged GGUF weights; tokenizer, chat template, llama.cpp compatibility, context limits and device-memory acceptance require verification.
-- `Quarantine/UnverifiedONNX/` — unidentified ONNX payload. Do not label it Silero VAD or activate it until model metadata and tensor contract confirm its identity.
 - `Segmentation/Sam21HieraTiny/` — SAM 2.1 Hiera Tiny encoder and decoder.
 - `Segmentation/SelfieSegmenter/` — MediaPipe Selfie Segmenter.
 - `Matting/ModNet/` — quantized MODNet.
