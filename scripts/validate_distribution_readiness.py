@@ -31,12 +31,27 @@ def read_text(path: Path) -> str:
 
 
 def parse_gradle_version(root: Path = ROOT) -> tuple[int, str]:
-    text = read_text(root / "app" / "build.gradle.kts")
-    code_match = re.search(r"versionCode\s*=\s*(\d+)", text)
-    name_match = re.search(r'versionName\s*=\s*"([^"]+)"', text)
-    if not code_match or not name_match:
-        raise DistributionError("could not parse Gradle versionCode/versionName")
-    return int(code_match.group(1)), name_match.group(1)
+    # Android Gradle now consumes the canonical repository-root properties;
+    # do not duplicate or scrape generated Gradle configuration here.
+    values: dict[str, str] = {}
+    for raw in read_text(root / "version.properties").splitlines():
+        line = raw.strip()
+        if not line or line.startswith(("#", "!")):
+            continue
+        if "=" not in line:
+            raise DistributionError(f"invalid version.properties line: {line!r}")
+        key, value = line.split("=", 1)
+        values[key.strip()] = value.strip()
+    version_name = values.get("versionName", "")
+    try:
+        version_code = int(values.get("versionCode", ""))
+    except ValueError as error:
+        raise DistributionError("version.properties versionCode must be an integer") from error
+    if not re.fullmatch(r"v[0-9]+\\.[0-9]+\\.[0-9]+", version_name):
+        raise DistributionError("version.properties versionName must use vMAJOR.MINOR.PATCH")
+    if version_code < 1 or version_code > 2_100_000_000:
+        raise DistributionError("version.properties versionCode is outside Android's supported range")
+    return version_code, version_name
 
 
 def require_no_unearned_channel_claims(path: Path) -> None:
@@ -116,11 +131,7 @@ def write_fixture(root: Path, relative: str, text: str) -> None:
 
 
 def write_minimal_repo(root: Path, readme: str, full_description: str) -> None:
-    write_fixture(
-        root,
-        "app/build.gradle.kts",
-        'android { defaultConfig { versionCode = 200\nversionName = "3.74.63" } }\n',
-    )
+    write_fixture(root, "version.properties", "versionName=v3.74.63\\nversionCode=200\\n")
     write_fixture(root, "README.md", readme)
     write_fixture(root, "fastlane/metadata/android/en-US/title.txt", "ClearCut\n")
     write_fixture(
