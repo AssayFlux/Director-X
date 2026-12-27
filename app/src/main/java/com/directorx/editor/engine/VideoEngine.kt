@@ -42,6 +42,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -310,6 +311,10 @@ class VideoEngine @Inject constructor(
     // One generation gate covers edit rebuilds, decoder recovery and spent-player
     // renewal so an older composition can never overwrite a newer preview request.
     private val previewTimelineGeneration = AtomicLong(0L)
+    // Cancelled graph builds can finish their non-suspending Media3 object
+    // construction. Serialize that CPU/memory-heavy section so rapid manual edits
+    // never retain several obsolete Composition graphs at the same time.
+    private val previewCompositionBuildMutex = Mutex()
     // User intent is independent of composition-build generations. Scrub/play/pause
     // can arrive while a graph is being assembled on Dispatchers.Default; the commit
     // must apply the newest intent rather than the stale position captured at launch.
@@ -587,14 +592,24 @@ class VideoEngine @Inject constructor(
         val interactionGeneration = previewInteractionGeneration.get()
         try {
             val (plan, composition) = withContext(Dispatchers.Default) {
-                val nextPlan = PreviewCompositionPlan.create(tracks)
-                nextPlan to buildPreviewComposition(
-                    plan = nextPlan,
-                    tracks = tracks,
-                    missingClipIds = missingClipIds,
-                    config = config,
-                    trackedObjects = trackedObjects,
-                )
+                previewCompositionBuildMutex.lock()
+                try {
+                    currentCoroutineContext().ensureActive()
+                    val nextPlan = PreviewCompositionPlan.create(tracks)
+                    val nextComposition = buildPreviewComposition(
+                        plan = nextPlan,
+                        tracks = tracks,
+                        missingClipIds = missingClipIds,
+                        config = config,
+                        trackedObjects = trackedObjects,
+                    )
+                    // A cancelled build must release its graph without allowing it
+                    // to proceed to Main or coexist with the next graph construction.
+                    currentCoroutineContext().ensureActive()
+                    nextPlan to nextComposition
+                } finally {
+                    previewCompositionBuildMutex.unlock()
+                }
             }
             currentCoroutineContext().ensureActive()
             if (generation != previewTimelineGeneration.get()) return false
