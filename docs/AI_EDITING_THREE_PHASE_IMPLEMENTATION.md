@@ -20,23 +20,25 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Add contract tests for malformed requests and unsafe local URIs, stale revisions, invalid source ranges, audio/video type mismatches, source fingerprint drift, patch validation, MADAM denial/races, MOLI failure, lease cleanup and preview approval eligibility.
 - Disable automatic QA APK pushes during this build effort; keep manual workflow dispatch available.
 
-**Exit gate:** contracts and execution-boundary tests compile and pass; invalid, stale, source-mismatched or resource-denied plans never reach the MOLI mutation port. The generic validated mutation boundary remains fail-closed. Phase 2 now connects Granite inference to MOLI native admission, but the production adapter that atomically persists a compiled ProjectDocument through the live editor store remains open.
+**Implementation status:** the versioned contracts, source fingerprinting, strict URI/range/operation validation, validated-plan tokens and standalone MADAM/MOLI execution-gate contract are implemented. The live application path now rechecks the active editor revision before inference, rechecks it again before applying the result, validates the compiled ProjectDocument, commits through the editor state boundary, rebuilds playback, records undo history and invokes the existing save/autosave path. Granite inference and every activated analysis worker are dispatched through native MOLI admission backed by MADAM's live memory governor.
 
-**Phase 1 implementation checklist:** versioned offline-only request/output/asset contracts; typed allowlisted edit operations; source-set SHA-256 identity; stale project/source checks before and after resource admission; non-copyable validated plan/patch tokens; MADAM lease acquisition and guaranteed release; atomic MOLI mutation-port contract with expected-revision compare; and tests proving invalid, stale, source-changed, offline-disabled and resource-denied requests cannot reach mutation. The Granite inference path now uses MOLI's native memory admission and Android host dispatch. The live ProjectDocument store transaction, undo/redo and autosave adapter remains an explicit integration gate.
+**Exit gate:** Code Quality must pass, including Android compilation and the Phase 1/2 regression suite. Physical-device testing must still confirm persistence durability, undo/redo and autosave recovery under real media workloads.
 
 ## Phase 2 — Autonomous analysis and edit execution
 
-**Implemented on Alpha (integration scope):**
-- Compile the vendored llama.cpp CPU runtime into the native MOLI library and add a JNI-backed Granite 3.3 2B model lifecycle.
-- Import the pinned GGUF locally into app-private storage with exact byte-length and SHA-256 verification. Do not silently embed the 1.545 GB model in the base APK/AAB.
-- Register `GRANITE_EDIT` as an Android-hosted MOLI worker with a 2,200 MiB native memory-admission estimate.
-- Analyze video metadata, invoke the existing consent-gated MediaPipe reframe adapter when ready, invoke verified Whisper tiny.en transcription when ready, and run spectral-flux beat/onset DSP on sources up to five minutes.
-- Build a bounded Granite prompt from the user's request, output constraints, asset IDs and verified analysis evidence; do not pass file paths or raw URIs to the model.
-- Strictly decode Granite JSON into the Phase 1 typed operations and reject unknown operations, malformed values, invalid ranges, stale revisions and unsupported transitions.
-- Compile validated operations into the canonical editable `ProjectDocument` with clips, captions, transitions and audio gain; reject overlapping same-track clips. `MoliMediaOrchestrator.createAiEditDocument(project, request)` exposes the one-call analysis → Granite plan → document path.
-- Build AI requests from the active editor timeline with stable source identities; reject stale project revisions before and after inference.
-- Commit compiled documents through the live EditorViewModel mutation path with undo/redo of both timeline and project output settings, preview timeline rebuild, and the existing project document/autosave coordinator.
-- Add decoder/compiler regression tests and document the model provisioning and evidence boundaries.
+**Implemented on Alpha (end-to-end integration path):**
+- Compile the vendored llama.cpp CPU runtime into the native MOLI library and provide a JNI-backed Granite 3.3 2B model lifecycle.
+- Import the pinned GGUF locally into app-private storage with exact byte-length and SHA-256 verification, a free-storage preflight and staged replacement. Do not silently embed the 1.545 GB model in the base APK/AAB.
+- Register `GRANITE_EDIT` as an Android-hosted MOLI worker with a 2,200 MiB native memory-admission estimate and a strict prompt/max-token schema.
+- Register bounded `SCENE` and `BEAT` analysis workers with MADAM memory estimates; route them, `VISION` and `VOX` through native MOLI dispatch so each activated analysis call passes native memory admission.
+- Analyze source metadata, bounded low-resolution scene-change samples, consent-gated MediaPipe smart-reframe windows, verified Whisper tiny.en speech segments and spectral-flux beat/onset DSP. Analysis is bounded to 24 source assets and compact evidence to keep local inference within the prompt budget.
+- Build a bounded Granite prompt from the user's brief, output constraints, asset IDs and verified analysis evidence; do not pass filesystem paths or raw media URIs to the model.
+- Strictly decode Granite JSON into Phase 1 typed operations and reject unknown operations, malformed values, invalid ranges, stale revisions and invalid transition adjacency/duration.
+- Compile validated operations into the canonical editable `ProjectDocument` with clips, captions, transitions and audio gain. Preserve the source media-bin manifest and existing document metadata while replacing the AI-generated timeline.
+- Expose AI Editing in the editor alongside the deterministic highlight scorer: import the verified local GGUF, enter an editing brief, choose 16:9/9:16/1:1, generate a plan and inspect its summary/warnings.
+- Build requests from the active editor timeline with stable source identities; reject stale project revisions before and after inference and again at application.
+- Apply the compiled document through the live EditorViewModel mutation path, record undo history, rebuild playback and save through the existing project persistence path. Manual editing remains available on the same canonical timeline.
+- Add native-worker integration checks, scene-change tests, compiler metadata-preservation tests and bounded-analysis contracts.
 
 **Still gated (not claimed as integrated):**
 - The live editor transaction is now wired. Device-level acceptance is still required for transaction durability, playback rebuild, undo/redo, and autosave recovery under real media workloads.
@@ -46,7 +48,7 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Granite chat-template conformance, constrained JSON/grammar decoding, on-device latency, thermal and memory acceptance remain required.
 - MADAM now schedules serialized Granite unloads on background/critical memory pressure; physical-device race, reload and memory-reclamation acceptance remains required.
 
-**Exit gate:** supported-device native build and inference pass; the live editor persists the compiled ProjectDocument atomically with undo/autosave; all activated analysis signals have verified model/runtime/licence contracts; and offline request → analysis → Granite plan → editable timeline is reproducible.
+**Exit gate:** Code Quality passes Android compilation, unit tests and native contracts; a supported physical device successfully imports/loads Granite, runs the bounded analysis workers under MADAM admission, generates a valid plan, applies the canonical document, and survives save/reopen/undo. The code path is implemented, but CI and physical-device acceptance are still pending.
 
 ## Phase 3 — Preview, revision, approval and manual handoff
 
