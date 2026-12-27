@@ -19,6 +19,8 @@ import com.directorx.editor.R
 import com.directorx.editor.ai.AiFeatures
 import com.directorx.editor.ai.AiEditRequest
 import com.directorx.editor.ai.AiEditDocumentPatchEngine
+import com.directorx.editor.ai.AiEditPreviewValidator
+import com.directorx.editor.ai.AiEditPreviewValidation
 import com.directorx.editor.ai.AiEditAssetKind
 import com.directorx.editor.ai.AiEditOutputSpec
 import com.directorx.editor.ai.AiEditSourceAsset
@@ -3417,7 +3419,7 @@ class EditorViewModel @Inject constructor(
     fun previewAiEditInEditor() {
         val ai = _state.value.ai
         if (!ai.aiEditPreviewReady || ai.aiEditPreviewRevision != currentProjectFingerprint(_state.value)) {
-            _state.update { it.copyAi { it.copy(aiEditPreviewReady = false, aiEditError = "The project changed after preview. Review the current timeline again before approval.") } }
+            _state.update { it.copyAi { it.copy(aiEditPreviewReady = false, aiEditPreviewValidated = false, aiEditError = "The project changed after preview. Review the current timeline again before approval.") } }
             return
         }
         seekTo(0L)
@@ -3429,8 +3431,12 @@ class EditorViewModel @Inject constructor(
     fun exportApprovedAiEdit() {
         val ai = _state.value.ai
         if (!ai.aiEditPreviewReady || ai.aiEditPreviewRevision != currentProjectFingerprint(_state.value)) {
-            _state.update { it.copyAi { it.copy(aiEditPreviewReady = false, aiEditError = "The timeline changed after preview. Review it again before exporting.") } }
+            _state.update { it.copyAi { it.copy(aiEditPreviewReady = false, aiEditPreviewValidated = false, aiEditError = "The timeline changed after preview. Review it again before exporting.") } }
             showToast("AI preview is stale; review the current timeline before exporting.", ToastSeverity.Warning)
+            return
+        }
+        if (!ai.aiEditPreviewValidated) {
+            showToast("Preview validation has not passed. Continue in Manual Editing to correct the timeline.", ToastSeverity.Warning)
             return
         }
         hidePanel(PanelId.AUTO_EDIT)
@@ -3560,21 +3566,55 @@ class EditorViewModel @Inject constructor(
             return
         }
         pendingAiEdit = null
-        val wasRevision = _state.value.ai.aiEditPreviewReady
-        val applied = applyAiEditDocument(compiled, request.baseProjectRevision)
-        val appliedRevision = if (applied) currentProjectFingerprint(_state.value) else null
-        _state.update { it.copyAi { ai ->
-            ai.copy(
-                aiEditReadyToApply = false,
-                aiEditPreviewReady = applied,
-                aiEditPreviewRevision = appliedRevision,
-                aiEditRevisionCount = if (applied && wasRevision) ai.aiEditRevisionCount + 1 else if (applied) 0 else ai.aiEditRevisionCount,
-                aiEditRevisionPrompt = if (applied) "" else ai.aiEditRevisionPrompt,
-                aiEditSummary = compiled.summary,
-                aiEditWarnings = compiled.warnings,
-                aiEditError = if (applied) null else "The generated timeline could not be committed.",
-            )
-        } }
+        val wasRevision = live.ai.aiEditPreviewReady
+        val generation = ++aiEditGeneration
+        _state.update { it.copyAi { ai -> ai.copy(aiEditIsRunning = true, aiEditReadyToApply = false, aiEditError = null) } }
+        aiEditJob = viewModelScope.launch {
+            try {
+                val validation = withContext(Dispatchers.IO) {
+                    runCatching { AiEditPreviewValidator.validateLocalMedia(appContext, compiled.document) }
+                        .getOrElse { failure ->
+                            AiEditPreviewValidation(
+                                videoDecoded = false,
+                                audioDecoded = false,
+                                audioVideoSyncValid = false,
+                                timelineCovered = false,
+                                durationMs = compiled.document.project.durationMs,
+                                warnings = listOf("Preview validation failed: ${failure.message ?: failure.javaClass.simpleName}"),
+                            )
+                        }
+                }
+                if (generation != aiEditGeneration) return@launch
+                val applied = applyAiEditDocument(compiled, request.baseProjectRevision)
+                val appliedRevision = if (applied) currentProjectFingerprint(_state.value) else null
+                val combinedWarnings = compiled.warnings + validation.warnings
+                _state.update { it.copyAi { ai ->
+                    ai.copy(
+                        aiEditIsRunning = false,
+                        aiEditReadyToApply = false,
+                        aiEditPreviewReady = applied,
+                        aiEditPreviewValidated = applied && validation.isExportEligible,
+                        aiEditPreviewRevision = appliedRevision,
+                        aiEditRevisionCount = if (applied && wasRevision) ai.aiEditRevisionCount + 1 else if (applied) 0 else ai.aiEditRevisionCount,
+                        aiEditRevisionPrompt = if (applied) "" else ai.aiEditRevisionPrompt,
+                        aiEditSummary = compiled.summary,
+                        aiEditWarnings = combinedWarnings,
+                        aiEditError = when {
+                            !applied -> "The generated timeline could not be committed."
+                            !validation.isExportEligible -> "The timeline is editable, but preview validation did not pass. Review it in Manual Editing before export."
+                            else -> null
+                        },
+                    )
+                } }
+            } catch (cancelled: CancellationException) {
+                if (generation == aiEditGeneration) {
+                    _state.update { it.copyAi { ai -> ai.copy(aiEditIsRunning = false) } }
+                }
+                throw cancelled
+            } finally {
+                if (generation == aiEditGeneration) aiEditJob = null
+            }
+        }
     }
 
     // --- TTS ---
