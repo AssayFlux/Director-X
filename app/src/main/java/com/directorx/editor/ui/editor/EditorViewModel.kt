@@ -18,6 +18,9 @@ import androidx.lifecycle.viewModelScope
 import com.directorx.editor.R
 import com.directorx.editor.ai.AiFeatures
 import com.directorx.editor.ai.AiEditRequest
+import com.directorx.editor.ai.AiEditAssetKind
+import com.directorx.editor.ai.AiEditOutputSpec
+import com.directorx.editor.ai.AiEditSourceAsset
 import com.directorx.editor.ai.CompiledAiEditDocument
 import com.directorx.editor.ai.AutoEditIntent
 import com.directorx.editor.ai.AutoEditResult
@@ -6874,6 +6877,53 @@ class EditorViewModel @Inject constructor(
      * The project identity and non-timeline editor data remain intact; the canonical
      * ProjectDocument boundary is used to construct the imported timeline payload.
      */
+    /**
+     * Build the canonical source set from the active editor timeline. Prefer the
+     * media manifest's SHA-256 quick fingerprint; the deterministic metadata
+     * fallback is used only for older projects without a sidecar fingerprint.
+     */
+    fun buildAiEditRequest(prompt: String, output: AiEditOutputSpec): AiEditRequest {
+        val snapshot = _state.value
+        val manifest = projectMediaAssetsFor(snapshot).associateBy { it.assetId }
+        val assets = snapshot.tracks.flatMap { track ->
+            val kind = when (track.type) {
+                TrackType.VIDEO -> AiEditAssetKind.VIDEO
+                TrackType.AUDIO -> AiEditAssetKind.AUDIO
+                else -> null
+            } ?: return@flatMap emptyList()
+            track.clips.map { clip ->
+                val manifestAsset = clip.assetId?.let(manifest::get)
+                val uri = clip.sourceUri.toString()
+                val stableId = (clip.assetId ?: clip.id)
+                    .replace(Regex("[^A-Za-z0-9_-]"), "_").take(80)
+                val id = "${stableId}_${track.type.name.lowercase()}"
+                val fingerprint = manifestAsset?.quickFingerprint?.takeIf { it.isNotBlank() }
+                    ?: sha256AiSourceIdentity(uri, clip.sourceDurationMs, manifestAsset?.sizeBytes ?: -1L)
+                AiEditSourceAsset(
+                    id = id,
+                    fingerprint = fingerprint,
+                    uri = uri,
+                    kind = kind,
+                    durationMs = clip.sourceDurationMs,
+                )
+            }
+        }.distinctBy { it.id }
+        return AiEditRequest(
+            sessionId = java.util.UUID.randomUUID().toString(),
+            projectId = snapshot.project.id,
+            baseProjectRevision = currentProjectFingerprint(snapshot),
+            prompt = prompt,
+            sourceAssets = assets,
+            output = output,
+        ).also { it.validate() }
+    }
+
+    private fun sha256AiSourceIdentity(uri: String, durationMs: Long, sizeBytes: Long): String {
+        val value = "$uri|$durationMs|$sizeBytes".toByteArray(Charsets.UTF_8)
+        return java.security.MessageDigest.getInstance("SHA-256")
+            .digest(value).joinToString("") { "%02x".format(it) }
+    }
+
     /**
      * Revision token for an AI edit request. Capture it with the selected media
      * fingerprints and reject the result if the editor changes during inference.
