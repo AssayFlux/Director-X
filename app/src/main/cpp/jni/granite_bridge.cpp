@@ -72,7 +72,8 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeLoad(
     g_context = llama_init_from_model(g_model, context_params);
     if (!g_context) { unload_locked(); return JNI_FALSE; }
     g_vocab = llama_model_get_vocab(g_model);
-    return g_vocab ? JNI_TRUE : JNI_FALSE;
+    if (!g_vocab) { unload_locked(); return JNI_FALSE; }
+    return JNI_TRUE;
 }
 
 extern "C" JNIEXPORT jstring JNICALL

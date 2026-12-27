@@ -1032,6 +1032,17 @@ public:
         return "Dispatch a registered MOLI worker to its Android Kotlin engine adapter";
     }
     moli::engine::Payload input_schema() const override {
+        if (code_ == "GRANITE_EDIT") {
+            return {
+                {"type", "object"},
+                {"properties", {
+                    {"prompt", {{"type", "string"}, {"minLength", 1}, {"maxLength", 80000}}},
+                    {"max_tokens", {{"type", "integer"}, {"minimum", 64}, {"maximum", 2048}}}
+                }},
+                {"required", {"prompt", "max_tokens"}},
+                {"additionalProperties", false}
+            };
+        }
         return {
             {"type", "object"},
             {"properties", {
@@ -1050,6 +1061,7 @@ public:
         else if (code_ == "UPSCALE") mebibytes = 512;
         else if (code_ == "CHROMA") mebibytes = 128;
         else if (code_ == "DENOISE") mebibytes = 256;
+        else if (code_ == "GRANITE_EDIT") mebibytes = 2200;
         return mebibytes * 1024ULL * 1024ULL;
     }
     moli::engine::ToolResult execute(
@@ -1177,7 +1189,7 @@ struct AndroidMoliRuntime {
         workers.add(std::make_shared<AndroidScribeWorker>());
         workers.add(std::make_shared<AndroidWaveWorker>());
         workers.add(std::make_shared<moli::engine::GraniteTelemetryWorker>());
-        for (const char* code : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE"})
+        for (const char* code : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "GRANITE_EDIT"})
             workers.add(std::make_shared<AndroidHostWorker>(code));
     }
 };
@@ -1235,7 +1247,7 @@ std::string worker_catalog() {
         const bool android_host_worker =
             code == "PIXEL" || code == "VOX" || code == "VISION" ||
             code == "TRACK" || code == "FLOW" || code == "UPSCALE" ||
-            code == "CHROMA" || code == "DENOISE";
+            code == "CHROMA" || code == "DENOISE" || code == "GRANITE_EDIT";
         const bool sage_planner = code == "SAGE";
         const bool available = sage_planner || (registered_tool && (!android_host_worker || host_dispatcher_ready));
         result.push_back({
@@ -1243,7 +1255,7 @@ std::string worker_catalog() {
             {"role", std::string(worker.role)},
             {"upstreamBackend", std::string(worker.primary_backend)},
             {"kind", code == "SAGE" ? "planner" : "worker"},
-            {"optional", code == "GRANITE"},
+            {"optional", code == "GRANITE" || code == "GRANITE_EDIT"},
             {"available", available},
             {"availability", available ? (sage_planner ? "planner_ready" : "registered") :
                 (registered_tool ? "host_not_attached" : "not_integrated")},
