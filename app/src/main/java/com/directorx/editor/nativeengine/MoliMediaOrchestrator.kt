@@ -1,6 +1,7 @@
 package com.directorx.editor.nativeengine
 
 import android.app.ActivityManager
+import android.graphics.Bitmap
 import android.content.Context
 import android.net.Uri
 import android.media.MediaMetadataRetriever
@@ -249,6 +250,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     item.put("width", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0)
                     item.put("height", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0)
                     item.put("rotationDegrees", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0)
+                    item.put("sceneAnalysis", sampleSceneChanges(retriever, asset.durationMs))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (failure: Exception) {
                     warnings.put("Metadata probe unavailable for ${asset.id}: ${failure.message ?: "unsupported media"}")
                 } finally {
@@ -329,6 +333,68 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 .put("YAMNet: class map/window contract/runtime adapter not verified")
                 .put("EfficientDet and Pose: model metadata/runtime/license acceptance pending")
                 .put("SigLIP2: archive contents/tokenizer/processor/runtime/license acceptance pending"))
+    }
+
+    /**
+     * Bounded deterministic shot-boundary evidence. Frames are sampled at a
+     * maximum of 24 low-resolution points per source; this is a heuristic
+     * signal for Granite, not a claim of model-based scene understanding.
+     */
+    private suspend fun sampleSceneChanges(
+        retriever: MediaMetadataRetriever,
+        durationMs: Long,
+    ): JSONObject {
+        val maxSamples = 24
+        val intervalMs = maxOf(500L, (durationMs + maxSamples - 1L) / maxSamples)
+        val cuts = JSONArray()
+        var previousLuma: IntArray? = null
+        var sampledFrames = 0
+        var lastCutMs = Long.MIN_VALUE / 2
+        var timestampMs = 0L
+        while (timestampMs < durationMs && sampledFrames < maxSamples) {
+            currentCoroutineContext().ensureActive()
+            val frame = retriever.getFrameAtTime(
+                timestampMs.coerceAtMost(Long.MAX_VALUE / 1_000L) * 1_000L,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+            )
+            if (frame != null) {
+                var scaled: Bitmap? = null
+                try {
+                    scaled = Bitmap.createScaledBitmap(frame, 64, 36, false)
+                    val pixels = IntArray(64 * 36)
+                    scaled.getPixels(pixels, 0, 64, 0, 0, 64, 36)
+                    val luma = IntArray(pixels.size) { index ->
+                        val pixel = pixels[index]
+                        val red = (pixel shr 16) and 0xff
+                        val green = (pixel shr 8) and 0xff
+                        val blue = pixel and 0xff
+                        (red * 77 + green * 150 + blue * 29) shr 8
+                    }
+                    previousLuma?.let { previous ->
+                        val score = SceneChangeAnalyzer.meanAbsoluteDifference(previous, luma)
+                        if (score >= SCENE_CHANGE_THRESHOLD && timestampMs - lastCutMs >= 750L) {
+                            cuts.put(JSONObject().put("timestampMs", timestampMs).put("differenceScore", score))
+                            lastCutMs = timestampMs
+                        }
+                    }
+                    previousLuma = luma
+                    sampledFrames++
+                } finally {
+                    if (scaled != null && scaled !== frame) scaled.recycle()
+                    frame.recycle()
+                }
+            }
+            timestampMs += intervalMs
+        }
+        return JSONObject()
+            .put("algorithm", "bounded_low_resolution_frame_difference")
+            .put("sampledFrameCount", sampledFrames)
+            .put("sampleIntervalMs", intervalMs)
+            .put("sceneCuts", cuts)
+    }
+
+    private companion object {
+        const val SCENE_CHANGE_THRESHOLD = 0.28f
     }
 
     /** One-call Phase 2 path: local media analysis followed by Granite structured planning. */
