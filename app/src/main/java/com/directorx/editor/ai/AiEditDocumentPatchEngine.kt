@@ -7,6 +7,9 @@ import com.directorx.editor.model.TextOverlay
 import com.directorx.editor.model.Track
 import java.util.UUID
 
+private fun String.isAiPatchId(): Boolean =
+    isNotBlank() && length <= 128 && none(Char::isWhitespace)
+
 /**
  * A minimal, revision-bound change set between two canonical project documents.
  * Only changed tracks and overlays cross the commit boundary; untouched tracks,
@@ -26,8 +29,8 @@ data class AiEditDocumentPatch(
 ) {
     fun validate(currentProjectRevision: String) {
         require(schemaVersion == AI_EDIT_CONTRACT_VERSION) { "Unsupported AI document patch schema" }
-        require(patchId.isContractId() && projectId.isContractId() &&
-            baseProjectRevision.isContractId()) { "AI document patch identity is invalid" }
+        require(patchId.isAiPatchId() && projectId.isAiPatchId() &&
+            baseProjectRevision.isAiPatchId()) { "AI document patch identity is invalid" }
         require(baseProjectRevision == currentProjectRevision) {
             "AI revision patch is stale; regenerate it against the current project"
         }
@@ -39,7 +42,7 @@ data class AiEditDocumentPatch(
             removeTextOverlayIds.size <= MAX_PATCH_OVERLAYS) {
             "AI revision patch changes too many overlays"
         }
-        require(upsertTracks.all { it.id.isContractId() } &&
+        require(upsertTracks.all { it.id.isAiPatchId() } &&
             upsertTracks.map { it.id }.toSet().size == upsertTracks.size) {
             "AI revision patch contains invalid or duplicate track IDs"
         }
@@ -47,7 +50,7 @@ data class AiEditDocumentPatch(
             removeTrackIds.intersect(upsertTracks.map { it.id }.toSet()).isEmpty()) {
             "AI revision patch has conflicting track operations"
         }
-        require(upsertTextOverlays.all { it.id.isContractId() } &&
+        require(upsertTextOverlays.all { it.id.isAiPatchId() } &&
             upsertTextOverlays.map { it.id }.toSet().size == upsertTextOverlays.size) {
             "AI revision patch contains invalid or duplicate overlay IDs"
         }
@@ -140,6 +143,4 @@ object AiEditDocumentPatchEngine {
         return ProjectDocumentApplicator.capture(project, state)
     }
 
-    private fun String.isContractId(): Boolean =
-        isNotBlank() && length <= 128 && none(Char::isWhitespace)
 }
