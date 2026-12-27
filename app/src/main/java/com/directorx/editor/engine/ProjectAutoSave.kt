@@ -93,6 +93,9 @@ class ProjectAutoSave @Inject constructor(
 ) {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val autoSaveDir = File(context.filesDir, "autosave").apply { mkdirs() }
+    // Keep the journal in persistent, non-backed-up storage so it survives
+    // process death without consuming the cloud-backup quota.
+    private val commitJournalDir = File(context.noBackupFilesDir, "project-commit-journal").apply { mkdirs() }
     private val saveMutex = Mutex()
     private val lastSavedFingerprints = java.util.concurrent.ConcurrentHashMap<String, String>()
     @Volatile
@@ -164,7 +167,9 @@ class ProjectAutoSave @Inject constructor(
     fun hasRecoveryData(projectId: String): Boolean {
         return getAutoSaveFile(projectId).exists() ||
             getBackupFile(projectId).exists() ||
-            getTempFile(projectId).exists()
+            getTempFile(projectId).exists() ||
+            getCommitJournalFile(projectId).exists() ||
+            getCommitJournalTempFile(projectId).exists()
     }
 
     /**
@@ -177,6 +182,11 @@ class ProjectAutoSave @Inject constructor(
      * to render a "Project needs newer ClearCut" dialog should call
      * [loadRecoveryDataWithOutcome] instead.
      */
+    data class CommitResult(
+        val databaseSaved: Boolean,
+        val autoSaveSaved: Boolean,
+    )
+
     sealed class LoadOutcome {
         /**
          * The file parsed. [report] is non-empty when elements were dropped along the
@@ -202,22 +212,26 @@ class ProjectAutoSave @Inject constructor(
      */
     suspend fun loadRecoveryDataWithOutcome(projectId: String): LoadOutcome = withContext(Dispatchers.IO) {
         saveMutex.withLock {
-            // A process can die after the complete temp payload has been fsynced
-            // but before the primary/backup rename sequence finishes. A valid temp
-            // file is therefore the newest recoverable snapshot and must be offered
-            // before the older primary. Invalid temp data is preserved for diagnosis
-            // while the last committed primary/backup remains available.
-            val interruptedTemp = getTempFile(projectId)
-            if (interruptedTemp.exists()) {
-                when (val interrupted = readLoadOutcome(interruptedTemp, projectId)) {
+            // A full-document commit journal bridges the Room/autosave boundary.
+            // It is written before either store changes and removed only after both
+            // stores succeed. Prefer it after process death, then inspect the
+            // autosave rename temp, then the committed autosave/backup.
+            val journalCandidates = listOf(
+                getCommitJournalTempFile(projectId),
+                getCommitJournalFile(projectId),
+                getTempFile(projectId),
+            )
+            journalCandidates.forEach { candidate ->
+                if (!candidate.isFile) return@forEach
+                when (val interrupted = readLoadOutcome(candidate, projectId)) {
                     is LoadOutcome.Loaded -> {
-                        AppLog.w(TAG, "Recovering the complete interrupted auto-save for $projectId")
+                        AppLog.w(TAG, "Recovering an interrupted project commit from ${candidate.name}")
                         return@withLock interrupted
                     }
                     is LoadOutcome.FutureSchema -> return@withLock interrupted
                     is LoadOutcome.Corrupt -> AppLog.w(
                         TAG,
-                        "Interrupted auto-save temp is incomplete for $projectId; checking committed recovery",
+                        "Interrupted recovery artifact ${candidate.name} is incomplete; checking the next copy",
                         interrupted.cause,
                     )
                     LoadOutcome.NotFound -> Unit
@@ -317,6 +331,8 @@ class ProjectAutoSave @Inject constructor(
             getAutoSaveFile(projectId).delete()
             getTempFile(projectId).delete()
             getBackupFile(projectId).delete()
+            getCommitJournalFile(projectId).delete()
+            getCommitJournalTempFile(projectId).delete()
             lastSavedFingerprints.remove(projectId)
         }
     }
@@ -348,6 +364,15 @@ class ProjectAutoSave @Inject constructor(
                         AppLog.w(TAG, "Failed to scan ${file.redacted()} for source URIs", e)
                     }
                 }
+            commitJournalDir.listFiles { f ->
+                f.isFile && (f.name.endsWith(".txn") || f.name.endsWith(".txn.tmp"))
+            }?.forEach { file ->
+                try {
+                    uris += collectMediaReferenceUrisFromAutoSaveJson(readAutoSaveText(file))
+                } catch (e: Exception) {
+                    AppLog.w(TAG, "Failed to scan commit journal ${file.redacted()} for source URIs", e)
+                }
+            }
             uris
         }
     }
@@ -483,6 +508,56 @@ class ProjectAutoSave @Inject constructor(
 
     private fun getBackupFile(projectId: String): File {
         return File(autoSaveDir, "${autoSaveFileStem(projectId)}.bak")
+    }
+
+    private fun getCommitJournalFile(projectId: String): File =
+        File(commitJournalDir, "${autoSaveFileStem(projectId)}.txn")
+
+    private fun getCommitJournalTempFile(projectId: String): File =
+        File(commitJournalDir, "${autoSaveFileStem(projectId)}.txn.tmp")
+
+    /**
+     * Commit one complete snapshot across both stores while holding the same
+     * lock used by periodic autosave. The journal is durable before Room changes
+     * and remains until the autosave replacement is complete.
+     */
+    suspend fun commitDocument(
+        document: ProjectDocument,
+        persistDatabase: suspend () -> Unit,
+    ): CommitResult = withContext(Dispatchers.IO) {
+        saveMutex.withLock {
+            val projectId = document.project.id
+            val contents = ProjectDocumentApplicator.encode(document)
+            val fingerprint = projectDocumentPersistenceFingerprint(document)
+            validateAutoSavePayloadSize(contents)
+            val journal = getCommitJournalFile(projectId)
+            val journalTemp = getCommitJournalTempFile(projectId)
+
+            journalTemp.writeText(contents, Charsets.UTF_8)
+            syncFileData(journalTemp)
+            moveFileReplacing(journalTemp, journal)
+
+            try {
+                persistDatabase()
+            } catch (failure: Exception) {
+                if (failure is CancellationException) throw failure
+                AppLog.e(TAG, "Room commit failed for $projectId; preserving durable recovery journal", failure)
+                return@withLock CommitResult(databaseSaved = false, autoSaveSaved = false)
+            }
+
+            try {
+                writeAutoSaveFileLocked(projectId, contents)
+                lastSavedFingerprints[projectId] = fingerprint
+                if (journal.exists() && !journal.delete()) {
+                    throw java.io.IOException("Unable to clear committed project journal for $projectId")
+                }
+                CommitResult(databaseSaved = true, autoSaveSaved = true)
+            } catch (failure: Exception) {
+                if (failure is CancellationException) throw failure
+                AppLog.e(TAG, "Autosave commit failed for $projectId; preserving durable recovery journal", failure)
+                CommitResult(databaseSaved = true, autoSaveSaved = false)
+            }
+        }
     }
 
     data class StorageInfo(
