@@ -12,9 +12,10 @@ import java.security.MessageDigest
  * storage. This is an extraction step only: each inference engine remains
  * responsible for validating its own model contract before creating a session.
  *
- * The source files are packaged from the repository's Models/ and MADAM/models/
- * directories by app/build.gradle.kts. No network access or user file picker is
- * involved.
+ * The approved source files are packaged from the repository's Models/
+ * directories by app/build.gradle.kts. MADAM Granite TTM is excluded while its
+ * model-weight redistribution review remains open. No network access or user
+ * file picker is involved.
  */
 object BundledModelAssets {
     data class Result(
