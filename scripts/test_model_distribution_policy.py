@@ -37,6 +37,10 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         workflow = self.read(".github/workflows/code-quality.yml")
         self.assertEqual(workflow.count("lfs: false"), 3)
         self.assertEqual(workflow.count("Fetch only Android-packaged model payloads"), 2)
+        android_job = workflow.split("  android:", 1)[1].split("  instrumentation:", 1)[0]
+        instrumentation_job = workflow.split("  instrumentation:", 1)[1]
+        self.assertEqual(android_job.count("Fetch only Android-packaged model payloads"), 1)
+        self.assertEqual(instrumentation_job.count("Fetch only Android-packaged model payloads"), 1)
         self.assertNotIn("lfs: true", workflow)
         self.assertIn('git lfs pull --include="Models/Speech/WhisperTinyEn/**', workflow)
         self.assertIn("Models/Segmentation/Sam21HieraTiny/**", workflow)
