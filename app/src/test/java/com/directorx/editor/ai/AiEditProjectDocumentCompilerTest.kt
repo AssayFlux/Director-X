@@ -1,5 +1,8 @@
 package com.directorx.editor.ai
 
+import com.directorx.editor.engine.AutoSaveState
+import com.directorx.editor.engine.ProjectDocumentApplicator
+import com.directorx.editor.engine.ProjectMediaAsset
 import com.directorx.editor.model.Project
 import com.directorx.editor.model.TrackType
 import com.directorx.editor.model.TransitionType
@@ -62,6 +65,59 @@ class AiEditProjectDocumentCompilerTest {
         assertEquals(2, compiled.document.project.version)
         assertEquals(2, compiled.document.documentVersion)
         assertNotNull(compiled.document)
+    }
+
+    @Test fun preservesMediaBinMetadataWhenReplacingTheTimeline() {
+        val project = Project(id = "project-1", name = "Travel")
+        val mediaAsset = ProjectMediaAsset(
+            assetId = "media-bin-asset",
+            managedUri = "file:///data/user/0/com.directorx.editor/files/media/source.mp4",
+            originalUri = "content://media/video/1",
+            displayName = "source.mp4",
+            mediaType = "video",
+            mimeType = "video/mp4",
+            sizeBytes = 4_096L,
+            durationMs = 10_000L,
+            width = 1920,
+            height = 1080,
+            quickFingerprint = "sha256:quick-fingerprint",
+            importStatus = "ready",
+            lastVerifiedAtEpochMs = 1_234L,
+        )
+        val baseDocument = ProjectDocumentApplicator.capture(
+            project,
+            AutoSaveState(projectId = project.id, mediaAssets = listOf(mediaAsset)),
+        )
+        val request = AiEditRequest(
+            sessionId = "session-1",
+            projectId = project.id,
+            baseProjectRevision = "revision-1",
+            prompt = "Create a short highlight",
+            sourceAssets = listOf(
+                AiEditSourceAsset("video-1", "fingerprint-v1", "content://media/video/1", AiEditAssetKind.VIDEO, 10_000L),
+            ),
+            output = AiEditOutputSpec(5_000L, 1920, 1080),
+        )
+        val plan = AiEditPlan(
+            planId = "plan-1",
+            sessionId = request.sessionId,
+            baseProjectRevision = request.baseProjectRevision,
+            sourceFingerprint = AiEditSourceFingerprint.compute(request.sourceAssets),
+            summary = "A concise travel highlight",
+            confidence = 0.9f,
+            operations = listOf(AiEditOperation.PlaceClip("clip-1", "video-1", 0L, 4_000L, 0L)),
+        )
+
+        val compiled = AiEditProjectDocumentCompiler.compile(
+            project = project,
+            request = request,
+            plan = plan,
+            baseDocument = baseDocument,
+        )
+
+        assertEquals(listOf(mediaAsset), compiled.document.state.mediaAssets)
+        assertEquals("A concise travel highlight", compiled.summary)
+        assertEquals(1, compiled.document.state.tracks.single { it.type == TrackType.VIDEO }.clips.size)
     }
 
     @Test fun rejectsOverlappingClipsOnTheSameTrack() {
