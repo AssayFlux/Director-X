@@ -139,6 +139,10 @@ class GraniteEditModel @Inject constructor(
                     }
                     loaded = true
                 }
+                // Reset while this inference exclusively owns the model mutex,
+                // before scheduling JNI. A cancellation arriving after this point
+                // must never be cleared by nativeGenerate itself.
+                GraniteNativeBridge.nativeResetCancel()
                 val generation = async(Dispatchers.IO) {
                     GraniteNativeBridge.nativeGenerate(prompt, maxTokens)
                 }
@@ -192,6 +196,7 @@ internal object GraniteNativeBridge {
     init { System.loadLibrary("directorx_moli") }
     external fun nativeLoad(modelPath: String, threads: Int, contextTokens: Int): Boolean
     external fun nativeGenerate(prompt: String, maxTokens: Int): String?
+    external fun nativeResetCancel()
     external fun nativeCancel()
     external fun nativeUnload()
 }
