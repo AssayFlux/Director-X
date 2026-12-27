@@ -462,7 +462,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
     /** Import the pinned Granite GGUF into app-private storage after size/hash verification. */
     suspend fun installGraniteEditModel(uri: Uri): File = phaseTwoWorkers.importGraniteEditModel(uri)
 
-    fun isGraniteEditModelInstalled(): Boolean = phaseTwoWorkers.isGraniteEditModelInstalled()
+    suspend fun isGraniteEditModelInstalled(): Boolean = phaseTwoWorkers.isGraniteEditModelInstalled()
 
     suspend fun releaseGraniteEditModel() = phaseTwoWorkers.releaseGraniteEditModel()
 
