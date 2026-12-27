@@ -46,7 +46,9 @@ object AiEditPreviewValidator {
                 sourceStartMs + (sourceEndMs - sourceStartMs) / 2L,
                 (sourceEndMs - 1L).coerceAtLeast(sourceStartMs),
             ).distinct().map { it.coerceAtMost(Long.MAX_VALUE / 1_000L) * 1_000L }
-            val decoded = sampleTimesUs.all { timeUs ->
+            // Evaluate every bounded sample even after an earlier decode fails.
+            // Collection-level all() short-circuits and would skip the final probe.
+            val sampleResults = sampleTimesUs.map { timeUs ->
                 checkActive()
                 val sampleDecoded = try {
                     probeVideoFrame(clip.sourceUri, timeUs)
@@ -58,6 +60,7 @@ object AiEditPreviewValidator {
                 checkActive()
                 sampleDecoded
             }
+            val decoded = sampleResults.all { it }
             if (!decoded) missing += (clip.assetId ?: clip.id)
             decoded
         }
