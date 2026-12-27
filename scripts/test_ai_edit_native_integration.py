@@ -74,6 +74,30 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('else if (code_ == "BEAT") mebibytes = 256;', native)
         self.assertIn('else if (code_ == "SCENE") mebibytes = 256;', native)
 
+    def test_manual_and_ai_edit_preview_lifecycle_is_cancellable_and_bounded(self):
+        view_model = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt")
+        validator = self.read("app/src/main/java/com/directorx/editor/ai/AiEditPreviewValidator.kt")
+        preview = self.read("app/src/main/java/com/directorx/editor/engine/VideoEngine.kt")
+        native_bridge = self.read("app/src/main/java/com/directorx/editor/nativeengine/NativeMediaBridge.kt")
+        validator_test = self.read("app/src/test/java/com/directorx/editor/ai/AiEditPreviewValidatorTest.kt")
+
+        self.assertIn("ensureActive()", view_model)
+        self.assertIn("rebuildPlayerTimelineAndAwait()", view_model)
+        self.assertIn("saveProjectAndAwait()", view_model)
+        self.assertIn("aiEditPreviewReady = applied && previewReady", view_model)
+        self.assertIn("validateLocalMediaCancellable", validator)
+        self.assertIn("getScaledFrameAtTime", validator)
+        self.assertIn("catch (cancelled: kotlinx.coroutines.CancellationException)", validator)
+        self.assertIn("checkActive()", validator)
+        self.assertIn("previewCompositionBuildMutex.lock()", preview)
+        self.assertIn("previewCompositionBuildMutex.unlock()", preview)
+        self.assertIn("completion.await()", native_bridge)
+        self.assertIn("withContext(NonCancellable)", native_bridge)
+        self.assertIn("nativeCancelJob(jobId)", native_bridge)
+        self.assertIn("nativeReleaseJob(jobId)", native_bridge)
+        self.assertIn("cancellationDuringFrameSamplingIsNotConverted", validator_test)
+        self.assertIn("cancellationDuringAudioDecodeIsNotConverted", validator_test)
+
     def test_ai_plan_is_compiled_and_applied_through_editor_transaction(self):
         compiler = self.read("app/src/main/java/com/directorx/editor/ai/AiEditProjectDocumentCompiler.kt")
         view_model = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt")
