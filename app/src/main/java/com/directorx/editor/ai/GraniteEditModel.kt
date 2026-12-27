@@ -36,6 +36,9 @@ class GraniteEditModel @Inject constructor(
     private val lifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val modelFile = File(context.filesDir, "models/language/granite-3.3-2b-instruct-Q4_K_M.gguf")
     @Volatile private var loaded = false
+    @Volatile private var verifiedFileStamp: FileStamp? = null
+
+    private data class FileStamp(val length: Long, val lastModified: Long)
 
     init {
         // Model release is asynchronous: never block Android's trim callback
@@ -50,7 +53,15 @@ class GraniteEditModel @Inject constructor(
     }
 
     /** Fast UI readiness check. Full SHA-256 is rechecked before every native load. */
-    suspend fun isInstalled(): Boolean = lock.withLock { verifyGraniteModelPayload() }
+    suspend fun isInstalled(): Boolean = lock.withLock {
+        val stamp = modelFile.takeIf { it.isFile && it.length() in 1..MAX_MODEL_BYTES }
+            ?.let { FileStamp(it.length(), it.lastModified()) }
+            ?: return@withLock false
+        if (verifiedFileStamp == stamp) return@withLock true
+        val verified = verifyGraniteModelPayload()
+        verifiedFileStamp = stamp.takeIf { verified }
+        verified
+    }
 
     suspend fun installFromUri(uri: Uri): File = withContext(Dispatchers.IO) {
         require(uri.scheme == "content" || uri.scheme == "file") { "Only local model files are accepted" }
@@ -99,6 +110,7 @@ class GraniteEditModel @Inject constructor(
                 }
                 try {
                     check(staged.renameTo(modelFile)) { "Unable to publish verified Granite model" }
+                    verifiedFileStamp = FileStamp(modelFile.length(), modelFile.lastModified())
                     if (hadPrevious) runCatching { backup.delete() }
                 } catch (failure: Throwable) {
                     if (!modelFile.exists() && backup.exists()) backup.renameTo(modelFile)
@@ -117,10 +129,11 @@ class GraniteEditModel @Inject constructor(
             require(prompt.isNotBlank() && prompt.length <= 80_000)
             require(maxTokens in 64..2_048)
             lock.withLock {
-                check(verifyGraniteModelPayload()) {
-                    "Granite 3.3 2B is missing or failed pinned size/SHA-256 verification"
-                }
                 if (!loaded) {
+                    check(verifyGraniteModelPayload()) {
+                        "Granite 3.3 2B is missing or failed pinned size/SHA-256 verification"
+                    }
+                    verifiedFileStamp = FileStamp(modelFile.length(), modelFile.lastModified())
                     check(GraniteNativeBridge.nativeLoad(modelFile.absolutePath, 4, 4_096)) {
                         "llama.cpp could not load Granite on this device"
                     }
