@@ -492,7 +492,7 @@ class ProjectAutoSave @Inject constructor(
                         return@forEach
                     }
                     val document = if (decoded.migratedFromLegacyState) {
-                        decoded.document.copy(project = decoded.document.project.copy(updatedAt = decoded.state.timestamp))
+                        decoded.document.copy(project = decoded.document.project.copy(updatedAt = decoded.document.state.timestamp))
                     } else {
                         decoded.document
                     }
