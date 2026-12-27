@@ -212,7 +212,7 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     @Test
     fun newerPeriodicAutosaveWinsOverAnOlderPendingCommitJournal() = runBlocking {
         val projectId = projectIds[8]
-        commitJournal(projectId).writeText(validDocumentJson(projectId, "Older journal"))
+        commitJournal(projectId).writeText(validDocumentJson(projectId, "Older journal", updatedAt = 100L))
         artifact(projectId, "json").writeText(
             ProjectDocumentApplicator.encode(
                 ProjectDocumentApplicator.capture(
@@ -315,9 +315,13 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
         artifact(projectId, "tmp").apply { writeText("interrupted-temp") },
     )
 
-    private fun validDocumentJson(projectId: String, name: String = "Valid"): String = ProjectDocumentApplicator.encode(
+    private fun validDocumentJson(
+        projectId: String,
+        name: String = "Valid",
+        updatedAt: Long = System.currentTimeMillis(),
+    ): String = ProjectDocumentApplicator.encode(
         ProjectDocumentApplicator.capture(
-            project = Project(id = projectId, name = name),
+            project = Project(id = projectId, name = name, updatedAt = updatedAt),
             state = AutoSaveState(projectId = projectId),
         )
     )
