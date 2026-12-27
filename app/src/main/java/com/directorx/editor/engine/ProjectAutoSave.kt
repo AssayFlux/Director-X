@@ -207,8 +207,8 @@ class ProjectAutoSave @Inject constructor(
      * Read recovery state without changing any recovery artifact.
      *
      * The editor decides whether a loaded document may be persisted. A read must
-     * therefore leave the primary, backup, and interrupted temp file untouched so
-     * partial, corrupt, and future-schema projects retain every recovery option.
+     * therefore leave the primary, backup, autosave temp, and Room commit journal
+     * untouched so partial, corrupt, and future-schema projects retain every option.
      */
     suspend fun loadRecoveryDataWithOutcome(projectId: String): LoadOutcome = withContext(Dispatchers.IO) {
         saveMutex.withLock {
@@ -393,19 +393,9 @@ class ProjectAutoSave @Inject constructor(
             // clearRecoveryData() or saveDocument() could delete or overwrite the source file
             // between the check and the read, producing a FileNotFoundException or stale data.
             saveMutex.withLock {
-                val fromFile = getAutoSaveFile(fromProjectId)
-                if (!fromFile.exists()) {
-                    AppLog.w(TAG, "No auto-save found to copy for $fromProjectId")
+                val document = latestPersistedDocument(fromProjectId) ?: run {
+                    AppLog.w(TAG, "No valid current recovery document is available to copy for $fromProjectId")
                     return@withLock false
-                }
-                val decoded = ProjectDocumentApplicator.read(readAutoSaveText(fromFile))
-                val document = when (decoded) {
-                    is ProjectDocumentReadResult.Loaded -> decoded.document
-                    is ProjectDocumentReadResult.FutureSchema -> {
-                        AppLog.w(TAG, "Refusing to copy a newer auto-save schema")
-                        return@withLock false
-                    }
-                    is ProjectDocumentReadResult.Corrupt -> throw decoded.cause
                 }
                 val copiedProject = document.project.copy(
                     id = toProjectId,
