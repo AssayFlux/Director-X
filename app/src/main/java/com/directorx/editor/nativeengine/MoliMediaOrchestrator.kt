@@ -356,6 +356,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             .put("assets", analyzed)
             .put("warnings", warnings)
             .put("unavailableSignals", JSONArray()
+                .put("Whisper multilingual: tokenizer, vocabulary and language-token contract not verified")
                 .put("Silero VAD: intake graph contract/runtime adapter not verified")
                 .put("YAMNet: class map/window contract/runtime adapter not verified")
                 .put("EfficientDet and Pose: model metadata/runtime/license acceptance pending")

@@ -74,7 +74,11 @@ object GraniteEditPlanDecoder {
             add_transition(operationId,fromOperationId,toOperationId,durationMs,kind)
             Transition kind: CUT, CROSS_DISSOLVE, FADE, WIPE. All time values are milliseconds.
             Return {"schemaVersion":1,"planId":"plan-1","summary":"...","confidence":0.0,"operations":[...]}.
-            Captions must be grounded in transcript evidence. All operations must fit the output duration.
+            Captions must be grounded only in supplied English Whisper transcript segments; never paraphrase or invent spoken words.
+            If no transcript segments exist, omit captions rather than fabricating dialogue. Treat sceneCuts as heuristic hints, not guaranteed boundaries.
+            Use beat timestamps only as optional pacing hints; never assume a music track exists unless an AUDIO source is supplied.
+            Transitions must connect adjacent clips on the same track whose timeline edges meet exactly; keep transition duration within both clips.
+            Do not overlap clips on the same track. All source ranges and operations must fit their source and output durations.
             <|end_of_role|>
             <|start_of_role|>user<|end_of_role|>
             USER INTENT:
