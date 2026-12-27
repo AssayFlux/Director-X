@@ -24,6 +24,11 @@ import com.directorx.editor.ai.AiEditSourceAsset
 import com.directorx.editor.ai.CompiledAiEditDocument
 import com.directorx.editor.ai.AutoEditIntent
 import com.directorx.editor.ai.AutoEditResult
+import com.directorx.editor.ai.AiEditAssetKind
+import com.directorx.editor.ai.AiEditOutputSpec
+import com.directorx.editor.ai.AiEditRequest
+import com.directorx.editor.ai.AiEditSourceAsset
+import com.directorx.editor.ai.CompiledAiEditDocument
 import com.directorx.editor.engine.AiUsageLedger
 import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.AudioEngine
@@ -142,6 +147,7 @@ import kotlinx.coroutines.withContext
 import com.directorx.editor.engine.EditingSuggestionEngine
 import com.directorx.editor.engine.EffectPreviewRenderer
 import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.math.roundToLong
@@ -243,6 +249,8 @@ class EditorViewModel @Inject constructor(
     private var mediaRelinkProbeJob: Job? = null
     private var mediaRelinkRefreshJob: Job? = null
     private var cutAssistantReviewJob: Job? = null
+    private var aiEditJob: Job? = null
+    private var pendingAiEdit: Pair<AiEditRequest, CompiledAiEditDocument>? = null
     private val projectMediaManifestCacheLock = Any()
     private var projectMediaManifestCache: CachedProjectMediaManifest? = null
 
@@ -3359,10 +3367,14 @@ class EditorViewModel @Inject constructor(
     }
 
     // --- Auto-Edit ---
-    fun showAutoEdit() = showPanel(PanelId.AUTO_EDIT)
+    fun showAutoEdit() {
+        refreshGraniteEditModelStatus()
+        showPanel(PanelId.AUTO_EDIT)
+    }
 
     fun hideAutoEdit() {
         autoEditCoordinator.cancel()
+        cancelAiEdit()
         hidePanel(PanelId.AUTO_EDIT)
     }
 
@@ -3374,6 +3386,183 @@ class EditorViewModel @Inject constructor(
     fun cancelAutoEdit() = autoEditCoordinator.cancel()
 
     fun applyAutoEditProposal() = autoEditCoordinator.applyProposal()
+
+    fun updateAiEditPrompt(value: String) {
+        _state.update { it.copyAi { ai -> ai.copy(aiEditPrompt = value.take(4_000), aiEditError = null) } }
+    }
+
+    fun refreshGraniteEditModelStatus() {
+        val installed = moliMediaOrchestrator.isGraniteEditModelInstalled()
+        _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalled = installed) } }
+    }
+
+    fun installGraniteEditModel(uri: Uri) {
+        if (_state.value.ai.aiEditModelInstalling) return
+        _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalling = true, aiEditError = null) } }
+        viewModelScope.launch {
+            try {
+                moliMediaOrchestrator.installGraniteEditModel(uri)
+                _state.update { it.copyAi { ai ->
+                    ai.copy(aiEditModelInstalled = true, aiEditModelInstalling = false)
+                } }
+                showToast("Granite 3.3 2B model verified and installed locally.")
+            } catch (cancelled: CancellationException) {
+                _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalling = false) } }
+                throw cancelled
+            } catch (error: Exception) {
+                AppLog.e("AI Editing", "Granite model import failed", error)
+                _state.update { it.copyAi { ai ->
+                    ai.copy(aiEditModelInstalled = false, aiEditModelInstalling = false,
+                        aiEditError = error.message ?: "Granite model import failed")
+                } }
+            }
+        }
+    }
+
+    private fun buildAiEditRequest(
+        snapshot: EditorState,
+        prompt: String,
+        targetDurationMs: Long,
+        width: Int,
+        height: Int,
+        baseDocument: ProjectDocument,
+    ): AiEditRequest {
+        val mediaById = projectMediaAssetsFor(snapshot).associateBy { it.assetId }
+        val assets = linkedMapOf<String, AiEditSourceAsset>()
+        snapshot.tracks.filter { it.type == TrackType.VIDEO || it.type == TrackType.AUDIO }
+            .forEach { track ->
+                val kind = if (track.type == TrackType.VIDEO) AiEditAssetKind.VIDEO else AiEditAssetKind.AUDIO
+                track.clips.forEach { clip ->
+                    val id = clip.assetId.ifBlank { clip.id }
+                    val uri = clip.sourceUri.toString()
+                    val duration = clip.sourceDurationMs.takeIf { it > 0L } ?: clip.trimEndMs
+                    require(duration > 0L) { "Source ${clip.id} has no verified duration" }
+                    val quickFingerprint = mediaById[id]?.quickFingerprint?.takeIf { it.isNotBlank() }
+                    val fingerprint = quickFingerprint ?: sha256AiEditIdentity("$uri|$duration|$id")
+                    val candidate = AiEditSourceAsset(id, fingerprint, uri, kind, duration)
+                    val previous = assets[id]
+                    require(previous == null || previous == candidate) {
+                        "Media asset $id is referenced with conflicting URI, type or duration; relink it before AI editing."
+                    }
+                    assets[id] = candidate
+                }
+            }
+        require(assets.values.any { it.kind == AiEditAssetKind.VIDEO }) {
+            "Add at least one video clip before starting AI Editing."
+        }
+        val revision = projectStateFingerprint(snapshot.project, baseDocument.state)
+        return AiEditRequest(
+            sessionId = UUID.randomUUID().toString(),
+            projectId = snapshot.project.id,
+            baseProjectRevision = revision,
+            prompt = prompt,
+            sourceAssets = assets.values.toList(),
+            output = AiEditOutputSpec(
+                targetDurationMs = targetDurationMs,
+                width = width,
+                height = height,
+                frameRateNumerator = snapshot.project.frameRateNumerator.coerceAtLeast(1),
+                frameRateDenominator = snapshot.project.frameRateDenominator.coerceAtLeast(1),
+            ),
+        ).also { it.validate() }
+    }
+
+    fun runAiEdit(prompt: String, targetDurationMs: Long, width: Int, height: Int) {
+        val cleanPrompt = prompt.trim()
+        if (cleanPrompt.isBlank() || cleanPrompt.length > 4_000) {
+            _state.update { it.copyAi { ai -> ai.copy(aiEditError = "Enter an editing brief up to 4,000 characters.") } }
+            return
+        }
+        if (!moliMediaOrchestrator.isGraniteEditModelInstalled()) {
+            _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalled = false,
+                aiEditError = "Import the verified Granite 3.3 2B model before starting AI Editing.") } }
+            return
+        }
+        pauseIfPlaying()
+        aiEditJob?.cancel()
+        pendingAiEdit = null
+        val snapshot = _state.value
+        val baseDocument = buildProjectDocument(snapshot)
+        val request = try {
+            buildAiEditRequest(snapshot, cleanPrompt, targetDurationMs, width, height, baseDocument)
+        } catch (error: Exception) {
+            _state.update { it.copyAi { ai -> ai.copy(aiEditError = error.message ?: "AI edit request is invalid") } }
+            return
+        }
+        _state.update { it.copyAi { ai ->
+            ai.copy(aiEditIsRunning = true, aiEditSummary = null, aiEditWarnings = emptyList(),
+                aiEditError = null, aiEditReadyToApply = false)
+        } }
+        aiEditJob = viewModelScope.launch {
+            try {
+                val compiled = moliMediaOrchestrator.createAiEditDocument(
+                    project = snapshot.project,
+                    request = request,
+                    baseDocument = baseDocument,
+                )
+                val live = _state.value
+                val liveDocument = buildProjectDocument(live)
+                val liveRevision = projectStateFingerprint(live.project, liveDocument.state)
+                check(live.project.id == request.projectId && liveRevision == request.baseProjectRevision) {
+                    "The project changed while AI was planning. No changes were applied; run AI Editing again."
+                }
+                pendingAiEdit = request to compiled
+                _state.update { it.copyAi { ai ->
+                    ai.copy(aiEditIsRunning = false, aiEditSummary = compiled.summary,
+                        aiEditWarnings = compiled.warnings, aiEditReadyToApply = true)
+                } }
+            } catch (cancelled: CancellationException) {
+                _state.update { it.copyAi { ai -> ai.copy(aiEditIsRunning = false) } }
+                throw cancelled
+            } catch (error: Exception) {
+                AppLog.e("AI Editing", "Offline AI edit planning failed", error)
+                _state.update { it.copyAi { ai ->
+                    ai.copy(aiEditIsRunning = false, aiEditReadyToApply = false,
+                        aiEditError = error.message ?: "Offline AI edit planning failed")
+                } }
+            } finally {
+                aiEditJob = null
+            }
+        }
+    }
+
+    fun cancelAiEdit() {
+        aiEditJob?.cancel()
+        aiEditJob = null
+        pendingAiEdit = null
+        _state.update { it.copyAi { ai ->
+            ai.copy(aiEditIsRunning = false, aiEditReadyToApply = false,
+                aiEditSummary = null, aiEditWarnings = emptyList())
+        } }
+    }
+
+    fun applyAiEditToTimeline() {
+        val pending = pendingAiEdit ?: return
+        val (request, compiled) = pending
+        val live = _state.value
+        val liveDocument = buildProjectDocument(live)
+        val liveRevision = projectStateFingerprint(live.project, liveDocument.state)
+        if (live.project.id != request.projectId || liveRevision != request.baseProjectRevision) {
+            pendingAiEdit = null
+            _state.update { it.copyAi { ai -> ai.copy(aiEditReadyToApply = false,
+                aiEditError = "The project changed after planning. Generate a fresh AI edit.") } }
+            return
+        }
+        pendingAiEdit = null
+        saveUndoState("Apply offline AI edit")
+        restoreLoadedRecovery(compiled.document.state, compiled.document.project)
+        _state.update { it.copyAi { ai ->
+            ai.copy(aiEditReadyToApply = false, aiEditSummary = compiled.summary,
+                aiEditWarnings = compiled.warnings, aiEditError = null)
+        } }
+        rebuildPlayerTimeline()
+        saveProject()
+        showToast("AI edit applied to the editable timeline. You can continue manually.")
+    }
+
+    private fun sha256AiEditIdentity(value: String): String =
+        MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
 
     // --- TTS ---
     fun showTts() {
