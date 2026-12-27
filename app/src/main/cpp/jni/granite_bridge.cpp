@@ -33,41 +33,47 @@ void unload_locked() {
 }
 constexpr int32_t kDecodeBatchSize = 512;
 
-bool decode(const std::vector<llama_token>& tokens) {
+bool process_tokens(const std::vector<llama_token>& tokens, size_t base_position) {
     if (!g_context || tokens.empty()) return false;
-    for (size_t offset = 0; offset < tokens.size(); offset += kDecodeBatchSize) {
-        if (g_cancel_requested.load(std::memory_order_relaxed)) return false;
-        const auto count = static_cast<int32_t>(
-            std::min(tokens.size() - offset, static_cast<size_t>(kDecodeBatchSize)));
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-        llama_batch batch = llama_batch_init(count, 0, 1);
-#pragma GCC diagnostic pop
-        if (!batch.token || !batch.pos || !batch.n_seq_id || !batch.seq_id || !batch.logits) {
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-            llama_batch_free(batch);
-#pragma GCC diagnostic pop
-            return false;
+    llama_batch_ext* batch = llama_batch_ext_init(g_context);
+    if (!batch) return false;
+    bool success = true;
+    for (size_t offset = 0; offset < tokens.size() && success; offset += kDecodeBatchSize) {
+        if (g_cancel_requested.load(std::memory_order_relaxed)) {
+            success = false;
+            break;
         }
-        batch.n_tokens = count;
-        for (int32_t i = 0; i < count; ++i) {
-            const size_t token_index = offset + static_cast<size_t>(i);
-            batch.token[i] = tokens[token_index];
-            batch.pos[i] = static_cast<llama_pos>(token_index);
-            batch.n_seq_id[i] = 1;
-            batch.seq_id[i][0] = 0;
-            batch.logits[i] = token_index + 1U == tokens.size() ? 1 : 0;
+        llama_batch_ext_clear(batch);
+        const size_t count = std::min(tokens.size() - offset, static_cast<size_t>(kDecodeBatchSize));
+        for (size_t i = 0; i < count; ++i) {
+            const size_t token_index = offset + i;
+            const int32_t batch_index = llama_batch_ext_add_token(batch, 0, tokens[token_index]);
+            if (batch_index < 0) {
+                success = false;
+                break;
+            }
+            const llama_pos position = static_cast<llama_pos>(base_position + token_index);
+            if (!llama_batch_ext_set_pos(batch, batch_index, &position) ||
+                !llama_batch_ext_set_output_logits(batch, batch_index, token_index + 1U == tokens.size())) {
+                success = false;
+                break;
+            }
         }
-        const int status = llama_decode(g_context, batch);
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-        llama_batch_free(batch);
-#pragma GCC diagnostic pop
-        if (status != 0 || g_cancel_requested.load(std::memory_order_relaxed)) return false;
+        if (success) {
+            const int status = llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch);
+            success = status == 0 && !g_cancel_requested.load(std::memory_order_relaxed);
+        }
     }
-    return true;
+    llama_batch_ext_free(batch);
+    return success;
 }
+
+bool decode(const std::vector<llama_token>& tokens) {
+    return process_tokens(tokens, 0U);
+}
+
+bool decode_next(llama_token token, size_t position) {
+    return process_tokens(std::vector<llama_token>{token}, position);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -151,29 +157,7 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
         if (output.size() > 1'000'000U) break;
         const uint32_t pos = static_cast<uint32_t>(tokens.size()) + static_cast<uint32_t>(i);
         if (pos + 1U >= context_limit) break;
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-        llama_batch batch = llama_batch_init(1, 0, 1);
-#pragma GCC diagnostic pop
-        if (!batch.token || !batch.pos || !batch.n_seq_id || !batch.seq_id || !batch.logits) {
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-            llama_batch_free(batch);
-#pragma GCC diagnostic pop
-            break;
-        }
-        batch.n_tokens = 1;
-        batch.token[0] = token;
-        batch.pos[0] = static_cast<llama_pos>(pos);
-        batch.n_seq_id[0] = 1;
-        batch.seq_id[0][0] = 0;
-        batch.logits[0] = 1;
-        const int status = llama_decode(g_context, batch);
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-        llama_batch_free(batch);
-#pragma GCC diagnostic pop
-        if (status != 0 || g_cancel_requested.load(std::memory_order_relaxed)) break;
+        if (!decode_next(token, static_cast<size_t>(pos))) break;
     }
     const bool cancelled = g_cancel_requested.load(std::memory_order_relaxed);
     llama_sampler_free(sampler);
