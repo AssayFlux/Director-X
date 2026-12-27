@@ -66,8 +66,7 @@ internal fun unescapeJsonStringValue(raw: String): String {
             't' -> { sb.append('\t'); i += 2 }
             'r' -> { sb.append('\r'); i += 2 }
             'b' -> { sb.append('\b'); i += 2 }
-            'f' -> { sb.append('
-'); i += 2 }
+            'f' -> { sb.append('\u000C'); i += 2 }
             'u' -> {
                 val code = if (i + 6 <= raw.length) {
                     raw.substring(i + 2, i + 6).toIntOrNull(16)
