@@ -32,6 +32,8 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
         "recovery-explicit-commit",
         "recovery-interrupted-temp",
         "recovery-invalid-temp",
+        "recovery-room-commit-journal",
+        "recovery-room-commit-success",
     )
 
     @Before
@@ -180,6 +182,49 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     }
 
     @Test
+    fun pendingRoomCommitJournalRecoversCompleteDocumentAfterDatabaseFailure() = runBlocking {
+        val projectId = projectIds[8]
+        val autoSave = ProjectAutoSave(context)
+        val document = ProjectDocumentApplicator.capture(
+            project = Project(id = projectId, name = "Journal snapshot"),
+            state = AutoSaveState(projectId = projectId),
+        )
+
+        val result = autoSave.commitDocument(document) {
+            throw java.io.IOException("simulated Room write failure")
+        }
+        val journal = commitJournal(projectId)
+
+        assertFalse(result.databaseSaved)
+        assertFalse(result.autoSaveSaved)
+        assertTrue(journal.isFile)
+        assertTrue(autoSave.hasRecoveryData(projectId))
+        val outcome = autoSave.loadRecoveryDataWithOutcome(projectId)
+        assertTrue(outcome is ProjectAutoSave.LoadOutcome.Loaded)
+        assertEquals("Journal snapshot", (outcome as ProjectAutoSave.LoadOutcome.Loaded).document?.project?.name)
+        assertTrue("read-only recovery must preserve the journal", journal.isFile)
+    }
+
+    @Test
+    fun successfulRoomAndAutosaveCommitRemovesJournal() = runBlocking {
+        val projectId = projectIds[9]
+        val autoSave = ProjectAutoSave(context)
+        val document = ProjectDocumentApplicator.capture(
+            project = Project(id = projectId, name = "Committed snapshot"),
+            state = AutoSaveState(projectId = projectId),
+        )
+        var databaseWritten = false
+
+        val result = autoSave.commitDocument(document) { databaseWritten = true }
+
+        assertTrue(databaseWritten)
+        assertTrue(result.databaseSaved)
+        assertTrue(result.autoSaveSaved)
+        assertFalse(commitJournal(projectId).exists())
+        assertTrue(artifact(projectId, "json").isFile)
+    }
+
+    @Test
     fun explicitRecoveredCommitReplacesPrimaryThenCleansBackup() = runBlocking {
         val projectId = projectIds[5]
         val primary = artifact(projectId, "json").apply { writeText(partialRecoveryJson(projectId)) }
@@ -237,11 +282,16 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     private fun artifact(projectId: String, extension: String): File =
         File(autoSaveDir, "${autoSaveFileStem(projectId)}.$extension")
 
+    private fun commitJournal(projectId: String): File =
+        File(File(context.noBackupFilesDir, "project-commit-journal"), "${autoSaveFileStem(projectId)}.txn")
+
     private fun clearTestArtifacts() {
         projectIds.forEach { projectId ->
             listOf("json", "bak", "tmp").forEach { extension ->
                 artifact(projectId, extension).delete()
             }
+            commitJournal(projectId).delete()
+            File(commitJournal(projectId).parentFile, "${autoSaveFileStem(projectId)}.txn.tmp").delete()
         }
     }
 
