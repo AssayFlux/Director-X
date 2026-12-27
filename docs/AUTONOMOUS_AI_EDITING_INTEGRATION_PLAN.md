@@ -24,7 +24,7 @@ Implemented source foundations include:
 Remaining engineering:
 - Make each stage transactional, with deterministic rollback/recovery when a worker, project commit or persistence step fails.
 - Ensure every worker declares memory/scratch requirements and cancellation behavior; reject capabilities that cannot satisfy the current resource policy.
-- Consolidate unused/duplicate job lifecycle APIs and ensure cancellation drains native work before releasing caller-owned resources.
+- Audit cancellation and resource ownership across every remaining worker adapter. The direct NativeMediaBridge cancellation path now waits for its native worker to finish before caller-owned resources can unwind; consolidate unused/duplicate job lifecycle APIs where they remain.
 - Prove stale revision rejection, undo/redo and recovery under repeated edits in the later verification stage.
 
 ### Phase 2 — offline analysis and editorial planning
@@ -57,8 +57,8 @@ Implemented source foundations include:
 - Export approval remains in the existing user-controlled export flow.
 
 Remaining engineering:
-- Strengthen failure recovery across apply → persist → preview → revision.
-- Upgrade preview validation beyond one sampled frame per video clip.
+- Extend deterministic recovery across apply → persist → preview → revision. AI apply now waits for preview composition commit and persistence status; a failed save remains visible as dirty state and does not discard the in-memory editable project.
+- Continue expanding preview validation beyond bounded multi-point, scaled frame probes; add full playback and measured A/V synchronization during verification.
 - Add measured full-timeline A/V synchronization and preview/export parity checks in the verification stage.
 - Exercise repeated natural-language revisions, manual takeover and recovery on long projects.
 
