@@ -139,6 +139,7 @@ class TrackedFilesAuditTest {
             "docs/integrations/worker-backends.md",
             "docs/models/README.md",
             "Models/Speech/SherpaTts/Kokoro/README.md",
+            "Models/Language/Granite3.3-2B-Instruct/MODEL-PROVENANCE.md",
             "docs/security/deployment-isolation.md",
             "docs/security/engine-security.md",
             "docs/AI_EDITING_PHASE2.md",

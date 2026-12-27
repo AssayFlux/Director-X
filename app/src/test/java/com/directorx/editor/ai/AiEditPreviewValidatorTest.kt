@@ -77,9 +77,25 @@ class AiEditPreviewValidatorTest {
         val report = AiEditPreviewValidator.validate(document, { _, _ -> true }, { false })
 
         assertFalse(report.timelineCovered)
-        assertFalse(report.clipTimingValid)
+        // A timeline gap is a coverage problem, not malformed clip timing.
+        assertTrue(report.clipTimingValid)
         assertFalse(report.audioDecoded)
         assertFalse(report.isExportEligible)
         assertTrue("a1" in report.missingAssetIds)
+    }
+
+    @Test
+    fun clipExtendingPastProjectDurationBlocksApproval() {
+        val project = Project(id = "project-1", durationMs = 5_000L)
+        val document = ProjectDocumentApplicator.fromTimelineExchange(
+            project,
+            listOf(Track(id = "video", type = TrackType.VIDEO, index = 0, clips = listOf(clip("overrun", 0L, 6_000L)))),
+        )
+
+        val report = AiEditPreviewValidator.validate(document, { _, _ -> true }, { true })
+
+        assertTrue(report.videoDecoded)
+        assertFalse(report.clipTimingValid)
+        assertFalse(report.isExportEligible)
     }
 }

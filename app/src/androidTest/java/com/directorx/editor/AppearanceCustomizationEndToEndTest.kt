@@ -167,8 +167,8 @@ class AppearanceCustomizationEndToEndTest {
         compose.onNodeWithTag("settings.appearance.preview.press_feedback_sample")
             .assertIsDisplayed()
             .assertHasClickAction()
-        assertEquals("Apply and Discard must have equal widths.", discard.width, apply.width, 1f)
-        assertEquals("Apply and Discard must have equal heights.", discard.height, apply.height, 1f)
+        assertEquals("Apply and Discard must have equal widths.", discard.right - discard.left, apply.right - apply.left)
+        assertEquals("Apply and Discard must have equal heights.", discard.bottom - discard.top, apply.bottom - apply.top)
     }
 
     @Test
