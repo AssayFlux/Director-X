@@ -3400,7 +3400,7 @@ class EditorViewModel @Inject constructor(
                 _state.update { it.copyAi { ai ->
                     ai.copy(aiEditModelInstalled = true, aiEditModelInstalling = false)
                 } }
-                showToast("Granite 3.3 2B model verified and installed locally.")
+                showToast(text(R.string.ai_edit_granite_installed))
             } catch (cancelled: CancellationException) {
                 _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalling = false) } }
                 throw cancelled
@@ -5693,7 +5693,7 @@ class EditorViewModel @Inject constructor(
         val sourceUri = location.second.sourceUri
         val safeMode = mode.trim().uppercase()
         if (safeMode !in setOf("AUTO_COLOR", "AUTO_KEY")) {
-            showToast("MOLI CHROMA supports AUTO_COLOR or AUTO_KEY from the editor.")
+            showToast(text(R.string.chroma_supported_operations))
             return
         }
         viewModelScope.launch {
@@ -5712,7 +5712,7 @@ class EditorViewModel @Inject constructor(
                 )
                 val effects = MoliEditorResultMapper.chromaEffects(outputs)
                 if (effects.isEmpty()) {
-                    showToast("MOLI CHROMA found no correction to apply.")
+                    showToast(text(R.string.chroma_no_correction))
                     return@launch
                 }
                 val live = _state.value
@@ -5721,7 +5721,7 @@ class EditorViewModel @Inject constructor(
                 }
                 if (liveLocation == null || liveLocation.first.isLocked ||
                     liveLocation.second.sourceUri != sourceUri) {
-                    showToast("The selected clip changed during CHROMA analysis; no result was applied.")
+                    showToast(text(R.string.chroma_stale_clip))
                     return@launch
                 }
                 val effectTypes = effects.map { it.type }.toSet()
@@ -5737,12 +5737,12 @@ class EditorViewModel @Inject constructor(
                 }
                 rebuildPlayerTimeline()
                 saveProject()
-                showToast("MOLI CHROMA applied ${effects.size} effect(s).")
+                showToast(text(R.string.chroma_effects_applied, effects.size))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 AppLog.w("MOLI CHROMA", "Analysis or editor commit failed", failure)
-                showToast("MOLI CHROMA analysis failed; the project was not changed.")
+                showToast(text(R.string.chroma_analysis_failed))
             }
         }
     }
@@ -7095,11 +7095,11 @@ class EditorViewModel @Inject constructor(
             currentProjectFingerprint(before) != expectedProjectRevision ||
             compiled.document.state.tracks.none { it.type == TrackType.VIDEO && it.clips.isNotEmpty() }
         ) {
-            showToast("AI edit is stale or contains no video timeline. Generate it again.", ToastSeverity.Warning)
+            showToast(text(R.string.ai_edit_stale_or_empty), ToastSeverity.Warning)
             return false
         }
         runCatching { ProjectDocumentApplicator.encode(compiled.document) }.getOrElse {
-            showToast("AI edit document failed validation: ${it.message ?: "invalid document"}", ToastSeverity.Error)
+            showToast(text(R.string.ai_edit_document_invalid, it.message ?: text(R.string.unknown_error)), ToastSeverity.Error)
             return false
         }
 
@@ -7139,7 +7139,7 @@ class EditorViewModel @Inject constructor(
         rebuildPlayerTimeline()
         saveProject()
         compiled.warnings.forEach { showToast(it, ToastSeverity.Warning) }
-        showToast("AI edit applied to the editable timeline.", ToastSeverity.Success)
+        showToast(text(R.string.ai_edit_applied), ToastSeverity.Success)
         return true
     }
 
