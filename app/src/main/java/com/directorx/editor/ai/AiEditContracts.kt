@@ -49,8 +49,22 @@ data class AiEditRequest(
             require(asset.fingerprint.isNotBlank() && asset.fingerprint.length <= 256) {
                 "A stable source fingerprint is required"
             }
-            val scheme = asset.uri.substringBefore(':', "").lowercase()
-            require(scheme == "content" || scheme == "file") { "Only local content:// and file:// assets are accepted" }
+            val isContentUri = asset.uri.startsWith("content://")
+            val isFileUri = asset.uri.startsWith("file://")
+            require(isContentUri || isFileUri) {
+                "Only well-formed local content:// and file:// assets are accepted"
+            }
+            val uriRemainder = asset.uri.substringAfter("://")
+            require(uriRemainder.isNotBlank()) { "Local media URI is incomplete" }
+            if (isContentUri) {
+                require(uriRemainder.substringBefore('/').isNotBlank()) {
+                    "Content URI must include an authority"
+                }
+            } else {
+                require(uriRemainder.startsWith("/") && uriRemainder.length > 1) {
+                    "File URI must include an absolute local path"
+                }
+            }
             require(asset.durationMs > 0L) { "Source asset duration must be positive" }
         }
         require(output.targetDurationMs > 0L) { "Target duration must be positive" }

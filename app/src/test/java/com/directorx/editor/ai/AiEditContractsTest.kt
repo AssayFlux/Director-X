@@ -29,6 +29,16 @@ class AiEditContractsTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun `request rejects malformed local URI`() {
+        request.copy(sourceAssets = listOf(request.sourceAssets.first().copy(uri = "content:///video/1"))).validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `request rejects incomplete local URI`() {
+        request.copy(sourceAssets = listOf(request.sourceAssets.first().copy(uri = "file://"))).validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun `request rejects duplicate asset IDs`() {
         request.copy(sourceAssets = request.sourceAssets + request.sourceAssets.first()).validate()
     }
