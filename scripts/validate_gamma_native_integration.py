@@ -97,13 +97,20 @@ def main() -> None:
     ):
         if contract not in granite_model:
             fail(f"Granite local model provisioning is missing {contract}")
+    if "llama_decode(" in granite_native or "llama_batch_init(" in granite_native:
+        fail("Granite inference bridge still uses deprecated llama.cpp batch/decode APIs")
     for contract in (
         "llama_backend_init()",
         "llama_model_load_from_file",
         "llama_init_from_model",
         "llama_memory_clear",
         "llama_sampler_init_greedy",
-        "llama_decode",
+        "llama_batch_ext_init(g_context)",
+        "llama_batch_ext_add_token",
+        "llama_batch_ext_set_pos",
+        "llama_batch_ext_set_output_logits",
+        "llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch)",
+        "llama_batch_ext_free(batch)",
         "constexpr int32_t kDecodeBatchSize = 512",
         "offset += kDecodeBatchSize",
         "static_cast<int32_t>(tokens.size()), true, true",
