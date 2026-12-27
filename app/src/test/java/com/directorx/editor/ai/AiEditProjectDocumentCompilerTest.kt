@@ -5,8 +5,11 @@ import com.directorx.editor.model.TrackType
 import com.directorx.editor.model.TransitionType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import org.junit.Test
 
+@RunWith(RobolectricTestRunner::class)
 class AiEditProjectDocumentCompilerTest {
     @Test fun compilesValidatedOperationsIntoCanonicalEditableDocument() {
         val request = AiEditRequest(

@@ -98,8 +98,9 @@ object GraniteEditPlanDecoder {
 
     private fun JSONObject.requiredLong(key: String): Long {
         val value = opt(key)
-        require(value is Number) { "Granite field $key must be an integer" }
-        val number = (value as Number).toDouble()
+        val numeric = value as? Number
+            ?: throw IllegalArgumentException("Granite field $key must be an integer")
+        val number = numeric.toDouble()
         require(number.isFinite() && number == kotlin.math.floor(number) &&
             number >= Long.MIN_VALUE.toDouble() && number <= Long.MAX_VALUE.toDouble()) {
             "Granite field $key must be an integer"
@@ -109,9 +110,10 @@ object GraniteEditPlanDecoder {
 
     private fun JSONObject.requiredDouble(key: String): Double {
         val value = opt(key)
-        require(value is Number && (value as Number).toDouble().isFinite()) {
-            "Granite field $key must be finite"
-        }
-        return (value as Number).toDouble()
+        val numeric = value as? Number
+            ?: throw IllegalArgumentException("Granite field $key must be finite")
+        val number = numeric.toDouble()
+        require(number.isFinite()) { "Granite field $key must be finite" }
+        return number
     }
 }

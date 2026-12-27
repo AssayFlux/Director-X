@@ -83,7 +83,7 @@ class GraniteEditModel @Inject constructor(@ApplicationContext private val conte
             require(prompt.isNotBlank() && prompt.length <= 80_000)
             require(maxTokens in 64..2_048)
             lock.withLock {
-                check(verifyModelFile()) {
+                check(verifyGraniteModelPayload()) {
                     "Granite 3.3 2B is missing or failed pinned size/SHA-256 verification"
                 }
                 if (!loaded) {
@@ -97,7 +97,7 @@ class GraniteEditModel @Inject constructor(@ApplicationContext private val conte
             }
         }
 
-    private suspend fun verifyModelFile(): Boolean = withContext(Dispatchers.IO) {
+    private suspend fun verifyGraniteModelPayload(): Boolean = withContext(Dispatchers.IO) {
         if (!modelFile.isFile || modelFile.length() != EXPECTED_BYTES) return@withContext false
         val digest = MessageDigest.getInstance("SHA-256")
         modelFile.inputStream().buffered().use { input ->
