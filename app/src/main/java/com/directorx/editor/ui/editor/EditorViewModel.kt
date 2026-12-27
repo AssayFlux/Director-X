@@ -7250,7 +7250,7 @@ class EditorViewModel @Inject constructor(
         }
         runCatching { ProjectDocumentApplicator.encode(compiled.document) }.getOrElse {
             showToast(text(R.string.ai_edit_document_invalid, it.message ?: text(R.string.unknown_error)), ToastSeverity.Error)
-            return AiEditApplyResult(applied = false, previewReady = false)
+            return AiEditApplyResult(applied = false, previewReady = false, persistenceSucceeded = false)
         }
 
         val currentDocument = buildProjectDocument(before)
@@ -7264,7 +7264,7 @@ class EditorViewModel @Inject constructor(
                 .also { ProjectDocumentApplicator.encode(it) }
         } catch (error: Exception) {
             showToast(text(R.string.ai_edit_document_invalid, error.message ?: text(R.string.unknown_error)), ToastSeverity.Error)
-            return AiEditApplyResult(applied = false, previewReady = false)
+            return AiEditApplyResult(applied = false, previewReady = false, persistenceSucceeded = false)
         }
         val imported = patchedDocument.state
         val importedTracks = ensureEditorTracks(imported.tracks)
@@ -7296,7 +7296,7 @@ class EditorViewModel @Inject constructor(
         } catch (error: Exception) {
             _state.update { it.copy(undoStack = it.undoStack.dropLast(1)) }
             showToast(error.message ?: "AI edit could not be committed.", ToastSeverity.Warning)
-            return AiEditApplyResult(applied = false, previewReady = false)
+            return AiEditApplyResult(applied = false, previewReady = false, persistenceSucceeded = false)
         }
         _playheadMs.value = _state.value.playheadMs
         // The timeline mutation is now committed in memory. Finish preview
