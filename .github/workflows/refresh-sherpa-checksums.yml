@@ -1,12 +1,6 @@
 name: Refresh pinned Sherpa-ONNX checksums
 
 on:
-  push:
-    branches: [Alpha]
-    paths:
-      - .github/workflows/refresh-sherpa-checksums.yml
-      - app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt
-      - app/build.gradle.kts
   workflow_dispatch:
 
 permissions:

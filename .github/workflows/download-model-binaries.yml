@@ -2,10 +2,6 @@ name: Download and verify model binaries
 
 on:
   workflow_dispatch:
-  push:
-    branches: [Alpha]
-    paths:
-      - .github/workflows/download-model-binaries.yml
 
 permissions:
   contents: write

@@ -1,14 +1,8 @@
 name: Director X | Granite TTM-R2 Export
 
-# Manual dispatch is supported; pinned source/export changes on Alpha also rebuild and promote the verified runtime model.
+# Manual dispatch only during the Alpha AI-editing build; automatic push runs are reserved for Code Quality.
 on:
   workflow_dispatch:
-  push:
-    branches: [Alpha]
-    paths:
-      - MADAM/tools/export_granite_ttm.py
-      - MADAM/models/GraniteTTM/model.safetensors
-      - .github/workflows/granite-ttm-export.yml
 
 permissions:
   contents: write

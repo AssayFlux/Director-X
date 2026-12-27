@@ -1,12 +1,7 @@
 name: Sync capability and third-party notices
 
 on:
-  push:
-    branches: [Alpha]
-    paths:
-      - scripts/capability_registry.json
-      - .github/workflows/sync-capability-registry.yml
-      - scripts/generate_capability_registry.py
+  workflow_dispatch:
 
 permissions:
   contents: write
