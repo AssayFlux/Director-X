@@ -32,6 +32,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('hash == EXPECTED_SHA256', model)
         self.assertIn('EXPECTED_SHA256 = "ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852"', model)
         self.assertNotIn('EXPECTED_BYTES && hash', model)
+        staged_pointer = self.read('Models/Language/Granite3.3-2B-Instruct/granite-3.3-2b-instruct-Q4_K_M.gguf')
+        self.assertIn('oid sha256:787cd06d2daea37e4ec85ff29fbc2fff49cd370f71949a6efc57a3db7e12ca10', staged_pointer)
+        self.assertNotIn('oid sha256:ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852', staged_pointer)
 
     def test_granite_native_generation_is_json_grammar_constrained(self):
         bridge = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
