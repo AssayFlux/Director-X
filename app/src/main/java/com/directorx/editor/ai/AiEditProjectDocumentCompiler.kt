@@ -65,6 +65,34 @@ object AiEditProjectDocumentCompiler {
         }
 
         plan.operations.filterIsInstance<AiEditOperation.AddTransition>().forEach { operation ->
+            val fromPlacement = placeOperations.singleOrNull { it.operationId == operation.fromOperationId }
+                ?: throw IllegalArgumentException("Transition source placement is missing")
+            val toPlacement = placeOperations.singleOrNull { it.operationId == operation.toOperationId }
+                ?: throw IllegalArgumentException("Transition target placement is missing")
+            require(fromPlacement.trackId == toPlacement.trackId) {
+                "Transitions must connect clips on the same timeline track"
+            }
+            val orderedTrack = placeOperations.filter { it.trackId == fromPlacement.trackId }
+                .sortedBy { it.timelineStartMs }
+            val fromIndex = orderedTrack.indexOfFirst { it.operationId == operation.fromOperationId }
+            require(fromIndex >= 0 && orderedTrack.getOrNull(fromIndex + 1)?.operationId == operation.toOperationId) {
+                "Transitions must connect adjacent clips in timeline order"
+            }
+            val fromDuration = fromPlacement.sourceEndMs - fromPlacement.sourceStartMs
+            val toDuration = toPlacement.sourceEndMs - toPlacement.sourceStartMs
+            require(fromPlacement.timelineStartMs + fromDuration == toPlacement.timelineStartMs) {
+                "Transitions cannot bridge timeline gaps or overlapping clips"
+            }
+            require(operation.durationMs <= minOf(fromDuration, toDuration)) {
+                "Transition duration exceeds one of its adjacent clips"
+            }
+            val from = clipsByOperation[operation.fromOperationId]
+                ?: throw IllegalArgumentException("Transition source clip is missing")
+            val to = clipsByOperation[operation.toOperationId]
+                ?: throw IllegalArgumentException("Transition target clip is missing")
+            require(from.tailTransition == null && to.headTransition == null) {
+                "A clip edge cannot receive multiple AI transitions"
+            }
             val type = when (operation.kind) {
                 "CUT" -> null
                 "CROSS_DISSOLVE" -> TransitionType.DISSOLVE
@@ -72,10 +100,6 @@ object AiEditProjectDocumentCompiler {
                 "WIPE" -> TransitionType.WIPE_LEFT
                 else -> throw IllegalArgumentException("Unsupported transition kind")
             } ?: return@forEach
-            val from = clipsByOperation[operation.fromOperationId]
-                ?: throw IllegalArgumentException("Transition source clip is missing")
-            val to = clipsByOperation[operation.toOperationId]
-                ?: throw IllegalArgumentException("Transition target clip is missing")
             clipsByOperation[operation.fromOperationId] = from.copy(
                 tailTransition = Transition(type, operation.durationMs),
             )
