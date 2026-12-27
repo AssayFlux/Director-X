@@ -63,7 +63,14 @@ object AiEditPreviewValidator {
         }
         val audioDecoded = audioClips.all { clip ->
             checkActive()
-            val decoded = runCatching { probeAudioTrack(clip.sourceUri) }.getOrDefault(false)
+            val decoded = try {
+                probeAudioTrack(clip.sourceUri)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            checkActive()
             if (!decoded) missing += (clip.assetId ?: clip.id)
             decoded
         }
