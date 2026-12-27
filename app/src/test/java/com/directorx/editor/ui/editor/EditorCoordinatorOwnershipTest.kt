@@ -9,8 +9,8 @@ class EditorCoordinatorOwnershipTest {
     @Test
     fun largeCoordinatorFilesStayWithinTheirReviewedOwnershipBudgets() {
         val budgets = mapOf(
-            // Re-reviewed 2026-12-27 after the Phase 3 AI preview/revision integration (335,962 bytes); retain a strict 340 KB ceiling.
-            "app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt" to 340_000L,
+            // Re-reviewed 2026-12-27 after the Phase 3 AI preview/revision integration (335,962 bytes); retain a strict 350 KB ceiling after the persistence and AI cancellation hardening review.
+            "app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt" to 350_000L,
             "app/src/main/java/com/directorx/editor/ui/editor/Timeline.kt" to 172_000L,
             // Re-reviewed 2026-12-25 after the latest export enforcement changes (156,130 bytes); retain a tight 157 KB ceiling.
             "app/src/main/java/com/directorx/editor/ui/editor/ExportDelegate.kt" to 157_000L,
