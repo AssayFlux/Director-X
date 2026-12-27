@@ -40,6 +40,8 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
     suspend fun availability(): JSONArray = withContext(Dispatchers.IO) {
         JSONArray()
             .put(capability("TRACK", true, "Android object-region template matching and sparse-motion stabilization analysis"))
+            .put(capability("SCENE", true, "Bounded low-resolution MediaMetadataRetriever frame-difference analysis"))
+            .put(capability("BEAT", true, "BeatDetectionEngine spectral-flux onset analysis"))
             .put(capability("GRANITE_EDIT", graniteEditModel.isInstalled(),
                 "Granite 3.3 2B GGUF through llama.cpp CPU; checksum-verified local model required"))
             .put(capability(

@@ -207,7 +207,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 when (codename.uppercase()) {
                     "PIXEL", "VOX", "VISION" ->
                         executePhaseOneWorker(codename, inputs, progress).toString()
-                    "TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT" ->
+                    "TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT", "SCENE", "BEAT" ->
                         executePhaseTwoWorker(codename, inputs, progress).toString()
                     "WAVE" -> executeWaveWorker(inputs, progress).toString()
                     "CHROMA", "DENOISE" ->
@@ -1083,12 +1083,55 @@ class MoliMediaOrchestrator @Inject internal constructor(
     /** Current Android host-adapter state for the final MOLI worker group. */
     fun phaseThreeHostWorkerCatalog(): JSONArray = phaseThreeWorkers.availability()
 
-    /** Execute TRACK, FLOW or UPSCALE through the existing Android on-device engines. */
+    /** Execute Phase 2 analysis and inference workers through Android adapters after native MOLI admission. */
     suspend fun executePhaseTwoWorker(
         codename: String,
         inputs: JSONObject,
         onProgress: (Float) -> Unit = {},
-    ): JSONObject = phaseTwoWorkers.execute(codename, inputs, onProgress)
+    ): JSONObject = when (codename.uppercase()) {
+        "SCENE" -> withContext(Dispatchers.IO) {
+            val uriText = inputs.optString("uri").takeIf { it.isNotBlank() }
+                ?: throw IllegalArgumentException("SCENE requires a local media uri")
+            val uri = Uri.parse(uriText)
+            require(uri.scheme == "content" || uri.scheme == "file") {
+                "SCENE accepts only local content:// or file:// media URIs"
+            }
+            val durationMs = inputs.optLong("duration_ms", -1L)
+            require(durationMs in 1L..86_400_000L) {
+                "SCENE requires a positive source duration within 24 hours"
+            }
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(appContext, uri)
+                sampleSceneChanges(retriever, durationMs).put("worker", "SCENE")
+                    .put("source_duration_ms", durationMs)
+            } finally {
+                runCatching { retriever.release() }
+            }
+        }
+        "BEAT" -> {
+            val uriText = inputs.optString("uri").takeIf { it.isNotBlank() }
+                ?: throw IllegalArgumentException("BEAT requires a local media uri")
+            val uri = Uri.parse(uriText)
+            require(uri.scheme == "content" || uri.scheme == "file") {
+                "BEAT accepts only local content:// or file:// media URIs"
+            }
+            val analysis = beatDetectionEngine.detectBeats(uri, onProgress)
+            val beats = JSONArray()
+            analysis.beats.take(MAX_AI_EDIT_BEATS_PER_ASSET).forEach { beat ->
+                beats.put(JSONObject()
+                    .put("timestamp_ms", beat.timestampMs)
+                    .put("strength", beat.strength)
+                    .put("downbeat", beat.isDownbeat))
+            }
+            JSONObject()
+                .put("worker", "BEAT")
+                .put("bpm", analysis.bpm)
+                .put("time_signature", analysis.timeSignature)
+                .put("beats", beats)
+        }
+        else -> phaseTwoWorkers.execute(codename, inputs, onProgress)
+    }
 
     /** Execute CHROMA or DENOISE through the final Android host-worker adapters. */
     suspend fun executePhaseThreeWorker(

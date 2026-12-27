@@ -35,6 +35,18 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("llama_sampler_chain_add(sampler, json_grammar)", bridge)
         self.assertIn("llama_sampler_chain_add(sampler, llama_sampler_init_greedy())", bridge)
 
+    def test_scene_and_beat_workers_reach_admitted_android_adapters(self):
+        orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
+        host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
+        native = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
+        self.assertIn('"TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT", "SCENE", "BEAT"', orchestrator)
+        self.assertIn('sampleSceneChanges(retriever, durationMs)', orchestrator)
+        self.assertIn('beatDetectionEngine.detectBeats(uri, onProgress)', orchestrator)
+        self.assertIn('capability("SCENE", true', host)
+        self.assertIn('capability("BEAT", true', host)
+        self.assertIn('else if (code_ == "BEAT") mebibytes = 64;', native)
+        self.assertIn('else if (code_ == "SCENE") mebibytes = 128;', native)
+
     def test_ai_plan_is_compiled_and_applied_through_editor_transaction(self):
         compiler = self.read("app/src/main/java/com/directorx/editor/ai/AiEditProjectDocumentCompiler.kt")
         view_model = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt")
