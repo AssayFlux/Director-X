@@ -50,7 +50,7 @@ class GraniteEditModel @Inject constructor(
     }
 
     /** Fast UI readiness check. Full SHA-256 is rechecked before every native load. */
-    fun isInstalled(): Boolean = modelFile.isFile && modelFile.length() in 1..MAX_MODEL_BYTES
+    suspend fun isInstalled(): Boolean = lock.withLock { verifyGraniteModelPayload() }
 
     suspend fun installFromUri(uri: Uri): File = withContext(Dispatchers.IO) {
         require(uri.scheme == "content" || uri.scheme == "file") { "Only local model files are accepted" }
