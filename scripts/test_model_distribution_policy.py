@@ -47,6 +47,10 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("Models/Segmentation/SelfieSegmenter/**", workflow)
         self.assertNotIn("Granite3.3-2B-Instruct", workflow)
         self.assertNotIn("SigLIP2W8A16", workflow)
+        self.assertIn("- name: Execute Android quality gates", workflow)
+        self.assertIn(":app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa", workflow)
+        self.assertIn("- name: Publish diagnostic reports", workflow)
+        self.assertIn("- name: Run QA instrumentation suite on Android 15", workflow)
 
     def test_bundled_model_fast_path_rechecks_pinned_digests(self):
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
