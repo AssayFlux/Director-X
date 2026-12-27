@@ -94,9 +94,12 @@ object AiEditPreviewValidator {
                 try {
                     retriever.setDataSource(context, uri)
                     val bitmap = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                        ?: return@validate false
-                    bitmap.recycle()
-                    true
+                    if (bitmap == null) {
+                        false
+                    } else {
+                        bitmap.recycle()
+                        true
+                    }
                 } finally {
                     runCatching { retriever.release() }
                 }
