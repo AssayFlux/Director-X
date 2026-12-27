@@ -443,8 +443,43 @@ class ProjectAutoSave @Inject constructor(
         if (lastSavedFingerprints[projectId] == fingerprint && getAutoSaveFile(projectId).exists()) {
             return@withLock
         }
+        val latest = latestPersistedDocument(projectId)
+        if (latest != null && latest.project.updatedAt > document.project.updatedAt) {
+            AppLog.w(TAG, "Skipped stale autosave snapshot for $projectId; a newer revision is already recoverable")
+            return@withLock
+        }
         writeAutoSaveFileLocked(projectId, contents)
         lastSavedFingerprints[projectId] = fingerprint
+    }
+
+    /** Select the newest valid persisted full-document copy without mutating artifacts. */
+    private fun latestPersistedDocument(projectId: String): ProjectDocument? {
+        val candidates = listOf(
+            getCommitJournalTempFile(projectId),
+            getCommitJournalFile(projectId),
+            getTempFile(projectId),
+            getAutoSaveFile(projectId),
+            getBackupFile(projectId),
+        )
+        candidates.forEach { file ->
+            if (!file.isFile) return@forEach
+            val decoded = try {
+                ProjectDocumentApplicator.read(readAutoSaveText(file))
+            } catch (failure: Exception) {
+                AppLog.w(TAG, "Unable to inspect persisted revision in ${file.redacted()}", failure)
+                return@forEach
+            }
+            when (decoded) {
+                is ProjectDocumentReadResult.Loaded -> return decoded.document
+                is ProjectDocumentReadResult.FutureSchema -> return null
+                is ProjectDocumentReadResult.Corrupt -> AppLog.w(
+                    TAG,
+                    "Ignoring corrupt persisted revision candidate ${file.redacted()}",
+                    decoded.cause,
+                )
+            }
+        }
+        return null
     }
 
     private fun writeAutoSaveFileLocked(projectId: String, contents: String) {
@@ -523,12 +558,19 @@ class ProjectAutoSave @Inject constructor(
      */
     suspend fun commitDocument(
         document: ProjectDocument,
-        persistDatabase: suspend () -> Unit,
+        persistDatabase: suspend (ProjectDocument) -> Unit,
     ): CommitResult = withContext(Dispatchers.IO) {
         saveMutex.withLock {
             val projectId = document.project.id
-            val contents = ProjectDocumentApplicator.encode(document)
-            val fingerprint = projectDocumentPersistenceFingerprint(document)
+            // A periodic autosave can capture an older snapshot and reach the
+            // lock after a newer editor save. Never let that snapshot roll back
+            // either store; commit the newest complete document already on disk.
+            val latest = latestPersistedDocument(projectId)
+            val committedDocument = if (
+                latest != null && latest.project.updatedAt > document.project.updatedAt
+            ) latest else document
+            val contents = ProjectDocumentApplicator.encode(committedDocument)
+            val fingerprint = projectDocumentPersistenceFingerprint(committedDocument)
             validateAutoSavePayloadSize(contents)
             val journal = getCommitJournalFile(projectId)
             val journalTemp = getCommitJournalTempFile(projectId)
@@ -538,7 +580,7 @@ class ProjectAutoSave @Inject constructor(
             moveFileReplacing(journalTemp, journal)
 
             try {
-                persistDatabase()
+                persistDatabase(committedDocument)
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
                 AppLog.e(TAG, "Room commit failed for $projectId; preserving durable recovery journal", failure)
