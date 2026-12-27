@@ -33,7 +33,7 @@ Director X is one Android application. MOLI is its internal C++20 orchestration 
 ### Phase 1 — safe execution foundation
 Substantial implementation exists: typed requests and operations, validation, revision checks, source identity, resource admission, MOLI execution/cancellation, canonical project mutation and editor undo/persistence integration.
 
-Remaining engineering/acceptance: failure transaction recovery, comprehensive resource declarations, cancellation coverage for every stage, persistence/undo/redo workload validation and removal or consolidation of duplicate lifecycle paths where still unused.
+Recent hardening: AI preview validation is cancellation-aware and uses scaled frame probes; cancelled/superseded Granite plans cannot be published; AI application waits for the current Media3 composition rebuild and a persistence result; preview graph construction is serialized; the direct NativeMediaBridge cancellation path drains its worker before returning. Remaining engineering/acceptance: broader transaction rollback/recovery, resource declarations and cancellation audits for every worker, persistence/undo/redo workload validation and consolidation of unused lifecycle paths.
 
 ### Phase 2 — offline analysis and planning
 The current flow uses bounded local analysis and Granite 3.3 2B plan generation. Current signals include scene-change sampling, spectral-flux beat/onset analysis, English Whisper tiny.en where the verified runtime is available, and consent-gated smart-reframe analysis when available.
@@ -41,12 +41,12 @@ The current flow uses bounded local analysis and Granite 3.3 2B plan generation.
 The AI-edit operation vocabulary is intentionally limited to `PlaceClip`, `AddCaption`, `SetAudioGain` and `AddTransition`. The newly selected EfficientDet-Lite0, Pose Landmarker Lite, Silero VAD, YAMNet, SigLIP2 W8A16 and multilingual Whisper assets are not all active runtimes. Granite 3.3 2B requires a verified model payload; the staged repository GGUF checksum does not match the importer's accepted artifact. Do not mark an intake model as integrated until weights, sidecars, provenance/licensing, adapter, readiness checks and runtime acceptance are complete.
 
 ### Phase 3 — preview, revision and manual takeover
-The project preview, revision-bound patch path, stale-preview rejection, undoable project updates and manual editing takeover are present. The preview validator now probes the beginning, middle and final in-range source positions for each video clip; this is still bounded structural evidence, not uninterrupted full-timeline playback or measured A/V synchronization. Preview/export parity and long-form repeated-revision recovery still require acceptance.
+The project preview, revision-bound patch path, stale-preview rejection, undoable project updates and manual editing takeover are present. AI apply now waits for the latest preview composition to commit and for persistence to report its outcome; it does not mark preview ready when a rebuild fails. Preview graph builds are serialized to avoid accumulating obsolete graphs during rapid manual edits. Validation probes the beginning, middle and final in-range positions using scaled frames on supported Android versions and can be cancelled between probes. These remain structural checks, not uninterrupted full-timeline playback or measured A/V synchronization. Preview/export parity and long-form repeated-revision recovery still require acceptance.
 
 ## Remaining engineering priorities
 
 1. Keep model delivery fail-closed: CI must fetch LFS objects and Gradle must reject unresolved pointer files before model assets are packaged.
-2. Complete transaction rollback/recovery and stage-by-stage cancellation/resource declarations in the AI edit workflow.
+2. Complete transaction rollback/recovery and audit cancellation/resource declarations across every Android-hosted and native worker. The critical AI preview and native media cancellation paths are hardened, but this is not yet proof that every adapter is interruption-safe.
 3. Extend typed AI-edit operations only when the canonical ProjectDocument, preview and export paths support the same semantics.
 4. Route remaining media operations through MOLI where this adds admission, cancellation, progress or stable failure handling; retain direct typed native calls where they are already the safer boundary.
 5. Complete user-visible progress and stable error mapping for native media operations.
