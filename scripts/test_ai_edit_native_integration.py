@@ -37,9 +37,12 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
         self.assertIn('suspend fun isGraniteEditModelInstalled()', phase_two_host)
         self.assertIn('suspend fun isGraniteEditModelInstalled()', orchestrator)
-        staged_pointer = self.read('Models/Language/Granite3.3-2B-Instruct/granite-3.3-2b-instruct-Q4_K_M.gguf')
-        self.assertIn('oid sha256:787cd06d2daea37e4ec85ff29fbc2fff49cd370f71949a6efc57a3db7e12ca10', staged_pointer)
-        self.assertNotIn('oid sha256:ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852', staged_pointer)
+        model_workflow = self.read('.github/workflows/download-model-binaries.yml')
+        self.assertIn('Replace staged Granite GGUF with the immutable IBM publisher artifact', model_workflow)
+        self.assertIn('5696108c96089f29893129f14ab5b1c66c32f3e2', model_workflow)
+        self.assertIn('ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852', model_workflow)
+        self.assertIn('test "$actual_bytes" = "$expected_bytes"', model_workflow)
+        self.assertIn('Models/Language/Granite3.3-2B-Instruct', model_workflow)
 
     def test_granite_native_generation_is_json_grammar_constrained(self):
         bridge = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
