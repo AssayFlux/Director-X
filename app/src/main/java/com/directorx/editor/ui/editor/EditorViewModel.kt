@@ -3580,18 +3580,21 @@ class EditorViewModel @Inject constructor(
         _state.update { it.copyAi { ai -> ai.copy(aiEditIsRunning = true, aiEditReadyToApply = false, aiEditError = null) } }
         aiEditJob = viewModelScope.launch {
             try {
-                val validation = withContext(Dispatchers.IO) {
-                    runCatching { AiEditPreviewValidator.validateLocalMedia(appContext, compiled.document) }
-                        .getOrElse { failure ->
-                            AiEditPreviewValidation(
-                                videoDecoded = false,
-                                audioDecoded = false,
-                                clipTimingValid = false,
-                                timelineCovered = false,
-                                durationMs = compiled.document.project.durationMs,
-                                warnings = listOf("Preview validation failed: ${failure.message ?: failure.javaClass.simpleName}"),
-                            )
-                        }
+                val validation = try {
+                    AiEditPreviewValidator.validateLocalMediaCancellable(appContext, compiled.document)
+                } catch (cancelled: CancellationException) {
+                    // runCatching must not turn a user cancellation into a validation
+                    // failure: doing so would continue and apply a plan the user cancelled.
+                    throw cancelled
+                } catch (failure: Exception) {
+                    AiEditPreviewValidation(
+                        videoDecoded = false,
+                        audioDecoded = false,
+                        clipTimingValid = false,
+                        timelineCovered = false,
+                        durationMs = compiled.document.project.durationMs,
+                        warnings = listOf("Preview validation failed: ${failure.message ?: failure.javaClass.simpleName}"),
+                    )
                 }
                 if (generation != aiEditGeneration) return@launch
                 val applied = applyAiEditDocument(compiled, request.baseProjectRevision)
