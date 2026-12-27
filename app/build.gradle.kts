@@ -23,7 +23,7 @@ fun resolveSigningSecret(vararg keys: String): String? {
 }
 
 val appVersionProperties = Properties().apply {
-    rootProject.file("version.properties").inputStream().use(::load)
+    rootProject.file("version.properties").inputStream().use { load(it) }
 }
 val directorXVersionName = appVersionProperties.getProperty("versionName")
     ?: throw GradleException("version.properties must define versionName")
