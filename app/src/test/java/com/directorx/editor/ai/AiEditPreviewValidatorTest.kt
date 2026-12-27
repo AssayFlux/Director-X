@@ -6,6 +6,7 @@ import com.directorx.editor.model.Clip
 import com.directorx.editor.model.Project
 import com.directorx.editor.model.Track
 import com.directorx.editor.model.TrackType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,6 +41,29 @@ class AiEditPreviewValidatorTest {
         assertTrue(report.clipTimingValid)
         assertTrue(report.timelineCovered)
         assertTrue(report.isExportEligible)
+    }
+
+    @Test
+    fun samplesBeginningMiddleAndFinalSourcePositionsForEachVideoClip() {
+        val project = Project(id = "project-1", durationMs = 5_000L)
+        val document = ProjectDocumentApplicator.fromTimelineExchange(
+            project,
+            listOf(Track(id = "video", type = TrackType.VIDEO, index = 0, clips = listOf(clip("v1", 0L, 5_000L)))),
+        )
+        val sampledTimesUs = linkedSetOf<Long>()
+
+        val report = AiEditPreviewValidator.validate(
+            document,
+            { _, timeUs ->
+                sampledTimesUs += timeUs
+                timeUs != 2_500_000L
+            },
+            { true },
+        )
+
+        assertEquals(setOf(0L, 2_500_000L, 4_999_000L), sampledTimesUs)
+        assertFalse(report.videoDecoded)
+        assertFalse(report.isExportEligible)
     }
 
     @Test
