@@ -127,7 +127,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("Skipped stale autosave snapshot", autosave)
         self.assertIn("request.copy(writeDisposition = disposition)", autosave)
         self.assertIn("AutoSaveWriteDisposition.SUPERSEDED", autosave)
-        self.assertIn("Recovering an interrupted project commit", autosave)
+        self.assertIn("Interrupted journals and autosave temps are compared by document", autosave)
         view_model = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt")
         self.assertIn("AutoSaveWriteDisposition.UNCHANGED", view_model)
         self.assertIn("AutoSaveWriteDisposition.SUPERSEDED", view_model)
