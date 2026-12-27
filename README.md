@@ -248,10 +248,26 @@ Examples of model-backed or AI-assisted areas in the codebase include:
 | Backend services | Firebase components for configured membership and related services |
 | Build system | Gradle Kotlin DSL + CMake |
 
-**Engine clarification:** MOLI is Director X's native C++ orchestration engine—not a branding-only module and not merely the WAVE audio feature. Gamma compiles the shared C++20 engine core and MADAM memory subsystem into `moli_engine`, links that into the JNI shared library `libdirectorx_moli.so`, and loads it from `MoliEngineBridge`. MOLI owns native job/plan execution, ToolRegistry dispatch, cancellation/progress plumbing and memory admission. Android-specific work is deliberately hosted by Kotlin adapters attached by the Hilt `MoliMediaOrchestrator`; Media3 and Android platform APIs remain part of the application media stack. FFmpeg is an optional native media-processing dependency used by selected MOLI workers, not the MOLI engine itself.
+**Engine clarification:** MOLI is Director X's native C++20 orchestration engine, not a branding-only module or merely the WAVE audio feature. Alpha compiles the shared engine core and MADAM memory subsystem into `moli_engine`, links the JNI library `libdirectorx_moli.so`, and loads it through `MoliEngineBridge`. MOLI owns typed job/plan execution, ToolRegistry dispatch, cancellation/progress plumbing and memory admission. Android-specific work is hosted by Kotlin adapters attached by the Hilt `MoliMediaOrchestrator`; Media3 and Android platform APIs remain part of the application media stack.
 
-The exact native libraries, model files and runtime dependencies are versioned in the repository. Direct upstream FFmpeg 9.1 source is vendored under `third_party/Media/Codecs/FFmpeg/`. The four ABI packages and schema-2 manifests are present on Gamma, and the FFmpeg build/promotion matrix plus promotion job succeeded in run [#51763343468](https://github.com/AssayFlux/Director-X/actions/runs/51763343468). However, that run's downstream Android verification failed while setting up the Android SDK; the latest verification run [#51782115688](https://github.com/AssayFlux/Director-X/actions/runs/51782115688) failed at the pinned SDK/NDK installation step as well. Therefore the repository contains the promoted runtime packages, but the current branch does **not** yet have a successful end-to-end Gradle/native build result from those workflows. CMake still validates each ABI's libraries, SONAMEs, headers and provenance before enabling FFmpeg-backed workers. Third-party components retain their own licenses and notices.
+The current MOLI catalogue contains 18 identities: 11 Android-hosted Kotlin workers (PIXEL, VOX, VISION, TRACK, FLOW, UPSCALE, CHROMA, DENOISE, BEAT, SCENE and GRANITE_EDIT), six native workers (LENS, ORBIT, FORGE, WAVE, SCRIBE and GRANITE), and SAGE as a planner role rather than a media Tool. A catalogue entry is not proof of runtime availability; dispatcher attachment, model readiness, FFmpeg ABI readiness and device acceptance are separate gates. See [the Android MOLI integration notes](app/src/main/cpp/README.md).
 
+Direct upstream FFmpeg 9.1 is vendored under `third_party/Media/Codecs/FFmpeg/`. Its six shared libraries, configured headers and schema-2 manifests are present for the four configured Android ABIs. CMake checks package provenance, ABI, hashes, SONAMEs and required headers before enabling FFmpeg-dependent paths. This source/package evidence does not establish that the current Alpha revision builds, that libraries load on supported devices, or that every editor media operation is accepted. The Android Code Quality workflow is the current repository verification path; inspect the run for the exact commit before claiming a successful build or test. Physical-device playback, media integrity and preview/export parity remain separate acceptance gates.
+
+### Native engine integration
+
+```text
+Android app (Kotlin / Compose)
+  ├── Media3 preview and export coordination
+  ├── MoliMediaOrchestrator (Android worker host)
+  └── MoliEngineBridge (JNI)
+       └── moli_engine
+            ├── MOLI C++20 job / ToolRegistry core
+            ├── MADAM memory admission and governor
+            └── typed native media workers
+```
+
+FFmpeg is an optional native media-processing dependency used by selected workers, not the MOLI engine itself. Keep arbitrary shell/FFmpeg command execution out of model output and editor call sites. Model-generated edits must pass typed allowlists and canonical ProjectDocument revision/transaction boundaries.
 ## Runtime capability registry
 
 The tables below are generated from `scripts/capability_registry.json`; runtime and public status are kept in sync by the repository parity test.
