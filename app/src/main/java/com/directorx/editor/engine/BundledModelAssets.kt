@@ -103,9 +103,13 @@ object BundledModelAssets {
         // their own integrity checks before inference. A versionCode bump
         // invalidates this marker and causes a verified re-extraction.
         val installMarker = File(root, "bundled-model-assets-v${BuildConfig.VERSION_CODE}")
+        // The marker is only a performance hint, never an integrity authority.
+        // Verify every pinned digest even on the fast path so same-length corruption
+        // or a partially restored backup cannot silently bypass model validation.
         if (installMarker.isFile && payloads.all { payload ->
                 val target = File(root, payload.targetPath)
-                target.isFile && target.length() > 0L
+                target.isFile && target.length() > 0L &&
+                    (payload.sha256 == null || sha256(target) == payload.sha256)
             }
         ) {
             return@withContext Result(
@@ -114,6 +118,8 @@ object BundledModelAssets {
                 unavailable = emptyList(),
             )
         }
+        // A stale marker must not survive a failed repair attempt.
+        if (installMarker.exists()) installMarker.delete()
 
         payloads.forEach { payload ->
             val target = File(root, payload.targetPath)
@@ -130,15 +136,36 @@ object BundledModelAssets {
                 check(parent.exists() || parent.mkdirs()) { "Cannot create ${parent.absolutePath}" }
                 val staged = File(parent, "${target.name}.installing")
                 staged.delete()
-                context.assets.open(payload.assetPath).use { input ->
-                    staged.outputStream().buffered().use { output -> input.copyTo(output) }
+                java.io.FileOutputStream(staged).use { fileOutput ->
+                    context.assets.open(payload.assetPath).use { input ->
+                        fileOutput.buffered().use { output -> input.copyTo(output) }
+                    }
+                    fileOutput.fd.sync()
                 }
                 check(staged.isFile && staged.length() > 0L) { "Empty bundled asset: ${payload.assetPath}" }
                 payload.sha256?.let { expected ->
                     check(sha256(staged) == expected) { "Bundled asset checksum mismatch: ${payload.assetPath}" }
                 }
-                if (target.exists()) check(target.delete()) { "Cannot replace ${target.absolutePath}" }
-                check(staged.renameTo(target)) { "Cannot publish ${target.absolutePath}" }
+                // Keep the previous verified copy until the staged replacement is
+                // ready. If publication fails, restore it instead of leaving the
+                // model path missing after an interrupted install.
+                val backup = File(parent, "${target.name}.previous")
+                backup.delete()
+                val hadTarget = target.exists()
+                if (hadTarget) check(target.renameTo(backup)) {
+                    "Cannot stage existing model for replacement: ${target.absolutePath}"
+                }
+                try {
+                    check(staged.renameTo(target)) { "Cannot publish ${target.absolutePath}" }
+                    check(target.isFile && target.length() == staged.length().takeIf { staged.exists() } ?: target.length()) {
+                        "Published model failed its size check: ${target.absolutePath}"
+                    }
+                    backup.delete()
+                } catch (failure: Throwable) {
+                    target.delete()
+                    if (hadTarget && backup.exists()) backup.renameTo(target)
+                    throw failure
+                }
                 installed += payload.targetPath
             } catch (failure: Exception) {
                 File(target.parentFile, "${target.name}.installing").delete()
