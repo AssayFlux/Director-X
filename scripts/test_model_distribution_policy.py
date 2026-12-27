@@ -42,6 +42,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
     def test_bundled_model_replacement_is_synced_and_rollback_safe(self):
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
         self.assertIn("fileOutput.fd.sync()", installer)
+        self.assertIn("markerOutput.fd.sync()", installer)
         self.assertIn("val stagedLength = staged.length()", installer)
         self.assertIn("val backup = File(target.parentFile ?: root, \"${target.name}.previous\")", installer)
         self.assertIn("if (hadTarget && backup.exists()) backup.renameTo(target)", installer)
