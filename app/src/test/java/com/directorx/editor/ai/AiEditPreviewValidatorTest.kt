@@ -9,6 +9,7 @@ import com.directorx.editor.model.TrackType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.CancellationException
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -64,6 +65,26 @@ class AiEditPreviewValidatorTest {
         assertEquals(setOf(0L, 2_500_000L, 4_999_000L), sampledTimesUs)
         assertFalse(report.videoDecoded)
         assertFalse(report.isExportEligible)
+    }
+
+    @Test(expected = CancellationException::class)
+    fun cancellationDuringFrameSamplingIsNotConvertedIntoAValidationFailure() {
+        val project = Project(id = "project-1", durationMs = 5_000L)
+        val document = ProjectDocumentApplicator.fromTimelineExchange(
+            project,
+            listOf(Track(id = "video", type = TrackType.VIDEO, index = 0, clips = listOf(clip("v1", 0L, 5_000L)))),
+        )
+        var checks = 0
+
+        AiEditPreviewValidator.validate(
+            document = document,
+            probeVideoFrame = { _, _ -> true },
+            probeAudioTrack = { true },
+            checkActive = {
+                checks++
+                if (checks == 3) throw CancellationException("AI preview cancelled")
+            },
+        )
     }
 
     @Test
