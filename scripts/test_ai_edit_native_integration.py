@@ -55,6 +55,11 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("kGraniteJsonObjectGrammar", bridge)
         self.assertIn("llama_sampler_chain_add(sampler, json_grammar)", bridge)
         self.assertIn("llama_sampler_chain_add(sampler, llama_sampler_init_greedy())", bridge)
+        model = self.read("app/src/main/java/com/directorx/editor/ai/GraniteEditModel.kt")
+        self.assertIn("GraniteNativeBridge.nativeResetCancel()", model)
+        self.assertIn("external fun nativeResetCancel()", model)
+        self.assertIn("nativeResetCancel(JNIEnv*", bridge)
+        self.assertNotIn("g_cancel_requested.store(false, std::memory_order_relaxed);\\n    std::lock_guard<std::mutex> guard(g_mutex);", bridge)
 
     def test_granite_bridge_uses_non_deprecated_llama_batch_api(self):
         bridge = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
