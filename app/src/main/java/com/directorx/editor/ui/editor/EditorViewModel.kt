@@ -17,6 +17,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.directorx.editor.R
 import com.directorx.editor.ai.AiFeatures
+import com.directorx.editor.ai.AiEditRequest
+import com.directorx.editor.ai.CompiledAiEditDocument
 import com.directorx.editor.ai.AutoEditIntent
 import com.directorx.editor.ai.AutoEditResult
 import com.directorx.editor.engine.AiUsageLedger
@@ -6099,11 +6101,13 @@ class EditorViewModel @Inject constructor(
             selectedClipId = _state.value.selectedClipId,
             selectedTrackId = _state.value.selectedTrackId,
             selectedClipIds = _state.value.selectedClipIds,
-            aiUsageLedger = _state.value.aiUsageLedger
+            aiUsageLedger = _state.value.aiUsageLedger,
+            project = _state.value.project
         )
 
         _state.update {
             val restored = recalculateDuration(it.withUndoDocument(action).copy(
+                project = action.project ?: it.project,
                 undoStack = undoStack.dropLast(1),
                 redoStack = (it.redoStack + currentAction).takeLast(50)
             ))
@@ -6144,11 +6148,13 @@ class EditorViewModel @Inject constructor(
             selectedClipId = _state.value.selectedClipId,
             selectedTrackId = _state.value.selectedTrackId,
             selectedClipIds = _state.value.selectedClipIds,
-            aiUsageLedger = _state.value.aiUsageLedger
+            aiUsageLedger = _state.value.aiUsageLedger,
+            project = _state.value.project
         )
 
         _state.update {
             val restored = recalculateDuration(it.withUndoDocument(action).copy(
+                project = action.project ?: it.project,
                 redoStack = redoStack.dropLast(1),
                 undoStack = (it.undoStack + currentAction).takeLast(50)
             ))
@@ -6592,6 +6598,7 @@ class EditorViewModel @Inject constructor(
             selectedTrackId = state.selectedTrackId,
             selectedClipIds = state.selectedClipIds,
             aiUsageLedger = state.aiUsageLedger,
+            project = state.project,
         )
     }
 
@@ -6608,6 +6615,7 @@ class EditorViewModel @Inject constructor(
         _state.update { state ->
             val restored = recalculateDuration(state.withUndoDocument(action))
             restored.copy(
+                project = action.project ?: state.project,
                 playheadMs = action.playheadMs.coerceIn(
                     0L,
                     restored.totalDurationMs.coerceAtLeast(0L),
@@ -6866,6 +6874,83 @@ class EditorViewModel @Inject constructor(
      * The project identity and non-timeline editor data remain intact; the canonical
      * ProjectDocument boundary is used to construct the imported timeline payload.
      */
+    /**
+     * Revision token for an AI edit request. Capture it with the selected media
+     * fingerprints and reject the result if the editor changes during inference.
+     */
+    fun currentAiEditProjectRevision(): String = currentProjectFingerprint(_state.value)
+
+    suspend fun createAiEditDocument(request: AiEditRequest): CompiledAiEditDocument {
+        val snapshot = _state.value
+        require(request.projectId == snapshot.project.id) { "AI edit request targets another project" }
+        require(request.baseProjectRevision == currentProjectFingerprint(snapshot)) {
+            "Project changed before AI editing started; refresh the source selection"
+        }
+        return moliMediaOrchestrator.createAiEditDocument(snapshot.project, request)
+    }
+
+    /**
+     * Commit a compiled AI timeline through the live editor state boundary.
+     * Stale results are rejected; undo, preview rebuild and autosave are included.
+     */
+    fun applyAiEditDocument(
+        compiled: CompiledAiEditDocument,
+        expectedProjectRevision: String,
+    ): Boolean {
+        val before = _state.value
+        if (compiled.document.project.id != before.project.id ||
+            expectedProjectRevision.isBlank() ||
+            currentProjectFingerprint(before) != expectedProjectRevision ||
+            compiled.document.state.tracks.none { it.type == TrackType.VIDEO && it.clips.isNotEmpty() }
+        ) {
+            showToast("AI edit is stale or contains no video timeline. Generate it again.", ToastSeverity.Warning)
+            return false
+        }
+        runCatching { ProjectDocumentApplicator.encode(compiled.document) }.getOrElse {
+            showToast("AI edit document failed validation: ${it.message ?: "invalid document"}", ToastSeverity.Error)
+            return false
+        }
+
+        val imported = compiled.document.state
+        val importedTracks = ensureEditorTracks(imported.tracks)
+        val firstTrack = importedTracks.firstOrNull { it.clips.isNotEmpty() } ?: importedTracks.firstOrNull()
+        val firstClip = firstTrack?.clips?.firstOrNull()
+        saveUndoState("AI edit")
+        try {
+            _state.update { current ->
+                check(current.project.id == compiled.document.project.id &&
+                    currentProjectFingerprint(current) == expectedProjectRevision) {
+                    "Project changed before the AI timeline could be committed"
+                }
+                recalculateDuration(current.copy(
+                    project = compiled.document.project.copy(
+                        id = current.project.id,
+                        name = current.project.name,
+                        createdAt = current.project.createdAt,
+                        version = maxOf(current.project.version + 1, compiled.document.project.version),
+                    ),
+                    tracks = importedTracks,
+                    textOverlays = imported.textOverlays,
+                    timelineMarkers = imported.timelineMarkers,
+                    playheadMs = 0L,
+                    selectedTrackId = firstTrack?.id,
+                    selectedClipId = firstClip?.id,
+                    selectedClipIds = firstClip?.let { setOf(it.id) }.orEmpty(),
+                ))
+            }
+        } catch (error: Exception) {
+            _state.update { it.copy(undoStack = it.undoStack.dropLast(1)) }
+            showToast(error.message ?: "AI edit could not be committed.", ToastSeverity.Warning)
+            return false
+        }
+        _playheadMs.value = _state.value.playheadMs
+        rebuildPlayerTimeline()
+        saveProject()
+        compiled.warnings.forEach { showToast(it, ToastSeverity.Warning) }
+        showToast("AI edit applied to the editable timeline.", ToastSeverity.Success)
+        return true
+    }
+
     fun applyTimelineExchangeImport(result: TimelineImportEngine.ImportResult) {
         if (!result.readyForAtomicCommit) {
             showToast(text(R.string.vm_timeline_import_not_ready), ToastSeverity.Warning)
