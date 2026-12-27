@@ -48,7 +48,15 @@ object AiEditPreviewValidator {
             ).distinct().map { it * 1_000L }
             val decoded = sampleTimesUs.all { timeUs ->
                 checkActive()
-                runCatching { probeVideoFrame(clip.sourceUri, timeUs) }.getOrDefault(false)
+                val sampleDecoded = try {
+                    probeVideoFrame(clip.sourceUri, timeUs)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    false
+                }
+                checkActive()
+                sampleDecoded
             }
             if (!decoded) missing += (clip.assetId ?: clip.id)
             decoded
@@ -218,6 +226,8 @@ object AiEditPreviewValidator {
                 }
             }
             return decodedPcm
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             return false
         } finally {
