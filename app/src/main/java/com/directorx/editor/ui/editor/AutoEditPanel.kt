@@ -58,6 +58,7 @@ fun AutoEditPanel(
     aiEditError: String?,
     aiEditReadyToApply: Boolean,
     aiEditPreviewReady: Boolean,
+    aiEditPreviewValidated: Boolean,
     aiEditRevisionCount: Int,
     aiEditRevisionPrompt: String,
     onAiEditPromptChange: (String) -> Unit,
@@ -409,7 +410,7 @@ fun AutoEditPanel(
                 OutlinedButton(onClick = onPreviewAiEditInEditor, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ai_edit_play_preview))
                 }
-                Button(onClick = onExportApprovedAiEdit, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onExportApprovedAiEdit, enabled = aiEditPreviewValidated, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ai_edit_approve_export))
                 }
                 OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
