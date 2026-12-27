@@ -29,9 +29,19 @@ object AiEditPreviewValidator {
         val warnings = mutableListOf<String>()
 
         val videoDecoded = videoClips.isNotEmpty() && videoClips.all { clip ->
-            val decoded = runCatching {
-                probeVideoFrame(clip.sourceUri, clip.trimStartMs * 1_000L)
-            }.getOrDefault(false)
+            // Probe the beginning, middle and final in-range source positions.
+            // This catches more truncated/corrupt clips than a single first-frame
+            // sample, while remaining a bounded structural check (not playback QA).
+            val sourceStartMs = clip.trimStartMs.coerceAtLeast(0L)
+            val sourceEndMs = clip.trimEndMs.coerceAtLeast(sourceStartMs)
+            val sampleTimesUs = listOf(
+                sourceStartMs,
+                sourceStartMs + (sourceEndMs - sourceStartMs) / 2L,
+                (sourceEndMs - 1L).coerceAtLeast(sourceStartMs),
+            ).distinct().map { it * 1_000L }
+            val decoded = sampleTimesUs.all { timeUs ->
+                runCatching { probeVideoFrame(clip.sourceUri, timeUs) }.getOrDefault(false)
+            }
             if (!decoded) missing += (clip.assetId ?: clip.id)
             decoded
         }
