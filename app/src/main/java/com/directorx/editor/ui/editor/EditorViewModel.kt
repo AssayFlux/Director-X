@@ -7001,6 +7001,109 @@ class EditorViewModel @Inject constructor(
     fun applyStabilizationProfileImport() = aiToolsDelegate.applyStabilizationProfileImport()
     fun dismissStabilizationProfileImport() = aiToolsDelegate.dismissStabilizationProfileImport()
     fun exportStabilizationProfile() = aiToolsDelegate.exportStabilizationProfile()
+    // --- v3.69 feature hub ---
+    fun showV369Features() = showPanel(PanelId.V369_FEATURES)
+    fun hideV369Features() = hidePanel(PanelId.V369_FEATURES)
+
+    // AI Tools
+    fun downloadWhisperModel() = aiToolsDelegate.downloadWhisperModel()
+    fun deleteWhisperModel() = aiToolsDelegate.deleteWhisperModel()
+    fun saveAsTemplate(name: String) = aiToolsDelegate.saveAsTemplate(name)
+
+    fun exportTemplate(templateId: String) {
+        viewModelScope.launch {
+            try {
+                val exportResult = withContext(Dispatchers.IO) {
+                    val template = templateManager.getTemplate(templateId) ?: return@withContext null
+                    val dir = File(appContext.getExternalFilesDir(null) ?: appContext.filesDir, "templates").apply { mkdirs() }
+                    val sanitized = sanitizeFileName(template.name, fallback = "template")
+                    val outputFile = File(dir, "$sanitized.directorx-template")
+                    val success = templateManager.exportTemplateToFile(template.id, outputFile)
+                    if (!success) return@withContext null
+                    template to outputFile
+                }
+                if (exportResult != null) {
+                    val (_, outputFile) = exportResult
+                    showToast(text(R.string.vm_template_exported_toast, outputFile.name))
+                    val uri = runCatching {
+                        androidx.core.content.FileProvider.getUriForFile(
+                            appContext,
+                            "${appContext.packageName}.fileprovider",
+                            outputFile
+                        )
+                    }.getOrElse { error ->
+                        AppLog.w("EditorViewModel", "Template export FileProvider handoff failed", error)
+                        showToast(appContext.getString(R.string.editor_share_location_failed))
+                        return@launch
+                    }
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    appContext.startActivity(
+                        Intent.createChooser(shareIntent, "Share Template")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                } else {
+                    showToast(text(R.string.vm_template_export_failed_toast))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                AppLog.e("EditorViewModel", "Template export failed", e)
+                showToast(text(R.string.project_template_export_failed))
+            }
+        }
+    }
+
+    fun importTemplate(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                val template = templateManager.importTemplateFromUri(uri)
+                if (template != null) {
+                    showToast(text(R.string.vm_template_imported_toast, template.name))
+                } else {
+                    showToast(text(R.string.vm_template_import_failed_toast))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                AppLog.e("EditorViewModel", "Template import failed", e)
+                showToast(text(R.string.editor_import_failed_toast))
+            }
+        }
+    }
+
+    fun downloadUpscaleModel() = aiToolsDelegate.downloadUpscaleModel()
+    fun cancelUpscaleModelDownload() = aiToolsDelegate.cancelUpscaleModelDownload()
+    fun deleteUpscaleModel() = aiToolsDelegate.deleteUpscaleModel()
+    fun downloadFrameInterpolationModel() = aiToolsDelegate.downloadFrameInterpolationModel()
+    fun cancelFrameInterpolationModelDownload() = aiToolsDelegate.cancelFrameInterpolationModelDownload()
+    fun deleteFrameInterpolationModel() = aiToolsDelegate.deleteFrameInterpolationModel()
+    fun downloadStyleTransferModel() = aiToolsDelegate.downloadStyleTransferModel()
+    fun cancelStyleTransferModelDownload() = aiToolsDelegate.cancelStyleTransferModelDownload()
+    fun deleteStyleTransferModel() = aiToolsDelegate.deleteStyleTransferModel()
+    fun downloadMattingModel() = aiToolsDelegate.downloadMattingModel()
+    fun cancelMattingModelDownload() = aiToolsDelegate.cancelMattingModelDownload()
+    fun completeTapToSegment(x: Float, y: Float) = aiToolsDelegate.completeTapToSegment(x, y)
+    fun cancelTapToSegment() = aiToolsDelegate.cancelTapToSegment()
+    fun downloadSegmentationModel() = aiToolsDelegate.downloadSegmentationModel()
+    fun deleteSegmentationModel() = aiToolsDelegate.deleteSegmentationModel()
+    fun downloadInpaintingModel() = aiToolsDelegate.downloadInpaintingModel()
+    fun deleteInpaintingModel() = aiToolsDelegate.deleteInpaintingModel()
+
+    fun runAiTool(toolId: String) = aiToolsDelegate.runAiTool(toolId)
+    fun runAiToolAfterRequirement(toolId: String) = aiToolsDelegate.runAiToolAfterRequirement(toolId)
+    fun cancelAiTool() = aiToolsDelegate.cancelAiTool()
+    fun applyStabilizationPreview() = aiToolsDelegate.applyStabilizationPreview()
+    fun dismissStabilizationPreview() = aiToolsDelegate.dismissStabilizationPreview()
+    fun previewStabilizationProfile(uri: Uri) = aiToolsDelegate.previewStabilizationProfile(uri)
+    fun applyStabilizationProfileImport() = aiToolsDelegate.applyStabilizationProfileImport()
+    fun dismissStabilizationProfileImport() = aiToolsDelegate.dismissStabilizationProfileImport()
+    fun exportStabilizationProfile() = aiToolsDelegate.exportStabilizationProfile()
+
     fun dismissAiRequirementPrompt() {
         val current = _state.value.aiRequirementPrompt ?: return
         _state.update {
