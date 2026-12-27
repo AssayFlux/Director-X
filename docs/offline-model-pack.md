@@ -1,102 +1,143 @@
-# Director X fully offline model-pack architecture
+# Director X complete offline model distribution
 
-Status: architecture and release-gate specification; implementation is not yet complete.
+Status: target architecture and release-gate specification. This document is not evidence that the installer, model integrations, or device acceptance are complete.
 
-## User requirement
+## Product decision
 
-Director X must not depend on a model host, cloud inference API, account, or network connection for its editing workflow. After the application and its model pack have been installed and verified locally, launch, media import, analysis, AI inference, timeline editing, preview, render, save, recovery, and export must work in airplane mode.
+The user has explicitly chosen to include **all selected AI models and all existing models whose exact weight artifacts are legally cleared for redistribution** in the Director X distribution, even if the installation is several gigabytes. Do not optimise for a small download by silently omitting models or requiring users to fetch models from external hosts.
 
-This does not mean Android, Gradle, Google Play, or a device can be provisioned without any initial transfer. The user must receive the app and model bytes through an installation medium (Play Store, local file transfer, USB, SD card, or a preloaded device).
+The app must operate without a network connection after installation/provisioning. Model inference, media import, analysis, editing, preview, project save/recovery, render and export must be local. No cloud inference, model-host dependency, account requirement, or network fallback is permitted for core features.
 
-## Delivery model
+"All models" does not override licensing. Models with unresolved redistribution/commercial rights must remain blocked from the public distribution until written clearance is recorded. The current documented MODNet and LaMa gates remain blockers. Any other model with a research-only, non-commercial, voice/data, or unclear weight license must be handled the same way.
 
-Maintain two compatible release artifacts:
+## Delivery targets
 
-1. **Google Play AAB**: the normal signed Play distribution. It may contain the models that fit the accepted Play package budget. Any Play-delivered asset pack is not described as zero-network provisioning; Play must deliver those bytes during installation/update.
-2. **Offline sideload bundle**: a signed APK set plus a versioned model-pack archive and SHA-256 manifest. Transfer the bundle to the device by USB, SD card, local computer, or other user-controlled local media. Import/extract it locally. No model URL is required.
+Produce both:
 
-The offline bundle must not silently download missing files. If a required model is absent, report the missing model and request a local pack import. The app must never claim that a model is installed merely because its registry entry exists.
+1. **Google Play AAB**: include all legally cleared model assets using install-time delivery, split into multiple asset packs when necessary. Install-time packs are available at launch after Google Play has delivered them. A first Play installation/update still requires Google Play to transfer the app and assets; do not promise an install from Play with no initial network. Once installation completes, all included model features must work in airplane mode.
+2. **Complete offline sideload distribution**: a signed, device-compatible APK set plus all model packs and a manifest, delivered together as one release bundle (or a clearly versioned set of files). Users transfer it by USB, SD card or local computer and install/import locally. No external model URL is required. Do not distribute a partial set of split APKs; use bundletool to create a complete APK set for the target device or supported universal install artifact.
 
-## Model pack contract
+The offline sideload distribution is the path for a user who wants to install Director X without internet access at all. Play delivery and local sideload delivery must use the same model manifest, hashes, runtime contracts and capability registry.
 
-The archive should contain:
-- `manifest.json` with schema version, app compatibility range, pack version, model IDs, immutable source revision, exact relative path, byte length, SHA-256, runtime format, tensor contract identifier, license identifier, and activation state;
-- model payload files under stable, model-ID-scoped paths;
-- exact model-weight license texts and attribution notices;
-- a top-level checksum file.
+## Google Play size planning
 
-Installer requirements:
-- accept only a user-selected local `content://` document (Storage Access Framework); never accept arbitrary filesystem paths from external intents;
-- reject path traversal, absolute paths, symlinks, duplicate entries, unexpected files, oversized entries, decompression bombs, unsupported schema versions, and incompatible app versions;
-- stage under app-private storage, enforce declared and hard maximum byte counts, verify every file's size and SHA-256, validate the manifest and required runtime contract, then atomically publish the complete pack;
-- preserve the previously active pack until the new pack is fully verified; support rollback and interrupted-install recovery;
-- expose installed / missing / corrupt / incompatible / license-blocked / runtime-unavailable states per model;
-- keep the install process cancellable and report progress without making the app unusable;
-- never activate a model whose license gate or runtime compatibility gate is unresolved.
+Google Play's current published limits are based on compressed download size. The current documentation lists up to 500 MB for the base module, 500 MB per feature module, 1.5 GB per individual asset pack, and 4 GB combined for modules plus install-time asset packs. Asset packs delivered fast-follow/on-demand have a separate larger cumulative allowance, but those delivery modes require a post-install transfer and do not satisfy the requirement that all AI models are ready at first launch offline. Therefore use install-time asset packs for the complete Play model inventory, and split the model inventory across packs under the individual pack limit. Verify actual compressed sizes with bundletool and Play Console; do not assume the approximate 2.28 GB raw model inventory will compress materially because model weights are already compressed/quantized.
 
-## Runtime and network policy
+Play install-time asset packs are downloaded by Play during installation/update. This is not a runtime cloud dependency, but it is an initial network transfer. Google Play's documented install-time asset packs are immediately available at app launch. Keep a complete offline sideload route for users who cannot use Play's transfer.
 
-- Core editing and all locally provisioned AI features must have no network dependency.
-- ModelDownloadManager's HTTP download path must not be the fallback for an offline-pack installation or for a feature advertised as ready offline.
-- Optional services (billing, update checks, Firebase analytics/diagnostics, crash reporting) must be isolated from editing and must fail gracefully offline. Do not claim those services themselves work offline.
-- Do not remove INTERNET permission blindly: optional services may still use it. Instead, test the complete core workflow with network access disabled and ensure no core code blocks on remote services.
-- Model inference is local: ONNX Runtime, MediaPipe/TFLite, llama.cpp and Sherpa-ONNX are runtime dependencies as appropriate. FFmpeg remains the media decode/filter/encode/mux backend; it is not a model runtime.
-- Do not load all weights simultaneously. Use a memory-aware model scheduler, serialized heavy inference where required, and unload/release sessions under memory pressure.
+Official references:
+- https://support.google.com/googleplay/android-developer/answer/9859372
+- https://developer.android.com/guide/playcore/asset-delivery
+- https://developer.android.com/guide/app-bundle/
 
-## Alpha audit snapshot (2026-12-27)
+## Model inventory and activation
 
-The Alpha branch head inspected for this audit was `90ced0a371ef6540775141397cc7e3c6ed75ea38`.
+The seven newly selected models are required distribution candidates:
+- EfficientDet-Lite0 INT8
+- Pose Landmarker Lite
+- Silero VAD
+- YAMNet
+- SigLIP2 W8A16 (both image and text encoders, tokenizer/config and required metadata)
+- Whisper multilingual Tiny (matching encoder, decoder, tokenizer, vocabulary and generation/config files)
+- Granite 3.3 2B Instruct Q4_K_M (GGUF, tokenizer and exact Granite chat template/config)
 
-Observed repository implementation:
-- `BundledModelAssets.kt` extracts a fixed allowlist of Whisper tiny.en, Selfie Segmenter, SAM 2.1, Kokoro, Piper, and Granite TTM-R2 assets into app-private storage. This is a partial in-APK extraction mechanism, not a general offline model-pack importer.
-- `ModelDownloadManager.kt` contains an HTTPS download implementation and connectivity checks. This remains useful for explicitly online/optional flows but does not satisfy the requested self-contained provisioning path.
-- `app/build.gradle.kts` has a generated bundled-assets copy task and includes its output directory in the Android assets source set. The preBuild dependency wiring and actual task execution must be verified in CI; do not infer it from the task declaration alone.
-- `docs/models.md` currently says model catalogue weights must not be packaged, which conflicts with the Gradle packaging and BundledModelAssets implementation. Reconcile this documentation before release.
-- The seven newly selected models (EfficientDet-Lite0 INT8, Pose Landmarker Lite, Silero VAD, YAMNet, SigLIP2 W8A16, multilingual Whisper Tiny, and Granite 3.3 2B Instruct Q4_K_M) were not found as integrated model assets/runtime registrations in the inspected Alpha code search. They must be treated as candidates, not integrated features.
-- Granite TTM-R2 is a separate telemetry forecaster; it is not Granite 3.3 2B Instruct and must not be substituted for the AI Director language model.
-- The current Android ONNX Runtime dependency is 1.28.0. The selected Qualcomm SigLIP2 export's documented runtime requirement must be reconciled and device-tested before enabling that model. Do not globally upgrade ORT without testing existing Whisper/SAM/other engines.
-- A model's permissive source repository license is not enough. Review the exact weight artifact, tokenizer, vocabulary, voice, calibration files, and upstream notices separately.
+Also preserve and include existing model inventory assets that have a cleared license and a tested runtime integration, including applicable Whisper tiny.en, SAM 2.1 Hiera Tiny, MediaPipe Selfie Segmenter, Udnie, Real-ESRGAN x4plus, RIFE 4.9, DeepFilterNet, Kokoro/Piper voices, and other existing production models. Do not duplicate mutually exclusive variants or obsolete assets merely to inflate the package; maintain all required supported model variants in the manifest and explain device/capability selection.
 
-## Model activation gates
+Granite TTM-R2 is a separate resource/time-series forecaster, not Granite 3.3 2B Instruct. Keep their runtime identities and capability roles separate.
 
-| Selected model | Intended role | Runtime gate | Distribution / license gate |
+Every model must have:
+- exact immutable upstream revision and artifact URL/provenance;
+- exact byte length and SHA-256 for every payload;
+- model-weight, tokenizer, vocabulary, voice and metadata licenses as separate applicable records;
+- preserved copyright, attribution and NOTICE texts;
+- runtime engine/version, tensor contract, preprocessing and postprocessing contract;
+- ABI/device/delegate compatibility and peak-memory budget;
+- feature capability gate and model-specific acceptance tests.
+
+A model is not production-ready because its file exists or its checksum matches. Do not mark it enabled until licensing, runtime contract, physical-device performance and failure-recovery gates pass.
+
+## Runtime efficiency: include all, load only what is needed
+
+All approved weights are distributed, but never load all model weights into RAM simultaneously. Use:
+- lazy model/session initialization on feature demand;
+- one central model registry with per-model state and capability declarations;
+- a memory-aware scheduler with bounded concurrency and deterministic unload/release;
+- shared FFmpeg-decoded frame/audio buffers where safe, avoiding repeated decode;
+- model-specific input scaling, quantization/delegate selection and bounded inference queues;
+- cancellation, low-memory fallback and graceful capability degradation;
+- a small resident Granite context and bounded context/output; specialist vision/audio models are loaded only for their task and released after use.
+
+FFmpeg remains the media decode/filter/encode/mux backend. It is not a model runtime. MOLI C++20 remains the editing execution authority. Granite plans structured edits; MOLI validates and executes allowlisted commands. No LLM-generated arbitrary shell/FFmpeg command execution.
+
+## Secure local offline pack contract
+
+Each complete model pack contains:
+- versioned `manifest.json` with schema, pack version, app version compatibility, all model IDs, immutable revisions, exact paths, byte lengths, SHA-256, runtime format, tensor contract IDs and license IDs;
+- all required model payloads and sidecar files;
+- exact model license texts, source notices and attributions;
+- top-level checksum manifest.
+
+The local installer must:
+- accept only a user-selected local `content://` document via Android Storage Access Framework;
+- reject path traversal, absolute paths, symlinks, duplicate entries, unexpected files, oversized entries, decompression bombs, unsupported schemas and incompatible app versions;
+- stage in app-private storage, enforce declared and hard byte limits, verify all hashes and sizes, validate runtime contracts, then atomically activate;
+- preserve the previous working pack until the replacement is fully verified; recover from interrupted installs and support rollback;
+- expose installed/missing/corrupt/incompatible/license-blocked/runtime-unavailable state per model;
+- never fetch missing files from the internet and never activate a model whose license or runtime gate is unresolved.
+
+## Alpha audit snapshot (code inspected at Alpha commit 90ced0a371ef6540775141397cc7e3c6ed75ea38)
+
+- `BundledModelAssets.kt` extracts a fixed allowlist of Whisper tiny.en, Selfie Segmenter, SAM 2.1, Kokoro, Piper, and Granite TTM-R2 assets into app-private storage. This is partial bundling, not a complete model-pack installer.
+- `ModelDownloadManager.kt` contains an HTTPS download implementation and connectivity checks. This may remain only as an explicitly optional online convenience; it must not be called by offline provisioning or core offline features.
+- `app/build.gradle.kts` has a generated bundled-assets copy task and includes its output directory in Android assets. Actual task execution, inputs, and release artifact inclusion must be verified in CI.
+- At audit time, `docs/models.md` contradicted the Gradle packaging and `BundledModelAssets` implementation. A subsequent documentation commit reconciled its stated delivery policy; Gradle/runtime behavior still requires implementation and testing.
+- The seven newly selected models were not found as integrated runtime assets/registrations in the inspected code search. Treat them as candidates, not integrated features.
+- Granite TTM-R2 is not Granite 3.3 2B Instruct.
+- Android ONNX Runtime was 1.28.0 at audit. The selected Qualcomm SigLIP2 export's documented runtime requirement must be reconciled and device-tested before enabling it. Do not globally upgrade ORT without regression tests for existing engines.
+- A model source repository license is not sufficient evidence for redistribution of the exact weight artifact, tokenizer, vocabulary, voice, calibration files or metadata.
+
+## Model-specific integration gates
+
+| Model | Intended role | Runtime acceptance | Distribution acceptance |
 |---|---|---|---|
-| EfficientDet-Lite0 INT8 | Object detection | TFLite/MediaPipe adapter, input resize/normalization, labels, output parity, ABI/device tests | Pin exact artifact and verify model-weight license and notices |
-| Pose Landmarker Lite | Pose/landmark detection | MediaPipe Tasks Vision task contract, delegate compatibility, landmark mapping and device tests | Pin exact task file and verify bundled model/metadata notices |
-| Silero VAD | Voice activity detection | ONNX input sample rate, tensor names/shapes, chunk state, timestamps and cancellation | Pin exact ONNX artifact and license |
-| YAMNet | Audio-event classification | TFLite input waveform/sample-rate contract, class map, windowing and event thresholds | Pin exact model and class-map license/notices |
-| SigLIP2 W8A16 | Image/text embedding and semantic retrieval | Qualcomm ONNX ops, ORT/QNN provider/version, tokenizer/text encoder, image preprocessing, device/chipset acceptance | Pin both encoders/tokenizer/config; verify all artifacts' redistribution rights |
-| Whisper multilingual Tiny | Multilingual ASR | Matching encoder/decoder, tokenizer, vocabulary, generation config, language/task tokens and timestamp parity | Do not mix tiny.en vocabulary or decoder assets with multilingual weights |
-| Granite 3.3 2B Instruct Q4_K_M | AI Director reasoning/planning | llama.cpp Android JNI integration, Granite chat template, bounded context/output, JSON/tool-call validation, cancellation, memory/latency and device tests | Pin GGUF revision, tokenizer/chat template, model card and Apache-2.0 notices |
+| EfficientDet-Lite0 INT8 | Object detection | TFLite/MediaPipe adapter, resize/normalization, labels, output parity, ABI/device tests | Exact artifact, license and notices pinned |
+| Pose Landmarker Lite | Pose/landmark detection | MediaPipe Tasks Vision task contract, delegate compatibility, landmark mapping and device tests | Exact task file, metadata, license and notices pinned |
+| Silero VAD | Voice activity detection | ONNX sample rate, tensor names/shapes, chunk state, timestamps and cancellation | Exact ONNX, license and notices pinned |
+| YAMNet | Audio-event classification | TFLite waveform/sample-rate contract, class map, windowing and event thresholds | Model and class-map license/notices pinned |
+| SigLIP2 W8A16 | Image/text embedding | Both encoders, tokenizer/config, Qualcomm ONNX ops, ORT/QNN provider/version, image preprocessing and chipset acceptance | All encoder/tokenizer/config artifacts and licenses pinned |
+| Whisper multilingual Tiny | Multilingual ASR | Matching encoder/decoder, tokenizer, vocabulary, generation config, language/task tokens and timestamp parity | Do not mix tiny.en vocabulary/decoder with multilingual weights |
+| Granite 3.3 2B Instruct Q4_K_M | AI Director reasoning | llama.cpp Android JNI, Granite chat template, bounded context/output, structured tool validation, cancellation, memory/latency and physical-device tests | GGUF revision, tokenizer/chat template, model card and Apache-2.0 notices pinned |
 
-No row is considered production-ready until all runtime and distribution gates are evidenced by automated tests and physical-device acceptance.
+## Existing licensing blockers
 
-## Existing unresolved model licensing gates
-
-The repository's existing model documentation identifies MODNet and LaMa as having outstanding redistribution/commercial review. Do not put either into a redistributable offline pack until those reviews are closed in writing. Re-check the exact model-weight terms for every existing bundled model too; runtime-library licensing and model-weight licensing are separate.
+The current model documentation flags MODNet and LaMa for unresolved redistribution/commercial review. Keep these disabled from the public model pack until cleared in writing. Re-check all existing model weights and voice artifacts; do not infer their terms from the runtime library license. Any research-only or non-commercial model (including previously considered Demucs assets) is excluded from public redistribution unless the rights holder grants the necessary rights. XTTS is not in the installed inventory and must not be represented as included.
 
 ## Required implementation sequence
 
-1. Reconcile `docs/models.md`, Gradle asset-copy inputs, `BundledModelAssets`, and the capability registry so they describe the same actual artifacts.
-2. Add a schema-versioned offline pack manifest and deterministic pack builder. The builder must fail if any required payload is absent, has the wrong digest/size, or lacks a cleared license record. It must not fetch bytes from the network.
-3. Add a SAF-based, hardened, transactional local pack installer and per-model readiness registry.
-4. Route offline features to local verified files only. Keep optional HTTP download paths explicitly separate and never silently invoke them from offline mode.
-5. Integrate each newly selected model only after its runtime contract, preprocessing/postprocessing, checksum, license and physical-device tests are complete.
-6. Add airplane-mode instrumentation coverage for cold start, model readiness, import, analysis, inference, editing, preview, project save/reopen, render and export.
-7. Build and inspect both the Play AAB and offline sideload bundle. Record artifact sizes, checksums, ABI coverage, signing identity, and model inventory. Test installation and operation on clean devices with no network.
+1. Inventory every model payload currently present in Alpha and every newly selected local payload. Record file size, SHA-256, immutable source revision, exact license, runtime and device target. Missing files are a hard pack-build failure.
+2. Reconcile the Gradle model asset copy task, `BundledModelAssets`, registry, docs and capability gates. No duplicate model copies and no stale legacy downloads.
+3. Add a deterministic offline pack builder that reads local files only and fails on missing files, missing hashes, missing license approvals or incompatible runtime metadata.
+4. Add hardened SAF local installer, transactional activation, integrity validation, rollback and model readiness UI/state.
+5. Integrate each selected model with its correct runtime and tensor contract. Do not claim integration before tests pass.
+6. Add Google Play install-time asset pack modules, split to meet current Play limits, with all legally cleared model payloads available at first launch. Verify generated per-device delivery sizes with bundletool and Play Console.
+7. Produce a complete offline sideload bundle containing the signed APK set and every model pack. Verify install from local storage/USB with no network.
+8. Add airplane-mode instrumentation for cold start, model readiness, import, analysis, inference, editing, preview, project save/reopen, render and export.
+9. Benchmark on representative supported physical devices: startup, peak RAM, model load latency, inference latency, thermal behavior, storage footprint and low-memory recovery.
+10. Record build artifacts, sizes, hashes, ABI coverage, signing identity, model inventory and CI evidence. Do not cancel existing CI runs.
 
 ## Release acceptance checklist
 
-- [ ] Every advertised offline capability has all required model/runtime files installed and verified locally.
-- [ ] Offline pack import works from local storage with no network.
-- [ ] Invalid, partial, malicious, corrupt, incompatible, and license-blocked packs fail closed.
-- [ ] Interrupted import preserves the previous working pack.
-- [ ] No core editing path attempts an HTTP request or waits for Firebase, billing, update, or telemetry services.
+- [ ] All legally cleared selected and existing models are present in Play install-time assets and the complete sideload bundle.
+- [ ] All models have verified exact licenses/notices, immutable revisions, hashes, sizes and tensor contracts.
+- [ ] Offline pack installation/import works locally without network.
+- [ ] Missing, partial, malicious, corrupt, incompatible and license-blocked packs fail closed.
+- [ ] Interrupted replacement preserves the previous working pack.
+- [ ] No core editing path calls HTTP or waits for Firebase, billing, update or telemetry services.
 - [ ] Airplane-mode end-to-end tests pass on supported physical devices.
-- [ ] Play AAB remains within current Play delivery constraints; offline sideload bundle is separately tested.
-- [ ] Model and dependency notices are included and exact redistribution rights are approved.
-- [ ] CI proves the pack builder is deterministic and that no undeclared model files enter release artifacts.
+- [ ] All models are lazily loaded and memory-scheduled; no requirement to hold every model in RAM.
+- [ ] Play AAB and each install-time asset pack meet current Play limits; full sideload package installs correctly.
+- [ ] CI proves deterministic packaging and excludes undeclared/unlicensed payloads.
 
-## Current completion status
+## Completion status
 
-This document records the audit and implementation contract. It does **not** claim that the offline pack installer, the seven new model integrations, the model licensing review, or physical-device acceptance have been completed. The binary weights must be present in the build workspace or repository's approved model-artifact source before a real offline pack can be built and checksum-verified.
+The audit and delivery decision are documented, but the offline pack builder/installer, complete model integration, Play asset-pack wiring, licensing closure, physical-device performance tests and airplane-mode acceptance are **not yet completed**. Binary weights must be available locally in the approved build environment before the complete pack can be built and verified. Do not describe Director X as fully offline-ready until all release acceptance checks pass.
