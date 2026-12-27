@@ -27,8 +27,8 @@ def validate(root: Path = ROOT) -> tuple[str, int]:
         raise VersionConsistencyError("versionCode must be an integer") from error
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", version_name):
         raise VersionConsistencyError("versionName must use vMAJOR.MINOR.PATCH")
-    if version_code < 1:
-        raise VersionConsistencyError("versionCode must be positive")
+    if version_code < 1 or version_code > 2_100_000_000:
+        raise VersionConsistencyError("versionCode must be between 1 and Android's maximum 2,100,000,000")
     gradle = (root / "app" / "build.gradle.kts").read_text(encoding="utf-8")
     if "versionCode = directorXVersionCode" not in gradle or "versionName = directorXVersionName" not in gradle:
         raise VersionConsistencyError("Android Gradle configuration must consume version.properties")
@@ -47,9 +47,10 @@ def validate(root: Path = ROOT) -> tuple[str, int]:
     app_version = (root / "app" / "src" / "main" / "java" / "com" / "directorx" / "editor" / "engine" / "AppVersion.kt").read_text(encoding="utf-8")
     if f"current repository version: `{version_name}`" not in app_version:
         raise VersionConsistencyError("AppVersion.kt release-version documentation does not match version.properties")
-    versioning_doc = (root / "docs" / "VERSIONING.md").read_text(encoding="utf-8")
-    if f"versionName={version_name}" not in versioning_doc or f"versionCode={version_code}" not in versioning_doc:
-        raise VersionConsistencyError("Versioning policy does not document the canonical version.properties values")
+    for policy_path in ("VERSIONING.md", "docs/VERSIONING.md"):
+        versioning_doc = (root / policy_path).read_text(encoding="utf-8")
+        if f"versionName={version_name}" not in versioning_doc or f"versionCode={version_code}" not in versioning_doc:
+            raise VersionConsistencyError(f"{policy_path} does not document the canonical version.properties values")
     for locale in ("en-US", "es-ES"):
         changelog = root / "fastlane" / "metadata" / "android" / locale / "changelogs" / f"{version_code}.txt"
         if not changelog.is_file() or not changelog.read_text(encoding="utf-8").startswith(f"Director X {version_name}"):
