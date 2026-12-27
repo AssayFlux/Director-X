@@ -511,6 +511,7 @@ Then exercise **TTS preview**, **voiceover** recording, and **export** independe
 
 **Current repository version:** `v0.1.4`  
 **Google Play version code:** `5`  
+**Version source:** [`version.properties`](version.properties) · [Versioning policy](docs/VERSIONING.md)  
 **Application ID:** `com.directorx.editor`  
 **Minimum Android version:** Android 12 (API 31); compile/target SDK: API 37 (Android 17)
 
