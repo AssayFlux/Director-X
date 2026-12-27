@@ -4076,4 +4076,6 @@
     <string name="ai_edit_document_invalid">AI edit document failed validation: %1$s</string>
     <string name="ai_edit_applied">AI edit applied to the editable timeline.</string>
     <string name="unknown_error">unknown error</string>
+    <string name="ai_edit_model_importing">Verifying and importing model…</string>
+    <string name="ai_edit_import_model">Import Granite GGUF model</string>
 </resources>
