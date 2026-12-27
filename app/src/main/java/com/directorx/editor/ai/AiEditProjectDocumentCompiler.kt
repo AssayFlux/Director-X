@@ -16,6 +16,7 @@ import kotlin.math.roundToInt
 
 data class CompiledAiEditDocument(
     val document: ProjectDocument,
+    val summary: String,
     val warnings: List<String>,
 )
 
@@ -25,6 +26,7 @@ object AiEditProjectDocumentCompiler {
         project: Project,
         request: AiEditRequest,
         plan: AiEditPlan,
+        baseDocument: ProjectDocument? = null,
         nowEpochMs: Long = System.currentTimeMillis(),
     ): CompiledAiEditDocument {
         request.validate()
@@ -148,11 +150,20 @@ object AiEditProjectDocumentCompiler {
             updatedAt = nowEpochMs,
             version = project.version + 1,
         )
-        val document = ProjectDocumentApplicator.fromTimelineExchange(
+        val generatedDocument = ProjectDocumentApplicator.fromTimelineExchange(
             project = updatedProject,
             tracks = tracks,
             textOverlays = overlays,
         )
-        return CompiledAiEditDocument(document, warnings)
+        // Preserve the project's media-bin manifest and other document metadata.
+        // The AI edit replaces the timeline, not the user's imported-asset catalogue.
+        val preservedState = baseDocument?.takeIf { it.project.id == project.id }?.state?.copy(
+            projectId = project.id,
+            tracks = tracks,
+            textOverlays = overlays,
+            playheadMs = 0L,
+        ) ?: generatedDocument.state
+        val document = ProjectDocumentApplicator.capture(updatedProject, preservedState)
+        return CompiledAiEditDocument(document, plan.summary, warnings)
     }
 }

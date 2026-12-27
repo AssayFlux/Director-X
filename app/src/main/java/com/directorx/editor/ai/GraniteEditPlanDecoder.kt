@@ -51,7 +51,7 @@ object GraniteEditPlanDecoder {
     }
 
     fun buildPrompt(request: AiEditRequest, analysis: JSONObject): String {
-        require(analysis.toString().length <= 60_000) { "Media analysis exceeds Granite planning budget" }
+        require(analysis.toString().length <= 40_000) { "Media analysis exceeds Granite planning budget" }
         val assets = JSONArray().apply {
             request.sourceAssets.forEach { asset ->
                 put(JSONObject().put("id", asset.id).put("kind", asset.kind.name)

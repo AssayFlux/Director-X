@@ -31,6 +31,10 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val MAX_AI_EDIT_ANALYSIS_ASSETS = 24
+private const val MAX_AI_EDIT_TRANSCRIPT_SEGMENTS = 6
+private const val MAX_AI_EDIT_BEATS_PER_ASSET = 8
+
 data class MoliOrbitVideoClip(
     val uri: Uri,
     val sourceStartSeconds: Double,
@@ -221,6 +225,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
         request: com.directorx.editor.ai.AiEditRequest,
     ): JSONObject = withContext(Dispatchers.IO) {
         request.validate()
+        require(request.sourceAssets.size <= MAX_AI_EDIT_ANALYSIS_ASSETS) {
+            "This on-device analysis pass supports up to $MAX_AI_EDIT_ANALYSIS_ASSETS source assets. Split larger projects into batches."
+        }
         val capabilities = phaseOneWorkers.availability()
         fun ready(code: String): Boolean = (0 until capabilities.length()).any { index ->
             val item = capabilities.optJSONObject(index)
@@ -275,9 +282,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     try {
                         val transcript = phaseOneWorkers.voxTranscribe(uri)
                         val segments = JSONArray()
-                        transcript.segments.forEach { segment ->
+                        transcript.segments.take(MAX_AI_EDIT_TRANSCRIPT_SEGMENTS).forEach { segment ->
                             segments.put(JSONObject().put("startMs", segment.startMs)
-                                .put("endMs", segment.endMs).put("text", segment.text))
+                                .put("endMs", segment.endMs).put("text", segment.text.take(180)))
                         }
                         item.put("speech", JSONObject()
                             .put("engine", "Whisper tiny.en ONNX")
@@ -295,7 +302,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     try {
                         val rhythm = beatDetectionEngine.detectBeats(uri)
                         val beats = JSONArray()
-                        rhythm.beats.take(20_000).forEach { beat ->
+                        rhythm.beats.take(MAX_AI_EDIT_BEATS_PER_ASSET).forEach { beat ->
                             beats.put(JSONObject().put("timestampMs", beat.timestampMs)
                                 .put("strength", beat.strength).put("downbeat", beat.isDownbeat))
                         }
@@ -337,10 +344,13 @@ class MoliMediaOrchestrator @Inject internal constructor(
     suspend fun createAiEditDocument(
         project: com.directorx.editor.model.Project,
         request: com.directorx.editor.ai.AiEditRequest,
+        baseDocument: com.directorx.editor.engine.ProjectDocument? = null,
         onEvent: (MoliJobEvent) -> Unit = {},
     ): com.directorx.editor.ai.CompiledAiEditDocument {
         val plan = createAiEditPlan(request, onEvent)
-        return com.directorx.editor.ai.AiEditProjectDocumentCompiler.compile(project, request, plan)
+        return com.directorx.editor.ai.AiEditProjectDocumentCompiler.compile(
+            project, request, plan, baseDocument = baseDocument,
+        )
     }
 
     /** Import the pinned Granite GGUF into app-private storage after size/hash verification. */
