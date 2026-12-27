@@ -24,7 +24,7 @@ The preview validator probes the beginning, middle and final in-range source pos
 
 ## Remaining engineering
 
-1. Make project application, persistence and preview state transitions recoverable as one user-visible transaction. A failed save or preview must not leave ambiguous partially-applied state.
+1. Preserve explicit commit outcomes across apply → preview → persistence. Current behavior keeps a committed edit in the canonical in-memory project if preview or saving fails, with preview readiness withheld and save failure surfaced as dirty state; it does not discard the user's edit. Remaining work is deterministic process-death/partial-write recovery across the Room and autosave boundary.
 2. Audit cancellation propagation through every remaining Android-hosted and native worker. The Granite plan publication, AI preview validation, Media3 preview rebuild and direct NativeMediaBridge paths now preserve cancellation; the bridge waits for native work to finish before caller resources can be released.
 3. Keep preview composition and export composition derived from the same canonical timeline semantics. Surface a recoverable warning and preserve the editable timeline if a preview rebuild fails.
 4. Expand validation to cover full clip decode windows, audio continuity, timeline boundaries and missing assets without claiming that sparse frame sampling is full playback.
