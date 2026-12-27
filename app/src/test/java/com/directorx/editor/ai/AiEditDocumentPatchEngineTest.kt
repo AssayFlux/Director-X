@@ -34,7 +34,7 @@ class AiEditDocumentPatchEngineTest {
 
         val patch = AiEditDocumentPatchEngine.diff(base, target, "revision-1", "patch-1")
 
-        assertEquals(listOf("changed", "added"), patch.upsertTracks.map { it.id }.sorted())
+        assertEquals(listOf("added", "changed"), patch.upsertTracks.map { it.id }.sorted())
         assertEquals(setOf("removed"), patch.removeTrackIds)
         assertEquals(listOf("caption-1"), patch.upsertTextOverlays.map { it.id })
         assertTrue(patch.removeTextOverlayIds.isEmpty())
