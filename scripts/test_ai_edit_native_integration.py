@@ -56,6 +56,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('applyAiEditDocument(compiled, request.baseProjectRevision)', view_model)
         self.assertIn('stringResource(R.string.ai_edit_create)', panel)
         self.assertIn('stringResource(R.string.ai_edit_import_model)', panel)
+        utility_host = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorUtilityPanelHost.kt")
+        self.assertIn("LaunchedEffect(state.panels.isOpen(PanelId.AUTO_EDIT))", utility_host)
+        self.assertIn("viewModel.refreshGraniteEditModelStatus()", utility_host)
 
 
 if __name__ == "__main__":

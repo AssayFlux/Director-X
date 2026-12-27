@@ -77,6 +77,12 @@ fun BoxScope.EditorUtilityPanelHost(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::installGraniteEditModel) }
 
+    // Reconcile persisted model state whenever the autonomous editing panel opens.
+    // This also covers models imported before the current editor session.
+    LaunchedEffect(state.panels.isOpen(PanelId.AUTO_EDIT)) {
+        if (state.panels.isOpen(PanelId.AUTO_EDIT)) viewModel.refreshGraniteEditModelStatus()
+    }
+
     restorableSnapshot?.let { snapshot ->
         AlertDialog(
             onDismissRequest = viewModel::dismissSnapshotRestore,
