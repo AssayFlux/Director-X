@@ -1,0 +1,78 @@
+name: Repair and verify Granite 3.3 Q4_K_M LFS asset
+
+on:
+  push:
+    branches: [Alpha]
+    paths:
+      - .github/workflows/repair-granite-model.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repair-granite-gguf-alpha
+  cancel-in-progress: false
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Alpha without downloading the rejected LFS payload
+        uses: actions/checkout@v4
+        with:
+          ref: Alpha
+          lfs: false
+          fetch-depth: 0
+
+      - name: Install Git LFS
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y git-lfs
+          git lfs install
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: Download immutable IBM artifact and verify publisher checksum
+        run: |
+          set -euo pipefail
+          root='Models/Language/Granite3.3-2B-Instruct'
+          file="$root/granite-3.3-2b-instruct-Q4_K_M.gguf"
+          revision='5696108c96089f29893129f14ab5b1c66c32f3e2'
+          expected_sha='ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852'
+          expected_bytes='1545303328'
+          mkdir -p "$root"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://huggingface.co/ibm-granite/granite-3.3-2b-instruct-GGUF/resolve/$revision/granite-3.3-2b-instruct-Q4_K_M.gguf" \
+            --output "$file"
+          actual_bytes="$(stat -c%s "$file")"
+          test "$actual_bytes" = "$expected_bytes"
+          printf '%s  %s\n' "$expected_sha" "$file" | sha256sum --check
+          printf '%s  %s\n' "$expected_sha" "$(basename "$file")" > "$root/Sha256Sums.txt"
+          cat > "$root/VERIFIED-UPSTREAM.md" <<EOF
+          Publisher: IBM Granite
+          Repository: ibm-granite/granite-3.3-2b-instruct-GGUF
+          File: $(basename "$file")
+          Immutable revision: $revision
+          Exact bytes: $expected_bytes
+          SHA-256: $expected_sha
+          Source: https://huggingface.co/ibm-granite/granite-3.3-2b-instruct-GGUF/blob/$revision/$(basename "$file")
+          Verification: downloaded in GitHub Actions; exact byte count and SHA-256 checked before Git LFS staging.
+          EOF
+
+      - name: Commit verified model through Git LFS directly to Alpha
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          file='Models/Language/Granite3.3-2B-Instruct/granite-3.3-2b-instruct-Q4_K_M.gguf'
+          expected_sha='ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852'
+          expected_bytes='1545303328'
+          git add "$file" 'Models/Language/Granite3.3-2B-Instruct/Sha256Sums.txt' 'Models/Language/Granite3.3-2B-Instruct/VERIFIED-UPSTREAM.md'
+          git commit -m 'models: replace Granite GGUF with verified IBM artifact'
+          git show "HEAD:$file" | grep -Fx "oid sha256:$expected_sha"
+          git show "HEAD:$file" | grep -Fx "size $expected_bytes"
+          git lfs push origin HEAD
+          git push origin HEAD:Alpha
