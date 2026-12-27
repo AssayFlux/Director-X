@@ -1,20 +1,21 @@
 # Director X repository automation
 
-Director X automation is maintained in the repository's shared GitHub Actions and Dependabot configuration. Engine, model and upstream-source checks are part of the Director X application repository; the internal orchestration engine is not published as a separate MOLI product.
+The active integration branch for this project is `Alpha`. Director X is the product and release unit; MOLI and MADAM are internal subsystems.
 
-| Workflow | Trigger | Purpose |
+## Current Alpha workflows
+
+| Workflow | Trigger / scope | Purpose |
 |---|---|---|
-| `.github/workflows/directorx-engine-ci.yml` | Gamma push/PR for engine, tests, tools and upstream changes; weekly; manual | Engine contract tests, host C++20 build, CTest, installed-package consumer, ASan/UBSan and read-only audit of the upstream source catalogue. |
-| `.github/workflows/directorx-engine-security.yml` | Gamma push/PR and scheduled/manual runs | CodeQL C++ security analysis with least-privilege permissions. |
-| `.github/workflows/directorx-model-export.yml` | Model-tool/checkpoint changes; manual | Export and validate the pinned Granite TTM-R2 ONNX model, then upload the model, manifest and checksums. |
-| `.github/dependabot.yml` | Weekly | Updates GitHub Actions and Python model-tool dependencies in `tools/engine/models`. |
+| `.github/workflows/code-quality.yml` | Push/PR to Alpha and manual dispatch | Repository contracts, Python/MADAM checks, Android unit/compile/lint gates and Android instrumentation. |
+| `.github/workflows/qa-apk.yml` | QA workflow triggers defined in the workflow | Builds and publishes the QA APK artifact. |
+| `.github/workflows/release-aab.yml` | Release workflow triggers defined in the workflow | Builds the Android App Bundle for release packaging. |
 
-## Build and release boundaries
+The Code Quality workflow checks out Git LFS objects because model payloads are tracked with LFS. The Gradle model-copy task also rejects unresolved LFS pointer signatures so a small text pointer cannot pass a non-empty-file check and be packaged as a model.
 
-- Host engine tests compile from `tests/engine`; the host target is `engine/host`; upstream dependencies are sourced from root `third_party`.
-- Android app validation compiles the portable engine from `engine/core` through `app/src/main/cpp/CMakeLists.txt`.
-- Granite export is separate from ordinary pull-request validation because it installs a large ML toolchain and may download model artifacts.
-- The host systemd hardening file is configuration only; no deployment host or deployment workflow is configured.
-- A successful host build does not prove Android worker readiness, device compatibility, or release qualification.
-- The old standalone MOLI release workflow has been removed. Director X is the product and release unit; the orchestration engine is an internal subsystem.
-- FFmpegKit artifacts and promotion tooling have been removed. Remaining Kotlin media call sites still require migration to the direct JNI API and engine job lifecycle.
+## Engineering and verification discipline
+
+- The current engineering-first stage is source changes only. Do not manually launch builds, tests, emulator/device runs or QA until the owner authorizes verification.
+- Workflow triggers are repository configuration. A push to Alpha can automatically activate the configured Code Quality workflow; do not claim that no CI ran unless the workflow state was actually checked.
+- Host C++/POSIX adapters must remain outside Android runtime packaging.
+- A successful repository contract or compile job does not prove physical-device playback, model performance, thermal behavior, preview/export parity or release readiness.
+- Do not report a workflow as passed without inspecting the exact run and commit SHA.
