@@ -3485,11 +3485,6 @@ class EditorViewModel @Inject constructor(
             _state.update { it.copyAi { ai -> ai.copy(aiEditError = "Enter an editing brief up to 4,000 characters.") } }
             return
         }
-        if (!moliMediaOrchestrator.isGraniteEditModelInstalled()) {
-            _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalled = false,
-                aiEditError = "Import the verified Granite 3.3 2B model before starting AI Editing.") } }
-            return
-        }
         pauseIfPlaying()
         aiEditJob?.cancel()
         val generation = ++aiEditGeneration
@@ -3517,6 +3512,12 @@ class EditorViewModel @Inject constructor(
         } }
         aiEditJob = viewModelScope.launch {
             try {
+                if (!moliMediaOrchestrator.isGraniteEditModelInstalled()) {
+                    _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalled = false,
+                        aiEditIsRunning = false,
+                        aiEditError = "Import the verified Granite 3.3 2B model before starting AI Editing.") } } }
+                    return@launch
+                }
                 val compiled = moliMediaOrchestrator.createAiEditDocument(
                     project = snapshot.project,
                     request = request,
