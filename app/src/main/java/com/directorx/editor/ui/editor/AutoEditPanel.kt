@@ -319,7 +319,7 @@ fun AutoEditPanel(
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text(if (aiEditModelInstalling) "Verifying and importing model…" else "Import Granite GGUF model")
+                    Text(if (aiEditModelInstalling) stringResource(R.string.ai_edit_model_importing) else stringResource(R.string.ai_edit_import_model))
                 }
             }
             OutlinedTextField(
