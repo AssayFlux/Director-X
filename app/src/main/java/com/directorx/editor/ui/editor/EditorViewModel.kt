@@ -142,7 +142,6 @@ import kotlinx.coroutines.withContext
 import com.directorx.editor.engine.EditingSuggestionEngine
 import com.directorx.editor.engine.EffectPreviewRenderer
 import java.io.File
-import java.security.MessageDigest
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.math.roundToLong
@@ -245,6 +244,7 @@ class EditorViewModel @Inject constructor(
     private var mediaRelinkRefreshJob: Job? = null
     private var cutAssistantReviewJob: Job? = null
     private var aiEditJob: Job? = null
+    private var aiEditGeneration: Long = 0L
     private var pendingAiEdit: Pair<AiEditRequest, CompiledAiEditDocument>? = null
     private val projectMediaManifestCacheLock = Any()
     private var projectMediaManifestCache: CachedProjectMediaManifest? = null
@@ -3427,6 +3427,7 @@ class EditorViewModel @Inject constructor(
         }
         pauseIfPlaying()
         aiEditJob?.cancel()
+        val generation = ++aiEditGeneration
         pendingAiEdit = null
         val snapshot = _state.value
         val baseDocument = buildProjectDocument(snapshot)
@@ -3467,21 +3468,26 @@ class EditorViewModel @Inject constructor(
                         aiEditWarnings = compiled.warnings, aiEditReadyToApply = true)
                 } }
             } catch (cancelled: CancellationException) {
-                _state.update { it.copyAi { ai -> ai.copy(aiEditIsRunning = false) } }
+                if (generation == aiEditGeneration) {
+                    _state.update { it.copyAi { ai -> ai.copy(aiEditIsRunning = false) } }
+                }
                 throw cancelled
             } catch (error: Exception) {
                 AppLog.e("AI Editing", "Offline AI edit planning failed", error)
-                _state.update { it.copyAi { ai ->
-                    ai.copy(aiEditIsRunning = false, aiEditReadyToApply = false,
-                        aiEditError = error.message ?: "Offline AI edit planning failed")
-                } }
+                if (generation == aiEditGeneration) {
+                    _state.update { it.copyAi { ai ->
+                        ai.copy(aiEditIsRunning = false, aiEditReadyToApply = false,
+                            aiEditError = error.message ?: "Offline AI edit planning failed")
+                    } }
+                }
             } finally {
-                aiEditJob = null
+                if (generation == aiEditGeneration) aiEditJob = null
             }
         }
     }
 
     fun cancelAiEdit() {
+        aiEditGeneration++
         aiEditJob?.cancel()
         aiEditJob = null
         pendingAiEdit = null
