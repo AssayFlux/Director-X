@@ -24,6 +24,8 @@ Import it through `MoliMediaOrchestrator.installGraniteEditModel(uri)`. The inst
 
 The 1.545 GB model is **not silently embedded in the base APK/AAB**. Its upstream provenance and weight redistribution terms must be confirmed before public distribution. A user-provided/imported model file must match the pinned hash.
 
+MADAM now registers Granite under `UNLOAD_LARGE_MODELS`. When the app is backgrounded or Android reports critical/background memory pressure, the trim dispatcher schedules a serialized asynchronous release through the same model mutex; it does not block Android's trim callback or race an in-flight inference. The next admitted edit reloads the verified model on demand.
+
 ## Explicitly not activated
 
 The additional intake catalogue is not equivalent to a verified runtime. The following remain gated until upstream source/revision, weight licence, sidecars/tensor contracts, runtime compatibility and device acceptance are recorded:
@@ -42,7 +44,7 @@ The current analysis path uses the existing Whisper tiny.en model (English-only)
 - Build and run the native llama.cpp target on the supported Android ABI/device matrix, then validate actual Granite generation and the shipped GGUF chat template on representative low-memory and high-memory devices.
 - Validate the exact Granite GGUF chat template and JSON reliability on-device; retry/repair and strict schema/grammar decoding need acceptance tests.
 - Exercise the new live editor commit path on physical Android devices, including undo/redo of output canvas settings, autosave recovery, and stale-result rejection.
-- Add model-pressure unload/reload callbacks from MADAM, and device acceptance benchmarks for memory, thermals and latency.
+- Validate MADAM-triggered unload/reload on physical devices and benchmark memory, thermals and latency.
 - Complete the gated specialist-model provenance/licence/runtime work before activating those signals.
 
 Do not report Phase 2 as release-complete until those gates and Code Quality/device tests pass.
