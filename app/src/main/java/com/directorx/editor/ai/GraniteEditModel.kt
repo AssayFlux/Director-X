@@ -3,6 +3,12 @@ package com.directorx.editor.ai
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.Keep
+import com.directorx.editor.engine.AppLog
+import com.directorx.editor.engine.MemoryTrimAction
+import com.directorx.editor.engine.MemoryTrimRegistry
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -17,10 +23,26 @@ import javax.inject.Singleton
 
 /** Verified offline Granite 3.3 2B model lifecycle. Import from a local model pack or file. */
 @Singleton
-class GraniteEditModel @Inject constructor(@ApplicationContext private val context: Context) {
+class GraniteEditModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    memoryTrimRegistry: MemoryTrimRegistry,
+) {
     private val lock = Mutex()
+    private val lifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val modelFile = File(context.filesDir, "models/language/granite-3.3-2b-instruct-Q4_K_M.gguf")
     @Volatile private var loaded = false
+
+    init {
+        // Model release is asynchronous: never block Android's trim callback
+        // while inference is finishing or the model mutex is held.
+        memoryTrimRegistry.register(MemoryTrimAction.UNLOAD_LARGE_MODELS, "Granite 3.3 2B") {
+            lifecycleScope.launch {
+                runCatching { release() }.onFailure { error ->
+                    AppLog.w("GraniteEditModel", "MADAM could not unload Granite after memory pressure", error)
+                }
+            }
+        }
+    }
 
     /** Fast UI readiness check. Full SHA-256 is rechecked before every native load. */
     fun isInstalled(): Boolean = modelFile.isFile && modelFile.length() == EXPECTED_BYTES
@@ -56,7 +78,10 @@ class GraniteEditModel @Inject constructor(@ApplicationContext private val conte
                 require(copied == EXPECTED_BYTES && hash == EXPECTED_SHA256) {
                     "Granite model size or SHA-256 does not match the pinned repository asset"
                 }
-                if (loaded) { GraniteNativeBridge.nativeUnload(); loaded = false }
+                if (loaded) {
+                    GraniteNativeBridge.nativeUnload()
+                    loaded = false
+                }
                 val backup = File(parent, "${modelFile.name}.previous")
                 if (backup.exists()) check(backup.delete()) { "Unable to clear prior Granite model backup" }
                 val hadPrevious = modelFile.exists()
