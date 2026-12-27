@@ -1073,25 +1073,27 @@ class EditorViewModel @Inject constructor(
                             val attempt = request?.let {
                                 SaveAttempt(it.saveToken, it.documentFingerprint)
                             }
-                            if (succeeded && request == null) {
-                                // The autosave worker reports null when the
-                                // snapshot was unchanged or superseded by a
-                                // newer durable revision. No Room mirror is
-                                // needed and this is not a save failure.
-                            } else if (succeeded && request != null && attempt != null) {
+                            if (succeeded && request != null && attempt != null) {
                                 try {
-                                    if (currentFingerprint == request.documentFingerprint) {
-                                        documentCoordinator.saveDatabase(
-                                            ProjectDocumentApplicator.capture(
-                                                project = request.project,
-                                                state = request.state,
-                                            )
-                                        )
-                                        applySavedProjectMetadata(request.project)
+                                    val status = when (request.writeDisposition) {
+                                        com.directorx.editor.engine.AutoSaveWriteDisposition.WRITTEN -> {
+                                            if (currentFingerprint == request.documentFingerprint) {
+                                                documentCoordinator.saveDatabase(
+                                                    ProjectDocumentApplicator.capture(
+                                                        project = request.project,
+                                                        state = request.state,
+                                                    )
+                                                )
+                                                applySavedProjectMetadata(request.project)
+                                            }
+                                            savedStateTracker.saveSucceeded(attempt, currentProjectFingerprint())
+                                        }
+                                        com.directorx.editor.engine.AutoSaveWriteDisposition.UNCHANGED ->
+                                            savedStateTracker.saveSucceeded(attempt, currentProjectFingerprint())
+                                        com.directorx.editor.engine.AutoSaveWriteDisposition.SUPERSEDED ->
+                                            savedStateTracker.saveFailed(attempt, currentProjectFingerprint())
                                     }
-                                    applySavedStateStatus(
-                                        savedStateTracker.saveSucceeded(attempt, currentProjectFingerprint())
-                                    )
+                                    applySavedStateStatus(status)
                                 } catch (e: Exception) {
                                     if (e is CancellationException) throw e
                                     AppLog.e("EditorVM", "Periodic project save failed", e)
