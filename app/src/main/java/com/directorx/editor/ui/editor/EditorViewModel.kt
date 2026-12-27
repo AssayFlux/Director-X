@@ -599,6 +599,7 @@ class EditorViewModel @Inject constructor(
     private data class AiEditApplyResult(
         val applied: Boolean,
         val previewReady: Boolean,
+        val persistenceSucceeded: Boolean,
     )
 
     private val waveformLoadJobs = java.util.concurrent.ConcurrentHashMap<String, WaveformLoadHandle>()
@@ -3641,7 +3642,8 @@ class EditorViewModel @Inject constructor(
                 val applied = applyResult.applied
                 val previewReady = applyResult.previewReady
                 val appliedRevision = if (applied) currentProjectFingerprint(_state.value) else null
-                val combinedWarnings = compiled.warnings + validation.warnings
+                val combinedWarnings = compiled.warnings + validation.warnings +
+                    if (applied && !applyResult.persistenceSucceeded) listOf("The edit is applied, but its save could not be confirmed. Keep the project open and retry saving.") else emptyList()
                 _state.update { it.copyAi { ai ->
                     ai.copy(
                         aiEditIsRunning = false,
@@ -7244,7 +7246,7 @@ class EditorViewModel @Inject constructor(
             compiled.document.state.tracks.none { it.type == TrackType.VIDEO && it.clips.isNotEmpty() }
         ) {
             showToast(text(R.string.ai_edit_stale_or_empty), ToastSeverity.Warning)
-            return AiEditApplyResult(applied = false, previewReady = false)
+            return AiEditApplyResult(applied = false, previewReady = false, persistenceSucceeded = false)
         }
         runCatching { ProjectDocumentApplicator.encode(compiled.document) }.getOrElse {
             showToast(text(R.string.ai_edit_document_invalid, it.message ?: text(R.string.unknown_error)), ToastSeverity.Error)
@@ -7302,10 +7304,11 @@ class EditorViewModel @Inject constructor(
         // surrounding AI planning job at this boundary; otherwise the editor
         // could contain an applied edit while reporting the operation cancelled.
         var previewReady = false
+        var persistenceSucceeded = false
         try {
             withContext(kotlinx.coroutines.NonCancellable) {
                 previewReady = rebuildPlayerTimelineAndAwait()
-                saveProject()
+                persistenceSucceeded = saveProjectAndAwait()
             }
         } catch (_: CancellationException) {
             // NonCancellable cleanup has completed; preserve the committed edit.
@@ -7316,10 +7319,19 @@ class EditorViewModel @Inject constructor(
                 "AI edits were applied, but preview refresh did not complete. You can continue in Manual Editing.",
                 ToastSeverity.Warning,
             )
+        } else if (!persistenceSucceeded) {
+            showToast(
+                "AI edits were applied and previewed, but saving was not confirmed. Keep the project open and retry saving.",
+                ToastSeverity.Warning,
+            )
         } else {
             showToast(text(R.string.ai_edit_applied), ToastSeverity.Success)
         }
-        return AiEditApplyResult(applied = true, previewReady = previewReady)
+        return AiEditApplyResult(
+            applied = true,
+            previewReady = previewReady,
+            persistenceSucceeded = persistenceSucceeded,
+        )
     }
 
     fun applyTimelineExchangeImport(result: TimelineImportEngine.ImportResult) {
