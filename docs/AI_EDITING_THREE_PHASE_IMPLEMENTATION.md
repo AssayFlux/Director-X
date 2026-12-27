@@ -7,25 +7,27 @@
 
 Manual Editing remains complete. AI Editing is an autonomous offline workflow: the user describes the result, Director X analyses the selected media, makes the edit, creates an editable timeline and renders a playable preview. The user chooses Export or requests natural-language revisions. The same project remains available for manual takeover.
 
-## Phase 1 — Integration foundation (started)
+## Phase 1 — Integration foundation
 
 - Establish versioned AI edit request, source asset, output, plan, typed operation, revision patch, session state, capability and preview-validation contracts.
 - Validate local media URI schemes, source fingerprints, source ranges, operation allowlists and project revision preconditions.
+- Add a deterministic SHA-256 source-set fingerprint, stable across asset ordering and sensitive to URI, type, duration and source fingerprint changes.
+- Add a last-mile validation gate that returns typed validated-plan/validated-patch tokens only after request, source-set, operation and current-revision checks pass. Revision patches reuse the complete first-pass operation validator.
 - Keep plans declarative: no LLM-generated shell commands, arbitrary FFmpeg strings, filesystem paths or direct project mutation.
-- Submit model/resource requirements to MADAM; live measurements and deterministic native admission remain authoritative.
+- Keep MADAM resource descriptors advisory; its live measurements and native deterministic admission remain authoritative. The Phase 2 scheduler will connect descriptors to the actual reservation/admission path.
 - Preserve AutoEditPlanner as a deterministic selection component, not the complete AI editor.
-- Add contract tests for malformed requests, stale revisions, invalid source ranges, audio/video type mismatches and preview approval eligibility.
+- Add contract tests for malformed requests, stale revisions, invalid source ranges, audio/video type mismatches, source fingerprint drift, patch validation and preview approval eligibility.
 - Disable automatic QA APK pushes during this build effort; keep manual workflow dispatch available.
 
-**Exit gate:** contracts compile and tests pass; invalid or stale plans cannot reach project mutation.
+**Exit gate:** contracts and the mutation-validation gate compile and tests pass; invalid, stale or source-mismatched plans cannot obtain a validated mutation token. Phase 1 does not claim that the autonomous analyzer, model adapters, project mutation executor or preview/revision UI are already implemented.
 
 ## Phase 2 — Autonomous analysis and edit execution
 
 - Add local Granite 3.3 2B inference with constrained structured output. Keep Granite TTM-R2 separate as MADAM's advisory memory forecaster.
 - Build media analysis: metadata, scene boundaries, sampled frames, semantic embeddings, object/pose cues, multilingual Whisper, Silero VAD, YAMNet audio events and separate beat/onset DSP.
-- Integrate model adapters only after verifying assets, sidecars, runtime compatibility, checksums, redistribution rights and device resource requirements.
+- Integrate model adapters only after verifying assets, sidecars, runtime compatibility, checksums, redistribution rights and target-device resource requirements.
 - Extend MOLI with typed allowlisted analysis and editing tools; MADAM admits work, schedules models and controls concurrency/lifecycle.
-- Apply plans through one canonical reversible ProjectDocument transaction path with undo/redo, autosave and revision history.
+- Apply validated plans through one canonical reversible ProjectDocument transaction path with undo/redo, autosave and revision history.
 - Reuse AutoEditPlanner only after analysis has produced evidence windows.
 
 **Exit gate:** offline analysis can create, save, reopen and reproduce an editable timeline on supported devices without modifying source media.
