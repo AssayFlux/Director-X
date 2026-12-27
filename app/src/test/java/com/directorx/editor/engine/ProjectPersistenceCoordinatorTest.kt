@@ -37,6 +37,30 @@ class ProjectPersistenceCoordinatorTest {
     }
 
     @Test
+    fun transactionalWriterCanPersistTheJournalSelectedCanonicalRevision() = runBlocking {
+        val writes = mutableListOf<String>()
+        val coordinator = ProjectPersistenceCoordinator(
+            databaseWriter = { document -> writes += "database:${document.project.name}" },
+            autoSaveWriter = { writes += "legacy-autosave"; true },
+            transactionalWriter = { document, persistDatabase ->
+                writes += "journal"
+                val latest = document.copy(project = document.project.copy(name = "Latest journal revision"))
+                persistDatabase(latest)
+                writes += "autosave"
+                ProjectAutoSave.CommitResult(databaseSaved = true, autoSaveSaved = true)
+            },
+        )
+
+        val result = coordinator.save(document(), persistenceAllowed = true)
+
+        assertEquals(
+            listOf("journal", "database:Latest journal revision", "autosave"),
+            writes,
+        )
+        assertTrue(result.succeeded)
+    }
+
+    @Test
     fun blockedPersistenceTouchesNeitherDatabaseNorAutosave() = runBlocking {
         var databaseCalls = 0
         var autoSaveCalls = 0
