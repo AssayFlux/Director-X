@@ -39,6 +39,18 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("llama_sampler_chain_add(sampler, json_grammar)", bridge)
         self.assertIn("llama_sampler_chain_add(sampler, llama_sampler_init_greedy())", bridge)
 
+    def test_granite_bridge_uses_non_deprecated_llama_batch_api(self):
+        bridge = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
+        self.assertIn("llama_batch_ext_init(g_context)", bridge)
+        self.assertIn("llama_batch_ext_add_token", bridge)
+        self.assertIn("llama_batch_ext_set_pos", bridge)
+        self.assertIn("llama_batch_ext_set_output_logits", bridge)
+        self.assertIn("llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch)", bridge)
+        self.assertIn("llama_batch_ext_free(batch)", bridge)
+        self.assertNotIn("llama_decode(", bridge)
+        self.assertNotIn("llama_batch_init(", bridge)
+        self.assertNotIn("llama_batch_free(", bridge)
+
     def test_scene_and_beat_workers_reach_admitted_android_adapters(self):
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
