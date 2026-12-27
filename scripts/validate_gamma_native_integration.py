@@ -75,6 +75,18 @@ def main() -> None:
     if re.search(r"(?:add_subdirectory|target_link_libraries|target_sources)\s*\([^)]*(?:engine/host|process::Runner)", cmake_code, re.IGNORECASE):
         fail("Android CMake must not link host process-runner adapters")
     print("PASS: Android CMake links the shared MOLI core, CPU llama.cpp and separate native media/JNI targets")
+    granite_decoder = ROOT / "app/src/main/java/com/directorx/editor/ai/GraniteEditPlanDecoder.kt"
+    decoder_source = granite_decoder.read_text(encoding="utf-8")
+    for token in (
+        "<|start_of_role|>system<|end_of_role|>",
+        "<|start_of_role|>user<|end_of_role|>",
+        "<|end_of_text|>",
+        "<|start_of_role|>assistant<|end_of_role|>",
+    ):
+        if token not in decoder_source:
+            fail(f"Granite 3.3 prompt is missing official chat-template token {token}")
+    if "<|meta_sep|>" in decoder_source:
+        fail("Granite 3.3 prompt must not use the unsupported meta_sep JSON marker")
     granite_model = granite_kotlin.read_text(encoding="utf-8")
     granite_native = granite_cpp.read_text(encoding="utf-8")
     for contract in (

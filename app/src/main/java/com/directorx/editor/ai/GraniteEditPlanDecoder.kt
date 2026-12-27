@@ -114,7 +114,7 @@ object GraniteEditPlanDecoder {
             Use beat timestamps only as optional pacing hints; never assume a music track exists unless an AUDIO source is supplied.
             Transitions must connect adjacent clips on the same track whose timeline edges meet exactly; keep transition duration within both clips.
             Do not overlap clips on the same track. All source ranges and operations must fit their source and output durations.
-            <|end_of_role|>
+            <|end_of_text|>
             <|start_of_role|>user<|end_of_role|>
             USER INTENT:
             ${request.prompt}
@@ -124,8 +124,8 @@ object GraniteEditPlanDecoder {
             ${assets}
             ANALYSIS:
             ${analysis}
-            <|end_of_role|>
-            <|start_of_role|>assistant<|meta_sep|>json
+            <|end_of_text|>
+            <|start_of_role|>assistant<|end_of_role|>
         """.trimIndent()
     }
 

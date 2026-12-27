@@ -3,6 +3,8 @@ package com.directorx.editor.ai
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -18,6 +20,15 @@ class GraniteEditPlanDecoderTest {
         ),
         output = AiEditOutputSpec(5_000, 1080, 1920),
     )
+
+    @Test fun promptUsesGranite33RoleAndMessageEndTokens() {
+        val prompt = GraniteEditPlanDecoder.buildPrompt(request, JSONObject().put("assets", JSONArray()))
+        assertTrue(prompt.contains("<|start_of_role|>system<|end_of_role|>"))
+        assertTrue(prompt.contains("<|start_of_role|>user<|end_of_role|>"))
+        assertTrue(prompt.contains("<|end_of_text|>"))
+        assertTrue(prompt.endsWith("<|start_of_role|>assistant<|end_of_role|>"))
+        assertFalse(prompt.contains("<|meta_sep|>"))
+    }
 
     @Test fun decodesTypedPlanAndDerivesSourceFingerprint() {
         val raw = JSONObject()
