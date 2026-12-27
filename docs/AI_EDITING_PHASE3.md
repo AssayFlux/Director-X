@@ -20,13 +20,13 @@ The AI workflow must edit the same canonical project that the normal editor uses
 
 ## Known validation limits
 
-The current preview validator probes the beginning, middle and final in-range source positions for each video clip. This is stronger structural evidence than a single-frame probe but does not prove continuous playback across the full timeline. Audio decode and timeline timing checks do not prove measured A/V synchronization. Source-level validation does not establish device decoder stability, long-form playback, thermal behavior or parity between preview and final export.
+The preview validator probes the beginning, middle and final in-range source positions for each video clip and uses scaled frame extraction on supported Android versions to avoid full-resolution probe allocations. Its interactive path checks cancellation between clips/samples and during bounded audio decode. AI application waits for the current Media3 composition rebuild and persistence outcome; preview readiness is withheld if the composition rebuild fails. Media3 graph builds are serialized so superseded manual edits cannot accumulate multiple obsolete graphs. These are structural checks, not proof of continuous full-timeline playback or measured A/V synchronization. Source-level validation does not establish device decoder stability, long-form playback, thermal behavior or parity between preview and final export.
 
 ## Remaining engineering
 
 1. Make project application, persistence and preview state transitions recoverable as one user-visible transaction. A failed save or preview must not leave ambiguous partially-applied state.
-2. Ensure cancellation propagates through media analysis, plan execution, project application and preview preparation, and that native work is drained before resources are released.
-3. Keep preview composition and export composition derived from the same canonical timeline semantics.
+2. Audit cancellation propagation through every remaining Android-hosted and native worker. The Granite plan publication, AI preview validation, Media3 preview rebuild and direct NativeMediaBridge paths now preserve cancellation; the bridge waits for native work to finish before caller resources can be released.
+3. Keep preview composition and export composition derived from the same canonical timeline semantics. Surface a recoverable warning and preserve the editable timeline if a preview rebuild fails.
 4. Expand validation to cover full clip decode windows, audio continuity, timeline boundaries and missing assets without claiming that sparse frame sampling is full playback.
 5. Add stable, actionable failure categories for stale revision, missing source, unsupported operation, resource denial, cancellation, decode failure and persistence failure.
 6. Preserve revision history and undo semantics across repeated AI revisions and manual edits.
