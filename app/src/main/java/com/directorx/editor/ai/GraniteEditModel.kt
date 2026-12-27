@@ -166,7 +166,7 @@ class GraniteEditModel @Inject constructor(
 
     companion object {
         const val EXPECTED_BYTES = 1_545_303_328L
-        const val EXPECTED_SHA256 = "787cd06d2daea37e4ec85ff29fbc2fff49cd370f71949a6efc57a3db7e12ca10"
+        const val EXPECTED_SHA256 = "ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852"
         const val MODEL_ID = "granite-3.3-2b-instruct-q4_k_m"
         private const val MINIMUM_IMPORT_RESERVE_BYTES = 64L * 1024L * 1024L
         const val ESTIMATED_PEAK_MEMORY_BYTES = 2_200L * 1024L * 1024L
