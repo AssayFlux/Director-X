@@ -10,10 +10,9 @@ import javax.inject.Singleton
 /**
  * Single write owner for the canonical project document.
  *
- * Room and the recovery file intentionally remain separate stores, but callers
- * no longer need to know how a [ProjectDocument] is fanned out to both. The
- * editor supplies the recovery gate; this class owns the ordered database and
- * autosave writes and exposes their outcome as one typed result.
+ * Room and the recovery file remain separate stores. The production path uses
+ * ProjectAutoSave's durable full-document journal to bridge the two writes;
+ * callers receive one typed outcome and never have to manage recovery ordering.
  */
 @Singleton
 class ProjectPersistenceCoordinator internal constructor(
