@@ -196,12 +196,16 @@ object BundledModelAssets {
                     throw failure
                 }
                 installed += payload.targetPath
+            } catch (cancelled: CancellationException) {
+                File(target.parentFile, "${target.name}.installing").delete()
+                throw cancelled
             } catch (failure: Exception) {
                 File(target.parentFile, "${target.name}.installing").delete()
                 unavailable += payload.targetPath
                 AppLog.w("BundledModelAssets", "Bundled model asset unavailable: ${payload.assetPath}", failure)
             }
         }
+        coroutineContext.ensureActive()
         if (unavailable.isEmpty()) {
             val stagedMarker = File(root, "bundled-model-assets.installing")
             java.io.FileOutputStream(stagedMarker).use { markerOutput ->
