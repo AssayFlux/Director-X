@@ -24,11 +24,6 @@ import com.directorx.editor.ai.AiEditSourceAsset
 import com.directorx.editor.ai.CompiledAiEditDocument
 import com.directorx.editor.ai.AutoEditIntent
 import com.directorx.editor.ai.AutoEditResult
-import com.directorx.editor.ai.AiEditAssetKind
-import com.directorx.editor.ai.AiEditOutputSpec
-import com.directorx.editor.ai.AiEditRequest
-import com.directorx.editor.ai.AiEditSourceAsset
-import com.directorx.editor.ai.CompiledAiEditDocument
 import com.directorx.editor.engine.AiUsageLedger
 import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.AudioEngine
@@ -3419,54 +3414,6 @@ class EditorViewModel @Inject constructor(
         }
     }
 
-    private fun buildAiEditRequest(
-        snapshot: EditorState,
-        prompt: String,
-        targetDurationMs: Long,
-        width: Int,
-        height: Int,
-        baseDocument: ProjectDocument,
-    ): AiEditRequest {
-        val mediaById = projectMediaAssetsFor(snapshot).associateBy { it.assetId }
-        val assets = linkedMapOf<String, AiEditSourceAsset>()
-        snapshot.tracks.filter { it.type == TrackType.VIDEO || it.type == TrackType.AUDIO }
-            .forEach { track ->
-                val kind = if (track.type == TrackType.VIDEO) AiEditAssetKind.VIDEO else AiEditAssetKind.AUDIO
-                track.clips.forEach { clip ->
-                    val id = clip.assetId.ifBlank { clip.id }
-                    val uri = clip.sourceUri.toString()
-                    val duration = clip.sourceDurationMs.takeIf { it > 0L } ?: clip.trimEndMs
-                    require(duration > 0L) { "Source ${clip.id} has no verified duration" }
-                    val quickFingerprint = mediaById[id]?.quickFingerprint?.takeIf { it.isNotBlank() }
-                    val fingerprint = quickFingerprint ?: sha256AiEditIdentity("$uri|$duration|$id")
-                    val candidate = AiEditSourceAsset(id, fingerprint, uri, kind, duration)
-                    val previous = assets[id]
-                    require(previous == null || previous == candidate) {
-                        "Media asset $id is referenced with conflicting URI, type or duration; relink it before AI editing."
-                    }
-                    assets[id] = candidate
-                }
-            }
-        require(assets.values.any { it.kind == AiEditAssetKind.VIDEO }) {
-            "Add at least one video clip before starting AI Editing."
-        }
-        val revision = projectStateFingerprint(snapshot.project, baseDocument.state)
-        return AiEditRequest(
-            sessionId = UUID.randomUUID().toString(),
-            projectId = snapshot.project.id,
-            baseProjectRevision = revision,
-            prompt = prompt,
-            sourceAssets = assets.values.toList(),
-            output = AiEditOutputSpec(
-                targetDurationMs = targetDurationMs,
-                width = width,
-                height = height,
-                frameRateNumerator = snapshot.project.frameRateNumerator.coerceAtLeast(1),
-                frameRateDenominator = snapshot.project.frameRateDenominator.coerceAtLeast(1),
-            ),
-        ).also { it.validate() }
-    }
-
     fun runAiEdit(prompt: String, targetDurationMs: Long, width: Int, height: Int) {
         val cleanPrompt = prompt.trim()
         if (cleanPrompt.isBlank() || cleanPrompt.length > 4_000) {
@@ -3484,7 +3431,16 @@ class EditorViewModel @Inject constructor(
         val snapshot = _state.value
         val baseDocument = buildProjectDocument(snapshot)
         val request = try {
-            buildAiEditRequest(snapshot, cleanPrompt, targetDurationMs, width, height, baseDocument)
+            buildAiEditRequest(
+                cleanPrompt,
+                AiEditOutputSpec(
+                    targetDurationMs = targetDurationMs,
+                    width = width,
+                    height = height,
+                    frameRateNumerator = snapshot.project.frameRateNumerator.coerceAtLeast(1),
+                    frameRateDenominator = snapshot.project.frameRateDenominator.coerceAtLeast(1),
+                ),
+            )
         } catch (error: Exception) {
             _state.update { it.copyAi { ai -> ai.copy(aiEditError = error.message ?: "AI edit request is invalid") } }
             return
@@ -3501,8 +3457,7 @@ class EditorViewModel @Inject constructor(
                     baseDocument = baseDocument,
                 )
                 val live = _state.value
-                val liveDocument = buildProjectDocument(live)
-                val liveRevision = projectStateFingerprint(live.project, liveDocument.state)
+                val liveRevision = currentProjectFingerprint(live)
                 check(live.project.id == request.projectId && liveRevision == request.baseProjectRevision) {
                     "The project changed while AI was planning. No changes were applied; run AI Editing again."
                 }
@@ -3540,8 +3495,7 @@ class EditorViewModel @Inject constructor(
         val pending = pendingAiEdit ?: return
         val (request, compiled) = pending
         val live = _state.value
-        val liveDocument = buildProjectDocument(live)
-        val liveRevision = projectStateFingerprint(live.project, liveDocument.state)
+        val liveRevision = currentProjectFingerprint(live)
         if (live.project.id != request.projectId || liveRevision != request.baseProjectRevision) {
             pendingAiEdit = null
             _state.update { it.copyAi { ai -> ai.copy(aiEditReadyToApply = false,
@@ -3549,20 +3503,13 @@ class EditorViewModel @Inject constructor(
             return
         }
         pendingAiEdit = null
-        saveUndoState("Apply offline AI edit")
-        restoreLoadedRecovery(compiled.document.state, compiled.document.project)
+        val applied = applyAiEditDocument(compiled, request.baseProjectRevision)
         _state.update { it.copyAi { ai ->
             ai.copy(aiEditReadyToApply = false, aiEditSummary = compiled.summary,
-                aiEditWarnings = compiled.warnings, aiEditError = null)
+                aiEditWarnings = compiled.warnings,
+                aiEditError = if (applied) null else "The generated timeline could not be committed.")
         } }
-        rebuildPlayerTimeline()
-        saveProject()
-        showToast("AI edit applied to the editable timeline. You can continue manually.")
     }
-
-    private fun sha256AiEditIdentity(value: String): String =
-        MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
 
     // --- TTS ---
     fun showTts() {
