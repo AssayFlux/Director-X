@@ -24,6 +24,11 @@ class AiEditContractsTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun `request rejects non-offline execution`() {
+        request.copy(offlineRequired = false).validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun `request rejects remote URIs`() {
         request.copy(sourceAssets = listOf(request.sourceAssets.first().copy(uri = "https://example.invalid/video"))).validate()
     }

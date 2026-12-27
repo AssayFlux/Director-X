@@ -32,12 +32,12 @@ object AiEditSourceFingerprint {
  * revision passed the Phase 1 validation boundary. Mutation APIs should accept
  * this token rather than raw model output.
  */
-data class ValidatedAiEditPlan internal constructor(
+class ValidatedAiEditPlan internal constructor(
     val request: AiEditRequest,
     val plan: AiEditPlan,
 )
 
-data class ValidatedAiEditPatch internal constructor(
+class ValidatedAiEditPatch internal constructor(
     val request: AiEditRequest,
     val patch: AiEditPatch,
 )

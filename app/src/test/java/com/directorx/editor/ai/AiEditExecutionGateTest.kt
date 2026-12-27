@@ -94,6 +94,51 @@ class AiEditExecutionGateTest {
         assertFalse(applied)
     }
 
+    @Test fun invalidPlanNeverRequestsMadamResourcesOrReachesMoli() {
+        var admissionRequested = false
+        var applied = false
+        val gate = AiEditExecutionGate(
+            projectReader = AiEditProjectReader { snapshot() },
+            madam = AiEditResourceAdmission { admissionRequested = true; AiEditResourceLease {} },
+            moli = MoliAiEditMutationPort { _, _ -> applied = true; "revision-2" },
+        )
+        val invalid = plan.copy(sourceFingerprint = "sha256:wrong-source")
+        assertTrue(gate.execute(request, invalid, capability) is AiEditExecutionResult.Rejected)
+        assertFalse(admissionRequested)
+        assertFalse(applied)
+    }
+
+    @Test fun sourceMediaChangedAfterAdmissionNeverReachesMoliAndReleasesLease() {
+        var reads = 0
+        var applied = false
+        var released = false
+        val changed = request.sourceAssets.map { it.copy(fingerprint = "sha256:changed") }
+        val gate = AiEditExecutionGate(
+            projectReader = AiEditProjectReader {
+                reads++
+                snapshot(assets = if (reads == 1) request.sourceAssets else changed)
+            },
+            madam = AiEditResourceAdmission { AiEditResourceLease { released = true } },
+            moli = MoliAiEditMutationPort { _, _ -> applied = true; "revision-2" },
+        )
+        assertTrue(gate.execute(request, plan, capability) is AiEditExecutionResult.Rejected)
+        assertFalse(applied)
+        assertTrue(released)
+    }
+
+    @Test fun nonOfflineRequestNeverRequestsMadamResourcesOrReachesMoli() {
+        var admissionRequested = false
+        var applied = false
+        val gate = AiEditExecutionGate(
+            projectReader = AiEditProjectReader { snapshot() },
+            madam = AiEditResourceAdmission { admissionRequested = true; AiEditResourceLease {} },
+            moli = MoliAiEditMutationPort { _, _ -> applied = true; "revision-2" },
+        )
+        assertTrue(gate.execute(request.copy(offlineRequired = false), plan, capability) is AiEditExecutionResult.Rejected)
+        assertFalse(admissionRequested)
+        assertFalse(applied)
+    }
+
     @Test fun moliFailureStillReleasesMadamLease() {
         var released = false
         val gate = AiEditExecutionGate(

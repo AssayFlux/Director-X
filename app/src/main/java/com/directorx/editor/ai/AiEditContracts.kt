@@ -35,6 +35,7 @@ data class AiEditRequest(
     val offlineRequired: Boolean = true,
 ) {
     fun validate() {
+        require(offlineRequired) { "AI editing requires on-device offline execution" }
         require(schemaVersion == AI_EDIT_CONTRACT_VERSION) { "Unsupported AI edit request schema" }
         require(sessionId.isContractId() && projectId.isContractId() && baseProjectRevision.isContractId()) {
             "Session, project and base revision IDs are required"

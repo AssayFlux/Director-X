@@ -22,6 +22,8 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 
 **Exit gate:** contracts and execution-boundary tests compile and pass; invalid, stale, source-mismatched or resource-denied plans never reach the MOLI mutation port. The runtime-specific MADAM and MOLI adapters remain Phase 2 work; the Phase 1 boundary is deliberately fail-closed.
 
+**Phase 1 implementation checklist:** versioned offline-only request/output/asset contracts; typed allowlisted edit operations; source-set SHA-256 identity; stale project/source checks before and after resource admission; non-copyable validated plan/patch tokens; MADAM lease acquisition and guaranteed release; atomic MOLI mutation-port contract with expected-revision compare; and tests proving invalid, stale, source-changed, offline-disabled and resource-denied requests cannot reach mutation. The production adapters that bind these interfaces to the live ProjectDocument store, MADAM admission implementation and MOLI transaction API are intentionally Phase 2 integration work, not claimed as complete here.
+
 ## Phase 2 — Autonomous analysis and edit execution
 
 - Add local Granite 3.3 2B inference with constrained structured output. Keep Granite TTM-R2 separate as MADAM's advisory memory forecaster.
