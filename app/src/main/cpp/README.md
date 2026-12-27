@@ -46,7 +46,7 @@ Do not restore FFmpegKit command execution or bypass typed NativeMediaBridge val
 ## Engineering boundaries
 
 - Most editor/media behavior is not automatically routed through MOLI merely because a worker exists. Route operations where MOLI adds resource admission, cancellation, progress or stable lifecycle semantics; retain direct typed native calls where appropriate.
-- Native job lifecycle events exist, but user-visible granular progress and stable error categories are not universal across editor operations.
+- Native job lifecycle events exist, and the direct NativeMediaBridge cancellation path now waits for worker completion before caller-owned SAF staging can unwind. User-visible granular progress and stable error categories are not universal across editor operations.
 - Subtitle handling supports defined source/sidecar paths; it is not arbitrary subtitle transcoding for every embedded codec.
 - Model catalogue files are not active runtime models until weights, sidecars, checksums, licensing/provenance, adapter, resource policy and readiness checks are complete.
 - Source registration is not build verification or device acceptance.
