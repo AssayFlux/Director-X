@@ -33,7 +33,7 @@ Director X is one Android application. MOLI is its internal C++20 orchestration 
 ### Phase 1 — safe execution foundation
 Substantial implementation exists: typed requests and operations, validation, revision checks, source identity, resource admission, MOLI execution/cancellation, canonical project mutation and editor undo/persistence integration.
 
-Recent hardening: AI preview validation is cancellation-aware and uses scaled frame probes; cancelled/superseded Granite plans cannot be published; AI application waits for the current Media3 composition rebuild and a persistence result; preview graph construction is serialized; the direct NativeMediaBridge cancellation path drains its worker before returning. Remaining engineering/acceptance: broader transaction rollback/recovery, resource declarations and cancellation audits for every worker, persistence/undo/redo workload validation and consolidation of unused lifecycle paths.
+Recent hardening: AI preview validation is cancellation-aware and uses scaled frame probes; cancelled/superseded Granite plans cannot be published; AI application waits for the current Media3 composition rebuild and a persistence result; preview graph construction is serialized; the direct NativeMediaBridge cancellation path drains its worker before returning. Autosave recovery now checks a complete interrupted .tmp snapshot before older committed copies, preserves recovery artifacts, advertises temp/backup-only recovery, and protects media referenced by .tmp/.bak files from garbage collection. PIXEL and DENOISE image workers now close bitmap-allocation failure paths, and PIXEL output is fsynced before publication. Remaining engineering/acceptance: Room and autosave remain separate stores without a shared transaction/revision journal; resource declarations and cancellation audits for every worker, persistence/undo/redo workload validation and consolidation of unused lifecycle paths remain open.
 
 ### Phase 2 — offline analysis and planning
 The current flow uses bounded local analysis and Granite 3.3 2B plan generation. Current signals include scene-change sampling, spectral-flux beat/onset analysis, English Whisper tiny.en where the verified runtime is available, and consent-gated smart-reframe analysis when available.
@@ -45,7 +45,7 @@ The project preview, revision-bound patch path, stale-preview rejection, undoabl
 
 ## Remaining engineering priorities
 
-1. Keep model delivery fail-closed: CI must fetch LFS objects and Gradle must reject unresolved pointer files before model assets are packaged.
+1. Keep model delivery fail-closed: the Alpha Code Quality workflow checks out with Git LFS enabled, and Gradle rejects unresolved LFS pointer files before bundled model assets are packaged; verify this in the authorized CI phase.
 2. Complete transaction rollback/recovery and audit cancellation/resource declarations across every Android-hosted and native worker. The critical AI preview and native media cancellation paths are hardened, but this is not yet proof that every adapter is interruption-safe.
 3. Extend typed AI-edit operations only when the canonical ProjectDocument, preview and export paths support the same semantics.
 4. Route remaining media operations through MOLI where this adds admission, cancellation, progress or stable failure handling; retain direct typed native calls where they are already the safer boundary.
