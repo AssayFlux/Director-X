@@ -20,7 +20,7 @@ The AI workflow must edit the same canonical project that the normal editor uses
 
 ## Known validation limits
 
-The current preview validator samples a frame from each video clip. This is useful structural evidence but does not prove continuous playback across the full timeline. Audio decode and timeline timing checks do not prove measured A/V synchronization. Source-level validation does not establish device decoder stability, long-form playback, thermal behavior or parity between preview and final export.
+The current preview validator probes the beginning, middle and final in-range source positions for each video clip. This is stronger structural evidence than a single-frame probe but does not prove continuous playback across the full timeline. Audio decode and timeline timing checks do not prove measured A/V synchronization. Source-level validation does not establish device decoder stability, long-form playback, thermal behavior or parity between preview and final export.
 
 ## Remaining engineering
 
