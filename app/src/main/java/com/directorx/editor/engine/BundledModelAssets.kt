@@ -166,7 +166,6 @@ object BundledModelAssets {
                 // ready. If publication fails, restore it instead of leaving the
                 // model path missing after an interrupted install.
                 val stagedLength = staged.length()
-                val backup = File(parent, "${target.name}.previous")
                 backup.delete()
                 val hadTarget = target.exists()
                 if (hadTarget) check(target.renameTo(backup)) {
