@@ -210,6 +210,25 @@ class ProjectAutoSaveReadOnlyRecoveryTest {
     }
 
     @Test
+    fun newerPeriodicAutosaveWinsOverAnOlderPendingCommitJournal() = runBlocking {
+        val projectId = projectIds[8]
+        commitJournal(projectId).writeText(validDocumentJson(projectId, "Older journal"))
+        artifact(projectId, "json").writeText(
+            ProjectDocumentApplicator.encode(
+                ProjectDocumentApplicator.capture(
+                    project = Project(id = projectId, name = "Newer periodic autosave", updatedAt = 300L),
+                    state = AutoSaveState(projectId = projectId),
+                )
+            )
+        )
+
+        val outcome = ProjectAutoSave(context).loadRecoveryDataWithOutcome(projectId)
+
+        assertTrue(outcome is ProjectAutoSave.LoadOutcome.Loaded)
+        assertEquals("Newer periodic autosave", (outcome as ProjectAutoSave.LoadOutcome.Loaded).document?.project?.name)
+    }
+
+    @Test
     fun syncedJournalTempIsRecoveredAfterProcessDeathBeforeJournalRename() = runBlocking {
         val projectId = projectIds[8]
         val journalTemp = commitJournalTemp(projectId).apply {
