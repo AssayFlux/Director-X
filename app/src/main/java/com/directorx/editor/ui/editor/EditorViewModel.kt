@@ -243,6 +243,8 @@ class EditorViewModel @Inject constructor(
     private var lastAutoSaveRunning: Boolean? = null
     private var lastAutoSaveIntervalSec: Int? = null
     private val savedStateTracker = SavedStateTracker()
+    @Volatile
+    private var lastIssuedProjectSaveTimestamp: Long = 0L
     private var mediaRelinkProbeJob: Job? = null
     private var mediaRelinkRefreshJob: Job? = null
     private var cutAssistantReviewJob: Job? = null
@@ -6745,14 +6747,19 @@ class EditorViewModel @Inject constructor(
 
     fun saveProject() {
         val snapshot = _state.value
-        viewModelScope.launch { persistProjectSnapshot(snapshot) }
+        // Stamp the immutable snapshot before dispatching the coroutine. A delayed
+        // save job must not receive a newer revision timestamp than a later edit.
+        val project = projectForSave(snapshot)
+        viewModelScope.launch { persistProjectSnapshot(snapshot, project) }
     }
 
     /** AI commits await this path so the editor does not report a completed apply before persistence responds. */
-    private suspend fun saveProjectAndAwait(): Boolean = persistProjectSnapshot(_state.value)
+    private suspend fun saveProjectAndAwait(): Boolean {
+        val snapshot = _state.value
+        return persistProjectSnapshot(snapshot, projectForSave(snapshot))
+    }
 
-    private suspend fun persistProjectSnapshot(snapshot: EditorState): Boolean {
-        val project = projectForSave(snapshot)
+    private suspend fun persistProjectSnapshot(snapshot: EditorState, project: Project): Boolean {
         val document = buildProjectDocument(snapshot, project)
         val fingerprint = projectStateFingerprint(project, document.state)
         val (attempt, status) = savedStateTracker.beginSave(fingerprint)
@@ -6786,20 +6793,22 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    @Synchronized
     private fun projectForSave(state: EditorState): Project {
         val firstClipUri = state.tracks
             .filter { it.type == TrackType.VIDEO }
             .flatMap { it.clips }
             .firstOrNull()?.sourceUri?.toString()
-        val nextRevisionTimestamp = if (state.project.updatedAt == Long.MAX_VALUE) {
+        val previousRevision = maxOf(state.project.updatedAt, lastIssuedProjectSaveTimestamp)
+        val nextRevisionTimestamp = if (previousRevision == Long.MAX_VALUE) {
             Long.MAX_VALUE
         } else {
-            maxOf(System.currentTimeMillis(), state.project.updatedAt + 1L)
+            maxOf(System.currentTimeMillis(), previousRevision + 1L)
         }
+        lastIssuedProjectSaveTimestamp = nextRevisionTimestamp
         return state.project.copy(
-            // Keep the revision clock strictly increasing even when two saves
-            // happen in the same millisecond. Autosave uses it to reject a
-            // delayed snapshot captured before a newer Room/autosave commit.
+            // Stamp at snapshot creation and keep the revision clock strictly
+            // increasing across same-millisecond and delayed save coroutines.
             updatedAt = nextRevisionTimestamp,
             durationMs = state.totalDurationMs,
             thumbnailUri = firstClipUri,
@@ -6808,13 +6817,17 @@ class EditorViewModel @Inject constructor(
 
     private fun applySavedProjectMetadata(project: Project) {
         _state.update { current ->
-            current.copy(
-                project = current.project.copy(
-                    updatedAt = project.updatedAt,
-                    durationMs = project.durationMs,
-                    thumbnailUri = project.thumbnailUri,
+            if (project.updatedAt < current.project.updatedAt) {
+                current
+            } else {
+                current.copy(
+                    project = current.project.copy(
+                        updatedAt = project.updatedAt,
+                        durationMs = project.durationMs,
+                        thumbnailUri = project.thumbnailUri,
+                    )
                 )
-            )
+            }
         }
     }
 
