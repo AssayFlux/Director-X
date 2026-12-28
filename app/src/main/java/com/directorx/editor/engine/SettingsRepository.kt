@@ -78,6 +78,8 @@ data class AppSettings(
     // the gate's CONSENT_VERSION forces re-consent after a material disclosure
     // change. Off by default; all non-MediaPipe editing works without it.
     val mediaPipeConsentVersion: Int = 0,
+    /** Portrait is the default; landscape requires explicit user opt-in. */
+    val allowLandscapeMode: Boolean = false,
 )
 
 enum class DesktopOverride { AUTO, FORCE_ON, FORCE_OFF }
@@ -173,6 +175,7 @@ internal object SettingsPreferenceKeys {
     val CUSTOMIZATION_SELECTED_COLOR = stringPreferencesKey("ui_customization_selected_color")
     val UPDATE_CHECK_ENABLED = booleanPreferencesKey("update_check_enabled")
     val MEDIA_PIPE_CONSENT_VERSION = intPreferencesKey("mediapipe_consent_version")
+    val ALLOW_LANDSCAPE_MODE = booleanPreferencesKey("allow_landscape_mode")
 }
 
 private fun parseAppearanceMode(value: String?): AppearanceMode = when (value) {
@@ -536,6 +539,10 @@ class SettingsRepository internal constructor(
 
     suspend fun updateIncludeDiagnosticHeapDump(value: Boolean) {
         dataStore.edit { it[SettingsPreferenceKeys.INCLUDE_DIAGNOSTIC_HEAP_DUMP] = value }
+    }
+
+    suspend fun updateAllowLandscapeMode(enabled: Boolean) {
+        dataStore.edit { it[SettingsPreferenceKeys.ALLOW_LANDSCAPE_MODE] = enabled }
     }
 
     suspend fun updateAppearanceMode(value: AppearanceMode) {
