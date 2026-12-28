@@ -290,18 +290,22 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 .put("kind", asset.kind.name)
                 .put("durationMs", asset.durationMs)
             if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO) {
-                val retriever = MediaMetadataRetriever()
+                val mime = appContext.contentResolver.getType(uri).orEmpty()
+                val lease = CodecInstanceBudget.acquireRetriever(mime)
+                val retriever = lease.resource
                 try {
+                    currentCoroutineContext().ensureActive()
                     retriever.setDataSource(appContext, uri)
                     item.put("width", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0)
                     item.put("height", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0)
                     item.put("rotationDegrees", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0)
+                    currentCoroutineContext().ensureActive()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
                     warnings.put("Metadata probe unavailable for ${asset.id}: ${failure.message ?: "unsupported media"}")
                 } finally {
-                    runCatching { retriever.release() }
+                    lease.close()
                 }
                 if (ready("SCENE")) {
                     try {
