@@ -209,6 +209,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     jobId, stepId, value, "$codename Android engine progress"
                 )
             }
+            var dispatchedResult: String? = null
             try {
                 currentCoroutineContext().ensureActive()
                 if (MoliEngineBridge.isNativeJobCancelled(jobId)) {
@@ -225,16 +226,19 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         phaseThreeWorkers.execute(codename, inputs, progress).toString()
                     else -> throw IllegalArgumentException("No Android host adapter for $codename")
                 }
+                dispatchedResult = result
                 // Native cancellation can arrive while a synchronous Android engine is
                 // running. The monitor cancels the coroutine, but a blocking engine may
                 // return before its next suspension point. Never report that result as
                 // successful to MOLI after the native job has been cancelled.
                 if (MoliEngineBridge.isNativeJobCancelled(jobId)) {
-                    cleanupCancelledWorkerOutput(result)
                     throw CancellationException("MOLI job $jobId was cancelled during Android execution")
                 }
                 currentCoroutineContext().ensureActive()
                 result
+            } catch (cancelled: CancellationException) {
+                dispatchedResult?.let { output -> runCatching { cleanupCancelledWorkerOutput(output) } }
+                throw cancelled
             } finally {
                 withContext(NonCancellable) { cancellationMonitor.cancelAndJoin() }
             }
