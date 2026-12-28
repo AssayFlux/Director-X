@@ -1,5 +1,7 @@
 package com.directorx.editor.ui.editor
 
+import com.directorx.editor.engine.ExportState
+
 enum class PanelId {
     MEDIA_PICKER, EXPORT_SHEET, EFFECTS, TEXT_EDITOR, TRANSITION_PICKER,
     AUDIO, AI_TOOLS, TRANSFORM, CROP, VOICEOVER_RECORDER,
@@ -30,3 +32,25 @@ data class PanelVisibility(
     fun close(panel: PanelId): PanelVisibility = copy(openPanels = openPanels - panel)
     fun closeAll(): PanelVisibility = copy(openPanels = emptySet())
 }
+
+
+/**
+ * Apply the export-sheet transition as one immutable state transformation.
+ * Keeping this transition pure makes panel exclusivity and export reset behavior
+ * directly testable without constructing the Android-backed editor ViewModel.
+ */
+internal fun EditorState.openExportSheet(defaultDisclosure: Boolean): EditorState =
+    copyPanel { panel ->
+        panel.copy(panels = panel.panels.closeAll().open(PanelId.EXPORT_SHEET))
+    }.copyExport { export ->
+        export.copy(
+            config = export.config.copy(
+                discloseAiUse = defaultDisclosure,
+                writeAiUseSidecar = if (defaultDisclosure) true else export.config.writeAiUseSidecar,
+            ),
+            state = ExportState.IDLE,
+            progress = 0f,
+            errorMessage = null,
+            warningMessage = null,
+        )
+    }
