@@ -75,7 +75,7 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
     fun availability(): JSONArray = JSONArray().put(
         capability("PIXEL", true, "Android Bitmap decode, bounded crop/resize and PNG output")
     ).put(
-        capability("VOX", whisper.refreshModelState() == WhisperModelState.READY, "Whisper multilingual ONNX transcription; verified encoder, decoder and tokenizer required")
+        capability("VOX", whisper.refreshModelState() == WhisperModelState.READY, "Whisper multilingual ONNX transcription; bundled encoder, decoder and checksum-verified tokenizer with explicit language selection")
     ).put(
         capability("VISION", vision.isAvailable(), "MediaPipe BlazeFace analysis; verified model and consent required")
     ).put(
