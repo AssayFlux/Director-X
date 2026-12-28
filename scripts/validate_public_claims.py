@@ -64,7 +64,7 @@ RULES = {
         "ai_caption_language_gate",
         "AI_ACTIVE",
         "Auto Captions public copy must match the active whisper.tiny.en.onnx registry entry.",
-        "Auto Captions: ONNX Runtime Whisper tiny.en (English; multilingual path gated).",
+        "Auto Captions: ONNX Runtime Whisper tiny multilingual (English; multilingual path gated).",
     ),
     "dependency_missing_ai_tools": ClaimRule(
         "dependency_missing_ai_tools",
@@ -332,7 +332,7 @@ def run_self_tests() -> None:
                 "### v3.78.0 Historical release note\n"
                 "- A failed motion analysis once reported stabilization as successful.\n"
                 "## Live capabilities\n"
-                "| **Auto Captions** | ONNX Runtime Whisper tiny.en (English; multilingual path gated) | Yes |\n"
+                "| **Auto Captions** | ONNX Runtime Whisper tiny multilingual (English; multilingual path gated) | Yes |\n"
             ),
             full_description=(
                 "AI-assisted tools with clear gates: auto captions, background removal, object removal, scene detection, "
