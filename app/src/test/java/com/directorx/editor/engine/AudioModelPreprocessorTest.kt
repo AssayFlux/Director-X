@@ -3,10 +3,11 @@ package com.directorx.editor.engine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 
 class AudioModelPreprocessorTest {
     @Test
-    fun convertsEightKhzMonoToSixteenKhz() {
+    fun convertsEightKhzMonoToSixteenKhz() { runBlocking {
         val source = ShortArray(8_000) { if (it % 2 == 0) 8_000 else -8_000 }
         val converted = AudioModelPreprocessor.toMono16k(source, 8_000, 1)
 
@@ -15,7 +16,7 @@ class AudioModelPreprocessorTest {
     }
 
     @Test
-    fun downmixesInterleavedStereoBeforeResampling() {
+    fun downmixesInterleavedStereoBeforeResampling() { runBlocking {
         val source = ShortArray(4) { index -> if (index % 2 == 0) 16_384 else -16_384 }
         val converted = AudioModelPreprocessor.toMono16k(source, 16_000, 2)
 
@@ -25,12 +26,12 @@ class AudioModelPreprocessorTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun rejectsAudioLongerThanFiveMinutes() {
+    fun rejectsAudioLongerThanFiveMinutes() { runBlocking {
         AudioModelPreprocessor.toMono16k(ShortArray(16_000 * 60 * 5 + 1), 16_000, 1)
-    }
+    } }
 
     @Test
-    fun emptyInputStaysEmpty() {
+    fun emptyInputStaysEmpty() { runBlocking {
         assertTrue(AudioModelPreprocessor.toMono16k(ShortArray(0), 16_000, 1).isEmpty())
-    }
+    } }
 }
