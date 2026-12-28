@@ -4033,6 +4033,7 @@ class EditorViewModel @Inject constructor(
                         it.copyAi { ai ->
                             ai.copy(
                                 isAnalyzingNoise = false,
+                                noiseAnalysisProgress = 0f,
                                 noiseAnalysisResult = "$analysisText — ${result.detail}"
                             )
                         }
@@ -4066,6 +4067,7 @@ class EditorViewModel @Inject constructor(
                     it.copyAi { ai ->
                         ai.copy(
                             isAnalyzingNoise = false,
+                            noiseAnalysisProgress = 0f,
                             noiseAnalysisResult = null
                         )
                     }
