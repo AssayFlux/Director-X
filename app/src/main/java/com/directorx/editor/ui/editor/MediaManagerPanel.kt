@@ -884,7 +884,7 @@ private fun MetadataSidecarExportCard(
                             color = accent,
                         )
                         Text(
-                            text = "${'
+                            text = "${(state.progress.coerceIn(0f, 1f) * 100f).toInt()}%",
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
