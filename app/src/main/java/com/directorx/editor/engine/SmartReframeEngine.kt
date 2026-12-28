@@ -378,8 +378,6 @@ class SmartReframeEngine @Inject constructor(
         } finally {
             retrieverLease.close()
         }
-    }
-
         }
     }
 
