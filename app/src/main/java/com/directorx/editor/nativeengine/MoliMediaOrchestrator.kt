@@ -301,8 +301,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 .put("kind", asset.kind.name)
                 .put("durationMs", asset.durationMs)
             if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO) {
-                val mime = appContext.contentResolver.getType(uri).orEmpty()
-                val lease = CodecInstanceBudget.acquireRetriever(mime)
+                val lease = CodecInstanceBudget.acquireRetriever(appContext.contentResolver.getType(uri))
                 val retriever = lease.resource
                 try {
                     currentCoroutineContext().ensureActive()
@@ -1345,8 +1344,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             require(durationMs in 1L..86_400_000L) {
                 "SCENE requires a positive source duration within 24 hours"
             }
-            val mime = appContext.contentResolver.getType(uri).orEmpty()
-            val lease = CodecInstanceBudget.acquireRetriever(mime)
+            val lease = CodecInstanceBudget.acquireRetriever(appContext.contentResolver.getType(uri))
             val retriever = lease.resource
             try {
                 retriever.setDataSource(appContext, uri)
@@ -1565,8 +1563,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             "SCENE" -> {
                 val durationMs = inputs.optLong("duration_ms", 0L)
                 require(durationMs > 0L) { "SCENE requires a positive source duration" }
-                val mime = appContext.contentResolver.getType(uri).orEmpty()
-                val lease = CodecInstanceBudget.acquireRetriever(mime)
+                val lease = CodecInstanceBudget.acquireRetriever(appContext.contentResolver.getType(uri))
                 val retriever = lease.resource
                 val analysis = try {
                     retriever.setDataSource(appContext, uri)
