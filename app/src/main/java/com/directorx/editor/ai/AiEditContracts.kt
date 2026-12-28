@@ -193,6 +193,8 @@ data class AiEditPlan(
         require(speedTargets.toSet().size == speedTargets.size) {
             "A placed clip can receive only one AI speed operation"
         }
+        val speedByTarget = operations.filterIsInstance<AiEditOperation.SetClipSpeed>()
+            .associateBy { it.targetClipOperationId }
         val transformTargets = operations.filterIsInstance<AiEditOperation.SetClipTransform>()
             .map { it.targetClipOperationId }
         require(transformTargets.toSet().size == transformTargets.size) {
@@ -206,8 +208,10 @@ data class AiEditPlan(
                     require(asset.kind == AiEditAssetKind.VIDEO) { "PlaceClip requires a video source" }
                     require(operation.sourceStartMs >= 0L && operation.sourceEndMs > operation.sourceStartMs &&
                         operation.sourceEndMs <= asset.durationMs) { "Clip source range is invalid" }
-                    val clipDurationMs = operation.sourceEndMs - operation.sourceStartMs
-                    require(operation.timelineStartMs >= 0L &&
+                    val sourceDurationMs = operation.sourceEndMs - operation.sourceStartMs
+                    val playbackSpeed = speedByTarget[operation.operationId]?.speed ?: 1f
+                    val clipDurationMs = (sourceDurationMs.toDouble() / playbackSpeed.toDouble()).toLong()
+                    require(operation.timelineStartMs >= 0L && clipDurationMs > 0L &&
                         operation.timelineStartMs <= request.output.targetDurationMs - clipDurationMs &&
                         operation.trackId.isContractId()
                     ) {
