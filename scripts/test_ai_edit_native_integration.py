@@ -143,6 +143,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
             class_end = bridge.find("\n};", bridge.index(marker))
             self.assertIn("estimated_memory_bytes", bridge[class_start:class_end])
         self.assertIn("estimated_memory_bytes", bridge)
+        # AndroidHostWorker must not silently assign a generic budget to a new codename.
+        self.assertIn("std::uint64_t mebibytes = 0;", bridge)
+        self.assertIn("return mebibytes == 0 ? 0", bridge)
         self.assertIn("GraniteTelemetryWorker", bridge)
         self.assertIn("class SagePlanner", sage_granite)
         self.assertIn("class GraniteTelemetryWorker", sage_granite)
