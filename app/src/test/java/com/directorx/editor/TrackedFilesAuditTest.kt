@@ -108,6 +108,8 @@ class TrackedFilesAuditTest {
             "docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md",
             "docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md",
             "docs/LICENSING_STATUS.md",
+            "docs/REPOSITORY_AUDIT_ALPHA.md",
+            "docs/SABNAM.md",
             "docs/PLAY_STORE_AAB_RELEASE.md",
             "docs/SECRET_CODE_ADMIN_GUIDE.md",
             "docs/ffmpeg-native-promotion.md",
