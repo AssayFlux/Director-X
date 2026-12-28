@@ -27,9 +27,9 @@ import javax.inject.Singleton
  * consent-free.
  *
  * Contract:
- * - No `ImageSegmenter` or `FaceDetector` may be constructed while
- *   [isConsented] is false. Every construction site must return early when the
- *   gate is not consented.
+ * - No `ImageSegmenter`, `FaceDetector`, `ObjectDetector` or `PoseLandmarker`
+ *   may be constructed while [isConsented] is false. Every construction site
+ *   must return early when the gate is not consented.
  * - Denial leaves all non-MediaPipe editing usable — callers degrade to null.
  * - Revocation closes every live Tasks instance (via registered
  *   [registerRevocationHandler] handlers) and blocks recreation until the user
