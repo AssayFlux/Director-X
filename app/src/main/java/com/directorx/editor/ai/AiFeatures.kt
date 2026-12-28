@@ -840,6 +840,9 @@ class AiFeatures @Inject constructor(
             val distanceMs = kotlin.math.abs(endMs - startMs)
             val totalSteps = (distanceMs / stepMs +
                 if (distanceMs % stepMs == 0L) 0L else 1L) + 1L
+            require(totalSteps in 1L..10_000L) {
+                "Object tracking is limited to 10,000 samples; increase step_ms or split the selected range"
+            }
             var completedSteps = 0L
 
             while (if (direction > 0) currentMs <= endMs else currentMs >= endMs) {
