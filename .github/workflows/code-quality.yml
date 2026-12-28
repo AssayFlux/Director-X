@@ -135,7 +135,7 @@ jobs:
         run: |
           set -euo pipefail
           git lfs install --local
-          git lfs pull --include="Models/Speech/WhisperTinyEn/**,Models/Speech/SherpaTts/Kokoro/model.onnx,Models/Speech/SherpaTts/Kokoro/voices.bin,Models/Speech/SherpaTts/Kokoro/tokens.txt,Models/Speech/SherpaTts/Piper/model.onnx,Models/Speech/SherpaTts/Piper/tokens.txt,Models/Speech/SherpaTts/lexicon-en-us.txt,Models/Segmentation/Sam21HieraTiny/**,Models/Segmentation/SelfieSegmenter/**" origin "${GITHUB_SHA}"
+          git lfs pull --include="Models/Audio/SileroVAD/model.onnx,Models/Audio/YAMNet/lite-model_yamnet_tflite_1.tflite,Models/Vision/EfficientDetLite0/efficientdet_lite0_int8.tflite,Models/Vision/PoseLandmarkerLite/pose_landmarker_lite.task,Models/Speech/WhisperTinyEn/**,Models/Speech/SherpaTts/Kokoro/model.onnx,Models/Speech/SherpaTts/Kokoro/voices.bin,Models/Speech/SherpaTts/Kokoro/tokens.txt,Models/Speech/SherpaTts/Piper/model.onnx,Models/Speech/SherpaTts/Piper/tokens.txt,Models/Speech/SherpaTts/lexicon-en-us.txt,Models/Segmentation/Sam21HieraTiny/**,Models/Segmentation/SelfieSegmenter/**" origin "${GITHUB_SHA}"
       - name: Configure JDK
         uses: actions/setup-java@v6
         with:
