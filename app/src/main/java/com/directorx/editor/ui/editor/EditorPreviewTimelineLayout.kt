@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 /**
@@ -29,6 +30,22 @@ internal fun ColumnScope.editorPreviewModifier(
         .fillMaxWidth()
         .weight(1f)
         .heightIn(min = previewMinHeight)
+}
+
+/** Largest centred preview frame that fits the measured pane without changing canvas ratio. */
+internal fun fitPreviewFrame(
+    availableWidth: Dp,
+    availableHeight: Dp,
+    aspectRatio: Float,
+): DpSize {
+    val safeRatio = aspectRatio.takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
+    val width = availableWidth.coerceAtLeast(0.dp)
+    val height = availableHeight.coerceAtLeast(0.dp)
+    if (width == 0.dp || height == 0.dp) return DpSize.Zero
+    val heightLimitedWidth = height * safeRatio
+    val fittedWidth = minOf(width, heightLimitedWidth)
+    val fittedHeight = fittedWidth / safeRatio
+    return DpSize(fittedWidth, fittedHeight)
 }
 
 internal fun resizedPreviewHeight(
