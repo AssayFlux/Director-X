@@ -15,6 +15,7 @@
 #include <vector>
 #include <cerrno>
 #include <cstdint>
+#include <limits>
 #include <fcntl.h>
 #include <iomanip>
 #include <sstream>
@@ -42,7 +43,76 @@ extern "C" {
 
 namespace {
 using nlohmann::json;
+
 namespace fs = std::filesystem;
+
+// JNI's Modified UTF-8 is not standard UTF-8. JSON/model text must cross this
+// boundary through Java's explicit UTF-8 byte conversion.
+std::string from_java_string(JNIEnv* env, jstring value) {
+    if (value == nullptr) return {};
+    jclass type = env->FindClass("java/lang/String");
+    if (type == nullptr) return {};
+    jmethodID get_bytes = env->GetMethodID(type, "getBytes", "(Ljava/lang/String;)[B");
+    jstring charset = env->NewStringUTF("UTF-8");
+    if (get_bytes == nullptr || charset == nullptr) {
+        if (charset != nullptr) env->DeleteLocalRef(charset);
+        env->DeleteLocalRef(type);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return {};
+    }
+    auto bytes = static_cast<jbyteArray>(env->CallObjectMethod(value, get_bytes, charset));
+    env->DeleteLocalRef(charset);
+    if (env->ExceptionCheck() || bytes == nullptr) {
+        if (bytes != nullptr) env->DeleteLocalRef(bytes);
+        env->DeleteLocalRef(type);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return {};
+    }
+    const jsize size = env->GetArrayLength(bytes);
+    std::string result;
+    if (size > 0) {
+        std::vector<jbyte> data(static_cast<std::size_t>(size));
+        env->GetByteArrayRegion(bytes, 0, size, data.data());
+        if (!env->ExceptionCheck()) result.assign(reinterpret_cast<const char*>(data.data()), data.size());
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        result.clear();
+    }
+    env->DeleteLocalRef(bytes);
+    env->DeleteLocalRef(type);
+    return result;
+}
+
+jstring to_java_string(JNIEnv* env, const std::string& value) {
+    if (value.size() > static_cast<std::size_t>(std::numeric_limits<jsize>::max())) return nullptr;
+    jclass type = env->FindClass("java/lang/String");
+    if (type == nullptr) return nullptr;
+    jmethodID constructor = env->GetMethodID(type, "<init>", "([BLjava/lang/String;)V");
+    jbyteArray bytes = env->NewByteArray(static_cast<jsize>(value.size()));
+    jstring charset = env->NewStringUTF("UTF-8");
+    if (constructor == nullptr || bytes == nullptr || charset == nullptr) {
+        if (bytes != nullptr) env->DeleteLocalRef(bytes);
+        if (charset != nullptr) env->DeleteLocalRef(charset);
+        env->DeleteLocalRef(type);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
+    if (!value.empty()) {
+        env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(value.size()),
+            reinterpret_cast<const jbyte*>(value.data()));
+    }
+    jobject result = nullptr;
+    if (!env->ExceptionCheck()) result = env->NewObject(type, constructor, bytes, charset);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        result = nullptr;
+    }
+    env->DeleteLocalRef(bytes);
+    env->DeleteLocalRef(charset);
+    env->DeleteLocalRef(type);
+    return static_cast<jstring>(result);
+}
 std::atomic<std::uint64_t> g_moli_output_sequence{0};
 fs::path unique_output_staging_path(const fs::path& destination) {
     return fs::path(destination.string() + ".partial-" + std::to_string(::getpid()) + "-" +
@@ -1094,7 +1164,7 @@ public:
         jstring step_id = env->NewStringUTF(context.step.id.c_str());
         jstring code = env->NewStringUTF(code_.c_str());
         const std::string payload = inputs.dump();
-        jstring encoded_inputs = env->NewStringUTF(payload.c_str());
+        jstring encoded_inputs = to_java_string(env, payload);
         if (context.report_progress) context.report_progress(0.05, "Dispatching to Android host engine");
         jobject raw = env->CallObjectMethod(dispatcher, method, job_id, step_id, code, encoded_inputs);
         env->DeleteLocalRef(job_id);
@@ -1111,14 +1181,13 @@ public:
             if (attached) vm->DetachCurrentThread();
             return moli::engine::ToolResult::fail(code_ + " Android engine returned no result");
         }
-        const char* chars = env->GetStringUTFChars(static_cast<jstring>(raw), nullptr);
-        if (chars == nullptr) {
+        const std::string result_text = from_java_string(env, static_cast<jstring>(raw));
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
             env->DeleteLocalRef(raw);
             if (attached) vm->DetachCurrentThread();
             return moli::engine::ToolResult::fail(code_ + " Android result could not be decoded");
         }
-        const std::string result_text(chars);
-        env->ReleaseStringUTFChars(static_cast<jstring>(raw), chars);
         env->DeleteLocalRef(raw);
         if (attached) vm->DetachCurrentThread();
         if (context.cancellation.stop_requested())
@@ -1195,7 +1264,7 @@ AndroidMoliRuntime& runtime() {
 }
 
 jstring to_java(JNIEnv* env, const std::string& value) {
-    return env->NewStringUTF(value.c_str());
+    return to_java_string(env, value);
 }
 
 std::string engine_info() {
@@ -1371,16 +1440,14 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeRunJob(
         return to_java(env, json{{"success", false}, {"error", "jobId and requestJson are required"}}.dump());
     }
     const char* job_id_chars = env->GetStringUTFChars(java_job_id, nullptr);
-    const char* request_chars = env->GetStringUTFChars(java_request, nullptr);
-    if (job_id_chars == nullptr || request_chars == nullptr) {
-        if (job_id_chars != nullptr) env->ReleaseStringUTFChars(java_job_id, job_id_chars);
-        if (request_chars != nullptr) env->ReleaseStringUTFChars(java_request, request_chars);
+    if (job_id_chars == nullptr) return nullptr;
+    const std::string job_id(job_id_chars);
+    env->ReleaseStringUTFChars(java_job_id, job_id_chars);
+    const std::string request_text = from_java_string(env, java_request);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
         return nullptr;
     }
-    const std::string job_id(job_id_chars);
-    const std::string request_text(request_chars);
-    env->ReleaseStringUTFChars(java_job_id, job_id_chars);
-    env->ReleaseStringUTFChars(java_request, request_chars);
 
     bool registered = false;
     moli::engine::CancellationSource cancellation;
