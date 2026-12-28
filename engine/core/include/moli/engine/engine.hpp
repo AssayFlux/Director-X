@@ -91,7 +91,8 @@ public:
     [[nodiscard]] virtual std::string codename() const { return name(); }
     [[nodiscard]] virtual std::string description() const { return {}; }
     [[nodiscard]] virtual Payload input_schema() const { return Payload::object(); }
-    [[nodiscard]] virtual std::uint64_t estimated_memory_bytes(const Payload&) const noexcept { return 64ULL * 1024ULL * 1024ULL; }
+    // Every concrete Tool must declare its peak working-set estimate; there is no silent generic fallback.
+    [[nodiscard]] virtual std::uint64_t estimated_memory_bytes(const Payload&) const noexcept = 0;
     virtual ToolResult execute(const ToolContext& context, const Payload& inputs) = 0;
 };
 
