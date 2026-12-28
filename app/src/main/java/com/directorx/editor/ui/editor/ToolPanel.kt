@@ -249,7 +249,10 @@ fun BottomToolArea(
         else -> null
     }
 
-    LaunchedEffect(subMenuItems != null, compactLocked) {
+    // Publish the measured expansion state in the same composition commit as
+    // the submenu visibility change. A launched effect waits until after the
+    // first frame and can leave the preview/timeline using stale rail dimensions.
+    SideEffect {
         onExpandedChange(!compactLocked && subMenuItems != null)
     }
 
