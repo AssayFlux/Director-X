@@ -1,5 +1,7 @@
 package com.directorx.editor.ai
 
+import kotlinx.coroutines.CancellationException
+
 /**
  * Current authoritative project state. The reader must derive this from the
  * active ProjectDocument/editor store, not from AI-generated content.
@@ -71,18 +73,21 @@ class AiEditExecutionGate(
             capability.validate()
             projectReader.read(request).also { it.validate(request) }
         } catch (error: Exception) {
+            if (error is CancellationException) throw error
             return AiEditExecutionResult.Rejected(error.message ?: "Project or request validation failed")
         }
 
         val validated = try {
             AiEditPlanValidationGate.validateForMutation(request, plan, initial.revision)
         } catch (error: Exception) {
+            if (error is CancellationException) throw error
             return AiEditExecutionResult.Rejected(error.message ?: "AI plan validation failed")
         }
 
         val lease = try {
             madam.acquire(capability)
         } catch (error: Exception) {
+            if (error is CancellationException) throw error
             return AiEditExecutionResult.Rejected(error.message ?: "MADAM resource admission failed")
         } ?: return AiEditExecutionResult.Rejected("MADAM denied the requested resource reservation")
 
@@ -103,6 +108,7 @@ class AiEditExecutionGate(
             }
             AiEditExecutionResult.Applied(committedRevision)
         } catch (error: Exception) {
+            if (error is CancellationException) throw error
             AiEditExecutionResult.Rejected(error.message ?: "MOLI rejected the AI edit transaction")
         }
 
