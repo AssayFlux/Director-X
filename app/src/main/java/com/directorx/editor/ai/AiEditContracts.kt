@@ -363,6 +363,11 @@ data class AiEditCapabilityDescriptor(
     }
 }
 
+enum class AiEditPreviewFailureCategory {
+    NO_VIDEO, VIDEO_DECODE, AUDIO_DECODE, MISSING_ASSET,
+    ZERO_DURATION, TIMELINE_GAP, INVALID_CLIP_TIMING,
+}
+
 data class AiEditPreviewValidation(
     val videoDecoded: Boolean,
     val audioDecoded: Boolean,
@@ -371,6 +376,8 @@ data class AiEditPreviewValidation(
     val durationMs: Long,
     val missingAssetIds: Set<String> = emptySet(),
     val warnings: List<String> = emptyList(),
+    /** Stable machine-readable reasons; warning prose remains presentation-only. */
+    val failureCategories: Set<AiEditPreviewFailureCategory> = emptySet(),
 ) {
     val isExportEligible: Boolean
         get() = videoDecoded && audioDecoded && clipTimingValid &&
