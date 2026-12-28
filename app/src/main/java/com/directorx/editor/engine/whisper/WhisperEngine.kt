@@ -49,10 +49,10 @@ class WhisperEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val modelDownloadManager: ModelDownloadManager
 ) {
-    private val modelDir = File(context.filesDir, "whisper")
+    private val modelDir = File(context.filesDir, "whisper-multilingual")
     private val encoderFile = File(modelDir, "encoder_model.onnx")
     private val decoderFile = File(modelDir, "decoder_model.onnx")
-    private val vocabFile = File(modelDir, "vocab.json")
+    private val tokenizerFile = File(modelDir, "tokenizer.json")
 
     private val _modelState = MutableStateFlow(
         if (hasMinimumModelFiles())
@@ -69,21 +69,21 @@ class WhisperEngine @Inject constructor(
     companion object {
         // Declare the revision before URL constants: Kotlin const initializers
         // cannot reference a later-declared constant in the same companion.
-        private const val MODEL_REVISION = "2575352d61be1bf7225cf8f8b268a4678025fc58"
+        private const val MODEL_REVISION = "6d4fb5abc94227ee92e43fc5091278851eadf8a0"
         private const val BASE_URL =
-            "https://huggingface.co/onnx-community/whisper-tiny.en/resolve/$MODEL_REVISION/onnx"
-        private const val ENCODER_URL = "$BASE_URL/encoder_model.onnx"
-        private const val DECODER_URL = "$BASE_URL/decoder_model.onnx"
-        private const val VOCAB_URL = "https://huggingface.co/onnx-community/whisper-tiny.en/resolve/$MODEL_REVISION/vocab.json"
+            "https://huggingface.co/onnx-community/whisper-tiny/resolve/$MODEL_REVISION"
+        private const val ENCODER_URL = "$BASE_URL/onnx/encoder_model.onnx"
+        private const val DECODER_URL = "$BASE_URL/onnx/decoder_model.onnx"
+        private const val TOKENIZER_URL = "$BASE_URL/tokenizer.json"
         private const val ENCODER_SHA256 =
-            "8c361b9430a5ef6619ee64b7fe06c725df19f36d508cc8b847064b34a888a3fe"
+            "6642befb640f950d4a8cbbd17834d59e7e75f575b81ccf213e06b050623ab1dd"
         private const val DECODER_SHA256 =
-            "14f1d425a4821feeba77cf93eeeaf812ca816f2e3fec382b4f0fa93d29de710e"
-        private const val VOCAB_SHA256 =
-            "f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f"
-        private const val MIN_ENCODER_BYTES = 5L * 1024L * 1024L
-        private const val MIN_DECODER_BYTES = 5L * 1024L * 1024L
-        private const val MIN_VOCAB_BYTES = 4L * 1024L
+            "ab79e3f2a9a3d98f159f853a3172120a38af7eb5f7863d706aa7d39c228f009e"
+        private const val TOKENIZER_SHA256 =
+            "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+        private const val MIN_ENCODER_BYTES = 32_000_000L
+        private const val MIN_DECODER_BYTES = 118_000_000L
+        private const val MIN_TOKENIZER_BYTES = 2_400_000L
 
         private const val MAX_TRANSCRIPTION_DURATION_MS = 5 * 60 * 1000L
         private const val MAX_DECODED_MONO_SAMPLES = 16_000_000
@@ -92,18 +92,18 @@ class WhisperEngine @Inject constructor(
         private const val ENCODER_SEQ = 1500   // encoder output sequence length
 
         private const val ENCODER_ESTIMATED_BYTES = 32_904_992L
-        private const val DECODER_ESTIMATED_BYTES = 118_395_947L
-        private const val VOCAB_ESTIMATED_BYTES = 999_186L
+        private const val DECODER_ESTIMATED_BYTES = 118_397_483L
+        private const val TOKENIZER_ESTIMATED_BYTES = 2_480_466L
         private const val TOTAL_ESTIMATED_BYTES =
-            ENCODER_ESTIMATED_BYTES + DECODER_ESTIMATED_BYTES + VOCAB_ESTIMATED_BYTES
+            ENCODER_ESTIMATED_BYTES + DECODER_ESTIMATED_BYTES + TOKENIZER_ESTIMATED_BYTES
 
-        fun estimateModelSizeMB(): Int = 146
+        fun estimateModelSizeMB(): Int = 148
     }
 
     private fun hasMinimumModelFiles(): Boolean {
         return encoderFile.exists() && encoderFile.length() >= MIN_ENCODER_BYTES &&
             decoderFile.exists() && decoderFile.length() >= MIN_DECODER_BYTES &&
-            vocabFile.exists() && vocabFile.length() >= MIN_VOCAB_BYTES
+            tokenizerFile.exists() && tokenizerFile.length() >= MIN_TOKENIZER_BYTES
     }
 
     private fun hasVerifiedModelFiles(): Boolean {
@@ -170,13 +170,13 @@ class WhisperEngine @Inject constructor(
                     checksumRequired = true
                 ),
                 ModelDownloadManager.ModelFile(
-                    url = VOCAB_URL,
-                    targetFile = vocabFile,
-                    minimumBytes = MIN_VOCAB_BYTES,
-                    estimatedBytes = VOCAB_ESTIMATED_BYTES,
-                    maxBytes = VOCAB_ESTIMATED_BYTES,
-                    displayName = "Whisper vocabulary",
-                    sha256 = VOCAB_SHA256,
+                    url = TOKENIZER_URL,
+                    targetFile = tokenizerFile,
+                    minimumBytes = MIN_TOKENIZER_BYTES,
+                    estimatedBytes = TOKENIZER_ESTIMATED_BYTES,
+                    maxBytes = TOKENIZER_ESTIMATED_BYTES,
+                    displayName = "Whisper multilingual tokenizer",
+                    sha256 = TOKENIZER_SHA256,
                     checksumRequired = true
                 )
             )
@@ -238,7 +238,8 @@ class WhisperEngine @Inject constructor(
      */
     suspend fun transcribe(
         uri: Uri,
-        onProgress: (Float) -> Unit = {}
+        onProgress: (Float) -> Unit = {},
+        languageCode: String = "en",
     ): List<WhisperSegment> = withContext(Dispatchers.IO) {
         if (!isReady()) return@withContext emptyList()
         if (!hasVerifiedModelFiles()) {
@@ -320,7 +321,9 @@ class WhisperEngine @Inject constructor(
 
                 // Run decoder (greedy with timestamps). Always close encoderOutput, even on exception.
                 try {
-                    val segments = runDecoder(env, decoderSession, encoderOutput, v, chunkOffsetMs, chunkDurationMs)
+                    val segments = runDecoder(
+                        env, decoderSession, encoderOutput, v, chunkOffsetMs, chunkDurationMs, languageCode
+                    )
                     allSegments.addAll(segments)
                 } finally {
                     try { encoderOutput.close() } catch (e: Exception) { AppLog.w("WhisperEngine", "encoderOutput close failed", e) }
@@ -378,12 +381,26 @@ class WhisperEngine @Inject constructor(
         vocab: Map<Int, String>,
         chunkOffsetMs: Long,
         chunkDurationMs: Long,
+        languageCode: String,
     ): List<WhisperSegment> {
-        // An English-only model takes no language or task token: the prompt is
-        // <|startoftranscript|> alone.
-        val tokens = mutableListOf(WhisperDecoding.SOT.toLong())
+        val normalizedLanguage = languageCode.trim().lowercase()
+        require(normalizedLanguage.matches(Regex("[a-z]{2,3}"))) {
+            "Whisper language code must be a two- or three-letter ISO language code"
+        }
+        val languageToken = vocab.entries.firstOrNull { it.value == "<|$normalizedLanguage|>" }?.key
+            ?: throw IllegalArgumentException("Whisper multilingual model does not support language '$normalizedLanguage'")
+        val transcribeToken = vocab.entries.firstOrNull { it.value == "<|transcribe|>" }?.key
+            ?: throw IllegalStateException("Whisper multilingual tokenizer is missing the transcribe task token")
+        // Multilingual Whisper shifts special IDs after EOT by one. Its prompt
+        // explicitly selects the requested language and transcription task.
+        val tokenOffset = 1
+        val tokens = mutableListOf(
+            (WhisperDecoding.SOT + tokenOffset).toLong(),
+            languageToken.toLong(),
+            transcribeToken.toLong(),
+        )
         val generated = mutableListOf<Int>()
-        val decode = WhisperDecoding.ChunkDecode()
+        val decode = WhisperDecoding.ChunkDecode(tokenOffset)
 
         for (step in 0 until MAX_DECODE_TOKENS) {
             currentCoroutineContext().ensureActive()
@@ -439,7 +456,7 @@ class WhisperEngine @Inject constructor(
         }
 
         if (decode.isSilence(generated.size)) return emptyList()
-        return WhisperDecoding.segments(generated, chunkOffsetMs, chunkDurationMs) { decodeTokens(it, vocab) }
+        return WhisperDecoding.segments(generated, chunkOffsetMs, chunkDurationMs, { decodeTokens(it, vocab) }, tokenOffset)
     }
 
     private fun decodeTokens(tokenIds: List<Int>, vocab: Map<Int, String>): String {
@@ -453,17 +470,24 @@ class WhisperEngine @Inject constructor(
     }
 
     private fun loadVocab() {
-        if (!vocabFile.exists()) return
+        if (!tokenizerFile.exists()) return
         try {
-            val json = JSONObject(vocabFile.readText(Charsets.UTF_8))
+            val tokenizer = JSONObject(tokenizerFile.readText(Charsets.UTF_8))
+            val modelVocab = tokenizer.getJSONObject("model").getJSONObject("vocab")
             val map = mutableMapOf<Int, String>()
-            json.keys().forEach { key ->
-                val tokenId = json.getInt(key)
-                map[tokenId] = key
+            modelVocab.keys().forEach { token ->
+                map[modelVocab.getInt(token)] = token
+            }
+            val addedTokens = tokenizer.optJSONArray("added_tokens")
+            for (index in 0 until (addedTokens?.length() ?: 0)) {
+                val item = addedTokens?.optJSONObject(index) ?: continue
+                val id = item.optInt("id", -1)
+                val content = item.optString("content")
+                if (id >= 0 && content.isNotEmpty()) map[id] = content
             }
             vocab = map
         } catch (e: Exception) {
-            AppLog.w("WhisperEngine", "Failed to load vocab from $vocabFile", e)
+            AppLog.w("WhisperEngine", "Failed to load multilingual tokenizer from $tokenizerFile", e)
         }
     }
 
