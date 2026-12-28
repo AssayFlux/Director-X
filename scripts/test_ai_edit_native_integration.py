@@ -54,6 +54,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         bundled = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
         gradle = self.read("app/build.gradle.kts")
         dependencies = self.read("gradle/libs.versions.toml")
+        device_test = self.read("app/src/androidTest/java/com/directorx/editor/engine/AudioModelDeviceAcceptanceTest.kt")
         self.assertIn("141fba1cdaae842c816f28edc4937e8b4f0af4c8df21862ccc6b52dc567993c3", engine)
         self.assertIn("resizeInput(0, intArrayOf(WINDOW_SAMPLES))", engine)
         self.assertIn("runForMultipleInputsOutputs", engine)
@@ -70,6 +71,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("\"models/audio/yamnet/yamnet_class_map.csv\"", bundled)
         self.assertIn("include(\"SileroVAD/model.onnx\", \"YAMNet/lite-model_yamnet_tflite_1.tflite\", \"YAMNet/yamnet_class_map.csv\")", gradle)
         self.assertIn("tensorflow-lite = { group = \"org.tensorflow\", name = \"tensorflow-lite\"", dependencies)
+        self.assertIn("silero.detectSpeech(uri)", device_test)
+        self.assertIn("yamnet.classify(uri)", device_test)
+        self.assertIn("UNLOAD_LARGE_MODELS", device_test)
     def test_native_host_dispatches_to_checksum_verified_granite_model(self):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
