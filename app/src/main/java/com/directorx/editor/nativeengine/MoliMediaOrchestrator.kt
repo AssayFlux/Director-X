@@ -69,7 +69,7 @@ data class MoliWaveTrack(
  * Android entry point for MOLI-managed media probing.
  *
  * SAF access and ML inference remain in Android. JNI-registered native MOLI
- * Tool adapters dispatch PIXEL/VOX/VISION/VAD/YAMNET/OBJECTS/POSE/TRACK/FLOW/UPSCALE/CHROMA/DENOISE plans into this
+ * Tool adapters dispatch PIXEL/VOX/VISION/VAD/YAMNET/OBJECTS/POSE/TRACK/FLOW/UPSCALE/CHROMA/DENOISE/BEAT/SCENE/GRANITE_EDIT plans and WAVE native jobs into this
  * orchestrator; FFmpeg-backed LENS/ORBIT/FORGE remain native C++ workers.
  */
 @Singleton
