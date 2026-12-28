@@ -37,7 +37,7 @@ val directorXLauncherResDir = layout.buildDirectory.dir("generated/res/directorX
 val bundledModelAssetsDir = layout.buildDirectory.dir("generated/assets/bundledModels")
 val prepareBundledModelAssets by tasks.registering(Copy::class) {
     from(rootProject.file("Models/Audio")) {
-        include("SileroVAD/model.onnx")
+        include("SileroVAD/model.onnx", "YAMNet/lite-model_yamnet_tflite_1.tflite", "YAMNet/yamnet_class_map.csv")
     }
     from(rootProject.file("Models/Speech")) {
         include("WhisperTinyEn/**")
@@ -51,6 +51,8 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
     doLast {
         val requiredAssets = listOf(
             "SileroVAD/model.onnx",
+            "YAMNet/lite-model_yamnet_tflite_1.tflite",
+            "YAMNet/yamnet_class_map.csv",
             "WhisperTinyEn/WhisperEncoder.onnx",
             "WhisperTinyEn/WhisperDecoder.onnx",
             "WhisperTinyEn/vocab.json",
