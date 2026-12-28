@@ -173,6 +173,11 @@ class AppearanceCustomizationEndToEndTest {
 
     @Test
     fun appearanceScreenExposesAllTwelveThemesAndScrollableCustomization() {
+        val initialAppearanceMode = runBlocking {
+            withTimeout(20_000L) {
+                compose.activity.settingsRepository.settings.first().appearanceMode
+            }
+        }
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS)
             .assertIsDisplayed()
             .performClick()
