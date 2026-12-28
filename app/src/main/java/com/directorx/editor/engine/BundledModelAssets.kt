@@ -70,6 +70,11 @@ object BundledModelAssets {
             "ab79e3f2a9a3d98f159f853a3172120a38af7eb5f7863d706aa7d39c228f009e",
         ),
         Payload(
+            "WhisperTinyMultilingual/tokenizer.json",
+            "whisper-multilingual/tokenizer.json",
+            "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566",
+        ),
+        Payload(
             "SelfieSegmenter/SelfieSegmenter.tflite",
             "mediapipe/selfie_segmenter.tflite",
             "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b",
