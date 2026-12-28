@@ -119,72 +119,78 @@ internal class MoliPhaseThreeWorkerHost @Inject constructor(
                     val result = noiseReduction.processAudio(uri, mode) {
                         onProgress(it.coerceIn(0f, 1f))
                     }
-                    currentCoroutineContext().ensureActive()
-                    if (result.outcome == NoiseReductionEngine.NoiseReductionOutcome.NO_OP) {
-                        check(result.outputFile == null) {
-                            "DENOISE returned an output file for a no-op result"
-                        }
-                        return@withContext JSONObject()
-                            .put("worker", "DENOISE")
-                            .put("outcome", result.outcome.name)
-                            .put("mode", mode.name)
-                            .put("changed", false)
-                            .put("original_snr_db", result.originalSnrDb)
-                            .put("processed_snr_db", result.processedSnrDb)
-                            .put("improvement_db", result.improvementDb)
-                            .put("noise_profile", result.noiseProfile?.type)
-                            .put("detail", result.detail)
-                    }
-                    check(result.outcome == NoiseReductionEngine.NoiseReductionOutcome.APPLIED) {
-                        "DENOISE could not complete (${result.outcome}): ${result.detail}"
-                    }
+                    // processAudio publishes its own complete artifact before returning.
+                    // Take ownership immediately so cancellation or a rejected outcome
+                    // cannot strand that file in filesDir.
                     val source = result.outputFile
-                        ?: throw IllegalStateException("DENOISE reported APPLIED without an output file")
-                    val root = File(appContext.cacheDir, "moli-phase-three")
-                    check(root.isDirectory || root.mkdirs()) { "DENOISE output directory is unavailable" }
-                    val output = File(root, "denoise-${UUID.randomUUID()}.m4a")
-                    val staging = File(root, ".${output.name}.partial")
                     try {
-                        FileInputStream(source).use { input ->
-                            FileOutputStream(staging).use { target ->
-                                val buffer = ByteArray(64 * 1024)
-                                var copied = 0L
-                                while (true) {
-                                    currentCoroutineContext().ensureActive()
-                                    val count = input.read(buffer)
-                                    if (count < 0) break
-                                    copied += count
-                                    check(copied <= MAX_DENOISE_OUTPUT_BYTES) {
-                                        "DENOISE output exceeds the 1 GiB publication limit"
-                                    }
-                                    target.write(buffer, 0, count)
-                                }
-                                target.fd.sync()
-                            }
-                        }
                         currentCoroutineContext().ensureActive()
-                        check(staging.isFile && staging.length() > 0L && staging.renameTo(output)) {
-                            "DENOISE could not atomically publish its output"
+                        if (result.outcome == NoiseReductionEngine.NoiseReductionOutcome.NO_OP) {
+                            check(source == null) {
+                                "DENOISE returned an output file for a no-op result"
+                            }
+                            return@withContext JSONObject()
+                                .put("worker", "DENOISE")
+                                .put("outcome", result.outcome.name)
+                                .put("mode", mode.name)
+                                .put("changed", false)
+                                .put("original_snr_db", result.originalSnrDb)
+                                .put("processed_snr_db", result.processedSnrDb)
+                                .put("improvement_db", result.improvementDb)
+                                .put("noise_profile", result.noiseProfile?.type)
+                                .put("detail", result.detail)
                         }
-                        onProgress(1f)
-                        JSONObject()
-                            .put("worker", "DENOISE")
-                            .put("outcome", result.outcome.name)
-                            .put("mode", mode.name)
-                            .put("changed", true)
-                            .put("output_path", output.canonicalPath)
-                            .put("output_bytes", output.length())
-                            .put("original_snr_db", result.originalSnrDb)
-                            .put("processed_snr_db", result.processedSnrDb)
-                            .put("improvement_db", result.improvementDb)
-                            .put("noise_profile", result.noiseProfile?.type)
-                            .put("detail", result.detail)
-                    } catch (failure: Throwable) {
-                        staging.delete()
-                        output.delete()
-                        throw failure
+                        check(result.outcome == NoiseReductionEngine.NoiseReductionOutcome.APPLIED) {
+                            "DENOISE could not complete (${result.outcome}): ${result.detail}"
+                        }
+                        val sourceFile = source
+                            ?: throw IllegalStateException("DENOISE reported APPLIED without an output file")
+                        val root = File(appContext.cacheDir, "moli-phase-three")
+                        check(root.isDirectory || root.mkdirs()) { "DENOISE output directory is unavailable" }
+                        val output = File(root, "denoise-${UUID.randomUUID()}.m4a")
+                        val staging = File(root, ".${output.name}.partial")
+                        try {
+                            FileInputStream(sourceFile).use { input ->
+                                FileOutputStream(staging).use { target ->
+                                    val buffer = ByteArray(64 * 1024)
+                                    var copied = 0L
+                                    while (true) {
+                                        currentCoroutineContext().ensureActive()
+                                        val count = input.read(buffer)
+                                        if (count < 0) break
+                                        copied += count
+                                        check(copied <= MAX_DENOISE_OUTPUT_BYTES) {
+                                            "DENOISE output exceeds the 1 GiB publication limit"
+                                        }
+                                        target.write(buffer, 0, count)
+                                    }
+                                    target.fd.sync()
+                                }
+                            }
+                            currentCoroutineContext().ensureActive()
+                            check(staging.isFile && staging.length() > 0L && staging.renameTo(output)) {
+                                "DENOISE could not atomically publish its output"
+                            }
+                            onProgress(1f)
+                            JSONObject()
+                                .put("worker", "DENOISE")
+                                .put("outcome", result.outcome.name)
+                                .put("mode", mode.name)
+                                .put("changed", true)
+                                .put("output_path", output.canonicalPath)
+                                .put("output_bytes", output.length())
+                                .put("original_snr_db", result.originalSnrDb)
+                                .put("processed_snr_db", result.processedSnrDb)
+                                .put("improvement_db", result.improvementDb)
+                                .put("noise_profile", result.noiseProfile?.type)
+                                .put("detail", result.detail)
+                        } catch (failure: Throwable) {
+                            staging.delete()
+                            output.delete()
+                            throw failure
+                        }
                     } finally {
-                        source.delete()
+                        source?.delete()
                     }
                 }
                 else -> throw IllegalArgumentException("Unsupported Phase 3 worker: $codename")
