@@ -4,6 +4,8 @@ This documentation set describes the Director X Android application and its inte
 
 ## Start here
 
+- [SABNAM](SABNAM.md) — collective name, architecture boundaries, three phases and editor acceptance requirements for all AI-driven editing work.
+
 - [Current Alpha status](CURRENT_STATUS.md) — implemented foundations, engineering gaps and verification boundaries.
 - [Repository architecture](architecture/repository-integration.md) — source ownership and integration boundaries.
 - [MOLI orchestration architecture](architecture/engine-orchestration.md) — job, worker, cancellation and resource model.
