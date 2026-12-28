@@ -1,96 +1,119 @@
-# Alpha repository, legal-material and security audit
+# Alpha repository, licensing, attribution and security audit
 
-**Audit snapshot:** 28 December 2026  
+**Audit date:** 28 December 2026  
 **Repository:** https://github.com/AssayFlux/Director-X  
-**Branch:** `Alpha`  
-**Audited commit:** `3546fa264147d87fce0090a658ff754b20f2d627`  
-**Previous commit:** `bd69a4b543e6cf891dcf0c23b3761d5910ba51b5`
+**Branch:** `Alpha` only  
+**Implementation baseline inspected:** `6ce0cd4eca78f1386d54db5ef74748c648996561`  
+**Follow-up changes:** artifact-level model rights register, in-app third-party notice scope clarification and direct link to the rights register, plus refreshed documentation indexes on Alpha.
 
-This is a source-tree and repository-metadata audit, not a legal opinion, a binary/SBOM audit, a network-capture audit, or a device security certification. It records what was inspected and what remains unverified. Do not treat the presence of a notice, checksum, source mirror, or build script as permission to redistribute a component.
+This is an engineering/source-tree audit. It is not a legal opinion, signed-binary/SBOM attestation, network-capture report, penetration test, or device security certification. No checksum, notice, model card or source mirror by itself grants redistribution permission.
 
-## 1. Current repository shape
+## 1. Repository scope and legal record layout
 
-The Alpha tree contains the Android application, Kotlin/Compose source, native C++ engine and JNI integration, backend/Firebase configuration, model catalogues and packaged model assets, upstream source trees, CI workflows, deployment material, and project documentation.
+The Alpha repository contains the Android Kotlin/Compose app, C++20 MOLI engine and JNI layer, MADAM resource management, FFmpeg shared libraries and source, Firebase/backend integration, model payloads/catalogues, vendored upstream sources, Git submodules, CI, deployment files and project documentation.
 
-Relevant legal and provenance locations:
+Legal/provenance collections:
 
-- `Licences/DirectorX/LICENSE` — project-authored material terms.
-- `Licences/Upstream/` — copied upstream license texts and bundled third-party notices.
-- `Notices/Upstream/` — project distribution notices for upstream components.
-- `Acknowledgements/Upstream/` — component acknowledgements.
+- `Licences/DirectorX/LICENSE` — Director X-authored material terms.
+- `Licences/Upstream/` — copied upstream license texts and original third-party notices.
+- `Notices/Upstream/` — component distribution summaries.
+- `Acknowledgements/Upstream/` — upstream acknowledgements.
 - `Licences/Models/`, `Notices/Models/`, `Acknowledgements/Models/` — model-specific records where present.
-- `Models/` and `MADAM/models/` — model artifact catalogues and model payloads.
-- `third_party/` and `.gitmodules` — vendored source and submodule declarations.
-- `app/src/main/java/com/directorx/editor/engine/OpenSourceLicenses.kt` and `CapabilityRegistry.kt` — in-app dependency-notice registry.
-- `app/src/main/java/com/directorx/editor/ui/settings/OpenSourceLicensesPanel.kt` — in-app open-source-license presentation.
-- `app/build.gradle.kts` — Android model-asset preparation and runtime-notice generation integration.
+- `Models/`, `MADAM/models/` — model payloads, sidecars and catalogue.
+- `third_party/` and `.gitmodules` — vendored sources and submodule declarations.
+- `app/src/main/java/com/directorx/editor/engine/OpenSourceLicenses.kt`, `CapabilityRegistry.kt` — curated and generated software-notice registry.
+- `app/src/main/java/com/directorx/editor/ui/settings/OpenSourceLicensesPanel.kt` — Settings → Third-party notices panel.
+- `app/build.gradle.kts` — release-runtime notice generation and bundled model asset preparation.
 
-## 2. Licensing findings
+The central indexes are navigation aids. Preserve upstream source-tree notices, nested notices, exceptions, patent terms and file-level notices.
 
-### Project license — release-blocking metadata
+## 2. Project-authored license — release blocker
 
-The project-authored license is a custom restrictive, non-commercial license. It is not an OSI-approved open-source license and must not be described as open source. The checked-in text still contains unresolved legal placeholders, including the licensor's legal identity, governing law/jurisdiction, court venue, contact address, and Schedule A ownership scope. These are rights-holder/legal-review decisions; engineering must not invent them.
+The Director X license is custom restrictive, non-commercial project terms; it is not an OSI-approved open-source license. The checked-in text contains unresolved legal placeholders for licensor legal identity, governing law/jurisdiction, court venue, contact details and Schedule A ownership scope. Its contribution grant and restrictions also require qualified legal review.
 
-The license also contains a broad contribution grant and restrictions that need qualified legal review. Confirm that the chosen terms match the intended public repository, source visibility, contribution policy, APK/AAB distribution, and commercial product model. Do not silently replace it with MIT/Apache/GPL or claim that a license upgrade has occurred without an explicit rights-holder decision.
+Engineering must not invent legal identity, ownership, jurisdiction, venue, address, contribution rights or legal permissions. The rights holder and qualified counsel must resolve and approve these fields and confirm that the terms match the intended repository visibility, contribution model, app distribution and commercial product model. Do not replace the terms with MIT/Apache/GPL or describe the project as open source without an explicit rights-holder decision.
 
-### Third-party source and tools
+## 3. Third-party software and tools
 
-The repository has separate license, notice and acknowledgement collections for upstream components, and original notices remain in upstream source trees. `.gitmodules` declares seven external submodules (ONNX, libprotobuf-mutator, Emscripten SDK, Imath, minizip-ng, pybind11 and RapidJSON); their exact checked-out commits and license files must be included in the release inventory.
+`.gitmodules` declares seven submodules:
 
-The upstream catalogue includes FFmpeg, ONNX Runtime, MediaPipe, OpenCV, Open3D, OpenTimelineIO, GGML/llama.cpp, whisper.cpp, FAISS, SAM2, Real-ESRGAN, RIFE, RNNoise, XNNPACK, libplacebo, and supporting libraries/tools. The catalogue is not proof that every item is compiled, linked or shipped in a given variant. Nested and file-level exceptions remain governed by the original upstream records.
+1. ONNX
+2. Google libprotobuf-mutator
+3. Emscripten SDK (declared branch `4.0.23`)
+4. Academy Software Foundation Imath
+5. minizip-ng
+6. pybind11
+7. RapidJSON
 
-### FFmpeg
+The declaration records source URLs, not the checked-out gitlink SHAs. Capture each exact gitlink commit, nested notices and applicable license in the release SBOM.
 
-The repository preserves LGPLv2.1, LGPLv3, GPLv2 and GPLv3 texts. The exact FFmpeg configure flags, enabled components, external libraries, ABI binaries and release packaging determine the obligations. A statement that the build is LGPL-only must be tied to the exact build manifest and verified binary; a workflow file or intended profile alone is not sufficient. GPL/nonfree components must not be enabled without a separate compatibility and distribution decision. Verify source/relinking obligations and provide the corresponding source and notices for every shipped binary as required by the applicable license.
+The upstream catalogue includes FFmpeg, ONNX Runtime, MediaPipe, OpenCV, Open3D, OpenTimelineIO, GGML/llama.cpp, whisper.cpp, FAISS, SAM2, Real-ESRGAN, RIFE, RNNoise, XNNPACK, libplacebo and supporting libraries/tools. Catalogue presence is not proof that every component is compiled, linked or distributed. Reconcile the exact release build graph, native link inputs, submodules and packaged files.
 
-### Models and other assets
+### Gradle runtime dependency inventory
 
-Model-weight permissions are independent of implementation/source-code permissions. Alpha's Gradle asset-preparation task explicitly copies a set of audio, vision, speech and segmentation model assets into the Android package, so the old blanket statement that all models are user-downloaded and not bundled is not accurate for this branch. Other model catalogue entries may be optional downloads or candidates; catalogue presence does not establish packaging or readiness.
+The last captured runtime-notice snapshot (for an earlier Alpha commit) recorded 284 `releaseRuntimeClasspath` components and 285 CycloneDX components including the app root. It reported zero native components. That zero means the Gradle runtime report did not enumerate native artifacts; it does not mean the APK contains no native code. The report is historical evidence, not a fresh SBOM for the current head. Regenerate it for the exact release variant and reconcile native/JNI, static, vendored and submodule components separately.
 
-Granite TTM-R2 has an explicit review-required record at `Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md`. The review must be completed against the pinned model card and checkpoint before redistribution. The same artifact-by-artifact review is required for every bundled or downloadable model, tokenizer, voice, lexicon, dataset, font, icon, sample media and converted/exported model. Checksums establish byte identity, not rights.
+## 4. FFmpeg license profile — manifest evidence inspected
 
-## 3. In-app license and attribution surface
+The four checked-in ABI manifests (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) identify FFmpeg `9.1.git`, source-tree SHA `5815bd7d937b75fda5fc9233dfdaf8dae28d387e`, NDK `27.3.13750724`, Android API 31 and license profile `LGPL-only; GPL/version3/nonfree disabled`.
 
-Alpha contains an in-app open-source-license panel. It renders a sorted list sourced from the curated capability registry plus generated runtime dependency notices. The panel displays component name/version, artifact coordinate, license name/text, compliance note, source-offer text, project URL and license URL.
+Each recorded configure command includes:
 
-This is a useful foundation, but it does not by itself prove that:
-- every shipped Java/Kotlin, native, static, dynamic, transitive and submodule component is represented;
-- all required full license texts and copyright notices are available offline in the app;
-- the runtime dependency graph matches the exact release variant;
-- model-weight, font, icon, media and dataset notices are covered;
-- source-offer links and LGPL relinking/source obligations are satisfied.
+- `--disable-gpl`
+- `--disable-version3`
+- `--disable-nonfree`
+- `--enable-shared` and `--disable-static`
+- six enabled libraries: avutil, swresample, swscale, avcodec, avformat and avfilter.
 
-The release process must compare the generated runtime inventory with the exact release APK/AAB contents, native libraries and SBOM, and must test that the in-app license screen is reachable and readable offline. Keep the original upstream notices alongside the in-app summary.
+Each ABI manifest records SHA-256 values for the six shared libraries. This is meaningful provenance evidence and is stronger than an intended build profile. It is still repository metadata: compare hashes, SONAMEs and dynamic dependencies to the exact signed APK/AAB. Provide the corresponding source, notices and LGPL relinking/source-access materials required for the distributed binary. Recheck each release candidate; do not assume later builds have the same profile.
 
-## 4. Security and privacy findings
+The repository preserves LGPLv2.1, LGPLv3, GPLv2 and GPLv3 texts because upstream FFmpeg contains optional licensing paths. The checked-in manifests describe the current packaged profile, not permission to change future configuration without review.
 
-The repository has security guidance for the MOLI engine and deployment isolation. The documented controls include allowlisted absolute executables, no shell invocation, minimal child environment, bounded captured output, timeout/cancellation, process-group termination, private staging and memory admission. The documents also identify important remaining controls: hard OS-enforced CPU/RAM/disk/file-descriptor/process limits, hostile-input isolation, race-resistant file opening, descriptor inheritance hardening, fuzz/fault-injection coverage and downstream package-consumer verification.
+## 5. Model and non-code assets
 
-The deployment isolation profile is operator configuration, not an automatically active sandbox. Do not claim hostile-input or multi-tenant isolation until the service is deployed with tested OS/container quotas.
+The Gradle `prepareBundledModelAssets` task packages 17 model/sidecar payloads, including the Whisper multilingual tokenizer fetched at build time from an immutable revision. The current bundle spans Silero VAD, YAMNet and its class map, EfficientDet-Lite0, Pose Landmarker Lite, Whisper encoder/decoder/tokenizer, SAM2 encoder/decoder, Selfie Segmenter, Kokoro TTS weights/voices/tokens, Piper TTS weights/tokens and an English lexicon.
 
-The privacy policy and Play Data Safety worksheet are drafts/source-level engineering references. They explicitly require reconciliation against the exact release manifest, resolved SDK graph, deployed Firebase backend, network capture and Play Console declaration. They are not proof of actual production data flows or a published privacy policy. Verify account deletion, retention, purchase-token handling, optional metrics consent, cloud provider disclosures and public policy URL against the release build and deployed services.
+The new [artifact-level model asset rights register](MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md) separates pinned hashes and provenance from actual rights approval. It records the evidence available and explicitly marks multiple segmentation/TTS/voice/sidecar rows as review required. Granite TTM-R2 remains separately gated under `Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md`. Granite 3.3 GGUF and other optional catalogue weights also need exact model-card and distribution review.
 
-## 5. Current verification snapshot
+A checksum proves byte identity, not model-weight permission, dataset/voice rights, commercial use, derivative rights or redistribution permission. Keep any asset with unresolved rights excluded from public distribution until the exact artifact's publisher, immutable revision, license, attribution and legal approval are recorded.
 
-At the audited commit, the GitHub Actions workflow **Director X | Code Quality** run [52236380878](https://github.com/AssayFlux/Director-X/actions/runs/52236380878) was still in progress when inspected:
+## 6. In-app license and attribution surface
 
-- Repository contracts and Python tests: **passed**.
-- Android tests, compilation, lint and native contracts: **in progress**.
-- Android API 35 emulator instrumentation: **in progress**.
+Settings → Third-party notices is backed by the curated capability registry plus generated release-runtime dependency notices. It displays dependency name/version, artifact, license name/text, compliance/source-offer notes and project/license URLs.
 
-The preceding run for commit `bd69a4b543e6cf891dcf0c23b3761d5910ba51b5` was cancelled. Do not record the current commit as fully tested until all jobs complete successfully. CI results are tied to their exact commit and do not constitute legal clearance or device-wide acceptance.
+The in-app copy was clarified to state that:
+- the list covers third-party software dependencies only;
+- Director X-authored material uses separate custom non-commercial project terms and is not OSI-approved open source;
+- model weights, voices, native libraries, fonts and media assets have separate terms;
+- the project terms and artifact-level model rights register are separately linked.
 
-## 6. Required closure actions
+The panel is not yet proof that every native/static/JNI/submodule/model/asset notice is displayed offline. It also does not prove that source-offer/relinking requirements are satisfied. Compare the exact signed variant's dependency graph, CycloneDX SBOM, JNI libraries, native link map, model files and original notices. Test the screen's reachability, links and required offline texts on the release build.
 
-1. Rights holder and qualified counsel resolve all project-license placeholders, contribution terms, ownership scope, governing law and contact details.
-2. Decide and document whether Director X is proprietary source-available or intended to be open source; the current non-commercial terms are not open source.
-3. Generate a release-variant SBOM and reconcile all direct/transitive/native/submodule components against original licenses and notices.
-4. Verify FFmpeg configure output, external libraries, ABI artifacts, source availability and LGPL/GPL obligations for the exact package.
-5. Complete a model/asset rights register for every packaged and downloadable artifact, including weights and sidecars.
-6. Verify the in-app license surface against the release SBOM, including offline full-text access and source-offer requirements.
-7. Reconcile privacy policy and Play Data Safety disclosures against the exact signed release and observed network behavior.
+## 7. Security and privacy
+
+The MOLI engine documentation records executable allowlists, absolute paths, no shell invocation, a minimal child environment, bounded output, timeout/cancellation, process-group termination, private staging, memory admission and selected regression tests. These reduce risk but do not provide complete isolation.
+
+Outstanding security controls include hard OS-enforced CPU/RAM/disk/process/descriptor quotas, hostile-input sandboxing, race-resistant file opening, inherited descriptor closure, registry immutability or synchronization, fault injection, fuzzing, ThreadSanitizer where supported, and a verified downstream CMake package-consumer build. The deployment isolation profile is operator configuration, not an automatically active sandbox. Do not claim hostile-input or multi-tenant isolation until deployment quotas are installed and tested.
+
+The privacy policy and Play Data Safety worksheet remain engineering drafts. They require reconciliation against the exact release merged manifest, resolved SDK graph, deployed Firebase backend, network capture, retention/deletion behavior, provider disclosures and Play Console answers. They are not proof of actual production data flows or a published privacy policy.
+
+## 8. Verification snapshot
+
+The latest inspected Code Quality workflow attempt for the implementation baseline was cancelled before all three jobs completed. Several earlier attempts were also cancelled when subsequent Alpha pushes superseded them. No successful end-to-end result is established by those cancelled runs.
+
+The workflow has three independent jobs: repository contracts/Python tests, Android compilation/tests/lint/native contracts, and Android API 35 emulator instrumentation. Only a completed successful run on the final Alpha head is evidence for those configured checks. CI does not establish legal clearance, real-device compatibility, performance/thermal acceptance, production backend behavior or security certification.
+
+## 9. Required closure gates
+
+1. Rights holder/counsel resolve and approve every project-license placeholder and contribution/ownership term.
+2. Confirm the intended proprietary/source-available/open-source distribution model.
+3. Generate a current release-variant SBOM and reconcile Gradle, native, static, vendored and seven submodule components.
+4. Compare all four FFmpeg ABI manifests and binary hashes to the signed package; provide required source/relinking material.
+5. Complete the model rights register for every bundled and downloadable model, tokenizer, voice, lexicon and sidecar; disable unresolved assets for distribution.
+6. Reconcile in-app notices with the exact SBOM and packaged native/model files; verify offline access and source offers.
+7. Reconcile privacy policy and Data Safety declarations with release manifest, SDKs, deployed backend and network captures.
 8. Complete security tests and deployment-boundary validation; do not represent operator guidance as active isolation.
-9. Wait for all current Alpha code-quality jobs and run release-specific checks on the final commit.
-10. Record final approvals against the exact release commit and package hashes.
+9. Complete all Code Quality jobs on the final Alpha commit and run release-specific package checks.
+10. Record rights-holder/legal approval against the exact source commit, signed package hashes and distribution channel.
 
-**Overall result: NOT CLEARED FOR PUBLIC RELEASE.** The legal placeholders and model/dependency/release reconciliation are unresolved. This audit is a corrective inventory and a release gate, not a claim that all third-party rights have been secured.
+**Overall result: NOT CLEARED FOR PUBLIC RELEASE.** The engineering documentation and in-app disclosures have been improved, but legal placeholders, model/asset rights, native dependency reconciliation, privacy/security validation and final CI evidence remain open. This audit is a corrective inventory, not legal clearance.
