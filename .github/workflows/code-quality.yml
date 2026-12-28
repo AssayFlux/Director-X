@@ -128,9 +128,9 @@ jobs:
   instrumentation:
     name: Android instrumentation (API 35 emulator)
     needs: android
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 45
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
