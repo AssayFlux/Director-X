@@ -179,12 +179,13 @@
     <string name="settings_open_source_licenses_section_title">Avisos de terceros</string>
     <string name="settings_open_source_licenses_section_description">Revise las licencias de dependencia empaquetadas y las obligaciones de oferta de origen.</string>
     <string name="settings_open_source_licenses">Avisos de terceros</string>
-    <string name="settings_open_source_licenses_description">Consulta las licencias y la información de origen de las bibliotecas, los componentes nativos y los modelos de IA incluidos.</string>
+    <string name="settings_open_source_licenses_description">Consulta los textos de licencia y la información de origen de las dependencias de software de terceros.</string>
     <string name="settings_open_source_licenses_action">Abierto</string>
     <string name="settings_open_source_licenses_close">Cerrar</string>
     <string name="opensource_licenses_title">Avisos de terceros</string>
     <string name="opensource_licenses_subtitle">Esta lista incluye únicamente %1$d avisos de software de terceros; no enumera bibliotecas nativas, pesos de modelos ni otros recursos que no sean software.</string>
-    <string name="opensource_licenses_project_terms_note">Estos avisos cubren únicamente dependencias de software de terceros. El material creado por Director X se rige por términos de proyecto independientes. Los términos actuales del repositorio son un borrador y no constituyen autorización de publicación. Toque para ver los términos del proyecto.</string>
+    <string name="opensource_licenses_project_terms_note">Estos avisos cubren únicamente dependencias de software de terceros. El material creado por Director X se rige por términos de proyecto personalizados y no comerciales; este repositorio no utiliza una licencia de código abierto aprobada por la OSI. Los términos requieren revisión del titular de los derechos y asesoría legal, y no autorizan la publicación. Toque para ver los términos del proyecto.</string>
+    <string name="opensource_licenses_assets_note">Los pesos de modelos, voces, bibliotecas nativas, fuentes y archivos multimedia tienen términos independientes y no están incluidos en esta lista de dependencias de software. Toque para abrir el registro de derechos de activos de Alpha.</string>
     <string name="opensource_licenses_artifact_label">artefacto</string>
     <string name="opensource_licenses_license_label">Licencia</string>
     <string name="opensource_licenses_notice_label">Aviso</string>
