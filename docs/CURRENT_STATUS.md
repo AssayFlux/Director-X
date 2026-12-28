@@ -53,7 +53,7 @@ The project preview, revision-bound patch path, stale-preview rejection, undoabl
 4. Route remaining media operations through MOLI where this adds admission, cancellation, progress or stable failure handling; retain direct typed native calls where they are already the safer boundary.
 5. NativeMediaBridge/FFmpegEngine now poll native job progress and stream monotonic callbacks for the major direct media operations; stable native failure categories and user-facing messages are exposed. Finish wiring callbacks and failure state into every user-facing editor/export surface.
 6. Expand preview validation from sampled structural checks to full playback and A/V sync acceptance; verify preview/export parity.
-7. Complete multilingual Whisper (tokenizer sidecar, multilingual decoder prompts and language handling) and resolve or explicitly retain the SigLIP2 runtime/QNN compatibility gate; do not activate either from asset presence alone.
+7. Complete engineering review and deferred verification of the multilingual Whisper path already integrated on Alpha (tokenizer integrity, special-token suppression, language/task prompts, timestamp alignment and device quality); keep SigLIP2 gated until its ONNX Runtime/QNN provider stack and target-device path are compatible.
 8. Reconcile all architecture and contributor docs to Alpha and the actual 22-entry MOLI worker catalogue (including planner/native utility roles where applicable).
 
 ## Verification and release boundary
