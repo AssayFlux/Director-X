@@ -44,7 +44,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('{"VAD", "Speech activity detection and silence segmentation"', catalog)
         self.assertIn('"SileroVAD/model.onnx"', bundled)
         self.assertIn('"models/audio/silero-vad/model.onnx"', bundled)
-        self.assertIn('include("SileroVAD/model.onnx")', gradle)
+        self.assertIn('include("SileroVAD/model.onnx", "YAMNet', gradle)
     def test_yamnet_is_bundled_and_connected_to_moli_and_ai_edit_analysis(self):
         engine = self.read("app/src/main/java/com/directorx/editor/engine/YamnetEngine.kt")
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseOneWorkerHost.kt")
