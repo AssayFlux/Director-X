@@ -118,6 +118,29 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("engine.detectObjects(uri)", device_test)
         self.assertIn("engine.estimatePose(uri)", device_test)
         self.assertIn("gate.revokeConsent()", device_test)
+    def test_moli_catalogue_has_explicit_dispatch_and_resource_owners(self):
+        catalog = self.read("engine/core/include/moli/engine/workers.hpp")
+        bridge = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
+        orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
+        kotlin_bridge = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliEngineBridge.kt")
+        sage_granite = self.read("engine/core/include/moli/engine/sage_granite.hpp")
+        codes = [line.split("\\\"")[1] for line in catalog.splitlines() if line.strip().startswith("{\\\"")]
+        self.assertEqual(22, len(codes))
+        self.assertEqual(len(codes), len(set(codes)))
+        android_host_codes = ("PIXEL", "VOX", "VISION", "VAD", "YAMNET", "OBJECTS", "POSE", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "BEAT", "SCENE", "GRANITE_EDIT")
+        for code in android_host_codes:
+            self.assertIn(f'"{code}"', bridge)
+            self.assertIn(f'code_ == "{code}"', bridge)
+            self.assertIn(f'"{code}"', orchestrator)
+        for code in ("LENS", "ORBIT", "FORGE", "SCRIBE", "WAVE"):
+            self.assertIn(f'return "{code}"', bridge)
+        self.assertIn("estimated_memory_bytes", bridge)
+        self.assertIn("GraniteTelemetryWorker", bridge)
+        self.assertIn("class SagePlanner", sage_granite)
+        self.assertIn("class GraniteTelemetryWorker", sage_granite)
+        self.assertIn("estimated_memory_bytes", sage_granite)
+        self.assertIn("SAGE is a deterministic", sage_granite)
+        self.assertIn("GRANITE is a native", kotlin_bridge)
     def test_native_host_dispatches_to_checksum_verified_granite_model(self):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
