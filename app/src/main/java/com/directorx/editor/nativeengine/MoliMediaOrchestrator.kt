@@ -224,6 +224,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 // return before its next suspension point. Never report that result as
                 // successful to MOLI after the native job has been cancelled.
                 if (MoliEngineBridge.isNativeJobCancelled(jobId)) {
+                    cleanupCancelledWorkerOutput(result)
                     throw CancellationException("MOLI job $jobId was cancelled during Android execution")
                 }
                 currentCoroutineContext().ensureActive()
@@ -231,6 +232,27 @@ class MoliMediaOrchestrator @Inject internal constructor(
             } finally {
                 withContext(NonCancellable) { cancellationMonitor.cancelAndJoin() }
             }
+        }
+    }
+
+    /**
+     * A synchronous Android adapter may finish and atomically publish an artifact
+     * just as the native job is cancelled. In that narrow race the coroutine
+     * boundary rejects the result, so remove only artifacts in the private
+     * per-worker output directories instead of leaving an unreachable cache file.
+     */
+    private fun cleanupCancelledWorkerOutput(resultJson: String) {
+        val outputPath = runCatching {
+            JSONObject(resultJson).optString("output_path").takeIf { it.isNotBlank() }
+        }.getOrNull() ?: return
+        val output = runCatching { File(outputPath).canonicalFile }.getOrNull() ?: return
+        val allowedRoots = listOf(
+            File(appContext.cacheDir, "moli-pixel"),
+            File(appContext.cacheDir, "moli-phase-two"),
+            File(appContext.cacheDir, "moli-phase-three"),
+        ).mapNotNull { root -> runCatching { root.canonicalFile }.getOrNull() }
+        if (allowedRoots.any { root -> output.parentFile == root }) {
+            runCatching { output.delete() }
         }
     }
 
