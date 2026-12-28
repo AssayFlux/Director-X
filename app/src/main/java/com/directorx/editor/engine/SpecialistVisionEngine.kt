@@ -79,6 +79,9 @@ class SpecialistVisionEngine @Inject constructor(
         private const val MAX_VIDEO_DURATION_MS = 10 * 60 * 1000L
         private const val MAX_SAMPLED_FRAMES = 24
         private const val MAX_FRAME_EDGE = 640
+        private val IMAGE_EXTENSIONS = setOf(
+            "jpg", "jpeg", "png", "webp", "bmp", "gif", "heic", "heif", "avif"
+        )
     }
 
     fun isObjectModelReady(): Boolean = verifyModel(OBJECT_MODEL_PATH, OBJECT_MODEL_MIN_BYTES, EFFICIENTDET_SHA256)
@@ -264,12 +267,6 @@ class SpecialistVisionEngine @Inject constructor(
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) } == expectedSha
-    }
-
-    private companion object {
-        val IMAGE_EXTENSIONS = setOf(
-            "jpg", "jpeg", "png", "webp", "bmp", "gif", "heic", "heif", "avif"
-        )
     }
 
     private fun calculateSampleSize(width: Int, height: Int): Int {
