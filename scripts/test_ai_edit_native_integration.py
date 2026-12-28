@@ -133,13 +133,18 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
             self.assertIn(f'code_ == "{code}"', bridge)
             self.assertIn(f'"{code}"', orchestrator)
         for code in ("LENS", "ORBIT", "FORGE", "SCRIBE", "WAVE"):
-            self.assertIn(f'return "{code}"', bridge)
+            marker = f'return "{code}";'
+            self.assertIn(marker, bridge)
+            class_start = bridge.rfind("class ", 0, bridge.index(marker))
+            class_end = bridge.find("\\n};", bridge.index(marker))
+            self.assertIn("estimated_memory_bytes", bridge[class_start:class_end])
         self.assertIn("estimated_memory_bytes", bridge)
         self.assertIn("GraniteTelemetryWorker", bridge)
         self.assertIn("class SagePlanner", sage_granite)
         self.assertIn("class GraniteTelemetryWorker", sage_granite)
         self.assertIn("estimated_memory_bytes", sage_granite)
         self.assertIn("SAGE is a deterministic", sage_granite)
+        self.assertIn("1 MiB planning budget", sage_granite)
         self.assertIn("GRANITE is a native", kotlin_bridge)
     def test_native_host_dispatches_to_checksum_verified_granite_model(self):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
