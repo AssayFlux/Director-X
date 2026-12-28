@@ -66,7 +66,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("\"VAD\", \"YAMNET\", \"OBJECTS\", \"POSE\" ->", orchestrator)
         self.assertIn("runAiEditAnalysisWorker(\"YAMNET\", uri, onEvent = onEvent)", orchestrator)
         self.assertIn("item.put(\"audioEvents\"", orchestrator)
-        self.assertIn("else if (code_ == \"YAMNET\") mebibytes = 160;", native)
+        self.assertIn("else if (code_ == \"YAMNET\") mebibytes = 192;", native)
         self.assertIn("{\"YAMNET\", \"Audio event classification\"", catalog)
         self.assertIn("\"models/audio/yamnet/model.tflite\"", bundled)
         self.assertIn("\"models/audio/yamnet/yamnet_class_map.csv\"", bundled)
@@ -292,7 +292,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('5696108c96089f29893129f14ab5b1c66c32f3e2', repair_workflow)
         self.assertIn('ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852', repair_workflow)
         self.assertIn('git lfs push origin HEAD', repair_workflow)
-        self.assertIn('branches: [Alpha]', repair_workflow)
+        self.assertIn('workflow_dispatch:', repair_workflow)
+        self.assertIn('ref: Alpha', repair_workflow)
+        self.assertNotIn('push:', repair_workflow)
 
     def test_granite_native_generation_is_json_grammar_constrained(self):
         bridge = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
