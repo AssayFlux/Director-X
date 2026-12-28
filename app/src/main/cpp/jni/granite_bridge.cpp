@@ -4,9 +4,76 @@
 #include <mutex>
 #include <string>
 #include <vector>
+#include <limits>
 #include "llama.h"
 
 namespace {
+std::string from_java_string(JNIEnv* env, jstring value) {
+    if (value == nullptr) return {};
+    jclass type = env->FindClass("java/lang/String");
+    if (type == nullptr) return {};
+    jmethodID get_bytes = env->GetMethodID(type, "getBytes", "(Ljava/lang/String;)[B");
+    jstring charset = env->NewStringUTF("UTF-8");
+    if (get_bytes == nullptr || charset == nullptr) {
+        if (charset != nullptr) env->DeleteLocalRef(charset);
+        env->DeleteLocalRef(type);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return {};
+    }
+    auto bytes = static_cast<jbyteArray>(env->CallObjectMethod(value, get_bytes, charset));
+    env->DeleteLocalRef(charset);
+    if (env->ExceptionCheck() || bytes == nullptr) {
+        if (bytes != nullptr) env->DeleteLocalRef(bytes);
+        env->DeleteLocalRef(type);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return {};
+    }
+    const jsize size = env->GetArrayLength(bytes);
+    std::string result;
+    if (size > 0) {
+        std::vector<jbyte> data(static_cast<std::size_t>(size));
+        env->GetByteArrayRegion(bytes, 0, size, data.data());
+        if (!env->ExceptionCheck()) result.assign(reinterpret_cast<const char*>(data.data()), data.size());
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        result.clear();
+    }
+    env->DeleteLocalRef(bytes);
+    env->DeleteLocalRef(type);
+    return result;
+}
+
+jstring to_java_string(JNIEnv* env, const std::string& value) {
+    if (value.size() > static_cast<std::size_t>(std::numeric_limits<jsize>::max())) return nullptr;
+    jclass type = env->FindClass("java/lang/String");
+    if (type == nullptr) return nullptr;
+    jmethodID constructor = env->GetMethodID(type, "<init>", "([BLjava/lang/String;)V");
+    jbyteArray bytes = env->NewByteArray(static_cast<jsize>(value.size()));
+    jstring charset = env->NewStringUTF("UTF-8");
+    if (constructor == nullptr || bytes == nullptr || charset == nullptr) {
+        if (bytes != nullptr) env->DeleteLocalRef(bytes);
+        if (charset != nullptr) env->DeleteLocalRef(charset);
+        env->DeleteLocalRef(type);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return nullptr;
+    }
+    if (!value.empty()) {
+        env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(value.size()),
+            reinterpret_cast<const jbyte*>(value.data()));
+    }
+    jobject result = nullptr;
+    if (!env->ExceptionCheck()) result = env->NewObject(type, constructor, bytes, charset);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        result = nullptr;
+    }
+    env->DeleteLocalRef(bytes);
+    env->DeleteLocalRef(charset);
+    env->DeleteLocalRef(type);
+    return static_cast<jstring>(result);
+}
+
 std::mutex g_mutex;
 llama_model* g_model = nullptr;
 llama_context* g_context = nullptr;
@@ -82,10 +149,11 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeLoad(
     JNIEnv* env, jobject, jstring path_value, jint threads, jint context_tokens) {
     if (!path_value || threads < 1 || threads > 8 || context_tokens < 512 || context_tokens > 8192)
         return JNI_FALSE;
-    const char* chars = env->GetStringUTFChars(path_value, nullptr);
-    if (!chars) return JNI_FALSE;
-    const std::string path(chars);
-    env->ReleaseStringUTFChars(path_value, chars);
+    const std::string path = from_java_string(env, path_value);
+    if (env->ExceptionCheck() || path.empty()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        return JNI_FALSE;
+    }
     std::lock_guard<std::mutex> guard(g_mutex);
     unload_locked();
     if (!g_backend_ready) { llama_backend_init(); g_backend_ready = true; }
@@ -111,10 +179,11 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
     JNIEnv* env, jobject, jstring prompt_value, jint max_tokens) {
     if (!prompt_value || max_tokens < 1 || max_tokens > 2048) return nullptr;
-    const char* chars = env->GetStringUTFChars(prompt_value, nullptr);
-    if (!chars) return nullptr;
-    const std::string prompt(chars);
-    env->ReleaseStringUTFChars(prompt_value, chars);
+    const std::string prompt = from_java_string(env, prompt_value);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return nullptr;
+    }
     if (prompt.empty() || prompt.size() > 80U * 1024U) return nullptr;
 
     std::lock_guard<std::mutex> guard(g_mutex);
@@ -161,7 +230,7 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
     }
     const bool cancelled = g_cancel_requested.load(std::memory_order_relaxed);
     llama_sampler_free(sampler);
-    return cancelled || output.empty() ? nullptr : env->NewStringUTF(output.c_str());
+    return cancelled || output.empty() ? nullptr : to_java_string(env, output);
 }
 
 extern "C" JNIEXPORT void JNICALL
