@@ -286,12 +286,10 @@ class SmartReframeEngine @Inject constructor(
 
                 val scaled = try {
                     if (frame.width > ANALYSIS_SIZE || frame.height > ANALYSIS_SIZE) {
-                    val scale = ANALYSIS_SIZE.toFloat() / maxOf(frame.width, frame.height)
-                    val w = (frame.width * scale).toInt().coerceAtLeast(1)
-                    val h = (frame.height * scale).toInt().coerceAtLeast(1)
-                        Bitmap.createScaledBitmap(frame, w, h, true).also {
-                            if (it !== frame) frame.recycle()
-                        }
+                        val scale = ANALYSIS_SIZE.toFloat() / maxOf(frame.width, frame.height)
+                        val w = (frame.width * scale).toInt().coerceAtLeast(1)
+                        val h = (frame.height * scale).toInt().coerceAtLeast(1)
+                        Bitmap.createScaledBitmap(frame, w, h, true)
                     } else frame
                 } catch (failure: Throwable) {
                     frame.recycle()
@@ -322,6 +320,7 @@ class SmartReframeEngine @Inject constructor(
                     rawCenters.add(Pair(0.5f, 0.5f))
                 } finally {
                     if (scaled !== frame) scaled.recycle()
+                    frame.recycle()
                 }
             }
 
