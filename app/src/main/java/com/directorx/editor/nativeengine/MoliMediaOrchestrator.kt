@@ -270,7 +270,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
 
     /**
      * Analyze local source media with currently verified Android adapters.
-     * Whisper tiny.en is explicitly English-only; vision is consent/model gated.
+     * Multilingual Whisper is checksum-gated; vision is consent/model gated.
      * Unverified intake models are reported as unavailable, never simulated.
      */
     suspend fun analyzeAiEditSources(
@@ -575,7 +575,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }))
             if (!available) {
                 val reason = when (code) {
-                    "VOX" -> "Whisper tiny.en: verified English-only model is not ready"
+                    "VOX" -> "Whisper multilingual Tiny: bundled encoder, decoder and tokenizer are not installed and verified"
                     "VISION" -> "Smart reframe: MediaPipe model/consent is unavailable or the per-request vision model budget was reached"
                     "VAD" -> "Silero VAD: pinned ONNX model is not installed and verified"
                     "YAMNET" -> "YAMNet: pinned TFLite model or 521-class label map is not installed and verified"
