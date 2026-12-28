@@ -419,6 +419,7 @@ class ProjectAutoSave @Inject constructor(
                 true
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             AppLog.e(TAG, "Failed to copy auto-save from $fromProjectId to $toProjectId", e)
             false
         }
