@@ -313,7 +313,11 @@ class AudioEngine @Inject constructor(
      * which can differ from the container's (HE-AAC decodes at twice the
      * stored rate). Samples are interleaved by channel.
      */
-    suspend fun decodeToPcmWithFormat(uri: Uri): DecodedPcm = withContext(Dispatchers.IO) {
+    suspend fun decodeToPcmWithFormat(
+        uri: Uri,
+        maxSamples: Int? = null,
+    ): DecodedPcm = withContext(Dispatchers.IO) {
+        require(maxSamples == null || maxSamples > 0) { "maxSamples must be positive when supplied" }
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(context, uri, null)
@@ -372,6 +376,14 @@ class AudioEngine @Inject constructor(
                             if (outputFormat == null) outputFormat = decoder.outputFormat
                             val arr = readPcmSamples(outBuf, bufferInfo)
                             if (arr.isNotEmpty()) {
+                                val exceedsCallerLimit = maxSamples != null &&
+                                    totalSamples.toLong() + arr.size.toLong() > maxSamples.toLong()
+                                if (exceedsCallerLimit) {
+                                    decoder.releaseOutputBuffer(outIdx, false)
+                                    throw IllegalArgumentException(
+                                        "Decoded PCM exceeds the caller's ${maxSamples}-sample memory limit"
+                                    )
+                                }
                                 if (AudioDecodeBudget.exceedsBudget(totalSamples, arr.size)) {
                                     AppLog.w(TAG, "Decoded PCM exceeds the in-memory budget; stopping decode")
                                     decoder.releaseOutputBuffer(outIdx, false)
