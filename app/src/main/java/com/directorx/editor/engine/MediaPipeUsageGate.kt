@@ -15,8 +15,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * P0 privacy gate for Google MediaPipe Tasks (selfie segmentation + face
- * detection).
+ * P0 privacy gate for Google MediaPipe Tasks (selfie segmentation, face and object
+ * detection, and pose landmarks).
  *
  * The bundled `com.google.mediapipe:tasks-vision` graph packages Google Play
  * Services DataTransport (`RemoteLoggingClient`), which uploads anonymous
@@ -123,6 +123,8 @@ class MediaPipeUsageGate internal constructor(
             tasks = listOf(
                 "Selfie image segmentation (IMAGE running mode)",
                 "Face detection / BlazeFace (IMAGE running mode)",
+                "Object detection / EfficientDet-Lite0 (IMAGE running mode)",
+                "Pose landmarks / Pose Landmarker Lite (IMAGE running mode)",
             ),
             uploadedMetricFields = listOf(
                 "App id and version",
@@ -149,6 +151,6 @@ class MediaPipeUsageGate internal constructor(
          * changes materially so a previously-granted lower version no longer
          * satisfies the gate and the user must re-consent.
          */
-        const val CONSENT_VERSION = 1
+        const val CONSENT_VERSION = 2
     }
 }
