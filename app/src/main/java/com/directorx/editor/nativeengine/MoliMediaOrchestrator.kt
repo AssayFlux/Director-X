@@ -11,6 +11,7 @@ import androidx.annotation.Keep
 import com.directorx.editor.ai.SceneChangeAnalyzer
 import com.directorx.editor.model.Caption
 import com.directorx.editor.engine.FFmpegEngine
+import com.directorx.editor.engine.CodecInstanceBudget
 import com.directorx.editor.engine.BeatDetectionEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -584,11 +585,16 @@ class MoliMediaOrchestrator @Inject internal constructor(
     private suspend fun sampleSceneChanges(
         retriever: MediaMetadataRetriever,
         durationMs: Long,
+        onProgress: (Float) -> Unit = {},
     ): JSONObject {
         val maxSamples = 24
         val intervalMs = maxOf(
             500L,
             durationMs / maxSamples + if (durationMs % maxSamples == 0L) 0L else 1L,
+        )
+        val expectedSamples = minOf(
+            maxSamples,
+            ((durationMs + intervalMs - 1L) / intervalMs).toInt().coerceAtLeast(1),
         )
         val cuts = JSONArray()
         var previousLuma: IntArray? = null
@@ -641,7 +647,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
             }
             timestampMs += intervalMs
+            onProgress((attemptedFrames.toFloat() / expectedSamples).coerceIn(0f, 1f))
         }
+        onProgress(1f)
         return JSONObject()
             .put("algorithm", "bounded_low_resolution_frame_difference")
             .put("sampledFrameCount", sampledFrames)
@@ -1322,13 +1330,15 @@ class MoliMediaOrchestrator @Inject internal constructor(
             require(durationMs in 1L..86_400_000L) {
                 "SCENE requires a positive source duration within 24 hours"
             }
-            val retriever = MediaMetadataRetriever()
+            val mime = appContext.contentResolver.getType(uri).orEmpty()
+            val lease = CodecInstanceBudget.acquireRetriever(mime)
+            val retriever = lease.resource
             try {
                 retriever.setDataSource(appContext, uri)
-                sampleSceneChanges(retriever, durationMs).put("worker", "SCENE")
+                sampleSceneChanges(retriever, durationMs, onProgress).put("worker", "SCENE")
                     .put("source_duration_ms", durationMs)
             } finally {
-                runCatching { retriever.release() }
+                lease.close()
             }
         }
         "BEAT" -> {
@@ -1540,12 +1550,14 @@ class MoliMediaOrchestrator @Inject internal constructor(
             "SCENE" -> {
                 val durationMs = inputs.optLong("duration_ms", 0L)
                 require(durationMs > 0L) { "SCENE requires a positive source duration" }
-                val retriever = MediaMetadataRetriever()
+                val mime = appContext.contentResolver.getType(uri).orEmpty()
+                val lease = CodecInstanceBudget.acquireRetriever(mime)
+                val retriever = lease.resource
                 val analysis = try {
                     retriever.setDataSource(appContext, uri)
-                    sampleSceneChanges(retriever, durationMs)
+                    sampleSceneChanges(retriever, durationMs, onProgress)
                 } finally {
-                    runCatching { retriever.release() }
+                    lease.close()
                 }
                 onProgress(1f)
                 JSONObject().put("worker", "SCENE").put("scene_analysis", analysis)
