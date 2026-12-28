@@ -15,6 +15,7 @@ public:
         : name_(std::move(name)), expected_input_(std::move(expected_input)) {}
 
     std::string name() const override { return name_; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override { return 1ULL * 1024ULL * 1024ULL; }
     std::string description() const override { return "Integration-test stage: " + name_; }
 
     ToolResult execute(const ToolContext& context, const Payload& inputs) override {
