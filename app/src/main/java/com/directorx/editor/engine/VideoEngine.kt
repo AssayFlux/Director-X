@@ -342,6 +342,7 @@ class VideoEngine @Inject constructor(
     private var previewTracks: List<Track> = emptyList()
     private var previewMissingClipIds: Set<String> = emptySet()
     private var previewConfig: ExportConfig = ExportConfig()
+    private var previewGlobalTransitions: List<GlobalTransition> = emptyList()
     private var noisyReceiverRegistered = false
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(receivingContext: Context?, intent: Intent?) {
@@ -585,6 +586,7 @@ class VideoEngine @Inject constructor(
         startPositionMs: Long = 0L,
         config: ExportConfig = ExportConfig(),
         trackedObjects: List<TrackedObject> = emptyList(),
+        globalTransitions: List<GlobalTransition> = emptyList(),
     ): Boolean {
         val generation = previewTimelineGeneration.incrementAndGet()
         previewCompositionPreparingGeneration = generation
@@ -602,6 +604,7 @@ class VideoEngine @Inject constructor(
                         missingClipIds = missingClipIds,
                         config = config,
                         trackedObjects = trackedObjects,
+                        globalTransitions = globalTransitions,
                     )
                     // A cancelled build must release its graph without allowing it
                     // to proceed to Main or coexist with the next graph construction.
@@ -623,6 +626,7 @@ class VideoEngine @Inject constructor(
                         missingClipIds = missingClipIds,
                         config = config,
                         trackedObjects = trackedObjects,
+                        globalTransitions = globalTransitions,
                         plan = plan,
                         composition = composition,
                         startPositionMs = startPositionMs,
@@ -648,6 +652,7 @@ class VideoEngine @Inject constructor(
         startPositionMs: Long = 0L,
         config: ExportConfig = ExportConfig(),
         trackedObjects: List<TrackedObject> = emptyList(),
+        globalTransitions: List<GlobalTransition> = emptyList(),
     ) {
         // A synchronous setup/recovery path supersedes any composition still being
         // built in the background; that stale async result must never commit later.
@@ -661,12 +666,14 @@ class VideoEngine @Inject constructor(
             missingClipIds = missingClipIds,
             config = config,
             trackedObjects = trackedObjects,
+            globalTransitions = globalTransitions,
         )
         applyPreparedTimeline(
             tracks = tracks,
             missingClipIds = missingClipIds,
             config = config,
             trackedObjects = trackedObjects,
+            globalTransitions = globalTransitions,
             plan = plan,
             composition = composition,
             startPositionMs = startPositionMs,
@@ -679,6 +686,7 @@ class VideoEngine @Inject constructor(
         missingClipIds: Set<String>,
         config: ExportConfig,
         trackedObjects: List<TrackedObject>,
+        globalTransitions: List<GlobalTransition>,
         plan: PreviewCompositionPlan,
         composition: Composition,
         startPositionMs: Long,
@@ -707,6 +715,7 @@ class VideoEngine @Inject constructor(
         previewTracks = tracks
         previewMissingClipIds = missingClipIds
         previewConfig = config
+        previewGlobalTransitions = globalTransitions
         previewCompositionPrepared = false
         previewCompositionPlan = plan
         p.setComposition(composition, effectiveStartPositionMs.coerceIn(0L, plan.durationMs))
@@ -748,6 +757,7 @@ class VideoEngine @Inject constructor(
             startPositionMs = positionMs,
             config = previewConfig,
             trackedObjects = previewTrackedObjects,
+            globalTransitions = previewGlobalTransitions,
         )
         if (committed && resumePlayback &&
             previewInteractionGeneration.get() == recoveryIntentGeneration
@@ -803,6 +813,7 @@ class VideoEngine @Inject constructor(
                     startPositionMs = positionMs,
                     config = previewConfig,
                     trackedObjects = previewTrackedObjects,
+                    globalTransitions = previewGlobalTransitions,
                 )
                 if (committed && resumePlayback &&
                     previewInteractionGeneration.get() == requestedIntentGeneration
@@ -2734,7 +2745,8 @@ class VideoEngine @Inject constructor(
         missingClipIds: Set<String>,
         config: ExportConfig,
         trackedObjects: List<TrackedObject>,
-    ): Composition {
+        globalTransitions: List<GlobalTransition>,
+    ): Composition { 
         val compositionDurationMs = plan.durationMs.coerceAtLeast(1L)
         val previewConfig = config.copy(resolution = Resolution.HD_720P)
         val (targetW, targetH) = encoderSafeOutputDimensions(previewConfig)
@@ -2776,6 +2788,7 @@ class VideoEngine @Inject constructor(
             imageOverlays = emptyList(),
             lottieOverlays = emptyList(),
             trackedObjects = trackedObjects,
+            globalTransitions = globalTransitions,
             hdrOutput = previewHdrMode == ColorHdrMode.KEEP_HDR && colorPlan.expected.isHdr,
             previewMode = true,
         )
@@ -3383,6 +3396,7 @@ class VideoEngine @Inject constructor(
                         startPositionMs = positionMs,
                         config = previewConfig,
                         trackedObjects = previewTrackedObjects,
+                        globalTransitions = previewGlobalTransitions,
                     )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
