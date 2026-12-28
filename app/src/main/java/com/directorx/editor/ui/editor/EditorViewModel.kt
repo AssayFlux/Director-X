@@ -166,6 +166,7 @@ private data class EditorPreviewRenderKey(
     val trackedObjects: List<TrackedObject>,
     val exportConfig: ExportConfig,
     val projectAspectRatio: AspectRatio,
+    val globalTransitions: List<GlobalTransition>,
 )
 
 @HiltViewModel
@@ -1177,6 +1178,7 @@ class EditorViewModel @Inject constructor(
             trackedObjects = state.trackedObjects,
             exportConfig = state.exportConfig,
             projectAspectRatio = state.project.aspectRatio,
+            globalTransitions = state.globalTransitions,
         )
 
     private fun rebuildPlayerTimeline() {
@@ -1270,6 +1272,7 @@ class EditorViewModel @Inject constructor(
                 startPositionMs = currentState.playheadMs,
                 config = currentState.exportConfig.copy(aspectRatio = currentState.project.aspectRatio),
                 trackedObjects = currentState.trackedObjects,
+                globalTransitions = currentState.globalTransitions,
             )
             if (generation == previewRebuildGeneration && committed) {
                 preloadVisibleWaveforms(_state.value)
