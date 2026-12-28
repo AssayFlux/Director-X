@@ -49,14 +49,15 @@ class SileroVadEngine @Inject constructor(
             "model.sileroVadSession",
         ) {
             // Never close a session while an inference call owns its recurrent state.
-            if (sessionMutex.tryLock()) {
-                try {
-                    sessionHandle?.close()
-                    sessionHandle = null
-                    sessionEnvironment = null
-                } finally {
-                    sessionMutex.unlock()
-                }
+            if (!sessionMutex.tryLock()) {
+                throw IllegalStateException("Silero VAD inference is active; defer session release")
+            }
+            try {
+                sessionHandle?.close()
+                sessionHandle = null
+                sessionEnvironment = null
+            } finally {
+                sessionMutex.unlock()
             }
         }
     }
