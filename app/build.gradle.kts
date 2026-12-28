@@ -80,6 +80,9 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
 
         if (!tokenizerTarget.isFile || tokenizerTarget.length() != tokenizerExpectedBytes ||
             sha256Hex(tokenizerTarget) != tokenizerExpectedSha256) {
+            check(tokenizerTarget.parentFile.isDirectory || tokenizerTarget.parentFile.mkdirs()) {
+                "Unable to create the bundled multilingual Whisper tokenizer directory"
+            }
             val staged = File(tokenizerTarget.parentFile, ".${tokenizerTarget.name}.partial")
             try {
                 val digest = MessageDigest.getInstance("SHA-256")
@@ -112,7 +115,6 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
                 check(copied == tokenizerExpectedBytes && actualSha256 == tokenizerExpectedSha256) {
                     "Whisper tokenizer failed pinned length/SHA-256 verification"
                 }
-                tokenizerTarget.parentFile.mkdirs()
                 try {
                     Files.move(
                         staged.toPath(), tokenizerTarget.toPath(),
