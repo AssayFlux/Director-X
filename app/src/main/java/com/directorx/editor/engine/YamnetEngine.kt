@@ -55,6 +55,7 @@ class YamnetEngine @Inject constructor(
 
     companion object {
         const val MODEL_SHA256 = "141fba1cdaae842c816f28edc4937e8b4f0af4c8df21862ccc6b52dc567993c3"
+        const val LABELS_SHA256 = "90b98a837588c6dfe6f12843ee71c9f8981ca163447a3428d7cdac4e644a0659"
         private const val MODEL_PATH = "models/audio/yamnet/model.tflite"
         private const val LABELS_PATH = "models/audio/yamnet/yamnet_class_map.csv"
         private const val MIN_MODEL_BYTES = 15_000_000L
@@ -70,7 +71,8 @@ class YamnetEngine @Inject constructor(
         val model = File(context.filesDir, MODEL_PATH)
         val classMap = File(context.filesDir, LABELS_PATH)
         val payloadVerified = model.isFile && model.length() >= MIN_MODEL_BYTES &&
-            sha256(model) == MODEL_SHA256 && classMap.isFile && classMap.length() > 1_000L
+            sha256(model) == MODEL_SHA256 && classMap.isFile && classMap.length() > 1_000L &&
+            sha256(classMap) == LABELS_SHA256
         if (!payloadVerified) return false
         return runCatching { getLabels().size == CLASS_COUNT }.getOrDefault(false)
     }
