@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import com.directorx.editor.engine.SmartReframeEngine
+import com.directorx.editor.engine.SileroVadEngine
 import com.directorx.editor.engine.whisper.WhisperModelState
 import com.directorx.editor.engine.whisper.WhisperEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,6 +33,7 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
     @ApplicationContext context: Context,
     private val whisper: WhisperEngine,
     private val vision: SmartReframeEngine,
+    private val sileroVad: SileroVadEngine,
 ) {
     private val appContext = context.applicationContext
 
@@ -68,6 +70,8 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
         capability("VOX", whisper.refreshModelState() == WhisperModelState.READY, "Whisper tiny.en ONNX transcription; verified model required")
     ).put(
         capability("VISION", vision.isAvailable(), "MediaPipe BlazeFace analysis; verified model and consent required")
+    ).put(
+        capability("VAD", sileroVad.isModelReady(), "Silero VAD ONNX streaming inference; pinned SHA-256 model required")
     )
 
     /**
