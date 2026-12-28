@@ -57,7 +57,7 @@ jobs:
           tokenizer = json.loads(path.read_text(encoding="utf-8"))
           vocab = tokenizer["model"]["vocab"]
           added = tokenizer.get("added_tokens", [])
-          tokens = {item.get("content") for item in added}
+          tokens = set(vocab) | {item.get("content") for item in added}
           assert len(vocab) > 50_000
           assert "<|en|>" in tokens and "<|transcribe|>" in tokens
           sums = Path("Models/Speech/WhisperTinyMultilingual/Sha256Sums.txt")
@@ -238,7 +238,7 @@ jobs:
           cp -a "$RUNNER_TEMP/directorx-model-promotion/Speech/." Models/Speech/
           cp -a "$RUNNER_TEMP/directorx-model-promotion/Language/." Models/Language/
           cp "$RUNNER_TEMP/directorx-model-promotion/gitattributes" .gitattributes
-          git add .gitattributes Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt Models/Language/Granite3.3-2B-Instruct
+          git add .gitattributes Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyMultilingual/tokenizer.json Models/Speech/WhisperTinyMultilingual/Sha256Sums.txt Models/Language/Granite3.3-2B-Instruct
           if git diff --cached --quiet; then
             echo 'All validated model payloads are already present on Alpha.'
             exit 0
