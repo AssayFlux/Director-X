@@ -103,6 +103,10 @@ class JvmVisualVerificationTest {
             .performScrollTo()
             .performClick()
         waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_LICENSES_PAGE)
+        compose.onNodeWithText(
+            "These notices cover third-party software dependencies only.",
+            substring = true,
+        ).assertIsDisplayed()
         capture("third-party-notices-cream.png")
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
 
