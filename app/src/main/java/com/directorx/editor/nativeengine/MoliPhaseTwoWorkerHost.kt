@@ -184,7 +184,12 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                         onProgress = { onProgress(it.coerceIn(0f, 1f)) },
                     ) ?: throw IllegalStateException("FLOW interpolation failed or exceeded engine limits")
                     currentCoroutineContext().ensureActive()
-                    check(staging.isFile && staging.length() > 0L && staging.renameTo(output)) {
+                    check(staging.isFile && staging.length() > 0L) {
+                        "Phase 2 worker produced an empty output artifact"
+                    }
+                    syncOutputFile(staging)
+                    currentCoroutineContext().ensureActive()
+                    check(staging.renameTo(output)) {
                         "FLOW could not atomically publish its interpolated video"
                     }
                     JSONObject()
@@ -225,7 +230,12 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                         onProgress = { onProgress(it.coerceIn(0f, 1f)) },
                     ) ?: throw IllegalStateException("UPSCALE inference failed or exceeded engine limits")
                     currentCoroutineContext().ensureActive()
-                    check(staging.isFile && staging.length() > 0L && staging.renameTo(output)) {
+                    check(staging.isFile && staging.length() > 0L) {
+                        "Phase 2 worker produced an empty output artifact"
+                    }
+                    syncOutputFile(staging)
+                    currentCoroutineContext().ensureActive()
+                    check(staging.renameTo(output)) {
                         "UPSCALE could not atomically publish its upscaled video"
                     }
                     JSONObject()
@@ -252,6 +262,11 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
     suspend fun isGraniteEditModelInstalled(): Boolean = graniteEditModel.isInstalled()
 
     suspend fun releaseGraniteEditModel() = graniteEditModel.release()
+
+    /** Flush completed media bytes before atomically publishing the cache artifact. */
+    private fun syncOutputFile(file: File) {
+        java.io.RandomAccessFile(file, "rw").use { it.fd.sync() }
+    }
 
     private fun createOutput(prefix: String, extension: String): File {
         val root = File(appContext.cacheDir, "moli-phase-two")
