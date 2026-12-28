@@ -3653,6 +3653,11 @@ class EditorViewModel @Inject constructor(
                 }
                 if (generation != aiEditGeneration) return@launch
                 val applyResult = applyAiEditDocument(compiled, request.baseProjectRevision)
+                // applyAiEditDocument finishes an already-committed transaction
+                // under NonCancellable. A newer AI request/cancel may have started
+                // while preview and persistence drained; never let this old job
+                // overwrite that newer session's UI state.
+                if (generation != aiEditGeneration) return@launch
                 val applied = applyResult.applied
                 val previewReady = applyResult.previewReady
                 val appliedRevision = applyResult.previewRevision
