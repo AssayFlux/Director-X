@@ -5,6 +5,7 @@ const val AI_EDIT_CONTRACT_VERSION = 1
 const val AI_EDIT_MAX_SOURCE_ASSETS = 200
 const val AI_EDIT_MAX_OPERATIONS = 1_000
 const val AI_EDIT_MAX_PROMPT_CHARS = 4_000
+const val AI_EDIT_MAX_TIMELINE_DURATION_MS = 24L * 60L * 60L * 1_000L
 
 enum class AiEditAssetKind { VIDEO, AUDIO, IMAGE }
 
@@ -77,9 +78,13 @@ data class AiEditRequest(
                     "Only local content:// and file:// media assets are accepted"
                 )
             }
-            require(asset.durationMs > 0L) { "Source asset duration must be positive" }
+            require(asset.durationMs in 1L..AI_EDIT_MAX_TIMELINE_DURATION_MS) {
+                "Source asset duration must be within the supported 24-hour editing window"
+            }
         }
-        require(output.targetDurationMs > 0L) { "Target duration must be positive" }
+        require(output.targetDurationMs in 1L..AI_EDIT_MAX_TIMELINE_DURATION_MS) {
+            "Target duration must be within the supported 24-hour editing window"
+        }
         require(output.width in 2..8_192 && output.height in 2..8_192 &&
             output.width % 2 == 0 && output.height % 2 == 0
         ) { "Output dimensions must be even values between 2 and 8192" }
@@ -87,6 +92,10 @@ data class AiEditRequest(
         require(outputAspectRatio in 0.1..10.0) { "Output aspect ratio is outside the supported canvas range" }
         require(output.frameRateNumerator in 1..240_000 && output.frameRateDenominator in 1..10_000) {
             "Output frame rate is invalid"
+        }
+        val outputFrameRate = output.frameRateNumerator.toDouble() / output.frameRateDenominator.toDouble()
+        require(outputFrameRate.isFinite() && outputFrameRate in 1.0..240.0) {
+            "Output frame-rate ratio must be within 1..240 fps"
         }
     }
 }
