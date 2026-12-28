@@ -3562,8 +3562,15 @@ class EditorViewModel @Inject constructor(
             return
         }
         _state.update { it.copyAi { ai ->
-            ai.copy(aiEditIsRunning = true, aiEditSummary = null, aiEditWarnings = emptyList(),
-                aiEditError = null, aiEditReadyToApply = false)
+            ai.copy(
+                aiEditIsRunning = true,
+                aiEditProgress = 0f,
+                aiEditProgressMessage = "Preparing offline analysis",
+                aiEditSummary = null,
+                aiEditWarnings = emptyList(),
+                aiEditError = null,
+                aiEditReadyToApply = false,
+            )
         } }
         aiEditJob = viewModelScope.launch {
             try {
@@ -3577,6 +3584,15 @@ class EditorViewModel @Inject constructor(
                     project = snapshot.project,
                     request = request,
                     baseDocument = baseDocument,
+                    onEvent = { event ->
+                        val progress = maxOf(event.jobProgress, event.progress).coerceIn(0f, 1f)
+                        _state.update { current -> current.copyAi { ai ->
+                            ai.copy(
+                                aiEditProgress = progress,
+                                aiEditProgressMessage = event.message.take(160).ifBlank { "Processing offline AI edit" },
+                            )
+                        } }
+                    },
                 )
                 // Granite/native work may finish at the same moment the user
                 // cancels or starts a newer request. Re-check both cancellation
@@ -3590,20 +3606,33 @@ class EditorViewModel @Inject constructor(
                 }
                 pendingAiEdit = request to compiled
                 _state.update { it.copyAi { ai ->
-                    ai.copy(aiEditIsRunning = false, aiEditSummary = compiled.summary,
-                        aiEditWarnings = compiled.warnings, aiEditReadyToApply = true)
+                    ai.copy(
+                        aiEditIsRunning = false,
+                        aiEditProgress = 1f,
+                        aiEditProgressMessage = "AI edit plan ready",
+                        aiEditSummary = compiled.summary,
+                        aiEditWarnings = compiled.warnings,
+                        aiEditReadyToApply = true,
+                    )
                 } }
             } catch (cancelled: CancellationException) {
                 if (generation == aiEditGeneration) {
-                    _state.update { it.copyAi { ai -> ai.copy(aiEditIsRunning = false) } }
+                    _state.update { it.copyAi { ai ->
+                        ai.copy(aiEditIsRunning = false, aiEditProgress = 0f, aiEditProgressMessage = null)
+                    } }
                 }
                 throw cancelled
             } catch (error: Exception) {
                 AppLog.e("AI Editing", "Offline AI edit planning failed", error)
                 if (generation == aiEditGeneration) {
                     _state.update { it.copyAi { ai ->
-                        ai.copy(aiEditIsRunning = false, aiEditReadyToApply = false,
-                            aiEditError = error.message ?: "Offline AI edit planning failed")
+                        ai.copy(
+                            aiEditIsRunning = false,
+                            aiEditProgress = 0f,
+                            aiEditProgressMessage = null,
+                            aiEditReadyToApply = false,
+                            aiEditError = error.message ?: "Offline AI edit planning failed",
+                        )
                     } }
                 }
             } finally {
