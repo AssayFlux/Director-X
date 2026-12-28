@@ -97,6 +97,7 @@ class SpecialistVisionEngine @Inject constructor(
                 check(mediaPipeGate.isConsented()) { "MediaPipe consent was revoked during object detection" }
                 getOrCreateObjectDetector().detect(BitmapImageBuilder(bitmap).build())
             }
+            check(mediaPipeGate.isConsented()) { "MediaPipe consent was revoked during object detection" }
             val detections = result.detections().mapNotNull { detection ->
                 val category = detection.categories().maxByOrNull { it.score() } ?: return@mapNotNull null
                 val box = detection.boundingBox()
@@ -123,6 +124,7 @@ class SpecialistVisionEngine @Inject constructor(
                 check(mediaPipeGate.isConsented()) { "MediaPipe consent was revoked during pose detection" }
                 getOrCreatePoseLandmarker().detect(BitmapImageBuilder(bitmap).build())
             }
+            check(mediaPipeGate.isConsented()) { "MediaPipe consent was revoked during pose detection" }
             val poses = result.landmarks().take(4).map { landmarks ->
                 landmarks.take(33).map { landmark ->
                     PoseLandmark(landmark.x().coerceIn(-1f, 2f), landmark.y().coerceIn(-1f, 2f), landmark.z())
