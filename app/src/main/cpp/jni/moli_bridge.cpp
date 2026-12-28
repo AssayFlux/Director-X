@@ -1114,8 +1114,10 @@ public:
         std::uint64_t mebibytes = 128;
         if (code_ == "PIXEL") mebibytes = 96;
         else if (code_ == "VOX") mebibytes = 256;
-        else if (code_ == "VAD") mebibytes = 96;
-        else if (code_ == "YAMNET") mebibytes = 160;
+        // PCM chunk assembly temporarily holds both chunk and contiguous copies.
+        // Budgets include that peak plus model/session and mono-resample buffers.
+        else if (code_ == "VAD") mebibytes = 192;
+        else if (code_ == "YAMNET") mebibytes = 192;
         else if (code_ == "OBJECTS") mebibytes = 192;
         else if (code_ == "POSE") mebibytes = 256;
         else if (code_ == "VISION") mebibytes = 192;
