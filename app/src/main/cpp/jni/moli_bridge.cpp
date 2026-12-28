@@ -1180,7 +1180,7 @@ struct AndroidMoliRuntime {
         workers.add(std::make_shared<AndroidScribeWorker>());
         workers.add(std::make_shared<AndroidWaveWorker>());
         workers.add(std::make_shared<moli::engine::GraniteTelemetryWorker>());
-        for (const char* code : {"PIXEL", "VOX", "VISION", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "BEAT", "SCENE", "GRANITE_EDIT"})
+        for (const char* code : {"PIXEL", "VOX", "VISION", "VAD", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "BEAT", "SCENE", "GRANITE_EDIT"})
             workers.add(std::make_shared<AndroidHostWorker>(code));
     }
 };
@@ -1236,7 +1236,7 @@ std::string worker_catalog() {
             }
         }
         const bool android_host_worker =
-            code == "PIXEL" || code == "VOX" || code == "VISION" ||
+            code == "PIXEL" || code == "VOX" || code == "VISION" || code == "VAD" ||
             code == "TRACK" || code == "FLOW" || code == "UPSCALE" ||
             code == "CHROMA" || code == "DENOISE" || code == "BEAT" || code == "SCENE" || code == "GRANITE_EDIT";
         const bool sage_planner = code == "SAGE";
