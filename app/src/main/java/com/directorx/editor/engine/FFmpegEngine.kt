@@ -116,12 +116,13 @@ class FFmpegEngine @Inject constructor(
         inputUri: String,
         outputFile: File,
         sampleRate: Int = 16000,
-        channels: Int = 1
+        channels: Int = 1,
+        onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
         val violation = validateInputPath(inputUri, "extractAudioToWav")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
-        runNative { id ->
+        runNative(onProgress) { id ->
             NativeMediaBridge.extractAudioWav(
                 id, inputUri, outputFile.absolutePath,
                 sampleRate.coerceIn(8000, 192000), channels.coerceIn(1, 8)
@@ -133,13 +134,14 @@ class FFmpegEngine @Inject constructor(
         inputUri: Uri,
         outputFile: File,
         sampleRate: Int = 16000,
-        channels: Int = 1
+        channels: Int = 1,
+        onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "extractAudioToWav")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
         withReadablePath(inputUri) { path ->
-            runNative { id ->
+            runNative(onProgress) { id ->
                 NativeMediaBridge.extractAudioWav(
                     id, path, outputFile.absolutePath,
                     sampleRate.coerceIn(8000, 192000), channels.coerceIn(1, 8)
@@ -275,6 +277,7 @@ class FFmpegEngine @Inject constructor(
         trackIndex: Int,
         format: MetadataSidecarFormat,
         outputFile: File,
+        onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
         if (trackIndex < 0 || format !in setOf(MetadataSidecarFormat.VTT, MetadataSidecarFormat.SRT)) {
             return@withContext false
@@ -292,7 +295,7 @@ class FFmpegEngine @Inject constructor(
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
         withReadablePath(inputUri) { path ->
-            runNative { id ->
+            runNative(onProgress) { id ->
                 NativeMediaBridge.extractSubtitleTrack(id, path, outputFile.absolutePath, trackIndex)
             }
         } && outputFile.isFile && outputFile.length() > 0L
@@ -340,13 +343,14 @@ class FFmpegEngine @Inject constructor(
         inputUri: Uri,
         startMs: Long,
         endMs: Long,
-        outputPath: String
+        outputPath: String,
+        onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
         if (endMs <= startMs) return@withContext false
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "streamCopyTrim")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         withReadablePath(inputUri) { path ->
-            runNative { id ->
+            runNative(onProgress) { id ->
                 NativeMediaBridge.streamCopyTrim(id, path, outputPath, startMs, endMs)
             }
         }
