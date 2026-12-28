@@ -10,7 +10,7 @@
 
 This is the current release-owner checklist. It supersedes older Beta/Gamma and December 12–16 status snapshots in this file's history. Historical implementation records remain available in Git history; do not use them as current verification.
 
-The current source audit is [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.md). Licensing blockers are tracked in [LICENSING_STATUS.md](LICENSING_STATUS.md), model/asset decisions in [MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md](MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md), and production approval in [PRODUCTION_RELEASE_RIGHTS_GATE.md](PRODUCTION_RELEASE_RIGHTS_GATE.md).
+The current source audit is [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.md). Commercial licensing and third-party compliance reviews are tracked in [LICENSING_STATUS.md](LICENSING_STATUS.md), model/asset decisions in [MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md](MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md), and production approval in [PRODUCTION_RELEASE_RIGHTS_GATE.md](PRODUCTION_RELEASE_RIGHTS_GATE.md).
 
 ## 1. Current decision
 
