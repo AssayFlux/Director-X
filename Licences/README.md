@@ -4,7 +4,8 @@ This directory is the central index for project-authored terms and upstream lice
 
 - `DirectorX/LICENSE` — current terms for Director X-authored material. The checked-in text contains unresolved legal placeholders and is not release-ready.
 - `ENGINE-LICENSE-NOTICE` — native engine licensing notice.
-- `Upstream/<project>/` — original upstream license files and bundled third-party notices.\n- `Upstream/Submodules/` — exact pinned gitlink SHAs and central copies of submodule license/notice files.
+- `Upstream/<project>/` — original upstream license files and bundled third-party notices.
+- `Upstream/Submodules/` — exact pinned gitlink SHAs and central copies of submodule license/notice files.
 - `Models/<model>/` — model-weight rights reviews where a record exists.
 
 Preserve every upstream copyright notice, license text, exception, patent notice and nested third-party notice. Do not replace or delete original files when refreshing the central index. The exact release dependency graph and packaged files determine which records must accompany a distribution.
