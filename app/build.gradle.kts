@@ -39,6 +39,9 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
     from(rootProject.file("Models/Audio")) {
         include("SileroVAD/model.onnx", "YAMNet/lite-model_yamnet_tflite_1.tflite", "YAMNet/yamnet_class_map.csv")
     }
+    from(rootProject.file("Models/Vision")) {
+        include("EfficientDetLite0/efficientdet_lite0_int8.tflite", "PoseLandmarkerLite/pose_landmarker_lite.task")
+    }
     from(rootProject.file("Models/Speech")) {
         include("WhisperTinyEn/**")
         include("SherpaTts/Kokoro/model.onnx", "SherpaTts/Kokoro/voices.bin", "SherpaTts/Kokoro/tokens.txt")
@@ -53,6 +56,8 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
             "SileroVAD/model.onnx",
             "YAMNet/lite-model_yamnet_tflite_1.tflite",
             "YAMNet/yamnet_class_map.csv",
+            "EfficientDetLite0/efficientdet_lite0_int8.tflite",
+            "PoseLandmarkerLite/pose_landmarker_lite.task",
             "WhisperTinyEn/WhisperEncoder.onnx",
             "WhisperTinyEn/WhisperDecoder.onnx",
             "WhisperTinyEn/vocab.json",
