@@ -40,6 +40,15 @@ object BundledModelAssets {
             "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808",
         ),
         Payload(
+            "YAMNet/lite-model_yamnet_tflite_1.tflite",
+            "models/audio/yamnet/model.tflite",
+            "141fba1cdaae842c816f28edc4937e8b4f0af4c8df21862ccc6b52dc567993c3",
+        ),
+        Payload(
+            "YAMNet/yamnet_class_map.csv",
+            "models/audio/yamnet/yamnet_class_map.csv",
+        ),
+        Payload(
             "WhisperTinyEn/WhisperEncoder.onnx",
             "whisper/encoder_model.onnx",
             "8c361b9430a5ef6619ee64b7fe06c725df19f36d508cc8b847064b34a888a3fe",
