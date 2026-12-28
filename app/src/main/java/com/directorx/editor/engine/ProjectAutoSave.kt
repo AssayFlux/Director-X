@@ -376,18 +376,22 @@ class ProjectAutoSave @Inject constructor(
                     )
             }
                 ?.forEach { file ->
+                    currentCoroutineContext().ensureActive()
                     try {
                         uris += collectMediaReferenceUrisFromAutoSaveJson(readAutoSaveText(file))
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         AppLog.w(TAG, "Failed to scan ${file.redacted()} for source URIs", e)
                     }
                 }
             commitJournalDir.listFiles { f ->
                 f.isFile && (f.name.endsWith(".txn") || f.name.endsWith(".txn.tmp"))
             }?.forEach { file ->
+                currentCoroutineContext().ensureActive()
                 try {
                     uris += collectMediaReferenceUrisFromAutoSaveJson(readAutoSaveText(file))
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     AppLog.w(TAG, "Failed to scan commit journal ${file.redacted()} for source URIs", e)
                 }
             }
