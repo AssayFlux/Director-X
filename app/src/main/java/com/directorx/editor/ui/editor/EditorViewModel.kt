@@ -2065,24 +2065,9 @@ class EditorViewModel @Inject constructor(
     fun showExportSheet() {
         pauseIfPlaying()
         videoEngine.resetExportState()
-        _state.update { state ->
-            val defaultDisclosure = AiUsageLedger.discloseToggleDefaultOn(state.aiUsageLedger)
-            val dismissed = dismissedPanelState(state)
-            dismissed.copy(
-                panel = dismissed.panel.copy(
-                    panels = dismissed.panels.closeAll().open(PanelId.EXPORT_SHEET)
-                ),
-                export = dismissed.export.copy(
-                    config = state.exportConfig.copy(
-                        discloseAiUse = defaultDisclosure,
-                        writeAiUseSidecar = if (defaultDisclosure) true else state.exportConfig.writeAiUseSidecar
-                    ),
-                    state = ExportState.IDLE,
-                    progress = 0f,
-                    errorMessage = null,
-                    warningMessage = null,
-                )
-            )
+        _state.update { current ->
+            val defaultDisclosure = AiUsageLedger.discloseToggleDefaultOn(current.aiUsageLedger)
+            dismissedPanelState(current).openExportSheet(defaultDisclosure)
         }
     }
     fun hideExportSheet() {
