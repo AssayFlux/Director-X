@@ -6,6 +6,9 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -15,6 +18,7 @@ import java.io.File
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
@@ -40,6 +44,8 @@ class SileroVadEngine @Inject constructor(
     memoryTrimRegistry: MemoryTrimRegistry,
 ) {
     private val sessionMutex = Mutex()
+    private val lifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val trimReleaseScheduled = AtomicBoolean(false)
     @Volatile private var sessionHandle: OnnxSessionFactory.SessionHandle? = null
     @Volatile private var sessionEnvironment: OrtEnvironment? = null
 
@@ -50,14 +56,13 @@ class SileroVadEngine @Inject constructor(
         ) {
             // Never close a session while an inference call owns its recurrent state.
             if (!sessionMutex.tryLock()) {
-                throw IllegalStateException("Silero VAD inference is active; defer session release")
-            }
-            try {
-                sessionHandle?.close()
-                sessionHandle = null
-                sessionEnvironment = null
-            } finally {
-                sessionMutex.unlock()
+                scheduleSessionRelease()
+            } else {
+                try {
+                    closeSessionLocked()
+                } finally {
+                    sessionMutex.unlock()
+                }
             }
         }
     }
@@ -200,6 +205,28 @@ class SileroVadEngine @Inject constructor(
                 onProgress((offset.toFloat() / mono16k.size).coerceIn(0f, 1f))
             }
             SileroVadPostProcessor.toSegments(probabilities)
+        }
+    }
+
+    private fun scheduleSessionRelease() {
+        if (!trimReleaseScheduled.compareAndSet(false, true)) return
+        lifecycleScope.launch {
+            try {
+                sessionMutex.withLock { closeSessionLocked() }
+            } finally {
+                trimReleaseScheduled.set(false)
+            }
+        }
+    }
+
+    /** Caller must own [sessionMutex]. */
+    private fun closeSessionLocked() {
+        val active = sessionHandle
+        try {
+            active?.close()
+        } finally {
+            sessionHandle = null
+            sessionEnvironment = null
         }
     }
 
