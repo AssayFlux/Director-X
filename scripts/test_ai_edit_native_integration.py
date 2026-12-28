@@ -216,6 +216,11 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("MoliEngineBridge.releaseExternalMemory(reservationId)", ffmpeg)
         self.assertIn("runNative(MEMORY_VIDEO_HEAVY_BYTES, onProgress)", ffmpeg)
         self.assertIn("MoliEngineBridge.isLoaded()", ffmpeg)
+        self.assertIn("var workerStarted = false", ffmpeg)
+        self.assertIn("currentCoroutineContext().ensureActive()", ffmpeg)
+        self.assertIn("if (workerStarted)", ffmpeg)
+        self.assertIn("else if (!workerStarted)", ffmpeg)
+        self.assertIn("completion.await().getOrThrow()", ffmpeg)
 
     def test_android_phase_hosts_check_cancellation_and_report_progress(self):
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
