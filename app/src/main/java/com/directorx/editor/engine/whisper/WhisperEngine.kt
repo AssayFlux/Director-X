@@ -250,6 +250,21 @@ class WhisperEngine @Inject constructor(
             return@withContext emptyList()
         }
 
+        // Load the pinned multilingual tokenizer once, then validate the
+        // requested language before allocating ONNX sessions.
+        if (vocab == null) loadVocab()
+        val v = vocab ?: return@withContext emptyList()
+        val normalizedLanguage = languageCode.trim().lowercase()
+        require(normalizedLanguage.matches(Regex("[a-z]{2,3}"))) {
+            "Whisper language code must be a two- or three-letter ISO language code"
+        }
+        require(v.values.any { it == "<|$normalizedLanguage|>" }) {
+            "Whisper multilingual model does not support language '$normalizedLanguage'"
+        }
+        require(v.values.any { it == "<|transcribe|>" }) {
+            "Whisper multilingual tokenizer is missing the transcribe task token"
+        }
+
         onProgress(0.05f)
 
         // Step 1: Decode audio to PCM
@@ -275,20 +290,6 @@ class WhisperEngine @Inject constructor(
         val numChunks = ((audio16k.size + chunkSamples - 1) / chunkSamples).coerceAtLeast(1)
         val allSegments = mutableListOf<WhisperSegment>()
 
-        // Load the pinned multilingual tokenizer once, then validate the
-        // requested language before allocating ONNX sessions.
-        if (vocab == null) loadVocab()
-        val v = vocab ?: return@withContext emptyList()
-        val normalizedLanguage = languageCode.trim().lowercase()
-        require(normalizedLanguage.matches(Regex("[a-z]{2,3}"))) {
-            "Whisper language code must be a two- or three-letter ISO language code"
-        }
-        require(v.values.any { it == "<|$normalizedLanguage|>" }) {
-            "Whisper multilingual model does not support language '$normalizedLanguage'"
-        }
-        require(v.values.any { it == "<|transcribe|>" }) {
-            "Whisper multilingual tokenizer is missing the transcribe task token"
-        }
 
         // Create ONNX sessions
         val env = ortEnv ?: OrtEnvironment.getEnvironment().also { ortEnv = it }
