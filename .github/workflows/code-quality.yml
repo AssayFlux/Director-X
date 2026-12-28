@@ -1,10 +1,8 @@
 name: Director X | Code Quality
 
 on:
-  push:
-    branches: [Alpha]
-  pull_request:
-    branches: [Alpha]
+  # Deliberately manual during the engineering-first build phase.
+  # Restore push/pull_request triggers only after implementation is complete.
   workflow_dispatch:
 
 permissions:
@@ -67,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           git lfs install --local
-          git lfs pull --include="Models/Speech/WhisperTinyEn/**,Models/Speech/SherpaTts/Kokoro/model.onnx,Models/Speech/SherpaTts/Kokoro/voices.bin,Models/Speech/SherpaTts/Kokoro/tokens.txt,Models/Speech/SherpaTts/Piper/model.onnx,Models/Speech/SherpaTts/Piper/tokens.txt,Models/Speech/SherpaTts/lexicon-en-us.txt,Models/Segmentation/Sam21HieraTiny/**,Models/Segmentation/SelfieSegmenter/**" origin "${GITHUB_SHA}"
+          git lfs pull --include="Models/Audio/SileroVAD/model.onnx,Models/Speech/WhisperTinyEn/**,Models/Speech/SherpaTts/Kokoro/model.onnx,Models/Speech/SherpaTts/Kokoro/voices.bin,Models/Speech/SherpaTts/Kokoro/tokens.txt,Models/Speech/SherpaTts/Piper/model.onnx,Models/Speech/SherpaTts/Piper/tokens.txt,Models/Speech/SherpaTts/lexicon-en-us.txt,Models/Segmentation/Sam21HieraTiny/**,Models/Segmentation/SelfieSegmenter/**" origin "${GITHUB_SHA}"
       - name: Configure JDK
         uses: actions/setup-java@v6
         with:
