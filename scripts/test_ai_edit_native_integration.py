@@ -63,7 +63,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("HOP_SAMPLES = 7_680", engine)
         self.assertIn("MemoryTrimAction.UNLOAD_LARGE_MODELS", engine)
         self.assertIn("capability(\"YAMNET\", yamnet.isModelReady()", host)
-        self.assertIn("\"VAD\", \"YAMNET\" ->", orchestrator)
+        self.assertIn("\"VAD\", \"YAMNET\", \"OBJECTS\", \"POSE\" ->", orchestrator)
         self.assertIn("runAiEditAnalysisWorker(\"YAMNET\", uri)", orchestrator)
         self.assertIn("item.put(\"audioEvents\"", orchestrator)
         self.assertIn("else if (code_ == \"YAMNET\") mebibytes = 160;", native)
