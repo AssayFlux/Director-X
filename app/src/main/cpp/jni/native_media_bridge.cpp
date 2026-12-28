@@ -421,8 +421,11 @@ int extractSubtitleTrack(const std::string& input_path, const std::string& outpu
             const int64_t packet_timestamp = packet->pts != AV_NOPTS_VALUE
                 ? packet->pts : packet->dts;
             if (input->duration > 0 && packet_timestamp != AV_NOPTS_VALUE) {
-                const int64_t elapsed_us = av_rescale_q(packet_timestamp,
-                    input->streams[stream_index]->time_base, AV_TIME_BASE_Q);
+                const AVStream* subtitle_stream = input->streams[stream_index];
+                const int64_t origin = subtitle_stream->start_time == AV_NOPTS_VALUE
+                    ? 0 : subtitle_stream->start_time;
+                const int64_t elapsed_us = av_rescale_q(packet_timestamp - origin,
+                    subtitle_stream->time_base, AV_TIME_BASE_Q);
                 updateJobProgress(job, 0.05 + 0.9 *
                     static_cast<double>(elapsed_us) / static_cast<double>(input->duration));
             }
