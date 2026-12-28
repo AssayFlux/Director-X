@@ -258,7 +258,7 @@ class WhisperEngine @Inject constructor(
         // Load the pinned multilingual tokenizer once, then validate the
         // requested language before allocating ONNX sessions.
         if (vocab == null) loadVocab()
-        val v = vocab ?: return@withContext emptyList()
+        val v = vocab ?: throw IllegalStateException("Whisper multilingual tokenizer could not be loaded")
         val normalizedLanguage = languageCode.trim().lowercase()
         require(normalizedLanguage.matches(Regex("[a-z]{2,3}"))) {
             "Whisper language code must be a two- or three-letter ISO language code"
