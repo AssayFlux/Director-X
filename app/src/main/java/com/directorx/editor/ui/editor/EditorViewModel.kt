@@ -166,6 +166,9 @@ private data class EditorPreviewRenderKey(
     val trackedObjects: List<TrackedObject>,
     val exportConfig: ExportConfig,
     val projectAspectRatio: AspectRatio,
+    val projectCanvasDimensions: CanvasDimensions,
+    val projectFrameRate: Int,
+    val projectTimelineTimebase: TimelineTimebase,
     val globalTransitions: List<GlobalTransition>,
 )
 
@@ -1176,8 +1179,11 @@ class EditorViewModel @Inject constructor(
                 track.copy(isLocked = false, showWaveform = false, trackHeight = 64, isCollapsed = false)
             },
             trackedObjects = state.trackedObjects,
-            exportConfig = state.exportConfig,
+            exportConfig = state.exportConfig.forProjectPreview(state.project),
             projectAspectRatio = state.project.aspectRatio,
+            projectCanvasDimensions = state.project.canvasDimensions,
+            projectFrameRate = state.project.frameRate,
+            projectTimelineTimebase = state.project.timelineTimebase,
             globalTransitions = state.globalTransitions,
         )
 
@@ -1270,7 +1276,7 @@ class EditorViewModel @Inject constructor(
                 tracks = currentState.tracks,
                 missingClipIds = missingClipIds,
                 startPositionMs = currentState.playheadMs,
-                config = currentState.exportConfig.copy(aspectRatio = currentState.project.aspectRatio),
+                config = currentState.exportConfig.forProjectPreview(currentState.project),
                 trackedObjects = currentState.trackedObjects,
                 globalTransitions = currentState.globalTransitions,
             )
