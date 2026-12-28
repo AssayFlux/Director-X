@@ -542,6 +542,7 @@ fun BoxScope.EditorUtilityPanelHost(
         NoiseReductionPanel(
             isAnalyzing = state.isAnalyzingNoise,
             analysisResult = state.noiseAnalysisResult,
+            progress = state.ai.noiseAnalysisProgress,
             onAnalyze = viewModel::analyzeAndReduceNoise,
             onClose = viewModel::hideNoiseReduction
         )
