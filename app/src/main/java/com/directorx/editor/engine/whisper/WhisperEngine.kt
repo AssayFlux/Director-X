@@ -502,6 +502,8 @@ class WhisperEngine @Inject constructor(
             val chunks = mutableListOf<FloatArray>()
             var totalSamples = 0
 
+            var decodedSampleRate = sampleRate
+            var decodedChannels = channels
             try {
                 decoder.configure(format, null, null, 0)
                 decoder.start()
@@ -532,24 +534,40 @@ class WhisperEngine @Inject constructor(
                             val end = rawEnd - ((rawEnd - start) % 2)
                             buf.position(start)
                             buf.limit(end)
+                            val decodedFormat = decoder.outputFormat
+                            if (decodedFormat.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
+                                decodedSampleRate = decodedFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                            }
+                            if (decodedFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
+                                decodedChannels = decodedFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                            }
+                            require(decodedSampleRate in 8_000..192_000 && decodedChannels in 1..8) {
+                                "Whisper decoder returned an unsupported PCM format"
+                            }
                             val shortBuf = buf.slice().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
                             val samples = ShortArray(shortBuf.remaining())
                             shortBuf.get(samples)
-                            // Mix to mono
-                            val mono = FloatArray(samples.size / channels)
+                            require(samples.size % decodedChannels == 0) {
+                                "Whisper decoder returned an incomplete interleaved PCM frame"
+                            }
+                            // Use the decoder's output layout/rate, not compressed-container
+                            // metadata: HE-AAC and other codecs may change the PCM format.
+                            val mono = FloatArray(samples.size / decodedChannels)
                             for (i in mono.indices) {
+                                if (i % 16_384 == 0) currentCoroutineContext().ensureActive()
                                 var sum = 0f
-                                for (ch in 0 until channels) {
-                                    val idx = i * channels + ch
-                                    if (idx < samples.size) sum += samples[idx].toFloat()
+                                for (ch in 0 until decodedChannels) {
+                                    sum += samples[i * decodedChannels + ch].toFloat()
                                 }
-                                mono[i] = sum / channels / 32768f
+                                mono[i] = sum / decodedChannels / 32768f
+                            }
+                            if (totalSamples.toLong() + mono.size.toLong() > MAX_DECODED_MONO_SAMPLES) {
+                                decoder.releaseOutputBuffer(outIdx, false)
+                                throw IllegalArgumentException("Whisper decoded audio exceeds its bounded memory limit")
                             }
                             if (AudioDecodeBudget.exceedsBudget(totalSamples, mono.size)) {
-                                AppLog.w("WhisperEngine", "Decoded PCM exceeds the in-memory budget; stopping decode")
                                 decoder.releaseOutputBuffer(outIdx, false)
-                                eos = true
-                                break
+                                throw IllegalArgumentException("Whisper decoded audio exceeds the shared PCM budget")
                             }
                             chunks.add(mono)
                             totalSamples += mono.size
@@ -573,7 +591,7 @@ class WhisperEngine @Inject constructor(
                 System.arraycopy(chunk, 0, allSamples, offset, chunk.size)
                 offset += chunk.size
             }
-            return allSamples to sampleRate
+            return allSamples to decodedSampleRate
         } catch (cancelled: CancellationException) {
             // ensureActive() is checked inside the MediaCodec decode loop.
             // Cancellation must reach MOLI/VOX rather than becoming an empty transcript.
