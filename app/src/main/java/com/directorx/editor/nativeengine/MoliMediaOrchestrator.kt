@@ -387,7 +387,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         warnings.put("Object detection unavailable for ${asset.id}: ${failure.message ?: "inference failed"}")
                     }
                 } else {
-                    warnings.put("Object detection skipped for ${asset.id}: EfficientDet model or current MediaPipe consent is unavailable")
+                    warnings.put("Object detection skipped for ${asset.id}: EfficientDet model/consent is unavailable or the per-request vision model budget was reached")
                 }
                 if (includeVisionModels && ready("POSE")) {
                     try {
@@ -426,7 +426,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         warnings.put("Pose analysis unavailable for ${asset.id}: ${failure.message ?: "inference failed"}")
                     }
                 } else {
-                    warnings.put("Pose analysis skipped for ${asset.id}: Pose Landmarker model or current MediaPipe consent is unavailable")
+                    warnings.put("Pose analysis skipped for ${asset.id}: Pose Landmarker model/consent is unavailable or the per-request vision model budget was reached")
                 }
             }
             if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.AUDIO ||
@@ -453,7 +453,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         warnings.put("Speech transcription unavailable for ${asset.id}: ${failure.message ?: "transcription failed"}")
                     }
                 } else {
-                    warnings.put("Speech transcription skipped for ${asset.id}: verified Whisper tiny.en model is not ready")
+                    warnings.put("Speech transcription skipped for ${asset.id}: verified Whisper tiny.en model is not ready or the per-request audio model budget was reached")
                 }
                 if (includeAudioModels && ready("VAD")) {
                     try {
@@ -474,7 +474,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         warnings.put("Speech activity detection unavailable for ${asset.id}: ${failure.message ?: "VAD inference failed"}")
                     }
                 } else {
-                    warnings.put("Speech activity detection skipped for ${asset.id}: verified Silero VAD model is not ready")
+                    warnings.put("Speech activity detection skipped for ${asset.id}: verified Silero VAD model is not ready or the per-request audio model budget was reached")
                 }
 
                 if (includeAudioModels && ready("YAMNET")) {
@@ -508,7 +508,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         warnings.put("Audio event classification unavailable for ${asset.id}: ${failure.message ?: "YAMNet inference failed"}")
                     }
                 } else {
-                    warnings.put("Audio event classification skipped for ${asset.id}: verified YAMNet model or class map is not ready")
+                    warnings.put("Audio event classification skipped for ${asset.id}: verified YAMNet model/class map is not ready or the per-request audio model budget was reached")
                 }
 
                 if (includeAudioModels && asset.durationMs <= MAX_AI_EDIT_RHYTHM_ANALYSIS_MS) {
@@ -531,7 +531,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         warnings.put("Rhythm analysis unavailable for ${asset.id}: ${failure.message ?: "audio decode or analysis failed"}")
                     }
                 } else {
-                    warnings.put("Rhythm analysis skipped for ${asset.id}: source exceeds the bounded five-minute DSP window")
+                    warnings.put("Rhythm analysis skipped for ${asset.id}: source exceeds the bounded five-minute DSP window or the per-request audio model budget was reached")
                 }
             }
             analyzed.put(item)
@@ -556,7 +556,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             if (!available) {
                 val reason = when (code) {
                     "VOX" -> "Whisper tiny.en: verified English-only model is not ready"
-                    "VISION" -> "Smart reframe: MediaPipe model or current user consent is unavailable"
+                    "VISION" -> "Smart reframe: MediaPipe model/consent is unavailable or the per-request vision model budget was reached"
                     "VAD" -> "Silero VAD: pinned ONNX model is not installed and verified"
                     "YAMNET" -> "YAMNet: pinned TFLite model or 521-class label map is not installed and verified"
                     "OBJECTS" -> "EfficientDet-Lite0: pinned model or current MediaPipe consent is unavailable"
