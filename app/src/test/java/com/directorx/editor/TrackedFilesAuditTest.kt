@@ -100,6 +100,7 @@ class TrackedFilesAuditTest {
             "Models/README.md",
             "app/src/main/cpp/README.md",
             "docs/README.md",
+            "docs/security/README.md",
             "docs/AI_EDITING_THREE_PHASE_IMPLEMENTATION.md",
             "Models/INCOMING_MODEL_ASSETS.md",
             "VERSIONING.md",
