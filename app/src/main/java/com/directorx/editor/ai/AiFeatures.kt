@@ -92,6 +92,8 @@ class AiFeatures @Inject constructor(
                     )
                 }
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             // A crashed transcription is not silence. Reporting it as "no speech
             // detected" told the user their audio was empty when nothing was heard.
@@ -257,6 +259,8 @@ class AiFeatures @Inject constructor(
             }
 
             CaptionOutcome.Analyzed(captions)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.w(TAG, "Energy-based caption generation failed", e)
             CaptionOutcome.Failed("decode failed")
@@ -627,6 +631,8 @@ class AiFeatures @Inject constructor(
                 noiseGateThreshold = noiseFloorRms * 1.5f,
                 confidence = if (noiseCount > sampleRate / 4) 0.9f else 0.5f
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.w(TAG, "Audio noise analysis failed", e)
             NoiseProfile()
@@ -713,6 +719,8 @@ class AiFeatures @Inject constructor(
                 recommendedSpill = 0.15f,
                 confidence = if (isGreenScreen || isBlueScreen) 0.9f else 0.5f
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.w(TAG, "Background analysis failed", e)
             BackgroundAnalysis()
@@ -1021,6 +1029,8 @@ class AiFeatures @Inject constructor(
                 height = (1f / safeRatio).coerceAtMost(1f),
                 confidence = min(1f, totalWeight / 3f)
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.w(TAG, "Smart crop analysis failed", e)
             val safeRatio = targetAspectRatio.coerceAtLeast(0.01f)
@@ -1154,6 +1164,8 @@ class AiFeatures @Inject constructor(
                 filmGrain = 0.04f,
                 confidence = 0.85f
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.w(TAG, "Style transfer analysis failed", e)
             StyleTransferResult()
@@ -1206,6 +1218,8 @@ class AiFeatures @Inject constructor(
                 sharpenStrength = sharpenStrength,
                 confidence = if (targetResolution != null) 0.9f else 0f
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.w(TAG, "Upscale analysis failed", e)
             UpscaleResult()
@@ -1326,6 +1340,8 @@ class AiFeatures @Inject constructor(
                             frame2?.recycle()
                         }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     AppLog.w(TAG, "Auto-edit clip quality scoring failed", e)
                     // Score remains 0 — clip will be ranked low
@@ -1443,7 +1459,11 @@ class AiFeatures @Inject constructor(
                 } finally {
                     extractor.release()
                 }
-            } catch (e: Exception) { AppLog.w(TAG, "Beat detection for auto-edit failed, proceeding without beats", e) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                AppLog.w(TAG, "Beat detection for auto-edit failed, proceeding without beats", e)
+            }
         }
 
         onProgress(0.75f)
