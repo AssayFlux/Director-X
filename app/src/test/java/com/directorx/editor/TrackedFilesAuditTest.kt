@@ -91,6 +91,7 @@ class TrackedFilesAuditTest {
             "Notices/Models/README.md",
             "Licences/README.md",
             "Licences/Upstream/README.md",
+            "Licences/Upstream/Submodules/README.md",
             "Licences/Models/README.md",
             "Acknowledgements/DirectorX/ACKNOWLEDGEMENT.md",
             "Notices/DirectorX/NOTICE.md",
