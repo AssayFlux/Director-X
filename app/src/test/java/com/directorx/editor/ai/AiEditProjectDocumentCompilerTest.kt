@@ -4,6 +4,7 @@ import com.directorx.editor.engine.AutoSaveState
 import com.directorx.editor.engine.ProjectDocumentApplicator
 import com.directorx.editor.engine.ProjectMediaAsset
 import com.directorx.editor.model.Project
+import com.directorx.editor.model.EffectType
 import com.directorx.editor.model.TrackType
 import com.directorx.editor.model.TransitionType
 import org.junit.Assert.assertEquals
@@ -65,6 +66,59 @@ class AiEditProjectDocumentCompilerTest {
         assertEquals(2, compiled.document.project.version)
         assertEquals(2, compiled.document.documentVersion)
         assertNotNull(compiled.document)
+    }
+
+    @Test fun compilesClipSpeedReverseAndAllowlistedEffects() {
+        val request = AiEditRequest(
+            sessionId = "session-1", projectId = "project-1", baseProjectRevision = "revision-1",
+            prompt = "Speed up the opening and brighten it",
+            sourceAssets = listOf(AiEditSourceAsset("video-1", "f1", "content://media/video/1", AiEditAssetKind.VIDEO, 10_000L)),
+            output = AiEditOutputSpec(5_000L, 1920, 1080),
+        )
+        val plan = AiEditPlan(
+            planId = "plan-1", sessionId = request.sessionId, baseProjectRevision = request.baseProjectRevision,
+            sourceFingerprint = AiEditSourceFingerprint.compute(request.sourceAssets),
+            summary = "Two-times speed and brightness", confidence = 0.9f,
+            operations = listOf(
+                AiEditOperation.PlaceClip("clip-1", "video-1", 0L, 4_000L, 0L),
+                AiEditOperation.SetClipSpeed("speed-1", "clip-1", 2f, reversed = true),
+                AiEditOperation.AddClipEffect("effect-1", "clip-1", "BRIGHTNESS", mapOf("value" to 0.5f)),
+            ),
+        )
+        val compiled = AiEditProjectDocumentCompiler.compile(Project(id = request.projectId), request, plan)
+        val clip = compiled.document.state.tracks.single().clips.single()
+        assertEquals(2f, clip.speed, 0f)
+        org.junit.Assert.assertTrue(clip.isReversed)
+        assertEquals(2_000L, clip.durationMs)
+        assertEquals(1, clip.effects.size)
+        assertEquals("effect-1", clip.effects.single().id)
+        assertEquals(EffectType.BRIGHTNESS, clip.effects.single().type)
+        assertEquals(0.5f, clip.effects.single().params.getValue("value"), 0f)
+    }
+
+    @Test fun rejectsSpeedChangeThatCreatesAnOverlap() {
+        val request = AiEditRequest(
+            sessionId = "session-1", projectId = "project-1", baseProjectRevision = "revision-1",
+            prompt = "Slow the first shot",
+            sourceAssets = listOf(
+                AiEditSourceAsset("video-1", "f1", "content://media/video/1", AiEditAssetKind.VIDEO, 10_000L),
+                AiEditSourceAsset("video-2", "f2", "content://media/video/2", AiEditAssetKind.VIDEO, 10_000L),
+            ),
+            output = AiEditOutputSpec(10_000L, 1920, 1080),
+        )
+        val plan = AiEditPlan(
+            planId = "plan-1", sessionId = request.sessionId, baseProjectRevision = request.baseProjectRevision,
+            sourceFingerprint = AiEditSourceFingerprint.compute(request.sourceAssets),
+            summary = "Slow first shot", confidence = 0.8f,
+            operations = listOf(
+                AiEditOperation.PlaceClip("clip-1", "video-1", 0L, 4_000L, 0L),
+                AiEditOperation.PlaceClip("clip-2", "video-2", 0L, 2_000L, 4_000L),
+                AiEditOperation.SetClipSpeed("speed-1", "clip-1", 0.5f),
+            ),
+        )
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            AiEditProjectDocumentCompiler.compile(Project(id = request.projectId), request, plan)
+        }
     }
 
     @Test fun preservesMediaBinMetadataWhenReplacingTheTimeline() {
