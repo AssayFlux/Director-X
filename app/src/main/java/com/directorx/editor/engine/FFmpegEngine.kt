@@ -17,6 +17,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -482,28 +486,45 @@ class FFmpegEngine @Inject constructor(
             throw failure
         }
 
-        return try {
-            completion.await().getOrThrow()
-        } catch (cancelled: CancellationException) {
-            runCatching { NativeMediaBridge.nativeCancelJob(jobId) }
-            withContext(NonCancellable) {
-                runCatching { completion.await().getOrThrow() }
+        return coroutineScope {
+            val progressPoller = launch(Dispatchers.IO) {
+                var lastProgress = 0f
+                while (isActive) {
+                    val progress = runCatching {
+                        NativeMediaBridge.nativeGetJobProgress(jobId)
+                    }.getOrDefault(lastProgress).coerceIn(0f, 0.99f)
+                    if (progress > lastProgress) {
+                        lastProgress = progress
+                        runCatching { onProgress(progress) }
+                    }
+                    delay(100L)
+                }
             }
-            throw cancelled
-        } catch (error: Exception) {
-            _lastNativeFailure.value = NativeMediaFailure(
-                NativeMediaFailureCategory.RUNTIME_ERROR,
-                detail = error.message ?: error.javaClass.simpleName,
-            )
-            AppLog.w(TAG, "Native FFmpeg operation raised an exception", error)
-            false
-        } catch (error: LinkageError) {
-            _lastNativeFailure.value = NativeMediaFailure(
-                NativeMediaFailureCategory.RUNTIME_ERROR,
-                detail = error.message ?: error.javaClass.simpleName,
-            )
-            AppLog.e(TAG, "Native FFmpeg runtime linkage failed", error)
-            false
+            try {
+                completion.await().getOrThrow()
+            } catch (cancelled: CancellationException) {
+                runCatching { NativeMediaBridge.nativeCancelJob(jobId) }
+                withContext(NonCancellable) {
+                    runCatching { completion.await().getOrThrow() }
+                }
+                throw cancelled
+            } catch (error: Exception) {
+                _lastNativeFailure.value = NativeMediaFailure(
+                    NativeMediaFailureCategory.RUNTIME_ERROR,
+                    detail = error.message ?: error.javaClass.simpleName,
+                )
+                AppLog.w(TAG, "Native FFmpeg operation raised an exception", error)
+                false
+            } catch (error: LinkageError) {
+                _lastNativeFailure.value = NativeMediaFailure(
+                    NativeMediaFailureCategory.RUNTIME_ERROR,
+                    detail = error.message ?: error.javaClass.simpleName,
+                )
+                AppLog.e(TAG, "Native FFmpeg runtime linkage failed", error)
+                false
+            } finally {
+                progressPoller.cancel()
+            }
         }
     }
 
