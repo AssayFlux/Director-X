@@ -182,6 +182,26 @@ void test_memory_admission_gate() {
     assert(unavailable.error.find("telemetry unavailable") != std::string::npos);
 }
 
+void test_external_media_reservation_uses_engine_admission_controller() {
+    ToolRegistry registry;
+    EngineOptions options;
+    options.memory_policy.max_concurrent_jobs = 2;
+    options.memory_probe = [] {
+        return MemorySnapshot{
+            4ULL * 1024ULL * 1024ULL * 1024ULL,
+            3ULL * 1024ULL * 1024ULL * 1024ULL,
+            0,
+            true
+        };
+    };
+    Engine engine(registry, {}, options);
+    const auto admission = engine.acquire_external_memory(
+        "ffmpeg-native-test", 128ULL * 1024ULL * 1024ULL);
+    assert(admission.allowed);
+    assert(engine.release_external_memory("ffmpeg-native-test"));
+    assert(!engine.release_external_memory("ffmpeg-native-test"));
+}
+
 void test_zero_memory_estimate_fails_closed() {
     ToolRegistry registry;
     int calls = 0;
@@ -369,6 +389,7 @@ void test_observer_failure_is_isolated() {
 int main() {
     test_memory_admission_gate();
     test_zero_memory_estimate_fails_closed();
+    test_external_media_reservation_uses_engine_admission_controller();
     test_worker_input_schema_validation();
     test_sequential_handoff();
     test_retry();
