@@ -28,7 +28,7 @@
 **Deferred verification:** process-death fault injection across Room/autosave/journal boundaries; repeated stale-revision, undo/redo and interruption workloads; and physical-device confirmation of worker cancellation/resource release. These are not represented as passed.
 
 ### Phase 2 — offline analysis and editorial planning
-Implemented source foundations include:
+**Source-engineering closeout: recorded complete on Alpha.** Implemented source foundations include:
 - Local media analysis and structured analysis evidence.
 - Scene-change sampling and spectral-flux beat/onset hints.
 - Multilingual Whisper transcription with explicit language selection when the checksum-verified bundled encoder, decoder and tokenizer are installed and ready.
@@ -51,7 +51,7 @@ Model inventory is not equivalent to active runtime inventory. Silero VAD, YAMNe
 **Remaining gates:** multilingual Whisper asset/runtime and transcription-quality acceptance; SigLIP2 remains intentionally disabled pending compatible ONNX Runtime/QNN provider and target-device qualification; specialist-model provenance/licensing; and on-device Granite grammar, latency, memory and thermal qualification. These do not justify advertising gated capabilities as ready.
 
 ### Phase 3 — preview, revision and manual takeover
-Implemented source foundations include:
+**Source-engineering closeout: recorded complete on Alpha.** Implemented source foundations include:
 - Applying AI edits to the canonical project and previewing that project.
 - Project-revision-bound patches and stale-preview rejection.
 - Undoable project updates and manual editing takeover.
