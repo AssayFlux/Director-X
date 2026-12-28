@@ -1,10 +1,10 @@
-> **Gamma integration note:** The source inventory below is based on the historical Alpha source baseline. It is not a verified description of Gamma or a completed Play Console declaration. Rebuild the inventory from Gamma's exact merged release manifest, resolved SDK graph, deployed backend and observed network traffic before submission.
+> **Current Alpha source note — 28 December 2026:** Selected model payloads are bundled into the Android package and extracted to app-private storage; other catalogue models may remain optional downloads. This replaces older blanket wording below that described all ML models as downloaded. This remains an engineering worksheet, not a verified Play Console declaration. Reconcile against the exact release merged manifest, resolved SDK graph, deployed backend and observed network traffic before submission.
 
-> **Engineering worksheet — not a final Play declaration:** The live source/CI baseline is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). Complete this worksheet only from the exact release merged manifest, resolved SDK inventory, observed device network traffic and owner/legal review. Do not submit draft answers as verified facts.
+> **Engineering worksheet — not a final Play declaration:** The live source/CI baseline is recorded in [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.md). Complete this worksheet only from the exact release merged manifest, resolved SDK inventory, observed device network traffic and owner/legal review. Do not submit draft answers as verified facts.
 
 # Director X — Google Play Data Safety engineering worksheet
 
-> **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. Full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; Firebase backend policy/type checks passed, while the other six jobs remain in progress. Historical statements below remain historical and are not results for this SHA.
+> **Current audit note — 28 December 2026:** The current repository audit is [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.md). Older source SHA and workflow references retained elsewhere in this document are historical and must not be read as verification of the current Alpha state.
 
 
 **Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration. Updated 13 December 2026 for Firebase anonymous identity, Play subscriptions, secret codes and account deletion; no release network capture or deployed-backend verification has been added.  
@@ -21,7 +21,7 @@ The in-app Privacy dashboard and current source documentation describe the follo
 
 - **Project content:** user-selected/user-created clips, overlays, timelines and captions; primarily app-private local storage. Backup behavior differs for project DB/autosave versus imported source media. Archive export is the supported project-transfer path.
 - **Media metadata:** durations, codecs, dimensions and clip metadata extracted locally.
-- **Downloaded models:** optional ML model files stored locally and removable through AI Models settings.
+- **Bundled and downloaded models:** selected model payloads ship in the app and are extracted into app-private storage with checksum verification; other catalogue models may be installed by user-initiated network downloads. Bundled payloads are removed by uninstalling or clearing app storage; optional downloads can be removed through AI Models settings.
 - **Preferences/templates/effect packs:** local app or project storage.
 - **Diagnostics/crash/process history:** retained locally; diagnostic bundles are user-initiated and may contain app/device state. Users should inspect before sharing.
 - **AI usage ledger:** local project/disclosure history; does not itself send media to a provider.
