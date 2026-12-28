@@ -39,6 +39,7 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Build requests from the active editor timeline with stable source identities; reject stale project revisions before and after inference and again at application.
 - Apply the compiled document through the live EditorViewModel mutation path, record undo history, rebuild playback and save through the existing project persistence path. Manual editing remains available on the same canonical timeline.
 - Add native-worker integration checks, scene-change tests, compiler metadata-preservation tests and bounded-analysis contracts.
+- Return live model-capability metadata with each analysis result: native registration, verified runtime readiness, consent/model gates, and explicit blocked reasons for multilingual Whisper and SigLIP2. Do not advertise unavailable status for active specialist vision adapters.
 
 **Still gated (not claimed as integrated):**
 - The live editor transaction is now wired. Device-level acceptance is still required for transaction durability, playback rebuild, undo/redo, and autosave recovery under real media workloads.
