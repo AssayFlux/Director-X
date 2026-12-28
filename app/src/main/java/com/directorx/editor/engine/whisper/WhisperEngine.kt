@@ -196,6 +196,9 @@ class WhisperEngine @Inject constructor(
             onProgress(1f)
             if (hasVerifiedModelFiles()) {
                 _modelState.value = WhisperModelState.READY
+                // Retire the old English-only model only after the complete
+                // multilingual encoder, decoder and tokenizer have verified.
+                File(context.filesDir, "whisper").deleteRecursively()
                 true
             } else {
                 _modelState.value = WhisperModelState.ERROR
