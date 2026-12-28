@@ -25,7 +25,6 @@ class PreviewRenderPolicyTest {
             )
         }
     }
-}
 
     @Test
     fun previewRasterIsBoundedAndPreservesProjectCanvasOrientation() {
@@ -45,3 +44,4 @@ class PreviewRenderPolicyTest {
             fitPreviewOutputDimensions(1_920, 1_080, maxWidth = 1, maxHeight = 720)
         }
     }
+}
