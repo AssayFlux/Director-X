@@ -107,3 +107,10 @@ The [privacy notice](privacy-policy.md) and [Play Data Safety worksheet](play-da
 8. Obtain qualified legal approval against the exact release commit, APK/AAB hashes and distribution channel.
 
 **Decision:** No blanket redistribution or commercial-use clearance is asserted. Director X is **not legally cleared for public release** until the rights-holder and artifact-specific gates above are evidenced and approved.
+
+
+## 8. Production release enforcement
+
+The signed AAB workflow now runs `scripts/validate_release_legal_approval.py` before signing material is loaded or a production bundle is built. Its self-tests run in Code Quality. The checked-in [approval record](RELEASE_LEGAL_APPROVAL.json) deliberately remains **BLOCKED** until the rights holder and qualified reviewers provide real evidence. The validator checks unresolved project-license placeholders, model/asset review statuses, approval fields, required compliance domains and the reviewed source-parent SHA.
+
+This is a preventive engineering control, not a substitute for legal review. It does not convert unresolved components into approved components, and it does not block non-production QA builds.
