@@ -170,6 +170,15 @@ Engine::Engine(const ToolRegistry& tools, EventHandler events, EngineOptions opt
         throw std::invalid_argument("Engine limits must all be positive");
     }
 }
+memory::Admission Engine::acquire_external_memory(
+    const std::string& reservation_id, std::uint64_t requested_bytes) const {
+    return admission_controller_->acquire(reservation_id, requested_bytes);
+}
+
+bool Engine::release_external_memory(const std::string& reservation_id) const noexcept {
+    return admission_controller_ && admission_controller_->release(reservation_id);
+}
+
 void Engine::emit(const JobRequest& job, const Step& step, StepStatus status,
                   std::size_t attempt, const std::string& message, double progress) const noexcept {
     if (!events_) return;
