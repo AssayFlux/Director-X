@@ -891,6 +891,8 @@ class AiFeatures @Inject constructor(
             results
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (invalid: IllegalArgumentException) {
+            throw invalid
         } catch (e: Exception) {
             AppLog.w(TAG, "Motion tracking failed", e)
             emptyList()
