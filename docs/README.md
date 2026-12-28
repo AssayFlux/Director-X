@@ -6,6 +6,7 @@
 
 - [Alpha repository audit](REPOSITORY_AUDIT_ALPHA.md) — repository, licensing, model, in-app notice, security and verification snapshot.
 - [Licensing and third-party compliance](LICENSING_STATUS.md) — current blockers and required legal evidence.
+- [Project licensing decisions](PROJECT_LICENSING_DECISIONS.md) — owner direction, mixed-licensing boundary, monetization and unresolved rights-holder questions.
 - [Production release rights gate](PRODUCTION_RELEASE_RIGHTS_GATE.md) — fail-closed owner approval and artifact clearance procedure.
 - [Pinned submodule license inventory](../Licences/Upstream/Submodules/README.md) — exact Alpha gitlink SHAs and copied license/notice texts.
 - [Resolved dependency inventory](DEPENDENCY_INVENTORY_ALPHA.md) — CI-generated release runtime dependency inventory and scope limits.
