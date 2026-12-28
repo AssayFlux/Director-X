@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -177,6 +178,13 @@ class MainActivity : ComponentActivity() {
             // Seed the synchronous startup cache from DataStore after its first read.
             // Future launches can render the user's saved appearance on the first
             // Compose frame instead of briefly showing the default cream palette.
+            LaunchedEffect(settings.allowLandscapeMode) {
+                requestedOrientation = if (settings.allowLandscapeMode) {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                } else {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
             LaunchedEffect(Unit) {
                 val persistedSettings = settingsRepository.settings.first()
                 settingsRepository.cacheAppearanceMode(persistedSettings.appearanceMode)
@@ -393,6 +401,18 @@ class MainActivity : ComponentActivity() {
                                 onBack = { navController.popBackStack() }
                             )
                         }
+                        }
+                        if (currentRoute?.startsWith("editor/") == true) {
+                            TextButton(
+                                onClick = {
+                                    lifecycleScope.launch {
+                                        settingsRepository.updateAllowLandscapeMode(!settings.allowLandscapeMode)
+                                    }
+                                },
+                                modifier = Modifier.align(Alignment.TopEnd),
+                            ) {
+                                Text(if (settings.allowLandscapeMode) "Landscape: unlocked" else "Landscape: locked")
+                            }
                         }
                         if (splashStage == 1) {
                             Box(
