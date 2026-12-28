@@ -2,6 +2,8 @@ package com.directorx.editor.engine
 
 import android.content.Context
 import android.net.Uri
+import android.system.Os
+import android.system.OsConstants
 import com.directorx.editor.model.*
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
@@ -347,6 +349,8 @@ class ProjectAutoSave @Inject constructor(
             getBackupFile(projectId).delete()
             getCommitJournalFile(projectId).delete()
             getCommitJournalTempFile(projectId).delete()
+            syncDirectory(autoSaveDir)
+            syncDirectory(commitJournalDir)
             lastSavedFingerprints.remove(projectId)
         }
     }
@@ -546,17 +550,43 @@ class ProjectAutoSave @Inject constructor(
             if (file.exists()) {
                 backupFile.delete()
                 moveFileReplacing(file, backupFile)
+                syncDirectory(autoSaveDir)
             }
             moveFileReplacing(tempFile, file)
+            syncDirectory(autoSaveDir)
             // Successful write — remove backup
-            backupFile.delete()
+            if (backupFile.exists() && !backupFile.delete()) {
+                throw java.io.IOException("Unable to remove superseded autosave backup for $projectId")
+            }
+            syncDirectory(autoSaveDir)
         } catch (e: Exception) {
             // Restore from backup if the new write failed partway
             tempFile.delete()
             if (backupFile.exists()) {
                 moveFileReplacing(backupFile, file)
+                syncDirectory(autoSaveDir)
+            } else {
+                syncDirectory(autoSaveDir)
             }
             throw e
+        }
+    }
+
+    /**
+     * Persist directory-entry changes after atomic renames/deletes. Syncing the
+     * payload file alone does not make its parent-directory metadata durable
+     * across sudden power loss.
+     */
+    private fun syncDirectory(directory: File) {
+        val descriptor = Os.open(
+            directory.absolutePath,
+            OsConstants.O_RDONLY or OsConstants.O_DIRECTORY,
+            0,
+        )
+        try {
+            Os.fsync(descriptor)
+        } finally {
+            Os.close(descriptor)
         }
     }
 
@@ -605,6 +635,7 @@ class ProjectAutoSave @Inject constructor(
             journalTemp.writeText(contents, Charsets.UTF_8)
             syncFileData(journalTemp)
             moveFileReplacing(journalTemp, journal)
+            syncDirectory(commitJournalDir)
 
             try {
                 persistDatabase(committedDocument)
@@ -617,8 +648,11 @@ class ProjectAutoSave @Inject constructor(
             try {
                 writeAutoSaveFileLocked(projectId, contents)
                 lastSavedFingerprints[projectId] = fingerprint
-                if (journal.exists() && !journal.delete()) {
-                    throw java.io.IOException("Unable to clear committed project journal for $projectId")
+                if (journal.exists()) {
+                    if (!journal.delete()) {
+                        throw java.io.IOException("Unable to clear committed project journal for $projectId")
+                    }
+                    syncDirectory(commitJournalDir)
                 }
                 CommitResult(databaseSaved = true, autoSaveSaved = true)
             } catch (failure: Exception) {
