@@ -91,7 +91,7 @@ The privacy notice and Play Data Safety worksheet remain drafts. Verify them aga
 
 ## 7. Repository visibility
 
-The owner states the repository is currently public and may make it private later. No visibility change is made by this record. Changing visibility later does not revoke valid rights already granted to people who obtained copies while it was public, and does not cancel upstream licence obligations.
+The owner states the repository is currently public and may make it private later. No visibility change is made by this record. Changing visibility later does not revoke valid rights already granted to people who obtained copies while it was public, and does not cancel upstream licence obligations. The checked-in model payloads are also directly accessible from the public Git repository; the signed-AAB release gate does not restrict repository downloads. Their current public exposure must be assessed separately from Play Store packaging, and unresolved rights must not be represented as cleared. See the [model asset rights register](MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md).
 
 ## 8. Release gate
 
