@@ -286,6 +286,15 @@ internal object CapabilityRegistryGenerated {
             purpose = "Bundled optional on-device memory trend forecasting model and manifest",
             publicStatus = "bundled",
         ),
+        PublicDependencyRecord(
+            id = "tensorflow_lite",
+            label = "TensorFlow Lite",
+            version = "2.17.0",
+            coordinate = "org.tensorflow:tensorflow-lite",
+            catalogKeys = listOf("tensorflowLite"),
+            purpose = "On-device YAMNet 521-class audio event classification runtime",
+            publicStatus = "bundled",
+        ),
     )
 
     val notices: List<OpenSourceLicenseNotice> = listOf(
@@ -451,6 +460,17 @@ internal object CapabilityRegistryGenerated {
             licenseText = "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
             licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0.txt",
             projectUrl = "https://huggingface.co/ibm-granite/granite-timeseries-ttm-r2",
+            sourceOfferText = null,
+            complianceNote = null,
+        ),
+        OpenSourceLicenseNotice(
+            name = "TensorFlow Lite",
+            version = "2.17.0",
+            artifact = "org.tensorflow:tensorflow-lite",
+            licenseName = "Apache License 2.0",
+            licenseText = "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
+            licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0.txt",
+            projectUrl = "https://www.tensorflow.org/lite",
             sourceOfferText = null,
             complianceNote = null,
         ),
