@@ -442,6 +442,7 @@ class StyleTransferEngine @Inject constructor(
                 onProgress = { progress -> onProgress(0.9f + progress.coerceIn(0f, 1f) * 0.1f) }
             )
             if (!encoded || !target.isFile || target.length() <= 0L) {
+                AppLog.e(TAG, ffmpegEngine.failureMessageOr("FFmpeg could not encode the styled frame sequence"))
                 target.delete()
                 return@withContext null
             }
