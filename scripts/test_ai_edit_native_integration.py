@@ -37,7 +37,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("MemoryTrimAction.UNLOAD_LARGE_MODELS", engine)
         self.assertIn('capability("VAD", sileroVad.isModelReady()', host)
         self.assertIn('"PIXEL", "VOX", "VISION", "VAD"', orchestrator)
-        self.assertIn('runAiEditAnalysisWorker("VAD", uri)', orchestrator)
+        self.assertIn('runAiEditAnalysisWorker("VAD", uri, onEvent = onEvent)', orchestrator)
         self.assertIn('require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "YAMNET", "OBJECTS", "POSE", "BEAT"))', orchestrator)
         self.assertIn('item.put("speechActivity"', orchestrator)
         self.assertIn('else if (code_ == "VAD") mebibytes = 96;', native)
@@ -64,7 +64,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("MemoryTrimAction.UNLOAD_LARGE_MODELS", engine)
         self.assertIn("capability(\"YAMNET\", yamnet.isModelReady()", host)
         self.assertIn("\"VAD\", \"YAMNET\", \"OBJECTS\", \"POSE\" ->", orchestrator)
-        self.assertIn("runAiEditAnalysisWorker(\"YAMNET\", uri)", orchestrator)
+        self.assertIn("runAiEditAnalysisWorker(\"YAMNET\", uri, onEvent = onEvent)", orchestrator)
         self.assertIn("item.put(\"audioEvents\"", orchestrator)
         self.assertIn("else if (code_ == \"YAMNET\") mebibytes = 160;", native)
         self.assertIn("{\"YAMNET\", \"Audio event classification\"", catalog)
@@ -99,8 +99,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('capability("OBJECTS", specialistVision.isObjectAvailable()', host)
         self.assertIn('capability("POSE", specialistVision.isPoseAvailable()', host)
         self.assertIn('"YAMNET", "OBJECTS", "POSE" ->', orchestrator)
-        self.assertIn('runAiEditAnalysisWorker("OBJECTS", uri)', orchestrator)
-        self.assertIn('runAiEditAnalysisWorker("POSE", uri)', orchestrator)
+        self.assertIn('runAiEditAnalysisWorker("OBJECTS", uri, onEvent = onEvent)', orchestrator)
+        self.assertIn('runAiEditAnalysisWorker("POSE", uri, onEvent = onEvent)', orchestrator)
         self.assertIn('item.put("objectAnalysis"', orchestrator)
         self.assertIn('item.put("poseAnalysis"', orchestrator)
         self.assertIn("AiEditAssetKind.IMAGE", orchestrator)
@@ -150,7 +150,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("class SagePlanner", sage_granite)
         self.assertIn("class GraniteTelemetryWorker", sage_granite)
         self.assertIn("estimated_memory_bytes", sage_granite)
-        self.assertIn("SAGE is a deterministic", sage_granite)
+        self.assertIn("SAGE is deliberately deterministic", sage_granite)
         self.assertIn("1 MiB planning budget", sage_granite)
         self.assertIn("GRANITE is a native", kotlin_bridge)
 
@@ -177,7 +177,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("WAVE cancelled before output publication", ffmpeg)
         backend_header = self.read("engine/host/include/moli/workers/backend_workers.hpp")
         scribe_start = backend_header.index("class ScribeWorker")
-        scribe_end = backend_header.index("\\n};", scribe_start)
+        scribe_end = backend_header.index("\n};", scribe_start)
         self.assertIn("estimated_memory_bytes", backend_header[scribe_start:scribe_end])
 
     def test_native_moli_workers_declare_cancellation_progress_and_memory(self):
@@ -197,7 +197,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("context.report_progress", granite)
         self.assertIn("context.cancellation.stop_requested()", granite)
         scribe_start = bridge.index("class AndroidScribeWorker")
-        scribe_end = bridge.index("\\n};", scribe_start)
+        scribe_end = bridge.index("\n};", scribe_start)
         self.assertIn("return 32ULL * 1024ULL * 1024ULL", bridge[scribe_start:scribe_end])
 
     def test_direct_ffmpeg_jobs_share_madam_memory_admission(self):
@@ -234,7 +234,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
             self.assertIn("currentCoroutineContext().ensureActive()", source, path)
             self.assertIn("onProgress(", source, path)
         dispatch = orchestrator.split("fun executeNativeWorker(", 1)[1].split("    /**", 1)[0]
-        self.assertIn("cleanupCancelledWorkerOutput(result)", dispatch)
+        self.assertIn("dispatchedResult?.let { output -> runCatching { cleanupCancelledWorkerOutput(output) } }", dispatch)
         self.assertIn("cancelled during Android execution", dispatch)
     def test_multilingual_whisper_language_selection_reaches_vox_and_ai_analysis(self):
         contracts = self.read("app/src/main/java/com/directorx/editor/ai/AiEditContracts.kt")
@@ -252,19 +252,26 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
     
     def test_native_media_bridge_polls_progress_without_blocking_main_thread(self):
         bridge = self.read("app/src/main/java/com/directorx/editor/nativeengine/NativeMediaBridge.kt")
-        self.assertIn("withContext(Dispatchers.IO)", bridge)
-        self.assertIn("nativeGetJobProgress(jobId)", bridge)
-        self.assertIn("while (!completion.isCompleted)", bridge)
-        self.assertIn("delay(40L)", bridge)
-        self.assertIn("currentCoroutineContext().ensureActive()", bridge)
-        self.assertIn("nativeCancelJob(jobId)", bridge)
-        self.assertIn("completion.await()", bridge)
-        self.assertIn("withContext(NonCancellable)", bridge)
+        engine = self.read("app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt")
+        # NativeMediaBridge is intentionally a thin JNI boundary. The coroutine
+        # lifecycle, IO dispatch, progress polling and cancellation ownership live
+        # in FFmpegEngine.runNative rather than leaking into the bridge object.
+        self.assertIn("external fun nativeGetJobProgress(jobId: Long): Float", bridge)
+        self.assertIn("private suspend fun runNative(", engine)
+        self.assertIn("launch(Dispatchers.IO)", engine)
+        self.assertIn("NativeMediaBridge.nativeGetJobProgress(jobId)", engine)
+        self.assertIn("while (!completion.isCompleted)", engine)
+        self.assertIn("delay(40L)", engine)
+        self.assertIn("currentCoroutineContext().ensureActive()", engine)
+        self.assertIn("NativeMediaBridge.nativeCancelJob(jobId)", engine)
+        self.assertIn("completion.await()", engine)
+        self.assertIn("withContext(NonCancellable)", engine)
     def test_native_host_dispatches_to_checksum_verified_granite_model(self):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
         model = self.read("app/src/main/java/com/directorx/editor/ai/GraniteEditModel.kt")
-        self.assertIn('graniteEditModel.generateJson(prompt, maxTokens)', host)
+        self.assertIn("graniteEditModel.generateJson(", host)
+        self.assertIn("onProgress = { onProgress(it.coerceIn(0f, 1f)) }", host)
         self.assertIn('check(isWorkerAvailable("GRANITE_EDIT"))', orchestrator)
         self.assertIn('"raw_plan"', host)
         self.assertIn('hash == EXPECTED_SHA256', model)
@@ -317,7 +324,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
         native = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
         self.assertIn('"TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT", "SCENE", "BEAT"', orchestrator)
-        self.assertIn('sampleSceneChanges(retriever, durationMs)', orchestrator)
+        self.assertIn("sampleSceneChanges(retriever, durationMs, onProgress)", orchestrator)
+        self.assertIn('runAiEditAnalysisWorker("SCENE", uri, asset.durationMs, onEvent = onEvent)', orchestrator)
+        self.assertIn('runAiEditAnalysisWorker("BEAT", uri, onEvent = onEvent)', orchestrator)
         self.assertIn('item.put("sceneAnalysis", scene)', orchestrator)
         self.assertIn('getScaledFrameAtTime', orchestrator)
         self.assertIn('beatDetectionEngine.detectBeats(uri, onProgress)', orchestrator)
@@ -349,7 +358,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("if (aiEditCommitStarted)", cancel_method)
         self.assertIn("aiEditCommitStarted = true", view_model)
         self.assertIn("aiEditCommitStarted = false", view_model)
-        apply_completion = view_model.index("val applyResult = applyAiEditDocument(compiled, request.baseProjectRevision)")
+        apply_completion = view_model.index("val applyResult = try {")
+        apply_call = view_model.index("applyAiEditDocument(compiled, request.baseProjectRevision)", apply_completion)
+        self.assertLess(apply_completion, apply_call)
         stale_guard = view_model.index("if (generation != aiEditGeneration) return@launch", apply_completion)
         apply_ui_commit = view_model.index("val applied = applyResult.applied", apply_completion)
         self.assertLess(stale_guard, apply_ui_commit)
@@ -452,7 +463,11 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         )
         self.assertLess(
             dispatch.index("cancelled during Android execution"),
-            dispatch.index("                result\n            } finally"),
+            dispatch.index("catch (cancelled: CancellationException)"),
+        )
+        self.assertLess(
+            dispatch.index("throw cancelled"),
+            dispatch.index("finally"),
         )
 
 
