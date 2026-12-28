@@ -1,6 +1,6 @@
 # Upstream licence and notice catalogue
 
-This directory preserves the independent licence texts and bundled third-party notices for the 25 upstream tool projects used or evaluated by Director X. Each project has its own folder and its own licence record(s); do not merge different projects' legal terms into a single generic licence.
+This directory preserves the independent licence texts and bundled third-party notices for the 26 upstream tool projects used or evaluated by Director X. Each project has its own folder and its own licence record(s); do not merge different projects' legal terms into a single generic licence.
 
 Original upstream source trees under `third_party/` remain authoritative for copyright notices, exceptions, transitive dependencies and file-specific terms. This collection is a central distribution copy and index, not blanket licence clearance.
 
