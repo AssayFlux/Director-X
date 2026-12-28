@@ -210,7 +210,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
                 val inputs = JSONObject(inputsJson)
                 val result = when (codename.uppercase()) {
-                    "PIXEL", "VOX", "VISION", "VAD" ->
+                    "PIXEL", "VOX", "VISION", "VAD", "YAMNET" ->
                         executePhaseOneWorker(codename, inputs, progress).toString()
                     "TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT", "SCENE", "BEAT" ->
                         executePhaseTwoWorker(codename, inputs, progress).toString()
@@ -1195,7 +1195,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         durationMs: Long? = null,
     ): JSONObject = withContext(Dispatchers.IO) {
         val worker = codename.trim().uppercase()
-        require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "BEAT")) {
+        require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "YAMNET", "BEAT")) {
             "Unsupported AI analysis worker $worker"
         }
         require(uri.scheme == "content" || uri.scheme == "file") {
