@@ -7,14 +7,15 @@ package com.directorx.editor.engine
  * from runtime availability. It deliberately does not imply that a model's
  * published language list is an integrated or quality-accepted capability.
  *
- * Current Alpha runtime uses the English-only Whisper tiny.en path. Translation
- * has no integrated runtime. These facts are represented explicitly so UI and
- * orchestration code cannot mistake a roadmap target for a working feature.
+ * Current Alpha runtime uses the multilingual Whisper tiny ONNX path with
+ * explicit language-token prompts. Translation remains unintegrated. These
+ * facts are represented separately so ASR availability is not confused with
+ * translation or language-quality acceptance.
  */
 object SubtitleLanguageRegistry {
     enum class Priority { P0, P1 }
     enum class ScriptDirection { LEFT_TO_RIGHT, RIGHT_TO_LEFT }
-    enum class AsrAvailability { ACTIVE_ENGLISH_ONLY, NOT_INTEGRATED }
+    enum class AsrAvailability { ACTIVE_MULTILINGUAL, NOT_INTEGRATED }
     enum class TranslationAvailability { NOT_INTEGRATED }
 
     data class Language(
@@ -22,14 +23,14 @@ object SubtitleLanguageRegistry {
         val displayName: String,
         val priority: Priority,
         val direction: ScriptDirection = ScriptDirection.LEFT_TO_RIGHT,
-        /** Whisper language token when a candidate mapping is known; not an availability claim. */
+        /** Language token used by the active multilingual Whisper decoder when mapped. */
         val whisperCandidateCode: String? = null,
-        val asrAvailability: AsrAvailability = AsrAvailability.NOT_INTEGRATED,
+        val asrAvailability: AsrAvailability = if (whisperCandidateCode != null) AsrAvailability.ACTIVE_MULTILINGUAL else AsrAvailability.NOT_INTEGRATED,
         val translationAvailability: TranslationAvailability = TranslationAvailability.NOT_INTEGRATED,
     )
 
     val all: List<Language> = listOf(
-        Language("en", "English", Priority.P0, whisperCandidateCode = "en", asrAvailability = AsrAvailability.ACTIVE_ENGLISH_ONLY),
+        Language("en", "English", Priority.P0, whisperCandidateCode = "en", asrAvailability = AsrAvailability.ACTIVE_MULTILINGUAL),
         Language("hi", "Hindi", Priority.P0, whisperCandidateCode = "hi"),
         Language("bn", "Bengali", Priority.P0, whisperCandidateCode = "bn"),
         Language("es", "Spanish", Priority.P0, whisperCandidateCode = "es"),
@@ -50,19 +51,19 @@ object SubtitleLanguageRegistry {
         Language("th", "Thai", Priority.P1, whisperCandidateCode = "th"),
         Language("ta", "Tamil", Priority.P1, whisperCandidateCode = "ta"),
         Language("te", "Telugu", Priority.P1, whisperCandidateCode = "te"),
-        Language("mr", "Marathi", Priority.P1),
-        Language("gu", "Gujarati", Priority.P1),
-        Language("pa", "Punjabi", Priority.P1),
+        Language("mr", "Marathi", Priority.P1, whisperCandidateCode = "mr"),
+        Language("gu", "Gujarati", Priority.P1, whisperCandidateCode = "gu"),
+        Language("pa", "Punjabi", Priority.P1, whisperCandidateCode = "pa"),
         Language("ml", "Malayalam", Priority.P1, whisperCandidateCode = "ml"),
         Language("kn", "Kannada", Priority.P1, whisperCandidateCode = "kn"),
         Language("fa", "Persian", Priority.P1, ScriptDirection.RIGHT_TO_LEFT, "fa"),
         Language("pl", "Polish", Priority.P1, whisperCandidateCode = "pl"),
         Language("nl", "Dutch", Priority.P1, whisperCandidateCode = "nl"),
         Language("uk", "Ukrainian", Priority.P1, whisperCandidateCode = "uk"),
-        Language("sw", "Swahili", Priority.P1),
+        Language("sw", "Swahili", Priority.P1, whisperCandidateCode = "sw"),
         Language("fil", "Filipino", Priority.P1, whisperCandidateCode = "tl"),
-        Language("ne", "Nepali", Priority.P1),
-        Language("si", "Sinhala", Priority.P1),
+        Language("ne", "Nepali", Priority.P1, whisperCandidateCode = "ne"),
+        Language("si", "Sinhala", Priority.P1, whisperCandidateCode = "si"),
         Language("el", "Greek", Priority.P1, whisperCandidateCode = "el"),
         Language("he", "Hebrew", Priority.P1, ScriptDirection.RIGHT_TO_LEFT, "he"),
     )
