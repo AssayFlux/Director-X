@@ -64,8 +64,8 @@ object GraniteEditPlanDecoder {
                         item.optionalDouble("positionX", 0.0).toFloat(),
                         item.optionalDouble("positionY", 0.0).toFloat(),
                         item.optionalDouble("opacity", 1.0).toFloat(),
-                        item.optBoolean("flipHorizontal", false),
-                        item.optBoolean("flipVertical", false),
+                        item.optionalBoolean("flipHorizontal", false),
+                        item.optionalBoolean("flipVertical", false),
                     ))
                     "add_transition" -> add(AiEditOperation.AddTransition(
                         id, item.requiredString("fromOperationId"), item.requiredString("toOperationId"),
