@@ -161,6 +161,11 @@ struct EngineOptions {
 class Engine {
 public:
     explicit Engine(const ToolRegistry& tools, EventHandler events = {}, EngineOptions options = {});
+    // Direct native media operations reserve from the same MADAM controller as
+    // MOLI Tools, so model inference and FFmpeg cannot independently overcommit.
+    [[nodiscard]] memory::Admission acquire_external_memory(
+        const std::string& reservation_id, std::uint64_t requested_bytes) const;
+    bool release_external_memory(const std::string& reservation_id) const noexcept;
     [[nodiscard]] JobResult run(const JobRequest& job, const JobPlan& plan, CancellationToken cancellation = {}) const;
     [[nodiscard]] JobResult run(const JobRequest& job, JobPlanner& planner, CancellationToken cancellation = {}) const;
 private:
