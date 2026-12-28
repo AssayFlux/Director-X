@@ -140,6 +140,10 @@ class SmartReframeEngine @Inject constructor(
             _modelState.value = if (verified) ReframeModelState.READY else ReframeModelState.ERROR
             _downloadProgress.value = if (verified) 1f else 0f
             verified
+        } catch (cancelled: CancellationException) {
+            _modelState.value = if (hasVerifiedModelFile()) ReframeModelState.READY else ReframeModelState.NOT_DOWNLOADED
+            _downloadProgress.value = 0f
+            throw cancelled
         } catch (e: Exception) {
             AppLog.e(TAG, "Face detector model download failed", e)
             _modelState.value = ReframeModelState.ERROR
@@ -243,6 +247,8 @@ class SmartReframeEngine @Inject constructor(
                         Pair(0.5f, 0.5f)
                     }
                     rawCenters.add(center)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     AppLog.w(TAG, "Face detection failed at ${timeMs}ms", e)
                     rawCenters.add(Pair(0.5f, 0.5f))
