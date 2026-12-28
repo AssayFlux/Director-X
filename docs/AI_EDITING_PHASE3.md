@@ -3,6 +3,10 @@
 **Branch:** Alpha  
 **Source-engineering status: COMPLETE on Alpha.** Runtime/device acceptance remains open and is not implied by this closeout.
 
+## Product identity
+
+This preview/revision/manual-takeover work is Phase 3 of **SABNAM**, the collective name for all AI-driven editing in Director X. Component names such as Granite, MOLI and MADAM remain unchanged. See [SABNAM](SABNAM.md).
+
 ## Product behavior
 
 AI editing mutates the same canonical project used by Manual Editing. The user can play the current composition, request a natural-language revision, approve the reviewed revision for the existing export flow, or continue editing manually. Export is never automatic. Manual edits remain available throughout the AI workflow and invalidate any preview approval tied to an older project revision.
@@ -33,3 +37,11 @@ Five-point frame probing and bounded audio decoding are structural preflight che
 - Memory-pressure, thermal and export handoff acceptance.
 
 No build, test, emulator or physical-device result is claimed by this document.
+
+## Editor layout acceptance carried into verification
+
+- More panel must open without the reported blank bottom region or first-frame layout jump.
+- Top-bar spacing must be audited against Android safe insets; remove unintended duplicate padding without allowing status-bar/cutout overlap.
+- Timeline resizing must resize the actual video surface to the largest centred frame that fits the preview pane at the exact project aspect ratio, without stretch or crop.
+- Verify compact/large windows, orientation, font scaling and minimum-height constraints on devices.
+
