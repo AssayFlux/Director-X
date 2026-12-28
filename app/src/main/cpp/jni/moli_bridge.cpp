@@ -1044,6 +1044,7 @@ public:
         std::uint64_t mebibytes = 128;
         if (code_ == "PIXEL") mebibytes = 96;
         else if (code_ == "VOX") mebibytes = 256;
+        else if (code_ == "VAD") mebibytes = 96;
         else if (code_ == "VISION") mebibytes = 192;
         else if (code_ == "TRACK") mebibytes = 64;
         else if (code_ == "FLOW") mebibytes = 384;
