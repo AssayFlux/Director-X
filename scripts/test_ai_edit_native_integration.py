@@ -179,7 +179,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         )
         self.assertLess(
             dispatch.index("cancelled during Android execution"),
-            dispatch.index("result\\n            } finally"),
+            dispatch.index("                result\n            } finally"),
         )
 
 
