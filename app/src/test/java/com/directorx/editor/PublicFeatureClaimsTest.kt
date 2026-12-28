@@ -9,6 +9,21 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 class PublicFeatureClaimsTest {
+    @Test
+    fun settingsAboutIdentifiesSabnamAsTheAiEditingTool() {
+        val settingsScreen = locate("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt").readText()
+        val strings = stringResources(locate("app/src/main/res/values/strings.xml"))
+
+        assertTrue(
+            "Settings About must identify SABNAM as the AI Editing Tool",
+            settingsScreen.contains("stringResource(R.string.settings_ai_editing_tool), \"SABNAM\"")
+        )
+        assertTrue(
+            "The About label must be user-facing and explicit",
+            strings.getValue("settings_ai_editing_tool").equals("AI Editing Tool", ignoreCase = true)
+        )
+    }
+
     private companion object {
         /**
          * Comment markers that excuse an architecture-tree entry from the reachability check.
