@@ -385,6 +385,10 @@ engine::ToolResult ForgeWorker::execute(const engine::ToolContext& context, cons
     const auto bytes = fs::file_size(staged_output, ec);
     if (ec) return engine::ToolResult::fail("Unable to inspect rendered artifact size");
 
+    // Cancellation is checked after render/probe and immediately before the
+    // atomic publication boundary. A cancelled job never publishes its staged MP4.
+    if (context.cancellation.stop_requested())
+        return engine::ToolResult::fail("FORGE cancelled before output publication");
     // link(2) is atomic and fails if the destination exists (including a
     // symlink), closing the check/use race without following the destination.
     if (::link(staged_output.c_str(), output.c_str()) != 0) {
