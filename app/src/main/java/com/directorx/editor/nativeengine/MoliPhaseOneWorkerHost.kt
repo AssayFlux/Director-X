@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import com.directorx.editor.engine.SmartReframeEngine
 import com.directorx.editor.engine.SileroVadEngine
+import com.directorx.editor.engine.SpeechActivitySegment
 import com.directorx.editor.engine.whisper.WhisperModelState
 import com.directorx.editor.engine.whisper.WhisperEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -183,6 +184,10 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
             VoxResult.Segment(it.startMs, it.endMs, it.text)
         })
     }
+
+    /** Run streaming Silero VAD on local audio and return speech activity intervals. */
+    suspend fun detectSpeech(uri: Uri, onProgress: (Float) -> Unit = {}): List<SpeechActivitySegment> =
+        sileroVad.detectSpeech(uri, onProgress)
 
     /** Analyze a video using the existing consent-gated MediaPipe reframe detector. */
     suspend fun visionAnalyze(
