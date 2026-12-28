@@ -524,6 +524,8 @@ engine::ToolResult WaveWorker::execute(const engine::ToolContext& context, const
         return engine::ToolResult::fail(error.empty() ? "Mixed audio artifact failed media validation" : error);
     const auto bytes = fs::file_size(staged_output, ec);
     if (ec) return engine::ToolResult::fail("Unable to inspect mixed audio artifact size");
+    if (context.cancellation.stop_requested())
+        return engine::ToolResult::fail("WAVE cancelled before output publication");
     if (::link(staged_output.c_str(), output.c_str()) != 0) {
         if (errno == EEXIST)
             return engine::ToolResult::fail("Output file already exists");
