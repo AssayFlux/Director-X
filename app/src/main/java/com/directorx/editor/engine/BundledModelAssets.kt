@@ -60,19 +60,14 @@ object BundledModelAssets {
             "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
         ),
         Payload(
-            "WhisperTinyEn/WhisperEncoder.onnx",
-            "whisper/encoder_model.onnx",
-            "8c361b9430a5ef6619ee64b7fe06c725df19f36d508cc8b847064b34a888a3fe",
+            "WhisperTinyMultilingual/encoder_model.onnx",
+            "whisper-multilingual/encoder_model.onnx",
+            "6642befb640f950d4a8cbbd17834d59e7e75f575b81ccf213e06b050623ab1dd",
         ),
         Payload(
-            "WhisperTinyEn/WhisperDecoder.onnx",
-            "whisper/decoder_model.onnx",
-            "14f1d425a4821feeba77cf93eeeaf812ca816f2e3fec382b4f0fa93d29de710e",
-        ),
-        Payload(
-            "WhisperTinyEn/vocab.json",
-            "whisper/vocab.json",
-            "f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f",
+            "WhisperTinyMultilingual/decoder_model.onnx",
+            "whisper-multilingual/decoder_model.onnx",
+            "ab79e3f2a9a3d98f159f853a3172120a38af7eb5f7863d706aa7d39c228f009e",
         ),
         Payload(
             "SelfieSegmenter/SelfieSegmenter.tflite",
