@@ -116,6 +116,8 @@ jobs:
           retention-days: 14
   instrumentation:
     name: Android instrumentation (API 35 emulator)
+    needs: android
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -175,5 +177,5 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -camera-back none
           script: ./gradlew :app:connectedQaAndroidTest --no-daemon --console=plain --stacktrace --warning-mode all
