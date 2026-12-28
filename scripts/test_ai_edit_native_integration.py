@@ -344,6 +344,11 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("currentProjectFingerprint(_state.value) == committedRevision", view_model)
         self.assertIn("previewRevision = committedRevision", view_model)
         self.assertIn("val appliedRevision = applyResult.previewRevision", view_model)
+        self.assertIn("@Volatile private var aiEditCommitStarted: Boolean = false", view_model)
+        cancel_method = view_model[view_model.index("fun cancelAiEdit()"):view_model.index("fun applyAiEditToTimeline()")]
+        self.assertIn("if (aiEditCommitStarted)", cancel_method)
+        self.assertIn("aiEditCommitStarted = true", view_model)
+        self.assertIn("aiEditCommitStarted = false", view_model)
         apply_completion = view_model.index("val applyResult = applyAiEditDocument(compiled, request.baseProjectRevision)")
         stale_guard = view_model.index("if (generation != aiEditGeneration) return@launch", apply_completion)
         apply_ui_commit = view_model.index("val applied = applyResult.applied", apply_completion)
