@@ -3,6 +3,7 @@ package com.directorx.editor.ui.editor
 import com.directorx.editor.ui.theme.DirectorXAccents
 import com.directorx.editor.ui.theme.LocalDirectorXColors
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,12 +20,15 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +43,24 @@ import androidx.compose.ui.unit.dp
 import com.directorx.editor.R
 import com.directorx.editor.ai.AutoEditIntent
 import com.directorx.editor.ai.AutoEditResult
+
+private val AI_EDIT_LANGUAGE_OPTIONS = listOf(
+    "en" to "English",
+    "es" to "Spanish",
+    "fr" to "French",
+    "de" to "German",
+    "hi" to "Hindi",
+    "ja" to "Japanese",
+    "ko" to "Korean",
+    "zh" to "Chinese",
+    "ar" to "Arabic",
+    "pt" to "Portuguese",
+    "ru" to "Russian",
+    "it" to "Italian",
+    "nl" to "Dutch",
+    "tr" to "Turkish",
+    "vi" to "Vietnamese",
+)
 
 @Composable
 fun AutoEditPanel(
@@ -67,7 +89,7 @@ fun AutoEditPanel(
     onPreviewAiEditInEditor: () -> Unit,
     onExportApprovedAiEdit: () -> Unit,
     onInstallGraniteModel: () -> Unit,
-    onRunAiEdit: (String, Long, Int, Int) -> Unit,
+    onRunAiEdit: (String, Long, Int, Int, String) -> Unit,
     onCancelAiEdit: () -> Unit,
     onApplyAiEdit: () -> Unit,
     onClose: () -> Unit,
@@ -76,6 +98,8 @@ fun AutoEditPanel(
     val semanticColors = LocalDirectorXColors.current
     var intent by remember { mutableStateOf(AutoEditIntent.HIGHLIGHT_REEL) }
     var targetDurationMs by remember { mutableStateOf(60_000L) }
+    var transcriptionLanguage by remember { mutableStateOf("en") }
+    var languageMenuExpanded by remember { mutableStateOf(false) }
 
     PremiumEditorPanel(
         title = stringResource(R.string.auto_edit_title),
@@ -339,6 +363,35 @@ fun AutoEditPanel(
                 minLines = 3,
                 maxLines = 6,
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Transcript language", style = MaterialTheme.typography.labelLarge, color = semanticColors.text)
+                Box {
+                    TextButton(
+                        onClick = { languageMenuExpanded = true },
+                        enabled = !aiEditIsRunning && !aiEditModelInstalling,
+                    ) {
+                        Text(AI_EDIT_LANGUAGE_OPTIONS.firstOrNull { it.first == transcriptionLanguage }?.second ?: transcriptionLanguage)
+                    }
+                    DropdownMenu(
+                        expanded = languageMenuExpanded,
+                        onDismissRequest = { languageMenuExpanded = false },
+                    ) {
+                        AI_EDIT_LANGUAGE_OPTIONS.forEach { (code, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    transcriptionLanguage = code
+                                    languageMenuExpanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+            }
             Text(stringResource(R.string.ai_edit_output_format), style = MaterialTheme.typography.labelLarge, color = semanticColors.text)
             var outputShape by remember { mutableStateOf("landscape") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -424,7 +477,7 @@ fun AutoEditPanel(
                             "square" -> 1080 to 1080
                             else -> 1920 to 1080
                         }
-                        onRunAiEdit(aiEditPrompt, targetDurationMs, width, height)
+                        onRunAiEdit(aiEditPrompt, targetDurationMs, width, height, transcriptionLanguage)
                     },
                     enabled = clipCount > 0 && aiEditModelInstalled && !aiEditModelInstalling,
                     modifier = Modifier.fillMaxWidth(),
