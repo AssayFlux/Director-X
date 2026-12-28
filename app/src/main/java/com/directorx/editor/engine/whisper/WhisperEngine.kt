@@ -131,6 +131,11 @@ class WhisperEngine @Inject constructor(
             else -> WhisperModelState.ERROR
         }
         _modelState.value = state
+        if (state == WhisperModelState.READY) {
+            // Keep only the selected multilingual model after its complete
+            // encoder/decoder/tokenizer set has passed checksum verification.
+            File(context.filesDir, "whisper").deleteRecursively()
+        }
         return state
     }
 
