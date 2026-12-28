@@ -38,6 +38,7 @@ import javax.inject.Singleton
 private const val MAX_AI_EDIT_ANALYSIS_ASSETS = 24
 private const val MAX_AI_EDIT_AUDIO_MODEL_ASSETS = 4
 private const val MAX_AI_EDIT_ANALYSIS_JSON_CHARS = 36_000
+private const val MAX_AI_EDIT_WARNINGS = 32
 private const val MAX_AI_EDIT_VISION_MODEL_ASSETS = 2
 private const val MAX_AI_EDIT_TRANSCRIPT_SEGMENTS = 4
 private const val MAX_AI_EDIT_BEATS_PER_ASSET = 4
@@ -583,6 +584,10 @@ class MoliMediaOrchestrator @Inject internal constructor(
             "SigLIP2 W8A16: QNN execution provider/runtime compatibility and target-device acceptance are not integrated"
         )
 
+        if (warnings.length() > MAX_AI_EDIT_WARNINGS) {
+            while (warnings.length() >= MAX_AI_EDIT_WARNINGS) warnings.remove(warnings.length() - 1)
+            warnings.put("Additional optional-signal warnings were summarized to keep the offline planning payload bounded")
+        }
         val analysisResult = JSONObject()
             .put("schemaVersion", 1)
             .put("analysisMode", "offline_verified_adapters")
