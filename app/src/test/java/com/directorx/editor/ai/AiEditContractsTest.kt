@@ -23,6 +23,15 @@ class AiEditContractsTest {
         assertTrue(request.offlineRequired)
     }
 
+    @Test fun `request accepts explicit multilingual transcription language`() {
+        request.copy(languageCode = "es").validate()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `request rejects malformed transcription language`() {
+        request.copy(languageCode = "ES-419").validate()
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `request rejects non-offline execution`() {
         request.copy(offlineRequired = false).validate()
