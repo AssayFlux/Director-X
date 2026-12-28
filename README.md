@@ -315,6 +315,7 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 | Whisper tiny multilingual ONNX | onnx-community/whisper-tiny@6d4fb5a | Bundled multilingual speech recognition encoder/decoder; pinned tokenizer is checksum-verified on download |
 | MediaPipe Selfie Segmenter model | Selfie Segmenter | Bundled on-device background removal model |
 | IBM Granite TTM-R2 ONNX | granite-timeseries-ttm-r2@5b53f7d | Bundled optional on-device memory trend forecasting model and manifest |
+| TensorFlow Lite | 2.17.0 | On-device YAMNet 521-class audio event classification runtime |
 <!-- capability-registry:dependencies:end -->
 
 ## Architecture
