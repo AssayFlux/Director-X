@@ -7,6 +7,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 
 private const val MAX_STAGED_PROBE_BYTES = 2L * 1024L * 1024L * 1024L
@@ -80,6 +83,19 @@ internal object NativeMediaBridge {
             }
 
             try {
+                var lastProgress = 0f
+                while (!completion.isCompleted) {
+                    currentCoroutineContext().ensureActive()
+                    val nativeProgress = runCatching { nativeGetJobProgress(jobId) }.getOrDefault(lastProgress)
+                    if (nativeProgress.isFinite()) {
+                        val boundedProgress = nativeProgress.coerceIn(0f, 1f)
+                        if (boundedProgress > lastProgress) {
+                            lastProgress = boundedProgress
+                            runCatching { onProgress(boundedProgress) }
+                        }
+                    }
+                    if (!completion.isCompleted) delay(40L)
+                }
                 completion.await().getOrThrow()
             } catch (cancelled: CancellationException) {
                 runCatching { nativeCancelJob(jobId) }
