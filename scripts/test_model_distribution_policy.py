@@ -26,8 +26,9 @@ class ModelDistributionPolicyTests(unittest.TestCase):
             ('include("SileroVAD/model.onnx", "YAMNet/lite-model_yamnet_tflite_1.tflite", "YAMNet/yamnet_class_map.csv")', "SileroVAD/model.onnx"),
             ('include("SileroVAD/model.onnx", "YAMNet/lite-model_yamnet_tflite_1.tflite", "YAMNet/yamnet_class_map.csv")', "YAMNet/lite-model_yamnet_tflite_1.tflite"),
             ('include("EfficientDetLite0/efficientdet_lite0_int8.tflite", "PoseLandmarkerLite/pose_landmarker_lite.task")', "PoseLandmarkerLite/pose_landmarker_lite.task"),
-            ('include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx")', "WhisperTinyMultilingual/encoder_model.onnx"),
-            ('include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx")', "WhisperTinyMultilingual/decoder_model.onnx"),
+            ('include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx", "WhisperTinyMultilingual/tokenizer.json")', "WhisperTinyMultilingual/encoder_model.onnx"),
+            ('include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx", "WhisperTinyMultilingual/tokenizer.json")', "WhisperTinyMultilingual/decoder_model.onnx"),
+            ('include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx", "WhisperTinyMultilingual/tokenizer.json")', "WhisperTinyMultilingual/tokenizer.json"),
         )
         for gradle_path, installer_path in integrated:
             self.assertIn(gradle_path, gradle)
@@ -62,6 +63,17 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn(":app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa", workflow)
         self.assertIn("- name: Publish diagnostic reports", workflow)
         self.assertIn("- name: Run QA instrumentation suite on Android 15", workflow)
+
+    def test_multilingual_whisper_tokenizer_is_fetched_and_verified_for_offline_bundle(self):
+        gradle = self.read("app/build.gradle.kts")
+        installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
+        expected_sha = "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+        self.assertIn("WhisperTinyMultilingual/tokenizer.json", gradle)
+        self.assertIn("WhisperTinyMultilingual/tokenizer.json", installer)
+        self.assertIn(expected_sha, gradle)
+        self.assertIn(expected_sha, installer)
+        self.assertIn("tokenizerExpectedBytes = 2_480_466L", gradle)
+        self.assertIn("output.fd.sync()", gradle)
 
     def test_bundled_model_fast_path_rechecks_pinned_digests(self):
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
