@@ -2063,12 +2063,15 @@ class EditorViewModel @Inject constructor(
 
     // Non-standard panel methods (side effects beyond show/hide)
     fun showExportSheet() {
-        pauseIfPlaying()
-        videoEngine.resetExportState()
+        // Publish the requested UI transition before touching playback/export engine
+        // state. Those engine operations emit their own flows and must never delay
+        // the editor panel becoming visible in response to the toolbar action.
         _state.update { current ->
             val defaultDisclosure = AiUsageLedger.discloseToggleDefaultOn(current.aiUsageLedger)
             dismissedPanelState(current).openExportSheet(defaultDisclosure)
         }
+        pauseIfPlaying()
+        videoEngine.resetExportState()
     }
     fun hideExportSheet() {
         _state.update { s ->

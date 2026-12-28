@@ -443,25 +443,27 @@ class JvmVisualVerificationTest {
     }
 
     private fun waitUntilPanelOpen(panelName: String, timeoutMillis: Long = 10_000L) {
-        fun observedPanelStates(): List<Set<String>> =
-            compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
-                .fetchSemanticsNodes()
-                .mapNotNull { node ->
-                    runCatching { node.config[DirectorXTestTags.OPEN_PANEL_IDS] }.getOrNull()
-                }
+        val panelTag = when (panelName) {
+            "EXPORT_SHEET" -> DirectorXTestTags.EXPORT_SHEET
+            else -> error("No rendered-surface test tag is registered for panel '$panelName'.")
+        }
 
+        // Assert the user-visible panel surface rather than an implementation-only
+        // semantics snapshot on the editor root. The dedicated sheet tag is attached
+        // to the actual ExportSheet content and is also covered by smoke tests.
         try {
             compose.waitUntil(timeoutMillis) {
-                observedPanelStates().any { panelName in it }
+                compose.onAllNodesWithTag(panelTag).fetchSemanticsNodes().isNotEmpty()
             }
+            compose.onNodeWithTag(panelTag).assertIsDisplayed()
         } catch (error: Throwable) {
-            val panelStates = observedPanelStates()
             val exportButtonCount = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_EXPORT)
                 .fetchSemanticsNodes().size
+            val sheetNodeCount = compose.onAllNodesWithTag(panelTag).fetchSemanticsNodes().size
             throw AssertionError(
-                "Export action did not open panel '$panelName'; " +
-                    "observed editor panel states=$panelStates; " +
-                    "export toolbar node count=$exportButtonCount.",
+                "Export action did not render panel '$panelName'; " +
+                    "export toolbar node count=$exportButtonCount; " +
+                    "export sheet node count=$sheetNodeCount.",
                 error
             )
         }
