@@ -277,13 +277,23 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, CancellationTo
             const std::size_t attempt = attempt_index + 1;
             if (cancellation.stop_requested()) { result.cancelled = true; report.error = "Job cancelled during worker execution"; break; }
             const auto reservation_id = job.id + ":" + step.id + ":" + std::to_string(attempt);
+            const auto estimated_memory_bytes = tool->estimated_memory_bytes(step.inputs);
+            if (estimated_memory_bytes == 0) {
+                report.error = "Worker declared a zero memory estimate; resource admission fails closed";
+                break;
+            }
             const auto admission = admission_controller_->acquire(
-                reservation_id, tool->estimated_memory_bytes(step.inputs));
+                reservation_id, estimated_memory_bytes);
             if (!admission.allowed) {
                 report.error = "Resource admission denied: " + admission.reason;
                 break;
             }
             PermitGuard permit{admission_controller_, reservation_id};
+            if (cancellation.stop_requested()) {
+                result.cancelled = true;
+                report.error = "Job cancelled after memory admission and before worker start";
+                break;
+            }
             report.attempts = attempt;
             emit(job, step, StepStatus::running, attempt, "Memory permit acquired; worker started");
             try {
