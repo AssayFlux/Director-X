@@ -4,8 +4,9 @@ The canonical model artifact catalogue is `Models/`; `X/` is upload staging/docu
 
 | Catalogue artifact | Runtime engine | App-private destination | SHA-256 |
 |---|---|---|---|
-| `Models/Speech/WhisperTinyEn/WhisperEncoder.onnx` | `WhisperEngine` | `filesDir/whisper/encoder_model.onnx` | `8c361b9430a5ef6619ee64b7fe06c725df19f36d508cc8b847064b34a888a3fe` |
-| `Models/Speech/WhisperTinyEn/WhisperDecoder.onnx` | `WhisperEngine` | `filesDir/whisper/decoder_model.onnx` | `14f1d425a4821feeba77cf93eeeaf812ca816f2e3fec382b4f0fa93d29de710e` |
+| `Models/Speech/WhisperTinyMultilingual/encoder_model.onnx` | `WhisperEngine` | `filesDir/whisper-multilingual/encoder_model.onnx` | `6642befb640f950d4a8cbbd17834d59e7e75f575b81ccf213e06b050623ab1dd` |
+| `Models/Speech/WhisperTinyMultilingual/decoder_model.onnx` | `WhisperEngine` | `filesDir/whisper-multilingual/decoder_model.onnx` | `ab79e3f2a9a3d98f159f853a3172120a38af7eb5f7863d706aa7d39c228f009e` |
+| `tokenizer.json` at the pinned `onnx-community/whisper-tiny` revision | `WhisperEngine` | `filesDir/whisper-multilingual/tokenizer.json` | `27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566` (downloaded on demand) |
 | `Models/Segmentation/Sam21HieraTiny/Sam2Encoder.onnx` | `TapToSegmentEngine` | `filesDir/models/sam2/encoder.onnx` | `4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5` |
 | `Models/Segmentation/Sam21HieraTiny/Sam2Decoder.onnx` | `TapToSegmentEngine` | `filesDir/models/sam2/decoder.onnx` | `0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247` |
 | `Models/Segmentation/SelfieSegmenter/SelfieSegmenter.tflite` | `SegmentationEngine` | `filesDir/mediapipe/selfie_segmenter.tflite` | `191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290e4a4038226658b` |
@@ -15,7 +16,7 @@ The canonical model artifact catalogue is `Models/`; `X/` is upload staging/docu
 | `Models/Interpolation/Rife49/Rife49.onnx` | `FrameInterpolationEngine` | `filesDir/models/rife/rife49.onnx` | `76e4cef9ab42fa7dd2e8f6e4aba47462051e3faa969e4bca6479784fbab0ac6f` |
 | `Models/Inpainting/LamaDilated/LamaDilated.onnx` | `InpaintingEngine` | `filesDir/models/inpainting/lama_dilated.onnx` | `6f9e1d401eb67a63fb1be6c0cf3283d800bf4c20656028f96b044fedc382d762` |
 
-The uploaded Whisper vocabulary was intentionally excluded: its size and digest do not match the vocabulary pinned for this encoder/decoder revision. `WhisperEngine` fetches and verifies the correct vocabulary separately.
+The multilingual encoder and decoder are bundled from the pinned LFS payloads. The matching 2,480,466-byte tokenizer sidecar is downloaded from the same immutable upstream revision on first model setup and verified against its pinned SHA-256 before VOX is enabled. The runtime accepts an explicit language code (default `en`) and builds the multilingual language/task prompt.
 
 **Important:** do not use `raw.githubusercontent.com` URLs for these LFS-backed catalogue files as model download sources. Those URLs return Git LFS pointer text, not the model payload. Runtime downloads must use the pinned upstream URLs in the engines and must pass the existing SHA-256/size checks.
 
