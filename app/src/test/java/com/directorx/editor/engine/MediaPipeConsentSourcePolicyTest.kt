@@ -30,8 +30,8 @@ class MediaPipeConsentSourcePolicyTest {
         // set changes, the test forces a review of the new site.
         val siteNames = constructorSites.map { it.name }.toSet()
         assertTrue(
-            "Expected SegmentationEngine + SmartReframeEngine to construct Tasks objects, found $siteNames",
-            siteNames.containsAll(setOf("SegmentationEngine.kt", "SmartReframeEngine.kt")),
+            "Expected segmentation, smart-reframe and specialist vision engines to construct Tasks objects, found $siteNames",
+            siteNames.containsAll(setOf("SegmentationEngine.kt", "SmartReframeEngine.kt", "SpecialistVisionEngine.kt")),
         )
 
         constructorSites.forEach { file ->
@@ -59,6 +59,8 @@ class MediaPipeConsentSourcePolicyTest {
         val TASKS_CONSTRUCTORS = listOf(
             "ImageSegmenter.createFromOptions",
             "FaceDetector.createFromOptions",
+            "ObjectDetector.createFromOptions",
+            "PoseLandmarker.createFromOptions",
         )
         const val CONSENT_CHECK = "mediaPipeGate.isConsented()"
     }
