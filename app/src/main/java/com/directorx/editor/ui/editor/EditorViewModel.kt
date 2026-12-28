@@ -251,6 +251,7 @@ class EditorViewModel @Inject constructor(
     private var cutAssistantReviewJob: Job? = null
     private var aiEditJob: Job? = null
     private var aiEditGeneration: Long = 0L
+    @Volatile private var aiEditCommitStarted: Boolean = false
     private var pendingAiEdit: Pair<AiEditRequest, CompiledAiEditDocument>? = null
     private val projectMediaManifestCacheLock = Any()
     private var projectMediaManifestCache: CachedProjectMediaManifest? = null
@@ -3529,6 +3530,10 @@ class EditorViewModel @Inject constructor(
     }
 
     fun runAiEdit(prompt: String, targetDurationMs: Long, width: Int, height: Int, languageCode: String = "en") {
+        if (aiEditCommitStarted) {
+            showToast("The current AI edit is already committed; preview and save are finishing.", ToastSeverity.Warning)
+            return
+        }
         val cleanPrompt = prompt.trim()
         if (cleanPrompt.isBlank() || cleanPrompt.length > 4_000) {
             _state.update { it.copyAi { ai -> ai.copy(aiEditError = "Enter an editing brief up to 4,000 characters.") } }
@@ -3608,6 +3613,10 @@ class EditorViewModel @Inject constructor(
     }
 
     fun cancelAiEdit() {
+        if (aiEditCommitStarted) {
+            showToast("The AI edit is already committed; preview and save must finish.", ToastSeverity.Warning)
+            return
+        }
         aiEditGeneration++
         aiEditJob?.cancel()
         aiEditJob = null
@@ -3652,7 +3661,12 @@ class EditorViewModel @Inject constructor(
                     )
                 }
                 if (generation != aiEditGeneration) return@launch
-                val applyResult = applyAiEditDocument(compiled, request.baseProjectRevision)
+                aiEditCommitStarted = true
+                val applyResult = try {
+                    applyAiEditDocument(compiled, request.baseProjectRevision)
+                } finally {
+                    aiEditCommitStarted = false
+                }
                 // applyAiEditDocument finishes an already-committed transaction
                 // under NonCancellable. A newer AI request/cancel may have started
                 // while preview and persistence drained; never let this old job
