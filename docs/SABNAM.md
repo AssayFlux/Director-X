@@ -39,7 +39,7 @@ The three phases describe source-engineering scope. They do not imply build, tes
 
 ## Current Alpha engineering boundary
 
-As of the Alpha audit at commit `7ab6a6ec85a5d8f261959a0143e3e86fcfbf002c`, the phase documents record source-engineering closeout for Phases 1–3. The remaining work is split into:
+At the Alpha implementation baseline inspected for the 28 December 2026 repository audit (`6ce0cd4eca78f1386d54db5ef74748c648996561`), the phase documents record source-engineering closeout for Phases 1–3. The later compliance/documentation follow-ups do not change that engineering acceptance boundary. The remaining work is split into:
 
 - **Engineering follow-through:** user-facing progress is now wired for noise analysis/reduction and metadata-sidecar export in addition to export, Auto Edit/MOLI and proxy flows. The editor layout items below have source-level geometry/animation handling, but their actual rendered behavior remains a device acceptance gate. Keep model capability/readiness reporting truthful.
 - **Verification:** builds, tests, CI, physical-device playback, persistence fault injection, model quality, A/V sync, preview/export parity, performance, thermals and interruption recovery.
