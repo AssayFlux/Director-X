@@ -49,7 +49,7 @@ object AiEditPreviewValidator {
                 sourceStartMs,
                 sourceStartMs + sourceSpanMs / 4L,
                 sourceStartMs + sourceSpanMs / 2L,
-                sourceStartMs + (sourceSpanMs * 3L) / 4L,
+                sourceStartMs + (sourceSpanMs / 4L) * 3L + ((sourceSpanMs % 4L) * 3L) / 4L,
                 (sourceEndMs - 1L).coerceAtLeast(sourceStartMs),
             ).distinct().map { it.coerceAtMost(Long.MAX_VALUE / 1_000L) * 1_000L }
             // Evaluate every bounded sample even after an earlier decode fails.
