@@ -292,7 +292,7 @@
       "id": "auto_captions",
       "name": "Auto Captions",
       "engine": "ONNX Runtime multilingual Whisper tiny speech recognition; bundled encoder/decoder and pinned tokenizer, explicit language-token prompt",
-      "onDevice": "Yes (bundled encoder/decoder; tokenizer download required)",
+      "onDevice": "Yes (encoder, decoder and tokenizer bundled with pinned digest verification)",
       "status": "available",
       "reachability": "reachable",
       "evidence": [
