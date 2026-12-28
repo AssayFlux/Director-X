@@ -36,6 +36,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val MAX_AI_EDIT_ANALYSIS_ASSETS = 24
+private const val MAX_AI_EDIT_AUDIO_MODEL_ASSETS = 4
+private const val MAX_AI_EDIT_VISION_MODEL_ASSETS = 4
 private const val MAX_AI_EDIT_TRANSCRIPT_SEGMENTS = 4
 private const val MAX_AI_EDIT_BEATS_PER_ASSET = 4
 private const val MAX_AI_EDIT_SCENE_CUTS_PER_ASSET = 4
@@ -282,8 +284,17 @@ class MoliMediaOrchestrator @Inject internal constructor(
         }
         val analyzed = JSONArray()
         val warnings = JSONArray()
+        var audioModelAssetCount = 0
+        var visionModelAssetCount = 0
         request.sourceAssets.forEach { asset ->
             currentCoroutineContext().ensureActive()
+            val hasAudio = asset.kind == com.directorx.editor.ai.AiEditAssetKind.AUDIO ||
+                asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO
+            val includeAudioModels = hasAudio && audioModelAssetCount < MAX_AI_EDIT_AUDIO_MODEL_ASSETS
+            if (hasAudio) audioModelAssetCount++
+            val includeVisionModels = asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO &&
+                visionModelAssetCount < MAX_AI_EDIT_VISION_MODEL_ASSETS
+            if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO) visionModelAssetCount++
             val uri = Uri.parse(asset.uri)
             val item = JSONObject()
                 .put("assetId", asset.id)
