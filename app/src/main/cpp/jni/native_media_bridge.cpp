@@ -1464,6 +1464,8 @@ int encodeImageSequenceNative(const std::vector<std::string>& frame_paths,
             if (image_decoder != nullptr) avcodec_free_context(&image_decoder);
             if (image_input != nullptr) avformat_close_input(&image_input);
             if (status < 0) break;
+            updateJobProgress(job, 0.05 + 0.8 *
+                static_cast<double>(i + 1) / static_cast<double>(frame_paths.size()));
         }
         if (status >= 0 && interruptJob(job.get())) status = AVERROR_EXIT;
         if (status >= 0) {
@@ -1500,6 +1502,10 @@ int encodeImageSequenceNative(const std::vector<std::string>& frame_paths,
             status = av_interleaved_write_frame(output, packet);
             av_packet_unref(packet);
             if (status < 0) break;
+            if (limit_ts > 0 && packet_time != AV_NOPTS_VALUE) {
+                updateJobProgress(job, 0.85 + 0.14 *
+                    static_cast<double>(packet_time - offset_ts) / static_cast<double>(limit_ts));
+            }
         }
     }
     if (interruptJob(job.get())) status = AVERROR_EXIT;
