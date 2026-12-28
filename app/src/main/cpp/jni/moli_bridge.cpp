@@ -1046,6 +1046,8 @@ public:
         else if (code_ == "VOX") mebibytes = 256;
         else if (code_ == "VAD") mebibytes = 96;
         else if (code_ == "YAMNET") mebibytes = 160;
+        else if (code_ == "OBJECTS") mebibytes = 192;
+        else if (code_ == "POSE") mebibytes = 256;
         else if (code_ == "VISION") mebibytes = 192;
         else if (code_ == "TRACK") mebibytes = 64;
         else if (code_ == "FLOW") mebibytes = 384;
@@ -1182,7 +1184,7 @@ struct AndroidMoliRuntime {
         workers.add(std::make_shared<AndroidScribeWorker>());
         workers.add(std::make_shared<AndroidWaveWorker>());
         workers.add(std::make_shared<moli::engine::GraniteTelemetryWorker>());
-        for (const char* code : {"PIXEL", "VOX", "VISION", "VAD", "YAMNET", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "BEAT", "SCENE", "GRANITE_EDIT"})
+        for (const char* code : {"PIXEL", "VOX", "VISION", "VAD", "YAMNET", "OBJECTS", "POSE", "TRACK, "FLOW", "UPSCALE", "CHROMA", "DENOISE", "BEAT", "SCENE", "GRANITE_EDIT"})
             workers.add(std::make_shared<AndroidHostWorker>(code));
     }
 };
@@ -1238,7 +1240,7 @@ std::string worker_catalog() {
             }
         }
         const bool android_host_worker =
-            code == "PIXEL" || code == "VOX" || code == "VISION" || code == "VAD" || code == "YAMNET" ||
+            code == "PIXEL" || code == "VOX" || code == "VISION" || code == "VAD" || code == "YAMNET" || code == "OBJECTS" || code == "POSE" ||
             code == "TRACK" || code == "FLOW" || code == "UPSCALE" ||
             code == "CHROMA" || code == "DENOISE" || code == "BEAT" || code == "SCENE" || code == "GRANITE_EDIT";
         const bool sage_planner = code == "SAGE";
