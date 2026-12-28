@@ -233,24 +233,29 @@ internal object SileroVadPostProcessor {
         require(probabilities.all { it.isFinite() && it in 0f..1f })
         val result = mutableListOf<SpeechActivitySegment>()
         var speechStart: Long? = null
+        var speechOnset: Long? = null
         var silenceStart: Long? = null
 
         probabilities.forEachIndexed { index, probability ->
             val timestamp = index * FRAME_MS
             if (speechStart == null) {
                 if (probability >= SPEECH_THRESHOLD) {
+                    speechOnset = timestamp
                     speechStart = (timestamp - PADDING_MS).coerceAtLeast(0L)
                     silenceStart = null
                 }
             } else if (probability < SILENCE_THRESHOLD) {
                 if (silenceStart == null) silenceStart = timestamp
                 if (timestamp - requireNotNull(silenceStart) >= MIN_SILENCE_MS) {
+                    val onset = requireNotNull(speechOnset)
                     val end = (requireNotNull(silenceStart) + PADDING_MS)
                         .coerceAtLeast(requireNotNull(speechStart) + 1L)
-                    if (end - requireNotNull(speechStart) >= MIN_SPEECH_MS) {
+                    // Minimum speech duration excludes trailing silence and padding.
+                    if (requireNotNull(silenceStart) - onset >= MIN_SPEECH_MS) {
                         result += SpeechActivitySegment(requireNotNull(speechStart), end)
                     }
                     speechStart = null
+                    speechOnset = null
                     silenceStart = null
                 }
             } else {
@@ -259,8 +264,9 @@ internal object SileroVadPostProcessor {
         }
 
         speechStart?.let { start ->
+            val onset = requireNotNull(speechOnset)
             val end = (probabilities.size * FRAME_MS).coerceAtLeast(start + 1L)
-            if (end - start >= MIN_SPEECH_MS) result += SpeechActivitySegment(start, end)
+            if (end - onset >= MIN_SPEECH_MS) result += SpeechActivitySegment(start, end)
         }
         return result
     }
