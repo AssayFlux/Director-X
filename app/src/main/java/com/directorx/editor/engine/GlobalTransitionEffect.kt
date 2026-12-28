@@ -49,6 +49,7 @@ private class GlobalTransitionShaderProgram(
     private var aTexCoordLoc = 0
     private var uTexSamplerLoc = 0
     private var uAlphaLoc = 0
+    private var uFadeColorLoc = 0
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         val vertSrc = """
@@ -67,9 +68,10 @@ private class GlobalTransitionShaderProgram(
             varying vec2 vTexCoord;
             uniform sampler2D uTexSampler;
             uniform float uAlpha;
+            uniform vec3 uFadeColor;
             void main() {
                 vec4 c = texture2D(uTexSampler, vTexCoord);
-                gl_FragColor = vec4(c.rgb * uAlpha, c.a * uAlpha);
+                gl_FragColor = vec4(mix(c.rgb, uFadeColor, uAlpha), c.a);
             }
         """.trimIndent()
 
@@ -84,19 +86,33 @@ private class GlobalTransitionShaderProgram(
         aTexCoordLoc = GLES20.glGetAttribLocation(programId, "aTexCoord")
         uTexSamplerLoc = GLES20.glGetUniformLocation(programId, "uTexSampler")
         uAlphaLoc = GLES20.glGetUniformLocation(programId, "uAlpha")
+        uFadeColorLoc = GLES20.glGetUniformLocation(programId, "uFadeColor")
 
         return Size(inputWidth, inputHeight)
     }
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
         val timeMs = clipTimelineStartMs + presentationTimeUs / 1000L
-        var alpha = 1f
+        var alpha = 0f
+        var fadeColorR = 0f
+        var fadeColorG = 0f
+        var fadeColorB = 0f
         for (gt in transitions) {
             if (timeMs < gt.timelineAnchorMs || timeMs > gt.endMs) continue
             val progress = ((timeMs - gt.timelineAnchorMs).toFloat() / gt.durationMs).coerceIn(0f, 1f)
-            alpha *= when (gt.type) {
-                GlobalTransitionType.FADE_FROM_BLACK, GlobalTransitionType.FADE_FROM_WHITE -> progress
-                GlobalTransitionType.FADE_TO_BLACK, GlobalTransitionType.FADE_TO_WHITE -> 1f - progress
+            val targetAmount = when (gt.type) {
+                GlobalTransitionType.FADE_FROM_BLACK, GlobalTransitionType.FADE_FROM_WHITE -> 1f - progress
+                GlobalTransitionType.FADE_TO_BLACK, GlobalTransitionType.FADE_TO_WHITE -> progress
+            }
+            if (targetAmount >= alpha) {
+                alpha = targetAmount
+                val target = when (gt.type) {
+                    GlobalTransitionType.FADE_FROM_WHITE, GlobalTransitionType.FADE_TO_WHITE -> 1f
+                    GlobalTransitionType.FADE_FROM_BLACK, GlobalTransitionType.FADE_TO_BLACK -> 0f
+                }
+                fadeColorR = target
+                fadeColorG = target
+                fadeColorB = target
             }
         }
 
@@ -105,6 +121,7 @@ private class GlobalTransitionShaderProgram(
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, inputTexId)
         GLES20.glUniform1i(uTexSamplerLoc, 0)
         GLES20.glUniform1f(uAlphaLoc, alpha)
+        GLES20.glUniform3f(uFadeColorLoc, fadeColorR, fadeColorG, fadeColorB)
 
         val vertices = floatArrayOf(
             -1f, -1f, 0f, 0f,
