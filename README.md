@@ -462,6 +462,7 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 | [AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md) | Production bundle workflow |
 | [Alpha repository audit](docs/REPOSITORY_AUDIT_ALPHA.md) | Current repository, licensing, model, security and verification audit |
 | [Licensing status](docs/LICENSING_STATUS.md) | Current licensing blockers and release evidence requirements |
+| [Production release rights gate](docs/PRODUCTION_RELEASE_RIGHTS_GATE.md) | Fail-closed legal and redistribution approval before signed production packaging |
 | [Dependency inventory](docs/DEPENDENCY_INVENTORY_ALPHA.md) | CI-generated resolved runtime dependency inventory |
 | [SABNAM](docs/SABNAM.md) | AI editing tool identity and engineering architecture |
 | [Version control](docs/VERSIONING.md) | Canonical Android and Google Play version maintenance |
