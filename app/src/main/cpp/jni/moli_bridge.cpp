@@ -1460,7 +1460,11 @@ Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeReleaseExternalMem
         return JNI_FALSE;
     }
     if (reservation_id.empty()) return JNI_FALSE;
-    return runtime().engine.release_external_memory(reservation_id) ? JNI_TRUE : JNI_FALSE;
+    try {
+        return runtime().engine.release_external_memory(reservation_id) ? JNI_TRUE : JNI_FALSE;
+    } catch (...) {
+        return JNI_FALSE;
+    }
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
