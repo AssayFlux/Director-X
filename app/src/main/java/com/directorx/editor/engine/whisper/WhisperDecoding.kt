@@ -163,8 +163,8 @@ internal object WhisperDecoding {
         generated: List<Int>,
         chunkOffsetMs: Long,
         chunkDurationMs: Long,
-        decode: (List<Int>) -> String,
         tokenOffset: Int = 0,
+        decode: (List<Int>) -> String,
     ): List<WhisperSegment> {
         val segments = mutableListOf<WhisperSegment>()
         val text = mutableListOf<Int>()
