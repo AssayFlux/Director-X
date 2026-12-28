@@ -254,7 +254,9 @@ class MetadataSidecarEngine @Inject constructor(
         track: MetadataSidecarTrack,
         format: MetadataSidecarFormat,
         now: Long = System.currentTimeMillis(),
+        onProgress: (Float) -> Unit = {},
     ): MetadataSidecarExportResult = withContext(Dispatchers.IO) {
+        reportProgress(onProgress, 0f)
         if (format !in track.supportedFormats) {
             return@withContext MetadataSidecarExportResult.Unsupported(
                 track.unsupportedReason ?: "This sidecar format is not supported for the detected track."
@@ -271,9 +273,12 @@ class MetadataSidecarEngine @Inject constructor(
         try {
             val wrote = when (track.kind) {
                 MetadataSidecarKind.GPS -> writeGpsSidecar(uri, track, format, temporary)
-                MetadataSidecarKind.SUBTITLE -> writeSubtitleSidecar(uri, track, format, temporary)
+                MetadataSidecarKind.SUBTITLE -> writeSubtitleSidecar(uri, track, format, temporary) { progress ->
+                    reportProgress(onProgress, 0.05f + progress.coerceIn(0f, 1f) * 0.85f)
+                }
                 MetadataSidecarKind.OTHER -> false
             }
+            reportProgress(onProgress, 0.92f)
             if (!wrote || temporary.length() <= 0L) {
                 val reason = track.unsupportedReason
                     ?: "Director X could not decode this metadata track locally."
@@ -289,6 +294,7 @@ class MetadataSidecarEngine @Inject constructor(
                 return@withContext MetadataSidecarExportResult.Failed("Director X could not finalize the local sidecar.")
             }
             pruneOldSidecars(outputDir)
+            reportProgress(onProgress, 1f)
             MetadataSidecarExportResult.Success(finalFile, format)
         } catch (_: Exception) {
             MetadataSidecarExportResult.Failed("Director X could not export this metadata sidecar locally.")
@@ -319,10 +325,11 @@ class MetadataSidecarEngine @Inject constructor(
         track: MetadataSidecarTrack,
         format: MetadataSidecarFormat,
         outputFile: File,
+        onProgress: (Float) -> Unit,
     ): Boolean {
         if (track.trackIndex < 0 || !ffmpegEngine.isAvailable()) return false
         val completed = withTimeoutOrNull(NativeProcessingPolicy.TIMEOUT_METADATA_SIDECAR_MS) {
-            ffmpegEngine.extractSubtitleTrack(uri, track.trackIndex, format, outputFile)
+            ffmpegEngine.extractSubtitleTrack(uri, track.trackIndex, format, outputFile, onProgress)
         } ?: false
         if (!completed || outputFile.length() <= 0L) {
             AppLog.w(TAG, ffmpegEngine.failureMessageOr("Subtitle sidecar extraction failed"))
@@ -338,6 +345,11 @@ class MetadataSidecarEngine @Inject constructor(
             },
         )
         return parsed.isValid
+    }
+
+    private fun reportProgress(onProgress: (Float) -> Unit, value: Float) {
+        runCatching { onProgress(value.coerceIn(0f, 1f)) }
+            .onFailure { AppLog.w(TAG, "Metadata sidecar progress callback failed", it) }
     }
 
     private fun readNmeaPoints(uri: Uri, trackIndex: Int): List<GpsPoint> {
