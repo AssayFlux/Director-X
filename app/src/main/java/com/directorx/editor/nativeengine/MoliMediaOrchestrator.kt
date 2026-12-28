@@ -210,7 +210,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
                 val inputs = JSONObject(inputsJson)
                 val result = when (codename.uppercase()) {
-                    "PIXEL", "VOX", "VISION", "VAD", "YAMNET" ->
+                    "PIXEL", "VOX", "VISION", "VAD", "YAMNET", "OBJECTS", "POSE" ->
                         executePhaseOneWorker(codename, inputs, progress).toString()
                     "TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT", "SCENE", "BEAT" ->
                         executePhaseTwoWorker(codename, inputs, progress).toString()
@@ -1228,7 +1228,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         durationMs: Long? = null,
     ): JSONObject = withContext(Dispatchers.IO) {
         val worker = codename.trim().uppercase()
-        require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "YAMNET", "BEAT")) {
+        require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "YAMNET", "OBJECTS", "POSE", "BEAT")) {
             "Unsupported AI analysis worker $worker"
         }
         require(uri.scheme == "content" || uri.scheme == "file") {
@@ -1300,6 +1300,36 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     .put("worker", "VOX")
                     .put("language", result.language)
                     .put("segments", segments)
+            }
+            "OBJECTS" -> {
+                val frames = phaseOneWorkers.detectObjects(uri, onProgress)
+                val output = JSONArray()
+                frames.forEach { frame ->
+                    val detections = JSONArray()
+                    frame.detections.forEach { detection ->
+                        detections.put(JSONObject().put("label", detection.label).put("score", detection.score)
+                            .put("left", detection.left).put("top", detection.top)
+                            .put("right", detection.right).put("bottom", detection.bottom))
+                    }
+                    output.put(JSONObject().put("timestamp_ms", frame.timestampMs).put("detections", detections))
+                }
+                JSONObject().put("worker", "OBJECTS").put("model", "EfficientDet-Lite0 INT8").put("frames", output)
+            }
+            "POSE" -> {
+                val frames = phaseOneWorkers.estimatePose(uri, onProgress)
+                val output = JSONArray()
+                frames.forEach { frame ->
+                    val poses = JSONArray()
+                    frame.poses.forEach { pose ->
+                        val landmarks = JSONArray()
+                        pose.forEach { point ->
+                            landmarks.put(JSONObject().put("x", point.x).put("y", point.y).put("z", point.z))
+                        }
+                        poses.put(landmarks)
+                    }
+                    output.put(JSONObject().put("timestamp_ms", frame.timestampMs).put("poses", poses))
+                }
+                JSONObject().put("worker", "POSE").put("model", "Pose Landmarker Lite").put("frames", output)
             }
             "YAMNET" -> {
                 val windows = phaseOneWorkers.classifyAudio(uri, onProgress)
