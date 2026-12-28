@@ -119,6 +119,7 @@ class FFmpegEngine @Inject constructor(
         channels: Int = 1,
         onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         val violation = validateInputPath(inputUri, "extractAudioToWav")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
@@ -137,6 +138,7 @@ class FFmpegEngine @Inject constructor(
         channels: Int = 1,
         onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "extractAudioToWav")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
@@ -259,6 +261,7 @@ class FFmpegEngine @Inject constructor(
         outputFile: File,
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         val videoViolation = NativeProcessingPolicy.validateVideoFile(inputFile, "burnSubtitles")
         if (videoViolation != null) return@withContext NativeProcessingPolicy.logAndReject(videoViolation)
         val subtitleViolation = NativeProcessingPolicy.validateSubtitleFile(subtitleFile, "burnSubtitles")
