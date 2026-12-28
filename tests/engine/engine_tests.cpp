@@ -13,6 +13,7 @@ class EchoTool final : public Tool {
 public:
     explicit EchoTool(std::string name) : name_(std::move(name)) {}
     std::string name() const override { return name_; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override { return 1ULL * 1024ULL * 1024ULL; }
     ToolResult execute(const ToolContext& context, const Payload& inputs) override {
         Payload output = inputs;
         output["job_id"] = context.job.id;
@@ -32,6 +33,7 @@ class SchemaTool final : public Tool {
 public:
     explicit SchemaTool(int& calls) : calls_(calls) {}
     std::string name() const override { return "schema"; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override { return 1ULL * 1024ULL * 1024ULL; }
     Payload input_schema() const override {
         return Payload{
             {"type", "object"},
@@ -65,6 +67,7 @@ void test_worker_input_schema_validation() {
 class ProgressTool final : public Tool {
 public:
     std::string name() const override { return "progress"; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override { return 1ULL * 1024ULL * 1024ULL; }
     ToolResult execute(const ToolContext& context, const Payload&) override {
         if (context.report_progress) {
             context.report_progress(0.25, "quarter");
@@ -101,6 +104,7 @@ void test_worker_progress_reporting() {
 class RetryTool final : public Tool {
 public:
     std::string name() const override { return "retry"; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override { return 1ULL * 1024ULL * 1024ULL; }
     ToolResult execute(const ToolContext&, const Payload&) override {
         if (++calls_ == 1) return ToolResult::fail("transient");
         return ToolResult::ok(Payload{{"result", "retried"}});
@@ -111,6 +115,7 @@ public:
 class FailingTool final : public Tool {
 public:
     std::string name() const override { return "fail"; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override { return 1ULL * 1024ULL * 1024ULL; }
     ToolResult execute(const ToolContext&, const Payload&) override {
         return ToolResult::fail("intentional test failure");
     }
@@ -275,6 +280,7 @@ class CancellingTool final : public Tool {
 public:
     explicit CancellingTool(CancellationSource& cancellation) : cancellation_(cancellation) {}
     std::string name() const override { return "cancel-during-execute"; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override { return 1ULL * 1024ULL * 1024ULL; }
     ToolResult execute(const ToolContext&, const Payload&) override {
         cancellation_.request_stop();
         return ToolResult::ok(Payload{{"must_not_commit", true}});
