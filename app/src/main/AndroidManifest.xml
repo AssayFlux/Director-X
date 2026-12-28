@@ -41,7 +41,6 @@
 
         <activity
             android:name=".MainActivity"
-            android:screenOrientation="portrait"
             android:configChanges="density|uiMode"
             android:exported="true"
             android:intentMatchingFlags="enforceIntentFilter"
