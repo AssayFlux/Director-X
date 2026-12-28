@@ -3,6 +3,7 @@ package com.directorx.editor.engine
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.os.Build
 import android.net.Uri
 import com.directorx.editor.engine.AppLog
 import com.google.mediapipe.framework.image.BitmapImageBuilder
@@ -10,13 +11,19 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetector
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,7 +35,8 @@ enum class ReframeModelState {
 class SmartReframeEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val modelDownloadManager: ModelDownloadManager,
-    private val mediaPipeGate: MediaPipeUsageGate
+    private val mediaPipeGate: MediaPipeUsageGate,
+    memoryTrimRegistry: MemoryTrimRegistry,
 ) {
     enum class ReframeStrategy {
         STATIONARY,
@@ -68,16 +76,47 @@ class SmartReframeEngine @Inject constructor(
     val downloadProgress: StateFlow<Float> = _downloadProgress.asStateFlow()
 
     @Volatile private var faceDetector: FaceDetector? = null
+    private val analysisMutex = Mutex()
+    private val lifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val detectorReleaseScheduled = AtomicBoolean(false)
 
     init {
-        // Revoking MediaPipe consent must tear down any live face detector.
-        mediaPipeGate.registerRevocationHandler(::closeDetectorOnRevoke)
+        // Consent gates new work immediately; an active frame is allowed to
+        // unwind before the task is closed on the IO lifecycle scope.
+        mediaPipeGate.registerRevocationHandler(::scheduleDetectorRelease)
+        memoryTrimRegistry.register(MemoryTrimAction.UNLOAD_LARGE_MODELS, "model.smartReframeFaceDetector") {
+            if (!analysisMutex.tryLock()) {
+                scheduleDetectorRelease()
+            } else {
+                try {
+                    closeDetectorLocked()
+                } finally {
+                    analysisMutex.unlock()
+                }
+            }
+        }
     }
 
+    private fun scheduleDetectorRelease() {
+        if (!detectorReleaseScheduled.compareAndSet(false, true)) return
+        lifecycleScope.launch {
+            try {
+                analysisMutex.withLock { closeDetectorLocked() }
+            } finally {
+                detectorReleaseScheduled.set(false)
+            }
+        }
+    }
+
+    /** Caller must own [analysisMutex]. */
     @Synchronized
-    private fun closeDetectorOnRevoke() {
-        faceDetector?.close()
-        faceDetector = null
+    private fun closeDetectorLocked() {
+        val active = faceDetector
+        try {
+            active?.close()
+        } finally {
+            faceDetector = null
+        }
     }
 
     private fun hasDownloadedModelFile(): Boolean =
@@ -180,10 +219,14 @@ class SmartReframeEngine @Inject constructor(
         config: ReframeConfig = ReframeConfig(),
         onProgress: (Float) -> Unit = {}
     ): ReframeResult? = withContext(Dispatchers.Default) {
+        analysisMutex.withLock {
+        require(config.targetAspectRatio.isFinite() && config.targetAspectRatio in 0.2f..5f) { "Reframe aspect ratio is outside 0.2..5.0" }
+        require(config.smoothingFactor.isFinite() && config.smoothingFactor in 0f..1f) { "Reframe smoothing factor must be within 0..1" }
+        require(config.padding.isFinite() && config.padding in 0f..0.4f) { "Reframe padding must be within 0..0.4" }
         val detector = getOrCreateDetector()
         if (detector == null) {
             AppLog.w(TAG, "analyzeForReframe: face detector model not available")
-            return@withContext null
+            return@withLock null
         }
 
         val retrieverLease = CodecInstanceBudget.acquireRetriever(context.contentResolver.getType(uri))
@@ -193,49 +236,74 @@ class SmartReframeEngine @Inject constructor(
 
             val durationMs = retriever.extractMetadata(
                 MediaMetadataRetriever.METADATA_KEY_DURATION
-            )?.toLongOrNull() ?: return@withContext null
+            )?.toLongOrNull() ?: return@withLock null
 
             val videoWidth = retriever.extractMetadata(
                 MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
-            )?.toIntOrNull() ?: return@withContext null
+            )?.toIntOrNull() ?: return@withLock null
 
             val videoHeight = retriever.extractMetadata(
                 MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
-            )?.toIntOrNull() ?: return@withContext null
+            )?.toIntOrNull() ?: return@withLock null
 
-            if (videoWidth <= 0 || videoHeight <= 0 || durationMs <= 0) return@withContext null
+            if (videoWidth <= 0 || videoHeight <= 0 || durationMs <= 0) return@withLock null
+            require(durationMs <= MAX_VIDEO_DURATION_MS) {
+                "Smart reframe analysis is limited to ten-minute video sources"
+            }
+            require(videoWidth.toLong() * videoHeight.toLong() <= MAX_SOURCE_PIXELS) {
+                "Smart reframe source resolution exceeds the bounded frame-decode limit"
+            }
 
             val fps = retriever.extractMetadata(
                 MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE
-            )?.toFloatOrNull() ?: 30f
+            )?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f } ?: 30f
 
-            val sampleIntervalMs = 500L
-            val sampleCount = ((durationMs / sampleIntervalMs) + 1).toInt().coerceIn(2, 600)
+            val sampleCount = kotlin.math.ceil(durationMs / 500.0).toInt().coerceIn(2, MAX_SAMPLED_FRAMES)
+            val analysisScale = minOf(1f, ANALYSIS_SIZE.toFloat() / maxOf(videoWidth, videoHeight))
+            val analysisWidth = (videoWidth * analysisScale).toInt().coerceAtLeast(1)
+            val analysisHeight = (videoHeight * analysisScale).toInt().coerceAtLeast(1)
 
             val rawCenters = ArrayList<Pair<Float, Float>>(sampleCount)
 
             for (i in 0 until sampleCount) {
                 ensureActive()
-                val timeMs = (i * sampleIntervalMs).coerceAtMost(durationMs)
+                if (!mediaPipeGate.isConsented()) {
+                    throw CancellationException("MediaPipe consent was revoked during reframe analysis")
+                }
+                val timeMs = durationMs * i / (sampleCount - 1)
                 onProgress(i.toFloat() / sampleCount)
 
-                val frame = retriever.getFrameAtTime(
-                    timeMs * 1000L,
-                    MediaMetadataRetriever.OPTION_CLOSEST
-                ) ?: continue
+                val frame = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    retriever.getScaledFrameAtTime(
+                        timeMs * 1_000L,
+                        MediaMetadataRetriever.OPTION_CLOSEST,
+                        analysisWidth,
+                        analysisHeight,
+                    )
+                } else {
+                    retriever.getFrameAtTime(timeMs * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST)
+                } ?: continue
 
-                val scaled = if (frame.width > ANALYSIS_SIZE || frame.height > ANALYSIS_SIZE) {
+                val scaled = try {
+                    if (frame.width > ANALYSIS_SIZE || frame.height > ANALYSIS_SIZE) {
                     val scale = ANALYSIS_SIZE.toFloat() / maxOf(frame.width, frame.height)
                     val w = (frame.width * scale).toInt().coerceAtLeast(1)
                     val h = (frame.height * scale).toInt().coerceAtLeast(1)
-                    Bitmap.createScaledBitmap(frame, w, h, true).also {
-                        if (it !== frame) frame.recycle()
-                    }
-                } else frame
+                        Bitmap.createScaledBitmap(frame, w, h, true).also {
+                            if (it !== frame) frame.recycle()
+                        }
+                    } else frame
+                } catch (failure: Throwable) {
+                    frame.recycle()
+                    throw failure
+                }
 
                 try {
                     val mpImage = BitmapImageBuilder(scaled).build()
                     val result = detector.detect(mpImage)
+                    if (!mediaPipeGate.isConsented()) {
+                        throw CancellationException("MediaPipe consent was revoked during reframe inference")
+                    }
 
                     val center = if (result.detections().isNotEmpty()) {
                         val best = result.detections().maxBy { it.categories().firstOrNull()?.score() ?: 0f }
@@ -257,7 +325,7 @@ class SmartReframeEngine @Inject constructor(
                 }
             }
 
-            if (rawCenters.size < 2) return@withContext null
+            if (rawCenters.size < 2) return@withLock null
 
             onProgress(0.9f)
 
@@ -313,14 +381,24 @@ class SmartReframeEngine @Inject constructor(
         }
     }
 
+        }
+    }
+
     fun smoothCropTrajectory(
         centers: List<Pair<Float, Float>>,
         alpha: Float = 0.08f
     ): List<Pair<Float, Float>> = Companion.smoothCropTrajectory(centers, alpha)
 
     fun release() {
-        faceDetector?.close()
-        faceDetector = null
+        if (!analysisMutex.tryLock()) {
+            scheduleDetectorRelease()
+        } else {
+            try {
+                closeDetectorLocked()
+            } finally {
+                analysisMutex.unlock()
+            }
+        }
     }
 
     private fun resolveStrategy(
@@ -331,6 +409,9 @@ class SmartReframeEngine @Inject constructor(
     companion object {
         private const val TAG = "SmartReframe"
         private const val ANALYSIS_SIZE = 256
+        private const val MAX_SAMPLED_FRAMES = 600
+        private const val MAX_VIDEO_DURATION_MS = 10 * 60 * 1_000L
+        private const val MAX_SOURCE_PIXELS = 40_000_000L
 
         fun smoothCropTrajectory(
             centers: List<Pair<Float, Float>>,
