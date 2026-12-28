@@ -36,6 +36,9 @@ val assayFluxBrandAssetsDir = layout.buildDirectory.dir("generated/assets/assayf
 val directorXLauncherResDir = layout.buildDirectory.dir("generated/res/directorXLauncher")
 val bundledModelAssetsDir = layout.buildDirectory.dir("generated/assets/bundledModels")
 val prepareBundledModelAssets by tasks.registering(Copy::class) {
+    from(rootProject.file("Models/Audio")) {
+        include("SileroVAD/model.onnx")
+    }
     from(rootProject.file("Models/Speech")) {
         include("WhisperTinyEn/**")
         include("SherpaTts/Kokoro/model.onnx", "SherpaTts/Kokoro/voices.bin", "SherpaTts/Kokoro/tokens.txt")
@@ -47,6 +50,7 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
     into(bundledModelAssetsDir)
     doLast {
         val requiredAssets = listOf(
+            "SileroVAD/model.onnx",
             "WhisperTinyEn/WhisperEncoder.onnx",
             "WhisperTinyEn/WhisperDecoder.onnx",
             "WhisperTinyEn/vocab.json",
