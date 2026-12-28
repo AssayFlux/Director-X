@@ -2,6 +2,7 @@ package com.directorx.editor.ui.editor
 
 import com.directorx.editor.ui.theme.DirectorXAccents
 import androidx.compose.animation.*
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -255,6 +256,9 @@ fun BottomToolArea(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // Keep the rail's measured height in sync with the submenu's
+            // enter/exit transition instead of leaving a stale first-frame gap.
+            .animateContentSize()
             .requiredHeightIn(
                 min = tabBarHeight,
                 max = if (compactLocked || subMenuItems == null) {
