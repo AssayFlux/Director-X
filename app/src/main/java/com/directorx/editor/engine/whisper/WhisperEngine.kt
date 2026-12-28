@@ -118,9 +118,9 @@ class WhisperEngine @Inject constructor(
                 expectedSha256 = DECODER_SHA256,
             ) &&
             ModelDownloadManager.verifyChecksumOrDelete(
-                file = vocabFile,
-                minimumBytes = MIN_VOCAB_BYTES,
-                expectedSha256 = VOCAB_SHA256,
+                file = tokenizerFile,
+                minimumBytes = MIN_TOKENIZER_BYTES,
+                expectedSha256 = TOKENIZER_SHA256,
             )
     }
 
@@ -137,7 +137,7 @@ class WhisperEngine @Inject constructor(
     fun isReady(): Boolean = _modelState.value == WhisperModelState.READY && hasMinimumModelFiles()
 
     /**
-     * Download Whisper tiny.en ONNX model files from HuggingFace.
+     * Download the pinned multilingual Whisper tiny ONNX model and tokenizer from HuggingFace.
      */
     suspend fun downloadModel(
         wifiOnly: Boolean = false,
