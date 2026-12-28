@@ -37,7 +37,8 @@ import javax.inject.Singleton
 
 private const val MAX_AI_EDIT_ANALYSIS_ASSETS = 24
 private const val MAX_AI_EDIT_AUDIO_MODEL_ASSETS = 4
-private const val MAX_AI_EDIT_VISION_MODEL_ASSETS = 4
+private const val MAX_AI_EDIT_ANALYSIS_JSON_CHARS = 36_000
+private const val MAX_AI_EDIT_VISION_MODEL_ASSETS = 2
 private const val MAX_AI_EDIT_TRANSCRIPT_SEGMENTS = 4
 private const val MAX_AI_EDIT_BEATS_PER_ASSET = 4
 private const val MAX_AI_EDIT_SCENE_CUTS_PER_ASSET = 4
@@ -356,9 +357,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         val objects = runAiEditAnalysisWorker("OBJECTS", uri)
                         val sourceFrames = objects.optJSONArray("frames") ?: JSONArray()
                         val compactFrames = JSONArray()
-                        val stride = maxOf(1, (sourceFrames.length() + 7) / 8)
+                        val stride = maxOf(1, (sourceFrames.length() + 3) / 4)
                         var frameIndex = 0
-                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 8) {
+                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 4) {
                             val frame = sourceFrames.optJSONObject(frameIndex)
                             if (frame == null) {
                                 frameIndex += stride
@@ -366,7 +367,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                             }
                             val sourceDetections = frame.optJSONArray("detections") ?: JSONArray()
                             val detections = JSONArray()
-                            for (index in 0 until minOf(sourceDetections.length(), 3)) {
+                            for (index in 0 until minOf(sourceDetections.length(), 2)) {
                                 val detection = sourceDetections.optJSONObject(index) ?: continue
                                 detections.put(JSONObject().put("label", detection.optString("label").take(60))
                                     .put("score", detection.optDouble("score"))
@@ -481,14 +482,14 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         val events = runAiEditAnalysisWorker("YAMNET", uri)
                         val sourceWindows = events.optJSONArray("windows") ?: JSONArray()
                         val compactWindows = JSONArray()
-                        val stride = maxOf(1, (sourceWindows.length() + 11) / 12)
+                        val stride = maxOf(1, (sourceWindows.length() + 5) / 6)
                         var index = 0
-                        while (index < sourceWindows.length() && compactWindows.length() < 12) {
+                        while (index < sourceWindows.length() && compactWindows.length() < 6) {
                             val window = sourceWindows.optJSONObject(index)
                             if (window != null) {
                                 val sourceClasses = window.optJSONArray("classes") ?: JSONArray()
                                 val classes = JSONArray()
-                                for (classIndex in 0 until minOf(sourceClasses.length(), 3)) {
+                                for (classIndex in 0 until minOf(sourceClasses.length(), 2)) {
                                     val category = sourceClasses.optJSONObject(classIndex) ?: continue
                                     classes.put(JSONObject().put("label", category.optString("label").take(80))
                                         .put("score", category.optDouble("score")))
@@ -582,13 +583,28 @@ class MoliMediaOrchestrator @Inject internal constructor(
             "SigLIP2 W8A16: QNN execution provider/runtime compatibility and target-device acceptance are not integrated"
         )
 
-        JSONObject()
+        val analysisResult = JSONObject()
             .put("schemaVersion", 1)
             .put("analysisMode", "offline_verified_adapters")
             .put("assets", analyzed)
             .put("modelCapabilities", modelCapabilities)
             .put("warnings", warnings)
             .put("unavailableSignals", unavailableSignals)
+        if (analysisResult.toString().length > MAX_AI_EDIT_ANALYSIS_JSON_CHARS) {
+            var removedOptionalEvidence = false
+            for (field in listOf("poseAnalysis", "audioEvents", "objectAnalysis", "speechActivity", "rhythm")) {
+                for (index in analyzed.length() - 1 downTo 0) {
+                    if (analyzed.optJSONObject(index)?.remove(field) != null) removedOptionalEvidence = true
+                    if (analysisResult.toString().length <= MAX_AI_EDIT_ANALYSIS_JSON_CHARS) break
+                }
+                if (analysisResult.toString().length <= MAX_AI_EDIT_ANALYSIS_JSON_CHARS) break
+            }
+            if (removedOptionalEvidence) warnings.put("Optional specialist-model evidence was compacted to stay within the offline Granite planning budget")
+        }
+        check(analysisResult.toString().length <= MAX_AI_EDIT_ANALYSIS_JSON_CHARS) {
+            "Media analysis exceeds the bounded offline Granite planning budget; split the source set into smaller batches"
+        }
+        analysisResult
     }
 
     /**
