@@ -64,8 +64,13 @@ internal object WhisperDecoding {
         // segment boundaries at all.
         suppress(logits, sot, timestampBegin)
         logits[noSpeech] = Float.NEGATIVE_INFINITY
-        // Non-speech text-token IDs are below EOT and remain unchanged; all
-        // Whisper special-token IDs, including EOT, use the model's offset.
+        // Multilingual Whisper shifts EOT as well as the remaining special-token
+        // range. The English-only EOT index is an ordinary token position in that
+        // vocabulary and must not win over the shifted end marker.
+        if (tokenOffset != 0 && EOT in logits.indices) {
+            logits[EOT] = Float.NEGATIVE_INFINITY
+        }
+        // Non-speech text-token IDs below EOT remain unchanged.
         for (token in NON_SPEECH_TOKENS) {
             if (token in logits.indices) logits[token] = Float.NEGATIVE_INFINITY
         }
