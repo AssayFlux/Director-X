@@ -692,7 +692,9 @@ public:
         };
     }
     std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
-        return 8ULL * 1024ULL * 1024ULL;
+        // The 4 MiB output cap coexists with the parsed input JSON, copied
+        // segment array, ostringstream and final encoded string during staging.
+        return 32ULL * 1024ULL * 1024ULL;
     }
     moli::engine::ToolResult execute(
         const moli::engine::ToolContext& context,
