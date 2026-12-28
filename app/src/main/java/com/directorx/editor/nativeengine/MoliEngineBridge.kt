@@ -16,7 +16,7 @@ import org.json.JSONObject
  *
  * Native C++ owns plan validation, ToolRegistry dispatch, admission and job
  * cancellation. SAGE is a deterministic native JobPlanner; GRANITE is a native
- * advisory telemetry Tool. PIXEL/VOX/VISION/TRACK/FLOW/UPSCALE/CHROMA/DENOISE
+ * advisory telemetry Tool. PIXEL/VOX/VISION/VAD/YAMNET/TRACK/FLOW/UPSCALE/CHROMA/DENOISE
  * are concrete registered JNI Tools dispatched into existing Kotlin engines.
  */
 data class MoliJobEvent(
