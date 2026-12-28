@@ -807,7 +807,8 @@ class AiFeatures @Inject constructor(
         initialRegion: TrackingRegion,
         startMs: Long,
         endMs: Long,
-        stepMs: Long = 100L
+        stepMs: Long = 100L,
+        onProgress: (Float) -> Unit = {},
     ): List<TrackingResult> = withContext(Dispatchers.IO) {
         val retrieverLease = CodecInstanceBudget.acquireRetriever(context.contentResolver.getType(videoUri))
         val retriever = retrieverLease.resource
@@ -836,6 +837,10 @@ class AiFeatures @Inject constructor(
             var prevCenterX = initialRegion.centerX
             var prevCenterY = initialRegion.centerY
             var currentMs = startMs
+            val distanceMs = kotlin.math.abs(endMs - startMs)
+            val totalSteps = (distanceMs / stepMs +
+                if (distanceMs % stepMs == 0L) 0L else 1L) + 1L
+            var completedSteps = 0L
 
             while (if (direction > 0) currentMs <= endMs else currentMs >= endMs) {
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -874,6 +879,8 @@ class AiFeatures @Inject constructor(
                     ))
                     prevFrame = scaled
                 }
+                completedSteps++
+                runCatching { onProgress((completedSteps.toFloat() / totalSteps.toFloat()).coerceIn(0f, 1f)) }
                 if (currentMs == endMs) break
                 val nextMs = currentMs + signedStepMs
                 currentMs = if (direction > 0) min(nextMs, endMs) else max(nextMs, endMs)
