@@ -178,7 +178,9 @@ class MainActivity : ComponentActivity() {
             // Seed the synchronous startup cache from DataStore after its first read.
             // Future launches can render the user's saved appearance on the first
             // Compose frame instead of briefly showing the default cream palette.
-            LaunchedEffect(settings.allowLandscapeMode) {
+            var orientationSettingsLoaded by remember { mutableStateOf(false) }
+            LaunchedEffect(settings.allowLandscapeMode, orientationSettingsLoaded) {
+                if (!orientationSettingsLoaded) return@LaunchedEffect
                 requestedOrientation = if (settings.allowLandscapeMode) {
                     android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
                 } else {
@@ -188,6 +190,12 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 val persistedSettings = settingsRepository.settings.first()
                 settingsRepository.cacheAppearanceMode(persistedSettings.appearanceMode)
+                requestedOrientation = if (persistedSettings.allowLandscapeMode) {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                } else {
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+                orientationSettingsLoaded = true
             }
             DirectorXTheme(appearanceMode = settings.appearanceMode, uiCustomization = settings.uiCustomization) {
                 val appearanceColors = LocalDirectorXColors.current
