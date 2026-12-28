@@ -296,6 +296,15 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, CancellationTo
                     }
                 };
                 auto output = tool->execute(context, step.inputs);
+                // The token may be requested while a worker is inside a blocking
+                // native call. Re-check at the engine boundary before accepting
+                // its output or advancing the plan; adapters must still stage and
+                // check cancellation before publishing external artifacts.
+                if (cancellation.stop_requested()) {
+                    result.cancelled = true;
+                    report.error = "Job cancelled before worker result acceptance";
+                    break;
+                }
                 if (output.success) {
                     std::size_t output_bytes = 0;
                     try {
