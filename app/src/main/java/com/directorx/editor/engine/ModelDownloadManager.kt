@@ -114,16 +114,21 @@ class ModelDownloadManager @Inject constructor(
                 var downloadedBytes = 0L
                 var reusedBytes = 0L
                 var filesReady = 0
-                val safeTotal = totalEstimateBytes.coerceAtLeast(1L)
+                val missingEstimateBytes = missingFiles.fold(0L) { total, request ->
+                    saturatingAdd(total, request.estimatedBytes.coerceAtLeast(request.minimumBytes))
+                }
+                // Progress describes the bytes still to transfer, not already
+                // bundled/cached files. Otherwise a tokenizer-only repair can
+                // appear 98% complete before its first network byte arrives.
+                val safeTotal = missingEstimateBytes.takeIf { it > 0L }
+                    ?: totalEstimateBytes.coerceAtLeast(1L)
 
                 validatedFiles.forEach { (request, isValid) ->
                     coroutineContext.ensureActive()
                     val estimatedBytes = request.estimatedBytes.coerceAtLeast(request.minimumBytes)
                     if (isValid) {
-                        completedEstimateBytes = saturatingAdd(completedEstimateBytes, estimatedBytes)
                         reusedBytes = saturatingAdd(reusedBytes, request.targetFile.length())
                         filesReady++
-                        onProgress((completedEstimateBytes.toFloat() / safeTotal).coerceIn(0f, 0.99f))
                         return@forEach
                     }
 
