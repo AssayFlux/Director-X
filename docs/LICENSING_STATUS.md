@@ -26,7 +26,7 @@ The in-app third-party notice screen now explicitly separates third-party softwa
 - The upstream license catalogue contains **26 project directories** under `Licences/Upstream/`, with per-project distribution notices and acknowledgements under `Notices/Upstream/` and `Acknowledgements/Upstream/`.
 - `Licences/Upstream/UPSTREAM_LICENSES.md` preserves the license texts and its 22 generic `third_party/<vendor-source>` source placeholders have been replaced with exact repository paths. Those source paths were checked against the Alpha tree.
 - Preserve original upstream copyright, attribution, exceptions, patent notices and nested third-party terms in `third_party/`. The central copies do not replace original source-tree notices.
-- `.gitmodules` declares seven external submodules: ONNX, libprotobuf-mutator, Emscripten SDK, Imath, minizip-ng, pybind11 and RapidJSON. Record each exact checked-out commit and its license/notice inventory for each release.
+- `.gitmodules` declares seven external submodules: ONNX, libprotobuf-mutator, Emscripten SDK, Imath, minizip-ng, pybind11 and RapidJSON. [The pinned submodule inventory](../Licences/Upstream/Submodules/README.md) records the exact Alpha gitlink SHA and central license/notice copy for each. ONNX and RapidJSON also carry nested third-party terms that need release-level reconciliation.
 - The upstream catalogue includes FFmpeg, ONNX Runtime, MediaPipe, OpenCV, Open3D, OpenTimelineIO, GGML/llama.cpp, whisper.cpp, FAISS, SAM2, Real-ESRGAN, RIFE, RNNoise, XNNPACK and supporting libraries/tools. Catalogue presence does not prove inclusion in a given APK/AAB.
 
 ### Resolved Gradle runtime dependency snapshot
@@ -54,7 +54,7 @@ The zero native count means the Gradle runtime-notice report does not enumerate 
 
 ## 3. FFmpeg
 
-The repository preserves LGPLv2.1, LGPLv3, GPLv2 and GPLv3 texts. The applicable obligations depend on the exact FFmpeg source revision, configure flags, enabled components, external libraries, ABI binaries and distribution format.
+The repository preserves LGPLv2.1, LGPLv3, GPLv2 and GPLv3 texts. The four checked-in ABI manifests record FFmpeg 9.1.git, source SHA `5815bd7d937b75fda5fc9233dfdaf8dae28d387e`, and the profile `LGPL-only; GPL/version3/nonfree disabled`, with six shared-library hashes per ABI. Treat this as source provenance evidence, not signed-package attestation; compare the manifest and hashes with the exact release APK/AAB. Applicable obligations still depend on the exact source revision, configure flags, enabled components, external libraries and distribution format.
 
 Before release:
 - inspect the actual configure output and build manifest;
@@ -67,7 +67,7 @@ Do not claim an LGPL-only build from an intended profile or workflow file alone.
 
 ## 4. Model weights, tokenizer, voice and asset rights
 
-The current Gradle build packages **17 model/sidecar payload files** into Android assets and `BundledModelAssets` extracts them into app-private storage with pinned SHA-256 verification. The full file/target/hash list is in [model asset packaging](model-assets-integration.md). Other catalogue entries may remain optional downloads or gated candidates.
+The current Gradle build packages **17 model/sidecar payload files** into Android assets and `BundledModelAssets` extracts them into app-private storage with pinned SHA-256 verification. The full file/target/hash list is in [model asset packaging](model-assets-integration.md); artifact-level provenance and legal review are tracked in the [model asset rights register](MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md). Other catalogue entries may remain optional downloads or gated candidates.
 
 Model weights and sidecars have terms separate from implementation source code. The 17-file bundle includes audio, vision, speech and segmentation assets; voice binaries, token files, lexicons and class maps must be reviewed as separate artifacts. A checksum proves byte identity, not rights.
 
