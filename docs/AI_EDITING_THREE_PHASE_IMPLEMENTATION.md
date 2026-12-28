@@ -3,6 +3,10 @@
 **Target:** Alpha only. No feature branches or pull requests.  
 **CI policy during engineering:** `Director X | Code Quality` is `workflow_dispatch`-only. Do not dispatch it until Phase 3 engineering is complete and the verification stage is explicitly started. No push/PR quality run is enabled during this pass; QA APK packaging remains manually dispatchable.
 
+## Product identity — SABNAM
+
+**SABNAM** is the collective product name for all AI-driven editing work in Director X. It covers the complete three-phase offline workflow; Granite, MOLI, MADAM and specialist models retain their component identities. See [SABNAM architecture](SABNAM.md).
+
 ## Product outcome
 
 Manual Editing remains complete. AI Editing is an autonomous offline workflow: the user describes the result, Director X analyses the selected media, makes the edit, creates an editable timeline and renders a playable preview. The user chooses Export or requests natural-language revisions. The same project remains available for manual takeover.
@@ -79,6 +83,15 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 **Remaining verification gates:** continuous playback, measured A/V sync, seek/scrub, preview/export parity, long-form revision/recovery, memory-pressure and thermal acceptance on supported physical devices. Five-point video probes and bounded audio decode are structural preflight checks, not full-playback proof.
 
 **Exit gate:** Code Quality and supported-device acceptance must pass for release readiness.
+
+## Editor layout acceptance items carried forward
+
+These user-reported issues remain open for the next verification cycle and must not be marked fixed from source-only geometry changes:
+
+- More panel first-open blank bottom area and first-frame expansion/layout settling.
+- Excess top-bar spacing: distinguish duplicate/hardcoded padding from required Android status-bar and display-cutout insets; preserve safe drawing protection.
+- Timeline vertical resize must resize the actual preview video surface, not only its parent. The largest possible project-aspect-ratio frame must fit the available preview pane without crop/stretch and be centred on both axes.
+- Validate the minimum-preview-height clamp, compact windows, rotation, font scaling and immersive mode.
 
 ## Build discipline
 
