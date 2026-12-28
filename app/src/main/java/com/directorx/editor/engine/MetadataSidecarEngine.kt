@@ -324,7 +324,10 @@ class MetadataSidecarEngine @Inject constructor(
         val completed = withTimeoutOrNull(NativeProcessingPolicy.TIMEOUT_METADATA_SIDECAR_MS) {
             ffmpegEngine.extractSubtitleTrack(uri, track.trackIndex, format, outputFile)
         } ?: false
-        if (!completed || outputFile.length() <= 0L) return false
+        if (!completed || outputFile.length() <= 0L) {
+            AppLog.w(TAG, ffmpegEngine.failureMessageOr("Subtitle sidecar extraction failed"))
+            return false
+        }
         val bytes = readBoundedBytes(outputFile, MAX_SIDECAR_BYTES) ?: return false
         val parsed = CaptionImportEngine.analyze(
             bytes = bytes,
