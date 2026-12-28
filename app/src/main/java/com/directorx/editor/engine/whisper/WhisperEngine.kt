@@ -561,6 +561,10 @@ class WhisperEngine @Inject constructor(
                 offset += chunk.size
             }
             return allSamples to sampleRate
+        } catch (cancelled: CancellationException) {
+            // ensureActive() is checked inside the MediaCodec decode loop.
+            // Cancellation must reach MOLI/VOX rather than becoming an empty transcript.
+            throw cancelled
         } catch (e: Exception) {
             AppLog.w("WhisperEngine", "PCM decode failed for ${uri.redacted()}", e)
             return null
