@@ -7,8 +7,6 @@ import com.directorx.editor.model.AspectRatio
 import com.directorx.editor.model.Clip
 import com.directorx.editor.model.Effect
 import com.directorx.editor.model.EffectType
-import com.directorx.editor.model.Effect
-import com.directorx.editor.model.EffectType
 import com.directorx.editor.model.Project
 import com.directorx.editor.model.TextOverlay
 import com.directorx.editor.model.Track
