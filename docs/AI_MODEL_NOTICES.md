@@ -4,7 +4,7 @@
 >
 # AI model notices and attribution
 
-Director X does not bundle these model weights. Each model is downloaded only after the user chooses Download in the AI tools panel. The application verifies the pinned SHA-256 before creating an ONNX session.
+This file contains per-artifact provenance and rights notes for bundled, optional-download and candidate models. It is not a statement that every listed model is currently packaged or installed. The current 17-file Android bundle is enumerated in [model asset integration](model-assets-integration.md); other catalogue entries may remain user-installed downloads or gated candidates. Runtime download/install paths verify pinned hashes before model use. Review the packaging and rights status of each row before making a distribution claim.
 
 ## Real-ESRGAN x4plus
 
