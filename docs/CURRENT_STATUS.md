@@ -4,11 +4,11 @@
 **Product:** Director X Android application  
 **Status:** Phases 1, 2 and 3 source-engineering closeout are recorded on Alpha; verification and release readiness are not established.
 
-**Engineering audit snapshot:** `cc5954a428af08e01f6c2a7241fe1d6ca182ecae` (28 December 2026). This is the source snapshot reviewed for the Phase 1 engineering closeout; no tests are claimed for this snapshot. This documentation correction is committed separately on `Alpha`.
+**Current audit references:** [Alpha repository audit](REPOSITORY_AUDIT_ALPHA.md) and [licensing status](LICENSING_STATUS.md). The detailed implementation notes below include historical engineering snapshots; use the latest audit SHA and matching CI run for current verification.
 
 This document describes the current Alpha source tree. It supersedes older Gamma-only status snapshots and must not be interpreted as a claim that builds, tests, CI, emulator runs or device acceptance have passed.
 
-All engineering changes are made directly on `Alpha`; no feature branches or pull requests are created. The Code Quality workflow is temporarily `workflow_dispatch`-only during this engineering-first pass. Restore automatic push/PR triggers and run the full verification matrix only after implementation is complete.
+Engineering changes are made directly on `Alpha`; no feature branches or pull requests are created. The `Director X | Code Quality` workflow runs on pushes to `Alpha` and can also be started manually. Its repository, Android/JVM and emulator jobs are separate evidence; results apply only to the exact commit shown in the run.
 
 ## Product architecture
 
@@ -86,7 +86,7 @@ The phase labels above describe source integration only. The outstanding items a
 
 ## Verification and release boundary
 
-No build, test, emulator run, physical-device acceptance, performance/thermal qualification, export parity acceptance or release approval is asserted here. These are the next verification stage after engineering work is complete. Model distribution, upstream licensing and Google Play delivery require their own explicit checks.
+Do not infer build/test/device acceptance from source presence. Current CI results and the audited commit are recorded in `REPOSITORY_AUDIT_ALPHA.md`; physical-device acceptance, performance/thermal qualification, export parity, release signing and Play submission remain separate gates. Model distribution, upstream licensing and Google Play delivery require their own explicit checks.
 
 
 ### Preview edit synchronization follow-through
