@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
           lfs: true
       - name: Validate rights-holder approval and redistribution clearance
-        run: python scripts/validate_release_legal_approval.py
+        run: python3 scripts/validate_release_legal_approval.py
       - name: Configure JDK
         uses: actions/setup-java@v6
         with:
