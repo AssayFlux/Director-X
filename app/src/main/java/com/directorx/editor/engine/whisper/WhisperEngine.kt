@@ -411,7 +411,7 @@ class WhisperEngine @Inject constructor(
             ?: throw IllegalArgumentException("Whisper multilingual model does not support language '$normalizedLanguage'")
         val transcribeToken = vocab.entries.firstOrNull { it.value == "<|transcribe|>" }?.key
             ?: throw IllegalStateException("Whisper multilingual tokenizer is missing the transcribe task token")
-        // Multilingual Whisper shifts special IDs after EOT by one. Its prompt
+        // Multilingual Whisper shifts all special IDs, including EOT, by one. Its prompt
         // explicitly selects the requested language and transcription task.
         val tokenOffset = 1
         val tokens = mutableListOf(
@@ -470,7 +470,7 @@ class WhisperEngine @Inject constructor(
                 idTensor = null
             }
 
-            if (nextToken == WhisperDecoding.EOT) break
+            if (nextToken == WhisperDecoding.EOT + tokenOffset) break
             tokens.add(nextToken.toLong())
             generated.add(nextToken)
         }
