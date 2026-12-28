@@ -5,6 +5,8 @@ import com.directorx.editor.engine.ProjectDocument
 import com.directorx.editor.engine.ProjectDocumentApplicator
 import com.directorx.editor.model.AspectRatio
 import com.directorx.editor.model.Clip
+import com.directorx.editor.model.Effect
+import com.directorx.editor.model.EffectType
 import com.directorx.editor.model.Project
 import com.directorx.editor.model.TextOverlay
 import com.directorx.editor.model.Track
@@ -42,8 +44,11 @@ object AiEditProjectDocumentCompiler {
         val warnings = mutableListOf<String>()
         val clipsByOperation = linkedMapOf<String, Clip>()
 
+        val speedOperations = safePlan.operations.filterIsInstance<AiEditOperation.SetClipSpeed>()
+            .associateBy { it.targetClipOperationId }
         placeOperations.forEach { operation ->
             val asset = assets.getValue(operation.sourceAssetId)
+            val speed = speedOperations[operation.operationId]
             clipsByOperation[operation.operationId] = Clip(
                 id = operation.operationId,
                 assetId = asset.id,
@@ -52,15 +57,34 @@ object AiEditProjectDocumentCompiler {
                 timelineStartMs = operation.timelineStartMs,
                 trimStartMs = operation.sourceStartMs,
                 trimEndMs = operation.sourceEndMs,
+                speed = speed?.speed ?: 1f,
+                isReversed = speed?.reversed ?: false,
             )
         }
 
+        safePlan.operations.filterIsInstance<AiEditOperation.AddClipEffect>().forEach { operation ->
+            val target = clipsByOperation[operation.targetClipOperationId]
+                ?: throw IllegalArgumentException("AI clip effect target is missing")
+            val type = EffectType.valueOf(operation.effectType)
+            val params = EffectType.defaultParams(type) + operation.params
+            clipsByOperation[operation.targetClipOperationId] = target.copy(
+                effects = target.effects + Effect(
+                    id = operation.operationId,
+                    type = type,
+                    params = params,
+                )
+            )
+        }
+
+        // Speed changes alter timeline duration. Check the compiled Clip duration,
+        // not the unmodified source range, so AI cannot silently create overlaps.
         placeOperations.groupBy { it.trackId }.forEach { (trackId, operations) ->
             val sorted = operations.sortedBy { it.timelineStartMs }
             sorted.zipWithNext().forEach { (left, right) ->
-                val leftEnd = left.timelineStartMs + left.sourceEndMs - left.sourceStartMs
+                val leftClip = clipsByOperation.getValue(left.operationId)
+                val leftEnd = left.timelineStartMs + leftClip.durationMs
                 require(leftEnd <= right.timelineStartMs) {
-                    "Granite placed overlapping clips on track $trackId; replan before compilation"
+                    "Granite placed overlapping clips on track $trackId after speed adjustments; replan before compilation"
                 }
             }
         }
@@ -79,18 +103,16 @@ object AiEditProjectDocumentCompiler {
             require(fromIndex >= 0 && orderedTrack.getOrNull(fromIndex + 1)?.operationId == operation.toOperationId) {
                 "Transitions must connect adjacent clips in timeline order"
             }
-            val fromDuration = fromPlacement.sourceEndMs - fromPlacement.sourceStartMs
-            val toDuration = toPlacement.sourceEndMs - toPlacement.sourceStartMs
-            require(fromPlacement.timelineStartMs + fromDuration == toPlacement.timelineStartMs) {
-                "Transitions cannot bridge timeline gaps or overlapping clips"
-            }
-            require(operation.durationMs <= minOf(fromDuration, toDuration)) {
-                "Transition duration exceeds one of its adjacent clips"
-            }
             val from = clipsByOperation[operation.fromOperationId]
                 ?: throw IllegalArgumentException("Transition source clip is missing")
             val to = clipsByOperation[operation.toOperationId]
                 ?: throw IllegalArgumentException("Transition target clip is missing")
+            require(fromPlacement.timelineStartMs + from.durationMs == toPlacement.timelineStartMs) {
+                "Transitions cannot bridge timeline gaps or overlapping clips after speed adjustments"
+            }
+            require(operation.durationMs <= minOf(from.durationMs, to.durationMs)) {
+                "Transition duration exceeds one of its adjacent clips"
+            }
             require(from.tailTransition == null && to.headTransition == null) {
                 "A clip edge cannot receive multiple AI transitions"
             }
