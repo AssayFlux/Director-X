@@ -49,9 +49,9 @@ The project preview, revision-bound patch path, stale-preview rejection, undoabl
 
 1. Keep model delivery fail-closed: the Alpha Code Quality workflow checks out source without downloading every LFS object. Both Android build and instrumentation jobs fetch the complete set of Android-packaged model payloads (Silero VAD, YAMNet and its class map, EfficientDet-Lite0, Pose Landmarker Lite, Whisper tiny.en, Kokoro/Piper TTS, SAM2 and SelfieSegmenter); the repository-only job fetches no model weights. Gradle rejects unresolved LFS pointer files before bundled assets are packaged. A Python regression contract protects this selective-fetch policy.
 2. Complete transaction rollback/recovery and audit cancellation/resource declarations across every Android-hosted and native worker. The critical AI preview and native media cancellation paths are hardened, but this is not yet proof that every adapter is interruption-safe.
-3. Extend typed AI-edit operations only when the canonical ProjectDocument, preview and export paths support the same semantics.
+3. Speed/reverse, clip transforms and allowlisted effects are represented in typed plans and compiled into canonical Clip fields; verify identical preview/export semantics before extending the operation vocabulary further.
 4. Route remaining media operations through MOLI where this adds admission, cancellation, progress or stable failure handling; retain direct typed native calls where they are already the safer boundary.
-5. Complete user-visible progress and stable error mapping for native media operations.
+5. NativeMediaBridge now polls native job progress and streams monotonic callbacks while work runs. Wire those callbacks through every user-facing operation and add stable, typed failure categories across direct native media paths.
 6. Expand preview validation from sampled structural checks to full playback and A/V sync acceptance; verify preview/export parity.
 7. Complete multilingual Whisper (tokenizer sidecar, multilingual decoder prompts and language handling) and resolve or explicitly retain the SigLIP2 runtime/QNN compatibility gate; do not activate either from asset presence alone.
 8. Reconcile all architecture and contributor docs to Alpha and the actual 22-entry MOLI worker catalogue (including planner/native utility roles where applicable).
