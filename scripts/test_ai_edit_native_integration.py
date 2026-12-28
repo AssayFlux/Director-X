@@ -166,6 +166,22 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("LaunchedEffect(state.panels.isOpen(PanelId.AUTO_EDIT))", utility_host)
         self.assertIn("viewModel.refreshGraniteEditModelStatus()", utility_host)
 
+    def test_android_host_dispatch_rechecks_native_cancellation_after_blocking_worker(self):
+        orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
+        dispatch = orchestrator.split("fun executeNativeWorker(", 1)[1].split("    /**", 1)[0]
+        self.assertIn("currentCoroutineContext().ensureActive()", dispatch)
+        self.assertIn("MoliEngineBridge.isNativeJobCancelled(jobId)", dispatch)
+        self.assertIn("cancelled before Android dispatch", dispatch)
+        self.assertIn("cancelled during Android execution", dispatch)
+        self.assertLess(
+            dispatch.index("val result = when (codename.uppercase())"),
+            dispatch.index("cancelled during Android execution"),
+        )
+        self.assertLess(
+            dispatch.index("cancelled during Android execution"),
+            dispatch.index("result\\n            } finally"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
