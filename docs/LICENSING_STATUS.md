@@ -6,6 +6,14 @@
 
 This is an engineering inventory, not legal advice or a legal opinion. A source repository, checksum, copied license, model card, generated SBOM or in-app notice does not independently establish redistribution or commercial-use rights.
 
+## Engineering versus commercial distribution
+
+**Commercial licensing is not a source-engineering or Code Quality CI gate.** Development builds, QA builds, unit tests, static analysis, integration work and repository maintenance must continue while owner/legal evidence is being assembled. The Code Quality workflow may test the licensing validator itself, but must not require a completed commercial licence or approved production-rights record.
+
+Commercial use of each third-party component is governed by that component's actual upstream licence and any separate model/asset terms. Do not impose a blanket non-commercial restriction on upstream MIT, Apache-2.0, BSD, zlib, LGPL, GPL, CC0 or other licensed material; preserve each author's required notices and conditions. Conversely, do not assume that a permissive code licence also covers model weights, voices, fonts, datasets or other non-code assets.
+
+The Director X-authored project terms are a separate proprietary-rights question. The current draft is not a customer-facing app EULA, subscription agreement or proof of rights ownership. It must not be presented as a final commercial licence. Any production distribution still requires the actual rights holder's authorization and evidence that every included third-party binary and asset may be distributed in the intended commercial channel. This production-only control must not be moved into ordinary engineering/QA CI or bypassed by marking unresolved rights as approved.
+
 ## 1. Owner decisions recorded
 
 The owner has selected a **mixed licensing model**: Director X-authored material is intended to remain proprietary, while third-party software and assets retain their respective upstream licences. The owner intends Google Play distribution with in-app purchases and subscriptions and no advertising. Android/Google Play is the first target; Apple and desktop are future possibilities only.
