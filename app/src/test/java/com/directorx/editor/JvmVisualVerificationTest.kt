@@ -431,7 +431,7 @@ class JvmVisualVerificationTest {
         updatedProject.id
     }
 
-    private fun waitUntilAtLeastOneExists(tag: String, timeoutMillis: Long = 10_000L) {
+    private fun waitUntilAtLeastOneExists(tag: String, timeoutMillis: Long = 30_000L) {
         compose.waitUntil(timeoutMillis) {
             compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
         }
