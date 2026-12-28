@@ -1113,7 +1113,9 @@ public:
         };
     }
     std::uint64_t estimated_memory_bytes(const moli::engine::Payload&) const noexcept override {
-        std::uint64_t mebibytes = 128;
+        // Unknown Android host codenames must fail closed in Engine::run;
+        // never let a newly registered worker inherit a generic 128 MiB guess.
+        std::uint64_t mebibytes = 0;
         if (code_ == "PIXEL") mebibytes = 96;
         else if (code_ == "VOX") mebibytes = 256;
         // PCM chunk assembly temporarily holds both chunk and contiguous copies.
@@ -1131,7 +1133,7 @@ public:
         else if (code_ == "BEAT") mebibytes = 256;
         else if (code_ == "SCENE") mebibytes = 256;
         else if (code_ == "GRANITE_EDIT") mebibytes = 2200;
-        return mebibytes * 1024ULL * 1024ULL;
+        return mebibytes == 0 ? 0 : mebibytes * 1024ULL * 1024ULL;
     }
     moli::engine::ToolResult execute(
         const moli::engine::ToolContext& context,
