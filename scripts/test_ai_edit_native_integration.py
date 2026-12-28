@@ -38,7 +38,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('capability("VAD", sileroVad.isModelReady()', host)
         self.assertIn('"PIXEL", "VOX", "VISION", "VAD"', orchestrator)
         self.assertIn('runAiEditAnalysisWorker("VAD", uri)', orchestrator)
-        self.assertIn('require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "BEAT"))', orchestrator)
+        self.assertIn('require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "YAMNET", "OBJECTS", "POSE", "BEAT"))', orchestrator)
         self.assertIn('item.put("speechActivity"', orchestrator)
         self.assertIn('else if (code_ == "VAD") mebibytes = 96;', native)
         self.assertIn('{"VAD", "Speech activity detection and silence segmentation"', catalog)
