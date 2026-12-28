@@ -210,7 +210,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
                 val inputs = JSONObject(inputsJson)
                 val result = when (codename.uppercase()) {
-                    "PIXEL", "VOX", "VISION" ->
+                    "PIXEL", "VOX", "VISION", "VAD" ->
                         executePhaseOneWorker(codename, inputs, progress).toString()
                     "TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT", "SCENE", "BEAT" ->
                         executePhaseTwoWorker(codename, inputs, progress).toString()
