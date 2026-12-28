@@ -176,6 +176,20 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("estimated_memory_bytes", granite)
         self.assertIn("context.report_progress", granite)
         self.assertIn("context.cancellation.stop_requested()", granite)
+    def test_android_phase_hosts_check_cancellation_and_report_progress(self):
+        orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
+        hosts = (
+            "app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseOneWorkerHost.kt",
+            "app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt",
+            "app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseThreeWorkerHost.kt",
+        )
+        for path in hosts:
+            source = self.read(path)
+            self.assertIn("currentCoroutineContext().ensureActive()", source, path)
+            self.assertIn("onProgress(", source, path)
+        dispatch = orchestrator.split("fun executeNativeWorker(", 1)[1].split("    /**", 1)[0]
+        self.assertIn("cleanupCancelledWorkerOutput(result)", dispatch)
+        self.assertIn("cancelled during Android execution", dispatch)
     def test_native_host_dispatches_to_checksum_verified_granite_model(self):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
