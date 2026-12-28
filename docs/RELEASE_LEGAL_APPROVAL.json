@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "status": "blocked",
+  "approved_source_parent_commit": "",
+  "approved_by": "",
+  "legal_reviewer": "",
+  "legal_review_reference": "",
+  "approval_date": "",
+  "approved_distribution_channels": [],
+  "approvals": {
+    "rights_holder_authorized_project_terms": false,
+    "project_license_placeholders_resolved": false,
+    "upstream_software_and_sbom_reviewed": false,
+    "ffmpeg_distribution_obligations_reviewed": false,
+    "all_model_and_non_code_asset_rights_cleared": false,
+    "in_app_notices_reconciled_to_release": false,
+    "privacy_and_data_safety_verified": false,
+    "security_review_completed": false
+  },
+  "notes": "BLOCKED template. Rights holder and qualified reviewers must complete this record. Approval must be committed as a separate final commit immediately after the exact source commit reviewed; approved_source_parent_commit must equal that commit's parent SHA."
+}
