@@ -458,7 +458,9 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 | [Google Play Billing](docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md) | Membership and billing implementation notes |
 | [Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) | Release preparation and owner acceptance gates |
 | [AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md) | Production bundle workflow |
-| [Alpha repository audit](docs/REPOSITORY_AUDIT_ALPHA.md) | Current repository, licensing, model, security and verification audit |\n| [Licensing status](docs/LICENSING_STATUS.md) | Current licensing blockers and release evidence requirements |\n| [SABNAM](docs/SABNAM.md) | AI editing tool identity and engineering architecture |
+| [Alpha repository audit](docs/REPOSITORY_AUDIT_ALPHA.md) | Current repository, licensing, model, security and verification audit |
+| [Licensing status](docs/LICENSING_STATUS.md) | Current licensing blockers and release evidence requirements |
+| [SABNAM](docs/SABNAM.md) | AI editing tool identity and engineering architecture |
 | [Version control](docs/VERSIONING.md) | Canonical Android and Google Play version maintenance |
 | [MADAM](MADAM/README.md) | Memory Allocation, Diagnostics, Automation & Adaptive Management subsystem and model safety contract |
 | [Licences](Licences/README.md) | Central third-party software and model licence collection |
