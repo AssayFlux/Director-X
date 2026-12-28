@@ -769,6 +769,7 @@
     <string name="settings_segmentation_removed_feedback">Modelo de segmentación eliminado. Se liberó %1$s.</string>
     <string name="settings_segmentation_remove_failed_feedback">La segmentación no se pudo eliminar. Inténtelo de nuevo desde Herramientas de IA.</string>
     <string name="settings_about">Acerca de</string>
+    <string name="settings_ai_editing_tool">Herramienta de edición con IA</string>
     <string name="settings_about_description">Detalles de compilación y motor para solución de problemas y soporte.</string>
     <string name="settings_version">Versión</string>
     <string name="settings_engine">motor</string>
