@@ -161,6 +161,13 @@ private const val WAVEFORM_FALLBACK_WINDOW_MS = 15_000L
 private const val SUGGESTION_SNOOZE_STATE_KEY = "editingSuggestionSnoozeUntil"
 private const val SUGGESTION_SNOOZE_MS = 30 * 60 * 1_000L
 
+private data class EditorPreviewRenderKey(
+    val tracks: List<Track>,
+    val trackedObjects: List<TrackedObject>,
+    val exportConfig: ExportConfig,
+    val projectAspectRatio: AspectRatio,
+)
+
 @HiltViewModel
 class EditorViewModel @Inject constructor(
     private val videoEngine: VideoEngine,
@@ -710,6 +717,23 @@ class EditorViewModel @Inject constructor(
             )
         }
 
+        // A single render-key observer is the safety net for every editing tool.
+        // Explicit tool callbacks still provide immediate/debounced refreshes; this
+        // observer catches any future or legacy mutator that changes render inputs
+        // but forgets to request a preview rebuild. Timeline chrome-only changes are
+        // filtered out by previewRenderKey().
+        viewModelScope.launch {
+            _state
+                .map(::previewRenderKey)
+                .distinctUntilChanged()
+                .collect { renderKey ->
+                    if (renderKey != lastScheduledPreviewRenderKey) {
+                        lastScheduledPreviewRenderKey = renderKey
+                        schedulePlayerTimelineRebuild(debounceMs = 100L)
+                    }
+                }
+        }
+
         viewModelScope.launch {
             _state
                 .map(::dirtyTrackingKey)
@@ -1141,12 +1165,26 @@ class EditorViewModel @Inject constructor(
      * their CPU work, but cannot replace a newer edit's preview.
      */
     private var previewRebuildGeneration = 0L
+    // The render key prevents tool mutations from silently leaving a stale preview.
+    // UI-only track sizing/collapse/lock state is excluded from the composition identity.
+    private var lastScheduledPreviewRenderKey: EditorPreviewRenderKey? = null
+
+    private fun previewRenderKey(state: EditorState = _state.value): EditorPreviewRenderKey =
+        EditorPreviewRenderKey(
+            tracks = state.tracks.map { track ->
+                track.copy(isLocked = false, showWaveform = false, trackHeight = 64, isCollapsed = false)
+            },
+            trackedObjects = state.trackedObjects,
+            exportConfig = state.exportConfig,
+            projectAspectRatio = state.project.aspectRatio,
+        )
 
     private fun rebuildPlayerTimeline() {
         schedulePlayerTimelineRebuild(debounceMs = 0L)
     }
 
     private fun schedulePlayerTimelineRebuild(debounceMs: Long) {
+        lastScheduledPreviewRenderKey = previewRenderKey()
         previewRebuildJob?.cancel()
         val generation = ++previewRebuildGeneration
         previewRebuildJob = viewModelScope.launch {
@@ -1161,6 +1199,7 @@ class EditorViewModel @Inject constructor(
      * manual edit supersedes it rather than allowing an obsolete graph to win.
      */
     private suspend fun rebuildPlayerTimelineAndAwait(): Boolean {
+        lastScheduledPreviewRenderKey = previewRenderKey()
         val previousBuild = previewRebuildJob
         previousBuild?.cancel()
         previousBuild?.join()
