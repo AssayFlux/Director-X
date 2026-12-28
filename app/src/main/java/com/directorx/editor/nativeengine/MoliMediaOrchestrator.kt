@@ -361,6 +361,40 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     warnings.put("Speech activity detection skipped for ${asset.id}: verified Silero VAD model is not ready")
                 }
 
+                if (ready("YAMNET")) {
+                    try {
+                        val events = runAiEditAnalysisWorker("YAMNET", uri)
+                        val sourceWindows = events.optJSONArray("windows") ?: JSONArray()
+                        val compactWindows = JSONArray()
+                        val stride = maxOf(1, (sourceWindows.length() + 23) / 24)
+                        var index = 0
+                        while (index < sourceWindows.length() && compactWindows.length() < 24) {
+                            val window = sourceWindows.optJSONObject(index)
+                            if (window != null) {
+                                val sourceClasses = window.optJSONArray("classes") ?: JSONArray()
+                                val classes = JSONArray()
+                                for (classIndex in 0 until minOf(sourceClasses.length(), 3)) {
+                                    val category = sourceClasses.optJSONObject(classIndex) ?: continue
+                                    classes.put(JSONObject().put("label", category.optString("label").take(80))
+                                        .put("score", category.optDouble("score")))
+                                }
+                                compactWindows.put(JSONObject().put("startMs", window.optLong("start_ms"))
+                                    .put("classes", classes))
+                            }
+                            index += stride
+                        }
+                        item.put("audioEvents", JSONObject()
+                            .put("engine", "YAMNet AudioSet 521-class TFLite")
+                            .put("windows", compactWindows))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("Audio event classification unavailable for ${asset.id}: ${failure.message ?: "YAMNet inference failed"}")
+                    }
+                } else {
+                    warnings.put("Audio event classification skipped for ${asset.id}: verified YAMNet model or class map is not ready")
+                }
+
                 if (asset.durationMs <= MAX_AI_EDIT_RHYTHM_ANALYSIS_MS) {
                     try {
                         val rhythm = runAiEditAnalysisWorker("BEAT", uri)
@@ -393,7 +427,6 @@ class MoliMediaOrchestrator @Inject internal constructor(
             .put("warnings", warnings)
             .put("unavailableSignals", JSONArray()
                 .put("Whisper multilingual: tokenizer, vocabulary and language-token contract not verified")
-                .put("YAMNet: class map/window contract/runtime adapter not verified")
                 .put("EfficientDet and Pose: model metadata/runtime/license acceptance pending")
                 .put("SigLIP2: archive contents/tokenizer/processor/runtime/license acceptance pending"))
     }
