@@ -406,11 +406,11 @@ class SmartReframeEngine @Inject constructor(
     ): ReframeStrategy = Companion.resolveStrategy(rawCenters, preferred)
 
     companion object {
-        private const val TAG = "SmartReframe"
-        private const val ANALYSIS_SIZE = 256
-        private const val MAX_SAMPLED_FRAMES = 600
-        private const val MAX_VIDEO_DURATION_MS = 10 * 60 * 1_000L
-        private const val MAX_SOURCE_PIXELS = 40_000_000L
+        internal const val TAG = "SmartReframe"
+        internal const val ANALYSIS_SIZE = 256
+        internal const val MAX_SAMPLED_FRAMES = 600
+        internal const val MAX_VIDEO_DURATION_MS = 10 * 60 * 1_000L
+        internal const val MAX_SOURCE_PIXELS = 40_000_000L
 
         fun smoothCropTrajectory(
             centers: List<Pair<Float, Float>>,
@@ -446,11 +446,11 @@ class SmartReframeEngine @Inject constructor(
         // Generation-pinned so the artifact cannot silently change under the
         // floating `latest` alias. Validated 2026-07-13: 229,746 bytes,
         // SHA-256 b4578f35...0152f.
-        private const val MODEL_URL =
+        internal const val MODEL_URL =
             "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite?generation=1682480001393569"
-        private const val MODEL_SHA256 =
+        internal const val MODEL_SHA256 =
             "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f"
-        private const val MIN_MODEL_BYTES = 32L * 1024L
-        private const val MODEL_ESTIMATED_BYTES = 229_746L
+        internal const val MIN_MODEL_BYTES = 32L * 1024L
+        internal const val MODEL_ESTIMATED_BYTES = 229_746L
     }
 }
