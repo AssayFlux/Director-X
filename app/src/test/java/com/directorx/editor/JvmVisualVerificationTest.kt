@@ -122,12 +122,17 @@ class JvmVisualVerificationTest {
         capture("editor-high-contrast-cream.png")
 
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT).performClick()
+        // ExportSheet is hosted by AnimatedVisibility. Drain the Compose frame
+        // clock after the click so this visual test observes the settled panel,
+        // rather than waiting on wall-clock time while an animation is pending.
+        compose.waitForIdle()
         waitUntilAtLeastOneExists(DirectorXTestTags.EXPORT_SHEET)
         capture("export-sheet-high-contrast-cream.png")
         compose.onNodeWithTag(DirectorXTestTags.EXPORT_CLOSE).performClick()
 
         updateAppearance(AppearanceMode.DARK)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT).performClick()
+        compose.waitForIdle()
         waitUntilAtLeastOneExists(DirectorXTestTags.EXPORT_SHEET)
         capture("export-sheet-cream.png")
         compose.onNodeWithTag(DirectorXTestTags.EXPORT_CLOSE).performClick()
