@@ -59,6 +59,31 @@ class WhisperDecodingTest {
     }
 
     @Test
+    fun multilingualSpecialTokenOffsetKeepsTimestampAndNoSpeechIdsAligned() {
+        val decode = WhisperDecoding.ChunkDecode(tokenOffset = 1)
+        val scores = FloatArray(vocabSize + 1) { -100f }.also {
+            it[NO_SPEECH + 1] = 10f
+            it[ts(0.0) + 1] = 9f
+        }
+        assertEquals(ts(0.0) + 1, decode.next(scores, emptyList()))
+        assertTrue(decode.isSilence(generatedCount = 1))
+    }
+
+    @Test
+    fun multilingualTimestampTokensAreConvertedBackToUnshiftedMilliseconds() {
+        val segments = WhisperDecoding.segments(
+            generated = listOf(TIMESTAMP_BEGIN + 1, the, ts(0.5) + 1),
+            chunkOffsetMs = 200L,
+            chunkDurationMs = 1_000L,
+            decode = { "the" },
+            tokenOffset = 1,
+        )
+        assertEquals(1, segments.size)
+        assertEquals(200L, segments.single().startMs)
+        assertEquals(700L, segments.single().endMs)
+    }
+
+    @Test
     fun multilingualPromptKeepsTextSuppressionIdsUnshifted() {
         val multilingual = WhisperDecoding.ChunkDecode(tokenOffset = 1)
         val scores = FloatArray(vocabSize + 1) { -100f }.also {
