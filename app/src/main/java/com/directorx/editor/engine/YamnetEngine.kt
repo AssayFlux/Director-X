@@ -63,8 +63,10 @@ class YamnetEngine @Inject constructor(
     fun isModelReady(): Boolean {
         val model = File(context.filesDir, MODEL_PATH)
         val classMap = File(context.filesDir, LABELS_PATH)
-        return model.isFile && model.length() >= MIN_MODEL_BYTES &&
+        val payloadVerified = model.isFile && model.length() >= MIN_MODEL_BYTES &&
             sha256(model) == MODEL_SHA256 && classMap.isFile && classMap.length() > 1_000L
+        if (!payloadVerified) return false
+        return runCatching { getLabels().size == CLASS_COUNT }.getOrDefault(false)
     }
 
     suspend fun classify(
