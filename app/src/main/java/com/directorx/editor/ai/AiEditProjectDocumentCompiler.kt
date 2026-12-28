@@ -46,9 +46,12 @@ object AiEditProjectDocumentCompiler {
 
         val speedOperations = safePlan.operations.filterIsInstance<AiEditOperation.SetClipSpeed>()
             .associateBy { it.targetClipOperationId }
+        val transformOperations = safePlan.operations.filterIsInstance<AiEditOperation.SetClipTransform>()
+            .associateBy { it.targetClipOperationId }
         placeOperations.forEach { operation ->
             val asset = assets.getValue(operation.sourceAssetId)
             val speed = speedOperations[operation.operationId]
+            val transform = transformOperations[operation.operationId]
             clipsByOperation[operation.operationId] = Clip(
                 id = operation.operationId,
                 assetId = asset.id,
@@ -59,6 +62,14 @@ object AiEditProjectDocumentCompiler {
                 trimEndMs = operation.sourceEndMs,
                 speed = speed?.speed ?: 1f,
                 isReversed = speed?.reversed ?: false,
+                rotation = transform?.rotationDegrees ?: 0f,
+                scaleX = transform?.scaleX ?: 1f,
+                scaleY = transform?.scaleY ?: 1f,
+                positionX = transform?.positionX ?: 0f,
+                positionY = transform?.positionY ?: 0f,
+                opacity = transform?.opacity ?: 1f,
+                flipHorizontal = transform?.flipHorizontal ?: false,
+                flipVertical = transform?.flipVertical ?: false,
             )
         }
 
