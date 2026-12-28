@@ -17,9 +17,6 @@ import java.nio.LongBuffer
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.max
 import kotlin.math.min
 
 data class SpeechActivitySegment(val startMs: Long, val endMs: Long) {
@@ -107,7 +104,7 @@ class SileroVadEngine @Inject constructor(
             decoded.sampleRate.toLong() * MAX_DURATION_MS) {
             "Silero VAD decoded audio exceeds its five-minute processing limit"
         }
-        val mono16k = resampleMono16k(decoded.samples, decoded.sampleRate, decoded.channelCount)
+        val mono16k = AudioModelPreprocessor.toMono16k(decoded.samples, decoded.sampleRate, decoded.channelCount)
         require(mono16k.isNotEmpty()) { "Silero VAD could not resample source audio" }
 
         sessionMutex.withLock {
@@ -197,31 +194,6 @@ class SileroVadEngine @Inject constructor(
         sessionEnvironment = environment
         sessionHandle = created
         return created
-    }
-
-    private fun resampleMono16k(samples: ShortArray, sourceRate: Int, channels: Int): FloatArray {
-        require(sourceRate > 0 && channels > 0 && samples.size % channels == 0)
-        val inputFrames = samples.size / channels
-        if (inputFrames == 0) return FloatArray(0)
-        val outputFrames = ceil(inputFrames.toDouble() * SAMPLE_RATE / sourceRate).toInt()
-        val output = FloatArray(outputFrames)
-        val ratio = sourceRate.toDouble() / SAMPLE_RATE
-        for (index in output.indices) {
-            val sourcePosition = index * ratio
-            val left = floor(sourcePosition).toInt().coerceIn(0, inputFrames - 1)
-            val right = min(left + 1, inputFrames - 1)
-            val fraction = (sourcePosition - left).toFloat()
-            var leftMono = 0f
-            var rightMono = 0f
-            for (channel in 0 until channels) {
-                leftMono += samples[left * channels + channel] / 32768f
-                rightMono += samples[right * channels + channel] / 32768f
-            }
-            leftMono /= channels
-            rightMono /= channels
-            output[index] = (leftMono + (rightMono - leftMono) * fraction).coerceIn(-1f, 1f)
-        }
-        return output
     }
 
     private fun sha256(file: File): String {
