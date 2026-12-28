@@ -2543,7 +2543,7 @@ extern "C" JNIEXPORT jfloat JNICALL
 Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeGetJobProgress(JNIEnv*, jobject, jlong id) {
     std::lock_guard<std::mutex> lock(g_jobs_mutex);
     const auto it = g_jobs.find(id);
-    if (it == g_jobs.end()) return 1.0f;
+    if (it == g_jobs.end()) return -1.0f;
     return static_cast<jfloat>(it->second->progress.load(std::memory_order_acquire));
 }
 extern "C" JNIEXPORT jstring JNICALL
