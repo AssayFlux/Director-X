@@ -4906,13 +4906,24 @@ class EditorViewModel @Inject constructor(
         _state.update {
             it.copyMedia { media ->
                 media.copy(
-                    metadataSidecarExport = MetadataSidecarExportUiState(isExporting = true)
+                    metadataSidecarExport = MetadataSidecarExportUiState(isExporting = true, progress = 0f)
                 )
             }
         }
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                metadataSidecarEngine.export(uri, track, format)
+                metadataSidecarEngine.export(uri, track, format) { progress ->
+                    _state.update { current ->
+                        current.copyMedia { media ->
+                            media.copy(
+                                metadataSidecarExport = media.metadataSidecarExport.copy(
+                                    isExporting = true,
+                                    progress = progress.coerceIn(0f, 1f),
+                                )
+                            )
+                        }
+                    }
+                }
             }
             val next = when (result) {
                 is MetadataSidecarExportResult.Success -> {
