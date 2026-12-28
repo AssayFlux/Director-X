@@ -2072,6 +2072,17 @@ class EditorViewModel @Inject constructor(
         }
         pauseIfPlaying()
         videoEngine.resetExportState()
+        // Playback/export engine callbacks can publish state while the toolbar
+        // action is being handled. Preserve the user's explicit panel request
+        // after those side effects; only reopen when a callback closed it.
+        _state.update { current ->
+            if (current.panels.isOpen(PanelId.EXPORT_SHEET)) {
+                current
+            } else {
+                val defaultDisclosure = AiUsageLedger.discloseToggleDefaultOn(current.aiUsageLedger)
+                dismissedPanelState(current).openExportSheet(defaultDisclosure)
+            }
+        }
     }
     fun hideExportSheet() {
         _state.update { s ->

@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -122,7 +124,11 @@ class JvmVisualVerificationTest {
         updateAppearance(AppearanceMode.HIGH_CONTRAST_DARK)
         capture("editor-high-contrast-cream.png")
 
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT).performClick()
+        val exportButton = compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT)
+        exportButton.assertIsDisplayed().assertIsEnabled()
+        // Exercise the real touch path used by an editor, not only the semantic
+        // click shortcut. This verifies the visible toolbar control dispatches.
+        exportButton.performTouchInput { click(center) }
         // Verify the ViewModel accepted the toolbar action before waiting for
         // the animated panel content. This distinguishes a missed click/state
         // transition from a panel-host composition or visibility regression.
@@ -133,7 +139,8 @@ class JvmVisualVerificationTest {
         compose.onNodeWithTag(DirectorXTestTags.EXPORT_CLOSE).performClick()
 
         updateAppearance(AppearanceMode.DARK)
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT).performClick()
+        exportButton.assertIsDisplayed().assertIsEnabled()
+        exportButton.performTouchInput { click(center) }
         waitUntilPanelOpen("EXPORT_SHEET")
         compose.waitForIdle()
         waitUntilAtLeastOneExists(DirectorXTestTags.EXPORT_SHEET)
