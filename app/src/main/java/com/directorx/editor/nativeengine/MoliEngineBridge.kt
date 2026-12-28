@@ -55,8 +55,22 @@ internal object MoliEngineBridge {
     private external fun nativeCancelJob(jobId: String): Boolean
     private external fun nativePollJobEvents(jobId: String): String
     private external fun nativeFinishJob(jobId: String)
+    private external fun nativeAcquireExternalMemory(reservationId: String, requestedBytes: Long): String
+    private external fun nativeReleaseExternalMemory(reservationId: String): Boolean
 
     fun isLoaded(): Boolean = loaded
+
+    /** Reserve a direct native media workload from the same MADAM controller as MOLI Tools. */
+    fun acquireExternalMemory(reservationId: String, requestedBytes: Long): String {
+        check(loaded) { "MADAM native memory admission is not loaded" }
+        require(reservationId.isNotBlank() && requestedBytes > 0L)
+        return nativeAcquireExternalMemory(reservationId, requestedBytes)
+    }
+
+    /** Release an external native media reservation after its worker has drained. */
+    fun releaseExternalMemory(reservationId: String): Boolean =
+        loaded && reservationId.isNotBlank() &&
+            runCatching { nativeReleaseExternalMemory(reservationId) }.getOrDefault(false)
 
     /** Attach the Android orchestrator so native Tool calls can enter Kotlin engines. */
     fun attachHostDispatcher(dispatcher: Any) {
