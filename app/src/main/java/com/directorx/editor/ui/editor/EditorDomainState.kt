@@ -184,6 +184,7 @@ data class MetadataSidecarExportFile(
 
 data class MetadataSidecarExportUiState(
     val isExporting: Boolean = false,
+    val progress: Float = 0f,
     val file: MetadataSidecarExportFile? = null,
     val message: String? = null,
     val errorMessage: String? = null,
