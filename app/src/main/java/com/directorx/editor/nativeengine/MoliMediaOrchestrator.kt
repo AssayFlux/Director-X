@@ -518,15 +518,50 @@ class MoliMediaOrchestrator @Inject internal constructor(
             }
             analyzed.put(item)
         }
+        // Report capability state from the live native registry and Android adapters.
+        // Do not label already-integrated, consent-gated workers as unavailable merely
+        // because another optional model in the intake catalogue is still blocked.
+        val modelCapabilities = JSONObject()
+        val unavailableSignals = JSONArray()
+        listOf("VOX", "VISION", "VAD", "YAMNET", "OBJECTS", "POSE").forEach { code ->
+            val registered = isWorkerAvailable(code)
+            val available = ready(code)
+            modelCapabilities.put(code, JSONObject()
+                .put("registered", registered)
+                .put("available", available)
+                .put("availability", when {
+                    available -> "ready"
+                    !registered -> "not_registered"
+                    code == "VISION" || code == "OBJECTS" || code == "POSE" -> "model_or_consent_gated"
+                    else -> "verified_model_required"
+                }))
+            if (!available) {
+                val reason = when (code) {
+                    "VOX" -> "Whisper tiny.en: verified English-only model is not ready"
+                    "VISION" -> "Smart reframe: MediaPipe model or current user consent is unavailable"
+                    "VAD" -> "Silero VAD: pinned ONNX model is not installed and verified"
+                    "YAMNET" -> "YAMNet: pinned TFLite model or 521-class label map is not installed and verified"
+                    "OBJECTS" -> "EfficientDet-Lite0: pinned model or current MediaPipe consent is unavailable"
+                    "POSE" -> "Pose Landmarker Lite: pinned task bundle or current MediaPipe consent is unavailable"
+                    else -> "$code is unavailable"
+                }
+                unavailableSignals.put(reason)
+            }
+        }
+        unavailableSignals.put(
+            "Whisper multilingual: tokenizer sidecar and multilingual decoder/language-token contract are not integrated"
+        )
+        unavailableSignals.put(
+            "SigLIP2 W8A16: QNN execution provider/runtime compatibility and target-device acceptance are not integrated"
+        )
+
         JSONObject()
             .put("schemaVersion", 1)
             .put("analysisMode", "offline_verified_adapters")
             .put("assets", analyzed)
+            .put("modelCapabilities", modelCapabilities)
             .put("warnings", warnings)
-            .put("unavailableSignals", JSONArray()
-                .put("Whisper multilingual: tokenizer, vocabulary and language-token contract not verified")
-                .put("EfficientDet and Pose: model metadata/runtime/license acceptance pending")
-                .put("SigLIP2: archive contents/tokenizer/processor/runtime/license acceptance pending"))
+            .put("unavailableSignals", unavailableSignals)
     }
 
     /**
