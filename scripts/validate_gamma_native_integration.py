@@ -347,6 +347,29 @@ def main() -> None:
     missing_operations = [name for name in required_operations if name not in bridge_calls]
     if missing_operations:
         fail(f"FFmpegEngine is not routed through required typed native operations: {missing_operations}")
+    if "suspend fun runJob(" in native_bridge:
+        fail("NativeMediaBridge must not duplicate FFmpegEngine's native job lifecycle owner")
+    for contract in (
+        "MoliEngineBridge.acquireExternalMemory(reservationId, memoryEstimateBytes)",
+        "MoliEngineBridge.releaseExternalMemory(reservationId)",
+        "var workerStarted = false",
+        "else if (!workerStarted)",
+        "MEMORY_VIDEO_HEAVY_BYTES",
+    ):
+        if contract not in ffmpeg_engine:
+            fail(f"FFmpegEngine is missing shared MADAM admission/cancellation contract: {contract}")
+    moli_bridge = (JNI / "moli_bridge.cpp").read_text(encoding="utf-8")
+    engine_header = (ROOT / "engine/core/include/moli/engine/engine.hpp").read_text(encoding="utf-8")
+    engine_source = (ROOT / "engine/core/src/engine.cpp").read_text(encoding="utf-8")
+    for contract, source in (
+        ("nativeAcquireExternalMemory", moli_bridge),
+        ("nativeReleaseExternalMemory", moli_bridge),
+        ("acquire_external_memory", engine_header),
+        ("release_external_memory", engine_header),
+        ("admission_controller_->acquire(reservation_id, requested_bytes)", engine_source),
+    ):
+        if contract not in source:
+            fail(f"Shared MADAM direct-media admission contract is missing: {contract}")
     # The FFmpeg wrapper owns a dedicated native worker thread. Cancellation
     # signals JNI and joins the native operation before SAF descriptors/staged
     # inputs are released; this is stronger than a fire-and-forget cancellation hook.
