@@ -9,6 +9,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+private const val MAX_STAGED_PROBE_BYTES = 2L * 1024L * 1024L * 1024L
+
 /** JNI boundary. Feature code depends on NativeMediaEngine contracts, never this object. */
 internal object NativeMediaBridge {
     private val libraryLoaded: Boolean = runCatching {
@@ -172,12 +174,28 @@ internal object NativeMediaBridge {
      * seeking. Android owns URI access and staging, while native C++ owns probing.
      */
     fun probeContentUri(context: Context, uri: Uri, jobId: Long): String {
+        require(uri.scheme == "content" || uri.scheme == "file") {
+            "Native media probe accepts only local content:// or file:// URIs"
+        }
         val staged = java.io.File.createTempFile("directorx-native-probe-", ".media", context.cacheDir)
         try {
             val source = context.contentResolver.openInputStream(uri)
                 ?: throw IllegalArgumentException("Unable to open media document")
             source.use { input ->
-                staged.outputStream().buffered().use { output -> input.copyTo(output, 64 * 1024) }
+                staged.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var copied = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (count == 0) continue
+                        require(copied <= MAX_STAGED_PROBE_BYTES - count) {
+                            "Selected media exceeds the native probe staging limit"
+                        }
+                        copied += count
+                        output.write(buffer, 0, count)
+                    }
+                }
             }
             if (!staged.isFile || staged.length() <= 0L) {
                 throw IllegalArgumentException("Selected media document is empty")
