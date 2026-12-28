@@ -7303,14 +7303,18 @@ class EditorViewModel @Inject constructor(
         val importedTracks = ensureEditorTracks(imported.tracks)
         val firstTrack = importedTracks.firstOrNull { it.clips.isNotEmpty() } ?: importedTracks.firstOrNull()
         val firstClip = firstTrack?.clips?.firstOrNull()
-        saveUndoState("AI edit")
+        // Capture the pre-AI state, but append it to undo history in the same
+        // atomic StateFlow update as the project mutation. If a manual edit wins
+        // the race, the revision check rejects this commit without deleting that
+        // manual edit's most-recent undo entry.
+        val undoBeforeCommit = captureUndoAction("AI edit")
         try {
             _state.update { current ->
                 check(current.project.id == patchedDocument.project.id &&
                     currentProjectFingerprint(current) == expectedProjectRevision) {
                     "Project changed before the AI timeline could be committed"
                 }
-                recalculateDuration(current.copy(
+                val committed = recalculateDuration(current.copy(
                     project = patchedDocument.project.copy(
                         id = current.project.id,
                         name = current.project.name,
@@ -7325,9 +7329,15 @@ class EditorViewModel @Inject constructor(
                     selectedClipId = firstClip?.id,
                     selectedClipIds = firstClip?.let { setOf(it.id) }.orEmpty(),
                 ))
+                committed.copy(
+                    undoStack = (current.undoStack + undoBeforeCommit).takeLast(50),
+                    redoStack = emptyList(),
+                )
             }
         } catch (error: Exception) {
-            _state.update { it.copy(undoStack = it.undoStack.dropLast(1)) }
+            // No undo rollback is needed: the undo entry and project mutation
+            // are committed together, so a rejected stale edit leaves history
+            // exactly as it was before this attempt.
             showToast(error.message ?: "AI edit could not be committed.", ToastSeverity.Warning)
             return AiEditApplyResult(applied = false, previewReady = false, persistenceSucceeded = false)
         }
