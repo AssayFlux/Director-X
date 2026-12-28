@@ -271,6 +271,33 @@ void test_engine_resource_budgets() {
 }
 
 
+class CancellingTool final : public Tool {
+public:
+    explicit CancellingTool(CancellationSource& cancellation) : cancellation_(cancellation) {}
+    std::string name() const override { return "cancel-during-execute"; }
+    ToolResult execute(const ToolContext&, const Payload&) override {
+        cancellation_.request_stop();
+        return ToolResult::ok(Payload{{"must_not_commit", true}});
+    }
+private:
+    CancellationSource& cancellation_;
+};
+
+void test_cancellation_after_worker_return_prevents_output_commit() {
+    ToolRegistry registry;
+    CancellationSource cancellation;
+    registry.add(std::make_shared<CancellingTool>(cancellation));
+    Engine engine(registry);
+    const auto result = engine.run(
+        JobRequest{"cancel-after-execute", "cancel before accepting worker output", Payload::object()},
+        JobPlan{{{"worker", "cancel-during-execute", Payload::object(), 1}}},
+        cancellation.get_token());
+    assert(!result.success && result.cancelled);
+    assert(result.outputs.empty());
+    assert(result.steps.size() == 1);
+    assert(result.steps.front().status == StepStatus::skipped);
+}
+
 class CountingPlanner final : public JobPlanner {
 public:
     explicit CountingPlanner(int& calls) : calls_(calls) {}
@@ -319,5 +346,6 @@ int main() {
     test_engine_resource_budgets();
     test_observer_failure_is_isolated();
     test_planning_cancellation();
+    test_cancellation_after_worker_return_prevents_output_commit();
     return 0;
 }
