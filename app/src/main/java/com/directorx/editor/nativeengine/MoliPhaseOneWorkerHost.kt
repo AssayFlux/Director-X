@@ -189,13 +189,14 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
     suspend fun voxTranscribe(
         uri: Uri,
         onProgress: (Float) -> Unit = {},
+        languageCode: String = "en",
     ): VoxResult = withContext(Dispatchers.IO) {
-        check(whisper.isReady()) { "VOX Whisper model is not ready; download and verify it first" }
-        val segments = whisper.transcribe(uri, onProgress)
+        check(whisper.isReady()) { "VOX multilingual Whisper model is not ready; download and verify it first" }
+        val segments = whisper.transcribe(uri, onProgress, languageCode)
         currentCoroutineContext().ensureActive()
         VoxResult(segments.map {
             VoxResult.Segment(it.startMs, it.endMs, it.text)
-        })
+        }, language = languageCode.lowercase())
     }
 
     /** Run streaming Silero VAD on local audio and return speech activity intervals. */
