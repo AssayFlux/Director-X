@@ -1727,8 +1727,15 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
                 int ret = av_buffersink_get_frame(sink, filtered);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
-                if (filtered->pts != AV_NOPTS_VALUE)
+                if (filtered->pts != AV_NOPTS_VALUE) {
+                    if (input->duration > 0) {
+                        const int64_t elapsed_us = av_rescale_q(filtered->pts,
+                            av_buffersink_get_time_base(sink), AV_TIME_BASE_Q);
+                        updateJobProgress(job, 0.05 + 0.9 *
+                            static_cast<double>(elapsed_us) / static_cast<double>(input->duration));
+                    }
                     filtered->pts = av_rescale_q(filtered->pts, av_buffersink_get_time_base(sink), encoder->time_base);
+                }
                 ret = avcodec_send_frame(encoder, filtered);
                 av_frame_unref(filtered);
                 if (ret < 0) return ret;
@@ -1975,8 +1982,15 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
                 int ret = av_buffersink_get_frame(sink, filtered);
                 if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) return 0;
                 if (ret < 0) return ret;
-                if (filtered->pts != AV_NOPTS_VALUE)
+                if (filtered->pts != AV_NOPTS_VALUE) {
+                    if (input->duration > 0) {
+                        const int64_t elapsed_us = av_rescale_q(filtered->pts,
+                            av_buffersink_get_time_base(sink), AV_TIME_BASE_Q);
+                        updateJobProgress(job, 0.05 + 0.9 *
+                            static_cast<double>(elapsed_us) / static_cast<double>(input->duration));
+                    }
                     filtered->pts = av_rescale_q(filtered->pts, av_buffersink_get_time_base(sink), encoder->time_base);
+                }
                 ret = avcodec_send_frame(encoder, filtered);
                 av_frame_unref(filtered);
                 if (ret < 0) return ret;
