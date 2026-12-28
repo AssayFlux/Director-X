@@ -3976,6 +3976,7 @@ class EditorViewModel @Inject constructor(
             it.copyAi { ai ->
                 ai.copy(
                     isAnalyzingNoise = true,
+                    noiseAnalysisProgress = 0f,
                     noiseAnalysisResult = null
                 )
             }
@@ -3984,10 +3985,14 @@ class EditorViewModel @Inject constructor(
             try {
                 // Step 1: measure the source. A null profile means the audio could
                 // not be measured — report that instead of guessing an SNR.
-                val noiseProfile = noiseReductionEngine.analyzeNoise(clip.sourceUri)
+                val noiseProfile = noiseReductionEngine.analyzeNoise(clip.sourceUri) { progress ->
+                    _state.update { current ->
+                        current.copyAi { ai -> ai.copy(noiseAnalysisProgress = (progress * 0.2f).coerceIn(0f, 0.2f)) }
+                    }
+                }
                 if (noiseProfile == null) {
                     _state.update {
-                        it.copyAi { ai -> ai.copy(isAnalyzingNoise = false, noiseAnalysisResult = null) }
+                        it.copyAi { ai -> ai.copy(isAnalyzingNoise = false, noiseAnalysisProgress = 0f, noiseAnalysisResult = null) }
                     }
                     showToast(text(R.string.vm_noise_analysis_failed_toast))
                     return@launch
@@ -4006,12 +4011,18 @@ class EditorViewModel @Inject constructor(
                 }
 
                 if (mode == NoiseReductionEngine.NoiseReductionMode.OFF) {
-                    _state.update { it.copyAi { ai -> ai.copy(isAnalyzingNoise = false) } }
+                    _state.update { it.copyAi { ai -> ai.copy(isAnalyzingNoise = false, noiseAnalysisProgress = 0f) } }
                     showToast(text(R.string.vm_audio_clean_toast))
                     return@launch
                 }
 
-                val result = noiseReductionEngine.processAudio(clip.sourceUri, mode)
+                val result = noiseReductionEngine.processAudio(clip.sourceUri, mode) { progress ->
+                    _state.update { current ->
+                        current.copyAi { ai ->
+                            ai.copy(noiseAnalysisProgress = (0.2f + progress.coerceIn(0f, 1f) * 0.8f).coerceIn(0f, 1f))
+                        }
+                    }
+                }
                 val appliedFile = result.outputFile
                     .takeIf { result.outcome == NoiseReductionEngine.NoiseReductionOutcome.APPLIED }
                 if (appliedFile == null) {
@@ -4036,6 +4047,7 @@ class EditorViewModel @Inject constructor(
                     s.copy(
                         ai = s.ai.copy(
                             isAnalyzingNoise = false,
+                            noiseAnalysisProgress = 0f,
                             noiseAnalysisResult = "$analysisText — applied ${mode.displayName} (${result.detail})"
                         ),
                         tracks = s.tracks.map { track ->
