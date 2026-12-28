@@ -33,6 +33,7 @@ object AiEditPreviewValidator {
         val audioClips = audioTracks.flatMap { it.clips }
         val missing = linkedSetOf<String>()
         val warnings = mutableListOf<String>()
+        val failureCategories = linkedSetOf<AiEditPreviewFailureCategory>()
 
         val videoDecoded = videoClips.isNotEmpty() && videoClips.all { clip ->
             checkActive()
@@ -41,9 +42,14 @@ object AiEditPreviewValidator {
             // sample, while remaining a bounded structural check (not playback QA).
             val sourceStartMs = clip.trimStartMs.coerceAtLeast(0L)
             val sourceEndMs = clip.trimEndMs.coerceAtLeast(sourceStartMs)
+            val sourceSpanMs = (sourceEndMs - sourceStartMs).coerceAtLeast(0L)
+            // Five evenly distributed probes catch more mid-clip corruption and
+            // truncated tails while keeping allocations and decoder work bounded.
             val sampleTimesUs = listOf(
                 sourceStartMs,
-                sourceStartMs + (sourceEndMs - sourceStartMs) / 2L,
+                sourceStartMs + sourceSpanMs / 4L,
+                sourceStartMs + sourceSpanMs / 2L,
+                sourceStartMs + (sourceSpanMs * 3L) / 4L,
                 (sourceEndMs - 1L).coerceAtLeast(sourceStartMs),
             ).distinct().map { it.coerceAtMost(Long.MAX_VALUE / 1_000L) * 1_000L }
             // Evaluate every bounded sample even after an earlier decode fails.
@@ -98,9 +104,20 @@ object AiEditPreviewValidator {
         if (!timelineCovered) {
             warnings += "The video timeline contains uncovered time or does not reach the project duration."
         }
-        if (videoClips.isEmpty()) warnings += "The project has no video clips to preview."
-        if (!videoDecoded) warnings += "One or more video sources could not decode a preview frame."
-        if (!audioDecoded) warnings += "One or more audio sources could not expose a decodable audio track."
+        if (videoClips.isEmpty()) {
+            warnings += "The project has no video clips to preview."
+            failureCategories += AiEditPreviewFailureCategory.NO_VIDEO
+        }
+        if (!videoDecoded) {
+            warnings += "One or more video sources could not decode a preview frame."
+            failureCategories += AiEditPreviewFailureCategory.VIDEO_DECODE
+        }
+        if (!audioDecoded) {
+            warnings += "One or more audio sources could not expose a decodable audio track."
+            failureCategories += AiEditPreviewFailureCategory.AUDIO_DECODE
+        }
+        if (missing.isNotEmpty()) failureCategories += AiEditPreviewFailureCategory.MISSING_ASSET
+        if (durationMs <= 0L) failureCategories += AiEditPreviewFailureCategory.ZERO_DURATION
         if (audioClips.isEmpty()) warnings += "No separate audio clips are present; review the source audio in playback."
 
         val clipTimingValid = durationMs > 0L && document.state.tracks.all { track ->
@@ -110,7 +127,11 @@ object AiEditPreviewValidator {
                 start >= 0L && end > start && end <= durationMs + toleranceMs
             }
         }
-        if (!clipTimingValid) warnings += "One or more clip timing ranges fall outside the project duration."
+        if (!clipTimingValid) {
+            warnings += "One or more clip timing ranges fall outside the project duration."
+            failureCategories += AiEditPreviewFailureCategory.INVALID_CLIP_TIMING
+        }
+        if (!timelineCovered) failureCategories += AiEditPreviewFailureCategory.TIMELINE_GAP
 
         return AiEditPreviewValidation(
             videoDecoded = videoDecoded,
@@ -120,6 +141,7 @@ object AiEditPreviewValidator {
             durationMs = durationMs,
             missingAssetIds = missing,
             warnings = warnings,
+            failureCategories = failureCategories,
         )
     }
 
