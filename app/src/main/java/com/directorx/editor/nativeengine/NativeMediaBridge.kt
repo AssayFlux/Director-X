@@ -22,6 +22,7 @@ internal object NativeMediaBridge {
     external fun nativeCreateJob(): Long
     external fun nativeCancelJob(jobId: Long): Boolean
     external fun nativeReleaseJob(jobId: Long): Boolean
+    external fun nativeGetJobProgress(jobId: Long): Float
     external fun nativeProbeFile(jobId: Long, absolutePath: String): String
     external fun nativeProbeFd(jobId: Long, fileDescriptor: Int): String
     external fun nativeStreamCopyTrim(jobId: Long, inputPath: String, outputPath: String, startMs: Long, endMs: Long): String
