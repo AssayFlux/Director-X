@@ -57,6 +57,24 @@ class ExportConfigCanvasTest {
     }
 
     @Test
+    fun previewConfigUsesProjectCanvasInsteadOfAnExportDeliveryPreset() {
+        val project = Project(
+            aspectRatio = AspectRatio.CUSTOM,
+            frameRate = 24,
+            customWidth = 5_312,
+            customHeight = 2_988,
+        )
+        val exportPreset = ExportConfig().withPlatformPreset(PlatformPreset.YOUTUBE_4K)
+
+        val preview = exportPreset.forProjectPreview(project)
+
+        assertNull(preview.platformPreset)
+        assertEquals(AspectRatio.CUSTOM, preview.aspectRatio)
+        assertEquals(5_312 to 2_988, preview.outputDimensions())
+        assertEquals(24, preview.frameRate)
+    }
+
+    @Test
     fun selectingPlatformPresetClearsProjectCustomDimensions() {
         val config = ExportConfig(
             customOutputWidth = 5312,
