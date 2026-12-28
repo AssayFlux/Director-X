@@ -1,16 +1,16 @@
-> **Gamma integration note:** This draft was inherited from the Alpha product/backend source review. It must not be represented as an accurate or published Gamma privacy notice until the exact Gamma release, enabled providers, deployed backend, observed network behavior and deletion paths have been verified and owner/legal review is complete.
+ > **Current Alpha source note — 28 December 2026:** Selected model payloads are bundled into the Android package and extracted into app-private storage on first launch; other catalogue models may remain optional downloads. This replaces older blanket wording below that described all ML models as downloaded. This document remains an unpublished draft and the exact release build, SDK graph, deployed backend, network behavior and deletion paths still require verification.
 
-> **Publication status — draft:** This repository copy is not evidence that a public privacy-policy URL is live or that the policy has been reconciled against the exact release build and observed network traffic. Obtain owner/legal approval and verify the deployed URL before Play submission. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
+> **Publication status — draft:** This repository copy is not evidence that a public privacy-policy URL is live or that the policy has been reconciled against the exact release build and observed network traffic. Obtain owner/legal approval and verify the deployed URL before Play submission. See [current Alpha repository audit](REPOSITORY_AUDIT_ALPHA.md).
 
 # Director X Privacy Notice
 
-> **Current audit note — 16 December 2026:** The latest repository-wide documentation/source audit is recorded in [REPOSITORY_AUDIT_2026-12-16.md](REPOSITORY_AUDIT_2026-12-16.md). It supersedes the status/date/SHA snapshot in this document where they differ. Audited Alpha source: `71161c5cb45698595bf895e7152f29d02e129235`. Full-verification run [49717397318](https://github.com/AssayFlux/Director-X/actions/runs/49717397318) is still in progress; Firebase backend policy/type checks passed, while the other six jobs remain in progress. Historical statements below remain historical and are not results for this SHA.
+> **Current audit note — 28 December 2026:** The current repository audit is [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.md). Older source SHA and workflow references retained elsewhere in this document are historical and must not be read as verification of the current Alpha state.
 
 
 **Product:** Director X  
 **Developer name shown in app:** AssayFlux  
 **Application ID:** `com.directorx.editor`  
-**Last source review:** 13 December 2026  
+**Last source review:** 28 December 2026  
 **Status:** DRAFT — not approved or verified for publication. The exact release merged manifest, SDK graph and network behavior have not been audited on a signed release artifact.
 
 This notice describes the data handling represented by the reviewed Director X Alpha source and project documentation, including anonymous Firebase identity, Google Play subscriptions and secret-code access. It is not a device network-traffic audit or a guarantee about optional build variants. Before publishing, the developer must verify the exact release build, all SDKs and providers, and the Play Console Data Safety answers. Publish this notice at a stable, publicly accessible URL and keep it consistent with the submitted app.
@@ -19,9 +19,9 @@ This notice describes the data handling represented by the reviewed Director X A
 
 Video, audio, image, project, timeline, caption, thumbnail and export data selected or created by the user are processed for editing features. Core editing and project processing are designed to run on the device. Project databases and autosave documents may be included in Android backup, while imported source media and some generated dependencies may be excluded. Use the in-app project archive export/import flow to move a project with its app-managed media and dependencies.
 
-## Media metadata and downloaded models
+## Media metadata and model assets
 
-Media durations, codecs, dimensions and related clip metadata are extracted locally for editing. Optional machine-learning models are downloaded to app-private storage when the user chooses to install them. Model downloads require a network connection and use device storage. Users can remove downloaded models through Settings → AI Models.
+Media durations, codecs, dimensions and related clip metadata are extracted locally for editing. The current Alpha Gradle packaging task includes selected audio, vision, speech and segmentation payloads in the APK/AAB; the app copies these bundled files into app-private storage and verifies their pinned SHA-256 digests locally. Bundled model installation does not require a model-download request or user account. Other catalogue models may remain optional downloads; those require a network connection when the user chooses to install them and can be removed through Settings → AI Models. Bundled payloads are removed by uninstalling Director X or clearing its app storage. Verify the exact release variant and packaged APK/AAB before publication.
 
 ## Diagnostics and preferences
 
