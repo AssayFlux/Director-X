@@ -468,7 +468,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         warnings.put("Speech transcription unavailable for ${asset.id}: ${failure.message ?: "transcription failed"}")
                     }
                 } else {
-                    warnings.put("Speech transcription skipped for ${asset.id}: verified Whisper tiny.en model is not ready or the per-request audio model budget was reached")
+                    warnings.put("Speech transcription skipped for ${asset.id}: verified multilingual Whisper model is not ready or the per-request audio model budget was reached")
                 }
                 if (includeAudioModels && ready("VAD")) {
                     try {
