@@ -191,6 +191,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("estimated_memory_bytes", granite)
         self.assertIn("context.report_progress", granite)
         self.assertIn("context.cancellation.stop_requested()", granite)
+        scribe_start = bridge.index("class AndroidScribeWorker")
+        scribe_end = bridge.index("\\n};", scribe_start)
+        self.assertIn("return 32ULL * 1024ULL * 1024ULL", bridge[scribe_start:scribe_end])
+
     def test_android_phase_hosts_check_cancellation_and_report_progress(self):
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
         hosts = (
