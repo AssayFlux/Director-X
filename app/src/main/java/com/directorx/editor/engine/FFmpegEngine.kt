@@ -378,25 +378,33 @@ class FFmpegEngine @Inject constructor(
         // before returning. This keeps SAF file descriptors and staged inputs
         // alive until FFmpeg has stopped using them.
         val completion = CompletableDeferred<Result<Boolean>>()
-        Thread({
-            val outcome = try {
-                runCatching { onProgress(0f) }
-                val response = JSONObject(operation(jobId))
-                val success = response.optBoolean("success", false)
-                if (!success) {
-                    AppLog.w(TAG, "Native FFmpeg operation failed: ${response.optString("error", response.optString("errorCode"))}")
-                } else {
-                    runCatching { onProgress(1f) }
+        val worker = try {
+            Thread({
+                val outcome = try {
+                    runCatching { onProgress(0f) }
+                    val response = JSONObject(operation(jobId))
+                    val success = response.optBoolean("success", false)
+                    if (!success) {
+                        AppLog.w(TAG, "Native FFmpeg operation failed: ${response.optString("error", response.optString("errorCode"))}")
+                    } else {
+                        runCatching { onProgress(1f) }
+                    }
+                    Result.success(success)
+                } catch (failure: Throwable) {
+                    Result.failure(failure)
                 }
-                Result.success(success)
-            } catch (failure: Throwable) {
-                Result.failure(failure)
-            }
+                runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+                completion.complete(outcome)
+            }, "DirectorX-NativeMedia-$jobId").apply { isDaemon = true }
+        } catch (failure: Throwable) {
             runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
-            completion.complete(outcome)
-        }, "DirectorX-NativeMedia-$jobId").apply {
-            isDaemon = true
-            start()
+            throw failure
+        }
+        try {
+            worker.start()
+        } catch (failure: Throwable) {
+            runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+            throw failure
         }
 
         return try {
