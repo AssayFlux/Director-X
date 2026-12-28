@@ -22,6 +22,7 @@ coil = "3.5.0"
 datastore = "1.2.1"
 work = "2.11.2"
 onnxruntime = "1.28.0"
+tensorflowLite = "2.17.0"
 sherpaOnnx = "v2.0.4"
 mediapipe = "1.0.0"
 # Transitive of MediaPipe tasks-core; constrained to address the known advisory.
@@ -90,6 +91,7 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-video = { group = "io.coil-kt.coil3", name = "coil-video", version.ref = "coil" }
 onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
+tensorflow-lite = { group = "org.tensorflow", name = "tensorflow-lite", version.ref = "tensorflowLite" }
 sherpa-onnx-android = { group = "com.github.k2-fsa.sherpa-onnx", name = "sherpa-onnx", version.ref = "sherpaOnnx" }
 mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipe" }
 protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite", version.ref = "protobufJavalite" }
