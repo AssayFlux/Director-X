@@ -443,21 +443,25 @@ class JvmVisualVerificationTest {
     }
 
     private fun waitUntilPanelOpen(panelName: String, timeoutMillis: Long = 10_000L) {
+        fun observedPanelStates(): List<Set<String>> =
+            compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNodes()
+                .mapNotNull { node ->
+                    runCatching { node.config[DirectorXTestTags.OPEN_PANEL_IDS] }.getOrNull()
+                }
+
         try {
             compose.waitUntil(timeoutMillis) {
-                compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
-                    .fetchSemanticsNode()
-                    .config[DirectorXTestTags.OPEN_PANEL_IDS]
-                    .contains(panelName)
+                observedPanelStates().any { panelName in it }
             }
         } catch (error: Throwable) {
-            val observedPanels = runCatching {
-                compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
-                    .fetchSemanticsNode()
-                    .config[DirectorXTestTags.OPEN_PANEL_IDS]
-            }.getOrNull()
+            val panelStates = observedPanelStates()
+            val exportButtonCount = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_EXPORT)
+                .fetchSemanticsNodes().size
             throw AssertionError(
-                "Export action did not open panel '$panelName'; observed open panels=$observedPanels.",
+                "Export action did not open panel '$panelName'; " +
+                    "observed editor panel states=$panelStates; " +
+                    "export toolbar node count=$exportButtonCount.",
                 error
             )
         }
