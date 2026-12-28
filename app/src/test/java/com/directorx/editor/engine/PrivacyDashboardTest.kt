@@ -99,8 +99,22 @@ class PrivacyDashboardTest {
         assertTrue(entry.collectedByDefault)
         assertEquals(PrivacyDashboard.Section.BUNDLED_APP_CONTENT, PrivacyDashboard.sectionFor(entry))
         assertTrue(entry.collectedBy.contains("BundledModelAssets"))
+        assertTrue(entry.category.displayName.contains("Silero VAD"))
+        assertTrue(entry.category.displayName.contains("YAMNet"))
+        assertTrue(entry.category.displayName.contains("EfficientDet"))
+        assertTrue(entry.category.displayName.contains("Pose Landmarker"))
         assertTrue(entry.retentionPolicy.contains("ship inside the installed app"))
         assertTrue(entry.retentionPolicy.contains("No model download or account is required"))
+    }
+
+    @Test
+    fun mediaPipeMetricsRowNamesEveryLocalVisionTaskAndItsConsentOwner() {
+        val entry = PrivacyDashboard.entryFor(PrivacyDashboard.Category.MEDIAPIPE_METRICS)
+        assertNotNull(entry)
+        assertTrue(entry!!.collectedBy.contains("SpecialistVisionEngine"))
+        assertTrue(entry.retentionPolicy.contains("EfficientDet object detection"))
+        assertTrue(entry.retentionPolicy.contains("Pose Landmarker"))
+        assertFalse(entry.collectedByDefault)
     }
 
     @Test
