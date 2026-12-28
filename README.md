@@ -275,7 +275,7 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 <!-- capability-registry:ai-tools:begin -->
 | Tool | Engine | On-Device? |
 |------|--------|------------|
-| **Auto Captions** | ONNX Runtime Whisper tiny.en English speech recognition; weights, decoder vocabulary and checksums are bundled and installed automatically | Yes (bundled; no manual download) |
+| **Auto Captions** | ONNX Runtime multilingual Whisper tiny speech recognition; encoder, decoder and matching tokenizer are pinned, checksum-verified and bundled | Yes (bundled; no manual download) |
 | **Background Removal** | MediaPipe Selfie Segmenter bundled TFLite inference for background removal; MODNet remains a separate Pro portrait-matting path | Yes (Selfie Segmenter bundled; no manual download) |
 | **AI Background / HD Portrait Matting** | MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback | Yes |
 | **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
@@ -310,7 +310,7 @@ The tables below are generated from `scripts/capability_registry.json`; runtime 
 | SAM 2.1 Hiera Tiny ONNX | SAM 2.1 | Bundled point-prompt tap-to-segment model; image mode only |
 | Kokoro English TTS model | kokoro-int8-en-v0_19 | Bundled English Kokoro synthesis model and speaker embeddings |
 | Piper Lessac English voice | vits-piper-en_US-lessac-medium-int8 | Bundled English Piper VITS voice model |
-| Whisper tiny.en ONNX | onnx-community/whisper-tiny.en@2575352 | Bundled English speech recognition weights and vocabulary |
+| Whisper tiny multilingual ONNX | onnx-community/whisper-tiny@6d4fb5a | Bundled multilingual speech recognition encoder, decoder and matching tokenizer |
 | MediaPipe Selfie Segmenter model | Selfie Segmenter | Bundled on-device background removal model |
 | IBM Granite TTM-R2 ONNX | granite-timeseries-ttm-r2@5b53f7d | Bundled optional on-device memory trend forecasting model and manifest |
 <!-- capability-registry:dependencies:end -->
