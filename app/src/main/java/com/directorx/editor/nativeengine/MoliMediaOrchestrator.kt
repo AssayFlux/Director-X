@@ -1247,6 +1247,20 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     .put("language", result.language)
                     .put("segments", segments)
             }
+            "VAD" -> {
+                val intervals = phaseOneWorkers.detectSpeech(uri, onProgress)
+                val segments = JSONArray()
+                intervals.forEach { segment ->
+                    segments.put(JSONObject()
+                        .put("start_ms", segment.startMs)
+                        .put("end_ms", segment.endMs))
+                }
+                JSONObject()
+                    .put("worker", "VAD")
+                    .put("sample_rate", 16_000)
+                    .put("frame_samples", 512)
+                    .put("segments", segments)
+            }
             "VISION" -> {
                 val result = visionAnalyze(
                     uri = uri,
