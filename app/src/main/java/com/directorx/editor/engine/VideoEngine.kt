@@ -1505,7 +1505,7 @@ class VideoEngine @Inject constructor(
                 throw ExportStageException(
                     stage = "reverse-render",
                     subjectId = clip.id,
-                    message = "Reverse rendering failed for clip ${clip.id}. " +
+                    message = "${ffmpegEngine.failureMessageOr("Reverse rendering failed for clip ${clip.id}.")} " +
                         "Export stopped so it cannot ship forward video in place of the reversed clip."
                 )
             }
@@ -1564,7 +1564,7 @@ class VideoEngine @Inject constructor(
                 throw ExportStageException(
                     stage = "cfr-normalize",
                     subjectId = clip.id,
-                    message = "Constant frame-rate normalization failed for clip ${clip.id}.",
+                    message = ffmpegEngine.failureMessageOr("Constant frame-rate normalization failed for clip ${clip.id}."),
                 )
             }
             val normalizedDurationMs = getVideoDuration(Uri.fromFile(tempFile))
@@ -1819,7 +1819,7 @@ class VideoEngine @Inject constructor(
                 )
             }
             if (!concatOk) {
-                throw IllegalStateException("Mixed FFmpeg concat failed")
+                throw IllegalStateException(ffmpegEngine.failureMessageOr("Mixed FFmpeg concat failed"))
             }
             ensureVerifiedExportOutput(
                 outputFile = outputFile,
