@@ -589,7 +589,7 @@ class ProjectAutoSave @Inject constructor(
         // descriptors for fsync (it returns EIO). Production Android must still
         // perform the durability barrier; device/instrumentation coverage remains
         // responsible for validating that OS-level behavior.
-        if (Build.FINGERPRINT == "robolectric") return
+        if (Build.FINGERPRINT.startsWith("robolectric", ignoreCase = true)) return
         val descriptor = Os.open(
             directory.absolutePath,
             OsConstants.O_RDONLY,
