@@ -428,6 +428,19 @@ fun SettingsScreen(
 
         }
         if (selectedCategory == SettingsCategory.EDITING) {
+        SettingsSection(
+            title = "Screen orientation",
+            description = "Director X opens in portrait. Enable landscape only when you want to rotate the app."
+        ) {
+            SettingsToggle(
+                icon = Icons.Default.ScreenRotation,
+                accent = LocalDirectorXColors.current.accent,
+                label = "Allow landscape mode",
+                description = "Off keeps the app in portrait; on allows portrait and landscape rotation.",
+                checked = settings.allowLandscapeMode,
+                onChanged = viewModel::setAllowLandscapeMode
+            )
+        }
         // Timeline
         SettingsSection(
             title = stringResource(R.string.settings_timeline),
