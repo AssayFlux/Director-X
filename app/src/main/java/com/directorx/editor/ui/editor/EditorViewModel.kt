@@ -603,6 +603,7 @@ class EditorViewModel @Inject constructor(
         val applied: Boolean,
         val previewReady: Boolean,
         val persistenceSucceeded: Boolean,
+        val previewRevision: String? = null,
     )
 
     private val waveformLoadJobs = java.util.concurrent.ConcurrentHashMap<String, WaveformLoadHandle>()
@@ -3654,7 +3655,7 @@ class EditorViewModel @Inject constructor(
                 val applyResult = applyAiEditDocument(compiled, request.baseProjectRevision)
                 val applied = applyResult.applied
                 val previewReady = applyResult.previewReady
-                val appliedRevision = if (applied) currentProjectFingerprint(_state.value) else null
+                val appliedRevision = applyResult.previewRevision
                 val combinedWarnings = compiled.warnings + validation.warnings +
                     if (applied && !applyResult.persistenceSucceeded) listOf("The edit is applied, but its save could not be confirmed. Keep the project open and retry saving.") else emptyList()
                 _state.update { it.copyAi { ai ->
@@ -7308,6 +7309,7 @@ class EditorViewModel @Inject constructor(
         // the race, the revision check rejects this commit without deleting that
         // manual edit's most-recent undo entry.
         val undoBeforeCommit = captureUndoAction("AI edit")
+        var committedRevision: String? = null
         try {
             _state.update { current ->
                 check(current.project.id == patchedDocument.project.id &&
@@ -7328,11 +7330,14 @@ class EditorViewModel @Inject constructor(
                     selectedTrackId = firstTrack?.id,
                     selectedClipId = firstClip?.id,
                     selectedClipIds = firstClip?.let { setOf(it.id) }.orEmpty(),
-                ))
-                committed.copy(
+                )).copy(
                     undoStack = (current.undoStack + undoBeforeCommit).takeLast(50),
                     redoStack = emptyList(),
                 )
+                // Bind preview approval to this exact atomic project revision,
+                // never to a later manual edit that races with preview rebuild.
+                committedRevision = currentProjectFingerprint(committed)
+                committed
             }
         } catch (error: Exception) {
             // No undo rollback is needed: the undo entry and project mutation
@@ -7350,7 +7355,11 @@ class EditorViewModel @Inject constructor(
         var persistenceSucceeded = false
         try {
             withContext(kotlinx.coroutines.NonCancellable) {
-                previewReady = rebuildPlayerTimelineAndAwait()
+                val rebuilt = rebuildPlayerTimelineAndAwait()
+                // A manual edit may arrive while the preview is being built. Keep
+                // the committed revision as the approval token and refuse to mark
+                // a newer project revision preview-ready on the strength of this build.
+                previewReady = rebuilt && currentProjectFingerprint(_state.value) == committedRevision
                 persistenceSucceeded = saveProjectAndAwait()
             }
         } catch (_: CancellationException) {
@@ -7374,6 +7383,7 @@ class EditorViewModel @Inject constructor(
             applied = true,
             previewReady = previewReady,
             persistenceSucceeded = persistenceSucceeded,
+            previewRevision = committedRevision,
         )
     }
 
