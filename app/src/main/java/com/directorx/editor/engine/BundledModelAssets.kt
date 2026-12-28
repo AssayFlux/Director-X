@@ -35,6 +35,11 @@ object BundledModelAssets {
 
     private val payloads = listOf(
         Payload(
+            "SileroVAD/model.onnx",
+            "models/audio/silero-vad/model.onnx",
+            "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808",
+        ),
+        Payload(
             "WhisperTinyEn/WhisperEncoder.onnx",
             "whisper/encoder_model.onnx",
             "8c361b9430a5ef6619ee64b7fe06c725df19f36d508cc8b847064b34a888a3fe",
