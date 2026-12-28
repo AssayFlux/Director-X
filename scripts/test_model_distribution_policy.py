@@ -26,13 +26,14 @@ class ModelDistributionPolicyTests(unittest.TestCase):
             ('include("SileroVAD/model.onnx", "YAMNet/lite-model_yamnet_tflite_1.tflite", "YAMNet/yamnet_class_map.csv")', "SileroVAD/model.onnx"),
             ('include("SileroVAD/model.onnx", "YAMNet/lite-model_yamnet_tflite_1.tflite", "YAMNet/yamnet_class_map.csv")', "YAMNet/lite-model_yamnet_tflite_1.tflite"),
             ('include("EfficientDetLite0/efficientdet_lite0_int8.tflite", "PoseLandmarkerLite/pose_landmarker_lite.task")', "PoseLandmarkerLite/pose_landmarker_lite.task"),
+            ('include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx")', "WhisperTinyMultilingual/encoder_model.onnx"),
+            ('include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx")', "WhisperTinyMultilingual/decoder_model.onnx"),
         )
         for gradle_path, installer_path in integrated:
             self.assertIn(gradle_path, gradle)
             self.assertIn(installer_path, installer)
         gated = (
             "Vision/SigLIP2W8A16",
-            "Speech/WhisperTinyMultilingual",
             "Language/Granite3.3-2B-Instruct",
         )
         for model_path in gated:
@@ -48,7 +49,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertEqual(android_job.count("Fetch only Android-packaged model payloads"), 1)
         self.assertEqual(instrumentation_job.count("Fetch only Android-packaged model payloads"), 1)
         self.assertNotIn("lfs: true", workflow)
-        self.assertIn('Models/Speech/WhisperTinyEn/**', workflow)
+        self.assertIn('Models/Speech/WhisperTinyMultilingual/encoder_model.onnx,Models/Speech/WhisperTinyMultilingual/decoder_model.onnx', workflow)
         self.assertIn("Models/Segmentation/Sam21HieraTiny/**", workflow)
         self.assertIn("Models/Segmentation/SelfieSegmenter/**", workflow)
         self.assertIn("Models/Audio/SileroVAD/model.onnx", workflow)
