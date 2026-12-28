@@ -197,6 +197,23 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         scribe_end = bridge.index("\\n};", scribe_start)
         self.assertIn("return 32ULL * 1024ULL * 1024ULL", bridge[scribe_start:scribe_end])
 
+    def test_direct_ffmpeg_jobs_share_madam_memory_admission(self):
+        engine_header = self.read("engine/core/include/moli/engine/engine.hpp")
+        engine_cpp = self.read("engine/core/src/engine.cpp")
+        moli_bridge = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
+        kotlin_bridge = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliEngineBridge.kt")
+        ffmpeg = self.read("app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt")
+        self.assertIn("acquire_external_memory", engine_header)
+        self.assertIn("admission_controller_->acquire(reservation_id, requested_bytes)", engine_cpp)
+        self.assertIn("nativeAcquireExternalMemory", moli_bridge)
+        self.assertIn("nativeReleaseExternalMemory", moli_bridge)
+        self.assertIn("fun acquireExternalMemory", kotlin_bridge)
+        self.assertIn("fun releaseExternalMemory", kotlin_bridge)
+        self.assertIn("MoliEngineBridge.acquireExternalMemory(reservationId, memoryEstimateBytes)", ffmpeg)
+        self.assertIn("MoliEngineBridge.releaseExternalMemory(reservationId)", ffmpeg)
+        self.assertIn("runNative(MEMORY_VIDEO_HEAVY_BYTES, onProgress)", ffmpeg)
+        self.assertIn("MoliEngineBridge.isLoaded()", ffmpeg)
+
     def test_android_phase_hosts_check_cancellation_and_report_progress(self):
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
         hosts = (
