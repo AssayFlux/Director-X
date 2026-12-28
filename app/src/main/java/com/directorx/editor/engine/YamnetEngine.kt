@@ -55,7 +55,7 @@ class YamnetEngine @Inject constructor(
 
     companion object {
         const val MODEL_SHA256 = "141fba1cdaae842c816f28edc4937e8b4f0af4c8df21862ccc6b52dc567993c3"
-        const val LABELS_SHA256 = "90b98a837588c6dfe6f12843ee71c9f8981ca163447a3428d7cdac4e644a0659"
+        const val LABELS_SHA256 = "cdf24d193e196d9e95912a2667051ae203e92a2ba09449218ccb40ef787c6df2"
         private const val MODEL_PATH = "models/audio/yamnet/model.tflite"
         private const val LABELS_PATH = "models/audio/yamnet/yamnet_class_map.csv"
         private const val MIN_MODEL_BYTES = 15_000_000L
