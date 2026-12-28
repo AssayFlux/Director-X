@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.directorx.editor.ui.DirectorXTestTags
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,13 +28,11 @@ class SettingsAboutSabnamTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
 
-        val aiEditingTool = compose.onNodeWithText("AI Editing Tool")
+        compose.onNodeWithText("AI Editing Tool")
             .performScrollTo()
             .assertIsDisplayed()
         compose.onNodeWithText("SABNAM")
             .performScrollTo()
             .assertIsDisplayed()
-
-        assertTrue("About section must expose the AI editing tool label", aiEditingTool.fetchSemanticsNode().config.contains(androidx.compose.ui.semantics.SemanticsProperties.Text))
     }
 }
