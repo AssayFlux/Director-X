@@ -12,7 +12,7 @@ The canonical repository-side location for each model family is the model catalo
 
 | Model | Catalogue directory | Runtime engine | App-private runtime destination |
 |---|---|---|---|
-| Whisper tiny.en | `Models/Speech/WhisperTinyEn/` | `WhisperEngine` | `filesDir/whisper/` |
+| Whisper tiny multilingual | `Models/Speech/WhisperTinyMultilingual/` | `WhisperEngine` | `filesDir/whisper-multilingual/` |
 | SAM 2.1 Hiera Tiny | `Models/Segmentation/Sam21HieraTiny/` | `TapToSegmentEngine` | `filesDir/models/sam2/` |
 | MediaPipe Selfie Segmenter | `Models/Segmentation/SelfieSegmenter/` | `SegmentationEngine` | `filesDir/mediapipe/` |
 | MODNet | `Models/Matting/ModNet/` | `VideoMattingEngine` | `filesDir/models/matting/` |
@@ -30,9 +30,9 @@ Each model directory contains `Source.txt` and `Sha256Sums.txt`. Model files use
 - A catalogue copy is for provenance and review; its presence does not automatically install a model on a device.
 - Local offline-pack import must use the hardened, transactional contract in `docs/offline-model-pack.md`. Do not silently fall back to HTTP when a local pack is missing or invalid.
 
-## Whisper vocabulary exception
+## Whisper tokenizer delivery
 
-The uploaded `vocab.json` was excluded because it does not match the vocabulary pinned for the encoder/decoder revision. `WhisperEngine` downloads the vocabulary from the matching pinned Hugging Face revision and verifies its expected SHA-256 before activation. Do not restore the mismatched upload until a matching offline vocabulary artifact has been pinned and verified.
+The multilingual encoder and decoder are bundled from the pinned LFS artifacts. Their matching `tokenizer.json` sidecar is 2,480,466 bytes with SHA-256 `27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566`; `WhisperEngine` downloads it from the same immutable Hugging Face revision and verifies the digest before enabling VOX. The offline model pack must include this sidecar so transcription remains available without a first-run network connection.
 
 ## Model activation record
 
