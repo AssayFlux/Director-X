@@ -1,10 +1,12 @@
 package com.directorx.editor.engine
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * Guards the current model-registry index contract.
@@ -49,6 +51,24 @@ class ModelRegistryDocumentationTest {
             "checksumRequired = true" !in source || "sha256 =" !in source
         }.map { it.relativeTo(sourceDir).path }
         assertTrue("Every runtime model must require SHA-256 verification: $missingGuards", missingGuards.isEmpty())
+    }
+
+    @Test
+    fun yamnetClassMapMatchesItsPinnedRuntimeChecksum() {
+        val classMap = locateProjectFile("Models/Audio/YAMNet/yamnet_class_map.csv")
+        val digest = MessageDigest.getInstance("SHA-256")
+        val actual = classMap.inputStream().buffered().use { input ->
+            val buffer = ByteArray(16 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }
+        assertEquals(YamnetEngine.LABELS_SHA256, actual)
+        val installer = locateProjectFile("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt").readText()
+        assertTrue(installer.contains(YamnetEngine.LABELS_SHA256))
     }
 
     @Test
