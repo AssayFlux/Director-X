@@ -85,6 +85,8 @@ class WhisperEngine @Inject constructor(
         private const val MIN_DECODER_BYTES = 5L * 1024L * 1024L
         private const val MIN_VOCAB_BYTES = 4L * 1024L
 
+        private const val MAX_TRANSCRIPTION_DURATION_MS = 5 * 60 * 1000L
+        private const val MAX_DECODED_MONO_SAMPLES = 16_000_000
         private const val MAX_DECODE_TOKENS = 224
         private const val ENCODER_HIDDEN = 384 // whisper-tiny hidden size
         private const val ENCODER_SEQ = 1500   // encoder output sequence length
@@ -481,7 +483,18 @@ class WhisperEngine @Inject constructor(
             extractor.selectTrack(audioIndex)
             val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-            if (sampleRate <= 0 || channels <= 0) return null
+            if (sampleRate !in 8_000..192_000 || channels !in 1..8) return null
+            val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION))
+                format.getLong(MediaFormat.KEY_DURATION) else 0L
+            require(durationUs <= 0L || durationUs <= MAX_TRANSCRIPTION_DURATION_MS * 1_000L) {
+                "Whisper transcription is limited to five minutes per range"
+            }
+            if (durationUs > 0L) {
+                val estimatedMonoSamples = durationUs.toDouble() / 1_000_000.0 * sampleRate
+                require(estimatedMonoSamples <= MAX_DECODED_MONO_SAMPLES.toDouble()) {
+                    "Whisper source exceeds its bounded decoded-audio memory budget"
+                }
+            }
             val mime = format.getString(MediaFormat.KEY_MIME) ?: return null
 
             val decoderLease = CodecInstanceBudget.acquireDecoder(mime)
