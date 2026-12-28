@@ -80,6 +80,20 @@ llama_context* g_context = nullptr;
 const llama_vocab* g_vocab = nullptr;
 bool g_backend_ready = false;
 std::atomic<bool> g_cancel_requested{false};
+std::atomic<bool> g_generating{false};
+std::atomic<int32_t> g_generated_tokens{0};
+std::atomic<int32_t> g_total_tokens{0};
+
+struct GenerationProgressScope {
+    explicit GenerationProgressScope(int32_t total) {
+        g_generated_tokens.store(0, std::memory_order_relaxed);
+        g_total_tokens.store(total, std::memory_order_relaxed);
+        g_generating.store(true, std::memory_order_release);
+    }
+    ~GenerationProgressScope() {
+        g_generating.store(false, std::memory_order_release);
+    }
+};
 
 // Generic JSON-object grammar. The Kotlin decoder remains the authoritative
 // schema/allowlist validator for AI edit operations after token generation.
@@ -188,6 +202,7 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
 
     std::lock_guard<std::mutex> guard(g_mutex);
     if (!g_context || !g_vocab) return nullptr;
+    GenerationProgressScope progress_scope(max_tokens);
     llama_memory_clear(llama_get_memory(g_context), true);
     std::vector<llama_token> tokens(8192);
     const int32_t count = llama_tokenize(g_vocab, prompt.c_str(),
@@ -215,6 +230,7 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
         const llama_token token = llama_sampler_sample(sampler, g_context, -1);
         if (llama_vocab_is_eog(g_vocab, token)) break;
         llama_sampler_accept(sampler, token);
+        g_generated_tokens.store(i + 1, std::memory_order_release);
         char piece[512]{};
         int32_t size = llama_token_to_piece(g_vocab, token, piece, sizeof(piece), 0, false);
         if (size < 0) {
@@ -231,6 +247,15 @@ Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGenerate(
     const bool cancelled = g_cancel_requested.load(std::memory_order_relaxed);
     llama_sampler_free(sampler);
     return cancelled || output.empty() ? nullptr : to_java_string(env, output);
+}
+
+extern "C" JNIEXPORT jfloat JNICALL
+Java_com_directorx_editor_ai_GraniteNativeBridge_nativeGetProgress(JNIEnv*, jobject) {
+    if (!g_generating.load(std::memory_order_acquire)) return -1.0f;
+    const int32_t total = g_total_tokens.load(std::memory_order_relaxed);
+    if (total <= 0) return 0.0f;
+    const int32_t generated = g_generated_tokens.load(std::memory_order_acquire);
+    return std::clamp(static_cast<float>(generated) / static_cast<float>(total), 0.0f, 0.99f);
 }
 
 extern "C" JNIEXPORT void JNICALL
