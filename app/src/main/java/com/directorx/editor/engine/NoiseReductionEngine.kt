@@ -151,7 +151,10 @@ class NoiseReductionEngine @Inject constructor(
                 sampleRate = TARGET_MODEL_SAMPLE_RATE_HZ,
                 channels = 1
             ) { }
-            if (!extracted) return@withContext null
+            if (!extracted) {
+                AppLog.w(TAG, ffmpegEngine.failureMessageOr("Could not decode source audio for noise analysis"))
+                return@withContext null
+            }
             measureNoiseProfile(pcm, TARGET_MODEL_SAMPLE_RATE_HZ)
         } catch (e: CancellationException) {
             throw e
@@ -266,7 +269,7 @@ class NoiseReductionEngine @Inject constructor(
                 channels = 1
             ) { progress -> reportProgress(onProgress, progress * 0.15f) }
             if (!extracted) {
-                throw IllegalStateException("Could not decode source audio to 48 kHz PCM")
+                throw IllegalStateException(ffmpegEngine.failureMessageOr("Could not decode source audio to 48 kHz PCM"))
             }
 
             val sourceProfile = measureNoiseProfile(sourcePcm, TARGET_MODEL_SAMPLE_RATE_HZ)
@@ -313,7 +316,7 @@ class NoiseReductionEngine @Inject constructor(
                 channels = 1
             ) { progress -> reportProgress(onProgress, 0.70f + progress * 0.29f) }
             if (!encoded) {
-                throw IllegalStateException("Could not encode cleaned PCM to M4A")
+                throw IllegalStateException(ffmpegEngine.failureMessageOr("Could not encode cleaned PCM to M4A"))
             }
 
             val finalizedFile = finalizeNoiseReducedAudioFile(partialFile, outputFile)
