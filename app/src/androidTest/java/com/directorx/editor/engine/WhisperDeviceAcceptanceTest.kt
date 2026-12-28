@@ -28,7 +28,7 @@ class WhisperDeviceAcceptanceTest {
         val context = instrumentation.targetContext
         val engine = WhisperEngine(context, ModelDownloadManager(context))
         assumeTrue(
-            "Install the pinned multilingual Whisper model and tokenizer through AI Tools before running this acceptance test.",
+            "Run against an APK built with the pinned multilingual Whisper encoder, decoder and tokenizer bundled; the test must not require a first-run network download.",
             runBlocking { engine.refreshModelState() == WhisperModelState.READY },
         )
         runBlocking {
