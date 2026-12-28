@@ -4,12 +4,12 @@
 
 The Phase 2 path is wired through the Android MOLI host boundary:
 
-1. `MoliMediaOrchestrator.analyzeAiEditSources(request)` validates the offline request, inspects local video metadata, dispatches bounded `SCENE` frame-difference analysis and five-minute-limited `BEAT` spectral-flux analysis through native MOLI, invokes the existing consent-gated MediaPipe reframe analyzer when ready, and invokes verified Whisper tiny.en transcription when ready.
+1. `MoliMediaOrchestrator.analyzeAiEditSources(request)` validates the offline request, inspects local video metadata, and dispatches bounded `SCENE`, `BEAT`, `VISION`, `VOX`, `VAD`, `YAMNET`, `OBJECTS` and `POSE` analysis through native MOLI when each adapter's runtime/model/consent gate is satisfied. Audio model processing is bounded to five minutes; specialist vision sampling is bounded to 24 frames.
 2. Analysis output includes per-asset evidence, explicit warnings and an unavailable-signal list. The planner is never told that an unverified model ran.
 3. `GraniteEditPlanDecoder.buildPrompt` supplies the user's intent, output requirements, stable asset IDs and analysis evidence to Granite 3.3 2B. It does not send source paths or raw URI values to the model.
 4. The native MOLI registry exposes `GRANITE_EDIT`. The Android host worker invokes the llama.cpp CPU runtime only after MOLI's native memory admission accepts the worker's declared 2,200 MiB peak estimate.
 5. llama.cpp constrains generation to a JSON-object grammar; `GraniteEditPlanDecoder.decode` converts model text to typed operations. Unknown operations, malformed values, invalid asset references, out-of-range timings, stale revisions and unsupported transitions are rejected. Generated captions are rejected unless their normalized text appears in verified Whisper transcript evidence.
-6. `AiEditProjectDocumentCompiler` compiles validated clip, caption, transition and audio-gain operations into the existing canonical `ProjectDocument` representation. It rejects same-track overlap and returns warnings when the editor's volume ceiling requires gain limiting.
+6. `AiEditProjectDocumentCompiler` compiles validated clip placement, captions, transitions, audio gain, playback speed/reverse, allowlisted clip effects and clip transforms into the canonical `ProjectDocument` representation. It evaluates same-track overlap and transition adjacency using the resulting speed-adjusted clip durations and returns warnings when the editor's volume ceiling requires gain limiting.
 7. `MoliMediaOrchestrator.createAiEditDocument(project, request)` exposes the one-call analysis → Granite plan → ProjectDocument path.
 8. `EditorViewModel` builds a validated source set from the active timeline, captures the authoritative project fingerprint, rejects projects changed during planning, and applies the compiled document only when the base revision is still current. Application is undoable, restores output canvas settings on undo/redo, rebuilds the playback timeline and persists through the normal project document/autosave coordinator.
 
@@ -32,14 +32,10 @@ The 1.545 GB GGUF is not silently embedded in the base APK/AAB. The upstream rep
 
 The additional intake catalogue is not equivalent to a verified runtime. The following remain gated until upstream source/revision, weight licence, sidecars/tensor contracts, runtime compatibility and device acceptance are recorded:
 
-- Silero VAD ONNX
-- YAMNet audio-event model
-- EfficientDet-Lite0
-- Pose Landmarker Lite
-- SigLIP2 W8A16 archive
-- Multilingual Whisper encoder/decoder
+- SigLIP2 W8A16 archive (the staged export requires a newer ONNX Runtime and Qualcomm QNN execution provider not integrated in this app).
+- Multilingual Whisper encoder/decoder (the matching tokenizer sidecar and multilingual decoder/prompt path are not staged or connected).
 
-The current analysis path uses the existing Whisper tiny.en model (English-only), consent-gated MediaPipe reframe capability, bounded scene-change sampling and spectral-flux beat/onset DSP. It does not claim multilingual transcription, YAMNet classification, Silero speech segmentation, EfficientDet object detection, pose analysis or SigLIP semantic retrieval.
+Silero VAD, YAMNet, EfficientDet-Lite0 and Pose Landmarker Lite now have Android adapters, pinned asset checks, bundled installation, native MOLI registration/admission and compact AI-edit evidence integration. This is source-level integration only; CI and target-device acceptance are still required. Whisper transcription remains English-only through the existing tiny.en adapter.
 
 ## Remaining Phase 2 exit gates
 
