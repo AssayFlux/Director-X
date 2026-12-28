@@ -450,7 +450,8 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 
 | Resource | Description |
 |---|---|
-| [AI model notices](docs/AI_MODEL_NOTICES.md) | Model-specific notices and usage considerations |\n| [Model asset packaging](docs/model-assets-integration.md) | Current bundled payload manifest and optional-download boundaries |
+| [AI model notices](docs/AI_MODEL_NOTICES.md) | Model-specific notices and usage considerations |
+| [Model asset packaging](docs/model-assets-integration.md) | Current bundled payload manifest and optional-download boundaries |
 | [Model catalogue](docs/models.md) | Model inventory and integration notes |
 | [Privacy policy draft](docs/privacy-policy.md) | Project privacy documentation; publication status must be checked |
 | [Play Data Safety](docs/play-data-safety.md) | Data-safety documentation |
