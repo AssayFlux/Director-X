@@ -43,7 +43,21 @@ extern "C" {
 #endif
 
 namespace {
-struct JobState { std::atomic<bool> cancelled{false}; };
+struct JobState {
+    std::atomic<bool> cancelled{false};
+    std::atomic<double> progress{0.0};
+};
+
+void updateJobProgress(const std::shared_ptr<JobState>& job, double progress) {
+    if (!job) return;
+    const double bounded = std::clamp(progress, 0.0, 0.99);
+    double current = job->progress.load(std::memory_order_relaxed);
+    while (bounded > current &&
+           !job->progress.compare_exchange_weak(current, bounded,
+                                                std::memory_order_release,
+                                                std::memory_order_relaxed)) {}
+}
+
 std::mutex g_jobs_mutex;
 std::unordered_map<jlong, std::shared_ptr<JobState>> g_jobs;
 std::atomic<jlong> g_next_job_id{1};
@@ -299,6 +313,11 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
         const bool video_preroll = seek_succeeded &&
                                    in_stream->codecpar->codec_type == AVMEDIA_TYPE_VIDEO &&
                                    timestamp != AV_NOPTS_VALUE && timestamp < start_ts;
+        if (timestamp != AV_NOPTS_VALUE) {
+            const double progress = static_cast<double>(timestamp - start_ts) /
+                static_cast<double>(std::max<int64_t>(1, end_ts - start_ts));
+            updateJobProgress(job, 0.05 + 0.9 * progress);
+        }
         if (timestamp != AV_NOPTS_VALUE && timestamp < start_ts && !video_preroll) {
             av_packet_unref(packet);
             continue;
@@ -1161,6 +1180,12 @@ int transcodeVideo(const std::string& input_path, const std::string& output_path
                         ? 0 : input->streams[video_index]->start_time;
                     target_pts = av_rescale_q(source_pts - origin,
                                               input->streams[video_index]->time_base, encoder->time_base);
+                    if (input->duration > 0) {
+                        const int64_t elapsed_us = av_rescale_q(source_pts - origin,
+                            input->streams[video_index]->time_base, AV_TIME_BASE_Q);
+                        updateJobProgress(job, 0.05 + 0.9 *
+                            static_cast<double>(elapsed_us) / static_cast<double>(input->duration));
+                    }
                 }
                 if (last_pts != AV_NOPTS_VALUE && target_pts <= last_pts) {
                     av_frame_unref(decoded);
@@ -2447,6 +2472,13 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeReleaseJob(JNIEnv
     }
     g_jobs.erase(it);
     return JNI_TRUE;
+}
+extern "C" JNIEXPORT jfloat JNICALL
+Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeGetJobProgress(JNIEnv*, jobject, jlong id) {
+    std::lock_guard<std::mutex> lock(g_jobs_mutex);
+    const auto it = g_jobs.find(id);
+    if (it == g_jobs.end()) return 1.0f;
+    return static_cast<jfloat>(it->second->progress.load(std::memory_order_acquire));
 }
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeProbeFile(JNIEnv* env, jobject, jlong job_id, jstring java_path) {
