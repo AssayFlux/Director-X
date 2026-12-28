@@ -1,5 +1,7 @@
 # AssayFlux Licencing Terms
 
+> **DRAFT — NOT RELEASE-READY.** This file still contains unresolved legal placeholders for the licensor identity, governing law, court venue, contact address and Schedule A ownership scope. It must not be treated as a completed license or used as the final in-app legal notice until the rights holder supplies and approves those details and obtains appropriate legal review.
+
 **Version v0.1.0**
 
 Copyright (c) 2026 [LEGAL NAME OR "AssayFlux"]. All rights reserved except as expressly granted below.
@@ -139,8 +141,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### FFmpeg (upstream source; build-dependent licence)
 
-Gamma contains the upstream FFmpeg source under `third_party/Media/Codecs/FFmpeg/`. The source's `LICENSE.md` states that the default codebase is generally under the GNU Lesser General Public License version 2.1 or later, while optional GPL components and external libraries can change the licence of a resulting build. Preserve and provide the applicable upstream licence texts and notices from `LICENSES/Upstream/FFmpeg/` and the FFmpeg source tree. The licence expression for any distributed binary depends on its exact configure options and enabled components; do not assume LGPL-only status without reviewing the actual build manifest. Nothing in Part 1 restricts rights granted by the applicable upstream FFmpeg licence.
+Gamma contains the upstream FFmpeg source under `third_party/Media/Codecs/FFmpeg/`. The source's `LICENSE.md` states that the default codebase is generally under the GNU Lesser General Public License version 2.1 or later, while optional GPL components and external libraries can change the licence of a resulting build. Preserve and provide the applicable upstream licence texts and notices from `Licences/Upstream/FFmpeg/` and the FFmpeg source tree. The licence expression for any distributed binary depends on its exact configure options and enabled components; do not assume LGPL-only status without reviewing the actual build manifest. Nothing in Part 1 restricts rights granted by the applicable upstream FFmpeg licence.
 
 ### Other dependencies and models
 
-Media3, ONNX Runtime, MediaPipe, Lottie, OkHttp, Coil, Hilt and the other libraries and AI models used by Director X keep their own licenses. See `ACKNOWLEDGMENTS.md` and `NOTICE`.
+Media3, ONNX Runtime, MediaPipe, Lottie, OkHttp, Coil, Hilt and the other libraries and AI models used by Director X keep their own licenses. See `Licences/README.md`, `Acknowledgements/README.md`, `Notices/README.md` and `docs/LICENSING_STATUS.md`.
