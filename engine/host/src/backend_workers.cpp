@@ -195,6 +195,8 @@ engine::ToolResult CommandWorker::execute(const engine::ToolContext& context,
         const auto output_bytes = std::filesystem::file_size(staging);
         if (output_bytes > spec_.maximum_output_bytes)
             return engine::ToolResult::fail("backend output exceeds the configured worker byte limit");
+        if (context.cancellation.stop_requested())
+            return engine::ToolResult::fail("backend cancelled before output publication");
         // Same-filesystem hard-link publication fails if another actor created the destination.
         if (::link(staging.c_str(), output.c_str()) != 0) {
             return engine::ToolResult::fail("unable to publish backend output without replacement");
