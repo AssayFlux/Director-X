@@ -522,9 +522,11 @@ class ModelDownloadManager @Inject constructor(
                     saturatingAdd(total, request.maxBytes)
                 }
                 if (neededBytes <= 0L) return@forEach
-                val usableBytes = directory.takeIf { it.exists() }?.usableSpace
-                    ?: directory.parentFile?.usableSpace
-                    ?: return@forEach
+                var existingStorageRoot: File? = directory
+                while (existingStorageRoot != null && !existingStorageRoot.isDirectory) {
+                    existingStorageRoot = existingStorageRoot.parentFile
+                }
+                val usableBytes = existingStorageRoot?.usableSpace ?: return@forEach
                 val requiredWithHeadroom = saturatingAdd(neededBytes, STORAGE_HEADROOM_BYTES)
                 if (usableBytes < requiredWithHeadroom) {
                     throw IOException("Not enough free storage in $directoryPath for model download")
