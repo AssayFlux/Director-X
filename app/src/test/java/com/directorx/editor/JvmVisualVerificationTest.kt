@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -448,22 +449,50 @@ class JvmVisualVerificationTest {
             else -> error("No rendered-surface test tag is registered for panel '$panelName'.")
         }
 
-        // Assert the user-visible panel surface rather than an implementation-only
-        // semantics snapshot on the editor root. The dedicated sheet tag is attached
-        // to the actual ExportSheet content and is also covered by smoke tests.
+        // First observe the authoritative state published by EditorScreen. This
+        // separates a missed toolbar callback/state transition from a panel-host
+        // rendering problem; waiting only for the sheet tag conflates both cases.
+        try {
+            compose.waitUntil(timeoutMillis) {
+                compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                    .fetchSemanticsNodes()
+                    .lastOrNull()
+                    ?.config
+                    ?.getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
+                    ?.contains(panelName) == true
+            }
+        } catch (error: Throwable) {
+            val root = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNodes().lastOrNull()
+            val openPanels = root?.config?.getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
+            val exportButtonCount = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_EXPORT)
+                .fetchSemanticsNodes().size
+            throw AssertionError(
+                "Export toolbar action did not publish panel '$panelName'; " +
+                    "editor root count=${compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN).fetchSemanticsNodes().size}; " +
+                    "observed open panels=$openPanels; export toolbar node count=$exportButtonCount.",
+                error
+            )
+        }
+
+        // State is now confirmed. Allow the panel host's enter transition to
+        // compose, then assert the actual user-visible ExportSheet surface.
+        compose.mainClock.advanceTimeBy(500L)
+        compose.waitForIdle()
         try {
             compose.waitUntil(timeoutMillis) {
                 compose.onAllNodesWithTag(panelTag).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithTag(panelTag).assertIsDisplayed()
         } catch (error: Throwable) {
-            val exportButtonCount = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_EXPORT)
-                .fetchSemanticsNodes().size
+            val openPanels = compose.onAllNodesWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                .fetchSemanticsNodes().lastOrNull()
+                ?.config
+                ?.getOrNull(DirectorXTestTags.OPEN_PANEL_IDS)
             val sheetNodeCount = compose.onAllNodesWithTag(panelTag).fetchSemanticsNodes().size
             throw AssertionError(
-                "Export action did not render panel '$panelName'; " +
-                    "export toolbar node count=$exportButtonCount; " +
-                    "export sheet node count=$sheetNodeCount.",
+                "Editor state opened panel '$panelName' but its rendered surface did not appear; " +
+                    "observed open panels=$openPanels; export sheet node count=$sheetNodeCount.",
                 error
             )
         }
