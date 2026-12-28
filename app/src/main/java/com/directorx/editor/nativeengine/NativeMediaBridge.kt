@@ -3,6 +3,7 @@ package com.directorx.editor.nativeengine
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -83,20 +84,22 @@ internal object NativeMediaBridge {
             }
 
             try {
-                var lastProgress = 0f
-                while (!completion.isCompleted) {
-                    currentCoroutineContext().ensureActive()
-                    val nativeProgress = runCatching { nativeGetJobProgress(jobId) }.getOrDefault(lastProgress)
-                    if (nativeProgress.isFinite()) {
-                        val boundedProgress = nativeProgress.coerceIn(0f, 0.99f)
-                        if (boundedProgress > lastProgress) {
-                            lastProgress = boundedProgress
-                            runCatching { onProgress(boundedProgress) }
+                withContext(Dispatchers.IO) {
+                    var lastProgress = 0f
+                    while (!completion.isCompleted) {
+                        currentCoroutineContext().ensureActive()
+                        val nativeProgress = runCatching { nativeGetJobProgress(jobId) }.getOrDefault(lastProgress)
+                        if (nativeProgress.isFinite()) {
+                            val boundedProgress = nativeProgress.coerceIn(0f, 0.99f)
+                            if (boundedProgress > lastProgress) {
+                                lastProgress = boundedProgress
+                                runCatching { onProgress(boundedProgress) }
+                            }
                         }
+                        if (!completion.isCompleted) delay(40L)
                     }
-                    if (!completion.isCompleted) delay(40L)
+                    completion.await().getOrThrow()
                 }
-                completion.await().getOrThrow()
             } catch (cancelled: CancellationException) {
                 runCatching { nativeCancelJob(jobId) }
                 withContext(NonCancellable) {
