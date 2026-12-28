@@ -67,7 +67,22 @@ data class NativeMediaFailure(
     val category: NativeMediaFailureCategory,
     val nativeErrorCode: Int? = null,
     val detail: String? = null,
-)
+) {
+    /** Stable user-facing wording; raw FFmpeg diagnostics remain available for support logs. */
+    val userMessage: String
+        get() = when (category) {
+            NativeMediaFailureCategory.RESOURCE_LIMIT -> "Not enough memory or storage to complete this media operation."
+            NativeMediaFailureCategory.CANCELLED -> "The media operation was cancelled."
+            NativeMediaFailureCategory.INVALID_INPUT -> "The selected media or operation settings are invalid."
+            NativeMediaFailureCategory.INPUT_UNAVAILABLE -> "The selected media file is unavailable or cannot be read."
+            NativeMediaFailureCategory.PERMISSION_DENIED -> "Director X does not have permission to read or write the selected media."
+            NativeMediaFailureCategory.UNSUPPORTED_MEDIA -> "This media format or codec is not supported by the current device runtime."
+            NativeMediaFailureCategory.UNSUPPORTED_OPERATION -> "This media operation is not supported by the current runtime."
+            NativeMediaFailureCategory.MEDIA_PROCESSING -> "The media operation could not be completed."
+            NativeMediaFailureCategory.RUNTIME_ERROR -> "The media engine could not start or complete the operation."
+            NativeMediaFailureCategory.UNKNOWN -> "An unexpected media error occurred."
+        }
+}
 
 /**
  * Android FFmpeg facade backed exclusively by Gamma's direct libav* JNI API.
