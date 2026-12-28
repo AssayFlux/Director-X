@@ -282,6 +282,7 @@ internal fun mapPreferencesToAppSettings(prefs: Preferences): AppSettings = AppS
     uiCustomization = mapPreferencesToUiCustomization(prefs),
     updateCheckEnabled = prefs[SettingsPreferenceKeys.UPDATE_CHECK_ENABLED] ?: false,
     mediaPipeConsentVersion = prefs[SettingsPreferenceKeys.MEDIA_PIPE_CONSENT_VERSION]?.takeIf { it >= 0 } ?: 0,
+    allowLandscapeMode = prefs[SettingsPreferenceKeys.ALLOW_LANDSCAPE_MODE] ?: false,
 )
 
 internal fun createDirectorXSettingsDataStore(
