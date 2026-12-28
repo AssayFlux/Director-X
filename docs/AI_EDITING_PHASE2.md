@@ -33,9 +33,9 @@ The 1.545 GB GGUF is not silently embedded in the base APK/AAB. The upstream rep
 The additional intake catalogue is not equivalent to a verified runtime. The following remain gated until upstream source/revision, weight licence, sidecars/tensor contracts, runtime compatibility and device acceptance are recorded:
 
 - SigLIP2 W8A16 archive (the staged export requires a newer ONNX Runtime and Qualcomm QNN execution provider not integrated in this app).
-- Multilingual Whisper encoder/decoder (the matching tokenizer sidecar and multilingual decoder/prompt path are not staged or connected).
+- Multilingual Whisper tiny encoder/decoder/tokenizer is bundled and connected to VOX with explicit language/task prompts; timestamp alignment and device quality acceptance remain pending.
 
-Silero VAD, YAMNet, EfficientDet-Lite0 and Pose Landmarker Lite now have Android adapters, pinned asset checks, bundled installation, native MOLI registration/admission and compact AI-edit evidence integration. This is source-level integration only; CI and target-device acceptance are still required. Whisper transcription remains English-only through the existing tiny.en adapter.
+Silero VAD, YAMNet, EfficientDet-Lite0 and Pose Landmarker Lite now have Android adapters, pinned asset checks, bundled installation, native MOLI registration/admission and compact AI-edit evidence integration. This is source-level integration only; CI and target-device acceptance are still required. Whisper transcription now uses the bundled multilingual tiny ONNX adapter with explicit language/task prompts; device quality acceptance remains pending.
 
 ## Remaining Phase 2 exit gates
 
