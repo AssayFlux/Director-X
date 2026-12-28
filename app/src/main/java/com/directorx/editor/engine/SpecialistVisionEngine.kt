@@ -176,7 +176,7 @@ class SpecialistVisionEngine @Inject constructor(
             return@withContext results
         }
 
-        val lease = CodecInstanceBudget.acquireRetriever(mime)
+        val lease = CodecInstanceBudget.acquireRetriever(context.contentResolver.getType(uri))
         val retriever = lease.resource
         try {
             retriever.setDataSource(context, uri)
