@@ -209,6 +209,30 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         dispatch = orchestrator.split("fun executeNativeWorker(", 1)[1].split("    /**", 1)[0]
         self.assertIn("cleanupCancelledWorkerOutput(result)", dispatch)
         self.assertIn("cancelled during Android execution", dispatch)
+    def test_multilingual_whisper_language_selection_reaches_vox_and_ai_analysis(self):
+        contracts = self.read("app/src/main/java/com/directorx/editor/ai/AiEditContracts.kt")
+        panel = self.read("app/src/main/java/com/directorx/editor/ui/editor/AutoEditPanel.kt")
+        view_model = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt")
+        orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
+        host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseOneWorkerHost.kt")
+        self.assertIn('val languageCode: String = "en"', contracts)
+        self.assertIn('"es" to "Spanish"', panel)
+        self.assertIn("transcriptionLanguage)", panel)
+        self.assertIn("languageCode = languageCode", view_model)
+        self.assertIn("request.languageCode", orchestrator)
+        self.assertIn('inputs.put("language", languageCode ?: "en")', orchestrator)
+        self.assertIn("whisper.transcribe(uri, onProgress, languageCode)", host)
+    
+    def test_native_media_bridge_polls_progress_without_blocking_main_thread(self):
+        bridge = self.read("app/src/main/java/com/directorx/editor/nativeengine/NativeMediaBridge.kt")
+        self.assertIn("withContext(Dispatchers.IO)", bridge)
+        self.assertIn("nativeGetJobProgress(jobId)", bridge)
+        self.assertIn("while (!completion.isCompleted)", bridge)
+        self.assertIn("delay(40L)", bridge)
+        self.assertIn("currentCoroutineContext().ensureActive()", bridge)
+        self.assertIn("nativeCancelJob(jobId)", bridge)
+        self.assertIn("completion.await()", bridge)
+        self.assertIn("withContext(NonCancellable)", bridge)
     def test_native_host_dispatches_to_checksum_verified_granite_model(self):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
