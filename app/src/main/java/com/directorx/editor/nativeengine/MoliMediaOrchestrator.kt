@@ -294,9 +294,10 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO
             val includeAudioModels = hasAudio && audioModelAssetCount < MAX_AI_EDIT_AUDIO_MODEL_ASSETS
             if (hasAudio) audioModelAssetCount++
-            val includeVisionModels = asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO &&
-                visionModelAssetCount < MAX_AI_EDIT_VISION_MODEL_ASSETS
-            if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO) visionModelAssetCount++
+            val hasVisual = asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO ||
+                asset.kind == com.directorx.editor.ai.AiEditAssetKind.IMAGE
+            val includeVisionModels = hasVisual && visionModelAssetCount < MAX_AI_EDIT_VISION_MODEL_ASSETS
+            if (hasVisual) visionModelAssetCount++
             val uri = Uri.parse(asset.uri)
             val item = JSONObject()
                 .put("assetId", asset.id)
@@ -353,6 +354,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } else {
                     warnings.put("Vision analysis skipped for ${asset.id}: model or user consent is unavailable")
                 }
+                            }
                 if (includeVisionModels && ready("OBJECTS")) {
                     try {
                         val objects = runAiEditAnalysisWorker("OBJECTS", uri)
@@ -429,7 +431,6 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } else {
                     warnings.put("Pose analysis skipped for ${asset.id}: Pose Landmarker model/consent is unavailable or the per-request vision model budget was reached")
                 }
-            }
             if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.AUDIO ||
                 asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO
             ) {
