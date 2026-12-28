@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -438,10 +439,21 @@ class FFmpegEngine @Inject constructor(
         // before returning. This keeps SAF file descriptors and staged inputs
         // alive until FFmpeg has stopped using them.
         val completion = CompletableDeferred<Result<Boolean>>()
+        val progressLock = Any()
+        var lastReportedProgress = -1f
+        val reportProgress: (Float) -> Unit = { value ->
+            val bounded = value.coerceIn(0f, 1f)
+            synchronized(progressLock) {
+                if (bounded > lastReportedProgress) {
+                    lastReportedProgress = bounded
+                    onProgress(bounded)
+                }
+            }
+        }
         val worker = try {
             Thread({
                 val outcome = try {
-                    runCatching { onProgress(0f) }
+                    runCatching { reportProgress(0f) }
                     val response = JSONObject(operation(jobId))
                     val success = response.optBoolean("success", false)
                     if (!success) {
@@ -458,7 +470,7 @@ class FFmpegEngine @Inject constructor(
                         AppLog.w(TAG, "Native FFmpeg operation failed: ${detail ?: category.name}")
                     } else {
                         _lastNativeFailure.value = null
-                        runCatching { onProgress(1f) }
+                        runCatching { reportProgress(1f) }
                     }
                     Result.success(success)
                 } catch (failure: Throwable) {
@@ -495,7 +507,7 @@ class FFmpegEngine @Inject constructor(
                     }.getOrDefault(lastProgress).coerceIn(0f, 0.99f)
                     if (progress > lastProgress) {
                         lastProgress = progress
-                        runCatching { onProgress(progress) }
+                        runCatching { reportProgress(progress) }
                     }
                     delay(100L)
                 }
