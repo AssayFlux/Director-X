@@ -440,7 +440,7 @@ class JvmVisualVerificationTest {
             compose.waitUntil(timeoutMillis) {
                 compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
             }
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             throw AssertionError("Timed out waiting for Compose test tag '$tag' to appear.", error)
         }
     }
