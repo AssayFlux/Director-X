@@ -117,3 +117,17 @@ The workflow has three independent jobs: repository contracts/Python tests, Andr
 10. Record rights-holder/legal approval against the exact source commit, signed package hashes and distribution channel.
 
 **Overall result: NOT CLEARED FOR PUBLIC RELEASE.** The engineering documentation and in-app disclosures have been improved, but legal placeholders, model/asset rights, native dependency reconciliation, privacy/security validation and final CI evidence remain open. This audit is a corrective inventory, not legal clearance.
+
+
+## 10. Production release gate hardening — follow-up
+
+A fail-closed production legal/redistribution validator is now maintained at `scripts/validate_release_legal_approval.py`. The signed AAB workflow invokes it before preparing the production signing keystore or building the bundle. The Code Quality workflow runs its self-tests.
+
+The initial machine-readable record at [RELEASE_LEGAL_APPROVAL.json](RELEASE_LEGAL_APPROVAL.json) is intentionally **BLOCKED**. The gate requires:
+- removal and legal approval of project-license placeholders;
+- no unresolved model/asset rights reviews, including Granite TTM-R2;
+- an affirmative rights-holder and qualified legal-review record;
+- explicit approval of upstream software/SBOM, FFmpeg, model/non-code assets, in-app notices, privacy/Data Safety and security;
+- an approval record bound to the exact reviewed source parent commit.
+
+This change does not grant rights or mark any artifact approved. It prevents the signed production workflow from proceeding while the current known legal and asset-rights blockers remain. QA and Code Quality builds are not treated as production distribution approval.
