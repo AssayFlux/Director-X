@@ -25,7 +25,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Android host-side implementations for the first three MOLI capabilities.
+ * Android host-side implementations for image, speech, vision and audio-analysis MOLI capabilities.
  *
  * These adapters deliberately stay in Kotlin: Android SAF, MediaPipe Tasks and
  * ONNX Runtime are owned by the Android process. JNI-registered C++ Tool adapters
