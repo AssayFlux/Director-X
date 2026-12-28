@@ -1227,6 +1227,14 @@ std::vector<json> drain_job_events(const std::string& job_id) {
     return events;
 }
 
+moli::engine::EngineOptions android_engine_options() {
+    moli::engine::EngineOptions options;
+    // MOLI serializes its own jobs; allow one direct FFmpeg reservation alongside
+    // one MOLI step when the live memory budget says both are safe.
+    options.memory_policy.max_concurrent_jobs = 2;
+    return options;
+}
+
 // Keep the registry alive longer than Engine: Engine intentionally retains a
 // reference to the registry. This is the process-wide Android MOLI runtime.
 struct AndroidMoliRuntime {
@@ -1248,7 +1256,7 @@ struct AndroidMoliRuntime {
             {"status", status}, {"attempt", event.attempt},
             {"message", event.message}, {"progress", event.progress}
         });
-    }) {
+    }, android_engine_options()) {
 #if DIRECTORX_FFMPEG_AVAILABLE
         workers.add(std::make_shared<AndroidLensWorker>());
         workers.add(std::make_shared<AndroidOrbitWorker>());
@@ -1417,6 +1425,40 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeWorkerCatalog(
     JNIEnv* env, jobject) {
     return to_java(env, worker_catalog());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeAcquireExternalMemory(
+    JNIEnv* env, jobject, jstring java_reservation_id, jlong requested_bytes) {
+    const std::string reservation_id = from_java_string(env, java_reservation_id);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return to_java(env, "Unable to read MADAM reservation identity");
+    }
+    if (reservation_id.empty() || requested_bytes <= 0) {
+        return to_java(env, "MADAM requires a non-empty reservation ID and positive memory estimate");
+    }
+    try {
+        const auto admission = runtime().engine.acquire_external_memory(
+            reservation_id, static_cast<std::uint64_t>(requested_bytes));
+        return to_java(env, admission.allowed ? std::string{} : admission.reason);
+    } catch (const std::exception& failure) {
+        return to_java(env, failure.what());
+    } catch (...) {
+        return to_java(env, "MADAM memory admission failed unexpectedly");
+    }
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_directorx_editor_nativeengine_MoliEngineBridge_nativeReleaseExternalMemory(
+    JNIEnv* env, jobject, jstring java_reservation_id) {
+    const std::string reservation_id = from_java_string(env, java_reservation_id);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return JNI_FALSE;
+    }
+    if (reservation_id.empty()) return JNI_FALSE;
+    return runtime().engine.release_external_memory(reservation_id) ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
