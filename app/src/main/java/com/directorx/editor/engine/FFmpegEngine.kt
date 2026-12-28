@@ -174,6 +174,7 @@ class FFmpegEngine @Inject constructor(
         targetHeight: Int,
         onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "createEditingProxy")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         val mime = readVideoMimeType(inputUri)
@@ -200,6 +201,7 @@ class FFmpegEngine @Inject constructor(
         hasAudio: Boolean = true,
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "reverseClipToFile")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         if (trimStartMs < 0L || trimEndMs <= trimStartMs) return@withContext false
@@ -219,6 +221,7 @@ class FFmpegEngine @Inject constructor(
         frameRate: Int,
         onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "normalizeVideoFrameRate")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
@@ -238,6 +241,7 @@ class FFmpegEngine @Inject constructor(
         channels: Int = 1,
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "extractAudioToPcm16le")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
@@ -259,6 +263,7 @@ class FFmpegEngine @Inject constructor(
         bitrate: String = "128k",
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         if (!inputFile.isFile || inputFile.length() <= 0L) return@withContext false
         val violation = NativeProcessingPolicy.validateAudioFile(inputFile, "encodePcm16leToM4a")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
@@ -298,6 +303,7 @@ class FFmpegEngine @Inject constructor(
         outputFile: File,
         onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         if (trackIndex < 0 || format !in setOf(MetadataSidecarFormat.VTT, MetadataSidecarFormat.SRT)) {
             return@withContext false
         }
@@ -327,6 +333,7 @@ class FFmpegEngine @Inject constructor(
         truePeakDb: Float = -1f,
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         val violation = NativeProcessingPolicy.validateVideoFile(inputFile, "normalizeLoudness")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
@@ -365,6 +372,7 @@ class FFmpegEngine @Inject constructor(
         outputPath: String,
         onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         if (endMs <= startMs) return@withContext false
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "streamCopyTrim")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
@@ -380,6 +388,7 @@ class FFmpegEngine @Inject constructor(
         outputFile: File,
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         if (inputFiles.size < 2) return@withContext false
         for (file in inputFiles) {
             val violation = NativeProcessingPolicy.validateVideoFile(file, "concat")
@@ -400,6 +409,7 @@ class FFmpegEngine @Inject constructor(
         outputFile: File,
         onProgress: (Float) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
+        clearLastNativeFailure()
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "encodeImageSequenceWithAudio")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         if (framePattern.isBlank()) return@withContext false
