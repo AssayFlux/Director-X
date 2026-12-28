@@ -83,8 +83,12 @@ class SecondaryStringsLocalizationTest {
         val strings = resource("app/src/main/res/values/strings.xml")
         val spanish = resource("app/src/main/res/values-es/strings.xml")
 
-        assertTrue(settingsScreen.contains("R.string.settings_ai_editing_tool"))
-        assertTrue(settingsScreen.contains("\"SABNAM\""))
+        val aboutStart = settingsScreen.indexOf("// About is shown only on the main Settings overview")
+        val aboutEnd = settingsScreen.indexOf("// ---", aboutStart + 1).takeIf { it >= 0 } ?: settingsScreen.length
+        val aboutSection = settingsScreen.substring(aboutStart, aboutEnd)
+        assertTrue("The About section must expose the AI editing tool row", aboutSection.contains("R.string.settings_ai_editing_tool"))
+        assertTrue("The AI editing tool row must identify SABNAM", aboutSection.contains("\"SABNAM\""))
+        assertTrue("The About section must remain on the main Settings overview", aboutSection.contains("if (selectedCategory == null)"))
         assertTrue(strings.contains("<string name=\"settings_ai_editing_tool\">AI Editing Tool</string>"))
         assertTrue(spanish.contains("<string name=\"settings_ai_editing_tool\">Herramienta de edición con IA</string>"))
     }
