@@ -1,5 +1,9 @@
 # Director X — Phase 2: Offline analysis, Granite planning and timeline compilation
 
+## Product identity
+
+The complete automatic/offline AI editing workflow is named **SABNAM**. Phase 2 is SABNAM's analysis and edit-execution phase; Granite, MOLI and MADAM remain the names of their underlying components. See [SABNAM](SABNAM.md).
+
 ## Implemented Alpha integration
 
 The Phase 2 path is wired through the Android MOLI host boundary:
