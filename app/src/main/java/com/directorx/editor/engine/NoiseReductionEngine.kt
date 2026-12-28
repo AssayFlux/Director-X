@@ -137,7 +137,10 @@ class NoiseReductionEngine @Inject constructor(
      * frames. Returns null when the audio cannot be decoded or measured — callers
      * must not substitute a guess.
      */
-    suspend fun analyzeNoise(uri: Uri): NoiseProfile? = withContext(Dispatchers.IO) {
+    suspend fun analyzeNoise(
+        uri: Uri,
+        onProgress: (Float) -> Unit = {}
+    ): NoiseProfile? = withContext(Dispatchers.IO) {
         if (!ffmpegEngine.isAvailable()) {
             AppLog.d(TAG, "analyzeNoise: FFmpeg unavailable, cannot measure")
             return@withContext null
@@ -150,11 +153,13 @@ class NoiseReductionEngine @Inject constructor(
                 outputFile = pcm,
                 sampleRate = TARGET_MODEL_SAMPLE_RATE_HZ,
                 channels = 1
-            ) { }
+            ) { progress -> reportProgress(onProgress, progress.coerceIn(0f, 1f)) }
             if (!extracted) {
                 AppLog.w(TAG, ffmpegEngine.failureMessageOr("Could not decode source audio for noise analysis"))
                 return@withContext null
             }
+            ensureActive()
+            reportProgress(onProgress, 1f)
             measureNoiseProfile(pcm, TARGET_MODEL_SAMPLE_RATE_HZ)
         } catch (e: CancellationException) {
             throw e
