@@ -62,7 +62,7 @@ class AiEditPreviewValidatorTest {
             { true },
         )
 
-        assertEquals(setOf(0L, 2_500_000L, 4_999_000L), sampledTimesUs)
+        assertEquals(setOf(0L, 1_250_000L, 2_500_000L, 3_750_000L, 4_999_000L), sampledTimesUs)
         assertFalse(report.videoDecoded)
         assertFalse(report.isExportEligible)
     }
