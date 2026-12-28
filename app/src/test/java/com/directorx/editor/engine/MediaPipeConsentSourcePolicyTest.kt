@@ -7,8 +7,8 @@ import java.io.File
 /**
  * P0 invariant: every MediaPipe Tasks constructor call site must be gated by
  * [MediaPipeUsageGate]. This scans source rather than trusting a hand-kept list,
- * so a newly-added `ImageSegmenter`/`FaceDetector` construction that forgets the
- * consent check fails the build.
+ * so a newly-added `ImageSegmenter`, `FaceDetector`, `ObjectDetector` or
+ * `PoseLandmarker` construction that forgets the consent check fails the build.
  */
 class MediaPipeConsentSourcePolicyTest {
 
