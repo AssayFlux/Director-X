@@ -3,6 +3,10 @@ import groovy.json.JsonSlurper
 import java.util.Properties
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.io.FileOutputStream
+import java.net.URL
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Locale
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.gradle.api.tasks.Copy
@@ -43,7 +47,7 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
         include("EfficientDetLite0/efficientdet_lite0_int8.tflite", "PoseLandmarkerLite/pose_landmarker_lite.task")
     }
     from(rootProject.file("Models/Speech")) {
-        include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx")
+        include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx", "WhisperTinyMultilingual/tokenizer.json")
         include("SherpaTts/Kokoro/model.onnx", "SherpaTts/Kokoro/voices.bin", "SherpaTts/Kokoro/tokens.txt")
         include("SherpaTts/Piper/model.onnx", "SherpaTts/Piper/tokens.txt", "SherpaTts/lexicon-en-us.txt")
     }
@@ -52,6 +56,79 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
     }
     into(bundledModelAssetsDir)
     doLast {
+        // The small tokenizer sidecar is not stored in Git LFS. Fetch it from
+        // the exact same immutable upstream revision as the ONNX pair, verify
+        // its exact length and SHA-256, then package it for offline VOX use.
+        val tokenizerRelativePath = "WhisperTinyMultilingual/tokenizer.json"
+        val tokenizerTarget = bundledModelAssetsDir.get().file(tokenizerRelativePath).asFile
+        val tokenizerExpectedBytes = 2_480_466L
+        val tokenizerExpectedSha256 = "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+        val tokenizerUrl = "https://huggingface.co/onnx-community/whisper-tiny/resolve/6d4fb5abc94227ee92e43fc5091278851eadf8a0/tokenizer.json"
+
+        fun sha256Hex(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count > 0) digest.update(buffer, 0, count)
+                }
+            }
+            return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+        }
+
+        if (!tokenizerTarget.isFile || tokenizerTarget.length() != tokenizerExpectedBytes ||
+            sha256Hex(tokenizerTarget) != tokenizerExpectedSha256) {
+            val staged = File(tokenizerTarget.parentFile, ".${tokenizerTarget.name}.partial")
+            try {
+                val digest = MessageDigest.getInstance("SHA-256")
+                var copied = 0L
+                val connection = URL(tokenizerUrl).openConnection().apply {
+                    connectTimeout = 30_000
+                    readTimeout = 60_000
+                    useCaches = false
+                }
+                connection.getInputStream().use { input ->
+                    FileOutputStream(staged).use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            if (count == 0) continue
+                            check(copied <= tokenizerExpectedBytes - count) {
+                                "Whisper tokenizer download exceeded its pinned byte limit"
+                            }
+                            copied += count
+                            digest.update(buffer, 0, count)
+                            output.write(buffer, 0, count)
+                        }
+                        output.fd.sync()
+                    }
+                }
+                val actualSha256 = digest.digest().joinToString("") { byte ->
+                    "%02x".format(byte.toInt() and 0xff)
+                }
+                check(copied == tokenizerExpectedBytes && actualSha256 == tokenizerExpectedSha256) {
+                    "Whisper tokenizer failed pinned length/SHA-256 verification"
+                }
+                tokenizerTarget.parentFile.mkdirs()
+                try {
+                    Files.move(
+                        staged.toPath(), tokenizerTarget.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE,
+                    )
+                } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                    Files.move(staged.toPath(), tokenizerTarget.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
+            } catch (failure: Exception) {
+                staged.delete()
+                throw GradleException("Unable to fetch and verify the pinned multilingual Whisper tokenizer", failure)
+            } finally {
+                staged.delete()
+            }
+        }
+
         val requiredAssets = listOf(
             "SileroVAD/model.onnx",
             "YAMNet/lite-model_yamnet_tflite_1.tflite",
@@ -60,6 +137,7 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
             "PoseLandmarkerLite/pose_landmarker_lite.task",
             "WhisperTinyMultilingual/encoder_model.onnx",
             "WhisperTinyMultilingual/decoder_model.onnx",
+            "WhisperTinyMultilingual/tokenizer.json",
             "SelfieSegmenter/SelfieSegmenter.tflite",
             "Sam21HieraTiny/Sam2Encoder.onnx",
             "Sam21HieraTiny/Sam2Decoder.onnx",
