@@ -435,10 +435,10 @@ fun SettingsScreen(
             SettingsToggle(
                 icon = Icons.Default.ScreenRotation,
                 accent = LocalDirectorXColors.current.accent,
-                label = "Allow landscape mode",
-                description = "Off keeps the app in portrait; on allows portrait and landscape rotation.",
-                checked = settings.allowLandscapeMode,
-                onChanged = viewModel::setAllowLandscapeMode
+                label = "Portrait lock",
+                description = "Enabled by default. Turn it off to allow landscape rotation.",
+                checked = !settings.allowLandscapeMode,
+                onChanged = { viewModel.setAllowLandscapeMode(!it) }
             )
         }
         // Timeline
