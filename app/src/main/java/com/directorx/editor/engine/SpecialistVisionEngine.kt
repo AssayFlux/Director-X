@@ -73,7 +73,9 @@ class SpecialistVisionEngine @Inject constructor(
 
     fun isObjectModelReady(): Boolean = verifyModel(OBJECT_MODEL_PATH, OBJECT_MODEL_MIN_BYTES, EFFICIENTDET_SHA256)
     fun isPoseModelReady(): Boolean = verifyModel(POSE_MODEL_PATH, POSE_MODEL_MIN_BYTES, POSE_SHA256)
-    fun isAvailable(): Boolean = mediaPipeGate.isConsented() && isObjectModelReady() && isPoseModelReady()
+    fun isObjectAvailable(): Boolean = mediaPipeGate.isConsented() && isObjectModelReady()
+    fun isPoseAvailable(): Boolean = mediaPipeGate.isConsented() && isPoseModelReady()
+    fun isAvailable(): Boolean = isObjectAvailable() && isPoseAvailable()
 
     suspend fun detectObjects(uri: Uri, onProgress: (Float) -> Unit = {}): List<ObjectDetectionFrame> {
         check(mediaPipeGate.isConsented()) { "MediaPipe object detection requires current user consent" }
