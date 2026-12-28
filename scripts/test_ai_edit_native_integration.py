@@ -156,6 +156,22 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("nativeCancelJob(jobId)", bridge)
         self.assertIn("completion.await()", bridge)
         self.assertIn("withContext(NonCancellable)", bridge)
+    def test_native_moli_workers_declare_cancellation_progress_and_memory(self):
+        bridge = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
+        sage_granite = self.read("engine/core/include/moli/engine/sage_granite.hpp")
+        for worker in ("AndroidHostWorker", "AndroidLensWorker", "AndroidOrbitWorker", "AndroidForgeWorker", "AndroidScribeWorker", "AndroidWaveWorker"):
+            start = bridge.index(f"class {worker}")
+            end = bridge.index("\\n}};", start)
+            block = bridge[start:end]
+            self.assertIn("estimated_memory_bytes", block, worker)
+            self.assertIn("context.report_progress", block, worker)
+            self.assertIn("context.cancellation.stop_requested()", block, worker)
+        granite_start = sage_granite.index("class GraniteTelemetryWorker")
+        granite_end = sage_granite.index("\\n}};", granite_start)
+        granite = sage_granite[granite_start:granite_end]
+        self.assertIn("estimated_memory_bytes", granite)
+        self.assertIn("context.report_progress", granite)
+        self.assertIn("context.cancellation.stop_requested()", granite)
     def test_native_host_dispatches_to_checksum_verified_granite_model(self):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
