@@ -1867,8 +1867,18 @@ class ExportDelegate(
                                 outputFile.parentFile,
                                 "${outputFile.nameWithoutExtension}_burned.mp4"
                             )
-                            check(engine.burnSubtitles(outputFile, assFile, burnedFile)) {
-                                "libass subtitle rendering failed"
+                            check(engine.burnSubtitles(
+                                outputFile,
+                                assFile,
+                                burnedFile,
+                                onProgress = { progress ->
+                                    // Subtitle burn-in is the final 10% of the export
+                                    // transaction; native FFmpeg reports real frame progress.
+                                    updateExport { it.copy(progress = 0.9f + 0.1f * progress.coerceIn(0f, 1f)) }
+                                },
+                            )) {
+                                engine.lastNativeFailure.value?.userMessage
+                                    ?: "libass subtitle rendering failed"
                             }
                             check(burnedFile.isFile && burnedFile.length() > 0L) {
                                 "Subtitle renderer produced no output"
