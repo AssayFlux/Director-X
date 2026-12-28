@@ -4,7 +4,7 @@ import com.directorx.editor.model.EffectType
 
 /** Runtime rules shared by the preview composition builder and its tests. */
 internal object PreviewRenderPolicy {
-    /** Single-input transitions are an export effect, not a live-preview effect. */
+    /** Clip transitions are part of the live composition as well as the export render. */
     fun includesTransitions(previewMode: Boolean): Boolean = true
 
     /** MediaPipe background removal runs in both preview and export. */
