@@ -16,7 +16,7 @@ The canonical model artifact catalogue is `Models/`; `X/` is upload staging/docu
 | `Models/Interpolation/Rife49/Rife49.onnx` | `FrameInterpolationEngine` | `filesDir/models/rife/rife49.onnx` | `76e4cef9ab42fa7dd2e8f6e4aba47462051e3faa969e4bca6479784fbab0ac6f` |
 | `Models/Inpainting/LamaDilated/LamaDilated.onnx` | `InpaintingEngine` | `filesDir/models/inpainting/lama_dilated.onnx` | `6f9e1d401eb67a63fb1be6c0cf3283d800bf4c20656028f96b044fedc382d762` |
 
-The multilingual encoder and decoder are bundled from the pinned LFS payloads. The matching 2,480,466-byte tokenizer sidecar is downloaded from the same immutable upstream revision on first model setup and verified against its pinned SHA-256 before VOX is enabled. The runtime accepts an explicit language code (default `en`) and builds the multilingual language/task prompt.
+The multilingual encoder and decoder are bundled from the pinned LFS payloads. The matching 2,480,466-byte tokenizer sidecar is fetched by the Android asset-preparation Gradle task from the same immutable upstream revision, verified by exact byte count and SHA-256, and bundled for offline VOX use. Runtime download remains a checksum-pinned recovery path. The runtime accepts an explicit language code (default `en`) and builds the multilingual language/task prompt.
 
 **Important:** do not use `raw.githubusercontent.com` URLs for these LFS-backed catalogue files as model download sources. Those URLs return Git LFS pointer text, not the model payload. Runtime downloads must use the pinned upstream URLs in the engines and must pass the existing SHA-256/size checks.
 
