@@ -411,7 +411,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 modifier = Modifier.align(Alignment.TopEnd),
                             ) {
-                                Text(if (settings.allowLandscapeMode) "Landscape: unlocked" else "Landscape: locked")
+                                Text(if (settings.allowLandscapeMode) "Portrait lock: off" else "Portrait lock: on")
                             }
                         }
                         if (splashStage == 1) {
