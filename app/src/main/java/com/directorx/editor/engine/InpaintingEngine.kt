@@ -473,7 +473,7 @@ class InpaintingEngine @Inject constructor(
                 )
 
                 if (!encodeOk || !outputFile.isFile || outputFile.length() <= 0L) {
-                    AppLog.w(TAG, "FFmpeg encode of inpainted frames failed")
+                    AppLog.w(TAG, ffmpegEngine.failureMessageOr("FFmpeg encode of inpainted frames failed"))
                     return@withContext null
                 }
 
