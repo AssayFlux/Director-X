@@ -143,8 +143,15 @@ class SpecialistVisionEngine @Inject constructor(
             "MediaPipe vision workers accept only local content:// or file:// media URIs"
         }
         val mime = context.contentResolver.getType(uri).orEmpty()
+        // ContentResolver commonly returns null for file:// URIs. Do not route
+        // local JPEG/PNG/WebP stills into MediaMetadataRetriever merely because
+        // the provider did not supply a MIME type.
+        val extension = uri.lastPathSegment.orEmpty()
+            .substringAfterLast('.', missingDelimiterValue = "")
+            .lowercase()
+        val isImage = mime.startsWith("image/") || extension in IMAGE_EXTENSIONS
         val results = mutableListOf<T>()
-        if (mime.startsWith("image/")) {
+        if (isImage) {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
                 ?: throw IllegalArgumentException("Unable to open selected image")
@@ -257,6 +264,12 @@ class SpecialistVisionEngine @Inject constructor(
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) } == expectedSha
+    }
+
+    private companion object {
+        val IMAGE_EXTENSIONS = setOf(
+            "jpg", "jpeg", "png", "webp", "bmp", "gif", "heic", "heif", "avif"
+        )
     }
 
     private fun calculateSampleSize(width: Int, height: Int): Int {
