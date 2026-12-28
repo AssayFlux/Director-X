@@ -3585,13 +3585,14 @@ class EditorViewModel @Inject constructor(
                     request = request,
                     baseDocument = baseDocument,
                     onEvent = { event ->
-                        val progress = maxOf(event.jobProgress, event.progress).coerceIn(0f, 1f)
-                        _state.update { current -> current.copyAi { ai ->
+                        if (generation == aiEditGeneration) {
+                            val progress = maxOf(event.jobProgress, event.progress).coerceIn(0f, 1f)
+                            _state.update { current -> current.copyAi { ai ->
                             ai.copy(
                                 aiEditProgress = progress,
                                 aiEditProgressMessage = event.message.take(160).ifBlank { "Processing offline AI edit" },
                             )
-                        } }
+                        } } }
                     },
                 )
                 // Granite/native work may finish at the same moment the user
