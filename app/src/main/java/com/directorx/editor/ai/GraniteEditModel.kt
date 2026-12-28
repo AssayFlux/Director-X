@@ -54,6 +54,7 @@ class GraniteEditModel @Inject constructor(
 
     /** Fast UI readiness check. Full SHA-256 is rechecked before every native load. */
     suspend fun isInstalled(): Boolean = lock.withLock {
+        recoverPreviousModelLocked()
         val stamp = modelFile.takeIf { it.isFile && it.length() in 1..MAX_MODEL_BYTES }
             ?.let { FileStamp(it.length(), it.lastModified()) }
             ?: return@withLock false
@@ -61,6 +62,28 @@ class GraniteEditModel @Inject constructor(
         val verified = verifyGraniteModelPayload()
         verifiedFileStamp = stamp.takeIf { verified }
         verified
+    }
+
+    /**
+     * Complete an interrupted replacement before reporting model readiness or
+     * beginning another import. A verified previous model always wins over a
+     * missing/corrupt target; a valid new target makes the backup disposable.
+     */
+    private suspend fun recoverPreviousModelLocked() {
+        val backup = File(modelFile.parentFile, "${modelFile.name}.previous")
+        if (!backup.isFile) return
+        val targetValid = verifyGraniteModelPayload(modelFile)
+        val backupValid = verifyGraniteModelPayload(backup)
+        when {
+            !targetValid && backupValid -> {
+                modelFile.delete()
+                check(backup.renameTo(modelFile)) {
+                    "Unable to recover the previous verified Granite model"
+                }
+                verifiedFileStamp = FileStamp(modelFile.length(), modelFile.lastModified())
+            }
+            targetValid || !backupValid -> backup.delete()
+        }
     }
 
     suspend fun installFromUri(uri: Uri): File = withContext(Dispatchers.IO) {
@@ -80,7 +103,7 @@ class GraniteEditModel @Inject constructor(
                 val digest = MessageDigest.getInstance("SHA-256")
                 var copied = 0L
                 input.use { source ->
-                    staged.outputStream().buffered().use { output ->
+                    java.io.FileOutputStream(staged).use { output ->
                         val buffer = ByteArray(1024 * 1024)
                         while (true) {
                             currentCoroutineContext().ensureActive()
@@ -92,6 +115,7 @@ class GraniteEditModel @Inject constructor(
                             digest.update(buffer, 0, count)
                             output.write(buffer, 0, count)
                         }
+                        output.fd.sync()
                     }
                 }
                 val hash = digest.digest().joinToString("") { "%02x".format(it) }
@@ -102,18 +126,32 @@ class GraniteEditModel @Inject constructor(
                     GraniteNativeBridge.nativeUnload()
                     loaded = false
                 }
+                recoverPreviousModelLocked()
                 val backup = File(parent, "${modelFile.name}.previous")
-                if (backup.exists()) check(backup.delete()) { "Unable to clear prior Granite model backup" }
-                val hadPrevious = modelFile.exists()
+                if (backup.exists()) check(backup.delete()) { "Unable to clear stale Granite model backup" }
+                val hadPrevious = modelFile.isFile && verifyGraniteModelPayload(modelFile)
                 if (hadPrevious) check(modelFile.renameTo(backup)) {
-                    "Unable to stage the previous Granite model for replacement"
+                    "Unable to stage the previous verified Granite model for replacement"
+                } else if (modelFile.exists()) {
+                    check(modelFile.delete()) { "Unable to remove the corrupt previous Granite model" }
                 }
                 try {
                     check(staged.renameTo(modelFile)) { "Unable to publish verified Granite model" }
+                    check(verifyGraniteModelPayload(modelFile)) {
+                        "Published Granite model failed its pinned SHA-256 verification"
+                    }
                     verifiedFileStamp = FileStamp(modelFile.length(), modelFile.lastModified())
-                    if (hadPrevious) runCatching { backup.delete() }
+                    if (hadPrevious) check(backup.delete()) {
+                        "New Granite model is valid but the previous backup could not be removed"
+                    }
                 } catch (failure: Throwable) {
-                    if (!modelFile.exists() && backup.exists()) backup.renameTo(modelFile)
+                    modelFile.delete()
+                    if (hadPrevious && backup.exists()) {
+                        check(backup.renameTo(modelFile)) {
+                            "Granite replacement failed and the previous model could not be restored"
+                        }
+                    }
+                    verifiedFileStamp = null
                     throw failure
                 }
                 modelFile
@@ -162,20 +200,21 @@ class GraniteEditModel @Inject constructor(
             }
         }
 
-    private suspend fun verifyGraniteModelPayload(): Boolean = withContext(Dispatchers.IO) {
-        if (!modelFile.isFile || modelFile.length() !in 1..MAX_MODEL_BYTES) return@withContext false
-        val digest = MessageDigest.getInstance("SHA-256")
-        modelFile.inputStream().buffered().use { input ->
-            val buffer = ByteArray(1024 * 1024)
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val count = input.read(buffer)
-                if (count < 0) break
-                if (count > 0) digest.update(buffer, 0, count)
+    private suspend fun verifyGraniteModelPayload(file: File = modelFile): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!file.isFile || file.length() !in 1..MAX_MODEL_BYTES) return@withContext false
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(1024 * 1024)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count > 0) digest.update(buffer, 0, count)
+                }
             }
+            digest.digest().joinToString("") { "%02x".format(it) } == EXPECTED_SHA256
         }
-        digest.digest().joinToString("") { "%02x".format(it) } == EXPECTED_SHA256
-    }
 
     suspend fun release() = withContext(Dispatchers.IO) {
         lock.withLock { if (loaded) { GraniteNativeBridge.nativeUnload(); loaded = false } }
