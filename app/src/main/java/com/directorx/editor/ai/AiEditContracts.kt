@@ -186,6 +186,11 @@ data class AiEditPlan(
         val speedTargets = operations.filterIsInstance<AiEditOperation.SetClipSpeed>()
             .map { it.targetClipOperationId }
         require(speedTargets.toSet().size == speedTargets.size) {
+            "A clip may receive only one AI speed operation per plan"
+        }
+        val speedTargets = operations.filterIsInstance<AiEditOperation.SetClipSpeed>()
+            .map { it.targetClipOperationId }
+        require(speedTargets.toSet().size == speedTargets.size) {
             "A placed clip can receive only one AI speed operation"
         }
         val transformTargets = operations.filterIsInstance<AiEditOperation.SetClipTransform>()
