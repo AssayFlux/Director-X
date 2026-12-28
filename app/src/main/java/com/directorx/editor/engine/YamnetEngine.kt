@@ -5,6 +5,9 @@ import android.net.Uri
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -15,6 +18,7 @@ import java.io.FileInputStream
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
@@ -30,20 +34,21 @@ class YamnetEngine @Inject constructor(
     memoryTrimRegistry: MemoryTrimRegistry,
 ) {
     private val inferenceMutex = Mutex()
+    private val lifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val trimReleaseScheduled = AtomicBoolean(false)
     @Volatile private var interpreter: Interpreter? = null
     @Volatile private var labels: List<String>? = null
 
     init {
         memoryTrimRegistry.register(MemoryTrimAction.UNLOAD_LARGE_MODELS, "model.yamnetInterpreter") {
             if (!inferenceMutex.tryLock()) {
-                throw IllegalStateException("YAMNet inference is active; defer interpreter release")
-            }
-            try {
-                val active = interpreter
-                interpreter = null
-                active?.close()
-            } finally {
-                inferenceMutex.unlock()
+                scheduleInterpreterRelease()
+            } else {
+                try {
+                    closeInterpreterLocked()
+                } finally {
+                    inferenceMutex.unlock()
+                }
             }
         }
     }
@@ -126,6 +131,28 @@ class YamnetEngine @Inject constructor(
                 onProgress((start.toFloat() / mono.size).coerceIn(0f, 1f))
             }
             windows
+        }
+    }
+
+    private fun scheduleInterpreterRelease() {
+        if (!trimReleaseScheduled.compareAndSet(false, true)) return
+        lifecycleScope.launch {
+            try {
+                inferenceMutex.withLock { closeInterpreterLocked() }
+            } finally {
+                trimReleaseScheduled.set(false)
+            }
+        }
+    }
+
+    /** Caller must own [inferenceMutex]. */
+    private fun closeInterpreterLocked() {
+        val active = interpreter
+        try {
+            active?.close()
+        } finally {
+            interpreter = null
+            labels = null
         }
     }
 
