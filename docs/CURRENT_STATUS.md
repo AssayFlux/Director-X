@@ -87,3 +87,7 @@ The phase labels above describe source integration only. The outstanding items a
 ## Verification and release boundary
 
 No build, test, emulator run, physical-device acceptance, performance/thermal qualification, export parity acceptance or release approval is asserted here. These are the next verification stage after engineering work is complete. Model distribution, upstream licensing and Google Play delivery require their own explicit checks.
+
+
+### Preview edit synchronization follow-through
+A render-key observer now watches the canonical track render inputs, tracked objects, export render configuration and project aspect ratio. It schedules a debounced preview composition rebuild for render-affecting StateFlow changes even when an individual editing tool omits an explicit refresh callback. Timeline-only lock, waveform, height and collapse changes are excluded. Existing generation guards still ensure only the newest composition can commit. Audio-track effect add/remove/parameter edits now explicitly request a debounced preview refresh. This is source-level synchronization hardening; playback/decoder behavior remains unverified until the planned test/device stage. Preview uses Media3 CompositionPlayer decoding and does not invoke the export encoder for each editing action. Genuine unsupported source codecs can still require a proxy/transcode or be reported as a media compatibility issue; transient decoder failures retain the existing bounded recovery path.
