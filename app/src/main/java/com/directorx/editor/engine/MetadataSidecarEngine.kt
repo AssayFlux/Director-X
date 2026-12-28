@@ -468,6 +468,7 @@ class MetadataSidecarEngine @Inject constructor(
     }
 
     companion object {
+        private const val TAG = "MetadataSidecarEngine"
         const val MAX_SIDECAR_BYTES = 10L * 1024 * 1024
         private const val MAX_NMEA_SAMPLES = 200_000
         private const val MAX_GPS_POINTS = 100_000
