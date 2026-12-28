@@ -104,6 +104,16 @@ jobs:
           validate-wrappers: true
       - name: Execute Android quality gates
         run: ./gradlew :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
+      - name: Generate resolved runtime dependency inventory
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f app/build/reports/runtime-notices/runtime-notices.json ]]; then
+            python scripts/generate_runtime_dependency_inventory.py
+          else
+            echo "Runtime notices were not generated; no dependency inventory artifact is available."
+          fi
       - name: Publish diagnostic reports
         if: always()
         uses: actions/upload-artifact@v7
