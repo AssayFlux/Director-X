@@ -19,7 +19,7 @@ REQUIRED_APPROVALS = (
     "security_review_completed",
 )
 PLACEHOLDER_PATTERNS = (
-    r"\[LEGAL NAME", r"\[LEGAL NAME / COMPANY NAME\]", r"\[STATE / COUNTRY\]",
+    r"\[CONFIRM ACTUAL COPYRIGHT HOLDER", r"\[LEGAL NAME", r"\[LEGAL NAME / COMPANY NAME\]", r"\[STATE / COUNTRY\]",
     r"\[CITY, STATE / COUNTRY\]", r"\[YOUR EMAIL\]", r"\[LIST THE FOLDERS AND FILES",
 )
 UNRESOLVED_RIGHTS_PATTERNS = (
@@ -109,6 +109,16 @@ def run_self_tests() -> None:
         approval_file = root / APPROVAL_PATH
         approval_file.write_text(json.dumps(approval), encoding="utf-8")
         validate(root, parent_sha="a" * 40)
+        (root / "Licences/DirectorX/LICENSE").write_text(
+            "[CONFIRM ACTUAL COPYRIGHT HOLDER AND LEGAL ENTITY]", encoding="utf-8")
+        try:
+            validate(root, parent_sha="a" * 40)
+        except GateError as error:
+            if "unresolved legal placeholders" not in str(error): raise
+        else:
+            raise GateError("self-test expected unresolved licensor placeholder to fail")
+        (root / "Licences/DirectorX/LICENSE").write_text(
+            "Approved terms; no placeholders.", encoding="utf-8")
         approval["approved_source_parent_commit"] = "b" * 40
         approval_file.write_text(json.dumps(approval), encoding="utf-8")
         try:
