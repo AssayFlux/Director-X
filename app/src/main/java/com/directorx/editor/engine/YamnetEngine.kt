@@ -58,6 +58,7 @@ class YamnetEngine @Inject constructor(
         private const val HOP_SAMPLES = 7_680
         private const val CLASS_COUNT = 521
         private const val MAX_DURATION_MS = 5 * 60 * 1000L
+        private const val MAX_DECODED_PCM_SAMPLES = 32_000_000
     }
 
     fun isModelReady(): Boolean {
@@ -81,8 +82,15 @@ class YamnetEngine @Inject constructor(
         require(format.durationUs <= 0L || format.durationUs <= MAX_DURATION_MS * 1_000L) {
             "YAMNet is limited to five minutes per analysis; split longer media into ranges"
         }
+        if (format.durationUs > 0L) {
+            val estimatedSamples = format.durationUs.toDouble() / 1_000_000.0 *
+                format.sampleRate.toDouble() * format.channelCount.toDouble()
+            require(estimatedSamples <= MAX_DECODED_PCM_SAMPLES.toDouble()) {
+                "YAMNet source exceeds the bounded decoded-PCM memory budget; use a lower-rate or shorter audio range"
+            }
+        }
         check(isModelReady()) { "YAMNet model or AudioSet class map is missing or failed verification" }
-        val decoded = audioEngine.decodeToPcmWithFormat(uri)
+        val decoded = audioEngine.decodeToPcmWithFormat(uri, maxSamples = MAX_DECODED_PCM_SAMPLES)
         require(decoded.samples.isNotEmpty() && decoded.sampleRate > 0 && decoded.channelCount in 1..8) {
             "YAMNet received no decoded PCM audio"
         }
