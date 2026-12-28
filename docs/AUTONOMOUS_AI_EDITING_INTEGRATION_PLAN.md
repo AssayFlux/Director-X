@@ -35,18 +35,24 @@ Implemented source foundations include:
 - Consent-gated smart-reframe analysis when its runtime is available.
 - Granite structured plan decoding with operation allowlists and transcript-grounded captions.
 
-Current operation vocabulary is deliberately limited to:
+The typed, validated operation vocabulary on Alpha is:
 - `PlaceClip`
 - `AddCaption`
 - `SetAudioGain`
+- `SetClipSpeed`
+- `AddClipEffect`
+- `SetClipTransform`
 - `AddTransition`
 
-Model inventory is not equivalent to active runtime inventory. EfficientDet-Lite0 INT8, Pose Landmarker Lite, Silero VAD and YAMNet now have Alpha Android adapters, bundled checksum-verified assets, MOLI registrations/resource estimates and AI-edit analysis connections. EfficientDet and Pose are guarded by MediaPipe consent version 2; all four require deferred CI and device acceptance. SigLIP2 W8A16 remains blocked on its QNN/ONNX Runtime compatibility and target-device path. Multilingual Whisper remains blocked on the tokenizer sidecar and multilingual decoder-prompt integration; the existing tiny.en path stays English-only. Granite 3.3 2B runtime code exists and the exact IBM publisher GGUF is provisioned in Alpha LFS at immutable revision `5696108c96089f29893129f14ab5b1c66c32f3e2`, SHA-256 `ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852`, size 1,545,303,328 bytes. Granite runtime/device acceptance and redistribution review remain open. Granite TTM-R2 remains a separate MADAM memory-forecast model.
+These operations compile into the canonical editable `ProjectDocument`; they are not direct render commands. Speed-adjusted clip duration, overlap, transition adjacency, effect allowlists and transform bounds are validated before mutation. Preview and export consume the resulting project semantics.
+
+Model inventory is not equivalent to active runtime inventory. Silero VAD, YAMNet, EfficientDet-Lite0 INT8 and Pose Landmarker Lite have concrete Android inference adapters, checksum-pinned assets, MOLI host dispatch/native admission, MADAM lifecycle release and AI-edit evidence connections. EfficientDet and Pose are guarded by MediaPipe consent version 2. Whisper tiny.en remains the active English-only ASR path. The multilingual Whisper encoder/decoder pair is staged and provenance-verified, but its pinned tokenizer sidecar is not staged and multilingual prompt/language decoding is not implemented; it remains unavailable rather than silently routed through tiny.en. SigLIP2 W8A16 remains blocked because its required QNN/ONNX Runtime provider stack is not integrated and its target-device path is not accepted. Granite 3.3 2B runtime code exists and the exact IBM publisher GGUF is provisioned in Alpha LFS at immutable revision `5696108c96089f29893129f14ab5b1c66c32f3e2`, SHA-256 `ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852`, size 1,545,303,328 bytes. Granite import/runtime/device acceptance and redistribution review remain separate gates. Granite TTM-R2 remains a distinct MADAM memory-forecast model.
 
 Remaining engineering:
-- Finish the model readiness/asset integrity boundary and wire only models with verified inputs and adapters.
-- Expand analysis from heuristic signals to semantic evidence only when a concrete specialist adapter is available.
-- Extend edit operations incrementally and only alongside canonical project, preview and export support for the same operation semantics.
+- Complete multilingual Whisper only with its pinned tokenizer, language/task prompt IDs, multilingual suppression rules and decoder tests; keep tiny.en as the explicit fallback until that path is complete.
+- Keep SigLIP2 disabled until its runtime/provider versions, model packaging and target-device acceptance are compatible; do not register it as available from asset presence alone.
+- Continue hardening the native/Kotlin text boundary: MOLI JSON and Granite prompts/results now use explicit standard UTF-8 conversion rather than JNI Modified UTF-8 APIs.
+- Extend analysis only when a concrete specialist adapter and grounded evidence contract exist.
 - Keep all model-produced captions grounded in verified source evidence.
 
 ### Phase 3 — preview, revision and manual takeover
