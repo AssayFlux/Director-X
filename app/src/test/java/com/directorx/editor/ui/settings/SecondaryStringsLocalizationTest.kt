@@ -78,6 +78,18 @@ class SecondaryStringsLocalizationTest {
     }
 
     @Test
+    fun aboutSectionIdentifiesSabnamAsTheAiEditingTool() {
+        val settingsScreen = source("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt")
+        val strings = resource("app/src/main/res/values/strings.xml")
+        val spanish = resource("app/src/main/res/values-es/strings.xml")
+
+        assertTrue(settingsScreen.contains("R.string.settings_ai_editing_tool"))
+        assertTrue(settingsScreen.contains("\"SABNAM\""))
+        assertTrue(strings.contains("<string name=\"settings_ai_editing_tool\">AI editing tool</string>"))
+        assertTrue(spanish.contains("<string name=\"settings_ai_editing_tool\">Herramienta de edición con IA</string>"))
+    }
+
+    @Test
     fun batchCountCopyIsPluralizedInBothShippedLocales() {
         val base = resource("app/src/main/res/values/strings.xml")
         val spanish = resource("app/src/main/res/values-es/strings.xml")
