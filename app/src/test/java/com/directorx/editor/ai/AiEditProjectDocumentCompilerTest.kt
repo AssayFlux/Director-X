@@ -82,6 +82,9 @@ class AiEditProjectDocumentCompilerTest {
             operations = listOf(
                 AiEditOperation.PlaceClip("clip-1", "video-1", 0L, 4_000L, 0L),
                 AiEditOperation.SetClipSpeed("speed-1", "clip-1", 2f, reversed = true),
+                AiEditOperation.SetClipTransform("transform-1", "clip-1", rotationDegrees = 12f,
+                    scaleX = 1.2f, scaleY = 1.1f, positionX = 0.2f, positionY = -0.1f, opacity = 0.8f,
+                    flipHorizontal = true, flipVertical = false),
                 AiEditOperation.AddClipEffect("effect-1", "clip-1", "BRIGHTNESS", mapOf("value" to 0.5f)),
             ),
         )
@@ -90,6 +93,13 @@ class AiEditProjectDocumentCompilerTest {
         assertEquals(2f, clip.speed, 0f)
         org.junit.Assert.assertTrue(clip.isReversed)
         assertEquals(2_000L, clip.durationMs)
+        assertEquals(12f, clip.rotation, 0f)
+        assertEquals(1.2f, clip.scaleX, 0f)
+        assertEquals(1.1f, clip.scaleY, 0f)
+        assertEquals(0.2f, clip.positionX, 0f)
+        assertEquals(-0.1f, clip.positionY, 0f)
+        assertEquals(0.8f, clip.opacity, 0f)
+        org.junit.Assert.assertTrue(clip.flipHorizontal)
         assertEquals(1, clip.effects.size)
         assertEquals("effect-1", clip.effects.single().id)
         assertEquals(EffectType.BRIGHTNESS, clip.effects.single().type)
