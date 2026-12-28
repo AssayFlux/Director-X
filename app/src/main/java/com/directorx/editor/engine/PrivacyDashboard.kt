@@ -22,7 +22,7 @@ object PrivacyDashboard {
     enum class Category(val displayName: String) {
         PROJECT_CONTENT("Project content (clips, overlays, timelines, captions)"),
         MEDIA_METADATA("Media metadata (durations, codecs, dimensions)"),
-        ML_MODELS("Bundled AI models (Whisper, Kokoro, Piper, SAM 2.1, Granite)"),
+        ML_MODELS("Bundled AI models (Silero VAD, YAMNet, EfficientDet, Pose Landmarker, Whisper, Kokoro, Piper, SAM 2.1, Granite)"),
         APP_PREFERENCES("App preferences (theme, export defaults)"),
         TEMPLATE_LIBRARY("Saved templates / effect packs"),
         SETTINGS_RESET_REPORTS("Settings reset reports (preferences recovery)"),
@@ -200,11 +200,12 @@ object PrivacyDashboard {
             category = Category.MEDIAPIPE_METRICS,
             location = StorageLocation.CLOUD_ON_DEMAND,
             controls = Controls(canExport = false, canDelete = true, hasOptOut = true),
-            collectedBy = listOf("SegmentationEngine", "SmartReframeEngine", "MediaPipeUsageGate"),
+            collectedBy = listOf("SegmentationEngine", "SmartReframeEngine", "SpecialistVisionEngine", "MediaPipeUsageGate"),
             retentionPolicy = "Off by default and gated by explicit versioned consent. When enabled, Google's " +
                 "MediaPipe Tasks SDK uploads anonymous performance metrics (app id/version, task/mode, " +
                 "invocation/drop counts, latency, initialization errors) to Google via Play Services " +
-                "DataTransport. Input media (frames/pixels) never leaves the device. Revoking consent in " +
+                "DataTransport for segmentation, face detection, EfficientDet object detection and Pose Landmarker. " +
+                "Input media (frames/pixels) never leaves the device. Revoking consent in " +
                 "Settings closes any running task and blocks it from starting again.",
             collectedByDefault = false,
             controlLocation = "Settings → Privacy → MediaPipe metrics consent",
