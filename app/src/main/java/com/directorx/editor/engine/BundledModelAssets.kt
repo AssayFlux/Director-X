@@ -47,6 +47,7 @@ object BundledModelAssets {
         Payload(
             "YAMNet/yamnet_class_map.csv",
             "models/audio/yamnet/yamnet_class_map.csv",
+            "90b98a837588c6dfe6f12843ee71c9f8981ca163447a3428d7cdac4e644a0659",
         ),
         Payload(
             "EfficientDetLite0/efficientdet_lite0_int8.tflite",
