@@ -80,7 +80,11 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                     "GRANITE_EDIT requires a bounded structured planning prompt"
                 }
                 val maxTokens = inputs.optInt("max_tokens", 1_536).coerceIn(64, 2_048)
-                val rawPlan = graniteEditModel.generateJson(prompt, maxTokens)
+                val rawPlan = graniteEditModel.generateJson(
+                    prompt,
+                    maxTokens,
+                    onProgress = { onProgress(it.coerceIn(0f, 1f)) },
+                )
                 onProgress(1f)
                 JSONObject().put("worker", "GRANITE_EDIT").put("raw_plan", rawPlan)
             }
