@@ -894,10 +894,11 @@ class MoliMediaOrchestrator @Inject internal constructor(
         uri: Uri,
         onEvent: (MoliJobEvent) -> Unit = {},
         format: String = "SRT",
+        languageCode: String = "en",
     ): File = withContext(Dispatchers.IO) {
         check(isWorkerAvailable("VOX")) { "MOLI VOX is unavailable; verify/download the Whisper model first" }
         check(isScribeAvailable()) { "MOLI SCRIBE is unavailable" }
-        val transcript = phaseOneWorkers.voxTranscribe(uri)
+        val transcript = phaseOneWorkers.voxTranscribe(uri, languageCode = languageCode)
         require(transcript.segments.isNotEmpty()) { "VOX did not produce any speech segments" }
         val segments = JSONArray()
         transcript.segments.forEach { segment ->
@@ -1641,7 +1642,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
     internal suspend fun voxTranscribe(
         uri: Uri,
         onProgress: (Float) -> Unit = {},
-    ): MoliPhaseOneWorkerHost.VoxResult = phaseOneWorkers.voxTranscribe(uri, onProgress)
+        languageCode: String = "en",
+    ): MoliPhaseOneWorkerHost.VoxResult =
+        phaseOneWorkers.voxTranscribe(uri, onProgress, languageCode)
 
     /** VISION: consent-gated MediaPipe frame analysis and smoothed crop trajectory. */
     internal suspend fun visionAnalyze(
