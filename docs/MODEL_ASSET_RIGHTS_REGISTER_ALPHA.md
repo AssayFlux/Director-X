@@ -36,6 +36,26 @@ This register enumerates the Android model payloads in `app/build.gradle.kts:pre
 
 Other optional catalogue weights (including Real-ESRGAN, RIFE, Udnie, ModNet and LaMa) are not in the current 17-file Android bundle. Each still needs exact artifact provenance and a model-weight license review before any public download/redistribution offer.
 
+
+## Preliminary public-source licence checks — 28 December 2026
+
+**Review method:** public publisher/model-card pages were checked on the date above. These are source-review notes, not legal opinions or proof that the exact Alpha binary was downloaded from the cited revision. Where Alpha's asset intake does not pin the exact source commit or converted-file provenance, the release status remains unresolved.
+
+| Alpha asset | Public source evidence checked on 2026-12-28 | What this supports | Remaining gap / disposition |
+|---|---|---|---|
+| SAM 2.1 Hiera Tiny encoder and decoder | Meta's official SAM 2 announcement states that SAM 2 code and weights are released under Apache-2.0 and separately states SA-V dataset is CC BY 4.0: https://ai.meta.com/blog/segment-anything-2-video/ | Strong upstream evidence that official SAM 2 weights are Apache-2.0. The announcement also distinguishes model weights from the training dataset licence. | Alpha's two ONNX files still need exact checkpoint revision, conversion source/toolchain and file-to-checkpoint mapping. Confirm the SAM 2.1 checkpoint is covered by the same licence and preserve any applicable notices. Keep release review open until conversion provenance is recorded. |
+| Kokoro TTS ONNX weights | Official publisher model card identifies `hexgrad/Kokoro-82M` as Apache-2.0 and explicitly describes Apache-licensed weights for production/personal use: https://huggingface.co/hexgrad/Kokoro-82M | Strong public evidence for the official Kokoro base model weights. | Alpha's quantized ONNX filename/hash must be mapped to a pinned publisher revision and conversion. The model card lists voice packs and training-data attribution separately. Do not automatically apply the base model licence to `voices.bin`, `tokens.txt`, phonemizer dependencies or any separately packaged voice data. Those remain separate reviews. |
+| Piper Lessac medium ONNX voice | The `rhasspy/piper-voices` repository page identifies MIT metadata for the voice repository: https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium. Its Lessac MODEL_CARD separately points to the Blizzard 2013 dataset and a distinct dataset licence: https://huggingface.co/rhasspy/piper-voices/blob/refs/pr/31/en/en_US/lessac/medium/MODEL_CARD | Evidence that the repository declares MIT and that the voice's training dataset has a separate licence reference. | The Alpha voice file is not pinned to an immutable repository commit in this register. The linked dataset licence must be examined for commercial redistribution and any voice-specific restrictions. Repository MIT metadata alone does not clear the trained voice. Keep release review open. |
+| MediaPipe Selfie Segmenter TFLite | Google's MediaPipe Selfie Segmentation model card identifies the authors and Apache License 2.0: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Selfie%20Segmentation.pdf. The official MediaPipe source tree is the referenced original model licence location: https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE | Good evidence that the official Google MediaPipe model is associated with Apache-2.0. | Alpha's exact TFLite SHA still needs a pinned Google source revision and evidence that this exact payload is the corresponding official model artifact, not a third-party repackaging. Preserve model author attribution and Apache notice. Keep package-level reconciliation open. |
+
+### Additional caution
+
+- A publisher's licence label or announcement is a valuable lead, but the exact distributed file must be matched to that publisher's version/revision.
+- Quantization, ONNX conversion, repackaging and voice/sidecar extraction do not automatically change or erase upstream licence obligations.
+- For Piper Lessac, the voice model card points to a distinct training dataset licence. Do not infer the dataset or trained-voice redistribution scope from the repository-level MIT label.
+- For Kokoro, the base model card supports Apache-2.0 for the model weights, but the exact Alpha `voices.bin`, token file and inference/phonemizer dependency graph still need separate review.
+- These public-source checks do not close any release gate. The exact release package and its contents must still be reconciled.
+
 ## Required evidence to close each row
 
 For every file, attach all of the following to its own record:
