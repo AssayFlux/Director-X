@@ -156,15 +156,26 @@ class YamnetEngine @Inject constructor(
             val tensor = model.getOutputTensor(index)
             check(tensor.dataType() == DataType.FLOAT32) { "YAMNet output $index is not float32" }
             val shape = tensor.shape()
-            check(shape.size == 2 && shape.all { it > 0 }) {
-                "YAMNet output $index has an unsupported shape ${shape.contentToString()}"
+            check(shape.isNotEmpty() && shape.all { it > 0 }) {
+                "YAMNet output $index has an unresolved or empty shape ${shape.contentToString()}"
             }
-            outputs[index] = Array(shape[0]) { FloatArray(shape[1]) }
+            outputs[index] = allocateFloatOutput(shape)
         }
         check(outputs.values.any { value ->
             value is Array<*> && value.isNotEmpty() && (value[0] as? FloatArray)?.size == CLASS_COUNT
         }) { "YAMNet score output was not allocated" }
         return outputs
+    }
+
+    private fun allocateFloatOutput(shape: IntArray, dimension: Int = 0): Any {
+        return when (shape.size - dimension) {
+            1 -> FloatArray(shape[dimension])
+            2 -> Array(shape[dimension]) { FloatArray(shape[dimension + 1]) }
+            3 -> Array(shape[dimension]) {
+                Array(shape[dimension + 1]) { FloatArray(shape[dimension + 2]) }
+            }
+            else -> throw IllegalStateException("YAMNet output rank is unsupported: ${shape.contentToString()}")
+        }
     }
 
     private fun getLabels(): List<String> {
