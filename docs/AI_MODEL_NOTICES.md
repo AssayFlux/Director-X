@@ -1,7 +1,7 @@
-> **Gamma model-policy note:** The artifact records below are historical candidate/source records. Verify every artifact, checksum, model card, runtime path and model-weight licence against the current Gamma tree before activation or redistribution. Memory-prediction model records belong under `MADAM/models/` and its model-specific documentation; these notices do not replace MADAM's advisory-only safety rules.
-
-> **Current status — 16 Dec 2026:** Model availability is controlled by `scripts/capability_registry.json` and runtime requirements. A model notice is not proof that a weight is bundled, licensed for commercial redistribution, or validated on-device. Do not add model files or change availability without provenance, checksum, runtime and license review. See [current repository audit](REPOSITORY_AUDIT_2026-12-16.md).
-
+> **Alpha packaging and rights note — 28 December 2026:** This file contains artifact-specific historical and current model provenance notes. Alpha's `app/build.gradle.kts` copies selected model assets from `Models/Audio`, `Models/Vision`, `Models/Speech` and `Models/Segmentation` into the Android app assets; other catalogue entries may be optional downloads or candidates. Do not use the old blanket claim that all model weights are download-only or that none are bundled. The Gradle include list, exact release variant and final APK/AAB contents are authoritative for packaging.
+>
+> Model-weight, tokenizer, voice, lexicon, class-map and converted-artifact rights are separate from source-code licenses. A checksum proves byte identity only. Do not enable public redistribution until each exact artifact's pinned source, model card/license, commercial-use and redistribution terms, required attribution, and release packaging have been reviewed. Granite TTM-R2 remains separately gated under `Licences/Models/GraniteTTM/`. This file is not legal clearance or device-validation evidence.
+>
 # AI model notices and attribution
 
 Director X does not bundle these model weights. Each model is downloaded only after the user chooses Download in the AI tools panel. The application verifies the pinned SHA-256 before creating an ONNX session.
