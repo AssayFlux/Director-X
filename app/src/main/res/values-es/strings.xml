@@ -183,7 +183,7 @@
     <string name="settings_open_source_licenses_action">Abierto</string>
     <string name="settings_open_source_licenses_close">Cerrar</string>
     <string name="opensource_licenses_title">Avisos de terceros</string>
-    <string name="opensource_licenses_subtitle">Licencias y enlaces de origen de %1$d avisos de software de terceros mostrados aquí. Las bibliotecas nativas, los modelos y otros recursos que no son software se documentan por separado.</string>
+    <string name="opensource_licenses_subtitle">Esta lista incluye únicamente %1$d avisos de software de terceros; no enumera bibliotecas nativas, pesos de modelos ni otros recursos que no sean software.</string>
     <string name="opensource_licenses_project_terms_note">Estos avisos cubren únicamente dependencias de software de terceros. El material creado por Director X se rige por términos de proyecto independientes. Los términos actuales del repositorio son un borrador y no constituyen autorización de publicación. Toque para ver los términos del proyecto.</string>
     <string name="opensource_licenses_artifact_label">artefacto</string>
     <string name="opensource_licenses_license_label">Licencia</string>
