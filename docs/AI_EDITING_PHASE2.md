@@ -33,9 +33,16 @@ The 1.545 GB GGUF is not silently embedded in the base APK/AAB. The upstream rep
 The additional intake catalogue is not equivalent to a verified runtime. The following remain gated until upstream source/revision, weight licence, sidecars/tensor contracts, runtime compatibility and device acceptance are recorded:
 
 - SigLIP2 W8A16 archive (the staged export requires a newer ONNX Runtime and Qualcomm QNN execution provider not integrated in this app).
-- Multilingual Whisper tiny encoder/decoder/tokenizer is bundled and connected to VOX with explicit language/task prompts; timestamp alignment and device quality acceptance remain pending.
+- Multilingual Whisper tiny encoder/decoder/tokenizer is bundled and connected to VOX with explicit language/task prompts. The timestamp-mode decoder and timed-segment conversion are implemented in WhisperDecoding; multilingual device transcription quality and alignment acceptance remain pending.
 
 Silero VAD, YAMNet, EfficientDet-Lite0 and Pose Landmarker Lite now have Android adapters, pinned asset checks, bundled installation, native MOLI registration/admission and compact AI-edit evidence integration. This is source-level integration only; CI and target-device acceptance are still required. Whisper transcription now uses the bundled multilingual tiny ONNX adapter with explicit language/task prompts; device quality acceptance remains pending.
+
+
+## Phase 2 engineering closeout
+
+**Source-engineering status: COMPLETE on Alpha.** The offline analysis → native MOLI/MADAM admission → Granite structured planning → strict typed decoding → canonical ProjectDocument compilation → undoable editor application path is integrated. The active VOX capability message now identifies the multilingual Tiny bundle rather than the retired English-only model, and the repository overview now enumerates all 22 MOLI catalogue identities consistently.
+
+This closeout is an engineering statement only. No CI, build, unit/instrumentation test, emulator run or physical-device acceptance is implied. The remaining items below are verification, runtime qualification, or separately gated model activation—not permission to bypass the final verification stage.
 
 ## Remaining Phase 2 exit gates
 
