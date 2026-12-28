@@ -7,6 +7,7 @@
 - [Alpha repository audit](REPOSITORY_AUDIT_ALPHA.md) — repository, licensing, model, in-app notice, security and verification snapshot.
 - [Licensing and third-party compliance](LICENSING_STATUS.md) — current blockers and required legal evidence.
 - [Resolved dependency inventory](DEPENDENCY_INVENTORY_ALPHA.md) — CI-generated release runtime dependency inventory and scope limits.
+- [Model asset rights register](MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md) — artifact-level model, tokenizer, voice and sidecar provenance/rights review.
 - [SABNAM](SABNAM.md) — product identity and AI editing architecture, phases and acceptance boundaries.
 - [Current engineering status](CURRENT_STATUS.md) — implementation and verification status; check the audit SHA before relying on a snapshot.
 - [Model catalogue](models.md), [model asset packaging](model-assets-integration.md), and [AI model notices](AI_MODEL_NOTICES.md) — current bundle manifest, provenance and rights boundaries.
