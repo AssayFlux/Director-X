@@ -103,7 +103,7 @@ jobs:
           # Keep Gradle's supply-chain check enabled now that all wrapper JARs are verified.
           validate-wrappers: true
       - name: Execute Android quality gates
-        run: ./gradlew :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --write-verification-metadata sha256 --no-daemon --console=plain --stacktrace --warning-mode all
+        run: ./gradlew --write-verification-metadata sha256 :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
       - name: Publish diagnostic reports
         if: always()
         uses: actions/upload-artifact@v7
