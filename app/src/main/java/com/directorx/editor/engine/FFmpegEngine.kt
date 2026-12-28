@@ -17,6 +17,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
@@ -47,6 +50,25 @@ internal fun buildEditingProxyArguments(
     }
 }
 
+enum class NativeMediaFailureCategory {
+    RESOURCE_LIMIT,
+    CANCELLED,
+    INVALID_INPUT,
+    INPUT_UNAVAILABLE,
+    PERMISSION_DENIED,
+    UNSUPPORTED_MEDIA,
+    UNSUPPORTED_OPERATION,
+    MEDIA_PROCESSING,
+    RUNTIME_ERROR,
+    UNKNOWN,
+}
+
+data class NativeMediaFailure(
+    val category: NativeMediaFailureCategory,
+    val nativeErrorCode: Int? = null,
+    val detail: String? = null,
+)
+
 /**
  * Android FFmpeg facade backed exclusively by Gamma's direct libav* JNI API.
  * Media is passed as typed operations; no command shell or FFmpegKit runtime
@@ -57,6 +79,14 @@ internal fun buildEditingProxyArguments(
 class FFmpegEngine @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    private val _lastNativeFailure = MutableStateFlow<NativeMediaFailure?>(null)
+    /** Most recent typed native failure; null means no failure is currently recorded. */
+    val lastNativeFailure: StateFlow<NativeMediaFailure?> = _lastNativeFailure.asStateFlow()
+
+    fun clearLastNativeFailure() {
+        _lastNativeFailure.value = null
+    }
+
     /** Raw CLI strings have no safe equivalent in the typed libav* bridge. */
     suspend fun execute(command: String, onProgress: (Float) -> Unit = {}): Int {
         AppLog.w(TAG, "Rejected legacy FFmpeg command-string execution; use a typed native media operation")
@@ -366,7 +396,12 @@ class FFmpegEngine @Inject constructor(
         onProgress: (Float) -> Unit = {},
         operation: (Long) -> String
     ): Boolean {
+        _lastNativeFailure.value = null
         if (!isAvailable()) {
+            _lastNativeFailure.value = NativeMediaFailure(
+                NativeMediaFailureCategory.UNSUPPORTED_OPERATION,
+                detail = "Direct FFmpeg runtime is unavailable for this Android ABI",
+            )
             AppLog.w(TAG, "Direct FFmpeg runtime is unavailable for this Android ABI")
             return false
         }
@@ -385,8 +420,19 @@ class FFmpegEngine @Inject constructor(
                     val response = JSONObject(operation(jobId))
                     val success = response.optBoolean("success", false)
                     if (!success) {
-                        AppLog.w(TAG, "Native FFmpeg operation failed: ${response.optString("error", response.optString("errorCode"))}")
+                        val categoryName = response.optString("failure", "MEDIA_PROCESSING").uppercase()
+                        val category = NativeMediaFailureCategory.values()
+                            .firstOrNull { it.name == categoryName }
+                            ?: NativeMediaFailureCategory.UNKNOWN
+                        val detail = response.optString("error").takeIf { it.isNotBlank() }
+                        _lastNativeFailure.value = NativeMediaFailure(
+                            category = category,
+                            nativeErrorCode = response.optInt("errorCode").takeIf { response.has("errorCode") },
+                            detail = detail,
+                        )
+                        AppLog.w(TAG, "Native FFmpeg operation failed: ${detail ?: category.name}")
                     } else {
+                        _lastNativeFailure.value = null
                         runCatching { onProgress(1f) }
                     }
                     Result.success(success)
@@ -416,9 +462,17 @@ class FFmpegEngine @Inject constructor(
             }
             throw cancelled
         } catch (error: Exception) {
+            _lastNativeFailure.value = NativeMediaFailure(
+                NativeMediaFailureCategory.RUNTIME_ERROR,
+                detail = error.message ?: error.javaClass.simpleName,
+            )
             AppLog.w(TAG, "Native FFmpeg operation raised an exception", error)
             false
         } catch (error: LinkageError) {
+            _lastNativeFailure.value = NativeMediaFailure(
+                NativeMediaFailureCategory.RUNTIME_ERROR,
+                detail = error.message ?: error.javaClass.simpleName,
+            )
             AppLog.e(TAG, "Native FFmpeg runtime linkage failed", error)
             false
         }
