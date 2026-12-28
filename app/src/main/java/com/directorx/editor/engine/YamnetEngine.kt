@@ -55,7 +55,7 @@ class YamnetEngine @Inject constructor(
         private const val MIN_MODEL_BYTES = 15_000_000L
         private const val SAMPLE_RATE = 16_000
         private const val WINDOW_SAMPLES = 15_600
-        private const val HOP_SAMPLES = 8_000
+        private const val HOP_SAMPLES = 7_680
         private const val CLASS_COUNT = 521
         private const val MAX_DURATION_MS = 5 * 60 * 1000L
     }
@@ -93,22 +93,26 @@ class YamnetEngine @Inject constructor(
             currentCoroutineContext().ensureActive()
             val model = getInterpreter()
             val classLabels = getLabels()
-            val input = arrayOf(FloatArray(WINDOW_SAMPLES))
-            val output = Array(1) { FloatArray(CLASS_COUNT) }
+            val input = FloatArray(WINDOW_SAMPLES)
+            val outputBuffers = createOutputBuffers(model)
+            val scoreOutput = outputBuffers.values.first { value ->
+                value is Array<*> && value.isNotEmpty() && (value[0] as? FloatArray)?.size == CLASS_COUNT
+            } as Array<FloatArray>
             val windows = mutableListOf<YamnetAudioWindow>()
             var start = 0
             while (start < mono.size) {
                 currentCoroutineContext().ensureActive()
-                input[0].fill(0f)
+                input.fill(0f)
                 val count = min(WINDOW_SAMPLES, mono.size - start)
-                mono.copyInto(input[0], destinationOffset = 0, startIndex = start, endIndex = start + count)
-                model.run(input, output)
-                val top = output[0].indices
+                mono.copyInto(input, destinationOffset = 0, startIndex = start, endIndex = start + count)
+                model.runForMultipleInputsOutputs(arrayOf<Any>(input), outputBuffers)
+                val scores = scoreOutput[0]
+                val top = scores.indices
                     .asSequence()
-                    .filter { output[0][it].isFinite() }
-                    .sortedByDescending { output[0][it] }
+                    .filter { scores[it].isFinite() }
+                    .sortedByDescending { scores[it] }
                     .take(5)
-                    .map { index -> YamnetClassScore(index, classLabels[index], output[0][index].coerceIn(0f, 1f)) }
+                    .map { index -> YamnetClassScore(index, classLabels[index], scores[index].coerceIn(0f, 1f)) }
                     .toList()
                 windows += YamnetAudioWindow(start * 1_000L / SAMPLE_RATE, top)
                 start += HOP_SAMPLES
@@ -127,22 +131,40 @@ class YamnetEngine @Inject constructor(
         }
         val created = Interpreter(mapped, Interpreter.Options().setNumThreads(2))
         try {
+            created.resizeInput(0, intArrayOf(WINDOW_SAMPLES))
+            created.allocateTensors()
             val inputTensor = created.getInputTensor(0)
-            val outputTensor = created.getOutputTensor(0)
             check(inputTensor.dataType() == DataType.FLOAT32 &&
-                inputTensor.shape().contentEquals(intArrayOf(1, WINDOW_SAMPLES))) {
-                "YAMNet input tensor does not match [1, 15600] float32 waveform contract"
+                inputTensor.shape().contentEquals(intArrayOf(WINDOW_SAMPLES))) {
+                "YAMNet input tensor does not match dynamic mono 16 kHz waveform contract"
             }
-            check(outputTensor.dataType() == DataType.FLOAT32 &&
-                outputTensor.shape().contentEquals(intArrayOf(1, CLASS_COUNT))) {
-                "YAMNet output tensor does not match [1, 521] float32 class contract"
-            }
+            check((0 until created.outputTensorCount).any { index ->
+                val tensor = created.getOutputTensor(index)
+                tensor.dataType() == DataType.FLOAT32 && tensor.shape().lastOrNull() == CLASS_COUNT
+            }) { "YAMNet has no float32 AudioSet scores output with 521 classes" }
             interpreter = created
             return created
         } catch (failure: Throwable) {
             created.close()
             throw failure
         }
+    }
+
+    private fun createOutputBuffers(model: Interpreter): MutableMap<Int, Any> {
+        val outputs = mutableMapOf<Int, Any>()
+        for (index in 0 until model.outputTensorCount) {
+            val tensor = model.getOutputTensor(index)
+            check(tensor.dataType() == DataType.FLOAT32) { "YAMNet output $index is not float32" }
+            val shape = tensor.shape()
+            check(shape.size == 2 && shape.all { it > 0 }) {
+                "YAMNet output $index has an unsupported shape ${shape.contentToString()}"
+            }
+            outputs[index] = Array(shape[0]) { FloatArray(shape[1]) }
+        }
+        check(outputs.values.any { value ->
+            value is Array<*> && value.isNotEmpty() && (value[0] as? FloatArray)?.size == CLASS_COUNT
+        }) { "YAMNet score output was not allocated" }
+        return outputs
     }
 
     private fun getLabels(): List<String> {
