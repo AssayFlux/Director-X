@@ -1,54 +1,49 @@
-# Licensing and attribution status — Gamma
+# Licensing and third-party compliance status — Alpha
 
-**Status: REVIEW REQUIRED — not release clearance.** This is a technical register, not legal advice or a legal opinion. Do not infer ownership, redistribution rights, or commercial permission from the presence of source files or copied licence texts.
+**Snapshot:** 28 December 2026  
+**Audited Alpha commit:** `3546fa264147d87fce0090a658ff754b20f2d627`  
+**Status:** **REVIEW REQUIRED — NOT RELEASE CLEARANCE**
 
-## 1. Director X licence
+This is an engineering inventory, not legal advice or a legal opinion. A source repository, checksum, copied license, model card, or in-app notice does not independently establish redistribution or commercial-use rights.
 
-`Licences/DirectorX/LICENSE` is the project-level licence document for Director X-authored material. Any owner, jurisdiction, venue, contact, ownership-schedule or other legal placeholders must be resolved by the rights holder and qualified legal reviewer; do not fill them by inference. The Director X licence does not replace or override third-party terms.
+## Project-authored material
 
-## 2. Central legal-material layout
+The project terms are in [Licences/DirectorX/LICENSE](../Licences/DirectorX/LICENSE). They are custom restrictive non-commercial terms, not an OSI-approved open-source license. The current text still contains unresolved placeholders for legal licensor identity, governing law, court venue, contact details and Schedule A ownership scope. The contribution grant and other restrictions also require rights-holder/legal review. Do not publish a claim that Director X is open source while these terms remain in force.
 
-- `Licences/Upstream/<project>/` — upstream software licence texts, copyright files and bundled third-party notices.
-- `Licences/Models/<model>/` — model-weight licence reviews and model-specific rights assessments.
-- `Notices/Upstream/<project>/NOTICE.md` — separate distribution notice for each upstream tool.
-- `Acknowledgements/Upstream/<project>/ACKNOWLEDGEMENT.md` — separate thanks and AssayFlux integration credit for each upstream tool.
-- `Notices/DirectorX/` and `Acknowledgements/DirectorX/` — project-level notice and acknowledgement.
+Engineering cannot fill legal identity, venue, ownership or contact details by inference. The rights holder must provide and approve them.
 
-ClearCut's inherited MIT permission/copyright text is retained under `Licences/Upstream/ClearCut/`. Preserve it with all copies or substantial portions of covered upstream code. Do not collapse separate upstream legal records into one generic notice.
+## Third-party software
 
-## 3. Upstream application and engine attribution
+- [Upstream license texts](../Licences/Upstream/README.md) preserve individual upstream license files.
+- [Distribution notices](../Notices/README.md) and [acknowledgements](../Acknowledgements/README.md) are separate records.
+- Original source-tree notices under `third_party/` remain authoritative, including nested and file-specific terms.
+- `.gitmodules` declares seven submodules. Record each exact submodule commit and its license/notice inventory in the release SBOM.
+- The upstream catalogue is not proof that every dependency is present in the final binary. Compare the exact release dependency graph, native link map and packaged files.
 
-The engine catalogue identifies 25 upstream tool projects. Their source mirrors and copied licence texts do not prove that every project is compiled, linked, packaged, or licensed for every intended use. Review each project independently, including nested dependencies, per-file exceptions, model weights, datasets and assets. The individual records are indexed in `Licences/README.md`, `Notices/README.md` and `Acknowledgements/README.md`.
+## FFmpeg
 
-## 4. FFmpeg source and Android runtime
+The repository preserves LGPLv2.1/LGPLv3 and GPLv2/GPLv3 texts. The applicable obligations depend on exact source revision, configure flags, enabled components, external libraries and shipped ABI binaries. Validate the final build manifest and binary, preserve required notices, provide corresponding source and satisfy relinking/source-access obligations where applicable. Do not enable GPL or nonfree components without an explicit review and distribution decision.
 
-Gamma contains FFmpeg 9.1 source at `third_party/Media/Codecs/FFmpeg/`. Its own upstream licence texts are retained under `Licences/Upstream/FFmpeg/`. The intended architecture is direct FFmpeg libav* integration through JNI, not FFmpegKit. A Gamma-only workflow has now built and promoted the four Android ABI packages using an LGPL-only, offline, no-autodetect profile. Each package includes configured headers, exact loader SONAME filenames and a schema-2 hash/provenance manifest. This confirms the technical build and promotion only; legal review of FFmpeg obligations and third-party codec/patent exposure is still required before distribution.
+## Models, tokenizer and voice assets
 
-Before shipping, verify:
-- exact upstream source revision and source provenance;
-- reviewed configure flags and enabled/disabled components;
-- external libraries and their licence compatibility;
-- built shared libraries and configured headers for every shipped Android ABI;
-- binary hashes, build logs, reproducibility/provenance and corresponding source;
-- LGPL relinking/source-access obligations for the exact distributed binary;
-- operation-level native tests and app-level feature parity.
+Model weights and sidecars have terms separate from source code. The current Gradle task packages selected assets from `Models/Audio`, `Models/Vision`, `Models/Speech` and `Models/Segmentation` into the Android app. Therefore the previous generic description of all models as download-only is not valid for Alpha.
 
-Do not enable GPL or nonfree options without a separately approved licence and distribution decision. Do not describe a native media worker as available while CMake selects a diagnostic-only stub.
+Granite TTM-R2 has a model-specific **review required** record under `Licences/Models/GraniteTTM/`. Each bundled and downloadable model must have a pinned source/revision, artifact hash, model card, exact weight license, redistribution/commercial-use assessment, required attribution, and packaging decision. Include tokenizers, voice binaries, lexicons, class maps and converted exports in the same review. A SHA-256 match proves identity, not permission.
 
-## 5. MADAM model and other runtime assets
+## In-app license information
 
-The Granite TTM-R2 checkpoint is stored under `MADAM/models/GraniteTTM/`, not under `Assets/Models/`. Its source-code licence must not be assumed to grant rights to redistribute model weights. The model-specific review under `Licences/Models/GraniteTTM/` remains **review required** until the exact pinned model-card terms, redistribution rights and commercial-use permissions are verified. Checkpoint checksums establish byte identity, not legal permission.
+The app contains an open-source-license screen backed by a curated capability registry and generated runtime dependency notices. It presents dependency name/version, artifact, license, license text, compliance/source-offer notes and project/license URLs.
 
-Generate and inspect runtime open-source notices from the exact release dependency graph. Reconcile native binaries against build manifests and model assets against their model cards, source licences and redistribution terms.
+Before release, compare that screen with the exact signed variant's SBOM and native packaged libraries. Confirm that all required full texts are available offline and that source-offer and relinking requirements are satisfied. Model, font, icon, media and dataset notices need separate coverage; do not assume the runtime dependency panel includes them.
 
-## 6. Release approval gates
+## Release blockers
 
-1. Resolve placeholders in `Licences/DirectorX/LICENSE` with owner/legal approval.
-2. Confirm ownership and contributor permissions for original Director X material.
-3. Verify every upstream licence, notice and nested dependency.
-4. Complete direct FFmpeg Android builds and source/relinking compliance review.
-5. Generate and inspect release-variant runtime notices.
-6. Review models, datasets, fonts, icons, media and store assets.
-7. Record qualified legal approval against the exact release commit.
+1. Resolve and approve all placeholders and terms in the project license.
+2. Confirm intended proprietary/source-available/open-source distribution model.
+3. Reconcile all direct, transitive, native and submodule dependencies to exact release artifacts.
+4. Verify FFmpeg build profile and distribution obligations.
+5. Complete rights review for every packaged/downloadable model and non-code asset.
+6. Verify in-app notice completeness and offline accessibility against the release SBOM.
+7. Obtain qualified legal approval against the exact release commit and package hashes.
 
-**Release gate: BLOCKED pending the checks above.**
+**Decision:** No blanket redistribution or commercial-use clearance is asserted. Do not mark the release legally cleared until every applicable gate above is evidenced and approved.
