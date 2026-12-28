@@ -105,16 +105,15 @@ class YamnetEngine @Inject constructor(
             val classLabels = getLabels()
             val input = createInputBuffer(model)
             val outputBuffers = createOutputBuffers(model)
-            val scoreOutput = outputBuffers.values.first { value ->
-                value is Array<*> && value.isNotEmpty() && (value[0] as? FloatArray)?.size == CLASS_COUNT
-            } as Array<FloatArray>
+            val scoreOutput = outputBuffers.values.firstNotNullOfOrNull(::findScoreVector)
+                ?: throw IllegalStateException("YAMNet 521-class score tensor was not allocated")
             val windows = mutableListOf<YamnetAudioWindow>()
             var start = 0
             while (start < mono.size) {
                 currentCoroutineContext().ensureActive()
                 fillInput(input, mono, start)
                 model.runForMultipleInputsOutputs(arrayOf(input), outputBuffers)
-                val scores = scoreOutput[0]
+                val scores = scoreOutput
                 val top = scores.indices
                     .asSequence()
                     .filter { scores[it].isFinite() }
@@ -202,10 +201,16 @@ class YamnetEngine @Inject constructor(
             }
             outputs[index] = allocateFloatOutput(shape)
         }
-        check(outputs.values.any { value ->
-            value is Array<*> && value.isNotEmpty() && (value[0] as? FloatArray)?.size == CLASS_COUNT
-        }) { "YAMNet score output was not allocated" }
+        check(outputs.values.any { findScoreVector(it) != null }) {
+            "YAMNet score output was not allocated"
+        }
         return outputs
+    }
+
+    private fun findScoreVector(value: Any): FloatArray? = when (value) {
+        is FloatArray -> value.takeIf { it.size == CLASS_COUNT }
+        is Array<*> -> value.firstNotNullOfOrNull { child -> child?.let(::findScoreVector) }
+        else -> null
     }
 
     private fun allocateFloatOutput(shape: IntArray, dimension: Int = 0): Any {
