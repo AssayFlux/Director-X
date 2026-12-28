@@ -977,7 +977,13 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     outputFile = decoded,
                     sampleRate = 48_000,
                     channels = 2,
-                )) { "WAVE could not decode audio track $index" }
+                    onProgress = { trackProgress ->
+                        val aggregateDecodeProgress =
+                            (index + trackProgress.coerceIn(0f, 1f)) / tracks.size.toFloat()
+                        onProgress(0.7f * aggregateDecodeProgress)
+                    },
+                )) { ffmpegEngine.lastNativeFailure.value?.userMessage
+                    ?: "WAVE could not decode audio track $index" }
                 check(decoded.isFile && decoded.length() in 44L..MAX_WAVE_MIX_TRACK_BYTES) {
                     "WAVE decoded track $index exceeds the 256 MiB per-track staging limit"
                 }
@@ -996,7 +1002,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 channels = 2,
                 targetPeakDbfs = targetPeakDbfs,
                 isCancelled = { !coroutineContext.isActive },
-                onProgress = onProgress,
+                onProgress = { mixProgress ->
+                    onProgress(0.7f + 0.3f * mixProgress.coerceIn(0f, 1f))
+                },
             )
             check(output.isFile && isValidPcm16Wave(output)) {
                 "WAVE mixer did not publish a valid PCM16 stereo file"
