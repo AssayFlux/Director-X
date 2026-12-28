@@ -66,6 +66,8 @@ class SileroVadEngine @Inject constructor(
         private const val MODEL_RELATIVE_PATH = "models/audio/silero-vad/model.onnx"
         private const val MODEL_MIN_BYTES = 2_000_000L
         private const val MAX_DURATION_MS = 5 * 60 * 1000L
+        // Bound decoded interleaved PCM independently of duration and codec output format.
+        private const val MAX_DECODED_PCM_SAMPLES = 32_000_000
         private const val SAMPLE_RATE = 16_000
         private const val FRAME_SAMPLES = 512
         private const val CONTEXT_SAMPLES = 64
@@ -93,9 +95,16 @@ class SileroVadEngine @Inject constructor(
         require(format.durationUs <= 0L || format.durationUs <= MAX_DURATION_MS * 1_000L) {
             "Silero VAD is limited to five minutes per analysis; split longer media into ranges"
         }
+        if (format.durationUs > 0L) {
+            val estimatedSamples = format.durationUs.toDouble() / 1_000_000.0 *
+                format.sampleRate.toDouble() * format.channelCount.toDouble()
+            require(estimatedSamples <= MAX_DECODED_PCM_SAMPLES.toDouble()) {
+                "Silero VAD source exceeds the bounded decoded-PCM memory budget; use a lower-rate or shorter audio range"
+            }
+        }
         check(isModelReady()) { "Silero VAD model is missing or failed SHA-256 verification" }
 
-        val decoded = audioEngine.decodeToPcmWithFormat(uri)
+        val decoded = audioEngine.decodeToPcmWithFormat(uri, maxSamples = MAX_DECODED_PCM_SAMPLES)
         require(decoded.samples.isNotEmpty() && decoded.sampleRate > 0 && decoded.channelCount in 1..8) {
             "Silero VAD received no decoded PCM audio"
         }
@@ -104,7 +113,9 @@ class SileroVadEngine @Inject constructor(
             decoded.sampleRate.toLong() * MAX_DURATION_MS) {
             "Silero VAD decoded audio exceeds its five-minute processing limit"
         }
+        currentCoroutineContext().ensureActive()
         val mono16k = AudioModelPreprocessor.toMono16k(decoded.samples, decoded.sampleRate, decoded.channelCount)
+        currentCoroutineContext().ensureActive()
         require(mono16k.isNotEmpty()) { "Silero VAD could not resample source audio" }
 
         sessionMutex.withLock {
