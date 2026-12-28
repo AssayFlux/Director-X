@@ -260,7 +260,7 @@ class ModelDownloadManager @Inject constructor(
                 displayName = request.displayName
             )
             if (request.sha256 != null) {
-                val actualHash = sha256Of(tempFile)
+                val actualHash = sha256OfCancellable(tempFile)
                 val expected = requireNotNull(request.sha256) {
                     "sha256 was null but digest was created — logic error"
                 }.lowercase()
@@ -270,6 +270,10 @@ class ModelDownloadManager @Inject constructor(
                     )
                 }
             }
+            // A successful rename is atomic, but not necessarily durable after
+            // power loss. Flush the verified payload before publishing its name.
+            syncFileData(tempFile)
+            coroutineContext.ensureActive()
             moveFileReplacing(tempFile, request.targetFile)
             return SingleDownloadResult(actualBytes = actualBytes)
         } catch (e: Exception) {
@@ -499,7 +503,7 @@ class ModelDownloadManager @Inject constructor(
         }
 
         private fun ensureStorageAvailable(files: List<ModelFile>) {
-            val neededBytes = files
+            val missingByDirectory = files
                 .filterNot {
                     isValidModelFile(
                         file = it.targetFile,
@@ -508,16 +512,39 @@ class ModelDownloadManager @Inject constructor(
                         requireChecksum = it.checksumRequired,
                     )
                 }
-                .fold(0L) { total, request -> saturatingAdd(total, request.maxBytes) }
-            if (neededBytes <= 0L) return
-
-            val targetDir = files.first().targetFile.absoluteFile.parentFile ?: return
-            val usableBytes = targetDir.takeIf { it.exists() }?.usableSpace
-                ?: targetDir.parentFile?.usableSpace
-                ?: return
-            if (usableBytes < neededBytes + STORAGE_HEADROOM_BYTES) {
-                throw IOException("Not enough free storage for model download")
+                .groupBy { request ->
+                    request.targetFile.absoluteFile.parentFile?.canonicalPath
+                        ?: throw IOException("No model target directory for ${request.displayName}")
+                }
+            missingByDirectory.forEach { (directoryPath, requests) ->
+                val directory = File(directoryPath)
+                val neededBytes = requests.fold(0L) { total, request ->
+                    saturatingAdd(total, request.maxBytes)
+                }
+                if (neededBytes <= 0L) return@forEach
+                val usableBytes = directory.takeIf { it.exists() }?.usableSpace
+                    ?: directory.parentFile?.usableSpace
+                    ?: return@forEach
+                val requiredWithHeadroom = saturatingAdd(neededBytes, STORAGE_HEADROOM_BYTES)
+                if (usableBytes < requiredWithHeadroom) {
+                    throw IOException("Not enough free storage in $directoryPath for model download")
+                }
             }
+        }
+
+        /** SHA-256 of a newly downloaded model, with cancellation between disk reads. */
+        private suspend fun sha256OfCancellable(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    if (read > 0) digest.update(buffer, 0, read)
+                }
+            }
+            return digest.digest().toHexString()
         }
 
         private fun sha256Of(file: File): String {
