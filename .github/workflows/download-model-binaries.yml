@@ -33,8 +33,8 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s  %s\n' \
-            '8c361b9430a5ef6619ee64b7fe06c725df19f36d508cc8b847064b34a888a3fe' 'Models/Speech/WhisperTinyEn/WhisperEncoder.onnx' \
-            '14f1d425a4821feeba77cf93eeeaf812ca816f2e3fec382b4f0fa93d29de710e' 'Models/Speech/WhisperTinyEn/WhisperDecoder.onnx' \
+            '6642befb640f950d4a8cbbd17834d59e7e75f575b81ccf213e06b050623ab1dd' 'Models/Speech/WhisperTinyMultilingual/encoder_model.onnx' \
+            'ab79e3f2a9a3d98f159f853a3172120a38af7eb5f7863d706aa7d39c228f009e' 'Models/Speech/WhisperTinyMultilingual/decoder_model.onnx' \
             '4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5' 'Models/Segmentation/Sam21HieraTiny/Sam2Encoder.onnx' \
             '0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247' 'Models/Segmentation/Sam21HieraTiny/Sam2Decoder.onnx' \
             '94e6170d28c02117797e861212eed3585588d5dc19b2f0c815966df023edc598' 'MADAM/models/GraniteTTM/model.onnx' \
@@ -42,20 +42,31 @@ jobs:
             > /tmp/models.sha256
           sha256sum --check /tmp/models.sha256
 
-      - name: Download the pinned Whisper vocabulary required by the Android decoder
+      - name: Download and verify the pinned multilingual Whisper tokenizer
         run: |
           set -euo pipefail
-          root='Models/Speech/WhisperTinyEn'
-          url='https://huggingface.co/onnx-community/whisper-tiny.en/resolve/2575352d61be1bf7225cf8f8b268a4678025fc58/vocab.json'
-          curl -fL --retry 5 "$url" -o "$root/vocab.json"
-          echo 'f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f  '"$root/vocab.json" | sha256sum --check
-          python3 -c 'import json; v=json.load(open("Models/Speech/WhisperTinyEn/vocab.json")); assert isinstance(v, dict) and len(v) > 1000'
+          root='Models/Speech/WhisperTinyMultilingual'
+          mkdir -p "$root"
+          url='https://huggingface.co/onnx-community/whisper-tiny/resolve/6d4fb5abc94227ee92e43fc5091278851eadf8a0/tokenizer.json'
+          curl -fL --retry 5 "$url" -o "$root/tokenizer.json"
+          echo '27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566  '"$root/tokenizer.json" | sha256sum --check
           python3 - <<'PY'
+          import json
           from pathlib import Path
-          path = Path('Models/Speech/WhisperTinyEn/Sha256Sums.txt')
-          lines = [line for line in path.read_text().splitlines() if not line.endswith('vocab.json')]
-          lines.append('f6bd25a65e4e63ca31360e9fb11c7e4f9a391a78385d640acd814092dd6eee4f  vocab.json')
-          path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          path = Path("Models/Speech/WhisperTinyMultilingual/tokenizer.json")
+          tokenizer = json.loads(path.read_text(encoding="utf-8"))
+          vocab = tokenizer["model"]["vocab"]
+          added = tokenizer.get("added_tokens", [])
+          tokens = {item.get("content") for item in added}
+          assert len(vocab) > 50_000
+          assert "<|en|>" in tokens and "<|transcribe|>" in tokens
+          sums = Path("Models/Speech/WhisperTinyMultilingual/Sha256Sums.txt")
+          sums.write_text(
+              "6642befb640f950d4a8cbbd17834d59e7e75f575b81ccf213e06b050623ab1dd  encoder_model.onnx\n"
+              "ab79e3f2a9a3d98f159f853a3172120a38af7eb5f7863d706aa7d39c228f009e  decoder_model.onnx\n"
+              "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566  tokenizer.json\n",
+              encoding="utf-8",
+          )
           PY
       - name: Replace staged Granite GGUF with the immutable IBM publisher artifact
         run: |
@@ -178,8 +189,8 @@ jobs:
           python3 - <<'PY'
           import onnx
           paths = [
-              "Models/Speech/WhisperTinyEn/WhisperEncoder.onnx",
-              "Models/Speech/WhisperTinyEn/WhisperDecoder.onnx",
+              "Models/Speech/WhisperTinyMultilingual/encoder_model.onnx",
+              "Models/Speech/WhisperTinyMultilingual/decoder_model.onnx",
               "Models/Segmentation/Sam21HieraTiny/Sam2Encoder.onnx",
               "Models/Segmentation/Sam21HieraTiny/Sam2Decoder.onnx",
               "Models/Speech/Kokoro82M/onnx/model_q8f16.onnx",
@@ -211,7 +222,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git lfs track 'Models/**/*.onnx' 'Models/**/*.bin' 'Models/**/*.tflite' 'MADAM/models/**/*.onnx'
           git add .gitattributes
-          git add Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyEn/vocab.json Models/Speech/WhisperTinyEn/Sha256Sums.txt Models/Language/Granite3.3-2B-Instruct
+          git add Models/Speech/Kokoro82M Models/Speech/Piper Models/Speech/SherpaTts Models/Speech/DownloadedModelAssets.sha256 Models/Speech/WhisperTinyMultilingual/tokenizer.json Models/Speech/WhisperTinyMultilingual/Sha256Sums.txt Models/Language/Granite3.3-2B-Instruct
           git diff --cached --quiet && exit 0
           git commit -m 'models: add verified Kokoro, Piper and Whisper assets'
           # LFS smudge/clean filters can leave generated binary working files
