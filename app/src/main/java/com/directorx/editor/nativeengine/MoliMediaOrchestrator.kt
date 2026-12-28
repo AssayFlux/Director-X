@@ -357,9 +357,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         val objects = runAiEditAnalysisWorker("OBJECTS", uri)
                         val sourceFrames = objects.optJSONArray("frames") ?: JSONArray()
                         val compactFrames = JSONArray()
-                        val stride = maxOf(1, (sourceFrames.length() + 3) / 4)
+                        val stride = maxOf(1, (sourceFrames.length() + 5) / 6)
                         var frameIndex = 0
-                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 4) {
+                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 6) {
                             val frame = sourceFrames.optJSONObject(frameIndex)
                             if (frame == null) {
                                 frameIndex += stride
@@ -394,9 +394,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         val poseResult = runAiEditAnalysisWorker("POSE", uri)
                         val sourceFrames = poseResult.optJSONArray("frames") ?: JSONArray()
                         val compactFrames = JSONArray()
-                        val stride = maxOf(1, (sourceFrames.length() + 5) / 6)
+                        val stride = maxOf(1, (sourceFrames.length() + 3) / 4)
                         var frameIndex = 0
-                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 6) {
+                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 4) {
                             val frame = sourceFrames.optJSONObject(frameIndex)
                             if (frame == null) {
                                 frameIndex += stride
