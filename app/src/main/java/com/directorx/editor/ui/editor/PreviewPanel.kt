@@ -270,12 +270,18 @@ fun PreviewPanel(
                     } else {
                         aspectRatio.toFloat()
                     }.coerceAtLeast(0.1f)
-                    val frameWidth = if (maxHeight * previewRatio <= maxWidth) {
-                        maxHeight * previewRatio
-                    } else {
-                        maxWidth
-                    }
-                    val frameHeight = (frameWidth / previewRatio).coerceAtLeast(1.dp)
+                    // Fit the project canvas to the *current measured preview pane*.
+                    // The helper chooses the largest ratio-preserving rectangle; the
+                    // surrounding BoxWithConstraints centres it on both axes. This makes
+                    // vertical timeline resizing change the visible frame whenever height
+                    // is the limiting dimension, without stretching or cropping the canvas.
+                    val fittedFrame = fitPreviewFrame(
+                        availableWidth = maxWidth,
+                        availableHeight = maxHeight,
+                        aspectRatio = previewRatio,
+                    )
+                    val frameWidth = fittedFrame.width
+                    val frameHeight = fittedFrame.height.coerceAtLeast(1.dp)
 
                     Box(
                         modifier = Modifier
