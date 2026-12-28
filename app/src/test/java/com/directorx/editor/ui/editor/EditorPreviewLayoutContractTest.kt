@@ -33,6 +33,32 @@ class EditorPreviewLayoutContractTest {
     val compose = createComposeRule()
 
     @Test
+    fun previewFrameUsesLargestCentredProjectAspectRatioFit() {
+        val landscape = fitPreviewFrame(400.dp, 300.dp, 16f / 9f)
+        assertEquals(400.dp, landscape.width)
+        assertEquals(225.dp, landscape.height)
+
+        val portrait = fitPreviewFrame(400.dp, 300.dp, 9f / 16f)
+        assertEquals(168.75.dp, portrait.width)
+        assertEquals(300.dp, portrait.height)
+
+        val square = fitPreviewFrame(400.dp, 300.dp, 1f)
+        assertEquals(300.dp, square.width)
+        assertEquals(300.dp, square.height)
+    }
+
+    @Test
+    fun previewFrameHandlesInvalidAspectRatioAndEmptyBoundsSafely() {
+        val invalidRatio = fitPreviewFrame(320.dp, 180.dp, Float.NaN)
+        assertEquals(320.dp, invalidRatio.width)
+        assertEquals(180.dp, invalidRatio.height)
+
+        val empty = fitPreviewFrame(0.dp, 180.dp, 16f / 9f)
+        assertEquals(0.dp, empty.width)
+        assertEquals(0.dp, empty.height)
+    }
+
+    @Test
     fun resizingTimelineCounterAdjustsScrollablePreviewHeight() {
         assertEquals(
             230.dp,
