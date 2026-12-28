@@ -59,6 +59,17 @@ class WhisperDecodingTest {
     }
 
     @Test
+    fun multilingualPromptKeepsTextSuppressionIdsUnshifted() {
+        val multilingual = WhisperDecoding.ChunkDecode(tokenOffset = 1)
+        val scores = FloatArray(vocabSize + 1) { -100f }.also {
+            it[58] = 20f
+            it[685] = 19f
+            it[quick] = 3f
+        }
+        assertEquals(quick, multilingual.next(scores, listOf(TIMESTAMP_BEGIN + 1, the)))
+    }
+
+    @Test
     fun noSpeechProbabilityComesFromTheUntouchedFirstStep() {
         // e^10 / (e^10 + e^9), with everything else far below.
         val probability = WhisperDecoding.noSpeechProbability(logits(NO_SPEECH to 10f, ts(0.0) to 9f))
