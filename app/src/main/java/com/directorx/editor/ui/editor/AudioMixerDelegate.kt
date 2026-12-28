@@ -120,6 +120,7 @@ class AudioMixerDelegate(
                 } else track
             })
         }
+        refreshPreview()
         saveProject()
     }
 
@@ -132,6 +133,7 @@ class AudioMixerDelegate(
                 } else track
             })
         }
+        refreshPreview()
         saveProject()
     }
 
@@ -147,6 +149,7 @@ class AudioMixerDelegate(
                 } else track
             })
         }
+        refreshPreview()
         saveProject()
     }
 
