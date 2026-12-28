@@ -63,9 +63,10 @@ internal object WhisperDecoding {
         // segment boundaries at all.
         suppress(logits, sot, timestampBegin)
         logits[noSpeech] = Float.NEGATIVE_INFINITY
+        // The suppressed text-token IDs are below SOT and are unchanged by the
+        // multilingual special-token offset. Only special IDs after SOT shift.
         for (token in NON_SPEECH_TOKENS) {
-            val shifted = token + tokenOffset
-            if (shifted in logits.indices) logits[shifted] = Float.NEGATIVE_INFINITY
+            if (token in logits.indices) logits[token] = Float.NEGATIVE_INFINITY
         }
         if (generated.isEmpty()) {
             suppress(logits, 0, timestampBegin)
