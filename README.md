@@ -205,6 +205,8 @@ Director X brings together a broad set of editing surfaces. The availability and
 
 ## Optional AI-assisted tools
 
+**SABNAM** is the collective name for Director X's complete offline AI-driven editing workflow: media analysis, structured planning, canonical timeline editing, preview, natural-language revision and manual takeover. Granite, MOLI, MADAM and specialist models keep their individual technical identities as components of SABNAM. See [the SABNAM architecture and phase record](docs/SABNAM.md).
+
 Director X includes integration points for machine-learning-assisted editing and media processing. Some capabilities use optional models that users may need to download before use.
 
 Examples of model-backed or AI-assisted areas in the codebase include:
