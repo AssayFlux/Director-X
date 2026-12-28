@@ -503,34 +503,34 @@ class ModelDownloadManager @Inject constructor(
         }
 
         private fun ensureStorageAvailable(files: List<ModelFile>) {
-            val missingByDirectory = files
-                .filterNot {
-                    isValidModelFile(
-                        file = it.targetFile,
-                        minimumBytes = it.minimumBytes,
-                        expectedSha256 = it.sha256,
-                        requireChecksum = it.checksumRequired,
-                    )
-                }
-                .groupBy { request ->
-                    request.targetFile.absoluteFile.parentFile?.canonicalPath
-                        ?: throw IOException("No model target directory for ${request.displayName}")
-                }
-            missingByDirectory.forEach { (directoryPath, requests) ->
-                val directory = File(directoryPath)
-                val neededBytes = requests.fold(0L) { total, request ->
-                    saturatingAdd(total, request.maxBytes)
-                }
-                if (neededBytes <= 0L) return@forEach
-                var existingStorageRoot: File? = directory
-                while (existingStorageRoot != null && !existingStorageRoot.isDirectory) {
-                    existingStorageRoot = existingStorageRoot.parentFile
-                }
-                val usableBytes = existingStorageRoot?.usableSpace ?: return@forEach
-                val requiredWithHeadroom = saturatingAdd(neededBytes, STORAGE_HEADROOM_BYTES)
-                if (usableBytes < requiredWithHeadroom) {
-                    throw IOException("Not enough free storage in $directoryPath for model download")
-                }
+            val missing = files.filterNot {
+                isValidModelFile(
+                    file = it.targetFile,
+                    minimumBytes = it.minimumBytes,
+                    expectedSha256 = it.sha256,
+                    requireChecksum = it.checksumRequired,
+                )
+            }
+            if (missing.isEmpty()) return
+
+            // Model packs commonly span several subdirectories on the same
+            // app volume. Check the aggregate required bytes against the most
+            // restrictive target volume, not each directory's free space in
+            // isolation (which could approve two 1 GB downloads with only
+            // 1.5 GB free).
+            val neededBytes = missing.fold(0L) { total, request ->
+                saturatingAdd(total, request.maxBytes)
+            }
+            val existingRoots = missing.mapNotNull { request ->
+                var root: File? = request.targetFile.absoluteFile.parentFile
+                while (root != null && !root.isDirectory) root = root.parentFile
+                root
+            }.distinctBy { it.canonicalPath }
+            if (existingRoots.isEmpty()) return
+            val limitingUsableBytes = existingRoots.minOf { it.usableSpace }
+            val requiredWithHeadroom = saturatingAdd(neededBytes, STORAGE_HEADROOM_BYTES)
+            if (limitingUsableBytes < requiredWithHeadroom) {
+                throw IOException("Not enough free storage for the complete model download set")
             }
         }
 
