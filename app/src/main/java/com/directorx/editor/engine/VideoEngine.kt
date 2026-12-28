@@ -2748,7 +2748,8 @@ class VideoEngine @Inject constructor(
         globalTransitions: List<GlobalTransition>,
     ): Composition { 
         val compositionDurationMs = plan.durationMs.coerceAtLeast(1L)
-        val (previewWidth, previewHeight) = fitPreviewOutputDimensions(*config.outputDimensions().toList().toIntArray())
+        val (canvasWidth, canvasHeight) = config.outputDimensions()
+        val (previewWidth, previewHeight) = fitPreviewOutputDimensions(canvasWidth, canvasHeight)
         val previewConfig = config.copy(
             resolution = Resolution.HD_720P,
             customOutputWidth = previewWidth,
