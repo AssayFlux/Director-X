@@ -473,7 +473,7 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 
 ## Privacy and data handling
 
-Project media and core editing workflows are designed primarily for on-device use. Optional model downloads, configured membership services and other network-enabled features have their own data and service requirements.
+Project media and core editing workflows are designed primarily for on-device use. Selected model payloads are bundled in the app and installed locally; other catalogue models may be optional downloads. Configured membership services and other network-enabled features have their own data and service requirements.
 
 The repository's privacy document is a **draft**, not proof that a public policy has been approved or that a release build's network behavior has been independently audited. Review the [privacy documentation](docs/privacy-policy.md) and [Play Data Safety records](docs/play-data-safety.md) against the exact build before distribution.
 
