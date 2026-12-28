@@ -16,6 +16,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -162,7 +165,11 @@ class GraniteEditModel @Inject constructor(
         }
     }
 
-    suspend fun generateJson(prompt: String, maxTokens: Int = 1_536): String =
+    suspend fun generateJson(
+        prompt: String,
+        maxTokens: Int = 1_536,
+        onProgress: (Float) -> Unit = {},
+    ): String =
         withContext(Dispatchers.Default) {
             require(prompt.isNotBlank() && prompt.length <= 80_000)
             require(maxTokens in 64..2_048)
@@ -182,12 +189,35 @@ class GraniteEditModel @Inject constructor(
                 // before scheduling JNI. A cancellation arriving after this point
                 // must never be cleared by nativeGenerate itself.
                 GraniteNativeBridge.nativeResetCancel()
+                val progressLock = Any()
+                var lastReportedProgress = -1f
+                val reportProgress: (Float) -> Unit = { value ->
+                    val bounded = value.coerceIn(0f, 1f)
+                    synchronized(progressLock) {
+                        if (bounded > lastReportedProgress) {
+                            lastReportedProgress = bounded
+                            onProgress(bounded)
+                        }
+                    }
+                }
                 val generation = async(Dispatchers.IO) {
                     GraniteNativeBridge.nativeGenerate(prompt, maxTokens)
                 }
+                val progressPoller = launch(Dispatchers.IO) {
+                    while (isActive) {
+                        val progress = runCatching {
+                            GraniteNativeBridge.nativeGetProgress()
+                        }.getOrDefault(-1f)
+                        if (progress < 0f) break
+                        runCatching { reportProgress(progress) }
+                        delay(100L)
+                    }
+                }
                 try {
-                    generation.await()
+                    val output = generation.await()
                         ?: throw IllegalStateException("Granite generation failed or returned no output")
+                    runCatching { reportProgress(1f) }
+                    output
                 } catch (cancelled: CancellationException) {
                     // llama.cpp runs inside a blocking JNI call. Coroutine cancellation
                     // alone cannot stop it; signal the native token loop and join before
@@ -197,6 +227,8 @@ class GraniteEditModel @Inject constructor(
                         generation.cancelAndJoin()
                     }
                     throw cancelled
+                } finally {
+                    progressPoller.cancel()
                 }
             }
         }
@@ -236,6 +268,7 @@ internal object GraniteNativeBridge {
     init { System.loadLibrary("directorx_moli") }
     external fun nativeLoad(modelPath: String, threads: Int, contextTokens: Int): Boolean
     external fun nativeGenerate(prompt: String, maxTokens: Int): String?
+    external fun nativeGetProgress(): Float
     external fun nativeResetCancel()
     external fun nativeCancel()
     external fun nativeUnload()
