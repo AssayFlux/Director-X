@@ -77,6 +77,8 @@ class SpecialistVisionDeviceAcceptanceTest {
             assertTrue("MADAM did not release specialist vision tasks", trim.isNotEmpty() && trim.all { it.succeeded })
             gate.revokeConsent()
             assertFalse("Revoked MediaPipe consent must block task recreation", gate.isConsented())
+            assertFalse("Object detection capability must disappear after consent revocation", engine.isObjectAvailable())
+            assertFalse("Pose capability must disappear after consent revocation", engine.isPoseAvailable())
         } finally {
             clip.delete()
             still.delete()
