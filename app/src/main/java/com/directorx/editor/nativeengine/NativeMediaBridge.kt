@@ -1,13 +1,5 @@
 package com.directorx.editor.nativeengine
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 
 /** JNI boundary. Feature code depends on NativeMediaEngine contracts, never this object. */
@@ -37,74 +29,6 @@ internal object NativeMediaBridge {
     external fun nativeNormalizeLoudness(jobId: Long, inputPath: String, outputPath: String, targetLufs: Double, truePeakDb: Double): String
 
     fun diagnostics(): String = nativeBuildInfo()
-
-    /**
-     * Execute one typed native operation off the main thread. Cancellation is
-     * forwarded to the C++ job before its resources are released.
-     */
-    suspend fun runJob(operation: (Long) -> String, onProgress: (Float) -> Unit = {}): Boolean =
-        withContext(Dispatchers.IO) {
-            if (!isFfmpegLinked()) return@withContext false
-            val jobId = try {
-                nativeCreateJob()
-            } catch (failure: Throwable) {
-                throw failure
-            }
-            if (jobId <= 0L) return@withContext false
-
-            // The native call owns SAF staging paths and job resources until it
-            // returns. Keep the worker independent of the caller Job, signal native
-            // cancellation, and join completion before allowing the caller to
-            // unwind/delete any inputs or outputs.
-            val completion = CompletableDeferred<Result<Boolean>>()
-            val worker = Thread({
-                val outcome = try {
-                    val response = JSONObject(operation(jobId))
-                    val success = response.optBoolean("success", false)
-                    if (success) runCatching { onProgress(1f) }
-                    Result.success(success)
-                } catch (failure: Throwable) {
-                    Result.failure(failure)
-                } finally {
-                    runCatching { nativeReleaseJob(jobId) }
-                }
-                completion.complete(outcome)
-            }, "DirectorX-NativeMedia-$jobId").apply { isDaemon = true }
-
-            try {
-                worker.start()
-            } catch (failure: Throwable) {
-                runCatching { nativeReleaseJob(jobId) }
-                throw failure
-            }
-
-            try {
-                withContext(Dispatchers.IO) {
-                    var lastProgress = 0f
-                    while (!completion.isCompleted) {
-                        currentCoroutineContext().ensureActive()
-                        val nativeProgress = runCatching { nativeGetJobProgress(jobId) }.getOrDefault(lastProgress)
-                        if (nativeProgress.isFinite()) {
-                            val boundedProgress = nativeProgress.coerceIn(0f, 0.99f)
-                            if (boundedProgress > lastProgress) {
-                                lastProgress = boundedProgress
-                                runCatching { onProgress(boundedProgress) }
-                            }
-                        }
-                        if (!completion.isCompleted) delay(40L)
-                    }
-                    completion.await().getOrThrow()
-                }
-            } catch (cancelled: CancellationException) {
-                runCatching { nativeCancelJob(jobId) }
-                withContext(NonCancellable) {
-                    // Do not return while native code still owns caller resources.
-                    completion.await()
-                }
-                throw cancelled
-            }
-        }
-
 
     fun reverseClip(jobId: Long, inputPath: String, outputPath: String, startMs: Long, endMs: Long, playbackSpeed: Double, includeAudio: Boolean): String {
         require(inputPath.isNotBlank() && outputPath.isNotBlank() && startMs >= 0L && endMs > startMs)
