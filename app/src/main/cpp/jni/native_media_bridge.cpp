@@ -76,10 +76,24 @@ std::string temporaryOutputPath(const std::string& destination) {
     return (path.parent_path() / filename).string();
 }
 std::string failureResult(int code) {
-    std::string result = "{\"success\":false,\"errorCode\":" + std::to_string(code);
-    if (code == AVERROR(ENOSPC)) result += ",\"failure\":\"RESOURCE_LIMIT\"";
-    result += "}";
-    return result;
+    const char* category = "MEDIA_PROCESSING";
+    if (code == AVERROR(ENOSPC) || code == AVERROR(ENOMEM)) {
+        category = "RESOURCE_LIMIT";
+    } else if (code == AVERROR_EXIT) {
+        category = "CANCELLED";
+    } else if (code == AVERROR(EINVAL)) {
+        category = "INVALID_INPUT";
+    } else if (code == AVERROR(ENOENT) || code == AVERROR(EBADF)) {
+        category = "INPUT_UNAVAILABLE";
+    } else if (code == AVERROR(EACCES) || code == AVERROR(EPERM)) {
+        category = "PERMISSION_DENIED";
+    } else if (code == AVERROR_INVALIDDATA) {
+        category = "UNSUPPORTED_MEDIA";
+    } else if (code == AVERROR(ENOSYS) || code == AVERROR(ENOTSUP)) {
+        category = "UNSUPPORTED_OPERATION";
+    }
+    return "{\"success\":false,\"errorCode\":" + std::to_string(code) +
+        ",\"failure\":\"" + category + "\"}";
 }
 template <typename Operation>
 int withAtomicOutput(const std::string& destination, Operation&& operation) {
