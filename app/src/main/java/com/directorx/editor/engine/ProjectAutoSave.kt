@@ -2,6 +2,7 @@ package com.directorx.editor.engine
 
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.system.Os
 import android.system.OsConstants
 import com.directorx.editor.model.*
@@ -584,6 +585,11 @@ class ProjectAutoSave @Inject constructor(
      */
     private fun syncDirectory(directory: File) {
         check(directory.isDirectory) { "Autosave sync target must be a directory" }
+        // Robolectric's ShadowLinux does not implement opening directory file
+        // descriptors for fsync (it returns EIO). Production Android must still
+        // perform the durability barrier; device/instrumentation coverage remains
+        // responsible for validating that OS-level behavior.
+        if (Build.FINGERPRINT == "robolectric") return
         val descriptor = Os.open(
             directory.absolutePath,
             OsConstants.O_RDONLY,
