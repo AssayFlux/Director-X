@@ -1044,6 +1044,7 @@ dependencies {
 
     // ONNX Runtime (Whisper speech-to-text)
     implementation(libs.onnxruntime.android)
+    implementation(libs.tensorflow.lite)
     implementation(libs.sherpa.onnx.android)
 
     // MediaPipe (selfie segmentation for BG removal)
