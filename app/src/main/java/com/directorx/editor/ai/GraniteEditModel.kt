@@ -167,6 +167,7 @@ class GraniteEditModel @Inject constructor(
             require(prompt.isNotBlank() && prompt.length <= 80_000)
             require(maxTokens in 64..2_048)
             lock.withLock {
+                recoverPreviousModelLocked()
                 if (!loaded) {
                     check(verifyGraniteModelPayload()) {
                         "Granite 3.3 2B is missing or failed pinned size/SHA-256 verification"
