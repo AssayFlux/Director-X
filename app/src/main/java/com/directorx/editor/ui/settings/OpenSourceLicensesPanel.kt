@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,11 +51,11 @@ fun OpenSourceLicensesPanel(
         Header(count = notices.size)
         Text(
             text = stringResource(R.string.opensource_licenses_project_terms_note),
-            color = LocalDirectorXColors.current.subtext,
+            color = DirectorXAccents.Sky,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
+                .clickable(role = Role.Button) {
                     uriHandler.openUri(PROJECT_LICENSE_URL)
                 },
         )
