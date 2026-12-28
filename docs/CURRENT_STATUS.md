@@ -6,6 +6,8 @@
 
 This document describes the current Alpha source tree. It supersedes older Gamma-only status snapshots and must not be interpreted as a claim that builds, tests, CI, emulator runs or device acceptance have passed.
 
+All engineering changes are made directly on `Alpha`; no feature branches or pull requests are created. The Code Quality workflow is temporarily `workflow_dispatch`-only during this engineering-first pass. Restore automatic push/PR triggers and run the full verification matrix only after implementation is complete.
+
 ## Product architecture
 
 Director X is one Android application. MOLI is its internal C++20 orchestration and worker layer; MADAM is its memory management, admission and pressure-response subsystem.
