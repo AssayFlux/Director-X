@@ -23,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -75,6 +76,8 @@ fun AutoEditPanel(
     aiEditModelInstalled: Boolean,
     aiEditModelInstalling: Boolean,
     aiEditIsRunning: Boolean,
+    aiEditProgress: Float,
+    aiEditProgressMessage: String?,
     aiEditSummary: String?,
     aiEditWarnings: List<String>,
     aiEditError: String?,
@@ -410,8 +413,17 @@ fun AutoEditPanel(
             if (aiEditIsRunning) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.ai_edit_running_status), style = MaterialTheme.typography.bodySmall, color = semanticColors.subtext)
+                    Text(
+                        aiEditProgressMessage?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.ai_edit_running_status),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = semanticColors.subtext,
+                    )
                 }
+                LinearProgressIndicator(
+                    progress = aiEditProgress.coerceIn(0f, 1f),
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 OutlinedButton(onClick = onCancelAiEdit, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ai_edit_cancel))
                 }
