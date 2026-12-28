@@ -271,6 +271,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
      */
     suspend fun analyzeAiEditSources(
         request: com.directorx.editor.ai.AiEditRequest,
+        onEvent: (MoliJobEvent) -> Unit = {},
     ): JSONObject = withContext(Dispatchers.IO) {
         request.validate()
         require(request.sourceAssets.size <= MAX_AI_EDIT_ANALYSIS_ASSETS) {
@@ -335,7 +336,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
                 if (ready("SCENE")) {
                     try {
-                        val scene = runAiEditAnalysisWorker("SCENE", uri, asset.durationMs)
+                        val scene = runAiEditAnalysisWorker("SCENE", uri, asset.durationMs, onEvent = onEvent)
                         item.put("sceneAnalysis", scene)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -345,7 +346,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
                 if (includeVisionModels && ready("VISION")) {
                     try {
-                        val vision = runAiEditAnalysisWorker("VISION", uri)
+                        val vision = runAiEditAnalysisWorker("VISION", uri, onEvent = onEvent)
                         val sourceCrops = vision.optJSONArray("crop_windows") ?: JSONArray()
                         val crops = JSONArray()
                         for (index in 0 until sourceCrops.length()) {
@@ -370,7 +371,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                             }
                 if (includeVisionModels && ready("OBJECTS")) {
                     try {
-                        val objects = runAiEditAnalysisWorker("OBJECTS", uri)
+                        val objects = runAiEditAnalysisWorker("OBJECTS", uri, onEvent = onEvent)
                         val sourceFrames = objects.optJSONArray("frames") ?: JSONArray()
                         val compactFrames = JSONArray()
                         val stride = maxOf(1, (sourceFrames.length() + 5) / 6)
@@ -407,7 +408,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
                 if (includeVisionModels && ready("POSE")) {
                     try {
-                        val poseResult = runAiEditAnalysisWorker("POSE", uri)
+                        val poseResult = runAiEditAnalysisWorker("POSE", uri, onEvent = onEvent)
                         val sourceFrames = poseResult.optJSONArray("frames") ?: JSONArray()
                         val compactFrames = JSONArray()
                         val stride = maxOf(1, (sourceFrames.length() + 3) / 4)
@@ -449,7 +450,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             ) {
                 if (includeAudioModels && ready("VOX")) {
                     try {
-                        val transcript = runAiEditAnalysisWorker("VOX", uri, languageCode = request.languageCode)
+                        val transcript = runAiEditAnalysisWorker("VOX", uri, languageCode = request.languageCode, onEvent = onEvent)
                         val sourceSegments = transcript.optJSONArray("segments") ?: JSONArray()
                         val segments = JSONArray()
                         for (index in 0 until minOf(sourceSegments.length(), MAX_AI_EDIT_TRANSCRIPT_SEGMENTS)) {
@@ -472,7 +473,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
                 if (includeAudioModels && ready("VAD")) {
                     try {
-                        val vad = runAiEditAnalysisWorker("VAD", uri)
+                        val vad = runAiEditAnalysisWorker("VAD", uri, onEvent = onEvent)
                         val sourceIntervals = vad.optJSONArray("segments") ?: JSONArray()
                         val intervals = JSONArray()
                         for (index in 0 until minOf(sourceIntervals.length(), MAX_AI_EDIT_TRANSCRIPT_SEGMENTS)) {
@@ -494,7 +495,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
 
                 if (includeAudioModels && ready("YAMNET")) {
                     try {
-                        val events = runAiEditAnalysisWorker("YAMNET", uri)
+                        val events = runAiEditAnalysisWorker("YAMNET", uri, onEvent = onEvent)
                         val sourceWindows = events.optJSONArray("windows") ?: JSONArray()
                         val compactWindows = JSONArray()
                         val stride = maxOf(1, (sourceWindows.length() + 5) / 6)
@@ -528,7 +529,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
 
                 if (includeAudioModels && asset.durationMs <= MAX_AI_EDIT_RHYTHM_ANALYSIS_MS) {
                     try {
-                        val rhythm = runAiEditAnalysisWorker("BEAT", uri)
+                        val rhythm = runAiEditAnalysisWorker("BEAT", uri, onEvent = onEvent)
                         val sourceBeats = rhythm.optJSONArray("beats") ?: JSONArray()
                         val beats = JSONArray()
                         for (index in 0 until minOf(sourceBeats.length(), MAX_AI_EDIT_BEATS_PER_ASSET)) {
@@ -711,7 +712,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         request: com.directorx.editor.ai.AiEditRequest,
         onEvent: (MoliJobEvent) -> Unit = {},
     ): com.directorx.editor.ai.AiEditPlan {
-        val analysis = analyzeAiEditSources(request)
+        val analysis = analyzeAiEditSources(request, onEvent)
         return generateAiEditPlan(request, analysis, onEvent)
     }
 
@@ -1439,6 +1440,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         uri: Uri,
         durationMs: Long? = null,
         languageCode: String? = null,
+        onEvent: (MoliJobEvent) -> Unit = {},
     ): JSONObject = withContext(Dispatchers.IO) {
         val worker = codename.trim().uppercase()
         require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "YAMNET", "OBJECTS", "POSE", "BEAT")) {
@@ -1458,7 +1460,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         val step = JSONObject().put("id", "ai-analysis-$worker").put("tool", worker).put("inputs", inputs)
         val job = JSONObject().put("goal", "Run bounded offline $worker analysis for AI editing")
             .put("inputs", JSONObject()).put("steps", JSONArray().put(step))
-        val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), job.toString()))
+        val result = JSONObject(MoliEngineBridge.runJob(UUID.randomUUID().toString(), job.toString(), onEvent))
         check(result.optBoolean("success", false)) {
             result.optString("error").ifBlank { "MOLI $worker analysis failed" }
         }
