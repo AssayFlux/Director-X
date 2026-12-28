@@ -272,9 +272,20 @@ class WhisperEngine @Inject constructor(
         val numChunks = ((audio16k.size + chunkSamples - 1) / chunkSamples).coerceAtLeast(1)
         val allSegments = mutableListOf<WhisperSegment>()
 
-        // Load vocab if not loaded
+        // Load the pinned multilingual tokenizer once, then validate the
+        // requested language before allocating ONNX sessions.
         if (vocab == null) loadVocab()
         val v = vocab ?: return@withContext emptyList()
+        val normalizedLanguage = languageCode.trim().lowercase()
+        require(normalizedLanguage.matches(Regex("[a-z]{2,3}"))) {
+            "Whisper language code must be a two- or three-letter ISO language code"
+        }
+        require(v.values.any { it == "<|$normalizedLanguage|>" }) {
+            "Whisper multilingual model does not support language '$normalizedLanguage'"
+        }
+        require(v.values.any { it == "<|transcribe|>" }) {
+            "Whisper multilingual tokenizer is missing the transcribe task token"
+        }
 
         // Create ONNX sessions
         val env = ortEnv ?: OrtEnvironment.getEnvironment().also { ortEnv = it }
@@ -322,7 +333,7 @@ class WhisperEngine @Inject constructor(
                 // Run decoder (greedy with timestamps). Always close encoderOutput, even on exception.
                 try {
                     val segments = runDecoder(
-                        env, decoderSession, encoderOutput, v, chunkOffsetMs, chunkDurationMs, languageCode
+                        env, decoderSession, encoderOutput, v, chunkOffsetMs, chunkDurationMs, normalizedLanguage
                     )
                     allSegments.addAll(segments)
                 } finally {
@@ -682,6 +693,9 @@ class WhisperEngine @Inject constructor(
 
     fun deleteModel() {
         modelDir.deleteRecursively()
+        // Remove the previous tiny.en directory left by upgrades from the
+        // English-only adapter; it is no longer used by the multilingual path.
+        File(context.filesDir, "whisper").deleteRecursively()
         vocab = null
         _modelState.value = WhisperModelState.NOT_DOWNLOADED
         _downloadProgress.value = 0f
