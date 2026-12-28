@@ -49,6 +49,16 @@ object BundledModelAssets {
             "models/audio/yamnet/yamnet_class_map.csv",
         ),
         Payload(
+            "EfficientDetLite0/efficientdet_lite0_int8.tflite",
+            "models/vision/efficientdet-lite0.tflite",
+            "0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb",
+        ),
+        Payload(
+            "PoseLandmarkerLite/pose_landmarker_lite.task",
+            "models/vision/pose-landmarker-lite.task",
+            "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+        ),
+        Payload(
             "WhisperTinyEn/WhisperEncoder.onnx",
             "whisper/encoder_model.onnx",
             "8c361b9430a5ef6619ee64b7fe06c725df19f36d508cc8b847064b34a888a3fe",
