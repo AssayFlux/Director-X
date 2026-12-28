@@ -15,8 +15,8 @@ import android.net.FakeUri
 
 class EditorPlaybackBehaviorTest {
     @Test
-    fun livePreviewOmitsTransitionsButRetainsSupportedClipEffects() {
-        assertFalse(PreviewRenderPolicy.includesTransitions(previewMode = true))
+    fun livePreviewIncludesTransitionsAndRetainsSupportedClipEffects() {
+        assertTrue(PreviewRenderPolicy.includesTransitions(previewMode = true))
         assertTrue(PreviewRenderPolicy.includesTransitions(previewMode = false))
         assertTrue(PreviewRenderPolicy.includesEffect(EffectType.BG_REMOVAL, previewMode = true))
         assertTrue(PreviewRenderPolicy.includesEffect(EffectType.GAUSSIAN_BLUR, previewMode = true))
