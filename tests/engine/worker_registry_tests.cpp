@@ -10,6 +10,7 @@ namespace {
 class Worker final : public Tool {
 public:
     std::string name() const override { return "ffmpeg.media.probe"; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override { return 1ULL * 1024ULL * 1024ULL; }
     std::string codename() const override { return "LENS"; }
     std::string description() const override { return "Probe media metadata"; }
     ToolResult execute(const ToolContext&, const Payload& input) override {
