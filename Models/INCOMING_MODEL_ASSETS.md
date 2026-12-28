@@ -1,6 +1,6 @@
 # Incoming model assets — Alpha integration PR
 
-Status: mixed integration state. Silero VAD now has an Alpha Android/MOLI adapter and bundled-model path, but inference has not yet been CI- or device-verified. Other intake models remain gated; no model is release-approved by this catalogue.
+Status: mixed integration state. Silero VAD, YAMNet, EfficientDet-Lite0 and Pose Landmarker Lite have Alpha Android/MOLI runtime-adapter source integrations and bundled-model paths. None has passed the deferred CI/device verification stage yet; SigLIP2 and multilingual Whisper remain gated. No model is release-approved by this catalogue.
 
 The payloads below were transferred to the repository's Git LFS storage through the temporary `upload-model-assets` branch, then referenced from this Alpha-based integration branch. SHA-256 values are the Git LFS object IDs; sizes are exact pointer-declared byte lengths.
 
@@ -25,7 +25,7 @@ The payloads below were transferred to the repository's Git LFS storage through 
 
 ## Important boundaries
 
-- Silero VAD is the exception to catalogue-only intake: its ONNX adapter, Gradle bundled-asset path, checksum-verified installation, worker capability and MOLI dispatch have been implemented on Alpha. This integration is pending test and device acceptance.
+- Silero VAD, YAMNet, EfficientDet-Lite0 and Pose Landmarker Lite are the exceptions to catalogue-only intake: their Android inference adapters, Gradle bundled-asset paths, checksum/readiness checks, MOLI worker capabilities and AI-edit analysis connections have been implemented on Alpha. These integrations are pending CI and device acceptance.
 - The existing Whisper tiny.en files and implementation are preserved.
 - Granite 3.3 2B Instruct is not MADAM's Granite TTM-R2 time-series forecaster.
 - YAMNet is audio-event classification, not speech transcription or beat detection.
