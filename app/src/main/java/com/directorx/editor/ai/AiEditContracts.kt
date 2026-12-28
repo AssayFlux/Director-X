@@ -119,6 +119,22 @@ sealed interface AiEditOperation {
         val gainDb: Float,
     ) : AiEditOperation
 
+    /** Change playback rate and direction of an already placed video clip. */
+    data class SetClipSpeed(
+        override val operationId: String,
+        val targetClipOperationId: String,
+        val speed: Float,
+        val reversed: Boolean = false,
+    ) : AiEditOperation
+
+    /** Add a bounded, allowlisted editor effect to an already placed video clip. */
+    data class AddClipEffect(
+        override val operationId: String,
+        val targetClipOperationId: String,
+        val effectType: String,
+        val params: Map<String, Float> = emptyMap(),
+    ) : AiEditOperation
+
     data class AddTransition(
         override val operationId: String,
         val fromOperationId: String,
@@ -184,6 +200,45 @@ data class AiEditPlan(
                         operation.timelineEndMs <= request.output.targetDurationMs) { "Audio gain time range is invalid" }
                     require(operation.gainDb.isFinite() && operation.gainDb in -60f..24f) { "Audio gain is outside -60..24 dB" }
                 }
+                is AiEditOperation.SetClipSpeed -> {
+                    require(operation.targetClipOperationId in clipOperationIds) {
+                        "Clip speed must target a placed video clip"
+                    }
+                    require(operation.speed.isFinite() && operation.speed in 0.25f..4f) {
+                        "AI clip speed must be within 0.25x..4x"
+                    }
+                    val placement = operations.filterIsInstance<AiEditOperation.PlaceClip>()
+                        .single { it.operationId == operation.targetClipOperationId }
+                    val sourceDuration = placement.sourceEndMs - placement.sourceStartMs
+                    val timelineDuration = (sourceDuration.toDouble() / operation.speed.toDouble()).toLong()
+                    require(timelineDuration > 0L &&
+                        placement.timelineStartMs <= request.output.targetDurationMs - timelineDuration) {
+                        "Clip speed places the resulting clip outside the requested output duration"
+                    }
+                }
+                is AiEditOperation.AddClipEffect -> {
+                    require(operation.targetClipOperationId in clipOperationIds) {
+                        "Clip effect must target a placed video clip"
+                    }
+                    val type = com.directorx.editor.model.EffectType.values()
+                        .firstOrNull { it.name == operation.effectType }
+                        ?: throw IllegalArgumentException("AI requested an unknown clip effect")
+                    require(type in ALLOWED_AI_EFFECT_TYPES) {
+                        "AI requested a clip effect that is not enabled for autonomous editing"
+                    }
+                    val defaults = com.directorx.editor.model.EffectType.defaultParams(type)
+                    val ranges = com.directorx.editor.model.EffectType.paramRangesForType(type)
+                    require(operation.params.keys.all { it in defaults.keys }) {
+                        "AI clip effect contains an unsupported parameter"
+                    }
+                    operation.params.forEach { (name, value) ->
+                        val range = ranges[name]
+                            ?: throw IllegalArgumentException("AI clip effect parameter has no validated range")
+                        require(value.isFinite() && value in range.min..range.max) {
+                            "AI clip effect parameter $name is outside its supported range"
+                        }
+                    }
+                }
                 is AiEditOperation.AddTransition -> {
                     require(operation.fromOperationId in clipOperationIds && operation.toOperationId in clipOperationIds) {
                         "Transition endpoints must reference placed video clips"
@@ -198,6 +253,19 @@ data class AiEditPlan(
 
     private companion object {
         val ALLOWED_TRANSITIONS = setOf("CUT", "CROSS_DISSOLVE", "FADE", "WIPE")
+        val ALLOWED_AI_EFFECT_TYPES = setOf(
+            com.directorx.editor.model.EffectType.BRIGHTNESS,
+            com.directorx.editor.model.EffectType.CONTRAST,
+            com.directorx.editor.model.EffectType.SATURATION,
+            com.directorx.editor.model.EffectType.TEMPERATURE,
+            com.directorx.editor.model.EffectType.EXPOSURE,
+            com.directorx.editor.model.EffectType.GRAYSCALE,
+            com.directorx.editor.model.EffectType.SEPIA,
+            com.directorx.editor.model.EffectType.VIGNETTE,
+            com.directorx.editor.model.EffectType.GAUSSIAN_BLUR,
+            com.directorx.editor.model.EffectType.SHARPEN,
+            com.directorx.editor.model.EffectType.CHROMA_KEY,
+        )
     }
 }
 
