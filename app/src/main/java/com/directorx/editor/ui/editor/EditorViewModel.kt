@@ -331,7 +331,7 @@ class EditorViewModel @Inject constructor(
         scope = viewModelScope,
         saveUndoState = ::saveUndoState, showToast = ::showToast,
         pauseIfPlaying = ::pauseIfPlaying, dismissedPanelState = ::dismissedPanelState,
-        refreshPreview = ::rebuildPlayerTimeline,
+        refreshPreview = ::updatePreview,
         saveProject = ::saveProject,
         entitlementSnapshotProvider = { entitlementStore.snapshot.value },
     )
