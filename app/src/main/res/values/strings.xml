@@ -187,12 +187,13 @@
     <string name="settings_open_source_licenses_section_title">Third-party notices</string>
     <string name="settings_open_source_licenses_section_description">Review third-party software dependencies and their license texts and source links. Model weights, native binaries and other assets have separate terms.</string>
     <string name="settings_open_source_licenses">Third-party notices</string>
-    <string name="settings_open_source_licenses_description">Review the licenses and source information for libraries, native components and bundled AI models.</string>
+    <string name="settings_open_source_licenses_description">Review the license texts and source information for third-party software dependencies.</string>
     <string name="settings_open_source_licenses_action">Open</string>
     <string name="settings_open_source_licenses_close">Close</string>
     <string name="opensource_licenses_title">Third-party notices</string>
     <string name="opensource_licenses_subtitle">This list covers %1$d third-party software notices only; it does not enumerate native libraries, model weights or other non-code assets.</string>
-    <string name="opensource_licenses_project_terms_note">These notices cover third-party software dependencies only. Director X-authored material is governed by separate project terms. The current repository terms are a draft and are not release clearance. Tap to view the project terms.</string>
+    <string name="opensource_licenses_project_terms_note">These notices cover third-party software dependencies only. Director X-authored material uses separate custom non-commercial project terms; this repository is not licensed under an OSI-approved open-source license. The terms remain subject to rights-holder and legal review and are not release clearance. Tap to view the project terms.</string>
+    <string name="opensource_licenses_assets_note">Model weights, voices, native libraries, fonts and media assets have separate terms and are not included in this software dependency list. Tap to open the current Alpha asset rights register.</string>
     <string name="opensource_licenses_artifact_label">Artifact</string>
     <string name="opensource_licenses_license_label">License</string>
     <string name="opensource_licenses_notice_label">Notice</string>
