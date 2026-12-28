@@ -70,6 +70,25 @@ class WhisperDecodingTest {
     }
 
     @Test
+    fun multilingualEndOfTextTokenIsShiftedAndThePreviousIdRemainsText() {
+        val scores = FloatArray(vocabSize + 1) { -100f }.also {
+            it[EOT] = 20f
+            it[EOT + 1] = 19f
+            it[quick] = 3f
+        }
+        assertEquals(EOT, WhisperDecoding.nextToken(
+            scores.copyOf(),
+            listOf(TIMESTAMP_BEGIN + 1, the),
+            tokenOffset = 1,
+        ))
+        assertEquals(EOT + 1, WhisperDecoding.nextToken(
+            scores,
+            listOf(TIMESTAMP_BEGIN + 1, the),
+            tokenOffset = 1,
+        ))
+    }
+
+    @Test
     fun multilingualTimestampTokensAreConvertedBackToUnshiftedMilliseconds() {
         val segments = WhisperDecoding.segments(
             generated = listOf(TIMESTAMP_BEGIN + 1, the, ts(0.5) + 1),
