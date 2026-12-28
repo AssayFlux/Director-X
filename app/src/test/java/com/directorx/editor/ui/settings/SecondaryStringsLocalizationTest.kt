@@ -85,7 +85,7 @@ class SecondaryStringsLocalizationTest {
 
         assertTrue(settingsScreen.contains("R.string.settings_ai_editing_tool"))
         assertTrue(settingsScreen.contains("\"SABNAM\""))
-        assertTrue(strings.contains("<string name=\"settings_ai_editing_tool\">AI editing tool</string>"))
+        assertTrue(strings.contains("<string name=\"settings_ai_editing_tool\">AI Editing Tool</string>"))
         assertTrue(spanish.contains("<string name=\"settings_ai_editing_tool\">Herramienta de edición con IA</string>"))
     }
 
