@@ -538,18 +538,7 @@ class FFmpegEngine @Inject constructor(
             )
             throw failure
         }
-        try {
-            worker.start()
-        } catch (failure: Throwable) {
-            runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
-            releaseMemoryReservation()
-            _lastNativeFailure.value = NativeMediaFailure(
-                NativeMediaFailureCategory.RUNTIME_ERROR,
-                detail = failure.message ?: failure.javaClass.simpleName,
-            )
-            throw failure
-        }
-
+        var workerStarted = false
         return try {
             coroutineScope {
             val progressPoller = launch(Dispatchers.IO) {
@@ -568,11 +557,18 @@ class FFmpegEngine @Inject constructor(
                 }
             }
             try {
+                currentCoroutineContext().ensureActive()
+                worker.start()
+                workerStarted = true
                 completion.await().getOrThrow()
             } catch (cancelled: CancellationException) {
-                runCatching { NativeMediaBridge.nativeCancelJob(jobId) }
-                withContext(NonCancellable) {
-                    runCatching { completion.await().getOrThrow() }
+                if (workerStarted) {
+                    runCatching { NativeMediaBridge.nativeCancelJob(jobId) }
+                    withContext(NonCancellable) {
+                        runCatching { completion.await().getOrThrow() }
+                    }
+                } else {
+                    runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
                 }
                 throw cancelled
             } catch (error: Exception) {
@@ -594,7 +590,17 @@ class FFmpegEngine @Inject constructor(
             }
             }
         } finally {
-            withContext(NonCancellable) { releaseMemoryReservation() }
+            withContext(NonCancellable) {
+                // This outer drain covers cancellation before the coroutineScope
+                // body starts and any exceptional exit after the native thread starts.
+                if (workerStarted && !completion.isCompleted) {
+                    runCatching { NativeMediaBridge.nativeCancelJob(jobId) }
+                    runCatching { completion.await().getOrThrow() }
+                } else if (!workerStarted) {
+                    runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+                }
+                releaseMemoryReservation()
+            }
         }
     }
 
