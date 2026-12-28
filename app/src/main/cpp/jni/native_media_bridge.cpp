@@ -711,6 +711,12 @@ int extractAudioPcm(const std::string& input_path, const std::string& output_pat
             converted_frame->nb_samples = ret;
             converted_frame->pts = next_pts;
             next_pts += ret;
+            if (input->duration > 0) {
+                const int64_t elapsed_us = av_rescale_q(next_pts,
+                    AVRational{1, encoder->sample_rate}, AV_TIME_BASE_Q);
+                updateJobProgress(job, 0.05 + 0.9 *
+                    static_cast<double>(elapsed_us) / static_cast<double>(input->duration));
+            }
             if (ret == 0) return 0;
             ret = avcodec_send_frame(encoder, converted_frame);
             if (ret < 0) return ret;
@@ -931,6 +937,12 @@ int encodePcm16leToM4a(const std::string& input_path, const std::string& output_
                 if (ret < 0) return ret;
                 chunk_frame->pts = next_pts;
                 next_pts += count;
+                if (input->duration > 0) {
+                    const int64_t elapsed_us = av_rescale_q(next_pts,
+                        AVRational{1, encoder->sample_rate}, AV_TIME_BASE_Q);
+                    updateJobProgress(job, 0.05 + 0.9 *
+                        static_cast<double>(elapsed_us) / static_cast<double>(input->duration));
+                }
                 ret = avcodec_send_frame(encoder, chunk_frame);
                 if (ret < 0) return ret;
                 ret = drain_encoder();
