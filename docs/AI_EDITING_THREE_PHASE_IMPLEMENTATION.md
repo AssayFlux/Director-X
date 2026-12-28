@@ -53,6 +53,8 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 
 **Exit gate:** Code Quality passes Android compilation, unit tests and native contracts; a supported physical device successfully imports/loads Granite, runs the bounded analysis workers under MADAM admission, generates a valid plan, applies the canonical document, and survives save/reopen/undo. The code path is implemented, but CI and physical-device acceptance are still pending.
 
+**Phase 2 source-engineering status: COMPLETE on Alpha.** The analysis, Granite inference, strict operation decoding, canonical document compilation and editor application path are integrated. This does not imply CI, build, test, emulator or physical-device acceptance. Runtime/model qualification and gated SigLIP2 activation remain deferred to the final verification stage.
+
 ## Phase 3 — Preview, revision, approval and manual handoff
 
 - Build preview using the same composition and timing semantics as final export.
