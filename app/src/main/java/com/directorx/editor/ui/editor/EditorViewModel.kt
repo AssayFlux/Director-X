@@ -3527,7 +3527,7 @@ class EditorViewModel @Inject constructor(
         }
     }
 
-    fun runAiEdit(prompt: String, targetDurationMs: Long, width: Int, height: Int) {
+    fun runAiEdit(prompt: String, targetDurationMs: Long, width: Int, height: Int, languageCode: String = "en") {
         val cleanPrompt = prompt.trim()
         if (cleanPrompt.isBlank() || cleanPrompt.length > 4_000) {
             _state.update { it.copyAi { ai -> ai.copy(aiEditError = "Enter an editing brief up to 4,000 characters.") } }
@@ -3549,6 +3549,7 @@ class EditorViewModel @Inject constructor(
                     frameRateNumerator = snapshot.project.frameRateNumerator.coerceAtLeast(1),
                     frameRateDenominator = snapshot.project.frameRateDenominator.coerceAtLeast(1),
                 ),
+                languageCode = languageCode,
             )
         } catch (error: Exception) {
             _state.update { it.copyAi { ai -> ai.copy(aiEditError = error.message ?: "AI edit request is invalid") } }
@@ -7213,7 +7214,7 @@ class EditorViewModel @Inject constructor(
      * media manifest's SHA-256 quick fingerprint; the deterministic metadata
      * fallback is used only for older projects without a sidecar fingerprint.
      */
-    fun buildAiEditRequest(prompt: String, output: AiEditOutputSpec): AiEditRequest {
+    fun buildAiEditRequest(prompt: String, output: AiEditOutputSpec, languageCode: String = "en"): AiEditRequest {
         val snapshot = _state.value
         val manifest = projectMediaAssetsFor(snapshot).associateBy { it.assetId }
         val assets = snapshot.tracks.flatMap { track ->
@@ -7246,6 +7247,7 @@ class EditorViewModel @Inject constructor(
             prompt = prompt,
             sourceAssets = assets,
             output = output,
+            languageCode = languageCode,
         ).also { it.validate() }
     }
 
