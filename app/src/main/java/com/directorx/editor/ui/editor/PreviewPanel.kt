@@ -72,6 +72,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
 import coil3.compose.SubcomposeAsyncImage
 import com.directorx.editor.R
 import com.directorx.editor.ui.DirectorXTestTags
@@ -415,6 +416,10 @@ fun PreviewPanel(
                                 factory = { ctx ->
                                     PlayerView(ctx).apply {
                                         useController = false
+                                        // The outer Compose frame is already fitted to the project's
+                                        // canvas ratio. Fit the decoded composition inside that frame;
+                                        // never let Media3 crop/zoom its video surface when the pane resizes.
+                                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                                         // PlayerView's SurfaceView can escape Compose AndroidView
                                         // clipping on Android 14+ unless this Media3 workaround
                                         // synchronizes its surface bounds with the Compose host.
