@@ -1,5 +1,8 @@
 package com.directorx.editor.engine
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.RequiresDevice
@@ -8,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,8 +40,18 @@ class SpecialistVisionDeviceAcceptanceTest {
         assertTrue("Pinned specialist vision models are not ready", engine.isAvailable())
 
         val clip = File(context.cacheDir, "specialist-vision-${System.nanoTime()}.mp4")
+        val still = File(context.cacheDir, "specialist-vision-${System.nanoTime()}.png")
         instrumentation.context.assets.open("export-30s-av.mp4").use { input ->
             clip.outputStream().use(input::copyTo)
+        }
+        val bitmap = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(android.graphics.Color.DKGRAY)
+            canvas.drawRect(120f, 40f, 520f, 340f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLUE })
+            still.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } finally {
+            bitmap.recycle()
         }
         try {
             val uri = Uri.fromFile(clip)
@@ -52,6 +66,12 @@ class SpecialistVisionDeviceAcceptanceTest {
             assertTrue(poses.flatMap { it.poses }.flatten().all { point ->
                 point.x.isFinite() && point.y.isFinite() && point.z.isFinite()
             })
+            val stillUri = Uri.fromFile(still)
+            val stillObjects = engine.detectObjects(stillUri)
+            val stillPoses = engine.estimatePose(stillUri)
+            assertEquals(1, stillObjects.size)
+            assertEquals(1, stillPoses.size)
+            assertEquals(0L, stillObjects.single().timestampMs)
 
             val trim = trimRegistry.dispatch(listOf(MemoryTrimAction.UNLOAD_LARGE_MODELS))
             assertTrue("MADAM did not release specialist vision tasks", trim.isNotEmpty() && trim.all { it.succeeded })
@@ -59,6 +79,7 @@ class SpecialistVisionDeviceAcceptanceTest {
             assertFalse("Revoked MediaPipe consent must block task recreation", gate.isConsented())
         } finally {
             clip.delete()
+            still.delete()
         }
     }
 
