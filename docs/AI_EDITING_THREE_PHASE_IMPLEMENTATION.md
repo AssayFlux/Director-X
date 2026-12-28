@@ -1,7 +1,7 @@
 # Director X — Three-Phase Offline AI Editing Implementation
 
 **Target:** Alpha only. No feature branches or pull requests.  
-**CI policy during engineering:** `Director X | Code Quality` is `workflow_dispatch`-only. Do not dispatch it until Phase 1 engineering is complete and the verification stage is explicitly started. No push/PR quality run is enabled during this pass; QA APK packaging remains manually dispatchable.
+**CI policy during engineering:** `Director X | Code Quality` is `workflow_dispatch`-only. Do not dispatch it until Phase 3 engineering is complete and the verification stage is explicitly started. No push/PR quality run is enabled during this pass; QA APK packaging remains manually dispatchable.
 
 ## Product outcome
 
@@ -83,6 +83,6 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 ## Build discipline
 
 - Commit directly to Alpha. Never create a branch or pull request for this implementation.
-- Keep Code Quality `workflow_dispatch`-only throughout the engineering pass; do not dispatch it during implementation. After Phase 1 engineering is complete, restore the agreed verification triggers and begin the separate test → fix → retest stage.
+- Keep Code Quality `workflow_dispatch`-only throughout the engineering pass; do not dispatch it during implementation. After Phase 3 engineering is complete, restore the agreed verification triggers and begin the separate test → fix → retest stage.
 - Do not report tests as passing until the Code Quality workflow reports success.
 - Keep commits small, reviewable and independently buildable. Do not activate unverified model assets.
