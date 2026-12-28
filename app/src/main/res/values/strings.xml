@@ -185,7 +185,7 @@
     <string name="privacy_dashboard_action_remove_segmentation">Delete segmentation model</string>
     <string name="privacy_dashboard_action_turn_off">Turn off</string>
     <string name="settings_open_source_licenses_section_title">Third-party notices</string>
-    <string name="settings_open_source_licenses_section_description">Review the libraries, native components and bundled AI models used by Director X, including their licenses and source links.</string>
+    <string name="settings_open_source_licenses_section_description">Review resolved third-party software dependencies and their license texts and source links. Model and native notices are documented separately where applicable.</string>
     <string name="settings_open_source_licenses">Third-party notices</string>
     <string name="settings_open_source_licenses_description">Review the licenses and source information for libraries, native components and bundled AI models.</string>
     <string name="settings_open_source_licenses_action">Open</string>
