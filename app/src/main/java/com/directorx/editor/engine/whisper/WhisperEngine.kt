@@ -470,7 +470,7 @@ class WhisperEngine @Inject constructor(
         }
 
         if (decode.isSilence(generated.size)) return emptyList()
-        return WhisperDecoding.segments(generated, chunkOffsetMs, chunkDurationMs, { decodeTokens(it, vocab) }, tokenOffset)
+        return WhisperDecoding.segments(generated, chunkOffsetMs, chunkDurationMs, tokenOffset) { decodeTokens(it, vocab) }
     }
 
     private fun decodeTokens(tokenIds: List<Int>, vocab: Map<Int, String>): String {
