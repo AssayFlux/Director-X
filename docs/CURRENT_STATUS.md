@@ -54,7 +54,7 @@ The project preview, revision-bound patch path, stale-preview rejection, undoabl
 5. Complete user-visible progress and stable error mapping for native media operations.
 6. Expand preview validation from sampled structural checks to full playback and A/V sync acceptance; verify preview/export parity.
 7. Complete multilingual Whisper (tokenizer sidecar, multilingual decoder prompts and language handling) and resolve or explicitly retain the SigLIP2 runtime/QNN compatibility gate; do not activate either from asset presence alone.
-8. Reconcile all architecture and contributor docs to Alpha and the actual 18-worker catalogue.
+8. Reconcile all architecture and contributor docs to Alpha and the actual 22-entry MOLI worker catalogue (including planner/native utility roles where applicable).
 
 ## Verification and release boundary
 
