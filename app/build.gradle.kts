@@ -43,7 +43,7 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
         include("EfficientDetLite0/efficientdet_lite0_int8.tflite", "PoseLandmarkerLite/pose_landmarker_lite.task")
     }
     from(rootProject.file("Models/Speech")) {
-        include("WhisperTinyEn/**")
+        include("WhisperTinyMultilingual/encoder_model.onnx", "WhisperTinyMultilingual/decoder_model.onnx")
         include("SherpaTts/Kokoro/model.onnx", "SherpaTts/Kokoro/voices.bin", "SherpaTts/Kokoro/tokens.txt")
         include("SherpaTts/Piper/model.onnx", "SherpaTts/Piper/tokens.txt", "SherpaTts/lexicon-en-us.txt")
     }
@@ -58,9 +58,8 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
             "YAMNet/yamnet_class_map.csv",
             "EfficientDetLite0/efficientdet_lite0_int8.tflite",
             "PoseLandmarkerLite/pose_landmarker_lite.task",
-            "WhisperTinyEn/WhisperEncoder.onnx",
-            "WhisperTinyEn/WhisperDecoder.onnx",
-            "WhisperTinyEn/vocab.json",
+            "WhisperTinyMultilingual/encoder_model.onnx",
+            "WhisperTinyMultilingual/decoder_model.onnx",
             "SelfieSegmenter/SelfieSegmenter.tflite",
             "Sam21HieraTiny/Sam2Encoder.onnx",
             "Sam21HieraTiny/Sam2Decoder.onnx",
