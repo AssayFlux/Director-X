@@ -88,7 +88,7 @@ internal object NativeMediaBridge {
                     currentCoroutineContext().ensureActive()
                     val nativeProgress = runCatching { nativeGetJobProgress(jobId) }.getOrDefault(lastProgress)
                     if (nativeProgress.isFinite()) {
-                        val boundedProgress = nativeProgress.coerceIn(0f, 1f)
+                        val boundedProgress = nativeProgress.coerceIn(0f, 0.99f)
                         if (boundedProgress > lastProgress) {
                             lastProgress = boundedProgress
                             runCatching { onProgress(boundedProgress) }
