@@ -102,33 +102,6 @@ object AiEditProjectDocumentCompiler {
             }
         }
 
-        // Apply clip-level operations to canonical clip objects before validating
-        // final timeline adjacency. These operations were previously validated
-        // but silently dropped by the compiler.
-        safePlan.operations.filterIsInstance<AiEditOperation.SetClipSpeed>().forEach { operation ->
-            val clip = clipsByOperation[operation.targetClipOperationId]
-                ?: throw IllegalArgumentException("Clip speed target is missing during compilation")
-            clipsByOperation[operation.targetClipOperationId] = clip.copy(
-                speed = operation.speed,
-                isReversed = operation.reversed,
-            )
-        }
-        safePlan.operations.filterIsInstance<AiEditOperation.AddClipEffect>().forEach { operation ->
-            val clip = clipsByOperation[operation.targetClipOperationId]
-                ?: throw IllegalArgumentException("Clip effect target is missing during compilation")
-            val effectType = EffectType.valueOf(operation.effectType)
-            val effect = Effect(id = operation.operationId, type = effectType, params = operation.params.toMap())
-            clipsByOperation[operation.targetClipOperationId] = clip.copy(effects = clip.effects + effect)
-        }
-        placeOperations.groupBy { it.trackId }.forEach { (trackId, operations) ->
-            val sorted = operations.sortedBy { it.timelineStartMs }
-            sorted.zipWithNext().forEach { (left, right) ->
-                val leftClip = clipsByOperation.getValue(left.operationId)
-                require(leftClip.timelineEndMs <= right.timelineStartMs) {
-                    "Clip speed creates an overlap on track $trackId; replan before compilation"
-                }
-            }
-        }
         plan.operations.filterIsInstance<AiEditOperation.AddTransition>().forEach { operation ->
             val fromPlacement = placeOperations.singleOrNull { it.operationId == operation.fromOperationId }
                 ?: throw IllegalArgumentException("Transition source placement is missing")
