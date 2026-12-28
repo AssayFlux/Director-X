@@ -1363,7 +1363,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
     fun phaseThreeHostWorkerCatalog(): JSONArray = phaseThreeWorkers.availability()
 
     /** Execute Phase 2 analysis and inference workers through Android adapters after native MOLI admission. */
-    suspend fun executePhaseTwoWorker(
+    private suspend fun executePhaseTwoWorker(
         codename: String,
         inputs: JSONObject,
         onProgress: (Float) -> Unit = {},
@@ -1414,7 +1414,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
     }
 
     /** Execute CHROMA or DENOISE through the final Android host-worker adapters. */
-    suspend fun executePhaseThreeWorker(
+    private suspend fun executePhaseThreeWorker(
         codename: String,
         inputs: JSONObject,
         onProgress: (Float) -> Unit = {},
@@ -1461,7 +1461,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             ?: throw IllegalStateException("MOLI $worker returned no analysis output")
     }
 
-    suspend fun executePhaseOneWorker(
+    private suspend fun executePhaseOneWorker(
         codename: String,
         inputs: JSONObject,
         onProgress: (Float) -> Unit = {},
