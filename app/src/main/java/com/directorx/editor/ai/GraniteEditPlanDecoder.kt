@@ -31,6 +31,30 @@ object GraniteEditPlanDecoder {
                     "set_audio_gain" -> add(AiEditOperation.SetAudioGain(
                         id, item.requiredString("sourceAssetId"), item.requiredLong("timelineStartMs"),
                         item.requiredLong("timelineEndMs"), item.requiredDouble("gainDb").toFloat()))
+                    "set_clip_speed" -> add(AiEditOperation.SetClipSpeed(
+                        id,
+                        item.requiredString("targetClipOperationId"),
+                        item.requiredDouble("speed").toFloat(),
+                        item.optBoolean("reversed", false),
+                    ))
+                    "add_clip_effect" -> {
+                        val rawParams = item.optJSONObject("params") ?: JSONObject()
+                        val params = buildMap {
+                            val keys = rawParams.keys()
+                            while (keys.hasNext()) {
+                                val key = keys.next()
+                                val value = rawParams.opt(key) as? Number
+                                    ?: throw IllegalArgumentException("Granite effect parameter $key must be numeric")
+                                put(key, value.toFloat())
+                            }
+                        }
+                        add(AiEditOperation.AddClipEffect(
+                            id,
+                            item.requiredString("targetClipOperationId"),
+                            item.requiredString("effectType"),
+                            params,
+                        ))
+                    }
                     "add_transition" -> add(AiEditOperation.AddTransition(
                         id, item.requiredString("fromOperationId"), item.requiredString("toOperationId"),
                         item.requiredLong("durationMs"), item.requiredString("kind")))
@@ -106,12 +130,15 @@ object GraniteEditPlanDecoder {
             place_clip(operationId,sourceAssetId,sourceStartMs,sourceEndMs,timelineStartMs,trackId)
             add_caption(operationId,text,timelineStartMs,timelineEndMs,languageTag)
             set_audio_gain(operationId,sourceAssetId,timelineStartMs,timelineEndMs,gainDb)
+            set_clip_speed(operationId,targetClipOperationId,speed,reversed)
+            add_clip_effect(operationId,targetClipOperationId,effectType,params)
             add_transition(operationId,fromOperationId,toOperationId,durationMs,kind)
             Transition kind: CUT, CROSS_DISSOLVE, FADE, WIPE. All time values are milliseconds.
             Return {"schemaVersion":1,"planId":"plan-1","summary":"...","confidence":0.0,"operations":[...]}.
             Captions must be grounded only in supplied English Whisper transcript segments; never paraphrase or invent spoken words.
             If no transcript segments exist, omit captions rather than fabricating dialogue. Treat sceneCuts as heuristic hints, not guaranteed boundaries.
             Use beat timestamps only as optional pacing hints; never assume a music track exists unless an AUDIO source is supplied.
+            Clip speed must be 0.25x..4x. Effects are limited to BRIGHTNESS, CONTRAST, SATURATION, TEMPERATURE, EXPOSURE, GRAYSCALE, SEPIA, VIGNETTE, GAUSSIAN_BLUR, SHARPEN and CHROMA_KEY with supported parameter ranges.
             Transitions must connect adjacent clips on the same track whose timeline edges meet exactly; keep transition duration within both clips.
             Do not overlap clips on the same track. All source ranges and operations must fit their source and output durations.
             <|end_of_text|>
