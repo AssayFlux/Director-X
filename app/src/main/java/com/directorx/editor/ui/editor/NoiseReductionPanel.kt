@@ -32,6 +32,7 @@ fun NoiseReductionPanel(
     isAnalyzing: Boolean,
     modifier: Modifier = Modifier,
     analysisResult: String? = null,
+    progress: Float = 0f,
     onAnalyze: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -80,6 +81,20 @@ fun NoiseReductionPanel(
                         accent = if (isAnalyzing) DirectorXAccents.Peach else DirectorXAccents.Blue
                     )
                 }
+            }
+        }
+
+        if (isAnalyzing) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = "${(progress.coerceIn(0f, 1f) * 100f).toInt()}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = semanticColors.subtext,
+                )
             }
         }
 
