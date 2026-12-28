@@ -63,7 +63,7 @@ Model inventory is not equivalent to active runtime inventory. Silero VAD, YAMNe
 
 1. Prevent unresolved Git LFS pointers from being packaged as model weights. CI checkout must fetch LFS objects; Gradle must reject pointer signatures.
 2. Route remaining media operations through MOLI only where that improves admission, cancellation, progress or stable error handling. Direct typed NativeMediaBridge calls remain valid where they are already the correct boundary.
-3. Surface lifecycle progress to the editor and map native failures to stable user-actionable error categories.
+3. **Source wiring complete:** surface lifecycle progress and stable failure categories across export, Auto Edit/MOLI, proxy, noise analysis/reduction and metadata-sidecar export. Further additions require a concrete long-running user-facing operation; runtime callback delivery remains a verification gate.
 4. Keep worker catalogue, runtime registration, Android host dispatch, model readiness and ABI readiness as separate reported states.
 5. Keep all documentation synchronized with Alpha, the 22-entry MOLI catalogue and the SABNAM product identity; historical Gamma documents must be clearly labelled.
 
