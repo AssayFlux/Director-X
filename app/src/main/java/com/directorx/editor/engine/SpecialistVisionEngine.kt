@@ -12,6 +12,9 @@ import com.google.mediapipe.tasks.vision.objectdetector.ObjectDetector
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -21,6 +24,7 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.ceil
@@ -52,19 +56,24 @@ class SpecialistVisionEngine @Inject constructor(
 ) {
     private val taskLock = Any()
     private val analysisMutex = Mutex()
+    private val lifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val taskReleaseScheduled = AtomicBoolean(false)
     @Volatile private var objectDetector: ObjectDetector? = null
     @Volatile private var poseLandmarker: PoseLandmarker? = null
 
     init {
-        mediaPipeGate.registerRevocationHandler(::closeTasks)
+        // Revocation immediately gates all new inference; release the active
+        // task on the IO lifecycle scope after any in-flight frame has returned.
+        mediaPipeGate.registerRevocationHandler(::scheduleTaskRelease)
         memoryTrimRegistry.register(MemoryTrimAction.UNLOAD_LARGE_MODELS, "model.specialistMediaPipeTasks") {
             if (!analysisMutex.tryLock()) {
-                throw IllegalStateException("Specialist vision analysis is active; defer MediaPipe task release")
-            }
-            try {
-                closeTasks()
-            } finally {
-                analysisMutex.unlock()
+                scheduleTaskRelease()
+            } else {
+                try {
+                    closeTasks()
+                } finally {
+                    analysisMutex.unlock()
+                }
             }
         }
     }
@@ -249,6 +258,17 @@ class SpecialistVisionEngine @Inject constructor(
             .setNumPoses(4)
             .build()
         return PoseLandmarker.createFromOptions(context, options).also { poseLandmarker = it }
+    }
+
+    private fun scheduleTaskRelease() {
+        if (!taskReleaseScheduled.compareAndSet(false, true)) return
+        lifecycleScope.launch {
+            try {
+                analysisMutex.withLock { closeTasks() }
+            } finally {
+                taskReleaseScheduled.set(false)
+            }
+        }
     }
 
     private fun closeTasks() {
