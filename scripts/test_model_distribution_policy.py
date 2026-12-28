@@ -22,10 +22,10 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         gradle = self.read("app/build.gradle.kts")
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
         integrated = (
-            ("Vision/EfficientDetLite0", "EfficientDetLite0/efficientdet_lite0_int8.tflite"),
-            ("Vision/PoseLandmarkerLite", "PoseLandmarkerLite/pose_landmarker_lite.task"),
-            ("Audio/SileroVAD", "SileroVAD/model.onnx"),
-            ("Audio/YAMNet", "YAMNet/lite-model_yamnet_tflite_1.tflite"),
+            ('include("EfficientDetLite0/efficientdet_lite0_int8.tflite", "PoseLandmarkerLite/pose_landmarker_lite.task")', "EfficientDetLite0/efficientdet_lite0_int8.tflite"),
+            ('include("SileroVAD/model.onnx", "YAMNet/lite-model_yamnet_tflite_1.tflite", "YAMNet/yamnet_class_map.csv")', "SileroVAD/model.onnx"),
+            ('include("SileroVAD/model.onnx", "YAMNet/lite-model_yamnet_tflite_1.tflite", "YAMNet/yamnet_class_map.csv")', "YAMNet/lite-model_yamnet_tflite_1.tflite"),
+            ('include("EfficientDetLite0/efficientdet_lite0_int8.tflite", "PoseLandmarkerLite/pose_landmarker_lite.task")', "PoseLandmarkerLite/pose_landmarker_lite.task"),
         )
         for gradle_path, installer_path in integrated:
             self.assertIn(gradle_path, gradle)
