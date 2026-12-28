@@ -11,12 +11,13 @@ struct Codename {
     std::string_view role;
     std::string_view primary_backend;
 };
-inline constexpr std::array<Codename, 18> catalog{{
+inline constexpr std::array<Codename, 19> catalog{{
     {"ORBIT", "Timeline and project orchestration", "OpenTimelineIO"},
     {"LENS", "Media probing, decode and encode", "FFmpeg"},
     {"PIXEL", "Still-image crop, resize and PNG output", "Android Bitmap"},
     {"WAVE", "PCM16 gain, peak normalization and multitrack mix", "Native PCM16 / Android streaming mixer"},
     {"VOX", "Speech recognition and transcription", "whisper.cpp"},
+    {"VAD", "Speech activity detection and silence segmentation", "Silero VAD ONNX"},
     {"BEAT", "Spectral-flux beat and onset analysis", "Android BeatDetectionEngine"},
     {"SCENE", "Bounded scene-change sampling", "Android MediaMetadataRetriever"},
     {"SCRIBE", "Timestamped caption export with VOX handoff", "Native SRT / WebVTT writer"},
