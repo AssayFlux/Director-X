@@ -9,6 +9,9 @@ import com.directorx.editor.engine.SileroVadEngine
 import com.directorx.editor.engine.SpeechActivitySegment
 import com.directorx.editor.engine.YamnetAudioWindow
 import com.directorx.editor.engine.YamnetEngine
+import com.directorx.editor.engine.SpecialistVisionEngine
+import com.directorx.editor.engine.ObjectDetectionFrame
+import com.directorx.editor.engine.PoseLandmarkFrame
 import com.directorx.editor.engine.whisper.WhisperModelState
 import com.directorx.editor.engine.whisper.WhisperEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,6 +41,7 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
     private val vision: SmartReframeEngine,
     private val sileroVad: SileroVadEngine,
     private val yamnet: YamnetEngine,
+    private val specialistVision: SpecialistVisionEngine,
 ) {
     private val appContext = context.applicationContext
 
@@ -78,6 +82,10 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
         capability("VAD", sileroVad.isModelReady(), "Silero VAD ONNX streaming inference; pinned SHA-256 model required")
     ).put(
         capability("YAMNET", yamnet.isModelReady(), "YAMNet TFLite audio-event classification; verified 521-class model and labels required")
+    ).put(
+        capability("OBJECTS", specialistVision.isObjectAvailable(), "EfficientDet-Lite0 object detection; current MediaPipe consent and pinned model required")
+    ).put(
+        capability("POSE", specialistVision.isPoseAvailable(), "Pose Landmarker Lite landmarks; current MediaPipe consent and pinned task bundle required")
     )
 
     /**
@@ -197,6 +205,14 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
     /** Classify local audio windows with the verified YAMNet 521-class AudioSet model. */
     suspend fun classifyAudio(uri: Uri, onProgress: (Float) -> Unit = {}): List<YamnetAudioWindow> =
         yamnet.classify(uri, onProgress)
+
+    /** Run consent-gated EfficientDet-Lite0 over bounded local media frames. */
+    suspend fun detectObjects(uri: Uri, onProgress: (Float) -> Unit = {}): List<ObjectDetectionFrame> =
+        specialistVision.detectObjects(uri, onProgress)
+
+    /** Run consent-gated Pose Landmarker Lite over bounded local media frames. */
+    suspend fun estimatePose(uri: Uri, onProgress: (Float) -> Unit = {}): List<PoseLandmarkFrame> =
+        specialistVision.estimatePose(uri, onProgress)
 
     /** Analyze a video using the existing consent-gated MediaPipe reframe detector. */
     suspend fun visionAnalyze(
