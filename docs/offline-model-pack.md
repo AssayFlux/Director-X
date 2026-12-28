@@ -1,5 +1,7 @@
 # Director X complete offline model distribution
 
+> **Current Alpha implementation note — 28 December 2026:** This document remains the target architecture and release-gate specification, not a description of the current package. The current Android APK/AAB source bundle contains the 17 payload files listed in [model asset integration](model-assets-integration.md). Other models remain optional downloads or gated candidates. Do not interpret the target phrase “all selected models” as evidence that every catalogue entry is currently bundled, legally cleared or device-accepted.
+
 Status: target architecture and release-gate specification. This document is not evidence that the installer, model integrations, or device acceptance are complete.
 
 ## Product decision
