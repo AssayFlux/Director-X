@@ -5,7 +5,8 @@
 ## Current repository and release records
 
 - [Alpha repository audit](REPOSITORY_AUDIT_ALPHA.md) — repository, licensing, model, in-app notice, security and verification snapshot.
-- [Licensing and third-party compliance](LICENSING_STATUS.md) — current blockers and required legal evidence.\n- [Pinned submodule license inventory](../Licences/Upstream/Submodules/README.md) — exact Alpha gitlink SHAs and copied license/notice texts.
+- [Licensing and third-party compliance](LICENSING_STATUS.md) — current blockers and required legal evidence.
+- [Pinned submodule license inventory](../Licences/Upstream/Submodules/README.md) — exact Alpha gitlink SHAs and copied license/notice texts.
 - [Resolved dependency inventory](DEPENDENCY_INVENTORY_ALPHA.md) — CI-generated release runtime dependency inventory and scope limits.
 - [Model asset rights register](MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md) — artifact-level model, tokenizer, voice and sidecar provenance/rights review.
 - [SABNAM](SABNAM.md) — product identity and AI editing architecture, phases and acceptance boundaries.
