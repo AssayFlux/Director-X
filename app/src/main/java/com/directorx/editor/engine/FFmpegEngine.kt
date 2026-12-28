@@ -9,6 +9,7 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import com.directorx.editor.nativeengine.NativeMediaBridge
+import com.directorx.editor.nativeengine.MoliEngineBridge
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -98,6 +99,17 @@ data class NativeMediaFailure(
 class FFmpegEngine @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    private companion object {
+        const val MEMORY_AUDIO_BYTES = 128L * 1024L * 1024L
+        const val MEMORY_AUDIO_HEAVY_BYTES = 256L * 1024L * 1024L
+        const val MEMORY_VIDEO_PROXY_BYTES = 384L * 1024L * 1024L
+        const val MEMORY_VIDEO_HEAVY_BYTES = 512L * 1024L * 1024L
+        const val MEMORY_SUBTITLE_BYTES = 96L * 1024L * 1024L
+        const val MEMORY_STREAM_COPY_BYTES = 128L * 1024L * 1024L
+        const val MEMORY_CONCAT_BYTES = 256L * 1024L * 1024L
+        const val MEMORY_IMAGE_SEQUENCE_BYTES = 512L * 1024L * 1024L
+    }
+
     private val _lastNativeFailure = MutableStateFlow<NativeMediaFailure?>(null)
     /** Most recent typed native failure; null means no failure is currently recorded. */
     val lastNativeFailure: StateFlow<NativeMediaFailure?> = _lastNativeFailure.asStateFlow()
@@ -123,7 +135,7 @@ class FFmpegEngine @Inject constructor(
         val violation = validateInputPath(inputUri, "extractAudioToWav")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
-        runNative(onProgress) { id ->
+        runNative(MEMORY_AUDIO_BYTES, onProgress) { id ->
             NativeMediaBridge.extractAudioWav(
                 id, inputUri, outputFile.absolutePath,
                 sampleRate.coerceIn(8000, 192000), channels.coerceIn(1, 8)
@@ -143,7 +155,7 @@ class FFmpegEngine @Inject constructor(
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
         withReadablePath(inputUri) { path ->
-            runNative(onProgress) { id ->
+            runNative(MEMORY_AUDIO_BYTES, onProgress) { id ->
                 NativeMediaBridge.extractAudioWav(
                     id, path, outputFile.absolutePath,
                     sampleRate.coerceIn(8000, 192000), channels.coerceIn(1, 8)
@@ -170,7 +182,7 @@ class FFmpegEngine @Inject constructor(
         outputFile.parentFile?.mkdirs()
         val fps = readVideoFrameRate(inputUri)
         withReadablePath(inputUri) { path ->
-            runNative(onProgress) { id ->
+            runNative(MEMORY_VIDEO_PROXY_BYTES, onProgress) { id ->
                 NativeMediaBridge.transcodeVideo(id, path, outputFile.absolutePath, height, fps)
             }
         }
@@ -189,7 +201,7 @@ class FFmpegEngine @Inject constructor(
         if (trimStartMs < 0L || trimEndMs <= trimStartMs) return@withContext false
         outputFile.parentFile?.mkdirs()
         withReadablePath(inputUri) { path ->
-            runNative(onProgress) { id ->
+            runNative(MEMORY_VIDEO_HEAVY_BYTES, onProgress) { id ->
                 NativeMediaBridge.reverseClip(
                     id, path, outputFile.absolutePath, trimStartMs, trimEndMs, 1.0, hasAudio
                 )
@@ -207,7 +219,7 @@ class FFmpegEngine @Inject constructor(
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
         withReadablePath(inputUri) { path ->
-            runNative(onProgress) { id ->
+            runNative(MEMORY_VIDEO_PROXY_BYTES, onProgress) { id ->
                 NativeMediaBridge.transcodeVideo(
                     id, path, outputFile.absolutePath, 0, frameRate.coerceIn(1, 120)
                 )
@@ -226,7 +238,7 @@ class FFmpegEngine @Inject constructor(
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
         withReadablePath(inputUri) { path ->
-            runNative(onProgress) { id ->
+            runNative(MEMORY_AUDIO_BYTES, onProgress) { id ->
                 NativeMediaBridge.extractAudioPcm16le(
                     id, path, outputFile.absolutePath,
                     sampleRate.coerceIn(8000, 192000), channels.coerceIn(1, 8)
@@ -247,7 +259,7 @@ class FFmpegEngine @Inject constructor(
         val violation = NativeProcessingPolicy.validateAudioFile(inputFile, "encodePcm16leToM4a")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
-        runNative(onProgress) { id ->
+        runNative(MEMORY_AUDIO_BYTES, onProgress) { id ->
             NativeMediaBridge.encodePcm16leToM4a(
                 id, inputFile.absolutePath, outputFile.absolutePath,
                 sampleRate.coerceIn(8000, 192000), channels.coerceIn(1, 8), parseBitrate(bitrate)
@@ -267,7 +279,7 @@ class FFmpegEngine @Inject constructor(
         val subtitleViolation = NativeProcessingPolicy.validateSubtitleFile(subtitleFile, "burnSubtitles")
         if (subtitleViolation != null) return@withContext NativeProcessingPolicy.logAndReject(subtitleViolation)
         outputFile.parentFile?.mkdirs()
-        runNative(onProgress) { id ->
+        runNative(MEMORY_VIDEO_HEAVY_BYTES, onProgress) { id ->
             NativeMediaBridge.burnSubtitles(
                 id, inputFile.absolutePath, subtitleFile.absolutePath,
                 outputFile.absolutePath, CaptionFontFallbackPolicy.ANDROID_SYSTEM_FONT_DIRECTORY
@@ -298,7 +310,7 @@ class FFmpegEngine @Inject constructor(
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
         withReadablePath(inputUri) { path ->
-            runNative(onProgress) { id ->
+            runNative(MEMORY_SUBTITLE_BYTES, onProgress) { id ->
                 NativeMediaBridge.extractSubtitleTrack(id, path, outputFile.absolutePath, trackIndex)
             }
         } && outputFile.isFile && outputFile.length() > 0L
@@ -314,7 +326,7 @@ class FFmpegEngine @Inject constructor(
         val violation = NativeProcessingPolicy.validateVideoFile(inputFile, "normalizeLoudness")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         outputFile.parentFile?.mkdirs()
-        runNative(onProgress) { id ->
+        runNative(MEMORY_AUDIO_HEAVY_BYTES, onProgress) { id ->
             NativeMediaBridge.normalizeLoudness(
                 id, inputFile.absolutePath, outputFile.absolutePath,
                 targetLufs.toDouble(), truePeakDb.toDouble()
@@ -322,7 +334,7 @@ class FFmpegEngine @Inject constructor(
         }
     }
 
-    fun isAvailable(): Boolean = NativeMediaBridge.isFfmpegLinked()
+    fun isAvailable(): Boolean = NativeMediaBridge.isFfmpegLinked() && MoliEngineBridge.isLoaded()
 
     enum class H264Encoder(val ffmpegName: String, val isGpl: Boolean) {
         MEDIACODEC("h264_mediacodec", isGpl = false),
@@ -353,7 +365,7 @@ class FFmpegEngine @Inject constructor(
         val violation = NativeProcessingPolicy.validateVideoUri(context, inputUri, "streamCopyTrim")
         if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         withReadablePath(inputUri) { path ->
-            runNative(onProgress) { id ->
+            runNative(MEMORY_STREAM_COPY_BYTES, onProgress) { id ->
                 NativeMediaBridge.streamCopyTrim(id, path, outputPath, startMs, endMs)
             }
         }
@@ -370,7 +382,7 @@ class FFmpegEngine @Inject constructor(
             if (violation != null) return@withContext NativeProcessingPolicy.logAndReject(violation)
         }
         outputFile.parentFile?.mkdirs()
-        runNative(onProgress) { id ->
+        runNative(MEMORY_CONCAT_BYTES, onProgress) { id ->
             NativeMediaBridge.concatenate(
                 id, inputFiles.map(File::getAbsolutePath).toTypedArray(), outputFile.absolutePath
             )
@@ -400,7 +412,7 @@ class FFmpegEngine @Inject constructor(
         val times = LongArray(frames.size) { index -> index.toLong() * 1000L / safeFps }
         outputFile.parentFile?.mkdirs()
         val encode: suspend (String) -> Boolean = { audioPath ->
-            runNative(onProgress) { id ->
+            runNative(MEMORY_IMAGE_SEQUENCE_BYTES, onProgress) { id ->
                 NativeMediaBridge.encodeImageSequence(
                     id,
                     frames.map(File::getAbsolutePath).toTypedArray(),
@@ -419,9 +431,11 @@ class FFmpegEngine @Inject constructor(
     }
 
     private suspend fun runNative(
+        memoryEstimateBytes: Long,
         onProgress: (Float) -> Unit = {},
         operation: (Long) -> String
     ): Boolean {
+        require(memoryEstimateBytes > 0L) { "MADAM memory estimate must be positive" }
         _lastNativeFailure.value = null
         if (!isAvailable()) {
             _lastNativeFailure.value = NativeMediaFailure(
@@ -438,6 +452,32 @@ class FFmpegEngine @Inject constructor(
                 detail = "Unable to allocate a native media job",
             )
             return false
+        }
+
+        val reservationId = "ffmpeg-native-$jobId"
+        val admissionFailure = try {
+            MoliEngineBridge.acquireExternalMemory(reservationId, memoryEstimateBytes)
+        } catch (failure: Throwable) {
+            runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+            _lastNativeFailure.value = NativeMediaFailure(
+                NativeMediaFailureCategory.RUNTIME_ERROR,
+                detail = failure.message ?: "MADAM memory admission is unavailable",
+            )
+            return false
+        }
+        if (admissionFailure.isNotBlank()) {
+            runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+            _lastNativeFailure.value = NativeMediaFailure(
+                NativeMediaFailureCategory.RESOURCE_LIMIT,
+                detail = admissionFailure,
+            )
+            return false
+        }
+        var memoryReservationReleased = false
+        fun releaseMemoryReservation() {
+            if (memoryReservationReleased) return
+            memoryReservationReleased = true
+            runCatching { MoliEngineBridge.releaseExternalMemory(reservationId) }
         }
 
         // The worker is deliberately independent of the caller Job. On caller
@@ -487,6 +527,7 @@ class FFmpegEngine @Inject constructor(
             }, "DirectorX-NativeMedia-$jobId").apply { isDaemon = true }
         } catch (failure: Throwable) {
             runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+            releaseMemoryReservation()
             _lastNativeFailure.value = NativeMediaFailure(
                 NativeMediaFailureCategory.RUNTIME_ERROR,
                 detail = failure.message ?: failure.javaClass.simpleName,
@@ -497,6 +538,7 @@ class FFmpegEngine @Inject constructor(
             worker.start()
         } catch (failure: Throwable) {
             runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+            releaseMemoryReservation()
             _lastNativeFailure.value = NativeMediaFailure(
                 NativeMediaFailureCategory.RUNTIME_ERROR,
                 detail = failure.message ?: failure.javaClass.simpleName,
@@ -504,7 +546,8 @@ class FFmpegEngine @Inject constructor(
             throw failure
         }
 
-        return coroutineScope {
+        return try {
+            coroutineScope {
             val progressPoller = launch(Dispatchers.IO) {
                 var lastProgress = 0f
                 while (isActive) {
@@ -545,6 +588,9 @@ class FFmpegEngine @Inject constructor(
             } finally {
                 progressPoller.cancel()
             }
+            }
+        } finally {
+            withContext(NonCancellable) { releaseMemoryReservation() }
         }
     }
 
