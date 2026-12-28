@@ -99,17 +99,6 @@ data class NativeMediaFailure(
 class FFmpegEngine @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    private companion object {
-        const val MEMORY_AUDIO_BYTES = 128L * 1024L * 1024L
-        const val MEMORY_AUDIO_HEAVY_BYTES = 256L * 1024L * 1024L
-        const val MEMORY_VIDEO_PROXY_BYTES = 384L * 1024L * 1024L
-        const val MEMORY_VIDEO_HEAVY_BYTES = 512L * 1024L * 1024L
-        const val MEMORY_SUBTITLE_BYTES = 96L * 1024L * 1024L
-        const val MEMORY_STREAM_COPY_BYTES = 128L * 1024L * 1024L
-        const val MEMORY_CONCAT_BYTES = 256L * 1024L * 1024L
-        const val MEMORY_IMAGE_SEQUENCE_BYTES = 512L * 1024L * 1024L
-    }
-
     private val _lastNativeFailure = MutableStateFlow<NativeMediaFailure?>(null)
     /** Most recent typed native failure; null means no failure is currently recorded. */
     val lastNativeFailure: StateFlow<NativeMediaFailure?> = _lastNativeFailure.asStateFlow()
@@ -775,8 +764,16 @@ class FFmpegEngine @Inject constructor(
     internal fun msToSeconds(ms: Long): String = Companion.msToSeconds(ms)
 
     companion object {
-        private const val TAG = "FFmpegEngine"
-        private const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
+        internal const val TAG = "FFmpegEngine"
+        internal const val MAX_STAGED_MEDIA_BYTES = 2L * 1024L * 1024L * 1024L
+        internal const val MEMORY_AUDIO_BYTES = 128L * 1024L * 1024L
+        internal const val MEMORY_AUDIO_HEAVY_BYTES = 256L * 1024L * 1024L
+        internal const val MEMORY_VIDEO_PROXY_BYTES = 384L * 1024L * 1024L
+        internal const val MEMORY_VIDEO_HEAVY_BYTES = 512L * 1024L * 1024L
+        internal const val MEMORY_SUBTITLE_BYTES = 96L * 1024L * 1024L
+        internal const val MEMORY_STREAM_COPY_BYTES = 128L * 1024L * 1024L
+        internal const val MEMORY_CONCAT_BYTES = 256L * 1024L * 1024L
+        internal const val MEMORY_IMAGE_SEQUENCE_BYTES = 512L * 1024L * 1024L
 
         fun escapeFilterPath(path: String): String = path
             .replace("\\", "\\\\")
