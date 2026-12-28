@@ -57,3 +57,7 @@ These are acceptance requirements, not claims of runtime resolution:
 ## Verification discipline
 
 Engineering changes are made directly on `Alpha`; do not create a branch or PR. Do not claim an issue is fixed solely because a helper or test was added. Keep source engineering and runtime verification status separate. The agreed sequence is engineering closeout, then test, fix, and retest.
+
+
+## Preview consistency across editing tools
+The editor now has a render-input observer in addition to explicit tool callbacks. Changes to canonical tracks, tracked objects, export render configuration or project aspect ratio trigger a debounced composition refresh, including future/legacy tool mutations that omit a direct refresh call. UI-only track lock, waveform, height and collapse changes do not rebuild the composition. Audio mixer effect changes also request a debounced refresh. Composition generations prevent stale builds from replacing newer edits. Preview is decode/playback work; export encoding remains a separate operation. The source changes do not prove device codec compatibility or guarantee that genuinely unsupported source media can play without a proxy.
