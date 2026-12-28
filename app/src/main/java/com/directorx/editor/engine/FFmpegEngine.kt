@@ -501,9 +501,11 @@ class FFmpegEngine @Inject constructor(
             val progressPoller = launch(Dispatchers.IO) {
                 var lastProgress = 0f
                 while (isActive) {
-                    val progress = runCatching {
+                    val nativeProgress = runCatching {
                         NativeMediaBridge.nativeGetJobProgress(jobId)
-                    }.getOrDefault(lastProgress).coerceIn(0f, 0.99f)
+                    }.getOrDefault(-1f)
+                    if (nativeProgress < 0f) break
+                    val progress = nativeProgress.coerceIn(0f, 0.99f)
                     if (progress > lastProgress) {
                         lastProgress = progress
                         runCatching { reportProgress(progress) }
