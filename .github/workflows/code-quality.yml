@@ -103,9 +103,9 @@ jobs:
           # Keep Gradle's supply-chain check enabled now that all wrapper JARs are verified.
           validate-wrappers: true
       - name: Bootstrap dependency verification metadata
-        # Resolve all configurations in a dedicated successful Gradle invocation so
-        # newly introduced checksums are written before the strict build starts.
-        run: ./gradlew --write-verification-metadata sha256 help --no-daemon --console=plain --stacktrace --warning-mode all
+        # Resolve the actual QA Android configurations and write SHA-256 values
+        # before the strict verification pass. The help task alone resolves no artifacts.
+        run: ./gradlew --write-verification-metadata sha256 :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
       - name: Execute Android quality gates
         run: ./gradlew :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
       - name: Publish diagnostic reports
