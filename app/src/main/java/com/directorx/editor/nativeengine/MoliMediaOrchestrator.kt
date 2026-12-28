@@ -1419,7 +1419,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     output.put(JSONObject().put("start_ms", window.startMs).put("classes", classes))
                 }
                 JSONObject().put("worker", "YAMNET").put("sample_rate", 16_000)
-                    .put("window_samples", 15_600).put("hop_samples", 8_000).put("windows", output)
+                    .put("window_samples", 15_600).put("hop_samples", 7_680).put("windows", output)
             }
             "VAD" -> {
                 val intervals = phaseOneWorkers.detectSpeech(uri, onProgress)
