@@ -885,6 +885,11 @@ private fun MetadataSidecarExportCard(
                         )
                         Text(
                             text = "${(state.progress.coerceIn(0f, 1f) * 100f).toInt()}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = semanticColors.subtext,
+                        )
+                    }
+                    Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
