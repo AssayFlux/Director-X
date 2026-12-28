@@ -6,6 +6,7 @@ import kotlin.math.floor
 /** Runtime rules shared by the preview composition builder and its tests. */
 internal object PreviewRenderPolicy {
     /** Clip transitions are part of the live composition as well as the export render. */
+    @Suppress("UNUSED_PARAMETER")
     fun includesTransitions(previewMode: Boolean): Boolean = true
 
     /** MediaPipe background removal runs in both preview and export. */
