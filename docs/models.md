@@ -32,7 +32,7 @@ Each model directory contains `Source.txt` and `Sha256Sums.txt`. Model files use
 
 ## Whisper tokenizer delivery
 
-The multilingual encoder and decoder are bundled from the pinned LFS artifacts. Their matching `tokenizer.json` sidecar is 2,480,466 bytes with SHA-256 `27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566`; `WhisperEngine` downloads it from the same immutable Hugging Face revision and verifies the digest before enabling VOX. The offline model pack must include this sidecar so transcription remains available without a first-run network connection.
+The multilingual encoder and decoder are bundled from the pinned LFS artifacts. Their matching `tokenizer.json` sidecar is 2,480,466 bytes with SHA-256 `27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566`; The Android asset-preparation Gradle task fetches it from the same immutable Hugging Face revision, verifies the exact byte count and digest, and bundles it beside the encoder/decoder. The runtime downloader retains the same pinned URL as a recovery path.
 
 ## Model activation record
 
