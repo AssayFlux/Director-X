@@ -499,6 +499,8 @@ fun BoxScope.EditorUtilityPanelHost(
             aiEditModelInstalled = state.ai.aiEditModelInstalled,
             aiEditModelInstalling = state.ai.aiEditModelInstalling,
             aiEditIsRunning = state.ai.aiEditIsRunning,
+            aiEditProgress = state.ai.aiEditProgress,
+            aiEditProgressMessage = state.ai.aiEditProgressMessage,
             aiEditSummary = state.ai.aiEditSummary,
             aiEditWarnings = state.ai.aiEditWarnings,
             aiEditError = state.ai.aiEditError,
