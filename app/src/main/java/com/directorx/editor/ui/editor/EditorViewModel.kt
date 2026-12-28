@@ -3575,9 +3575,13 @@ class EditorViewModel @Inject constructor(
         aiEditJob = viewModelScope.launch {
             try {
                 if (!moliMediaOrchestrator.isGraniteEditModelInstalled()) {
-                    _state.update { it.copyAi { ai -> ai.copy(aiEditModelInstalled = false,
+                    _state.update { it.copyAi { ai -> ai.copy(
+                        aiEditModelInstalled = false,
                         aiEditIsRunning = false,
-                        aiEditError = "Import the verified Granite 3.3 2B model before starting AI Editing.") } }
+                        aiEditProgress = 0f,
+                        aiEditProgressMessage = null,
+                        aiEditError = "Import the verified Granite 3.3 2B model before starting AI Editing.",
+                    ) } }
                     return@launch
                 }
                 val compiled = moliMediaOrchestrator.createAiEditDocument(
