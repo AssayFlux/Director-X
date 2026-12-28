@@ -167,6 +167,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         ffmpeg = self.read("engine/host/src/ffmpeg_workers.cpp")
         self.assertIn("Job cancelled before worker result acceptance", engine)
         self.assertIn("Job cancelled before worker output commit", engine)
+        self.assertIn("estimated_memory_bytes == 0", engine)
+        self.assertIn("Job cancelled after memory admission and before worker start", engine)
         self.assertIn("backend cancelled before output publication", backend)
         self.assertIn("FORGE cancelled before output publication", ffmpeg)
         self.assertIn("WAVE cancelled before output publication", ffmpeg)
