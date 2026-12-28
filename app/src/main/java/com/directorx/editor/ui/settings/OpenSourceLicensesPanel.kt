@@ -58,6 +58,16 @@ fun OpenSourceLicensesPanel(
                     uriHandler.openUri(PROJECT_LICENSE_URL)
                 },
         )
+        Text(
+            text = stringResource(R.string.opensource_licenses_assets_note),
+            color = LocalDirectorXColors.current.subtext,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    uriHandler.openUri(MODEL_ASSET_RIGHTS_URL)
+                },
+        )
         notices.forEach { notice ->
             NoticeCard(notice = notice)
         }
@@ -66,6 +76,8 @@ fun OpenSourceLicensesPanel(
 
 private const val PROJECT_LICENSE_URL =
     "https://github.com/AssayFlux/Director-X/blob/Alpha/Licences/DirectorX/LICENSE"
+private const val MODEL_ASSET_RIGHTS_URL =
+    "https://github.com/AssayFlux/Director-X/blob/Alpha/docs/MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md"
 
 @Composable
 private fun Header(count: Int) {
