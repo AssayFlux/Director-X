@@ -10,7 +10,7 @@
 - [SABNAM](SABNAM.md) — product identity and AI editing architecture, phases and acceptance boundaries.
 - [Current engineering status](CURRENT_STATUS.md) — implementation and verification status; check the audit SHA before relying on a snapshot.
 - [Model catalogue](models.md), [model asset packaging](model-assets-integration.md), and [AI model notices](AI_MODEL_NOTICES.md) — current bundle manifest, provenance and rights boundaries.
-- [Security guidance](security/engine-security.md) and [deployment isolation](security/deployment-isolation.md) — implemented controls, limitations and operator requirements.
+- [Security and privacy index](security/README.md), [engine security](security/engine-security.md) and [deployment isolation](security/deployment-isolation.md) — implemented controls, limitations and operator requirements.
 - [Privacy policy draft](privacy-policy.md) and [Play Data Safety worksheet](play-data-safety.md) — source-level drafts only; neither is a verified release declaration.
 - [Repository workflows](development/repository-workflows.md) — CI workflow responsibilities and verification boundaries.
 
