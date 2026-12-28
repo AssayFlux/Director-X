@@ -84,5 +84,8 @@ class MediaPipeUsageGateTest {
         assertTrue(disclosure.inputMediaStaysOnDevice)
         assertTrue(disclosure.uploadedMetricFields.isNotEmpty())
         assertTrue(disclosure.tasks.isNotEmpty())
+        assertTrue(disclosure.tasks.any { it.contains("EfficientDet-Lite0") })
+        assertTrue(disclosure.tasks.any { it.contains("Pose Landmarker Lite") })
+        assertEquals(2, MediaPipeUsageGate.CONSENT_VERSION)
     }
 }
