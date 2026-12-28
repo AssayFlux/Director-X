@@ -583,9 +583,10 @@ class ProjectAutoSave @Inject constructor(
      * across sudden power loss.
      */
     private fun syncDirectory(directory: File) {
+        check(directory.isDirectory) { "Autosave sync target must be a directory" }
         val descriptor = Os.open(
             directory.absolutePath,
-            OsConstants.O_RDONLY or OsConstants.O_DIRECTORY,
+            OsConstants.O_RDONLY,
             0,
         )
         try {
