@@ -70,7 +70,7 @@ SOFTWARE.
 
 ## FFmpeg — LGPL v2.1
 
-_Source: `third_party/<vendor-source>/COPYING.LGPLv2.1`_
+_Source: `third_party/Media/Codecs/FFmpeg/COPYING.LGPLv2.1`_
 
 GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -580,7 +580,7 @@ That's all there is to it!
 
 ## FFmpeg — LGPL v3
 
-_Source: `third_party/<vendor-source>/COPYING.LGPLv3`_
+_Source: `third_party/Media/Codecs/FFmpeg/COPYING.LGPLv3`_
 
 GNU LESSER GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -753,7 +753,7 @@ Library.
 
 ## FFmpeg — GPL v2
 
-_Source: `third_party/<vendor-source>/COPYING.GPLv2`_
+_Source: `third_party/Media/Codecs/FFmpeg/COPYING.GPLv2`_
 
 GNU GENERAL PUBLIC LICENSE
                        Version 2, June 1991
@@ -1100,7 +1100,7 @@ Public License instead of this License.
 
 ## FFmpeg — GPL v3
 
-_Source: `third_party/<vendor-source>/COPYING.GPLv3`_
+_Source: `third_party/Media/Codecs/FFmpeg/COPYING.GPLv3`_
 
 GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -1782,7 +1782,7 @@ Public License instead of this License.  But first, please read
 
 ## FlatBuffers
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/Core/Serialization/FlatBuffers/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -1991,7 +1991,7 @@ Apache License
 
 ## fmt
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/Core/Utilities/fmt/LICENSE`_
 
 Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors
 
@@ -2050,7 +2050,7 @@ SOFTWARE.
 
 ## Google Benchmark
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/Developer/Benchmarking/GoogleBenchmark/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -2260,7 +2260,7 @@ Apache License
 
 ## GoogleTest
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/Developer/Testing/GoogleTest/LICENSE`_
 
 Copyright 2008, Google Inc.
 All rights reserved.
@@ -2297,7 +2297,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## libplacebo
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/Media/GPUProcessing/libplacebo/LICENSE`_
 
 GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -2764,7 +2764,7 @@ DAMAGES.
 
 ## llama.cpp
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/AI/Inference/llama.cpp/LICENSE`_
 
 MIT License
 
@@ -2794,7 +2794,7 @@ SOFTWARE.
 
 ## MediaPipe
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/AI/Pipelines/MediaPipe/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -3021,7 +3021,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
 
 ## nlohmann/json
 
-_Source: `third_party/<vendor-source>/LICENSE.MIT`_
+_Source: `third_party/Core/Serialization/nlohmann-json/LICENSE.MIT`_
 
 MIT License 
 
@@ -3051,7 +3051,7 @@ SOFTWARE.
 
 ## ONNX Runtime
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/AI/Inference/ONNXRuntime/LICENSE`_
 
 MIT License
 
@@ -3081,7 +3081,7 @@ SOFTWARE.
 
 ## Open3D
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/Vision/3D/Open3D/LICENSE`_
 
 The MIT License (MIT)
 
@@ -3114,7 +3114,7 @@ SPDX-License-Identifier: MIT
 
 ## OpenCV
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/Vision/ComputerVision/OpenCV/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -3324,7 +3324,7 @@ Apache License
 
 ## OpenTimelineIO
 
-_Source: `third_party/<vendor-source>/LICENSE.txt`_
+_Source: `third_party/Timeline/OpenTimelineIO/LICENSE.txt`_
 
 Apache License
                            Version 2.0, January 2004
@@ -3534,7 +3534,7 @@ Apache License
 
 ## Real-ESRGAN
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/AI/Workers/RealESRGAN/LICENSE`_
 
 BSD 3-Clause License
 
@@ -3602,7 +3602,7 @@ SOFTWARE.
 
 ## RNNoise
 
-_Source: `third_party/<vendor-source>/COPYING`_
+_Source: `third_party/Audio/Processing/RNNoise/COPYING`_
 
 Copyright (c) 2007-2017, 2024 Jean-Marc Valin
 Copyright (c) 2023 Amazon
@@ -3853,7 +3853,7 @@ Apache License
 
 ## SentencePiece
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/AI/Language/SentencePiece/LICENSE`_
 
 Apache License
                            Version 2.0, January 2004
@@ -4063,7 +4063,7 @@ Apache License
 
 ## spdlog
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/Core/Diagnostics/spdlog/LICENSE`_
 
 The MIT License (MIT)
 
@@ -4097,7 +4097,7 @@ and users must comply to its license: https://raw.githubusercontent.com/fmtlib/f
 
 ## Taskflow
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/Execution/Taskflow/LICENSE`_
 
 TASKFLOW MIT LICENSE 
 
@@ -4129,7 +4129,7 @@ SOFTWARE.
 
 ## whisper.cpp
 
-_Source: `third_party/<vendor-source>/LICENSE`_
+_Source: `third_party/AI/Speech/whisper.cpp/LICENSE`_
 
 MIT License
 
