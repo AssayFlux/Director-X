@@ -26,7 +26,7 @@ class MediaPipeConsentSourcePolicyTest {
             TASKS_CONSTRUCTORS.any { it in src }
         }
 
-        // We know the two engines that legitimately build Tasks objects. If this
+        // Every approved MediaPipe Tasks construction site is listed here. If this
         // set changes, the test forces a review of the new site.
         val siteNames = constructorSites.map { it.name }.toSet()
         assertTrue(
