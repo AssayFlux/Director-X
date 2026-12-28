@@ -1268,6 +1268,20 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     .put("language", result.language)
                     .put("segments", segments)
             }
+            "YAMNET" -> {
+                val windows = phaseOneWorkers.classifyAudio(uri, onProgress)
+                val output = JSONArray()
+                windows.forEach { window ->
+                    val classes = JSONArray()
+                    window.classes.forEach { item ->
+                        classes.put(JSONObject().put("index", item.index)
+                            .put("label", item.label).put("score", item.score))
+                    }
+                    output.put(JSONObject().put("start_ms", window.startMs).put("classes", classes))
+                }
+                JSONObject().put("worker", "YAMNET").put("sample_rate", 16_000)
+                    .put("window_samples", 15_600).put("hop_samples", 8_000).put("windows", output)
+            }
             "VAD" -> {
                 val intervals = phaseOneWorkers.detectSpeech(uri, onProgress)
                 val segments = JSONArray()
