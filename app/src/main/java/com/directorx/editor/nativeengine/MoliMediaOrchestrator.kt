@@ -2,6 +2,7 @@ package com.directorx.editor.nativeengine
 
 import android.app.ActivityManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.content.Context
 import android.net.Uri
 import android.media.MediaMetadataRetriever
@@ -303,6 +304,18 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 .put("assetId", asset.id)
                 .put("kind", asset.kind.name)
                 .put("durationMs", asset.durationMs)
+            if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.IMAGE) {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                appContext.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, bounds)
+                }
+                if (bounds.outWidth > 0 && bounds.outHeight > 0 &&
+                    bounds.outWidth.toLong() * bounds.outHeight <= 80_000_000L) {
+                    item.put("width", bounds.outWidth).put("height", bounds.outHeight)
+                } else {
+                    warnings.put("Image dimensions unavailable or exceed the 80-megapixel analysis limit for ${asset.id}")
+                }
+            }
             if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO) {
                 val lease = CodecInstanceBudget.acquireRetriever(appContext.contentResolver.getType(uri))
                 val retriever = lease.resource
