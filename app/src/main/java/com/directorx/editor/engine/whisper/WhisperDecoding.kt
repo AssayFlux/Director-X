@@ -51,6 +51,7 @@ internal object WhisperDecoding {
      * suppressed entries of [logits].
      */
     fun nextToken(logits: FloatArray, generated: List<Int>, tokenOffset: Int = 0): Int {
+        val eot = EOT + tokenOffset
         val sot = SOT + tokenOffset
         val noSpeech = NO_SPEECH + tokenOffset
         val timestampBegin = TIMESTAMP_BEGIN + tokenOffset
@@ -61,7 +62,6 @@ internal object WhisperDecoding {
         // <|nocaptions|>, brackets and music notes. Left alone,
         // tiny.en also answers <|notimestamps|> and plain text, which gives no
         // segment boundaries at all.
-        if (tokenOffset > 0) suppress(logits, EOT + 1, sot)
         suppress(logits, sot, timestampBegin)
         logits[noSpeech] = Float.NEGATIVE_INFINITY
         // The suppressed text-token IDs are below SOT and are unchanged by the
@@ -83,7 +83,7 @@ internal object WhisperDecoding {
                 suppress(logits, TIMESTAMP_BEGIN, logits.size)
             } else {
                 // A closing timestamp: the next segment opens, or decoding ends.
-                suppress(logits, 0, EOT)
+                suppress(logits, 0, eot)
             }
         }
         val lastTimestamp = generated.lastOrNull { it >= timestampBegin }
@@ -189,7 +189,7 @@ internal object WhisperDecoding {
                     flush(ms)
                     startMs = ms
                 }
-                token < EOT -> text += token
+                token < EOT + tokenOffset -> text += token
             }
         }
         flush(chunkDurationMs)
