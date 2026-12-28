@@ -55,6 +55,18 @@ object GraniteEditPlanDecoder {
                             params,
                         ))
                     }
+                    "set_clip_transform" -> add(AiEditOperation.SetClipTransform(
+                        id,
+                        item.requiredString("targetClipOperationId"),
+                        item.optDouble("rotationDegrees", 0.0).toFloat(),
+                        item.optDouble("scaleX", 1.0).toFloat(),
+                        item.optDouble("scaleY", 1.0).toFloat(),
+                        item.optDouble("positionX", 0.0).toFloat(),
+                        item.optDouble("positionY", 0.0).toFloat(),
+                        item.optDouble("opacity", 1.0).toFloat(),
+                        item.optBoolean("flipHorizontal", false),
+                        item.optBoolean("flipVertical", false),
+                    ))
                     "add_transition" -> add(AiEditOperation.AddTransition(
                         id, item.requiredString("fromOperationId"), item.requiredString("toOperationId"),
                         item.requiredLong("durationMs"), item.requiredString("kind")))
@@ -132,13 +144,14 @@ object GraniteEditPlanDecoder {
             set_audio_gain(operationId,sourceAssetId,timelineStartMs,timelineEndMs,gainDb)
             set_clip_speed(operationId,targetClipOperationId,speed,reversed)
             add_clip_effect(operationId,targetClipOperationId,effectType,params)
+            set_clip_transform(operationId,targetClipOperationId,rotationDegrees,scaleX,scaleY,positionX,positionY,opacity,flipHorizontal,flipVertical)
             add_transition(operationId,fromOperationId,toOperationId,durationMs,kind)
             Transition kind: CUT, CROSS_DISSOLVE, FADE, WIPE. All time values are milliseconds.
             Return {"schemaVersion":1,"planId":"plan-1","summary":"...","confidence":0.0,"operations":[...]}.
             Captions must be grounded only in supplied English Whisper transcript segments; never paraphrase or invent spoken words.
             If no transcript segments exist, omit captions rather than fabricating dialogue. Treat sceneCuts as heuristic hints, not guaranteed boundaries.
             Use beat timestamps only as optional pacing hints; never assume a music track exists unless an AUDIO source is supplied.
-            Clip speed must be 0.25x..4x. Effects are limited to BRIGHTNESS, CONTRAST, SATURATION, TEMPERATURE, EXPOSURE, GRAYSCALE, SEPIA, VIGNETTE, GAUSSIAN_BLUR, SHARPEN and CHROMA_KEY with supported parameter ranges.
+            Clip speed must be 0.25x..4x. Clip transforms use rotationDegrees -3600..3600, scaleX/scaleY 0.1..10, positionX/positionY -2..2, opacity 0..1, and optional flips. Effects are limited to BRIGHTNESS, CONTRAST, SATURATION, TEMPERATURE, EXPOSURE, GRAYSCALE, SEPIA, VIGNETTE, GAUSSIAN_BLUR, SHARPEN and CHROMA_KEY with supported parameter ranges.
             Transitions must connect adjacent clips on the same track whose timeline edges meet exactly; keep transition duration within both clips.
             Do not overlap clips on the same track. All source ranges and operations must fit their source and output durations.
             <|end_of_text|>
