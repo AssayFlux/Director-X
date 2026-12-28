@@ -458,7 +458,7 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 | [Google Play Billing](docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION.md) | Membership and billing implementation notes |
 | [Play release checklist](docs/GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) | Release preparation and owner acceptance gates |
 | [AAB release guide](docs/PLAY_STORE_AAB_RELEASE.md) | Production bundle workflow |
-| [Licensing status](docs/LICENSING_STATUS.md) | Licensing and attribution review register |
+| [Alpha repository audit](docs/REPOSITORY_AUDIT_ALPHA.md) | Current repository, licensing, model, security and verification audit |\n| [Licensing status](docs/LICENSING_STATUS.md) | Current licensing blockers and release evidence requirements |\n| [SABNAM](docs/SABNAM.md) | AI editing tool identity and engineering architecture |
 | [Version control](docs/VERSIONING.md) | Canonical Android and Google Play version maintenance |
 | [MADAM](MADAM/README.md) | Memory Allocation, Diagnostics, Automation & Adaptive Management subsystem and model safety contract |
 | [Licences](Licences/README.md) | Central third-party software and model licence collection |
@@ -495,9 +495,9 @@ Director X is under active development. Feature maturity, device compatibility, 
 
 ## Licensing and third-party software
 
-The [Director X licence](Licences/DirectorX/LICENSE) applies only to Director X material as described in that document. Third-party software licence texts and model licence reviews are collected under [Licences/](Licences/README.md). Project and per-component distribution notices are under [Notices/](Notices/README.md); individual upstream acknowledgements and AssayFlux integration credits are under [Acknowledgements/](Acknowledgements/README.md). ClearCut's inherited MIT notice is retained under `Licences/Upstream/ClearCut/`. Read these records together with the [licensing status register](docs/LICENSING_STATUS.md).
+The [Director X licence](Licences/DirectorX/LICENSE) applies only to Director X-authored material. The checked-in terms are custom restrictive non-commercial terms (not an OSI-approved open-source license) and still contain legal placeholders that require rights-holder/legal approval; see the [current Alpha licensing register](docs/LICENSING_STATUS.md). Third-party software licence texts and model licence reviews are collected under [Licences/](Licences/README.md). Project and per-component distribution notices are under [Notices/](Notices/README.md); individual upstream acknowledgements and AssayFlux integration credits are under [Acknowledgements/](Acknowledgements/README.md). ClearCut's inherited MIT notice is retained under `Licences/Upstream/ClearCut/`.
 
-Third-party libraries, native binaries, models, fonts and media assets may carry independent terms. Their presence in this repository does not by itself establish permission for redistribution or commercial use. Verify the exact component and release artifact before redistribution. Do not treat this README as legal advice or release clearance.
+Third-party libraries, native binaries, models, tokenizers, voices, fonts and media assets may carry independent terms. Alpha's Gradle packaging task includes selected model assets in the app; do not assume every model is download-only or cleared for redistribution. A checksum proves byte identity, not legal permission. Their presence in this repository does not by itself establish permission for redistribution or commercial use. Verify the exact component and release artifact before redistribution. Do not treat this README as legal advice or release clearance.
 
 ## Contributing
 
