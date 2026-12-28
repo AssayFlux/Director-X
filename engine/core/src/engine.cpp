@@ -321,6 +321,14 @@ JobResult Engine::run(const JobRequest& job, const JobPlan& plan, CancellationTo
                         emit(job, step, StepStatus::running, attempt, "Attempt failed: " + report.error);
                         continue;
                     }
+                    // Serialization and output-budget validation can be non-trivial
+                    // for large result payloads. Do not commit an output if the
+                    // cancellation request arrived during that boundary work.
+                    if (cancellation.stop_requested()) {
+                        result.cancelled = true;
+                        report.error = "Job cancelled before worker output commit";
+                        break;
+                    }
                     total_output_bytes += output_bytes;
                     report.outputs = std::move(output.outputs);
                     result.outputs.emplace(step.id, report.outputs);
