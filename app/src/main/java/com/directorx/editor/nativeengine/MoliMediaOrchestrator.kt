@@ -320,7 +320,11 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         val stride = maxOf(1, (sourceFrames.length() + 11) / 12)
                         var frameIndex = 0
                         while (frameIndex < sourceFrames.length() && compactFrames.length() < 12) {
-                            val frame = sourceFrames.optJSONObject(frameIndex) ?: continue
+                            val frame = sourceFrames.optJSONObject(frameIndex)
+                            if (frame == null) {
+                                frameIndex += stride
+                                continue
+                            }
                             val sourceDetections = frame.optJSONArray("detections") ?: JSONArray()
                             val detections = JSONArray()
                             for (index in 0 until minOf(sourceDetections.length(), 5)) {
@@ -353,7 +357,11 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         val stride = maxOf(1, (sourceFrames.length() + 11) / 12)
                         var frameIndex = 0
                         while (frameIndex < sourceFrames.length() && compactFrames.length() < 12) {
-                            val frame = sourceFrames.optJSONObject(frameIndex) ?: continue
+                            val frame = sourceFrames.optJSONObject(frameIndex)
+                            if (frame == null) {
+                                frameIndex += stride
+                                continue
+                            }
                             val sourcePoses = frame.optJSONArray("poses") ?: JSONArray()
                             val poses = JSONArray()
                             for (poseIndex in 0 until minOf(sourcePoses.length(), 2)) {
