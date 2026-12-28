@@ -3,6 +3,9 @@
 **Review date:** 28 December 2026  
 **Repository:** AssayFlux/Director-X  
 **Release branch:** Alpha  
+**Android versionName:** `versionName = v0.1.4`  
+**Google Play versionCode:** `versionCode = 5`  
+**Canonical version source:** [`version.properties`](../version.properties) and [versioning policy](VERSIONING.md)  
 **Decision:** **NO-GO — NOT CLEARED FOR PUBLIC DISTRIBUTION**
 
 This is the current release-owner checklist. It supersedes older Beta/Gamma and December 12–16 status snapshots in this file's history. Historical implementation records remain available in Git history; do not use them as current verification.
