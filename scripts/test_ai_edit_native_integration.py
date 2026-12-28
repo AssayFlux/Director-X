@@ -261,7 +261,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         view_model = self.read("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt")
         validator = self.read("app/src/main/java/com/directorx/editor/ai/AiEditPreviewValidator.kt")
         preview = self.read("app/src/main/java/com/directorx/editor/engine/VideoEngine.kt")
-        native_bridge = self.read("app/src/main/java/com/directorx/editor/nativeengine/NativeMediaBridge.kt")
+        ffmpeg_engine = self.read("app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt")
         validator_test = self.read("app/src/test/java/com/directorx/editor/ai/AiEditPreviewValidatorTest.kt")
 
         self.assertIn("ensureActive()", view_model)
@@ -274,10 +274,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("checkActive()", validator)
         self.assertIn("previewCompositionBuildMutex.lock()", preview)
         self.assertIn("previewCompositionBuildMutex.unlock()", preview)
-        self.assertIn("completion.await()", native_bridge)
-        self.assertIn("withContext(NonCancellable)", native_bridge)
-        self.assertIn("nativeCancelJob(jobId)", native_bridge)
-        self.assertIn("nativeReleaseJob(jobId)", native_bridge)
+        self.assertIn("completion.await().getOrThrow()", ffmpeg_engine)
+        self.assertIn("withContext(NonCancellable)", ffmpeg_engine)
+        self.assertIn("NativeMediaBridge.nativeCancelJob(jobId)", ffmpeg_engine)
+        self.assertIn("NativeMediaBridge.nativeReleaseJob(jobId)", ffmpeg_engine)
         self.assertIn("cancellationDuringFrameSamplingIsNotConverted", validator_test)
         self.assertIn("cancellationDuringAudioDecodeIsNotConverted", validator_test)
 
