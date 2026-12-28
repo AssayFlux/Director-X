@@ -250,12 +250,20 @@ class WhisperEngine @Inject constructor(
 
         // Step 1: Decode audio to PCM
         val (pcm, sampleRate) = decodeAudioToPcm(uri) ?: return@withContext emptyList()
+        require(sampleRate in 8_000..192_000 && pcm.isNotEmpty() &&
+            pcm.size.toLong() * 1_000L <= sampleRate.toLong() * MAX_TRANSCRIPTION_DURATION_MS) {
+            "Whisper decoded audio exceeds its five-minute processing limit"
+        }
         onProgress(0.15f)
 
-        // Step 2: Resample to 16kHz if needed
+        // Step 2: Resample to 16kHz if needed. The post-decode check also covers
+        // codecs whose output rate differs from the compressed container metadata.
         val audio16k = if (sampleRate != WhisperMel.SAMPLE_RATE) {
             resample(pcm, sampleRate, WhisperMel.SAMPLE_RATE)
         } else pcm
+        require(audio16k.size <= WhisperMel.SAMPLE_RATE * 60 * 5) {
+            "Whisper resampled audio exceeds its five-minute processing limit"
+        }
         onProgress(0.20f)
 
         // Step 3: Process in 30-second chunks
