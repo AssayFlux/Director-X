@@ -157,6 +157,10 @@ class SettingsViewModel @Inject constructor(
     /** Disclosure surfaced by the MediaPipe consent row. */
     val mediaPipeDisclosure get() = mediaPipeGate.disclosure
 
+    fun setAllowLandscapeMode(enabled: Boolean) = viewModelScope.launch {
+        repo.updateAllowLandscapeMode(enabled)
+    }
+
     fun setUpdateCheckEnabled(v: Boolean) = viewModelScope.launch {
         repo.updateUpdateCheckEnabled(v)
         if (!v) {
