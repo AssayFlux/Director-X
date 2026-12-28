@@ -204,11 +204,18 @@ class GraniteEditModel @Inject constructor(
                     GraniteNativeBridge.nativeGenerate(prompt, maxTokens)
                 }
                 val progressPoller = launch(Dispatchers.IO) {
+                    var sawGenerationStart = false
                     while (isActive) {
                         val progress = runCatching {
                             GraniteNativeBridge.nativeGetProgress()
                         }.getOrDefault(-1f)
-                        if (progress < 0f) break
+                        if (progress < 0f) {
+                            if (sawGenerationStart) break
+                            // The native worker may not have entered JNI yet.
+                            delay(50L)
+                            continue
+                        }
+                        sawGenerationStart = true
                         runCatching { reportProgress(progress) }
                         delay(100L)
                     }
