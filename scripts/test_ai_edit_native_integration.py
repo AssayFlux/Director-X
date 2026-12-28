@@ -124,7 +124,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
         kotlin_bridge = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliEngineBridge.kt")
         sage_granite = self.read("engine/core/include/moli/engine/sage_granite.hpp")
-        codes = [line.split("\\\"")[1] for line in catalog.splitlines() if line.strip().startswith("{\\\"")]
+        codes = [line.split(chr(34))[1] for line in catalog.splitlines() if line.strip().startswith('{' + chr(34))]
         self.assertEqual(22, len(codes))
         self.assertEqual(len(codes), len(set(codes)))
         android_host_codes = ("PIXEL", "VOX", "VISION", "VAD", "YAMNET", "OBJECTS", "POSE", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "BEAT", "SCENE", "GRANITE_EDIT")
