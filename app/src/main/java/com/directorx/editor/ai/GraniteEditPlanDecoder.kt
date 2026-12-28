@@ -35,7 +35,7 @@ object GraniteEditPlanDecoder {
                         id,
                         item.requiredString("targetClipOperationId"),
                         item.requiredDouble("speed").toFloat(),
-                        item.optBoolean("reversed", false),
+                        item.optionalBoolean("reversed", false),
                     ))
                     "add_clip_effect" -> {
                         val rawParams = item.optJSONObject("params") ?: JSONObject()
@@ -58,12 +58,12 @@ object GraniteEditPlanDecoder {
                     "set_clip_transform" -> add(AiEditOperation.SetClipTransform(
                         id,
                         item.requiredString("targetClipOperationId"),
-                        item.optDouble("rotationDegrees", 0.0).toFloat(),
-                        item.optDouble("scaleX", 1.0).toFloat(),
-                        item.optDouble("scaleY", 1.0).toFloat(),
-                        item.optDouble("positionX", 0.0).toFloat(),
-                        item.optDouble("positionY", 0.0).toFloat(),
-                        item.optDouble("opacity", 1.0).toFloat(),
+                        item.optionalDouble("rotationDegrees", 0.0).toFloat(),
+                        item.optionalDouble("scaleX", 1.0).toFloat(),
+                        item.optionalDouble("scaleY", 1.0).toFloat(),
+                        item.optionalDouble("positionX", 0.0).toFloat(),
+                        item.optionalDouble("positionY", 0.0).toFloat(),
+                        item.optionalDouble("opacity", 1.0).toFloat(),
                         item.optBoolean("flipHorizontal", false),
                         item.optBoolean("flipVertical", false),
                     ))
@@ -198,5 +198,15 @@ object GraniteEditPlanDecoder {
         val number = numeric.toDouble()
         require(number.isFinite()) { "Granite field $key must be finite" }
         return number
+    }
+
+    private fun JSONObject.optionalDouble(key: String, default: Double): Double =
+        if (has(key)) requiredDouble(key) else default
+
+    private fun JSONObject.optionalBoolean(key: String, default: Boolean): Boolean {
+        if (!has(key)) return default
+        val value = opt(key)
+        require(value is Boolean) { "Granite field $key must be boolean" }
+        return value
     }
 }
