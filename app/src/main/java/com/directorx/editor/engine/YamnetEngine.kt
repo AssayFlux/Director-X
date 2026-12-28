@@ -95,7 +95,7 @@ class YamnetEngine @Inject constructor(
             currentCoroutineContext().ensureActive()
             val model = getInterpreter()
             val classLabels = getLabels()
-            val input = FloatArray(WINDOW_SAMPLES)
+            val input = Array(1) { FloatArray(WINDOW_SAMPLES) }
             val outputBuffers = createOutputBuffers(model)
             val scoreOutput = outputBuffers.values.first { value ->
                 value is Array<*> && value.isNotEmpty() && (value[0] as? FloatArray)?.size == CLASS_COUNT
@@ -104,9 +104,9 @@ class YamnetEngine @Inject constructor(
             var start = 0
             while (start < mono.size) {
                 currentCoroutineContext().ensureActive()
-                input.fill(0f)
+                input[0].fill(0f)
                 val count = min(WINDOW_SAMPLES, mono.size - start)
-                mono.copyInto(input, destinationOffset = 0, startIndex = start, endIndex = start + count)
+                mono.copyInto(input[0], destinationOffset = 0, startIndex = start, endIndex = start + count)
                 model.runForMultipleInputsOutputs(arrayOf<Any>(input), outputBuffers)
                 val scores = scoreOutput[0]
                 val top = scores.indices
@@ -133,12 +133,12 @@ class YamnetEngine @Inject constructor(
         }
         val created = Interpreter(mapped, Interpreter.Options().setNumThreads(2))
         try {
-            created.resizeInput(0, intArrayOf(WINDOW_SAMPLES))
+            created.resizeInput(0, intArrayOf(1, WINDOW_SAMPLES))
             created.allocateTensors()
             val inputTensor = created.getInputTensor(0)
             check(inputTensor.dataType() == DataType.FLOAT32 &&
-                inputTensor.shape().contentEquals(intArrayOf(WINDOW_SAMPLES))) {
-                "YAMNet input tensor does not match dynamic mono 16 kHz waveform contract"
+                inputTensor.shape().contentEquals(intArrayOf(1, WINDOW_SAMPLES))) {
+                "YAMNet input tensor does not match the [1, 15600] mono 16 kHz waveform contract"
             }
             check((0 until created.outputTensorCount).any { index ->
                 val tensor = created.getOutputTensor(index)
