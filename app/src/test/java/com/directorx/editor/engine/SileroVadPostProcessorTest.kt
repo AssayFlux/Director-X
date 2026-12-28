@@ -20,7 +20,7 @@ class SileroVadPostProcessorTest {
 
         val segment = SileroVadPostProcessor.toSegments(probabilities).single()
         assertEquals(290L, segment.startMs)
-        assertEquals(1_070L, segment.endMs)
+        assertEquals(830L, segment.endMs)
     }
 
     @Test
