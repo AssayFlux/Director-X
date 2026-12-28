@@ -178,7 +178,9 @@ def replace_block(text: str, data: dict[str, Any], key: str) -> str:
     pattern = re.compile(begin + r".*?" + end, re.DOTALL)
     if not pattern.search(text):
         raise RegistryError(f"README is missing capability registry markers for {key}")
-    return pattern.sub(render_block(data, key), text, count=1)
+    # Use a callable replacement so backslashes in registry-backed copy are
+    # treated as literal Markdown, never as regex replacement escapes.
+    return pattern.sub(lambda _match: render_block(data, key), text, count=1)
 
 
 def expected_readme(data: dict[str, Any], root: Path = ROOT) -> str:
@@ -196,8 +198,19 @@ def check_or_write(data: dict[str, Any], root: Path, check: bool) -> None:
     if check:
         if current_kotlin != expected_kotlin:
             raise RegistryError(f"generated Kotlin is stale: {kotlin_path}")
-        if current_readme != expected_readme_text:
-            raise RegistryError("README capability registry blocks are stale")
+        # Compare only the generated regions. The surrounding README is
+        # editorial content and must not affect registry parity; each region
+        # is checked byte-for-byte against the registry renderer.
+        for key in ("ai-tools", "dependencies"):
+            marker = re.compile(
+                re.escape(f"<!-- capability-registry:{key}:begin -->")
+                + r".*?"
+                + re.escape(f"<!-- capability-registry:{key}:end -->"),
+                re.DOTALL,
+            )
+            match = marker.search(current_readme)
+            if match is None or match.group(0) != render_block(data, key):
+                raise RegistryError(f"README capability registry block is stale: {key}")
         return
     kotlin_path.parent.mkdir(parents=True, exist_ok=True)
     kotlin_path.write_text(expected_kotlin, encoding="utf-8")
