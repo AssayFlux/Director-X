@@ -300,6 +300,19 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("LaunchedEffect(state.panels.isOpen(PanelId.AUTO_EDIT))", utility_host)
         self.assertIn("viewModel.refreshGraniteEditModelStatus()", utility_host)
 
+    def test_moli_jni_json_uses_standard_utf8_for_unicode_prompts_and_results(self):
+        native = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
+        self.assertIn('getBytes", "(Ljava/lang/String;)[B"', native)
+        self.assertIn('NewObject(type, constructor, bytes, charset)', native)
+        self.assertIn("from_java_string(env, java_request)", native)
+        self.assertIn("to_java_string(env, payload)", native)
+        self.assertIn("from_java_string(env, static_cast<jstring>(raw))", native)
+        self.assertIn("return to_java_string(env, value);", native)
+        self.assertNotIn("GetStringUTFChars(java_request", native)
+        self.assertNotIn("GetStringUTFChars(static_cast<jstring>(raw)", native)
+        self.assertNotIn("NewStringUTF(payload.c_str())", native)
+        self.assertNotIn("NewStringUTF(value.c_str())", native)
+
     def test_android_host_dispatch_rechecks_native_cancellation_after_blocking_worker(self):
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
         dispatch = orchestrator.split("fun executeNativeWorker(", 1)[1].split("    /**", 1)[0]
