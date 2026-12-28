@@ -1,10 +1,7 @@
 name: Repair and verify Granite 3.3 Q4_K_M LFS asset
 
+# Manual asset-repair workflow. Implementation pushes must not trigger model replacement.
 on:
-  push:
-    branches: [Alpha]
-    paths:
-      - .github/workflows/repair-granite-model.yml
   workflow_dispatch:
 
 permissions:
