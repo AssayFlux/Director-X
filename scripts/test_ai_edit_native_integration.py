@@ -103,6 +103,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('runAiEditAnalysisWorker("POSE", uri)', orchestrator)
         self.assertIn('item.put("objectAnalysis"', orchestrator)
         self.assertIn('item.put("poseAnalysis"', orchestrator)
+        self.assertIn("AiEditAssetKind.IMAGE", orchestrator)
+        self.assertIn("BitmapFactory.Options().apply { inJustDecodeBounds = true }", orchestrator)
         self.assertIn("MAX_AI_EDIT_ANALYSIS_JSON_CHARS = 36_000", orchestrator)
         self.assertIn("MAX_AI_EDIT_AUDIO_MODEL_ASSETS = 4", orchestrator)
         self.assertIn("MAX_AI_EDIT_VISION_MODEL_ASSETS = 2", orchestrator)
