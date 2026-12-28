@@ -45,7 +45,7 @@ Engineering must not invent legal identity, ownership, jurisdiction, venue, addr
 6. pybind11
 7. RapidJSON
 
-The declaration records source URLs, not the checked-out gitlink SHAs. Capture each exact gitlink commit, nested notices and applicable license in the release SBOM.
+The pinned inventory records the exact checked-out gitlink SHAs and copies the root license/notice files. Nested ONNX/RapidJSON third-party notices and each submodule's actual build/distribution role still require release-level reconciliation.
 
 The upstream catalogue includes FFmpeg, ONNX Runtime, MediaPipe, OpenCV, Open3D, OpenTimelineIO, GGML/llama.cpp, whisper.cpp, FAISS, SAM2, Real-ESRGAN, RIFE, RNNoise, XNNPACK, libplacebo and supporting libraries/tools. Catalogue presence is not proof that every component is compiled, linked or distributed. Reconcile the exact release build graph, native link inputs, submodules and packaged files.
 
