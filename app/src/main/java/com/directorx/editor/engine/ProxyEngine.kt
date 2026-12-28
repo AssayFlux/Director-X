@@ -426,6 +426,7 @@ class ProxyEngine @Inject constructor(
                         proxyMap[key] = proxyUri
                         proxyUri
                     } else {
+                        AppLog.w("ProxyEngine", ffmpegEngine.failureMessageOr("FFmpeg proxy encoding failed"))
                         partialFile.delete()
                         proxyMap.remove(key)
                         null
