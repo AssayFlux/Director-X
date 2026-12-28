@@ -594,6 +594,7 @@ val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("com.microsoft.onnxruntime"), mitLicense.forProject("https://onnxruntime.ai/")),
     RuntimeLicensePolicy(listOf("com.github.k2-fsa.sherpa-onnx"), apacheLicense.forProject("https://github.com/k2-fsa/sherpa-onnx")),
     RuntimeLicensePolicy(listOf("org.checkerframework"), mitLicense.forProject("https://checkerframework.org/")),
+    RuntimeLicensePolicy(listOf("org.tensorflow"), apacheLicense.forProject("https://www.tensorflow.org/")),
     RuntimeLicensePolicy(listOf("androidx"), apacheLicense.forProject("https://developer.android.com/jetpack")),
     RuntimeLicensePolicy(listOf("org.jetbrains.androidx"), apacheLicense.forProject("https://github.com/JetBrains")),
     RuntimeLicensePolicy(listOf("org.jetbrains.compose"), apacheLicense.forProject("https://github.com/JetBrains/compose-multiplatform")),
