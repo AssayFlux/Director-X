@@ -122,9 +122,10 @@ class JvmVisualVerificationTest {
         capture("editor-high-contrast-cream.png")
 
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT).performClick()
-        // ExportSheet is hosted by AnimatedVisibility. Drain the Compose frame
-        // clock after the click so this visual test observes the settled panel,
-        // rather than waiting on wall-clock time while an animation is pending.
+        // Verify the ViewModel accepted the toolbar action before waiting for
+        // the animated panel content. This distinguishes a missed click/state
+        // transition from a panel-host composition or visibility regression.
+        waitUntilPanelOpen("EXPORT_SHEET")
         compose.waitForIdle()
         waitUntilAtLeastOneExists(DirectorXTestTags.EXPORT_SHEET)
         capture("export-sheet-high-contrast-cream.png")
@@ -132,6 +133,7 @@ class JvmVisualVerificationTest {
 
         updateAppearance(AppearanceMode.DARK)
         compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT).performClick()
+        waitUntilPanelOpen("EXPORT_SHEET")
         compose.waitForIdle()
         waitUntilAtLeastOneExists(DirectorXTestTags.EXPORT_SHEET)
         capture("export-sheet-cream.png")
@@ -438,6 +440,27 @@ class JvmVisualVerificationTest {
             )
         )
         updatedProject.id
+    }
+
+    private fun waitUntilPanelOpen(panelName: String, timeoutMillis: Long = 10_000L) {
+        try {
+            compose.waitUntil(timeoutMillis) {
+                compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                    .fetchSemanticsNode()
+                    .config[DirectorXTestTags.OPEN_PANEL_IDS]
+                    .contains(panelName)
+            }
+        } catch (error: Throwable) {
+            val observedPanels = runCatching {
+                compose.onNodeWithTag(DirectorXTestTags.EDITOR_SCREEN)
+                    .fetchSemanticsNode()
+                    .config[DirectorXTestTags.OPEN_PANEL_IDS]
+            }.getOrNull()
+            throw AssertionError(
+                "Export action did not open panel '$panelName'; observed open panels=$observedPanels.",
+                error
+            )
+        }
     }
 
     private fun waitUntilAtLeastOneExists(tag: String, timeoutMillis: Long = 30_000L) {
