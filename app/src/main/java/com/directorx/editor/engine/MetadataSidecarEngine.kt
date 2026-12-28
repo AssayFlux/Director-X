@@ -5,6 +5,7 @@ import android.media.MediaExtractor
 import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -296,6 +297,8 @@ class MetadataSidecarEngine @Inject constructor(
             pruneOldSidecars(outputDir)
             reportProgress(onProgress, 1f)
             MetadataSidecarExportResult.Success(finalFile, format)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             MetadataSidecarExportResult.Failed("Director X could not export this metadata sidecar locally.")
         } finally {
