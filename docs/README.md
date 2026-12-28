@@ -11,6 +11,7 @@
 - [Resolved dependency inventory](DEPENDENCY_INVENTORY_ALPHA.md) — CI-generated release runtime dependency inventory and scope limits.
 - [Model asset rights register](MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md) — artifact-level model, tokenizer, voice and sidecar provenance/rights review.
 - [Production release rights gate](PRODUCTION_RELEASE_RIGHTS_GATE.md) and [approval record](RELEASE_LEGAL_APPROVAL.json) — fail-closed production packaging gate; currently blocked pending rights-holder/legal evidence.
+- [Google Play release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) — current Alpha release decision and evidence gates.
 - [SABNAM](SABNAM.md) — product identity and AI editing architecture, phases and acceptance boundaries.
 - [Current engineering status](CURRENT_STATUS.md) — implementation and verification status; check the audit SHA before relying on a snapshot.
 - [Model catalogue](models.md), [model asset packaging](model-assets-integration.md), and [AI model notices](AI_MODEL_NOTICES.md) — current bundle manifest, provenance and rights boundaries.
