@@ -75,7 +75,7 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
     fun availability(): JSONArray = JSONArray().put(
         capability("PIXEL", true, "Android Bitmap decode, bounded crop/resize and PNG output")
     ).put(
-        capability("VOX", whisper.refreshModelState() == WhisperModelState.READY, "Whisper tiny.en ONNX transcription; verified model required")
+        capability("VOX", whisper.refreshModelState() == WhisperModelState.READY, "Whisper multilingual ONNX transcription; verified encoder, decoder and tokenizer required")
     ).put(
         capability("VISION", vision.isAvailable(), "MediaPipe BlazeFace analysis; verified model and consent required")
     ).put(
@@ -185,7 +185,7 @@ internal class MoliPhaseOneWorkerHost @Inject constructor(
         }
     }
 
-    /** Run the existing verified Whisper engine and return timestamped transcript segments. */
+    /** Run the verified multilingual Whisper engine with an explicit language code and return timestamped transcript segments. */
     suspend fun voxTranscribe(
         uri: Uri,
         onProgress: (Float) -> Unit = {},
