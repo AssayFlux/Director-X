@@ -151,15 +151,16 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("1 MiB planning budget", sage_granite)
         self.assertIn("GRANITE is a native", kotlin_bridge)
 
-    def test_direct_native_media_bridge_streams_progress_and_drains_cancellation(self):
+    def test_ffmpeg_engine_owns_direct_native_media_job_lifecycle(self):
         bridge = self.read("app/src/main/java/com/directorx/editor/nativeengine/NativeMediaBridge.kt")
-        self.assertIn("nativeGetJobProgress(jobId)", bridge)
-        self.assertIn("while (!completion.isCompleted)", bridge)
-        self.assertIn("delay(40L)", bridge)
-        self.assertIn("currentCoroutineContext().ensureActive()", bridge)
-        self.assertIn("nativeCancelJob(jobId)", bridge)
-        self.assertIn("completion.await()", bridge)
-        self.assertIn("withContext(NonCancellable)", bridge)
+        engine = self.read("app/src/main/java/com/directorx/editor/engine/FFmpegEngine.kt")
+        self.assertIn("NativeMediaBridge.nativeGetJobProgress(jobId)", engine)
+        self.assertIn("while (isActive)", engine)
+        self.assertIn("delay(100L)", engine)
+        self.assertIn("completion.await().getOrThrow()", engine)
+        self.assertIn("NativeMediaBridge.nativeCancelJob(jobId)", engine)
+        self.assertIn("withContext(NonCancellable)", engine)
+        self.assertNotIn("suspend fun runJob(", bridge)
     def test_native_moli_workers_declare_cancellation_progress_and_memory(self):
         bridge = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
         sage_granite = self.read("engine/core/include/moli/engine/sage_granite.hpp")
