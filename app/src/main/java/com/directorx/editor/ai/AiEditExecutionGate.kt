@@ -91,6 +91,10 @@ class AiEditExecutionGate(
             return AiEditExecutionResult.Rejected(error.message ?: "MADAM resource admission failed")
         } ?: return AiEditExecutionResult.Rejected("MADAM denied the requested resource reservation")
 
+        // Always release MADAM admission, including when a fatal Error (for
+        // example, an allocation failure) escapes the worker. Cancellation is
+        // propagated, but the finally block still returns the resource lease.
+        var releaseError: Throwable? = null
         val executionResult = try {
             // Re-read after resource admission to prevent applying against a
             // project or media set that changed while resources were acquired.
@@ -110,12 +114,13 @@ class AiEditExecutionGate(
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             AiEditExecutionResult.Rejected(error.message ?: "MOLI rejected the AI edit transaction")
+        } finally {
+            releaseError = runCatching { lease.close() }.exceptionOrNull()
         }
 
         // A lease cleanup failure must never escape after a successful atomic
         // commit: doing so would make the caller believe the edit failed even
         // though the project has already changed.
-        val releaseError = runCatching { lease.close() }.exceptionOrNull()
         return when (executionResult) {
             is AiEditExecutionResult.Applied -> executionResult.copy(
                 resourceReleaseWarning = releaseError?.message ?: releaseError?.javaClass?.simpleName,
