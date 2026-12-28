@@ -46,6 +46,7 @@ jobs:
           for check in validate_branding.py validate_version_consistency.py validate_package_identity.py validate_android_audio_api_policy.py validate_readme_links.py validate_gamma_native_integration.py validate_public_claims.py validate_distribution_readiness.py; do
             python "scripts/$check"
           done
+          python scripts/validate_release_legal_approval.py --self-test
 
   android:
     name: Android tests, compilation, lint and native contracts
