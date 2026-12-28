@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Device acceptance for the pinned Whisper tiny.en model on the bundled ONNX
+ * Device acceptance for the pinned multilingual Whisper tiny model on the bundled ONNX
  * Runtime. speech-quick-brown-fox.m4a is a 3.7 second synthesized sentence,
  * "The quick brown fox jumps over the lazy dog."
  */
@@ -28,7 +28,7 @@ class WhisperDeviceAcceptanceTest {
         val context = instrumentation.targetContext
         val engine = WhisperEngine(context, ModelDownloadManager(context))
         assumeTrue(
-            "Seed the pinned Whisper tiny.en files through AI Tools before running this acceptance test.",
+            "Install the pinned multilingual Whisper model and tokenizer through AI Tools before running this acceptance test.",
             runBlocking { engine.refreshModelState() == WhisperModelState.READY },
         )
         runBlocking {
@@ -37,7 +37,7 @@ class WhisperDeviceAcceptanceTest {
             clip.outputStream().use(input::copyTo)
         }
         try {
-            val transcript = engine.transcribe(Uri.fromFile(clip)).joinToString(" ") { it.text }.lowercase()
+            val transcript = engine.transcribe(Uri.fromFile(clip), languageCode = "en").joinToString(" ") { it.text }.lowercase()
 
             assertTrue(
                 "Whisper missed the spoken words: \"$transcript\"",
@@ -62,7 +62,7 @@ class WhisperDeviceAcceptanceTest {
         val clip = File(context.cacheDir, "whisper-silence-${System.nanoTime()}.wav")
         clip.writeBytes(silentWav(seconds = 10))
         try {
-            val segments = engine.transcribe(Uri.fromFile(clip))
+            val segments = engine.transcribe(Uri.fromFile(clip), languageCode = "en")
 
             assertTrue("Whisper captioned silence: $segments", segments.isEmpty())
         } finally {
