@@ -589,6 +589,7 @@ fun RuntimeLicenseInfo.forProject(projectUrl: String): RuntimeLicenseInfo = copy
 val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("com.android.billingclient"), androidSdkLicense),
     RuntimeLicensePolicy(listOf("org.reactivestreams"), cc0License),
+    RuntimeLicensePolicy(listOf("org.tensorflow"), apacheLicense.forProject("https://github.com/tensorflow/tensorflow")),
     RuntimeLicensePolicy(listOf("com.google.protobuf"), bsd3License),
     RuntimeLicensePolicy(listOf("com.google.code.findbugs"), bsd3License),
     RuntimeLicensePolicy(listOf("com.microsoft.onnxruntime"), mitLicense.forProject("https://onnxruntime.ai/")),
