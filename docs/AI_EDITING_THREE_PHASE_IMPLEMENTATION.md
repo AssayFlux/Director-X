@@ -65,16 +65,20 @@ Manual Editing remains complete. AI Editing is an autonomous offline workflow: t
 - Open the AI-generated ProjectDocument in Manual Editing with clips, tracks, effects, captions and undo history intact.
 - Permit AI re-entry after manual edits against the newest revision.
 
-**Implementation status on Alpha:**
-- The applied AI `ProjectDocument` is previewed by the editor's existing CompositionPlayer path; preview and export continue to consume the same canonical timeline/composition semantics rather than a separately invented AI render graph.
-- Before preview approval, `AiEditPreviewValidator` probes video frames with `MediaMetadataRetriever`, verifies separate audio sources with `MediaExtractor`, checks visual timeline coverage, and checks audio/video clip timing bounds. Failed source decoding, uncovered timeline regions or invalid timing prevent export approval.
-- Natural-language revision feedback is planned against the latest active project revision. The generated target document is reduced to a minimal `AiEditDocumentPatch` containing only changed/added/removed tracks and text overlays. The patch is revision-bound, validates project identity, and is applied through the existing undoable editor commit/autosave path; untouched document metadata and entities remain preserved.
-- The preview panel exposes separate actions to play the current editor composition, revise with AI, approve and open the existing export flow, or continue in Manual Editing. Export approval checks both the preview's project fingerprint and its validation result; stale previews cannot be approved.
-- Revision history is preserved through the existing editor undo stack. AI can be re-entered against the current revision after manual edits.
+**Implementation status on Alpha — source engineering complete:**
+- The applied AI ProjectDocument is previewed by the editor's existing CompositionPlayer path; preview and export consume the same canonical timeline/composition semantics.
+- AiEditPreviewValidator performs five bounded, evenly distributed video-frame probes per clip, verifies decoded audio PCM output, timeline coverage, clip timing and duration. It returns stable machine-readable categories for missing video/assets, decode failures, zero duration, timeline gaps and invalid clip timing.
+- Natural-language revision feedback is reduced to a minimal, bounded, revision-bound AiEditDocumentPatch; project identity, schema, base revision and conflicting IDs are validated before apply.
+- The preview panel exposes play, revise, approve/export and Manual Editing actions. Approval is tied to the exact current project fingerprint and validation result; stale previews cannot be approved.
+- AI changes use the undoable editor commit and journal-backed persistence path. Preview readiness is withheld after a failed rebuild or persistence outcome without discarding the user's editable timeline. Media3 graph builds are serialized and interactive validation is cancellation-aware.
+- Revision history is preserved through the editor undo stack. AI can be re-entered against the current revision after manual edits.
+- The app is portrait-locked by default, with a persisted default-on Portrait lock preference in Editing settings and a shared in-editor quick control to unlock landscape.
 
-**Still gated:** the preview validator's source probes and structural A/V timing checks are not a substitute for physical-device playback/sync, thermal, export-parity, save/reopen and long-form media acceptance. CI and supported-device validation must pass before Phase 3 can be called release-ready.
+**Phase 3 source-engineering status: COMPLETE on Alpha.** This does not imply CI, build, test, emulator or physical-device acceptance.
 
-**Exit gate:** Code Quality passes and supported physical devices confirm offline request → analysis → edit → playable preview → repeated revision → approved export, with manual takeover, undo/redo, persistence and preview/export parity.
+**Remaining verification gates:** continuous playback, measured A/V sync, seek/scrub, preview/export parity, long-form revision/recovery, memory-pressure and thermal acceptance on supported physical devices. Five-point video probes and bounded audio decode are structural preflight checks, not full-playback proof.
+
+**Exit gate:** Code Quality and supported-device acceptance must pass for release readiness.
 
 ## Build discipline
 
