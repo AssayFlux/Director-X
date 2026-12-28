@@ -67,7 +67,13 @@ The first intended distribution channel is Google Play. In-app purchases and sub
 
 Apple and desktop releases require separate platform, dependency, model, signing, privacy and legal reviews. Do not imply that the Android clearance automatically covers those platforms.
 
-## 7. Release remains blocked
+## 7. Advertising and billing source check
+
+A repository code search performed on 28 December 2026 found no matches for `play-services-ads` or `AdMob adUnitId`. This is a preliminary source search only; the merged release manifest, transitive SDK inventory, network traffic and Play Console declarations still need final verification before making an absolute no-advertising claim.
+
+The Android source includes the Google Play Billing Library dependency and `PlayBillingRepository.kt`. The existing [Google Play Billing implementation record](GOOGLE_PLAY_BILLING_IMPLEMENTATION.md) says client/server purchase-verification source is integrated but the service is not live or release-ready: Play Console product/base-plan setup, Firebase deployment, Android Publisher IAM, RTDN and full license-tester lifecycle testing remain outstanding. Do not advertise subscriptions or in-app purchases as available until those gates pass.
+
+## 8. Release remains blocked
 
 The current machine-readable release approval remains **blocked**. Do not change it to approved until:
 
