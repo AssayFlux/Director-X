@@ -54,6 +54,11 @@ public:
     [[nodiscard]] std::string codename() const override;
     [[nodiscard]] std::string description() const override;
     [[nodiscard]] engine::Payload input_schema() const override;
+    [[nodiscard]] std::uint64_t estimated_memory_bytes(const engine::Payload&) const noexcept override {
+        // SCRIBE bounds its serialized output to 16 MiB; reserve 32 MiB for
+        // segment normalization, UTF-8 encoding and the exclusive staging file.
+        return 32ULL * 1024ULL * 1024ULL;
+    }
     engine::ToolResult execute(const engine::ToolContext&, const engine::Payload&) override;
 private:
     std::filesystem::path output_root_;
