@@ -3651,8 +3651,14 @@ class EditorViewModel @Inject constructor(
         aiEditJob = null
         pendingAiEdit = null
         _state.update { it.copyAi { ai ->
-            ai.copy(aiEditIsRunning = false, aiEditReadyToApply = false,
-                aiEditSummary = null, aiEditWarnings = emptyList())
+            ai.copy(
+                aiEditIsRunning = false,
+                aiEditProgress = 0f,
+                aiEditProgressMessage = null,
+                aiEditReadyToApply = false,
+                aiEditSummary = null,
+                aiEditWarnings = emptyList(),
+            )
         } }
     }
 
@@ -3670,7 +3676,15 @@ class EditorViewModel @Inject constructor(
         pendingAiEdit = null
         val wasRevision = live.ai.aiEditPreviewReady
         val generation = ++aiEditGeneration
-        _state.update { it.copyAi { ai -> ai.copy(aiEditIsRunning = true, aiEditReadyToApply = false, aiEditError = null) } }
+        _state.update { it.copyAi { ai ->
+            ai.copy(
+                aiEditIsRunning = true,
+                aiEditProgress = 0f,
+                aiEditProgressMessage = "Applying validated timeline patch",
+                aiEditReadyToApply = false,
+                aiEditError = null,
+            )
+        } }
         aiEditJob = viewModelScope.launch {
             try {
                 val validation = try {
@@ -3709,6 +3723,8 @@ class EditorViewModel @Inject constructor(
                 _state.update { it.copyAi { ai ->
                     ai.copy(
                         aiEditIsRunning = false,
+                        aiEditProgress = 1f,
+                        aiEditProgressMessage = "Timeline update complete",
                         aiEditReadyToApply = false,
                         aiEditPreviewReady = applied && previewReady,
                         aiEditPreviewValidated = applied && previewReady && validation.isExportEligible,
@@ -3727,9 +3743,24 @@ class EditorViewModel @Inject constructor(
                 } }
             } catch (cancelled: CancellationException) {
                 if (generation == aiEditGeneration) {
-                    _state.update { it.copyAi { ai -> ai.copy(aiEditIsRunning = false) } }
+                    _state.update { it.copyAi { ai ->
+                        ai.copy(aiEditIsRunning = false, aiEditProgress = 0f, aiEditProgressMessage = null)
+                    } }
                 }
                 throw cancelled
+            } catch (failure: Exception) {
+                if (generation == aiEditGeneration) {
+                    AppLog.e("AI Editing", "AI edit application failed", failure)
+                    _state.update { it.copyAi { ai ->
+                        ai.copy(
+                            aiEditIsRunning = false,
+                            aiEditProgress = 0f,
+                            aiEditProgressMessage = null,
+                            aiEditReadyToApply = false,
+                            aiEditError = failure.message ?: "AI edit application failed; inspect the current timeline before retrying.",
+                        )
+                    } }
+                }
             } finally {
                 if (generation == aiEditGeneration) aiEditJob = null
             }
