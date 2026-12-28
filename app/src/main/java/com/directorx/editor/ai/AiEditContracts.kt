@@ -169,6 +169,11 @@ data class AiEditPlan(
         val assets = request.sourceAssets.associateBy { it.id }
         val clipOperationIds = operations.filterIsInstance<AiEditOperation.PlaceClip>()
             .map { it.operationId }.toSet()
+        val speedTargets = operations.filterIsInstance<AiEditOperation.SetClipSpeed>()
+            .map { it.targetClipOperationId }
+        require(speedTargets.toSet().size == speedTargets.size) {
+            "A placed clip can receive only one AI speed operation"
+        }
         operations.forEach { operation ->
             when (operation) {
                 is AiEditOperation.PlaceClip -> {
