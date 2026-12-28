@@ -103,10 +103,12 @@ class SpecialistVisionEngine @Inject constructor(
             check(mediaPipeGate.isConsented()) { "MediaPipe consent was revoked during object detection" }
             val detections = result.detections().mapNotNull { detection ->
                 val category = detection.categories().maxByOrNull { it.score() } ?: return@mapNotNull null
+                val score = category.score()
+                if (!score.isFinite()) return@mapNotNull null
                 val box = detection.boundingBox()
                 ObjectDetection(
                     label = category.categoryName().ifBlank { "object-${category.index()}" },
-                    score = category.score().coerceIn(0f, 1f),
+                    score = score.coerceIn(0f, 1f),
                     left = (box.left / bitmap.width).coerceIn(0f, 1f),
                     top = (box.top / bitmap.height).coerceIn(0f, 1f),
                     right = (box.right / bitmap.width).coerceIn(0f, 1f),
@@ -130,7 +132,11 @@ class SpecialistVisionEngine @Inject constructor(
             check(mediaPipeGate.isConsented()) { "MediaPipe consent was revoked during pose detection" }
             val poses = result.landmarks().take(4).map { landmarks ->
                 landmarks.take(33).map { landmark ->
-                    PoseLandmark(landmark.x().coerceIn(-1f, 2f), landmark.y().coerceIn(-1f, 2f), landmark.z())
+                    PoseLandmark(
+                        x = landmark.x().takeIf { it.isFinite() }?.coerceIn(-1f, 2f) ?: 0f,
+                        y = landmark.y().takeIf { it.isFinite() }?.coerceIn(-1f, 2f) ?: 0f,
+                        z = landmark.z().takeIf { it.isFinite() } ?: 0f,
+                    )
                 }
             }
             PoseLandmarkFrame(timestamp, poses)
