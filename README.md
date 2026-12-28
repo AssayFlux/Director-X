@@ -450,7 +450,8 @@ Do not commit API keys, keystores, passwords or private signing material. Follow
 
 | Resource | Description |
 |---|---|
-| [AI model notices](docs/AI_MODEL_NOTICES.md) | Model-specific notices and usage considerations |\n| [Model asset rights register](docs/MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md) | Artifact-level rights, provenance and release gates for bundled and optional models |
+| [AI model notices](docs/AI_MODEL_NOTICES.md) | Model-specific notices and usage considerations |
+| [Model asset rights register](docs/MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md) | Artifact-level rights, provenance and release gates for bundled and optional models |
 | [Model asset packaging](docs/model-assets-integration.md) | Current bundled payload manifest and optional-download boundaries |
 | [Model catalogue](docs/models.md) | Model inventory and integration notes |
 | [Privacy policy draft](docs/privacy-policy.md) | Project privacy documentation; publication status must be checked |
