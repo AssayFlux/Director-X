@@ -2,7 +2,7 @@
 
 **Active branch:** `Alpha`  
 **Product:** Director X Android application  
-**Status:** Phase 1 source-engineering closeout is recorded on Alpha; verification and release readiness are not established.
+**Status:** Phases 1, 2 and 3 source-engineering closeout are recorded on Alpha; verification and release readiness are not established.
 
 **Engineering audit snapshot:** `cc5954a428af08e01f6c2a7241fe1d6ca182ecae` (28 December 2026). This is the source snapshot reviewed for the Phase 1 engineering closeout; no tests are claimed for this snapshot. This documentation correction is committed separately on `Alpha`.
 
