@@ -250,6 +250,8 @@ class MoliMediaOrchestrator @Inject internal constructor(
             File(appContext.cacheDir, "moli-pixel"),
             File(appContext.cacheDir, "moli-phase-two"),
             File(appContext.cacheDir, "moli-phase-three"),
+            File(appContext.cacheDir, "moli-wave"),
+            File(appContext.cacheDir, "moli-wave-mix"),
         ).mapNotNull { root -> runCatching { root.canonicalFile }.getOrNull() }
         if (allowedRoots.any { root -> output.parentFile == root }) {
             runCatching { output.delete() }
