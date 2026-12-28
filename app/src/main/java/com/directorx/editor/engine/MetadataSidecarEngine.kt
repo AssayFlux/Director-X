@@ -335,7 +335,7 @@ class MetadataSidecarEngine @Inject constructor(
             ffmpegEngine.extractSubtitleTrack(uri, track.trackIndex, format, outputFile, onProgress)
         } ?: false
         if (!completed || outputFile.length() <= 0L) {
-            AppLog.w(TAG, ffmpegEngine.failureMessageOr("Subtitle sidecar extraction failed"))
+            AppLog.w("MetadataSidecarEngine", ffmpegEngine.failureMessageOr("Subtitle sidecar extraction failed"))
             return false
         }
         val bytes = readBoundedBytes(outputFile, MAX_SIDECAR_BYTES) ?: return false
@@ -352,7 +352,7 @@ class MetadataSidecarEngine @Inject constructor(
 
     private fun reportProgress(onProgress: (Float) -> Unit, value: Float) {
         runCatching { onProgress(value.coerceIn(0f, 1f)) }
-            .onFailure { AppLog.w(TAG, "Metadata sidecar progress callback failed", it) }
+            .onFailure { AppLog.w("MetadataSidecarEngine", "Metadata sidecar progress callback failed", it) }
     }
 
     private fun readNmeaPoints(uri: Uri, trackIndex: Int): List<GpsPoint> {
