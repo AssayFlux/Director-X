@@ -436,20 +436,32 @@ class JvmVisualVerificationTest {
     }
 
     private fun waitUntilAtLeastOneExists(tag: String, timeoutMillis: Long = 30_000L) {
-        compose.waitUntil(timeoutMillis) {
-            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(timeoutMillis) {
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (error: Exception) {
+            throw AssertionError("Timed out waiting for Compose test tag '$tag' to appear.", error)
         }
     }
 
     private fun waitUntilNoExists(tag: String, timeoutMillis: Long = 10_000L) {
-        compose.waitUntil(timeoutMillis) {
-            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()
+        try {
+            compose.waitUntil(timeoutMillis) {
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()
+            }
+        } catch (error: Exception) {
+            throw AssertionError("Timed out waiting for Compose test tag '$tag' to disappear.", error)
         }
     }
 
     private fun waitUntilTextExists(text: String, timeoutMillis: Long = 10_000L) {
-        compose.waitUntil(timeoutMillis) {
-            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(timeoutMillis) {
+                compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (error: Exception) {
+            throw AssertionError("Timed out waiting for Compose text '$text' to appear.", error)
         }
     }
 
