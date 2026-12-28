@@ -33,10 +33,14 @@ data class AiEditRequest(
     val prompt: String,
     val sourceAssets: List<AiEditSourceAsset>,
     val output: AiEditOutputSpec,
+    val languageCode: String = "en",
     val offlineRequired: Boolean = true,
 ) {
     fun validate() {
         require(offlineRequired) { "AI editing requires on-device offline execution" }
+        require(languageCode.matches(Regex("[a-z]{2,3}"))) {
+            "AI edit transcription language must be a lowercase two- or three-letter code"
+        }
         require(schemaVersion == AI_EDIT_CONTRACT_VERSION) { "Unsupported AI edit request schema" }
         require(sessionId.isContractId() && projectId.isContractId() && baseProjectRevision.isContractId()) {
             "Session, project and base revision IDs are required"
