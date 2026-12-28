@@ -63,7 +63,7 @@ class WhisperDecodingTest {
         val decode = WhisperDecoding.ChunkDecode(tokenOffset = 1)
         val scores = FloatArray(vocabSize + 1) { -100f }.also {
             it[NO_SPEECH + 1] = 10f
-            it[ts(0.0) + 1] = 9f
+            for (index in 0 until 10) it[ts(index * 0.02) + 1] = 9f
         }
         assertEquals(ts(0.0) + 1, decode.next(scores, emptyList()))
         assertTrue(decode.isSilence(generatedCount = 1))
