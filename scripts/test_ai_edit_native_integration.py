@@ -147,6 +147,15 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("1 MiB planning budget", sage_granite)
         self.assertIn("GRANITE is a native", kotlin_bridge)
 
+    def test_direct_native_media_bridge_streams_progress_and_drains_cancellation(self):
+        bridge = self.read("app/src/main/java/com/directorx/editor/nativeengine/NativeMediaBridge.kt")
+        self.assertIn("nativeGetJobProgress(jobId)", bridge)
+        self.assertIn("while (!completion.isCompleted)", bridge)
+        self.assertIn("delay(40L)", bridge)
+        self.assertIn("currentCoroutineContext().ensureActive()", bridge)
+        self.assertIn("nativeCancelJob(jobId)", bridge)
+        self.assertIn("completion.await()", bridge)
+        self.assertIn("withContext(NonCancellable)", bridge)
     def test_native_host_dispatches_to_checksum_verified_granite_model(self):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
