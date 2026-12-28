@@ -64,8 +64,8 @@ internal object WhisperDecoding {
         // segment boundaries at all.
         suppress(logits, sot, timestampBegin)
         logits[noSpeech] = Float.NEGATIVE_INFINITY
-        // The suppressed text-token IDs are below SOT and are unchanged by the
-        // multilingual special-token offset. Only special IDs after SOT shift.
+        // Non-speech text-token IDs are below EOT and remain unchanged; all
+        // Whisper special-token IDs, including EOT, use the model's offset.
         for (token in NON_SPEECH_TOKENS) {
             if (token in logits.indices) logits[token] = Float.NEGATIVE_INFINITY
         }
@@ -80,7 +80,7 @@ internal object WhisperDecoding {
         if (lastWasTimestamp) {
             if (penultimateWasTimestamp) {
                 // An opening timestamp: text comes next.
-                suppress(logits, TIMESTAMP_BEGIN, logits.size)
+                suppress(logits, timestampBegin, logits.size)
             } else {
                 // A closing timestamp: the next segment opens, or decoding ends.
                 suppress(logits, 0, eot)
