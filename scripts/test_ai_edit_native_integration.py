@@ -312,6 +312,12 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertNotIn("GetStringUTFChars(static_cast<jstring>(raw)", native)
         self.assertNotIn("NewStringUTF(payload.c_str())", native)
         self.assertNotIn("NewStringUTF(value.c_str())", native)
+        granite = self.read("app/src/main/cpp/jni/granite_bridge.cpp")
+        self.assertIn("from_java_string(env, prompt_value)", granite)
+        self.assertIn("to_java_string(env, output)", granite)
+        self.assertIn('getBytes", "(Ljava/lang/String;)[B"', granite)
+        self.assertNotIn("GetStringUTFChars(prompt_value", granite)
+        self.assertNotIn("NewStringUTF(output.c_str())", granite)
 
     def test_android_host_dispatch_rechecks_native_cancellation_after_blocking_worker(self):
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
