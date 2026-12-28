@@ -103,7 +103,7 @@ class YamnetEngine @Inject constructor(
             currentCoroutineContext().ensureActive()
             val model = getInterpreter()
             val classLabels = getLabels()
-            val input = Array(1) { FloatArray(WINDOW_SAMPLES) }
+            val input = createInputBuffer(model)
             val outputBuffers = createOutputBuffers(model)
             val scoreOutput = outputBuffers.values.first { value ->
                 value is Array<*> && value.isNotEmpty() && (value[0] as? FloatArray)?.size == CLASS_COUNT
@@ -112,10 +112,8 @@ class YamnetEngine @Inject constructor(
             var start = 0
             while (start < mono.size) {
                 currentCoroutineContext().ensureActive()
-                input[0].fill(0f)
-                val count = min(WINDOW_SAMPLES, mono.size - start)
-                mono.copyInto(input[0], destinationOffset = 0, startIndex = start, endIndex = start + count)
-                model.runForMultipleInputsOutputs(arrayOf<Any>(input), outputBuffers)
+                fillInput(input, mono, start)
+                model.runForMultipleInputsOutputs(arrayOf(input), outputBuffers)
                 val scores = scoreOutput[0]
                 val top = scores.indices
                     .asSequence()
@@ -141,12 +139,18 @@ class YamnetEngine @Inject constructor(
         }
         val created = Interpreter(mapped, Interpreter.Options().setNumThreads(2))
         try {
-            created.resizeInput(0, intArrayOf(1, WINDOW_SAMPLES))
+            val initialInputShape = created.getInputTensor(0).shape()
+            val resizedShape = when (initialInputShape.size) {
+                1 -> intArrayOf(WINDOW_SAMPLES)
+                2 -> intArrayOf(1, WINDOW_SAMPLES)
+                else -> throw IllegalStateException("YAMNet input rank is unsupported: ${initialInputShape.contentToString()}")
+            }
+            created.resizeInput(0, resizedShape)
             created.allocateTensors()
             val inputTensor = created.getInputTensor(0)
             check(inputTensor.dataType() == DataType.FLOAT32 &&
-                inputTensor.shape().contentEquals(intArrayOf(1, WINDOW_SAMPLES))) {
-                "YAMNet input tensor does not match the [1, 15600] mono 16 kHz waveform contract"
+                inputTensor.shape().contentEquals(resizedShape)) {
+                "YAMNet input tensor must accept a 15600-sample mono 16 kHz waveform"
             }
             check((0 until created.outputTensorCount).any { index ->
                 val tensor = created.getOutputTensor(index)
@@ -157,6 +161,33 @@ class YamnetEngine @Inject constructor(
         } catch (failure: Throwable) {
             created.close()
             throw failure
+        }
+    }
+
+    private fun createInputBuffer(model: Interpreter): Any {
+        val shape = model.getInputTensor(0).shape()
+        return when (shape.size) {
+            1 -> FloatArray(WINDOW_SAMPLES)
+            2 -> Array(1) { FloatArray(WINDOW_SAMPLES) }
+            else -> throw IllegalStateException("YAMNet input rank is unsupported: ${shape.contentToString()}")
+        }
+    }
+
+    private fun fillInput(buffer: Any, samples: FloatArray, start: Int) {
+        when (buffer) {
+            is FloatArray -> {
+                buffer.fill(0f)
+                val count = min(WINDOW_SAMPLES, samples.size - start)
+                samples.copyInto(buffer, destinationOffset = 0, startIndex = start, endIndex = start + count)
+            }
+            is Array<*> -> {
+                val row = buffer.firstOrNull() as? FloatArray
+                    ?: throw IllegalStateException("YAMNet input batch buffer is malformed")
+                row.fill(0f)
+                val count = min(WINDOW_SAMPLES, samples.size - start)
+                samples.copyInto(row, destinationOffset = 0, startIndex = start, endIndex = start + count)
+            }
+            else -> throw IllegalStateException("YAMNet input buffer type is unsupported")
         }
     }
 
