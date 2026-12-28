@@ -5,6 +5,7 @@ import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,6 +25,12 @@ class BeatDetectionEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val audioEngine: AudioEngine
 ) {
+    private companion object {
+        const val MAX_DURATION_MS = 5 * 60 * 1000L
+        const val MAX_DECODED_PCM_SAMPLES = 32_000_000
+        const val MAX_ANALYSIS_FRAMES = 16_000_000
+    }
+
     data class BeatInfo(
         val timestampMs: Long,
         val strength: Float,      // 0-1 beat strength/confidence
@@ -41,10 +48,36 @@ class BeatDetectionEngine @Inject constructor(
         uri: Uri,
         onProgress: (Float) -> Unit = {}
     ): BeatAnalysis = withContext(Dispatchers.Default) {
-        onProgress(0.1f)
+        onProgress(0.05f)
+        val format = withContext(Dispatchers.IO) { audioEngine.probeAudioFormat(uri) }
+            ?: throw IllegalArgumentException("Beat analysis could not find a decodable audio track")
+        require(format.sampleRate in 8_000..192_000 && format.channelCount in 1..8) {
+            "Beat analysis source format is outside supported bounds"
+        }
+        require(format.durationUs <= 0L || format.durationUs <= MAX_DURATION_MS * 1_000L) {
+            "Beat analysis is limited to five minutes per range"
+        }
+        if (format.durationUs > 0L) {
+            val estimatedFrames = format.durationUs.toDouble() / 1_000_000.0 * format.sampleRate
+            val estimatedSamples = estimatedFrames * format.channelCount
+            require(estimatedFrames <= MAX_ANALYSIS_FRAMES.toDouble() &&
+                estimatedSamples <= MAX_DECODED_PCM_SAMPLES.toDouble()) {
+                "Beat analysis source exceeds its bounded PCM and working-memory budget"
+            }
+        }
         // The decoder's own rate and layout: the container's can differ (HE-AAC
         // decodes at twice its stored rate), which would stretch every timestamp.
-        val decoded = withContext(Dispatchers.IO) { audioEngine.decodeToPcmWithFormat(uri) }
+        val decoded = withContext(Dispatchers.IO) {
+            audioEngine.decodeToPcmWithFormat(uri, maxSamples = MAX_DECODED_PCM_SAMPLES)
+        }
+        require(decoded.samples.isNotEmpty() && decoded.channelCount in 1..8 &&
+            decoded.sampleRate in 8_000..192_000) {
+            "Beat analysis received no decoded PCM audio"
+        }
+        require(decoded.samples.size / decoded.channelCount <= MAX_ANALYSIS_FRAMES) {
+            "Decoded beat-analysis audio exceeds its bounded working-memory budget"
+        }
+        currentCoroutineContext().ensureActive()
         onProgress(0.3f)
         val analysis = BeatAnalyzer.analyze(decoded.samples, decoded.channelCount, decoded.sampleRate) {
             ensureActive()
