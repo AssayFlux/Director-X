@@ -618,6 +618,7 @@ val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("io.github.kaleyravideo"), apacheLicense.forProject("https://github.com/KaleyraVideo/AndroidDeepFilterNet")),
     RuntimeLicensePolicy(listOf("jakarta.inject"), apacheLicense.forProject("https://github.com/jakartaee/inject")),
     RuntimeLicensePolicy(listOf("javax.inject"), apacheLicense.forProject("https://github.com/javax-inject/javax-inject")),
+    RuntimeLicensePolicy(listOf("org.tensorflow"), apacheLicense.forProject("https://www.tensorflow.org/lite")),
     RuntimeLicensePolicy(listOf("org.jspecify"), apacheLicense.forProject("https://jspecify.dev/")),
 )
 
