@@ -16,6 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.nio.ByteBuffer
 import java.security.MessageDigest
@@ -49,13 +51,21 @@ class SpecialistVisionEngine @Inject constructor(
     memoryTrimRegistry: MemoryTrimRegistry,
 ) {
     private val taskLock = Any()
+    private val analysisMutex = Mutex()
     @Volatile private var objectDetector: ObjectDetector? = null
     @Volatile private var poseLandmarker: PoseLandmarker? = null
 
     init {
         mediaPipeGate.registerRevocationHandler(::closeTasks)
         memoryTrimRegistry.register(MemoryTrimAction.UNLOAD_LARGE_MODELS, "model.specialistMediaPipeTasks") {
-            closeTasks()
+            if (!analysisMutex.tryLock()) {
+                throw IllegalStateException("Specialist vision analysis is active; defer MediaPipe task release")
+            }
+            try {
+                closeTasks()
+            } finally {
+                analysisMutex.unlock()
+            }
         }
     }
 
@@ -77,10 +87,11 @@ class SpecialistVisionEngine @Inject constructor(
     fun isPoseAvailable(): Boolean = mediaPipeGate.isConsented() && isPoseModelReady()
     fun isAvailable(): Boolean = isObjectAvailable() && isPoseAvailable()
 
-    suspend fun detectObjects(uri: Uri, onProgress: (Float) -> Unit = {}): List<ObjectDetectionFrame> {
+    suspend fun detectObjects(uri: Uri, onProgress: (Float) -> Unit = {}): List<ObjectDetectionFrame> =
+        analysisMutex.withLock {
         check(mediaPipeGate.isConsented()) { "MediaPipe object detection requires current user consent" }
         check(isObjectModelReady()) { "EfficientDet-Lite0 is missing or failed SHA-256 verification" }
-        return processFrames(uri, onProgress) { bitmap, timestamp ->
+        processFrames(uri, onProgress) { bitmap, timestamp ->
             currentCoroutineContext().ensureActive()
             val result = synchronized(taskLock) {
                 check(mediaPipeGate.isConsented()) { "MediaPipe consent was revoked during object detection" }
@@ -102,10 +113,11 @@ class SpecialistVisionEngine @Inject constructor(
         }
     }
 
-    suspend fun estimatePose(uri: Uri, onProgress: (Float) -> Unit = {}): List<PoseLandmarkFrame> {
+    suspend fun estimatePose(uri: Uri, onProgress: (Float) -> Unit = {}): List<PoseLandmarkFrame> =
+        analysisMutex.withLock {
         check(mediaPipeGate.isConsented()) { "MediaPipe pose detection requires current user consent" }
         check(isPoseModelReady()) { "Pose Landmarker Lite is missing or failed SHA-256 verification" }
-        return processFrames(uri, onProgress) { bitmap, timestamp ->
+        processFrames(uri, onProgress) { bitmap, timestamp ->
             currentCoroutineContext().ensureActive()
             val result = synchronized(taskLock) {
                 check(mediaPipeGate.isConsented()) { "MediaPipe consent was revoked during pose detection" }
