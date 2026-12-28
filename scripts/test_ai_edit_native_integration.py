@@ -161,6 +161,20 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("NativeMediaBridge.nativeCancelJob(jobId)", engine)
         self.assertIn("withContext(NonCancellable)", engine)
         self.assertNotIn("suspend fun runJob(", bridge)
+    def test_native_engine_rejects_cancelled_worker_results_and_staged_outputs(self):
+        engine = self.read("engine/core/src/engine.cpp")
+        backend = self.read("engine/host/src/backend_workers.cpp")
+        ffmpeg = self.read("engine/host/src/ffmpeg_workers.cpp")
+        self.assertIn("Job cancelled before worker result acceptance", engine)
+        self.assertIn("Job cancelled before worker output commit", engine)
+        self.assertIn("backend cancelled before output publication", backend)
+        self.assertIn("FORGE cancelled before output publication", ffmpeg)
+        self.assertIn("WAVE cancelled before output publication", ffmpeg)
+        backend_header = self.read("engine/host/include/moli/workers/backend_workers.hpp")
+        scribe_start = backend_header.index("class ScribeWorker")
+        scribe_end = backend_header.index("\\n};", scribe_start)
+        self.assertIn("estimated_memory_bytes", backend_header[scribe_start:scribe_end])
+
     def test_native_moli_workers_declare_cancellation_progress_and_memory(self):
         bridge = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
         sage_granite = self.read("engine/core/include/moli/engine/sage_granite.hpp")
