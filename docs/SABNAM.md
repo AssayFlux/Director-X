@@ -41,7 +41,7 @@ The three phases describe source-engineering scope. They do not imply build, tes
 
 As of the Alpha audit at commit `7ab6a6ec85a5d8f261959a0143e3e86fcfbf002c`, the phase documents record source-engineering closeout for Phases 1–3. The remaining work is split into:
 
-- **Engineering follow-through:** close the editor layout issues recorded below, finish any remaining user-facing progress/error surface wiring identified by source review, and keep model capability/readiness reporting truthful.
+- **Engineering follow-through:** user-facing progress is now wired for noise analysis/reduction and metadata-sidecar export in addition to export, Auto Edit/MOLI and proxy flows. The editor layout items below have source-level geometry/animation handling, but their actual rendered behavior remains a device acceptance gate. Keep model capability/readiness reporting truthful.
 - **Verification:** builds, tests, CI, physical-device playback, persistence fault injection, model quality, A/V sync, preview/export parity, performance, thermals and interruption recovery.
 - **Separately gated features:** SigLIP2/QNN compatibility, specialist-model provenance/licensing and optional capabilities not required for the baseline SABNAM path.
 
