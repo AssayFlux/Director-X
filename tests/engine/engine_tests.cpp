@@ -121,6 +121,19 @@ public:
     }
 };
 
+class ZeroMemoryTool final : public Tool {
+public:
+    explicit ZeroMemoryTool(int& calls) : calls_(calls) {}
+    std::string name() const override { return "zero-memory"; }
+    std::uint64_t estimated_memory_bytes(const Payload&) const noexcept override { return 0; }
+    ToolResult execute(const ToolContext&, const Payload&) override {
+        ++calls_;
+        return ToolResult::ok(Payload{{"ran", true}});
+    }
+private:
+    int& calls_;
+};
+
 class MemoryEstimateTool final : public Tool {
 public:
     explicit MemoryEstimateTool(int& calls) : calls_(calls) {}
@@ -167,6 +180,18 @@ void test_memory_admission_gate() {
     const auto unavailable = fail_closed.run(JobRequest{"memory-unknown", "must fail closed", Payload::object()}, plan);
     assert(!unavailable.success && calls == 1);
     assert(unavailable.error.find("telemetry unavailable") != std::string::npos);
+}
+
+void test_zero_memory_estimate_fails_closed() {
+    ToolRegistry registry;
+    int calls = 0;
+    registry.add(std::make_shared<ZeroMemoryTool>(calls));
+    Engine engine(registry);
+    const auto result = engine.run(
+        JobRequest{"zero-memory-job", "reject undeclared resources", Payload::object()},
+        JobPlan{{{"step", "zero-memory", Payload::object(), 1}}});
+    assert(!result.success && calls == 0);
+    assert(result.error.find("zero memory estimate") != std::string::npos);
 }
 
 void test_sequential_handoff() {
@@ -343,6 +368,7 @@ void test_observer_failure_is_isolated() {
 
 int main() {
     test_memory_admission_gate();
+    test_zero_memory_estimate_fails_closed();
     test_worker_input_schema_validation();
     test_sequential_handoff();
     test_retry();
