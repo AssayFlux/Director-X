@@ -12,8 +12,6 @@
 **Version:** Draft v0.2.0  
 **Copyright/licensor line:** [CONFIRM ACTUAL COPYRIGHT HOLDER AND LEGAL ENTITY — DO NOT GUESS]
 
-**Version: Draft v0.2.0**
-
 Copyright (c) 2026 [LEGAL NAME OR "AssayFlux"]. All rights reserved except as expressly granted below.
 
 By accessing, copying, building, modifying or using the Original Work, you accept these terms. If you do not accept them, do not access, copy, build, modify or use it.
@@ -151,7 +149,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### FFmpeg (upstream source; build-dependent licence)
 
-Gamma contains the upstream FFmpeg source under `third_party/Media/Codecs/FFmpeg/`. The source's `LICENSE.md` states that the default codebase is generally under the GNU Lesser General Public License version 2.1 or later, while optional GPL components and external libraries can change the licence of a resulting build. Preserve and provide the applicable upstream licence texts and notices from `Licences/Upstream/FFmpeg/` and the FFmpeg source tree. The licence expression for any distributed binary depends on its exact configure options and enabled components; do not assume LGPL-only status without reviewing the actual build manifest. Nothing in Part 1 restricts rights granted by the applicable upstream FFmpeg licence.
+Alpha contains the upstream FFmpeg source under `third_party/Media/Codecs/FFmpeg/`. The source's `LICENSE.md` states that the default codebase is generally under the GNU Lesser General Public License version 2.1 or later, while optional GPL components and external libraries can change the licence of a resulting build. Preserve and provide the applicable upstream licence texts and notices from `Licences/Upstream/FFmpeg/` and the FFmpeg source tree. The licence expression for any distributed binary depends on its exact configure options and enabled components; do not assume LGPL-only status without reviewing the actual build manifest. Nothing in Part 1 restricts rights granted by the applicable upstream FFmpeg licence.
 
 ### Other dependencies and models
 
