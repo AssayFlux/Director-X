@@ -285,6 +285,24 @@
         "sourceOfferText": null,
         "complianceNote": null
       }
+    },
+    {
+      "id": "tensorflow_lite",
+      "label": "TensorFlow Lite",
+      "version": "2.17.0",
+      "coordinate": "org.tensorflow:tensorflow-lite",
+      "catalogKeys": [
+        "tensorflowLite"
+      ],
+      "purpose": "On-device YAMNet 521-class audio event classification runtime",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "TensorFlow Lite",
+        "licenseName": "Apache License 2.0",
+        "licenseText": "Apache License 2.0. Redistribution and use are permitted under its terms; retain the license and required notices. The software is provided without warranties.",
+        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "projectUrl": "https://www.tensorflow.org/lite"
+      }
     }
   ],
   "capabilities": [
