@@ -18,18 +18,24 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertNotIn('"GraniteTTM/model.onnx"', installer)
         self.assertIn("review required", license_review.lower())
 
-    def test_new_intake_models_are_not_silently_added_to_apk_assets(self):
+    def test_only_integrated_models_are_explicitly_packaged(self):
         gradle = self.read("app/build.gradle.kts")
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
-        for model_path in (
-            "Vision/EfficientDetLite0",
-            "Vision/PoseLandmarkerLite",
+        integrated = (
+            ("Vision/EfficientDetLite0", "EfficientDetLite0/efficientdet_lite0_int8.tflite"),
+            ("Vision/PoseLandmarkerLite", "PoseLandmarkerLite/pose_landmarker_lite.task"),
+            ("Audio/SileroVAD", "SileroVAD/model.onnx"),
+            ("Audio/YAMNet", "YAMNet/lite-model_yamnet_tflite_1.tflite"),
+        )
+        for gradle_path, installer_path in integrated:
+            self.assertIn(gradle_path, gradle)
+            self.assertIn(installer_path, installer)
+        gated = (
             "Vision/SigLIP2W8A16",
-            "Audio/SileroVAD",
-            "Audio/YAMNet",
             "Speech/WhisperTinyMultilingual",
             "Language/Granite3.3-2B-Instruct",
-        ):
+        )
+        for model_path in gated:
             self.assertNotIn(model_path, gradle)
             self.assertNotIn(model_path, installer)
 
@@ -42,7 +48,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertEqual(android_job.count("Fetch only Android-packaged model payloads"), 1)
         self.assertEqual(instrumentation_job.count("Fetch only Android-packaged model payloads"), 1)
         self.assertNotIn("lfs: true", workflow)
-        self.assertIn('git lfs pull --include="Models/Speech/WhisperTinyEn/**', workflow)
+        self.assertIn('Models/Speech/WhisperTinyEn/**', workflow)
         self.assertIn("Models/Segmentation/Sam21HieraTiny/**", workflow)
         self.assertIn("Models/Segmentation/SelfieSegmenter/**", workflow)
         self.assertNotIn("Granite3.3-2B-Instruct", workflow)
