@@ -22,7 +22,7 @@ MoliMediaOrchestrator is the Android host dispatcher attached to MoliEngineBridg
 ## Media and worker boundaries
 
 - **PIXEL:** bounded image processing through Android host services.
-- **VOX / SCRIBE:** speech transcription and timestamped subtitle artifact writing. The available Whisper tiny.en path is English-only.
+- **VOX / SCRIBE:** speech transcription and timestamped subtitle artifact writing. The available Whisper tiny multilingual path is English-only.
 - **VISION:** consent/model-gated smart-reframe analysis.
 - **TRACK:** object-region tracking and motion/stabilization analysis; analysis output does not itself commit a stabilization edit.
 - **FLOW / UPSCALE:** model-backed interpolation and upscaling; unavailable until required model files/runtime are verified.
