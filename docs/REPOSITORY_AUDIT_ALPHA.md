@@ -15,6 +15,7 @@ The Alpha repository contains the Android Kotlin/Compose app, C++20 MOLI engine 
 Legal/provenance collections:
 
 - `Licences/DirectorX/LICENSE` — Director X-authored material terms.
+- `docs/PROJECT_LICENSING_DECISIONS.md` — owner-provided mixed-licence, monetization, brand and platform direction.
 - `Licences/Upstream/` — copied upstream license texts and original third-party notices.
 - `Notices/Upstream/` — component distribution summaries.
 - `Acknowledgements/Upstream/` — upstream acknowledgements.
@@ -27,11 +28,13 @@ Legal/provenance collections:
 
 The central indexes are navigation aids. Preserve upstream source-tree notices, nested notices, exceptions, patent terms and file-level notices.
 
-## 2. Project-authored license — release blocker
+## 2. Project-authored licence — mixed model selected; release blocker remains
 
-The Director X license is custom restrictive, non-commercial project terms; it is not an OSI-approved open-source license. The checked-in text contains unresolved legal placeholders for licensor legal identity, governing law/jurisdiction, court venue, contact details and Schedule A ownership scope. Its contribution grant and restrictions also require qualified legal review.
+The owner has selected a mixed model: Director X-authored material is intended to remain proprietary, while each third-party component retains its own upstream licence. The intended product model is Google Play distribution with in-app purchases and subscriptions and no advertising. The owner-provided brand/founder attribution is AssayFlux™ / Md Safarujjaman. These directions are recorded in [PROJECT_LICENSING_DECISIONS.md](PROJECT_LICENSING_DECISIONS.md); they do not independently establish copyright ownership, contributor assignments, legal-entity status or trademark registration.
 
-Engineering must not invent legal identity, ownership, jurisdiction, venue, address, contribution rights or legal permissions. The rights holder and qualified counsel must resolve and approve these fields and confirm that the terms match the intended repository visibility, contribution model, app distribution and commercial product model. Do not replace the terms with MIT/Apache/GPL or describe the project as open source without an explicit rights-holder decision.
+The checked-in project terms remain **DRAFT — NOT RELEASE-READY**. Their current body contains non-commercial restrictions and unresolved placeholders for licensor identity, governing law/jurisdiction, court venue, contact details and Schedule A ownership scope. They are not final Google Play end-user terms, commercial distribution terms or subscription terms, and must not be used as the completed app licence.
+
+Engineering must not invent legal identity, ownership, jurisdiction, venue, contact details, contributor assignments or permissions. The actual rights holder and qualified counsel must resolve the scope of project-authored material and approve terms compatible with the intended business model. Part 1 must never narrow rights granted by MIT, Apache-2.0, BSD, zlib, LGPL, GPL, CC0 or another upstream licence.
 
 ## 3. Third-party software and tools
 
