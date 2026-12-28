@@ -119,6 +119,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("Models/Vision/PoseLandmarkerLite/pose_landmarker_lite.task", workflow)
         self.assertIn("engine.detectObjects(uri)", device_test)
         self.assertIn("engine.estimatePose(uri)", device_test)
+        self.assertIn("engine.detectObjects(stillUri)", device_test)
+        self.assertIn("engine.estimatePose(stillUri)", device_test)
         self.assertIn("gate.revokeConsent()", device_test)
     def test_moli_catalogue_has_explicit_dispatch_and_resource_owners(self):
         catalog = self.read("engine/core/include/moli/engine/workers.hpp")
