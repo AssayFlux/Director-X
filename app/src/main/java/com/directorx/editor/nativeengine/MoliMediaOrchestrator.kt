@@ -449,7 +449,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             ) {
                 if (includeAudioModels && ready("VOX")) {
                     try {
-                        val transcript = runAiEditAnalysisWorker("VOX", uri)
+                        val transcript = runAiEditAnalysisWorker("VOX", uri, languageCode = request.languageCode)
                         val sourceSegments = transcript.optJSONArray("segments") ?: JSONArray()
                         val segments = JSONArray()
                         for (index in 0 until minOf(sourceSegments.length(), MAX_AI_EDIT_TRANSCRIPT_SEGMENTS)) {
@@ -458,9 +458,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
                                 .put("endMs", segment.optLong("end_ms")).put("text", segment.optString("text").take(180)))
                         }
                         item.put("speech", JSONObject()
-                            .put("engine", "Whisper tiny.en ONNX")
-                            .put("languageScope", "English-only model")
-                            .put("language", transcript.optString("language"))
+                            .put("engine", "Whisper multilingual ONNX")
+                            .put("languageScope", "explicit language selected in the AI Edit panel")
+                            .put("language", transcript.optString("language", request.languageCode))
                             .put("segments", segments))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -1429,6 +1429,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         codename: String,
         uri: Uri,
         durationMs: Long? = null,
+        languageCode: String? = null,
     ): JSONObject = withContext(Dispatchers.IO) {
         val worker = codename.trim().uppercase()
         require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "YAMNET", "OBJECTS", "POSE", "BEAT")) {
@@ -1439,6 +1440,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         }
         check(isWorkerAvailable(worker)) { "MOLI $worker analysis worker is unavailable" }
         val inputs = JSONObject().put("uri", uri.toString())
+        if (worker == "VOX") inputs.put("language", languageCode ?: "en")
         if (worker == "VISION") inputs.put("target_aspect_ratio", 9.0 / 16.0)
         if (worker == "SCENE") {
             require(durationMs != null && durationMs > 0L) { "SCENE requires a verified source duration" }
