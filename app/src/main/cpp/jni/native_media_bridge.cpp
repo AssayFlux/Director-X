@@ -2312,7 +2312,17 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
             while(true){if(interruptJob(job.get()))return AVERROR_EXIT;int r=av_buffersink_get_frame(sink,filtered);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
                 if(filtered->pts!=AV_NOPTS_VALUE)filtered->pts=av_rescale_q(filtered->pts,av_buffersink_get_time_base(sink),codec->time_base);
                 r=avcodec_send_frame(codec,filtered);av_frame_unref(filtered);if(r<0)return r;
-                r=drain_enc(codec,out_index);if(r<0)return r;++*count;}
+                r=drain_enc(codec,out_index);if(r<0)return r;++*count;
+                if (out_index == voi) {
+                    AVRational rate = av_guess_frame_rate(in, in->streams[vi], nullptr);
+                    if (rate.num > 0 && rate.den > 0) {
+                        const double expected = std::max(1.0,
+                            static_cast<double>(end_ms - start_ms) * rate.num /
+                            (1000.0 * rate.den));
+                        updateJobProgress(job, 0.5 + 0.49 *
+                            static_cast<double>(*count) / expected);
+                    }
+                }}
         };
         auto decode=[&](AVCodecContext* decoder,AVFilterContext* src,AVFilterContext* sink,
                         AVCodecContext* encoder,int out_index,uint64_t* count,AVStream* stream)->int{
@@ -2343,7 +2353,18 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if(status<0){avformat_flush(in);status=0;}else avformat_flush(in);
         while(!interruptJob(job.get())){
             status=av_read_frame(in,pkt);if(status==AVERROR_EOF){status=0;break;}if(status<0)break;
-            if(pkt->stream_index==vi){status=avcodec_send_packet(vd,pkt);av_packet_unref(pkt);
+            if (pkt->stream_index == vi) {
+                const int64_t timestamp = pkt->pts != AV_NOPTS_VALUE ? pkt->pts : pkt->dts;
+                if (timestamp != AV_NOPTS_VALUE) {
+                    const int64_t origin = in->streams[vi]->start_time == AV_NOPTS_VALUE
+                        ? 0 : in->streams[vi]->start_time;
+                    const int64_t range_start = origin + av_rescale_q(start_ms, AVRational{1,1000}, in->streams[vi]->time_base);
+                    const int64_t range_end = origin + av_rescale_q(end_ms, AVRational{1,1000}, in->streams[vi]->time_base);
+                    updateJobProgress(job, 0.05 + 0.45 *
+                        static_cast<double>(timestamp - range_start) /
+                        static_cast<double>(std::max<int64_t>(1, range_end - range_start)));
+                }
+                status=avcodec_send_packet(vd,pkt);av_packet_unref(pkt);
                 if(status>=0)status=decode(vd,vs,vout,ve,voi,&vframes,in->streams[vi]);}
             else if(with_audio&&pkt->stream_index==ai){status=avcodec_send_packet(ad,pkt);av_packet_unref(pkt);
                 if(status>=0)status=decode(ad,as,aout,ae,aoi,&aframes,in->streams[ai]);}
