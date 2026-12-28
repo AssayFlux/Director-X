@@ -191,7 +191,7 @@
     <string name="settings_open_source_licenses_action">Open</string>
     <string name="settings_open_source_licenses_close">Close</string>
     <string name="opensource_licenses_title">Third-party notices</string>
-    <string name="opensource_licenses_subtitle">Licenses and source links for %1$d resolved third-party software dependencies in this build. Native libraries, models and other assets are documented separately where applicable.</string>
+    <string name="opensource_licenses_subtitle">Licenses and source links for %1$d third-party software notices shown here. Native libraries, models and other non-code assets are documented separately.</string>
     <string name="opensource_licenses_project_terms_note">These notices cover third-party software dependencies only. Director X-authored material is governed by separate project terms. The current repository terms are a draft and are not release clearance. Tap to view the project terms.</string>
     <string name="opensource_licenses_artifact_label">Artifact</string>
     <string name="opensource_licenses_license_label">License</string>
