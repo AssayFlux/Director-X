@@ -84,6 +84,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         bundled = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
         gradle = self.read("app/build.gradle.kts")
         workflow = self.read(".github/workflows/code-quality.yml")
+        device_test = self.read("app/src/androidTest/java/com/directorx/editor/engine/SpecialistVisionDeviceAcceptanceTest.kt")
         self.assertIn("0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb", engine)
         self.assertIn("59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a", engine)
         self.assertIn("mediaPipeGate.isConsented()", engine)
@@ -109,6 +110,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('include("EfficientDetLite0/efficientdet_lite0_int8.tflite", "PoseLandmarkerLite/pose_landmarker_lite.task")', gradle)
         self.assertIn("Models/Vision/EfficientDetLite0/efficientdet_lite0_int8.tflite", workflow)
         self.assertIn("Models/Vision/PoseLandmarkerLite/pose_landmarker_lite.task", workflow)
+        self.assertIn("engine.detectObjects(uri)", device_test)
+        self.assertIn("engine.estimatePose(uri)", device_test)
+        self.assertIn("gate.revokeConsent()", device_test)
     def test_native_host_dispatches_to_checksum_verified_granite_model(self):
         host = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliPhaseTwoWorkerHost.kt")
         orchestrator = self.read("app/src/main/java/com/directorx/editor/nativeengine/MoliMediaOrchestrator.kt")
