@@ -143,21 +143,27 @@ class SileroVadEngine @Inject constructor(
                     frame.fill(0f, CONTEXT_SAMPLES + available, INPUT_SAMPLES)
                 }
 
-                val audioTensor = OnnxTensor.createTensor(
-                    environment, FloatBuffer.wrap(frame), longArrayOf(1L, INPUT_SAMPLES.toLong())
-                )
-                val stateTensor = OnnxTensor.createTensor(
-                    environment, FloatBuffer.wrap(recurrentState), longArrayOf(2L, 1L, 128L)
-                )
-                val sampleRateTensor = OnnxTensor.createTensor(
-                    environment, LongBuffer.wrap(longArrayOf(SAMPLE_RATE.toLong())), longArrayOf(1L)
-                )
+                // Tensor creation itself can fail (native allocation pressure).
+                // Own each tensor immediately so a later allocation failure cannot
+                // leak an earlier ONNX native buffer.
+                var audioTensor: OnnxTensor? = null
+                var stateTensor: OnnxTensor? = null
+                var sampleRateTensor: OnnxTensor? = null
                 try {
+                    audioTensor = OnnxTensor.createTensor(
+                        environment, FloatBuffer.wrap(frame), longArrayOf(1L, INPUT_SAMPLES.toLong())
+                    )
+                    stateTensor = OnnxTensor.createTensor(
+                        environment, FloatBuffer.wrap(recurrentState), longArrayOf(2L, 1L, 128L)
+                    )
+                    sampleRateTensor = OnnxTensor.createTensor(
+                        environment, LongBuffer.wrap(longArrayOf(SAMPLE_RATE.toLong())), longArrayOf(1L)
+                    )
                     session.session.run(
                         mapOf(
-                            "input" to audioTensor,
-                            "state" to stateTensor,
-                            "sr" to sampleRateTensor,
+                            "input" to requireNotNull(audioTensor),
+                            "state" to requireNotNull(stateTensor),
+                            "sr" to requireNotNull(sampleRateTensor),
                         )
                     ).use { result ->
                         val probabilityTensor = result.get("output").get() as OnnxTensor
@@ -178,9 +184,9 @@ class SileroVadEngine @Inject constructor(
                         nextState.get(recurrentState)
                     }
                 } finally {
-                    audioTensor.close()
-                    stateTensor.close()
-                    sampleRateTensor.close()
+                    sampleRateTensor?.close()
+                    stateTensor?.close()
+                    audioTensor?.close()
                 }
 
                 // The last 64 samples of this frame become the next frame's context.
