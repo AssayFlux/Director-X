@@ -1,6 +1,6 @@
 # Director X documentation — Alpha
 
-**Current source of truth:** branch `Alpha`, commit `3546fa264147d87fce0090a658ff754b20f2d627` (28 December 2026).
+**Current source of truth:** branch `Alpha`. The current audited commit and verification run are recorded in [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.md); do not rely on a stale SHA copied into this index.
 
 ## Current repository and release records
 
@@ -9,7 +9,7 @@
 - [Resolved dependency inventory](DEPENDENCY_INVENTORY_ALPHA.md) — CI-generated release runtime dependency inventory and scope limits.
 - [SABNAM](SABNAM.md) — product identity and AI editing architecture, phases and acceptance boundaries.
 - [Current engineering status](CURRENT_STATUS.md) — implementation and verification status; check the audit SHA before relying on a snapshot.
-- [Model catalogue](models.md) and [AI model notices](AI_MODEL_NOTICES.md) — model inventory, provenance and rights boundaries.
+- [Model catalogue](models.md), [model asset packaging](model-assets-integration.md), and [AI model notices](AI_MODEL_NOTICES.md) — current bundle manifest, provenance and rights boundaries.
 - [Security guidance](security/engine-security.md) and [deployment isolation](security/deployment-isolation.md) — implemented controls, limitations and operator requirements.
 - [Privacy policy draft](privacy-policy.md) and [Play Data Safety worksheet](play-data-safety.md) — source-level drafts only; neither is a verified release declaration.
 - [Repository workflows](development/repository-workflows.md) — CI workflow responsibilities and verification boundaries.
@@ -21,7 +21,7 @@
 - [Offline AI editing integration plan](AUTONOMOUS_AI_EDITING_INTEGRATION_PLAN.md)
 - [Three-phase AI editing implementation](AI_EDITING_THREE_PHASE_IMPLEMENTATION.md)
 - [Phase 2](AI_EDITING_PHASE2.md) and [Phase 3](AI_EDITING_PHASE3.md)
-- [Offline model pack](offline-model-pack.md)
+- [Offline model pack](offline-model-pack.md) — target architecture; distinguish from current bundled inventory.
 - [FFmpeg native promotion](ffmpeg-native-promotion.md)
 - [Firebase backend setup](FIREBASE_BACKEND_SETUP.md)
 - [Google Play release checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
