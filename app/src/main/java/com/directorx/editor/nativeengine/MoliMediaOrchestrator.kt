@@ -550,6 +550,16 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 unavailableSignals.put(reason)
             }
         }
+        modelCapabilities.put("WHISPER_MULTILINGUAL", JSONObject()
+            .put("registered", false)
+            .put("available", false)
+            .put("availability", "blocked_missing_tokenizer")
+            .put("reason", "The multilingual tokenizer sidecar and language-token decoder contract are not integrated"))
+        modelCapabilities.put("SIGLIP2", JSONObject()
+            .put("registered", false)
+            .put("available", false)
+            .put("availability", "blocked_runtime_compatibility")
+            .put("reason", "The staged W8A16 archive requires a compatible QNN execution provider/runtime that is not integrated"))
         unavailableSignals.put(
             "Whisper multilingual: tokenizer sidecar and multilingual decoder/language-token contract are not integrated"
         )
