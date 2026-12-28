@@ -1491,7 +1491,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     .put("size_bytes", result.output.length())
             }
             "VOX" -> {
-                val result = voxTranscribe(uri, onProgress)
+                val result = voxTranscribe(uri, onProgress, inputs.optString("language", "en"))
                 val segments = JSONArray()
                 result.segments.forEach { segment ->
                     segments.put(JSONObject()
