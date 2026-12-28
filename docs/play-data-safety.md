@@ -7,9 +7,9 @@
 > **Current audit note — 28 December 2026:** The current repository audit is [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.md). Older source SHA and workflow references retained elsewhere in this document are historical and must not be read as verification of the current Alpha state.
 
 
-**Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration. Updated 13 December 2026 for Firebase anonymous identity, Play subscriptions, secret codes and account deletion; no release network capture or deployed-backend verification has been added.  
-**Audit date:** 13 December 2026  
-**Source review baseline:** `ac334ea02c2fea30d426940ae15043c61dba3143`
+**Status:** ENGINEERING REFERENCE ONLY — not a completed Play Console declaration. Updated 28 December 2026 for current Alpha model packaging, Firebase anonymous identity, Play subscriptions, secret codes and account deletion; no release network capture or deployed-backend verification has been added.  
+**Audit date:** 28 December 2026  
+**Source review baseline:** use the exact audited Alpha commit in [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.md); earlier SHA references are historical.
 
 This worksheet is a source-level inventory, not a legal declaration or verified network audit. Reconcile it against the exact release merged manifest, resolved runtime SDKs, device network captures, provider contracts and the current Play Console form. Do not copy answers into Play Console without that verification.
 
