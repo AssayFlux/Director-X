@@ -81,6 +81,7 @@ class OpenSourceLicensesTest {
     fun requiredApacheDependenciesAreMarkedApacheLicensed() {
         val apacheArtifacts = listOf(
             "com.google.mediapipe:tasks-vision",
+            "org.tensorflow:tensorflow-lite",
             "com.airbnb.android:lottie-compose",
             "com.squareup.okhttp3:okhttp",
             "io.github.kaleyravideo:android-deepfilternet",
