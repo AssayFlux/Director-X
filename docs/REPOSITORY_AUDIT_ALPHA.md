@@ -35,7 +35,7 @@ Engineering must not invent legal identity, ownership, jurisdiction, venue, addr
 
 ## 3. Third-party software and tools
 
-`.gitmodules` declares seven submodules:
+`.gitmodules` declares seven submodules. Exact Alpha gitlink SHAs and central license/notice copies are recorded in [the pinned submodule inventory](../Licences/Upstream/Submodules/README.md): ONNX, libprotobuf-mutator, Emscripten SDK, Imath, minizip-ng, pybind11 and RapidJSON.
 
 1. ONNX
 2. Google libprotobuf-mutator
