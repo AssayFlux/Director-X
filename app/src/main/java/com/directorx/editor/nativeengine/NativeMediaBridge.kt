@@ -14,8 +14,6 @@ internal object NativeMediaBridge {
     external fun nativeCancelJob(jobId: Long): Boolean
     external fun nativeReleaseJob(jobId: Long): Boolean
     external fun nativeGetJobProgress(jobId: Long): Float
-    external fun nativeProbeFile(jobId: Long, absolutePath: String): String
-    external fun nativeProbeFd(jobId: Long, fileDescriptor: Int): String
     external fun nativeStreamCopyTrim(jobId: Long, inputPath: String, outputPath: String, startMs: Long, endMs: Long): String
     external fun nativeExtractSubtitleTrack(jobId: Long, inputPath: String, outputPath: String, streamIndex: Int): String
     external fun nativeConcatenate(jobId: Long, inputPaths: Array<String>, outputPath: String): String
@@ -95,11 +93,6 @@ internal object NativeMediaBridge {
 
     fun isFfmpegLinked(): Boolean = libraryLoaded &&
         runCatching { diagnostics().contains("ffmpeg=c-api-linked") }.getOrDefault(false)
-
-    fun probeFile(jobId: Long, absolutePath: String): String {
-        require(absolutePath.isNotBlank()) { "Media path must not be blank" }
-        return nativeProbeFile(jobId, absolutePath)
-    }
 
     fun streamCopyTrim(jobId: Long, inputPath: String, outputPath: String, startMs: Long, endMs: Long): String {
         require(inputPath.isNotBlank() && outputPath.isNotBlank())
