@@ -1,8 +1,9 @@
 name: Director X | Code Quality
 
 on:
-  # Deliberately manual during the engineering-first build phase.
-  # Restore push/pull_request triggers only after implementation is complete.
+  push:
+    branches:
+      - Alpha
   workflow_dispatch:
 
 permissions:
