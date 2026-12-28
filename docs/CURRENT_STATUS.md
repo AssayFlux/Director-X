@@ -45,7 +45,7 @@ The project preview, revision-bound patch path, stale-preview rejection, undoabl
 
 ## Remaining engineering priorities
 
-1. Keep model delivery fail-closed: the Alpha Code Quality workflow checks out source without downloading every LFS object, then fetches only the Whisper tiny.en, Kokoro/Piper TTS, SAM2 and SelfieSegmenter payloads required by Android packaging. The repository-only job fetches no model weights; Gradle rejects unresolved LFS pointer files before bundled assets are packaged. A Python regression contract protects this selective-fetch policy.
+1. Keep model delivery fail-closed: the Alpha Code Quality workflow checks out source without downloading every LFS object. Both Android build and instrumentation jobs fetch the complete set of Android-packaged model payloads (Silero VAD, YAMNet and its class map, EfficientDet-Lite0, Pose Landmarker Lite, Whisper tiny.en, Kokoro/Piper TTS, SAM2 and SelfieSegmenter); the repository-only job fetches no model weights. Gradle rejects unresolved LFS pointer files before bundled assets are packaged. A Python regression contract protects this selective-fetch policy.
 2. Complete transaction rollback/recovery and audit cancellation/resource declarations across every Android-hosted and native worker. The critical AI preview and native media cancellation paths are hardened, but this is not yet proof that every adapter is interruption-safe.
 3. Extend typed AI-edit operations only when the canonical ProjectDocument, preview and export paths support the same semantics.
 4. Route remaining media operations through MOLI where this adds admission, cancellation, progress or stable failure handling; retain direct typed native calls where they are already the safer boundary.
