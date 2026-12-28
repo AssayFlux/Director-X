@@ -178,11 +178,11 @@ object AiToolRequirements {
     private val DEFAULTS: Map<Tool, ToolRequirement> = mapOf(
         Tool.AUTO_CAPTIONS to ToolRequirement(
             tool = Tool.AUTO_CAPTIONS,
-            modelDisplayName = "Whisper tiny.en (ONNX)",
+            modelDisplayName = "Whisper tiny multilingual (ONNX)",
             estimatedBytes = 0L,
-            license = "Apache-2.0 (model: MIT)",
-            sourceUrl = "https://huggingface.co/onnx-community/whisper-tiny.en",
-            modelRegistryId = "whisper.tiny.en.onnx",
+            license = "Apache-2.0 runtime; MIT model weights",
+            sourceUrl = "https://huggingface.co/onnx-community/whisper-tiny",
+            modelRegistryId = "whisper.tiny.multilingual.onnx",
             deliveryMode = DeliveryMode.BUILT_IN,
             fdroidPosture = FdroidPosture.OK,
             runtimeChecksum = RuntimeChecksumBehavior.BUILD_ARTIFACT_PINNED,
