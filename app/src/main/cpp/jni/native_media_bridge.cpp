@@ -468,7 +468,10 @@ int concatenateInputs(const std::vector<std::string>& input_paths, const std::st
     std::vector<int> stream_map;
     int64_t global_offset_us = 0;
     uint64_t packets_written = 0;
-    for (const std::string& path : input_paths) {
+    for (size_t input_index = 0; input_index < input_paths.size(); ++input_index) {
+        const std::string& path = input_paths[input_index];
+        updateJobProgress(job, 0.05 + 0.9 *
+            static_cast<double>(input_index) / static_cast<double>(input_paths.size()));
         if (interruptJob(job.get())) { status = AVERROR_EXIT; break; }
         AVFormatContext* input = avformat_alloc_context();
         if (input == nullptr) { status = AVERROR(ENOMEM); break; }
@@ -565,6 +568,8 @@ int concatenateInputs(const std::vector<std::string>& input_paths, const std::st
         }
         avformat_close_input(&input);
         if (status < 0) break;
+        updateJobProgress(job, 0.05 + 0.9 *
+            static_cast<double>(input_index + 1) / static_cast<double>(input_paths.size()));
     }
     if (status >= 0 && packets_written == 0) status = AVERROR_INVALIDDATA;
     if (status >= 0 && output != nullptr) status = av_write_trailer(output);
