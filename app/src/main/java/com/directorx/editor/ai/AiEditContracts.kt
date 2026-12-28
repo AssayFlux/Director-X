@@ -135,6 +135,20 @@ sealed interface AiEditOperation {
         val params: Map<String, Float> = emptyMap(),
     ) : AiEditOperation
 
+    /** Set the clip's geometric presentation without changing its source media. */
+    data class SetClipTransform(
+        override val operationId: String,
+        val targetClipOperationId: String,
+        val rotationDegrees: Float = 0f,
+        val scaleX: Float = 1f,
+        val scaleY: Float = 1f,
+        val positionX: Float = 0f,
+        val positionY: Float = 0f,
+        val opacity: Float = 1f,
+        val flipHorizontal: Boolean = false,
+        val flipVertical: Boolean = false,
+    ) : AiEditOperation
+
     data class AddTransition(
         override val operationId: String,
         val fromOperationId: String,
@@ -173,6 +187,11 @@ data class AiEditPlan(
             .map { it.targetClipOperationId }
         require(speedTargets.toSet().size == speedTargets.size) {
             "A placed clip can receive only one AI speed operation"
+        }
+        val transformTargets = operations.filterIsInstance<AiEditOperation.SetClipTransform>()
+            .map { it.targetClipOperationId }
+        require(transformTargets.toSet().size == transformTargets.size) {
+            "A placed clip can receive only one AI transform operation"
         }
         operations.forEach { operation ->
             when (operation) {
@@ -242,6 +261,19 @@ data class AiEditPlan(
                         require(value.isFinite() && value in range.min..range.max) {
                             "AI clip effect parameter $name is outside its supported range"
                         }
+                    }
+                }
+                is AiEditOperation.SetClipTransform -> {
+                    require(operation.targetClipOperationId in clipOperationIds) {
+                        "Clip transform must target a placed video clip"
+                    }
+                    require(operation.rotationDegrees.isFinite() && operation.rotationDegrees in -3_600f..3_600f &&
+                        operation.scaleX.isFinite() && operation.scaleX in 0.1f..10f &&
+                        operation.scaleY.isFinite() && operation.scaleY in 0.1f..10f &&
+                        operation.positionX.isFinite() && operation.positionX in -2f..2f &&
+                        operation.positionY.isFinite() && operation.positionY in -2f..2f &&
+                        operation.opacity.isFinite() && operation.opacity in 0f..1f) {
+                        "AI clip transform contains values outside the supported bounds"
                     }
                 }
                 is AiEditOperation.AddTransition -> {
