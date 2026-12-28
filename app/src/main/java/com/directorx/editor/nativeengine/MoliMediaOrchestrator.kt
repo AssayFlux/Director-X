@@ -328,7 +328,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                         warnings.put("Scene analysis unavailable for ${asset.id}: ${failure.message ?: "frame sampling failed"}")
                     }
                 }
-                if (ready("VISION")) {
+                if (includeVisionModels && ready("VISION")) {
                     try {
                         val vision = runAiEditAnalysisWorker("VISION", uri)
                         val sourceCrops = vision.optJSONArray("crop_windows") ?: JSONArray()
@@ -352,14 +352,14 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } else {
                     warnings.put("Vision analysis skipped for ${asset.id}: model or user consent is unavailable")
                 }
-                if (ready("OBJECTS")) {
+                if (includeVisionModels && ready("OBJECTS")) {
                     try {
                         val objects = runAiEditAnalysisWorker("OBJECTS", uri)
                         val sourceFrames = objects.optJSONArray("frames") ?: JSONArray()
                         val compactFrames = JSONArray()
-                        val stride = maxOf(1, (sourceFrames.length() + 11) / 12)
+                        val stride = maxOf(1, (sourceFrames.length() + 7) / 8)
                         var frameIndex = 0
-                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 12) {
+                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 8) {
                             val frame = sourceFrames.optJSONObject(frameIndex)
                             if (frame == null) {
                                 frameIndex += stride
@@ -367,7 +367,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                             }
                             val sourceDetections = frame.optJSONArray("detections") ?: JSONArray()
                             val detections = JSONArray()
-                            for (index in 0 until minOf(sourceDetections.length(), 5)) {
+                            for (index in 0 until minOf(sourceDetections.length(), 3)) {
                                 val detection = sourceDetections.optJSONObject(index) ?: continue
                                 detections.put(JSONObject().put("label", detection.optString("label").take(60))
                                     .put("score", detection.optDouble("score"))
@@ -389,14 +389,14 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } else {
                     warnings.put("Object detection skipped for ${asset.id}: EfficientDet model or current MediaPipe consent is unavailable")
                 }
-                if (ready("POSE")) {
+                if (includeVisionModels && ready("POSE")) {
                     try {
                         val poseResult = runAiEditAnalysisWorker("POSE", uri)
                         val sourceFrames = poseResult.optJSONArray("frames") ?: JSONArray()
                         val compactFrames = JSONArray()
-                        val stride = maxOf(1, (sourceFrames.length() + 11) / 12)
+                        val stride = maxOf(1, (sourceFrames.length() + 5) / 6)
                         var frameIndex = 0
-                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 12) {
+                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 6) {
                             val frame = sourceFrames.optJSONObject(frameIndex)
                             if (frame == null) {
                                 frameIndex += stride
@@ -404,7 +404,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                             }
                             val sourcePoses = frame.optJSONArray("poses") ?: JSONArray()
                             val poses = JSONArray()
-                            for (poseIndex in 0 until minOf(sourcePoses.length(), 2)) {
+                            for (poseIndex in 0 until minOf(sourcePoses.length(), 1)) {
                                 val sourceLandmarks = sourcePoses.optJSONArray(poseIndex) ?: continue
                                 val landmarks = JSONArray()
                                 for (pointIndex in 0 until minOf(sourceLandmarks.length(), 33)) {
@@ -432,7 +432,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.AUDIO ||
                 asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO
             ) {
-                if (ready("VOX")) {
+                if (includeAudioModels && ready("VOX")) {
                     try {
                         val transcript = runAiEditAnalysisWorker("VOX", uri)
                         val sourceSegments = transcript.optJSONArray("segments") ?: JSONArray()
@@ -455,7 +455,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } else {
                     warnings.put("Speech transcription skipped for ${asset.id}: verified Whisper tiny.en model is not ready")
                 }
-                if (ready("VAD")) {
+                if (includeAudioModels && ready("VAD")) {
                     try {
                         val vad = runAiEditAnalysisWorker("VAD", uri)
                         val sourceIntervals = vad.optJSONArray("segments") ?: JSONArray()
@@ -477,14 +477,14 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     warnings.put("Speech activity detection skipped for ${asset.id}: verified Silero VAD model is not ready")
                 }
 
-                if (ready("YAMNET")) {
+                if (includeAudioModels && ready("YAMNET")) {
                     try {
                         val events = runAiEditAnalysisWorker("YAMNET", uri)
                         val sourceWindows = events.optJSONArray("windows") ?: JSONArray()
                         val compactWindows = JSONArray()
-                        val stride = maxOf(1, (sourceWindows.length() + 23) / 24)
+                        val stride = maxOf(1, (sourceWindows.length() + 11) / 12)
                         var index = 0
-                        while (index < sourceWindows.length() && compactWindows.length() < 24) {
+                        while (index < sourceWindows.length() && compactWindows.length() < 12) {
                             val window = sourceWindows.optJSONObject(index)
                             if (window != null) {
                                 val sourceClasses = window.optJSONArray("classes") ?: JSONArray()
@@ -511,7 +511,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     warnings.put("Audio event classification skipped for ${asset.id}: verified YAMNet model or class map is not ready")
                 }
 
-                if (asset.durationMs <= MAX_AI_EDIT_RHYTHM_ANALYSIS_MS) {
+                if (includeAudioModels && asset.durationMs <= MAX_AI_EDIT_RHYTHM_ANALYSIS_MS) {
                     try {
                         val rhythm = runAiEditAnalysisWorker("BEAT", uri)
                         val sourceBeats = rhythm.optJSONArray("beats") ?: JSONArray()
