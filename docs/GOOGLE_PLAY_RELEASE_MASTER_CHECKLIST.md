@@ -18,7 +18,7 @@ The current source audit is [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.m
 |---|---|---|
 | Source engineering | SABNAM Phases 1–3 are recorded as source-engineering closeout. Runtime/device acceptance remains separate. | Partial |
 | Code Quality CI | Workflow is configured for repository contracts, Android tests/compile/lint/native checks and API 35 emulator instrumentation. Check the live Alpha run for exact commit and final conclusions. | Not verified until all jobs pass |
-| Project license | Custom restrictive non-commercial draft; legal identity, jurisdiction, contact and ownership schedule placeholders remain. | **Blocked** |
+| Project license | Draft proprietary terms are not a final app EULA; owner/legal identity and ownership scope require confirmation. This is not a source-engineering or Code Quality CI blocker. | Owner/legal evidence required for production distribution |
 | Third-party software | Upstream license/notice/acknowledgement catalogues exist. Exact release SBOM, native and submodule reconciliation remains required. | **Blocked** |
 | FFmpeg | Four ABI manifests record LGPL-only configuration with GPL/version3/nonfree disabled. Signed package hashes and corresponding-source/relinking obligations still need release-candidate verification. | **Blocked** |
 | Models and non-code assets | 17 model/sidecar files are packaged. Multiple segmentation, TTS, voice, tokenizer, lexicon and other asset rights rows remain unresolved. | **Blocked** |
@@ -28,9 +28,11 @@ The current source audit is [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.m
 | Signed AAB | Production workflow now requires the fail-closed legal approval validator before signing material is loaded or an AAB is built. | **Blocked pending approval** |
 | Physical devices | API 35 emulator and representative physical-device playback, export, recovery, thermal and compatibility acceptance are not established by this documentation audit. | **Not verified** |
 
-A green CI run is necessary for its configured checks but does not establish legal rights, privacy compliance, device acceptance or release readiness.
+A green CI run is necessary for its configured checks but does not establish legal rights, privacy compliance, device acceptance or release readiness. Commercial licensing review must not block development, QA, unit tests, static analysis or Code Quality CI. The production signing/distribution gate remains separate and must validate the rights for the exact binaries and assets actually included; it must never be satisfied by fabricated approvals.
 
 ## 2. Project license and ownership
+
+**Engineering policy:** do not make an unresolved commercial-licence document a blocker for source engineering, QA APKs, test execution or Code Quality CI. Keep the production distribution gate separate. Use upstream commercial permissions exactly as granted, retain all required credits/notices, and exclude any asset whose redistribution rights are not established from the production package. The custom Director X project terms are not a substitute for a customer-facing commercial app agreement.
 
 - [ ] Rights holder confirms the legal person/entity that owns Director X-authored code, UI, graphics, branding and documentation.
 - [ ] Rights holder approves the intended distribution model: proprietary/source-available or an explicitly selected open-source license. Current custom non-commercial terms are not OSI-approved open source.
