@@ -146,6 +146,8 @@ data class EditorAiState(
     val aiEditModelInstalled: Boolean = false,
     val aiEditModelInstalling: Boolean = false,
     val aiEditIsRunning: Boolean = false,
+    val aiEditProgress: Float = 0f,
+    val aiEditProgressMessage: String? = null,
     val aiEditSummary: String? = null,
     val aiEditWarnings: List<String> = emptyList(),
     val aiEditError: String? = null,
