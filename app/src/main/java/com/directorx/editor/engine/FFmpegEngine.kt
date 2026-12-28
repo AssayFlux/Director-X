@@ -406,7 +406,13 @@ class FFmpegEngine @Inject constructor(
             return false
         }
         val jobId = runCatching { NativeMediaBridge.nativeCreateJob() }.getOrDefault(0L)
-        if (jobId <= 0L) return false
+        if (jobId <= 0L) {
+            _lastNativeFailure.value = NativeMediaFailure(
+                NativeMediaFailureCategory.RUNTIME_ERROR,
+                detail = "Unable to allocate a native media job",
+            )
+            return false
+        }
 
         // The worker is deliberately independent of the caller Job. On caller
         // cancellation we signal native cancellation, then join the operation
@@ -444,12 +450,20 @@ class FFmpegEngine @Inject constructor(
             }, "DirectorX-NativeMedia-$jobId").apply { isDaemon = true }
         } catch (failure: Throwable) {
             runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+            _lastNativeFailure.value = NativeMediaFailure(
+                NativeMediaFailureCategory.RUNTIME_ERROR,
+                detail = failure.message ?: failure.javaClass.simpleName,
+            )
             throw failure
         }
         try {
             worker.start()
         } catch (failure: Throwable) {
             runCatching { NativeMediaBridge.nativeReleaseJob(jobId) }
+            _lastNativeFailure.value = NativeMediaFailure(
+                NativeMediaFailureCategory.RUNTIME_ERROR,
+                detail = failure.message ?: failure.javaClass.simpleName,
+            )
             throw failure
         }
 
