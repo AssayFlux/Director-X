@@ -74,3 +74,7 @@ The latest user-reported editor issues are part of SABNAM's acceptance scope: (1
 ## Verification boundary
 
 This plan records source-level engineering, not release acceptance. Builds, tests, CI review, emulator/device playback, export parity, long-form reliability, performance/thermal behavior and distribution checks belong to the separately authorized verification stage. Do not mark them complete without evidence.
+
+
+### Cross-tool preview synchronization and codec boundary
+The editor now observes a normalized render key derived from canonical tracks, tracked objects, export render configuration and project aspect ratio. Any render-affecting mutation schedules a debounced preview rebuild even if a tool callback omitted an explicit refresh. Timeline chrome-only changes are filtered out, and the existing generation gate prevents stale composition commits. Audio mixer effect add/remove/parameter changes also explicitly refresh preview. The preview path is Media3 CompositionPlayer decode/playback; export encoders are not invoked for ordinary editing actions. Transient decoder failures retain bounded recovery, while truly unsupported or malformed source media remains a compatibility issue that must be diagnosed rather than hidden. Device codec acceptance remains a verification gate.
