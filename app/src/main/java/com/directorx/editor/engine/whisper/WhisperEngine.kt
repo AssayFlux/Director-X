@@ -596,6 +596,8 @@ class WhisperEngine @Inject constructor(
             // ensureActive() is checked inside the MediaCodec decode loop.
             // Cancellation must reach MOLI/VOX rather than becoming an empty transcript.
             throw cancelled
+        } catch (limit: IllegalArgumentException) {
+            throw limit
         } catch (e: Exception) {
             AppLog.w("WhisperEngine", "PCM decode failed for ${uri.redacted()}", e)
             return null
@@ -607,7 +609,7 @@ class WhisperEngine @Inject constructor(
     /**
      * Linear interpolation resampling.
      */
-    private fun resample(input: FloatArray, srcRate: Int, dstRate: Int): FloatArray {
+    private suspend fun resample(input: FloatArray, srcRate: Int, dstRate: Int): FloatArray {
         if (srcRate == dstRate) return input
         // A malformed container can report a 0/negative sample rate; without this guard
         // ratio becomes Infinity → outLen overflows → OOM/crash. Skip resampling instead.
@@ -616,6 +618,7 @@ class WhisperEngine @Inject constructor(
         val outLen = (input.size * ratio).roundToInt()
         val output = FloatArray(outLen)
         for (i in 0 until outLen) {
+            if (i % 16_384 == 0) currentCoroutineContext().ensureActive()
             val srcPos = i / ratio
             val srcIdx = srcPos.toInt()
             val frac = (srcPos - srcIdx).toFloat()
