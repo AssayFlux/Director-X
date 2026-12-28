@@ -40,10 +40,29 @@ data class SpeechActivitySegment(val startMs: Long, val endMs: Long) {
 class SileroVadEngine @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
     private val audioEngine: AudioEngine,
+    memoryTrimRegistry: MemoryTrimRegistry,
 ) {
     private val sessionMutex = Mutex()
     @Volatile private var sessionHandle: OnnxSessionFactory.SessionHandle? = null
     @Volatile private var sessionEnvironment: OrtEnvironment? = null
+
+    init {
+        memoryTrimRegistry.register(
+            MemoryTrimAction.UNLOAD_LARGE_MODELS,
+            "model.sileroVadSession",
+        ) {
+            // Never close a session while an inference call owns its recurrent state.
+            if (sessionMutex.tryLock()) {
+                try {
+                    sessionHandle?.close()
+                    sessionHandle = null
+                    sessionEnvironment = null
+                } finally {
+                    sessionMutex.unlock()
+                }
+            }
+        }
+    }
 
     companion object {
         const val MODEL_SHA256 = "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808"
