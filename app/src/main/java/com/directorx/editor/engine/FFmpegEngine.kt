@@ -114,6 +114,10 @@ class FFmpegEngine @Inject constructor(
     /** Most recent typed native failure; null means no failure is currently recorded. */
     val lastNativeFailure: StateFlow<NativeMediaFailure?> = _lastNativeFailure.asStateFlow()
 
+    /** Prefer the typed native failure category over a generic caller fallback. */
+    fun failureMessageOr(fallback: String): String =
+        _lastNativeFailure.value?.userMessage?.takeIf { it.isNotBlank() } ?: fallback
+
     fun clearLastNativeFailure() {
         _lastNativeFailure.value = null
     }
