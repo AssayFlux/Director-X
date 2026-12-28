@@ -62,7 +62,7 @@ class WhisperDecodingTest {
     fun multilingualSpecialTokenOffsetKeepsTimestampAndNoSpeechIdsAligned() {
         val decode = WhisperDecoding.ChunkDecode(tokenOffset = 1)
         val scores = FloatArray(vocabSize + 1) { -100f }.also {
-            it[NO_SPEECH + 1] = 10f
+            it[NO_SPEECH + 1] = 14f
             for (index in 0 until 10) it[ts(index * 0.02) + 1] = 9f
         }
         assertEquals(ts(0.0) + 1, decode.next(scores, emptyList()))
@@ -78,8 +78,7 @@ class WhisperDecodingTest {
         }
         assertEquals(EOT, WhisperDecoding.nextToken(
             scores.copyOf(),
-            listOf(TIMESTAMP_BEGIN + 1, the),
-            tokenOffset = 1,
+            listOf(TIMESTAMP_BEGIN, the),
         ))
         assertEquals(EOT + 1, WhisperDecoding.nextToken(
             scores,
