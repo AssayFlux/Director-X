@@ -7,6 +7,7 @@ import android.util.LruCache
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
@@ -320,11 +321,14 @@ class AudioEngine @Inject constructor(
         require(maxSamples == null || maxSamples > 0) { "maxSamples must be positive when supplied" }
         val extractor = MediaExtractor()
         try {
+            currentCoroutineContext().ensureActive()
             extractor.setDataSource(context, uri, null)
+            currentCoroutineContext().ensureActive()
             var audioIndex = -1
             var format: MediaFormat? = null
 
             for (i in 0 until extractor.trackCount) {
+                currentCoroutineContext().ensureActive()
                 val tf = extractor.getTrackFormat(i)
                 if (tf.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
                     audioIndex = i
@@ -429,8 +433,11 @@ class AudioEngine @Inject constructor(
     suspend fun probeAudioFormat(uri: Uri): AudioFormatInfo? = withContext(Dispatchers.IO) {
         val extractor = MediaExtractor()
         try {
+            currentCoroutineContext().ensureActive()
             extractor.setDataSource(context, uri, null)
+            currentCoroutineContext().ensureActive()
             for (i in 0 until extractor.trackCount) {
+                currentCoroutineContext().ensureActive()
                 val format = extractor.getTrackFormat(i)
                 val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
                 if (mime.startsWith("audio/")) {
@@ -445,6 +452,8 @@ class AudioEngine @Inject constructor(
                 }
             }
             null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.w(TAG, "probeAudioFormat failed for ${uri.redacted()}", e)
             null
