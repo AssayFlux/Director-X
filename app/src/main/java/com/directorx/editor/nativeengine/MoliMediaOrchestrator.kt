@@ -312,6 +312,74 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } else {
                     warnings.put("Vision analysis skipped for ${asset.id}: model or user consent is unavailable")
                 }
+                if (ready("OBJECTS")) {
+                    try {
+                        val objects = runAiEditAnalysisWorker("OBJECTS", uri)
+                        val sourceFrames = objects.optJSONArray("frames") ?: JSONArray()
+                        val compactFrames = JSONArray()
+                        val stride = maxOf(1, (sourceFrames.length() + 11) / 12)
+                        var frameIndex = 0
+                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 12) {
+                            val frame = sourceFrames.optJSONObject(frameIndex) ?: continue
+                            val sourceDetections = frame.optJSONArray("detections") ?: JSONArray()
+                            val detections = JSONArray()
+                            for (index in 0 until minOf(sourceDetections.length(), 5)) {
+                                val detection = sourceDetections.optJSONObject(index) ?: continue
+                                detections.put(JSONObject().put("label", detection.optString("label").take(60))
+                                    .put("score", detection.optDouble("score"))
+                                    .put("box", JSONObject().put("left", detection.optDouble("left"))
+                                        .put("top", detection.optDouble("top")).put("right", detection.optDouble("right"))
+                                        .put("bottom", detection.optDouble("bottom"))))
+                            }
+                            compactFrames.put(JSONObject().put("timestampMs", frame.optLong("timestamp_ms"))
+                                .put("detections", detections))
+                            frameIndex += stride
+                        }
+                        item.put("objectAnalysis", JSONObject().put("engine", "EfficientDet-Lite0 INT8")
+                            .put("frames", compactFrames))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("Object detection unavailable for ${asset.id}: ${failure.message ?: "inference failed"}")
+                    }
+                } else {
+                    warnings.put("Object detection skipped for ${asset.id}: EfficientDet model or current MediaPipe consent is unavailable")
+                }
+                if (ready("POSE")) {
+                    try {
+                        val poseResult = runAiEditAnalysisWorker("POSE", uri)
+                        val sourceFrames = poseResult.optJSONArray("frames") ?: JSONArray()
+                        val compactFrames = JSONArray()
+                        val stride = maxOf(1, (sourceFrames.length() + 11) / 12)
+                        var frameIndex = 0
+                        while (frameIndex < sourceFrames.length() && compactFrames.length() < 12) {
+                            val frame = sourceFrames.optJSONObject(frameIndex) ?: continue
+                            val sourcePoses = frame.optJSONArray("poses") ?: JSONArray()
+                            val poses = JSONArray()
+                            for (poseIndex in 0 until minOf(sourcePoses.length(), 2)) {
+                                val sourceLandmarks = sourcePoses.optJSONArray(poseIndex) ?: continue
+                                val landmarks = JSONArray()
+                                for (pointIndex in 0 until minOf(sourceLandmarks.length(), 33)) {
+                                    val point = sourceLandmarks.optJSONObject(pointIndex) ?: continue
+                                    landmarks.put(JSONObject().put("x", point.optDouble("x"))
+                                        .put("y", point.optDouble("y")).put("z", point.optDouble("z")))
+                                }
+                                poses.put(landmarks)
+                            }
+                            compactFrames.put(JSONObject().put("timestampMs", frame.optLong("timestamp_ms"))
+                                .put("poses", poses))
+                            frameIndex += stride
+                        }
+                        item.put("poseAnalysis", JSONObject().put("engine", "Pose Landmarker Lite")
+                            .put("frames", compactFrames))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("Pose analysis unavailable for ${asset.id}: ${failure.message ?: "inference failed"}")
+                    }
+                } else {
+                    warnings.put("Pose analysis skipped for ${asset.id}: Pose Landmarker model or current MediaPipe consent is unavailable")
+                }
             }
             if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.AUDIO ||
                 asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO
