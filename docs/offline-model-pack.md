@@ -38,10 +38,10 @@ The seven newly selected models are required distribution candidates:
 - Silero VAD
 - YAMNet
 - SigLIP2 W8A16 (both image and text encoders, tokenizer/config and required metadata)
-- Whisper multilingual Tiny (matching encoder, decoder, tokenizer, vocabulary and generation/config files)
+- Whisper multilingual Tiny (matching encoder, decoder and tokenizer; language/task tokens are read from the pinned tokenizer JSON)
 - Granite 3.3 2B Instruct Q4_K_M (GGUF, tokenizer and exact Granite chat template/config)
 
-Also preserve and include existing model inventory assets that have a cleared license and a tested runtime integration, including applicable Whisper tiny.en, SAM 2.1 Hiera Tiny, MediaPipe Selfie Segmenter, Udnie, Real-ESRGAN x4plus, RIFE 4.9, DeepFilterNet, Kokoro/Piper voices, and other existing production models. Do not duplicate mutually exclusive variants or obsolete assets merely to inflate the package; maintain all required supported model variants in the manifest and explain device/capability selection.
+Also preserve and include existing model inventory assets that have a cleared license and a tested runtime integration, including applicable Whisper tiny multilingual, SAM 2.1 Hiera Tiny, MediaPipe Selfie Segmenter, Udnie, Real-ESRGAN x4plus, RIFE 4.9, DeepFilterNet, Kokoro/Piper voices, and other existing production models. Do not duplicate mutually exclusive variants or obsolete assets merely to inflate the package; maintain all required supported model variants in the manifest and explain device/capability selection.
 
 Granite TTM-R2 is a separate resource/time-series forecaster, not Granite 3.3 2B Instruct. Keep their runtime identities and capability roles separate.
 
@@ -87,7 +87,7 @@ The local installer must:
 
 ## Alpha audit snapshot (code inspected at Alpha commit 90ced0a371ef6540775141397cc7e3c6ed75ea38)
 
-- `BundledModelAssets.kt` extracts a fixed allowlist of Whisper tiny.en, Selfie Segmenter, SAM 2.1, Kokoro, Piper, and Granite TTM-R2 assets into app-private storage. This is partial bundling, not a complete model-pack installer.
+- `BundledModelAssets.kt` extracts a fixed allowlist of Whisper tiny multilingual encoder/decoder/tokenizer, Silero VAD, YAMNet, EfficientDet-Lite0, Pose Landmarker Lite, Selfie Segmenter, SAM 2.1, Kokoro and Piper assets into app-private storage. Granite TTM-R2 remains a separate owner-import path. This is partial bundling, not a complete model-pack installer.
 - `ModelDownloadManager.kt` contains an HTTPS download implementation and connectivity checks. This may remain only as an explicitly optional online convenience; it must not be called by offline provisioning or core offline features.
 - `app/build.gradle.kts` has a generated bundled-assets copy task and includes its output directory in Android assets. Actual task execution, inputs, and release artifact inclusion must be verified in CI.
 - At audit time, `docs/models.md` contradicted the Gradle packaging and `BundledModelAssets` implementation. A subsequent documentation commit reconciled its stated delivery policy; Gradle/runtime behavior still requires implementation and testing.
@@ -105,7 +105,7 @@ The local installer must:
 | Silero VAD | Voice activity detection | ONNX sample rate, tensor names/shapes, chunk state, timestamps and cancellation | Exact ONNX, license and notices pinned |
 | YAMNet | Audio-event classification | TFLite waveform/sample-rate contract, class map, windowing and event thresholds | Model and class-map license/notices pinned |
 | SigLIP2 W8A16 | Image/text embedding | Both encoders, tokenizer/config, Qualcomm ONNX ops, ORT/QNN provider/version, image preprocessing and chipset acceptance | All encoder/tokenizer/config artifacts and licenses pinned |
-| Whisper multilingual Tiny | Multilingual ASR | Matching encoder/decoder, tokenizer, vocabulary, generation config, language/task tokens and timestamp parity | Do not mix tiny.en vocabulary/decoder with multilingual weights |
+| Whisper multilingual Tiny | Multilingual ASR | Matching pinned encoder/decoder/tokenizer, language/task prompts and timestamp alignment | The build fetches and verifies the tokenizer sidecar; never mix English-only decoder/tokenizer assets with multilingual weights |
 | Granite 3.3 2B Instruct Q4_K_M | AI Director reasoning | llama.cpp Android JNI, Granite chat template, bounded context/output, structured tool validation, cancellation, memory/latency and physical-device tests | GGUF revision, tokenizer/chat template, model card and Apache-2.0 notices pinned |
 
 ## Existing licensing blockers
