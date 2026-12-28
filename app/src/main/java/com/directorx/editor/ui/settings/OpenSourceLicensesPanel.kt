@@ -2,6 +2,7 @@ package com.directorx.editor.ui.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.directorx.editor.R
@@ -37,7 +39,8 @@ import com.directorx.editor.ui.theme.Radius
 fun OpenSourceLicensesPanel(
     modifier: Modifier = Modifier,
     notices: List<OpenSourceLicenseNotice> = OpenSourceLicenses.noticesForDisplay(),
-) {
+ ) {
+    val uriHandler = LocalUriHandler.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -45,11 +48,24 @@ fun OpenSourceLicensesPanel(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Header(count = notices.size)
+        Text(
+            text = stringResource(R.string.opensource_licenses_project_terms_note),
+            color = LocalDirectorXColors.current.subtext,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    uriHandler.openUri(PROJECT_LICENSE_URL)
+                },
+        )
         notices.forEach { notice ->
             NoticeCard(notice = notice)
         }
     }
 }
+
+private const val PROJECT_LICENSE_URL =
+    "https://github.com/AssayFlux/Director-X/blob/Alpha/Licences/DirectorX/LICENSE"
 
 @Composable
 private fun Header(count: Int) {
