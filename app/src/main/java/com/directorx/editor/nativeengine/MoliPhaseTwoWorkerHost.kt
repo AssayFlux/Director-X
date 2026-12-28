@@ -105,7 +105,10 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
                         region.height.isFinite() && region.height in 0.02f..1f) {
                         "TRACK object region must use normalized coordinates in supported bounds"
                     }
-                    val tracked = aiFeatures.trackMotion(source, region, startMs, endMs, stepMs)
+                    val tracked = aiFeatures.trackMotion(
+                        source, region, startMs, endMs, stepMs,
+                        onProgress = { onProgress(it.coerceIn(0f, 1f)) },
+                    )
                     currentCoroutineContext().ensureActive()
                     check(tracked.isNotEmpty()) { "TRACK could not follow the selected object in the requested range" }
                     val keyframes = JSONArray()
