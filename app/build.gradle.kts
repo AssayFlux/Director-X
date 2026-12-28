@@ -589,13 +589,12 @@ fun RuntimeLicenseInfo.forProject(projectUrl: String): RuntimeLicenseInfo = copy
 val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("com.android.billingclient"), androidSdkLicense),
     RuntimeLicensePolicy(listOf("org.reactivestreams"), cc0License),
-    RuntimeLicensePolicy(listOf("org.tensorflow"), apacheLicense.forProject("https://github.com/tensorflow/tensorflow")),
+    RuntimeLicensePolicy(listOf("org.tensorflow"), apacheLicense.forProject("https://www.tensorflow.org/lite")),
     RuntimeLicensePolicy(listOf("com.google.protobuf"), bsd3License),
     RuntimeLicensePolicy(listOf("com.google.code.findbugs"), bsd3License),
     RuntimeLicensePolicy(listOf("com.microsoft.onnxruntime"), mitLicense.forProject("https://onnxruntime.ai/")),
     RuntimeLicensePolicy(listOf("com.github.k2-fsa.sherpa-onnx"), apacheLicense.forProject("https://github.com/k2-fsa/sherpa-onnx")),
     RuntimeLicensePolicy(listOf("org.checkerframework"), mitLicense.forProject("https://checkerframework.org/")),
-    RuntimeLicensePolicy(listOf("org.tensorflow"), apacheLicense.forProject("https://www.tensorflow.org/")),
     RuntimeLicensePolicy(listOf("androidx"), apacheLicense.forProject("https://developer.android.com/jetpack")),
     RuntimeLicensePolicy(listOf("org.jetbrains.androidx"), apacheLicense.forProject("https://github.com/JetBrains")),
     RuntimeLicensePolicy(listOf("org.jetbrains.compose"), apacheLicense.forProject("https://github.com/JetBrains/compose-multiplatform")),
@@ -619,7 +618,6 @@ val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("io.github.kaleyravideo"), apacheLicense.forProject("https://github.com/KaleyraVideo/AndroidDeepFilterNet")),
     RuntimeLicensePolicy(listOf("jakarta.inject"), apacheLicense.forProject("https://github.com/jakartaee/inject")),
     RuntimeLicensePolicy(listOf("javax.inject"), apacheLicense.forProject("https://github.com/javax-inject/javax-inject")),
-    RuntimeLicensePolicy(listOf("org.tensorflow"), apacheLicense.forProject("https://www.tensorflow.org/lite")),
     RuntimeLicensePolicy(listOf("org.jspecify"), apacheLicense.forProject("https://jspecify.dev/")),
 )
 
