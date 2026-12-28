@@ -61,6 +61,7 @@ internal object WhisperDecoding {
         // <|nocaptions|>, brackets and music notes. Left alone,
         // tiny.en also answers <|notimestamps|> and plain text, which gives no
         // segment boundaries at all.
+        if (tokenOffset > 0) suppress(logits, EOT + 1, sot)
         suppress(logits, sot, timestampBegin)
         logits[noSpeech] = Float.NEGATIVE_INFINITY
         // The suppressed text-token IDs are below SOT and are unchanged by the
