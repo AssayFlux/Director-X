@@ -339,6 +339,28 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } else {
                     warnings.put("Speech transcription skipped for ${asset.id}: verified Whisper tiny.en model is not ready")
                 }
+                if (ready("VAD")) {
+                    try {
+                        val vad = runAiEditAnalysisWorker("VAD", uri)
+                        val sourceIntervals = vad.optJSONArray("segments") ?: JSONArray()
+                        val intervals = JSONArray()
+                        for (index in 0 until minOf(sourceIntervals.length(), MAX_AI_EDIT_TRANSCRIPT_SEGMENTS)) {
+                            val segment = sourceIntervals.optJSONObject(index) ?: continue
+                            intervals.put(JSONObject().put("startMs", segment.optLong("start_ms"))
+                                .put("endMs", segment.optLong("end_ms")))
+                        }
+                        item.put("speechActivity", JSONObject()
+                            .put("engine", "Silero VAD ONNX; 16 kHz streaming frames")
+                            .put("segments", intervals))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("Speech activity detection unavailable for ${asset.id}: ${failure.message ?: "VAD inference failed"}")
+                    }
+                } else {
+                    warnings.put("Speech activity detection skipped for ${asset.id}: verified Silero VAD model is not ready")
+                }
+
                 if (asset.durationMs <= MAX_AI_EDIT_RHYTHM_ANALYSIS_MS) {
                     try {
                         val rhythm = runAiEditAnalysisWorker("BEAT", uri)
@@ -371,7 +393,6 @@ class MoliMediaOrchestrator @Inject internal constructor(
             .put("warnings", warnings)
             .put("unavailableSignals", JSONArray()
                 .put("Whisper multilingual: tokenizer, vocabulary and language-token contract not verified")
-                .put("Silero VAD: intake graph contract/runtime adapter not verified")
                 .put("YAMNet: class map/window contract/runtime adapter not verified")
                 .put("EfficientDet and Pose: model metadata/runtime/license acceptance pending")
                 .put("SigLIP2: archive contents/tokenizer/processor/runtime/license acceptance pending"))
