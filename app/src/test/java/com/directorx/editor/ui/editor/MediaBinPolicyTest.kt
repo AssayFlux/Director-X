@@ -31,13 +31,14 @@ class MediaBinPolicyTest {
             asset("missing", "missing.mp4", accessible = false, state = MediaRelinkProbe.RelinkState.MISSING),
             asset("unknown", "unknown.mp4", accessible = false, state = MediaRelinkProbe.RelinkState.UNKNOWN),
             asset("used", "used.mp4", used = listOf("clip-1")),
+            asset("overlay-used", "sticker.png", usedOverlays = listOf("overlay-1")),
             asset("unused", "unused.mp4"),
             asset("tagged", "tagged.mp4", tags = listOf("selects")),
         )
 
         assertEquals(listOf("missing", "unknown"), ids(MediaBinFilter.MISSING, assets))
         assertEquals(listOf("missing", "unknown"), ids(MediaBinFilter.RELINK_NEEDED, assets))
-        assertEquals(listOf("used"), ids(MediaBinFilter.USED, assets))
+        assertEquals(listOf("overlay-used", "used"), ids(MediaBinFilter.USED, assets))
         assertEquals(listOf("missing", "unknown", "tagged", "unused"), ids(MediaBinFilter.UNUSED, assets))
         assertEquals(listOf("tagged"), ids(MediaBinFilter.TAGGED, assets))
     }
@@ -108,6 +109,7 @@ class MediaBinPolicyTest {
         accessible: Boolean = true,
         state: MediaRelinkProbe.RelinkState = MediaRelinkProbe.RelinkState.OK,
         used: List<String> = emptyList(),
+        usedOverlays: List<String> = emptyList(),
         tags: List<String> = emptyList(),
         notes: String = "",
         size: Long = 1L,
@@ -118,6 +120,7 @@ class MediaBinPolicyTest {
         fileSize = size,
         durationMs = 1_000L,
         usedInClipIds = used,
+        usedInOverlayIds = usedOverlays,
         isAccessible = accessible,
         relinkState = state,
         notes = notes,

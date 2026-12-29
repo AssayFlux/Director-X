@@ -2125,6 +2125,11 @@
         <item quantity="other">Used in %1$d clips</item>
         <item quantity="many">Used in %1$d clips</item>
     </plurals>
+    <plurals name="media_used_in_overlay_count">
+        <item quantity="one">Used in %1$d image overlay</item>
+        <item quantity="other">Used in %1$d image overlays</item>
+        <item quantity="many">Used in %1$d image overlays</item>
+    </plurals>
     <string name="media_file_meta">%1$s • %2$s</string>
     <string name="media_overlay_relinked_toast">Image overlay source relinked.</string>
     <string name="media_missing_asset_title">Source unavailable</string>
