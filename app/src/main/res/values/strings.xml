@@ -2100,6 +2100,13 @@
     <string name="media_bin_save">Save</string>
     <string name="media_manager_empty_title">No linked media yet</string>
     <string name="media_manager_empty_body">Imported clips, photos, and audio will appear here as soon as something lands on the timeline.</string>
+    <string name="media_auto_note_format">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="media_auto_type_video">Video</string>
+    <string name="media_auto_type_audio">Audio</string>
+    <string name="media_auto_type_image">Image</string>
+    <string name="media_auto_used_once">Used in 1 clip</string>
+    <string name="media_auto_used_many">Used in %1$d clips</string>
+    <string name="media_auto_unused">Not currently used in the timeline</string>
     <string name="media_manager_cleanup_title">Timeline cleanup</string>
     <string name="media_manager_cleanup_ready">No empty non-default tracks are hanging around right now.</string>
     <string name="media_manager_cleanup_needs_trim">Director X found empty non-default tracks that can be removed to tighten the edit stack.</string>

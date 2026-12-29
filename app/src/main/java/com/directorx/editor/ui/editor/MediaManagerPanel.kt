@@ -86,6 +86,9 @@ data class MediaAsset(
     val diagnostic: MediaDiagnostic? = null,
     val notes: String = "",
     val tags: List<String> = emptyList(),
+    val autoNotes: String = "",
+    val autoTags: List<String> = emptyList(),
+    val mediaType: String = "video",
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1144,7 +1147,7 @@ private fun MediaAssetCard(
                     }
                 }
             } else {
-                if (asset.notes.isNotBlank() || asset.tags.isNotEmpty()) {
+                if (asset.autoNotes.isNotBlank() || asset.notes.isNotBlank() || asset.autoTags.isNotEmpty() || asset.tags.isNotEmpty()) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = semanticColors.surface,
@@ -1155,6 +1158,13 @@ private fun MediaAssetCard(
                             modifier = Modifier.padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            asset.autoNotes.takeIf { it.isNotBlank() }?.let { notes ->
+                                Text(
+                                    text = notes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = semanticColors.subtext,
+                                )
+                            }
                             asset.notes.takeIf { it.isNotBlank() }?.let { notes ->
                                 Text(
                                     text = notes,
@@ -1162,12 +1172,12 @@ private fun MediaAssetCard(
                                     color = semanticColors.subtext,
                                 )
                             }
-                            if (asset.tags.isNotEmpty()) {
+                            if (asset.tags.isNotEmpty() || asset.autoTags.isNotEmpty()) {
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    asset.tags.forEach { tag ->
+                                    (asset.tags + asset.autoTags).distinct().forEach { tag ->
                                         Text(
                                             text = "#$tag",
                                             style = MaterialTheme.typography.labelMedium,
@@ -1523,10 +1533,13 @@ private fun analyzeMediaAssets(
     val clipsByUri = mutableMapOf<String, MutableList<Clip>>()
     val issues = mutableListOf<MediaScanIssue>()
 
+    val mediaTypeByUri = mutableMapOf<String, String>()
     tracks.forEach { track ->
-        track.clips.forEach { clip ->
+        val trackMediaType = if (track.type == com.directorx.editor.model.TrackType.AUDIO) "audio" else "video"
+        collectLeafMediaClips(track.clips).forEach { clip ->
             val key = clip.sourceUri.toString()
             clipsByUri.getOrPut(key) { mutableListOf() }.add(clip)
+            mediaTypeByUri.putIfAbsent(key, trackMediaType)
         }
     }
 
@@ -1560,6 +1573,20 @@ private fun analyzeMediaAssets(
         }
         val effectiveAccessible = relinkState == MediaRelinkProbe.RelinkState.OK
 
+        val mediaType = persisted?.mediaType ?: mediaTypeByUri[uri.toString()] ?: "video"
+        val autoTags = generatedMediaAssetTags(mediaType, effectiveAccessible, clips.size, persisted?.mimeType)
+        val autoNotes = context.getString(
+            R.string.media_auto_note_format,
+            context.getString(when (mediaType) {
+                "audio" -> R.string.media_auto_type_audio
+                "image" -> R.string.media_auto_type_image
+                else -> R.string.media_auto_type_video
+            }),
+            formatFileSize(probe.fileSize.takeIf { it > 0L } ?: persisted?.sizeBytes ?: 0L),
+            formatDuration(clips.first().sourceDurationMs),
+            if (clips.size == 1) context.getString(R.string.media_auto_used_once)
+            else context.getString(R.string.media_auto_used_many, clips.size),
+        )
         val asset = MediaAsset(
             assetId = persisted?.assetId ?: uri.toString(),
             uri = uri,
@@ -1575,6 +1602,9 @@ private fun analyzeMediaAssets(
             diagnostic = diagnosticsByUri[uri.toString()],
             notes = persisted?.notes.orEmpty(),
             tags = persisted?.tags.orEmpty(),
+            autoNotes = autoNotes,
+            autoTags = autoTags,
+            mediaType = mediaType,
         )
         probe.issueKind?.let { issueKind ->
             issues += MediaScanIssue(
@@ -1596,6 +1626,18 @@ private fun analyzeMediaAssets(
             val uri = Uri.parse(persisted.managedUri.ifBlank { persisted.originalUri })
             val probe = probeMediaAsset(context, uri)
             val accessible = probe.accessible && persisted.importStatus != "missing"
+            val autoTags = generatedMediaAssetTags(persisted.mediaType, accessible, 0, persisted.mimeType)
+            val autoNotes = context.getString(
+                R.string.media_auto_note_format,
+                context.getString(when (persisted.mediaType) {
+                    "audio" -> R.string.media_auto_type_audio
+                    "image" -> R.string.media_auto_type_image
+                    else -> R.string.media_auto_type_video
+                }),
+                formatFileSize(probe.fileSize.takeIf { it > 0L } ?: persisted.sizeBytes),
+                formatDuration(persisted.durationMs ?: 0L),
+                context.getString(R.string.media_auto_unused),
+            )
             val asset = MediaAsset(
                 assetId = persisted.assetId,
                 uri = uri,
@@ -1613,6 +1655,9 @@ private fun analyzeMediaAssets(
                 diagnostic = diagnosticsByUri[uri.toString()],
                 notes = persisted.notes,
                 tags = persisted.tags,
+                autoNotes = autoNotes,
+                autoTags = autoTags,
+                mediaType = persisted.mediaType,
             )
             probe.issueKind?.let { issueKind ->
                 issues += MediaScanIssue(

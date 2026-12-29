@@ -142,7 +142,7 @@ jobs:
       matrix:
         shard: [0, 1, 2]
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -208,6 +208,6 @@ jobs:
           profile: pixel_2
           disable-animations: true
           # Hosted runners receive a fresh AVD; wiping it again only adds cold-boot time.
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -memory 2048 -cores 2
-          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -memory 3072 -cores 4
+          emulator-boot-timeout: 1200
           script: ./gradlew :app:connectedQaAndroidTest --no-daemon --console=plain --stacktrace --warning-mode all -Pandroid.testInstrumentationRunnerArguments.numShards=3 -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.shard }}

@@ -60,6 +60,18 @@ class MediaBinPolicyTest {
     }
 
     @Test
+    fun generatedTagsUseOnlyReliableMediaFacts() {
+        assertEquals(
+            listOf("audio", "used", "available", "mpeg"),
+            generatedMediaAssetTags("audio", true, 2, "audio/mpeg"),
+        )
+        assertEquals(
+            listOf("video", "unused", "missing", "mp4"),
+            generatedMediaAssetTags("video", false, 0, "video/mp4"),
+        )
+    }
+
+    @Test
     fun scanStatesDistinguishEmptyPartialFailureAndCancellation() {
         val empty = MediaScanResult()
         val partial = MediaScanResult(

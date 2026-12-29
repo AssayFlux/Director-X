@@ -1,6 +1,7 @@
 package com.directorx.editor.ui.editor
 
 import com.directorx.editor.engine.MediaRelinkProbe
+import com.directorx.editor.model.Clip
 import java.util.Locale
 
 enum class MediaBinFilter {
@@ -99,6 +100,52 @@ internal fun MediaScanState.status(): MediaScanStatus = when (this) {
 internal fun nextMediaScanGeneration(current: Long): Long =
     if (current == Long.MAX_VALUE) 1L else current + 1L
 
+/**
+ * Returns only source-bearing clips. Compound containers are timeline structure,
+ * not independent media assets; their children are the actual media references.
+ */
+internal fun collectLeafMediaClips(clips: List<Clip>): List<Clip> =
+    clips.flatMap { clip ->
+        if (clip.isCompound || clip.compoundClips.isNotEmpty()) {
+            collectLeafMediaClips(clip.compoundClips)
+        } else {
+            listOf(clip)
+        }
+    }
+
+/** Rewrites source-bearing clips without changing compound-container metadata. */
+internal fun mapLeafMediaClips(
+    clips: List<Clip>,
+    transform: (Clip) -> Clip,
+): List<Clip> = clips.map { clip ->
+    if (clip.isCompound || clip.compoundClips.isNotEmpty()) {
+        clip.copy(compoundClips = mapLeafMediaClips(clip.compoundClips, transform))
+    } else {
+        transform(clip)
+    }
+}
+
+/**
+ * Conservative system tags derived only from facts already known to the editor.
+ * These intentionally avoid semantic guesses such as "interview" or "B-roll".
+ */
+internal fun generatedMediaAssetTags(
+    mediaType: String,
+    accessible: Boolean,
+    usageCount: Int,
+    mimeType: String?,
+): List<String> = buildList {
+    val normalizedType = mediaType.trim().lowercase(Locale.ROOT)
+        .takeIf { it in setOf("video", "audio", "image") } ?: "media"
+    add(normalizedType)
+    add(if (usageCount > 0) "used" else "unused")
+    add(if (accessible) "available" else "missing")
+    mimeType?.substringAfter('/', "")?.substringBefore(';')
+        ?.lowercase(Locale.ROOT)
+        ?.takeIf { it.isNotBlank() && it.length <= 24 }
+        ?.let(::add)
+}.distinct()
+
 internal fun filterAndSortMediaAssets(
     assets: List<MediaAsset>,
     query: MediaBinQuery,
@@ -110,7 +157,9 @@ internal fun filterAndSortMediaAssets(
                 asset.fileName,
                 asset.uri.toString(),
                 asset.notes,
+                asset.autoNotes,
                 asset.tags.joinToString(" "),
+                asset.autoTags.joinToString(" "),
             ).any { value -> value.lowercase(Locale.ROOT).contains(search) }
         }
         .filter { asset ->
@@ -121,7 +170,7 @@ internal fun filterAndSortMediaAssets(
                     asset.relinkState != MediaRelinkProbe.RelinkState.OK
                 MediaBinFilter.USED -> asset.usedInClipIds.isNotEmpty()
                 MediaBinFilter.UNUSED -> asset.usedInClipIds.isEmpty()
-                MediaBinFilter.TAGGED -> asset.tags.isNotEmpty()
+                MediaBinFilter.TAGGED -> asset.tags.isNotEmpty() || asset.autoTags.isNotEmpty()
             }
         }
         .toList()

@@ -1992,6 +1992,13 @@
     <string name="media_bin_save">Guardar</string>
     <string name="media_manager_empty_title">Aún no hay medios vinculados</string>
     <string name="media_manager_empty_body">Los clips, fotos y audio importados aparecerán aquí tan pronto como aparezca algo en la línea de tiempo.</string>
+    <string name="media_auto_note_format">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="media_auto_type_video">Vídeo</string>
+    <string name="media_auto_type_audio">Audio</string>
+    <string name="media_auto_type_image">Imagen</string>
+    <string name="media_auto_used_once">Usado en 1 clip</string>
+    <string name="media_auto_used_many">Usado en %1$d clips</string>
+    <string name="media_auto_unused">Actualmente no se usa en la línea de tiempo</string>
     <string name="media_manager_cleanup_title">Limpieza de la línea de tiempo</string>
     <string name="media_manager_cleanup_ready">No hay pistas vacías que no sean las predeterminadas en este momento.</string>
     <string name="media_manager_cleanup_needs_trim">Director X encontró pistas vacías no predeterminadas que se pueden eliminar para ajustar la pila de edición.</string>

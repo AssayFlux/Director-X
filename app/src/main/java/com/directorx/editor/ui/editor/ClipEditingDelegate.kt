@@ -323,7 +323,7 @@ class ClipEditingDelegate(
             val oldUriKey = oldUri.toString()
             val state = stateFlow.value
             val affected = state.tracks.flatMap { track ->
-                track.clips
+                collectLeafMediaClips(track.clips)
                     .filter { it.sourceUri.toString() == oldUriKey }
                     .map { clip -> track to clip }
             }
@@ -356,7 +356,7 @@ class ClipEditingDelegate(
             stateFlow.update { current ->
                 val tracks = current.tracks.map { track ->
                     track.copy(
-                        clips = track.clips.map { clip ->
+                        clips = mapLeafMediaClips(track.clips) { clip ->
                             if (clip.sourceUri.toString() == oldUriKey) {
                                 clip.relinkedTo(newUri, duration, sourceColorMetadata)
                             } else {
@@ -959,7 +959,7 @@ class ClipEditingDelegate(
 
     private fun tracksContainLockedClip(clipIds: Set<String>): Boolean {
         return stateFlow.value.tracks.any { track ->
-            track.isLocked && track.clips.any { it.id in clipIds }
+            track.isLocked && collectLeafMediaClips(track.clips).any { it.id in clipIds }
         }
     }
 

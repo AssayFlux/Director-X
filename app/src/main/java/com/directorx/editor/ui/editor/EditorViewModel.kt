@@ -5227,7 +5227,7 @@ class EditorViewModel @Inject constructor(
             .filter { it.value.state == MediaRelinkProbe.RelinkState.MISSING }
             .keys
         return _state.value.tracks
-            .flatMap { it.clips }
+            .flatMap { track -> collectLeafMediaClips(track.clips) }
             .filter { it.id in missingClipIds }
             .map { it.sourceUri }
             .distinct()
