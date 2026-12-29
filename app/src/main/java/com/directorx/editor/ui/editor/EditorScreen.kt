@@ -1266,8 +1266,8 @@ fun EditorScreen(
                                 stateDescription = timelineResizeStateDescription
                                 customActions = listOf(
                                     CustomAccessibilityAction(increaseTimelineLabel) {
-                                        val next = (preferredTimelineHeightDp + 32.dp)
-                                            .coerceAtMost(timelineMaxHeight)
+                                        val next = (preferredTimelineHeightDp + 32f)
+                                            .coerceAtMost(timelineMaxHeight.value)
                                         if (next == preferredTimelineHeightDp) {
                                             false
                                         } else {
@@ -1276,8 +1276,8 @@ fun EditorScreen(
                                         }
                                     },
                                     CustomAccessibilityAction(decreaseTimelineLabel) {
-                                        val next = (preferredTimelineHeightDp - 32.dp)
-                                            .coerceAtLeast(timelineMinHeight)
+                                        val next = (preferredTimelineHeightDp - 32f)
+                                            .coerceAtLeast(timelineMinHeight.value)
                                         if (next == preferredTimelineHeightDp) {
                                             false
                                         } else {

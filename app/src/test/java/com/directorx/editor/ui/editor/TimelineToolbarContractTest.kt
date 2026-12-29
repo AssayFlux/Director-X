@@ -53,8 +53,8 @@ class TimelineToolbarContractTest {
         assertTrue(screen.contains("CustomAccessibilityAction(increaseTimelineLabel)"))
         assertTrue(screen.contains("CustomAccessibilityAction(decreaseTimelineLabel)"))
         assertTrue(screen.contains("stateDescription = timelineResizeStateDescription"))
-        assertTrue(screen.contains("preferredTimelineHeightDp + 32.dp"))
-        assertTrue(screen.contains("preferredTimelineHeightDp - 32.dp"))
+        assertTrue(screen.contains("preferredTimelineHeightDp + 32f"))
+        assertTrue(screen.contains("preferredTimelineHeightDp - 32f"))
     }
 
     private fun locate(relativePath: String): File {
