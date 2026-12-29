@@ -79,6 +79,25 @@ class TransformOverlayPolicyTest {
     }
 
     @Test
+    fun `preview pan normalization is independent of preview size`() {
+        val (smallDx, smallDy) = transformOverlayPanToNormalizedDelta(
+            pan = Offset(27f, -15f),
+            width = 540f,
+            height = 300f
+        )
+        val (largeDx, largeDy) = transformOverlayPanToNormalizedDelta(
+            pan = Offset(54f, -30f),
+            width = 1080f,
+            height = 600f
+        )
+
+        assertEquals(smallDx, largeDx, 0.001f)
+        assertEquals(smallDy, largeDy, 0.001f)
+        assertEquals(0.1f, smallDx, 0.001f)
+        assertEquals(-0.1f, smallDy, 0.001f)
+    }
+
+    @Test
     fun `pan delta maps pixels to normalized overlay coordinates`() {
         val (dx, dy) = transformOverlayPanToNormalizedDelta(
             pan = Offset(54f, -30f),

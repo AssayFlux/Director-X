@@ -1047,8 +1047,8 @@ fun EditorScreen(
                         val clip = selectedClip ?: return@PreviewPanel
                         viewModel.setClipTransform(
                             clipId = clip.id,
-                            positionX = clip.positionX + dx / 500f,
-                            positionY = clip.positionY + dy / 500f,
+                            positionX = (clip.positionX + dx).coerceIn(-1f, 1f),
+                            positionY = (clip.positionY + dy).coerceIn(-1f, 1f),
                             scaleX = (clip.scaleX * scaleChange),
                             scaleY = (clip.scaleY * scaleChange),
                             rotation = clip.rotation + rotationChange

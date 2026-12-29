@@ -319,9 +319,17 @@ fun PreviewPanel(
                                                         startedHere = true
                                                         onPreviewTransformStarted()
                                                     }
+                                                    val (normalizedDx, normalizedDy) =
+                                                        transformOverlayPanToNormalizedDelta(
+                                                            pan = panChange,
+                                                            width = size.width.toFloat(),
+                                                            height = size.height.toFloat(),
+                                                        )
                                                     onPreviewTransformChanged(
-                                                        panChange.x, panChange.y,
-                                                        zoomChange, rotationChange
+                                                        normalizedDx,
+                                                        normalizedDy,
+                                                        zoomChange,
+                                                        rotationChange,
                                                     )
                                                     event.changes.forEach { it.consume() }
                                                 }
