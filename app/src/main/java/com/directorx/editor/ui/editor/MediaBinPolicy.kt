@@ -101,31 +101,6 @@ internal fun nextMediaScanGeneration(current: Long): Long =
     if (current == Long.MAX_VALUE) 1L else current + 1L
 
 /**
- * Returns only source-bearing clips. Compound containers are timeline structure,
- * not independent media assets; their children are the actual media references.
- */
-internal fun collectLeafMediaClips(clips: List<Clip>): List<Clip> =
-    clips.flatMap { clip ->
-        if (clip.isCompound || clip.compoundClips.isNotEmpty()) {
-            collectLeafMediaClips(clip.compoundClips)
-        } else {
-            listOf(clip)
-        }
-    }
-
-/** Rewrites source-bearing clips without changing compound-container metadata. */
-internal fun mapLeafMediaClips(
-    clips: List<Clip>,
-    transform: (Clip) -> Clip,
-): List<Clip> = clips.map { clip ->
-    if (clip.isCompound || clip.compoundClips.isNotEmpty()) {
-        clip.copy(compoundClips = mapLeafMediaClips(clip.compoundClips, transform))
-    } else {
-        transform(clip)
-    }
-}
-
-/**
  * Conservative system tags derived only from facts already known to the editor.
  * These intentionally avoid semantic guesses such as "interview" or "B-roll".
  */
