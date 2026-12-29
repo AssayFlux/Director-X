@@ -593,8 +593,8 @@ fun PreviewPanel(
                         if (!isPlaying && totalDurationMs == 0L) {
                             Card(
                                 modifier = Modifier
-                                    .fillMaxWidth(0.94f)
-                                    .widthIn(max = 360.dp),
+                                    .widthIn(max = 360.dp)
+                                    .fillMaxWidth(0.94f),
                                 colors = CardDefaults.cardColors(containerColor = semanticColors.panel.copy(alpha = 0.92f)),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, semanticColors.cardStroke.copy(alpha = 0.9f)),
                                 shape = RoundedCornerShape(Radius.xl)
