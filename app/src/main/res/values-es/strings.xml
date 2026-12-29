@@ -3824,4 +3824,12 @@
     <string name="editor_timeline_resize_increase">Aumentar la altura de la línea de tiempo</string>
     <string name="editor_timeline_resize_decrease">Reducir la altura de la línea de tiempo</string>
     <string name="editor_timeline_resize_height">Altura de la línea de tiempo: %1$d dp</string>
+    <string name="vm_preview_refresh_failed_toast">No se pudo actualizar la vista previa. Se conservan los cambios de la línea de tiempo; comprueba los archivos multimedia o los efectos e inténtalo de nuevo.</string>
+    <string name="vm_ai_preview_stale_toast">La vista previa de IA está desactualizada; revisa la línea de tiempo actual antes de exportar.</string>
+    <string name="vm_ai_preview_validation_failed_toast">La validación de la vista previa no se ha superado. Continúa en Edición manual para corregir la línea de tiempo.</string>
+    <string name="vm_ai_commit_preview_saving_toast">La edición actual de IA ya se ha aplicado; se están completando la vista previa y el guardado.</string>
+    <string name="vm_ai_commit_save_pending_toast">La edición de IA ya se ha aplicado; deben finalizar la vista previa y el guardado.</string>
+    <string name="vm_effect_pack_clip_changed_toast">El clip seleccionado cambió mientras se cargaba el paquete de efectos. Selecciona el clip correcto e importa de nuevo.</string>
+    <string name="vm_ai_applied_preview_failed_toast">Se aplicaron los cambios de IA, pero no se completó la actualización de la vista previa. Puedes continuar con la edición manual.</string>
+    <string name="vm_ai_applied_save_unconfirmed_toast">Se aplicaron y previsualizaron los cambios de IA, pero no se confirmó el guardado. Mantén el proyecto abierto e inténtalo de nuevo.</string>
 </resources>

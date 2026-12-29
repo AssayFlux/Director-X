@@ -1296,7 +1296,7 @@ class EditorViewModel @Inject constructor(
             )
             if (generation == previewRebuildGeneration) {
                 showToast(
-                    "Preview could not refresh. Your timeline changes are kept; check the source media or effects and try again.",
+                    text(R.string.vm_preview_refresh_failed_toast),
                     ToastSeverity.Warning,
                 )
             }
@@ -3529,11 +3529,11 @@ class EditorViewModel @Inject constructor(
         val ai = _state.value.ai
         if (!ai.aiEditPreviewReady || ai.aiEditPreviewRevision != currentProjectFingerprint(_state.value)) {
             _state.update { it.copyAi { it.copy(aiEditPreviewReady = false, aiEditPreviewValidated = false, aiEditError = "The timeline changed after preview. Review it again before exporting.") } }
-            showToast("AI preview is stale; review the current timeline before exporting.", ToastSeverity.Warning)
+            showToast(text(R.string.vm_ai_preview_stale_toast), ToastSeverity.Warning)
             return
         }
         if (!ai.aiEditPreviewValidated) {
-            showToast("Preview validation has not passed. Continue in Manual Editing to correct the timeline.", ToastSeverity.Warning)
+            showToast(text(R.string.vm_ai_preview_validation_failed_toast), ToastSeverity.Warning)
             return
         }
         hidePanel(PanelId.AUTO_EDIT)
@@ -3578,7 +3578,7 @@ class EditorViewModel @Inject constructor(
 
     fun runAiEdit(prompt: String, targetDurationMs: Long, width: Int, height: Int, languageCode: String = "en") {
         if (aiEditCommitStarted) {
-            showToast("The current AI edit is already committed; preview and save are finishing.", ToastSeverity.Warning)
+            showToast(text(R.string.vm_ai_commit_preview_saving_toast), ToastSeverity.Warning)
             return
         }
         val cleanPrompt = prompt.trim()
@@ -3695,7 +3695,7 @@ class EditorViewModel @Inject constructor(
 
     fun cancelAiEdit() {
         if (aiEditCommitStarted) {
-            showToast("The AI edit is already committed; preview and save must finish.", ToastSeverity.Warning)
+            showToast(text(R.string.vm_ai_commit_save_pending_toast), ToastSeverity.Warning)
             return
         }
         aiEditGeneration++
@@ -3949,7 +3949,7 @@ class EditorViewModel @Inject constructor(
                     track.clips.any { clip -> clip.id == targetClipId }
                 }
                 if (current.selectedClipId != targetClipId || !targetStillExists) {
-                    showToast("The selected clip changed while the effect pack was loading. Select the intended clip and import again.")
+                    showToast(text(R.string.vm_effect_pack_clip_changed_toast))
                     return@launch
                 }
                 saveUndoState("Import effects")
@@ -7566,12 +7566,12 @@ class EditorViewModel @Inject constructor(
         compiled.warnings.forEach { showToast(it, ToastSeverity.Warning) }
         if (!previewReady) {
             showToast(
-                "AI edits were applied, but preview refresh did not complete. You can continue in Manual Editing.",
+                text(R.string.vm_ai_applied_preview_failed_toast),
                 ToastSeverity.Warning,
             )
         } else if (!persistenceSucceeded) {
             showToast(
-                "AI edits were applied and previewed, but saving was not confirmed. Keep the project open and retry saving.",
+                text(R.string.vm_ai_applied_save_unconfirmed_toast),
                 ToastSeverity.Warning,
             )
         } else {
