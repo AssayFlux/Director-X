@@ -2126,6 +2126,7 @@
         <item quantity="many">Used in %1$d clips</item>
     </plurals>
     <string name="media_file_meta">%1$s • %2$s</string>
+    <string name="media_overlay_relinked_toast">Image overlay source relinked.</string>
     <string name="media_missing_asset_title">Source unavailable</string>
     <string name="media_unverified_asset_title">Source unverified</string>
     <string name="media_diagnostics_title">Technical diagnostics</string>

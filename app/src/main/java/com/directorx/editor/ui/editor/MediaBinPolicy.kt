@@ -145,7 +145,7 @@ internal fun filterAndSortMediaAssets(
                     asset.relinkState != MediaRelinkProbe.RelinkState.OK
                 MediaBinFilter.USED -> asset.usedInClipIds.isNotEmpty() || asset.usedInOverlayIds.isNotEmpty()
                 MediaBinFilter.UNUSED -> asset.usedInClipIds.isEmpty() && asset.usedInOverlayIds.isEmpty()
-                MediaBinFilter.TAGGED -> asset.tags.isNotEmpty() || asset.autoTags.isNotEmpty()
+                MediaBinFilter.TAGGED -> asset.tags.isNotEmpty()
             }
         }
         .toList()

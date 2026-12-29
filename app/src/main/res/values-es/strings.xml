@@ -2018,6 +2018,7 @@
         <item quantity="many">Utilizado en clips %1$d</item>
     </plurals>
     <string name="media_file_meta">%1$s • %2$s</string>
+    <string name="media_overlay_relinked_toast">Fuente de superposición de imagen vinculada nuevamente.</string>
     <string name="media_missing_asset_title">Fuente no disponible</string>
     <string name="media_unverified_asset_title">Fuente no verificada</string>
     <string name="media_diagnostics_title">Diagnóstico técnico</string>

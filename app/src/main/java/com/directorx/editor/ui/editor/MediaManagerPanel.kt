@@ -608,11 +608,11 @@ fun MediaManagerPanel(
                 }
 
                 else -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        visibleAssets.forEach { asset ->
+                        items(visibleAssets, key = { it.assetId }) { asset ->
                             MediaAssetCard(
                                 asset = asset,
                                 onJumpToClip = onJumpToClip,

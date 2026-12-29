@@ -1519,7 +1519,52 @@ class EditorViewModel @Inject constructor(
         setTool(EditorTool.NONE)
         clipEditingDelegate.addMediaSequence(items)
     }
-    fun relinkMedia(oldUri: Uri, newUri: Uri) = clipEditingDelegate.relinkMedia(oldUri, newUri)
+    fun relinkMedia(oldUri: Uri, newUri: Uri) {
+        val key = oldUri.toString()
+        val snapshot = _state.value
+        val hasClipReferences = snapshot.tracks.any { track ->
+            collectLeafMediaClips(track.clips).any { clip -> clip.sourceUri.toString() == key }
+        }
+        val hasOverlayReferences = snapshot.imageOverlays.any { overlay -> overlay.sourceUri.toString() == key }
+        if (hasClipReferences || !hasOverlayReferences) {
+            clipEditingDelegate.relinkMedia(oldUri, newUri)
+        }
+        if (hasOverlayReferences) {
+            relinkImageOverlayMedia(oldUri, newUri)
+        }
+    }
+
+    private fun relinkImageOverlayMedia(oldUri: Uri, newUri: Uri) {
+        viewModelScope.launch {
+            val oldKey = oldUri.toString()
+            val affected = _state.value.imageOverlays.filter { it.sourceUri.toString() == oldKey }
+            if (affected.isEmpty()) return@launch
+            when (val result = overlayAssetStore.importImageOverlay(newUri, affected.first().type)) {
+                is OverlayAssetImportResult.Imported -> {
+                    val affectedIds = affected.map { it.id }.toSet()
+                    if (_state.value.imageOverlays.none { it.id in affectedIds }) return@launch
+                    saveUndoState("Relink image overlay")
+                    _state.update { current ->
+                        current.copy(
+                            imageOverlays = current.imageOverlays.map { overlay ->
+                                if (overlay.id in affectedIds) {
+                                    overlay.copy(sourceUri = result.uri, type = result.type)
+                                } else {
+                                    overlay
+                                }
+                            }
+                        )
+                    }
+                    saveProject()
+                    refreshMediaRelinkReports(openPanelOnProblems = false)
+                    showToast(appContext.getString(R.string.media_overlay_relinked_toast))
+                }
+                is OverlayAssetImportResult.Rejected -> {
+                    showToast(result.userMessage, ToastSeverity.Warning)
+                }
+            }
+        }
+    }
     fun selectClip(clipId: String?, trackId: String? = null) {
         clipEditingDelegate.selectClip(clipId, trackId)
         generateAiSuggestion(clipId)
