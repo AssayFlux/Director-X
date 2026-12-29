@@ -118,7 +118,13 @@ class JvmVisualVerificationTest {
 
         compose.onNodeWithTag("${DirectorXTestTags.PROJECT_CARD_PREFIX}$visualProjectId").performClick()
         waitUntilAtLeastOneExists(DirectorXTestTags.EDITOR_SCREEN)
+        // The editor root is composed before the asynchronous project document
+        // restore completes. Wait until the requested project is rendered by the
+        // editor, rather than tapping a toolbar in the transient loading state.
+        waitUntilNoExists("${DirectorXTestTags.PROJECT_CARD_PREFIX}$visualProjectId")
+        waitUntilTextExists(VISUAL_PROJECT_NAME)
         dismissFixtureMediaWarningIfPresent()
+        assertNoBlockingProjectRestoreDialog()
         capture("editor-cream.png")
 
         updateAppearance(AppearanceMode.HIGH_CONTRAST_DARK)
@@ -501,6 +507,19 @@ class JvmVisualVerificationTest {
                 "Editor state opened panel '$panelName' but its rendered surface did not appear; " +
                     "observed open panels=$openPanels; export sheet node count=$sheetNodeCount.",
                 error
+            )
+        }
+    }
+
+    private fun assertNoBlockingProjectRestoreDialog() {
+        val blockingDialogTitles = listOf(
+            compose.activity.getString(R.string.editor_project_not_found_title),
+            compose.activity.getString(R.string.partial_restore_title),
+        )
+        blockingDialogTitles.forEach { title ->
+            assertTrue(
+                "Editor project must finish opening without a blocking recovery dialog: $title",
+                compose.onAllNodesWithText(title).fetchSemanticsNodes().isEmpty(),
             )
         }
     }
