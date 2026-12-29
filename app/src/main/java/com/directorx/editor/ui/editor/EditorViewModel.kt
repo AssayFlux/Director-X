@@ -3907,18 +3907,27 @@ class EditorViewModel @Inject constructor(
     }
 
     fun importEffects(uri: android.net.Uri) {
-        if (_state.value.selectedClipId == null) {
+        val targetClipId = _state.value.selectedClipId
+        if (targetClipId == null) {
             showToast(text(R.string.panel_effect_library_select_clip_hint))
             return
         }
         viewModelScope.launch {
             val imported = effectShareEngine.importEffects(uri)
             if (imported != null) {
-                if (_state.value.selectedClipId == null) return@launch
+                val current = _state.value
+                val targetStillExists = current.tracks.any { track ->
+                    track.clips.any { clip -> clip.id == targetClipId }
+                }
+                if (current.selectedClipId != targetClipId || !targetStillExists) {
+                    showToast("The selected clip changed while the effect pack was loading. Select the intended clip and import again.")
+                    return@launch
+                }
                 saveUndoState("Import effects")
                 updateSelectedClip { clip ->
                     clip.copy(
                         effects = clip.effects + imported.effects,
+                        audioEffects = clip.audioEffects + imported.audioEffects,
                         colorGrade = imported.colorGrade ?: clip.colorGrade
                     )
                 }

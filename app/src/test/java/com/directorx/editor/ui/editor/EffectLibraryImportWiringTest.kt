@@ -24,6 +24,9 @@ class EffectLibraryImportWiringTest {
         assertTrue(importCard.contains("enabled = hasClipSelected"))
         assertTrue(importCard.contains("panel_effect_library_select_clip_hint"))
         val viewModel = locate("app/src/main/java/com/directorx/editor/ui/editor/EditorViewModel.kt").readText()
+        assertTrue(viewModel.contains("val targetClipId = _state.value.selectedClipId"))
+        assertTrue(viewModel.contains("current.selectedClipId != targetClipId || !targetStillExists"))
+        assertTrue(viewModel.contains("audioEffects = clip.audioEffects + imported.audioEffects"))
         assertTrue(viewModel.contains("if (_state.value.selectedClipId == null)"))
     }
 
