@@ -2017,11 +2017,6 @@
         <item quantity="other">Utilizado en clips %1$d</item>
         <item quantity="many">Utilizado en clips %1$d</item>
     </plurals>
-    <plurals name="media_used_in_overlay_count">
-        <item quantity="one">Utilizado en %1$d superposición de imagen</item>
-        <item quantity="other">Utilizado en %1$d superposiciones de imagen</item>
-        <item quantity="many">Utilizado en %1$d superposiciones de imagen</item>
-    </plurals>
     <string name="media_file_meta">%1$s • %2$s</string>
     <string name="media_missing_asset_title">Fuente no disponible</string>
     <string name="media_unverified_asset_title">Fuente no verificada</string>

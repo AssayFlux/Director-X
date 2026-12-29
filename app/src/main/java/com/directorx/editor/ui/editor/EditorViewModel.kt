@@ -4979,12 +4979,7 @@ class EditorViewModel @Inject constructor(
         }
         updatedAsset?.let { asset ->
             viewModelScope.launch(Dispatchers.IO) {
-                val sidecarUpdated = writeManagedMediaAssetAnnotations(appContext, asset)
-                if (!sidecarUpdated && Uri.parse(asset.managedUri).scheme == "file") {
-                    _state.update { current ->
-                        current.copy(toastMessage = "Project annotations were saved, but the media sidecar could not be updated.")
-                    }
-                }
+                writeManagedMediaAssetAnnotations(appContext, asset)
             }
         }
         saveProject()

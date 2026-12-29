@@ -143,8 +143,8 @@ internal fun filterAndSortMediaAssets(
                 MediaBinFilter.MISSING -> !asset.isAccessible
                 MediaBinFilter.RELINK_NEEDED ->
                     asset.relinkState != MediaRelinkProbe.RelinkState.OK
-                MediaBinFilter.USED -> asset.usedInClipIds.isNotEmpty()
-                MediaBinFilter.UNUSED -> asset.usedInClipIds.isEmpty()
+                MediaBinFilter.USED -> asset.usedInClipIds.isNotEmpty() || asset.usedInOverlayIds.isNotEmpty()
+                MediaBinFilter.UNUSED -> asset.usedInClipIds.isEmpty() && asset.usedInOverlayIds.isEmpty()
                 MediaBinFilter.TAGGED -> asset.tags.isNotEmpty() || asset.autoTags.isNotEmpty()
             }
         }
@@ -159,11 +159,11 @@ internal fun filterAndSortMediaAssets(
     }
     val comparator = when (query.sort) {
         MediaBinSort.STATUS -> compareBy<MediaAsset> { statusRank(it) }
-            .thenByDescending { it.usedInClipIds.size }
+            .thenByDescending { it.usedInClipIds.size + it.usedInOverlayIds.size }
         MediaBinSort.NAME -> compareBy<MediaAsset> { it.fileName.lowercase(Locale.ROOT) }
         MediaBinSort.SIZE -> compareByDescending<MediaAsset> { it.fileSize }
         MediaBinSort.DURATION -> compareByDescending<MediaAsset> { it.durationMs }
-        MediaBinSort.USAGE -> compareByDescending<MediaAsset> { it.usedInClipIds.size }
+        MediaBinSort.USAGE -> compareByDescending<MediaAsset> { it.usedInClipIds.size + it.usedInOverlayIds.size }
     }
     return filtered.sortedWith(comparator.thenBy { it.assetId })
 }
