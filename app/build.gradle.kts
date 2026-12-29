@@ -1155,6 +1155,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    // Robolectric Compose gesture APIs are consumed directly by JVM visual tests.
+    testImplementation("androidx.compose.ui:ui-test")
     testImplementation(libs.androidx.compose.ui.test.junit4.accessibility)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.roborazzi.core)
