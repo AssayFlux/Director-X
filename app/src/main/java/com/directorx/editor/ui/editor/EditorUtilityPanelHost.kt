@@ -79,6 +79,9 @@ fun BoxScope.EditorUtilityPanelHost(
     val effectPackImportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::importEffects) }
+    val effectPackExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri -> uri?.let(viewModel::exportClipEffectsToUri) }
 
     // Reconcile persisted model state whenever the autonomous editing panel opens.
     // This also covers models imported before the current editor session.
@@ -558,7 +561,7 @@ fun BoxScope.EditorUtilityPanelHost(
         EffectLibraryPanel(
             hasClipSelected = state.selectedClipId != null,
             hasCopiedEffects = state.copiedEffects.isNotEmpty(),
-            onExportEffects = { viewModel.exportClipEffects("exported_effects") },
+            onExportEffects = { effectPackExportLauncher.launch("exported_effects.ncfx") },
             onImportEffects = {
                 effectPackImportLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
             },

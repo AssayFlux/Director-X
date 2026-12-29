@@ -3894,12 +3894,41 @@ class EditorViewModel @Inject constructor(
     fun showEffectLibrary() = showPanel(PanelId.EFFECT_LIBRARY)
     fun hideEffectLibrary() = hidePanel(PanelId.EFFECT_LIBRARY)
 
-    fun exportClipEffects(name: String) {
-        val clip = getSelectedClip() ?: return
+    fun exportClipEffectsToUri(destination: Uri) {
+        val clip = getSelectedClip() ?: run {
+            showToast(text(R.string.panel_effect_library_select_clip_hint))
+            return
+        }
         viewModelScope.launch {
-            val file = effectShareEngine.exportEffects(name, clip.effects, clip.colorGrade, clip.audioEffects)
-            if (file != null) {
-                showToast(text(R.string.vm_effects_exported_toast, file.name))
+            val file = effectShareEngine.exportEffects(
+                "exported_effects",
+                clip.effects,
+                clip.colorGrade,
+                clip.audioEffects,
+            )
+            val copied = file?.let { exportedFile ->
+                try {
+                    withContext(Dispatchers.IO) {
+                        val output = appContext.contentResolver.openOutputStream(destination, "wt")
+                            ?: throw IllegalStateException("Unable to open the selected destination.")
+                        output.use { stream ->
+                            exportedFile.inputStream().use { input -> input.copyTo(stream) }
+                        }
+                        exportedFile.delete()
+                        true
+                    }
+                } catch (error: Exception) {
+                    AppLog.e("EditorViewModel", "Failed to save exported effect pack", error)
+                    false
+                }
+            } ?: false
+            if (copied) {
+                val displayName = destination.lastPathSegment
+                    ?.substringAfterLast(':')
+                    ?.substringAfterLast('/')
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "exported_effects.ncfx"
+                showToast(text(R.string.vm_effects_exported_toast, displayName))
             } else {
                 showToast(text(R.string.vm_effects_export_failed_toast))
             }

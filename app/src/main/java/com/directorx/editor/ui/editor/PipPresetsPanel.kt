@@ -185,7 +185,6 @@ fun ChromaKeyPanel(
     onKeyColorChanged: (Float, Float, Float) -> Unit,
     onDragStarted: () -> Unit,
     onDragEnded: () -> Unit,
-    onShowAlphaMatte: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -203,15 +202,7 @@ fun ChromaKeyPanel(
         accent = DirectorXAccents.Green,
         onClose = onClose,
         modifier = modifier.heightIn(max = 560.dp),
-        scrollable = true,
-        headerActions = {
-            PremiumPanelIconButton(
-                icon = Icons.Default.Visibility,
-                contentDescription = stringResource(R.string.panel_chroma_key_alpha_matte),
-                onClick = onShowAlphaMatte,
-                tint = DirectorXAccents.Peach
-            )
-        }
+        scrollable = true
     ) {
         PremiumPanelCard(accent = DirectorXAccents.Green) {
             Row(
