@@ -11,8 +11,8 @@ permissions:
 
 concurrency:
   group: directorx-quality-${{ github.workflow }}-${{ github.ref }}
-  # Let an active Alpha verification finish; keep only the newest pending run.
-  cancel-in-progress: false
+  # Cancel obsolete Alpha runs immediately so stale emulator jobs cannot block current verification.
+  cancel-in-progress: true
 
 jobs:
   repository:
