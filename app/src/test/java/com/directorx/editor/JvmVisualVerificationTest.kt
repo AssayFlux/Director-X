@@ -123,6 +123,13 @@ class JvmVisualVerificationTest {
         // editor, rather than tapping a toolbar in the transient loading state.
         waitUntilNoExists("${DirectorXTestTags.PROJECT_CARD_PREFIX}$visualProjectId")
         waitUntilTextExists(VISUAL_PROJECT_NAME)
+        // Project metadata can render before the recovered timeline document is
+        // applied. The seeded primary clip is the readiness signal for a fully
+        // restored editing session; only then should the test exercise toolbar
+        // actions that mutate editor panel state.
+        waitUntilAtLeastOneExists(DirectorXTestTags.TIMELINE_CLIP_PREFIX + "visual-primary-clip")
+        compose.onNodeWithTag(DirectorXTestTags.TIMELINE_CLIP_PREFIX + "visual-primary-clip")
+            .assertIsDisplayed()
         dismissFixtureMediaWarningIfPresent()
         assertNoBlockingProjectRestoreDialog()
         capture("editor-cream.png")
