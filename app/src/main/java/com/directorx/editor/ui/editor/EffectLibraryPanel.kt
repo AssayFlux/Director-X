@@ -154,10 +154,14 @@ fun EffectLibraryPanel(
                 )
                 EffectLibraryActionCard(
                     title = stringResource(R.string.panel_effect_library_import),
-                    subtitle = stringResource(R.string.panel_effect_library_import_description),
+                    subtitle = if (hasClipSelected) {
+                        stringResource(R.string.panel_effect_library_import_description)
+                    } else {
+                        stringResource(R.string.panel_effect_library_select_clip_hint)
+                    },
                     icon = Icons.Default.Download,
                     accent = DirectorXAccents.Blue,
-                    enabled = true,
+                    enabled = hasClipSelected,
                     buttonLabel = stringResource(R.string.panel_effect_library_import),
                     buttonStyle = ActionButtonStyle.Filled,
                     onClick = onImportEffects,

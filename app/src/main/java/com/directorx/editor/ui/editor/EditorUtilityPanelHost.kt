@@ -76,6 +76,9 @@ fun BoxScope.EditorUtilityPanelHost(
     val graniteModelImportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::installGraniteEditModel) }
+    val effectPackImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importEffects) }
 
     // Reconcile persisted model state whenever the autonomous editing panel opens.
     // This also covers models imported before the current editor session.
@@ -556,7 +559,9 @@ fun BoxScope.EditorUtilityPanelHost(
             hasClipSelected = state.selectedClipId != null,
             hasCopiedEffects = state.copiedEffects.isNotEmpty(),
             onExportEffects = { viewModel.exportClipEffects("exported_effects") },
-            onImportEffects = { viewModel.showToast(context.getString(R.string.editor_use_file_picker_import)) },
+            onImportEffects = {
+                effectPackImportLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
+            },
             onCopyEffects = viewModel::copyEffects,
             onPasteEffects = viewModel::pasteEffects,
             onClose = viewModel::hideEffectLibrary

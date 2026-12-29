@@ -3907,6 +3907,10 @@ class EditorViewModel @Inject constructor(
     }
 
     fun importEffects(uri: android.net.Uri) {
+        if (_state.value.selectedClipId == null) {
+            showToast(text(R.string.panel_effect_library_select_clip_hint))
+            return
+        }
         viewModelScope.launch {
             val imported = effectShareEngine.importEffects(uri)
             if (imported != null) {
