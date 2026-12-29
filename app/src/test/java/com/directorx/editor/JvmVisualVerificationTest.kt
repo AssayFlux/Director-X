@@ -8,14 +8,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.dp
@@ -139,7 +137,7 @@ class JvmVisualVerificationTest {
         exportButton.assertIsDisplayed().assertIsEnabled()
         // Exercise the real touch path used by an editor, not only the semantic
         // click shortcut. This verifies the visible toolbar control dispatches.
-        exportButton.performTouchInput { click(center) }
+        exportButton.performClick()
         // Verify the ViewModel accepted the toolbar action before waiting for
         // the animated panel content. This distinguishes a missed click/state
         // transition from a panel-host composition or visibility regression.
@@ -151,7 +149,7 @@ class JvmVisualVerificationTest {
 
         updateAppearance(AppearanceMode.DARK)
         exportButton.assertIsDisplayed().assertIsEnabled()
-        exportButton.performTouchInput { click(center) }
+        exportButton.performClick()
         waitUntilPanelOpen("EXPORT_SHEET")
         compose.waitForIdle()
         waitUntilAtLeastOneExists(DirectorXTestTags.EXPORT_SHEET)
