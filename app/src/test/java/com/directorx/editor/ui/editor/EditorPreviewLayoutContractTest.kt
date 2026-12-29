@@ -48,6 +48,30 @@ class EditorPreviewLayoutContractTest {
     }
 
     @Test
+    fun emptyAndPopulatedPreviewsKeepTheProjectCanvasAspectRatio() {
+        assertEquals(
+            9f / 16f,
+            previewCanvasAspectRatio(canvasWidth = 1080, canvasHeight = 1920, fallbackAspectRatio = 16f / 9f),
+            0.0001f,
+        )
+        assertEquals(
+            16f / 9f,
+            previewCanvasAspectRatio(canvasWidth = 1920, canvasHeight = 1080, fallbackAspectRatio = 1f),
+            0.0001f,
+        )
+        assertEquals(
+            1f,
+            previewCanvasAspectRatio(canvasWidth = 1080, canvasHeight = 1080, fallbackAspectRatio = 16f / 9f),
+            0.0001f,
+        )
+        assertEquals(
+            4f / 3f,
+            previewCanvasAspectRatio(canvasWidth = null, canvasHeight = null, fallbackAspectRatio = 4f / 3f),
+            0.0001f,
+        )
+    }
+
+    @Test
     fun previewFrameHandlesInvalidAspectRatioAndEmptyBoundsSafely() {
         val invalidRatio = fitPreviewFrame(320.dp, 180.dp, Float.NaN)
         assertEquals(320.dp, invalidRatio.width)

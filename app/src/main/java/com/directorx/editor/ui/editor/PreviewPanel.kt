@@ -261,16 +261,14 @@ fun PreviewPanel(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    // An empty project has no video frame to preserve. Let its
-                    // onboarding surface use the full preview pane, including portrait
-                    // projects, rather than clipping the CTA to the canvas aspect ratio.
-                    val previewRatio = if (totalDurationMs == 0L && maxHeight > 0.dp) {
-                        maxWidth.value / maxHeight.value
-                    } else if (canvasWidth != null && canvasHeight != null && canvasHeight > 0) {
-                        canvasWidth.toFloat() / canvasHeight.toFloat()
-                    } else {
-                        aspectRatio.toFloat()
-                    }.coerceAtLeast(0.1f)
+                    // The project canvas ratio is authoritative for both empty and
+                    // populated timelines. The empty-state card adapts inside this frame;
+                    // it must not silently replace the project's aspect ratio with the pane.
+                    val previewRatio = previewCanvasAspectRatio(
+                        canvasWidth = canvasWidth,
+                        canvasHeight = canvasHeight,
+                        fallbackAspectRatio = aspectRatio.toFloat(),
+                    )
                     // Fit the project canvas to the *current measured preview pane*.
                     // The helper chooses the largest ratio-preserving rectangle; the
                     // surrounding BoxWithConstraints centres it on both axes. This makes
@@ -594,12 +592,15 @@ fun PreviewPanel(
 
                         if (!isPlaying && totalDurationMs == 0L) {
                             Card(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.94f)
+                                    .widthIn(max = 360.dp),
                                 colors = CardDefaults.cardColors(containerColor = semanticColors.panel.copy(alpha = 0.92f)),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, semanticColors.cardStroke.copy(alpha = 0.9f)),
                                 shape = RoundedCornerShape(Radius.xl)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
                                 ) {
@@ -640,7 +641,7 @@ fun PreviewPanel(
                                         text = stringResource(R.string.editor_add_media),
                                         onClick = onAddMedia,
                                         icon = Icons.Default.Add,
-                                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
                                         modifier = Modifier
                                             .testTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA)
                                             .requiredHeight(68.dp)

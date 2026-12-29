@@ -32,6 +32,24 @@ internal fun ColumnScope.editorPreviewModifier(
         .heightIn(min = previewMinHeight)
 }
 
+/** Project canvas ratio remains authoritative even before the first media clip is imported. */
+internal fun previewCanvasAspectRatio(
+    canvasWidth: Int?,
+    canvasHeight: Int?,
+    fallbackAspectRatio: Float,
+): Float {
+    val canvasRatio = if (canvasWidth != null && canvasHeight != null &&
+        canvasWidth > 0 && canvasHeight > 0
+    ) {
+        canvasWidth.toFloat() / canvasHeight.toFloat()
+    } else {
+        null
+    }
+    return canvasRatio?.takeIf { it.isFinite() && it > 0f }
+        ?: fallbackAspectRatio.takeIf { it.isFinite() && it > 0f }
+        ?: (16f / 9f)
+}
+
 /** Largest centred preview frame that fits the measured pane without changing canvas ratio. */
 internal fun fitPreviewFrame(
     availableWidth: Dp,
