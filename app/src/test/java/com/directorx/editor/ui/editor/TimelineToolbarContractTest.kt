@@ -45,6 +45,18 @@ class TimelineToolbarContractTest {
         assertTrue(toolbar.contains("onToggleTimelineResizeLock = onToggleTimelineResizeLock"))
     }
 
+    @Test
+    fun timelineResizeHandleExposesAccessibleActionsAndA48DpTouchTarget() {
+        val screen = locate("app/src/main/java/com/directorx/editor/ui/editor/EditorScreen.kt").readText()
+
+        assertTrue(screen.contains(".height(48.dp)"))
+        assertTrue(screen.contains("CustomAccessibilityAction(increaseTimelineLabel)"))
+        assertTrue(screen.contains("CustomAccessibilityAction(decreaseTimelineLabel)"))
+        assertTrue(screen.contains("stateDescription = timelineResizeStateDescription"))
+        assertTrue(screen.contains("preferredTimelineHeightDp + 32.dp"))
+        assertTrue(screen.contains("preferredTimelineHeightDp - 32.dp"))
+    }
+
     private fun locate(relativePath: String): File {
         return listOf(File(relativePath), File("../$relativePath"))
             .firstOrNull(File::exists)

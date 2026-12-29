@@ -36,6 +36,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag as semanticsTestTag
@@ -1247,11 +1249,43 @@ fun EditorScreen(
                 // the tool rail below stays snug against the timeline content.
                 if (shouldShowTimeline && timelineMaxHeight > timelineMinHeight && !isTimelineResizeLocked) {
                     val resizeDensity = LocalDensity.current
+                    val resizeTimelineLabel = stringResource(R.string.editor_timeline_resize_handle_cd)
+                    val increaseTimelineLabel = stringResource(R.string.editor_timeline_resize_increase)
+                    val decreaseTimelineLabel = stringResource(R.string.editor_timeline_resize_decrease)
+                    val timelineResizeStateDescription = stringResource(
+                        R.string.editor_timeline_resize_height,
+                        preferredTimelineHeightDp.value.toInt(),
+                    )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(40.dp)
-                            .semantics { contentDescription = "Resize timeline vertically" }
+                            .height(48.dp)
+                            .semantics {
+                                contentDescription = resizeTimelineLabel
+                                stateDescription = timelineResizeStateDescription
+                                customActions = listOf(
+                                    CustomAccessibilityAction(increaseTimelineLabel) {
+                                        val next = (preferredTimelineHeightDp + 32.dp)
+                                            .coerceAtMost(timelineMaxHeight)
+                                        if (next == preferredTimelineHeightDp) {
+                                            false
+                                        } else {
+                                            preferredTimelineHeightDp = next
+                                            true
+                                        }
+                                    },
+                                    CustomAccessibilityAction(decreaseTimelineLabel) {
+                                        val next = (preferredTimelineHeightDp - 32.dp)
+                                            .coerceAtLeast(timelineMinHeight)
+                                        if (next == preferredTimelineHeightDp) {
+                                            false
+                                        } else {
+                                            preferredTimelineHeightDp = next
+                                            true
+                                        }
+                                    },
+                                )
+                            }
                             .testTag("editor-timeline-resize-handle")
                             .pointerInput(timelineMinHeight, timelineMaxHeight, isTimelineResizeLocked) {
                                 detectVerticalDragGestures(

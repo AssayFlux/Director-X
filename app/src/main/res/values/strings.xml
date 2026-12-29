@@ -4089,4 +4089,8 @@
     <string name="ai_edit_play_preview">Play preview in editor</string>
     <string name="ai_edit_approve_export">Approve and open Export</string>
     <string name="ai_edit_manual_takeover">Continue in Manual Editing</string>
+    <string name="editor_timeline_resize_handle_cd">Resize timeline vertically</string>
+    <string name="editor_timeline_resize_increase">Increase timeline height</string>
+    <string name="editor_timeline_resize_decrease">Decrease timeline height</string>
+    <string name="editor_timeline_resize_height">Timeline height: %1$d dp</string>
 </resources>

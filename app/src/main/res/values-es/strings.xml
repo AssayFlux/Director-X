@@ -3820,4 +3820,8 @@
     <string name="ai_edit_play_preview">Reproducir vista previa en el editor</string>
     <string name="ai_edit_approve_export">Aprobar y abrir Exportar</string>
     <string name="ai_edit_manual_takeover">Continuar con la edición manual</string>
+    <string name="editor_timeline_resize_handle_cd">Redimensionar la línea de tiempo verticalmente</string>
+    <string name="editor_timeline_resize_increase">Aumentar la altura de la línea de tiempo</string>
+    <string name="editor_timeline_resize_decrease">Reducir la altura de la línea de tiempo</string>
+    <string name="editor_timeline_resize_height">Altura de la línea de tiempo: %1$d dp</string>
 </resources>
