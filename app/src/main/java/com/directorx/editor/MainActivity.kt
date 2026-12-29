@@ -410,18 +410,6 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         }
-                        if (currentRoute?.startsWith("editor/") == true) {
-                            TextButton(
-                                onClick = {
-                                    lifecycleScope.launch {
-                                        settingsRepository.updateAllowLandscapeMode(!settings.allowLandscapeMode)
-                                    }
-                                },
-                                modifier = Modifier.align(Alignment.TopEnd),
-                            ) {
-                                Text(if (settings.allowLandscapeMode) "Portrait lock: off" else "Portrait lock: on")
-                            }
-                        }
                         if (splashStage == 1) {
                             Box(
                                 modifier = Modifier
