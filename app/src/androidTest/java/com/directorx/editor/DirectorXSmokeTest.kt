@@ -7,7 +7,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import com.directorx.editor.ui.DirectorXTestTags
 import com.directorx.editor.engine.AppearanceMode
@@ -69,7 +71,9 @@ class DirectorXSmokeTest {
         compose.assertAccessibilityChecksPass()
         compose.onNodeWithTag(DirectorXTestTags.MEDIA_PICKER_CLOSE).performClick()
 
-        compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(DirectorXTestTags.EDITOR_EXPORT)
+            .assertIsDisplayed()
+            .performTouchInput { click(center) }
         compose.onNodeWithTag(DirectorXTestTags.EXPORT_SHEET).assertIsDisplayed()
         compose.onNodeWithTag(DirectorXTestTags.TIMELINE_EXCHANGE_IMPORT)
             .performScrollTo()
