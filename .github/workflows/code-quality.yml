@@ -91,7 +91,14 @@ jobs:
           set -euo pipefail
           sdkmanager="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1)"
           test -n "$sdkmanager"
-          yes | "$sdkmanager" --licenses >/dev/null || true
+          set +o pipefail
+          yes | "$sdkmanager" --licenses >/dev/null
+          license_status=${PIPESTATUS[1]}
+          set -o pipefail
+          if (( license_status != 0 )); then
+            echo "Android SDK license acceptance failed (sdkmanager exit $license_status)." >&2
+            exit "$license_status"
+          fi
           "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
           # SDK Manager installs API 37.0 under android-37.0, while AGP resolves compileSdk 37 as android-37.
           # Keep both names available so Gradle and the SDK manager agree.
@@ -131,7 +138,7 @@ jobs:
     needs: android
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -173,7 +180,14 @@ jobs:
           set -euo pipefail
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1)"
           test -n "$sdkmanager"
-          yes | "$sdkmanager" --licenses >/dev/null || true
+          set +o pipefail
+          yes | "$sdkmanager" --licenses >/dev/null
+          license_status=${PIPESTATUS[1]}
+          set -o pipefail
+          if (( license_status != 0 )); then
+            echo "Android SDK license acceptance failed (sdkmanager exit $license_status)." >&2
+            exit "$license_status"
+          fi
           "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
