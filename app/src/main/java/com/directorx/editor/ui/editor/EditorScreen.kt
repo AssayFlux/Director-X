@@ -1255,7 +1255,7 @@ fun EditorScreen(
                     val decreaseTimelineLabel = stringResource(R.string.editor_timeline_resize_decrease)
                     val timelineResizeStateDescription = stringResource(
                         R.string.editor_timeline_resize_height,
-                        preferredTimelineHeightDp.value.toInt(),
+                        preferredTimelineHeightDp.toInt(),
                     )
                     Box(
                         modifier = Modifier
