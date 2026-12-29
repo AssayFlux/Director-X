@@ -3,10 +3,16 @@ package com.directorx.editor.ui.editor
 import com.directorx.editor.ui.theme.DirectorXAccents
 import com.directorx.editor.ui.theme.LocalDirectorXColors
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrokenImage
@@ -35,11 +41,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -60,6 +68,7 @@ import com.directorx.editor.engine.MetadataSidecarTrack
 import com.directorx.editor.engine.ProjectMediaAsset
 import com.directorx.editor.engine.normalizeMediaAssetTags
 import com.directorx.editor.model.Clip
+import com.directorx.editor.model.ImageOverlay
 import com.directorx.editor.model.Track
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +85,7 @@ data class MediaAsset(
     val fileSize: Long,
     val durationMs: Long,
     val usedInClipIds: List<String>,
+    val usedInOverlayIds: List<String> = emptyList(),
     val isAccessible: Boolean,
     val relinkState: MediaRelinkProbe.RelinkState = if (isAccessible) {
         MediaRelinkProbe.RelinkState.OK
@@ -95,6 +105,7 @@ data class MediaAsset(
 @Composable
 fun MediaManagerPanel(
     tracks: List<Track>,
+    imageOverlays: List<ImageOverlay>,
     persistedMediaAssets: List<ProjectMediaAsset>,
     relinkReports: Map<String, MediaRelinkProbe.ClipRelinkReport>,
     mediaHealthReport: MediaHealthReport?,
@@ -132,6 +143,7 @@ fun MediaManagerPanel(
                     analyzeMediaAssets(
                         context = context,
                         tracks = tracks,
+                        imageOverlays = imageOverlays,
                         persistedMediaAssets = persistedMediaAssets,
                         relinkReports = relinkReports,
                         diagnosticsByUri = diagnostics.associateBy { it.uri },
@@ -161,7 +173,7 @@ fun MediaManagerPanel(
         }
     }
 
-    LaunchedEffect(context, tracks, persistedMediaAssets, relinkReports, diagnostics) {
+    LaunchedEffect(context, tracks, imageOverlays, persistedMediaAssets, relinkReports, diagnostics) {
         startScan()
     }
 
@@ -612,7 +624,11 @@ fun MediaManagerPanel(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        visibleAssets.forEach { asset ->
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(visibleAssets, key = { it.assetId }) { asset ->
                             MediaAssetCard(
                                 asset = asset,
                                 onJumpToClip = onJumpToClip,
@@ -621,8 +637,8 @@ fun MediaManagerPanel(
                                 onExportMetadataSidecar = onExportMetadataSidecar,
                                 onUpdateAssetMetadata = onUpdateAssetMetadata,
                             )
+                            }
                         }
-                    }
                 }
             }
         }
@@ -972,6 +988,50 @@ private fun MetadataSidecarExportCard(
     }
 }
 
+@Composable
+private fun MediaAssetThumbnail(asset: MediaAsset, accent: Color) {
+    val context = LocalContext.current
+    val bitmap by produceState<Bitmap?>(initialValue = null, asset.uri, asset.mediaType) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                when (asset.mediaType) {
+                    "image" -> context.contentResolver.openInputStream(asset.uri)?.use { input ->
+                        val options = BitmapFactory.Options().apply { inSampleSize = 8 }
+                        BitmapFactory.decodeStream(input, null, options)
+                    }
+                    "video" -> MediaMetadataRetriever().run {
+                        try {
+                            if (asset.uri.scheme == "file") setDataSource(asset.uri.path.orEmpty())
+                            else setDataSource(context, asset.uri)
+                            getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        } finally {
+                            release()
+                        }
+                    }
+                    else -> null
+                }
+            }.getOrNull()
+        }
+    }
+    Surface(
+        color = accent.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.18f)),
+    ) {
+        if (bitmap != null) {
+            Image(bitmap = bitmap!!.asImageBitmap(), contentDescription = asset.fileName, modifier = Modifier.size(56.dp))
+        } else {
+            androidx.compose.material3.Icon(
+                imageVector = if (asset.mediaType == "audio") Icons.Default.PermMedia
+                    else if (asset.isAccessible) Icons.Default.VideoFile else Icons.Default.BrokenImage,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.padding(10.dp),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MediaAssetCard(
@@ -1005,6 +1065,11 @@ private fun MediaAssetCard(
         asset.usedInClipIds.size,
         asset.usedInClipIds.size
     )
+    val overlayUsageLabel = pluralStringResource(
+        R.plurals.media_used_in_overlay_count,
+        asset.usedInOverlayIds.size,
+        asset.usedInOverlayIds.size
+    )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -1036,12 +1101,7 @@ private fun MediaAssetCard(
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, accent.copy(alpha = 0.18f))
                     ) {
-                        androidx.compose.material3.Icon(
-                            imageVector = if (asset.isAccessible) Icons.Default.VideoFile else Icons.Default.BrokenImage,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.padding(10.dp)
-                        )
+                        MediaAssetThumbnail(asset = asset, accent = accent)
                     }
 
                     Column(modifier = Modifier.weight(1f)) {
@@ -1223,6 +1283,9 @@ private fun MediaAssetCard(
                     text = usageLabel,
                     accent = if (asset.isAccessible) DirectorXAccents.Green else DirectorXAccents.Peach
                 )
+                if (asset.usedInOverlayIds.isNotEmpty()) {
+                    PremiumPanelPill(text = overlayUsageLabel, accent = DirectorXAccents.Teal)
+                }
 
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1526,21 +1589,28 @@ private fun MediaDiagnosticCard(
 private fun analyzeMediaAssets(
     context: Context,
     tracks: List<Track>,
+    imageOverlays: List<ImageOverlay>,
     persistedMediaAssets: List<ProjectMediaAsset>,
     relinkReports: Map<String, MediaRelinkProbe.ClipRelinkReport>,
     diagnosticsByUri: Map<String, MediaDiagnostic>,
 ): MediaScanResult {
     val clipsByUri = mutableMapOf<String, MutableList<Clip>>()
+    val overlaysByUri = mutableMapOf<String, MutableList<ImageOverlay>>()
     val issues = mutableListOf<MediaScanIssue>()
-
     val mediaTypeByUri = mutableMapOf<String, String>()
+
     tracks.forEach { track ->
-        val trackMediaType = if (track.type == com.directorx.editor.model.TrackType.AUDIO) "audio" else "video"
+        val type = if (track.type == com.directorx.editor.model.TrackType.AUDIO) "audio" else "video"
         collectLeafMediaClips(track.clips).forEach { clip ->
             val key = clip.sourceUri.toString()
             clipsByUri.getOrPut(key) { mutableListOf() }.add(clip)
-            mediaTypeByUri.putIfAbsent(key, trackMediaType)
+            mediaTypeByUri.putIfAbsent(key, type)
         }
+    }
+    imageOverlays.forEach { overlay ->
+        val key = overlay.sourceUri.toString()
+        overlaysByUri.getOrPut(key) { mutableListOf() }.add(overlay)
+        mediaTypeByUri[key] = "image"
     }
 
     val persistedByUri = persistedMediaAssets
@@ -1550,31 +1620,34 @@ private fun analyzeMediaAssets(
                 .map { uri -> uri to asset }
         }
         .toMap()
+    val referencedUris = (clipsByUri.keys + overlaysByUri.keys).toSet()
 
-    val referenced = clipsByUri.map { (_, clips) ->
-        val uri = clips.first().sourceUri
-        val persisted = persistedByUri[uri.toString()]
+    val referenced = referencedUris.map { key ->
+        val clips = clipsByUri[key].orEmpty()
+        val overlays = overlaysByUri[key].orEmpty()
+        val uri = clips.firstOrNull()?.sourceUri ?: overlays.first().sourceUri
+        val persisted = persistedByUri[key]
         val probe = probeMediaAsset(context, uri)
-
-        val relinkReport = clips.asSequence()
-            .mapNotNull { relinkReports[it.id] }
-            .sortedBy { report ->
-                when (report.state) {
-                    MediaRelinkProbe.RelinkState.MISSING -> 0
-                    MediaRelinkProbe.RelinkState.UNKNOWN -> 1
-                    MediaRelinkProbe.RelinkState.OK -> 2
-                }
+        val reports = clips.mapNotNull { relinkReports[it.id] } + overlays.mapNotNull { relinkReports[it.id] }
+        val relinkReport = reports.sortedBy { report ->
+            when (report.state) {
+                MediaRelinkProbe.RelinkState.MISSING -> 0
+                MediaRelinkProbe.RelinkState.UNKNOWN -> 1
+                MediaRelinkProbe.RelinkState.OK -> 2
             }
-            .firstOrNull()
-        val relinkState = relinkReport?.state ?: if (probe.accessible) {
+        }.firstOrNull()
+        val state = relinkReport?.state ?: if (probe.accessible) {
             MediaRelinkProbe.RelinkState.OK
         } else {
             MediaRelinkProbe.RelinkState.MISSING
         }
-        val effectiveAccessible = relinkState == MediaRelinkProbe.RelinkState.OK
-
-        val mediaType = persisted?.mediaType ?: mediaTypeByUri[uri.toString()] ?: "video"
-        val autoTags = generatedMediaAssetTags(mediaType, effectiveAccessible, clips.size, persisted?.mimeType)
+        val accessible = state == MediaRelinkProbe.RelinkState.OK
+        val mediaType = persisted?.mediaType ?: mediaTypeByUri[key] ?: "video"
+        val usageCount = clips.size + overlays.size
+        val durationMs = clips.firstOrNull()?.sourceDurationMs
+            ?: overlays.maxOfOrNull { (it.endTimeMs - it.startTimeMs).coerceAtLeast(0L) }
+            ?: persisted?.durationMs ?: 0L
+        val autoTags = generatedMediaAssetTags(mediaType, accessible, usageCount, persisted?.mimeType)
         val autoNotes = context.getString(
             R.string.media_auto_note_format,
             context.getString(when (mediaType) {
@@ -1583,45 +1656,37 @@ private fun analyzeMediaAssets(
                 else -> R.string.media_auto_type_video
             }),
             formatFileSize(probe.fileSize.takeIf { it > 0L } ?: persisted?.sizeBytes ?: 0L),
-            formatDuration(clips.first().sourceDurationMs),
-            if (clips.size == 1) context.getString(R.string.media_auto_used_once)
-            else context.getString(R.string.media_auto_used_many, clips.size),
+            formatDuration(durationMs),
+            when {
+                usageCount == 0 -> context.getString(R.string.media_auto_unused)
+                usageCount == 1 -> context.getString(R.string.media_auto_used_once)
+                else -> context.getString(R.string.media_auto_used_many, usageCount)
+            },
         )
         val asset = MediaAsset(
-            assetId = persisted?.assetId ?: uri.toString(),
+            assetId = persisted?.assetId ?: key,
             uri = uri,
             fileName = persisted?.displayName ?: probe.fileName,
             fileSize = probe.fileSize.takeIf { it > 0L } ?: persisted?.sizeBytes ?: 0L,
-            durationMs = clips.first().sourceDurationMs,
+            durationMs = durationMs,
             usedInClipIds = clips.map { it.id },
-            isAccessible = effectiveAccessible,
-            relinkState = relinkState,
-            relinkMessage = relinkReport
-                ?.takeIf { it.state != MediaRelinkProbe.RelinkState.OK }
-                ?.userMessage,
-            diagnostic = diagnosticsByUri[uri.toString()],
+            usedInOverlayIds = overlays.map { it.id },
+            isAccessible = accessible,
+            relinkState = state,
+            relinkMessage = relinkReport?.takeIf { it.state != MediaRelinkProbe.RelinkState.OK }?.userMessage,
+            diagnostic = diagnosticsByUri[key],
             notes = persisted?.notes.orEmpty(),
             tags = persisted?.tags.orEmpty(),
             autoNotes = autoNotes,
             autoTags = autoTags,
             mediaType = mediaType,
         )
-        probe.issueKind?.let { issueKind ->
-            issues += MediaScanIssue(
-                assetId = asset.assetId,
-                fileName = asset.fileName,
-                kind = issueKind,
-            )
-        }
+        probe.issueKind?.let { issues += MediaScanIssue(asset.assetId, asset.fileName, it) }
         asset
     }
 
-    val referencedUris = clipsByUri.keys
-    val unused = persistedMediaAssets
-        .distinctBy { it.assetId }
-        .filter { asset ->
-            asset.managedUri !in referencedUris && asset.originalUri !in referencedUris
-        }
+    val unused = persistedMediaAssets.distinctBy { it.assetId }
+        .filter { it.managedUri !in referencedUris && it.originalUri !in referencedUris }
         .map { persisted ->
             val uri = Uri.parse(persisted.managedUri.ifBlank { persisted.originalUri })
             val probe = probeMediaAsset(context, uri)
@@ -1646,11 +1711,7 @@ private fun analyzeMediaAssets(
                 durationMs = persisted.durationMs ?: 0L,
                 usedInClipIds = emptyList(),
                 isAccessible = accessible,
-                relinkState = if (accessible) {
-                    MediaRelinkProbe.RelinkState.OK
-                } else {
-                    MediaRelinkProbe.RelinkState.MISSING
-                },
+                relinkState = if (accessible) MediaRelinkProbe.RelinkState.OK else MediaRelinkProbe.RelinkState.MISSING,
                 relinkMessage = if (accessible) null else persisted.importStatus,
                 diagnostic = diagnosticsByUri[uri.toString()],
                 notes = persisted.notes,
@@ -1659,22 +1720,15 @@ private fun analyzeMediaAssets(
                 autoTags = autoTags,
                 mediaType = persisted.mediaType,
             )
-            probe.issueKind?.let { issueKind ->
-                issues += MediaScanIssue(
-                    assetId = asset.assetId,
-                    fileName = asset.fileName,
-                    kind = issueKind,
-                )
-            }
+            probe.issueKind?.let { issues += MediaScanIssue(asset.assetId, asset.fileName, it) }
             asset
         }
 
     return MediaScanResult(
-        assets = (referenced + unused)
-            .distinctBy { it.assetId }
-            .sortedWith(compareBy<MediaAsset> { it.isAccessible }.thenByDescending { it.usedInClipIds.size }),
-        issues = issues
-            .distinctBy { issue -> issue.assetId to issue.kind }
+        assets = (referenced + unused).distinctBy { it.assetId }
+            .sortedWith(compareBy<MediaAsset> { it.isAccessible }
+                .thenByDescending { it.usedInClipIds.size + it.usedInOverlayIds.size }),
+        issues = issues.distinctBy { it.assetId to it.kind }
             .sortedWith(compareBy<MediaScanIssue> { it.kind }.thenBy { it.fileName.lowercase(Locale.ROOT) }),
     )
 }

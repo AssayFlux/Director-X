@@ -305,6 +305,7 @@ fun BoxScope.EditorUtilityPanelHost(
     ) {
         MediaManagerPanel(
             tracks = state.tracks,
+            imageOverlays = state.imageOverlays,
             persistedMediaAssets = state.media.mediaAssets,
             relinkReports = state.mediaRelinkReports,
             mediaHealthReport = state.media.healthReport,
