@@ -189,7 +189,7 @@ jobs:
             echo "Android SDK license acceptance failed (sdkmanager exit $license_status)." >&2
             exit "$license_status"
           fi
-          "$sdkmanager" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+          "$sdkmanager" --install "platform-tools" "emulator" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
       - name: Configure Gradle
