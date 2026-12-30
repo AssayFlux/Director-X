@@ -10,13 +10,13 @@ This directory contains the maintained first-party documentation set for Directo
 4. [Models, media assets and packaging](MEDIA_MODELS_AND_ASSETS.md)
 5. [Model payload provenance and intake records](../Models/MODEL_PROVENANCE_AND_INTAKE.md)
 6. [Artifact-level model rights register](MODEL_ASSET_RIGHTS_REGISTER.md)
-6. [Licensing, attribution and notices](LICENSING_ATTRIBUTION_AND_NOTICES.md)
-7. [Security, privacy and data handling](SECURITY_PRIVACY_AND_DATA.md)
-8. [Privacy notice draft](privacy-policy.md)
-9. [Google Play Data Safety worksheet](play-data-safety.md)
-10. [Billing and backend](BILLING_AND_BACKEND.md)
-11. [Build, tests, CI and release](BUILD_TEST_AND_RELEASE.md)
-12. [Engineering operations](ENGINEERING_OPERATIONS.md)
+7. [Licensing, attribution and notices](LICENSING_ATTRIBUTION_AND_NOTICES.md)
+8. [Security, privacy and data handling](SECURITY_PRIVACY_AND_DATA.md)
+9. [Privacy policy draft](privacy-policy.md)
+10. [Google Play Data Safety worksheet](play-data-safety.md)
+11. [Billing and backend](BILLING_AND_BACKEND.md)
+12. [Build, tests, CI and release](BUILD_TEST_AND_RELEASE.md)
+13. [Engineering operations](ENGINEERING_OPERATIONS.md)
 
 ## Retained roadmap
 
