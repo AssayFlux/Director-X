@@ -970,6 +970,7 @@ class ClipEditingDelegate(
     ): Clip {
         return clip.copy(
             id = newId,
+            organisationSourceId = newId,
             timelineStartMs = clip.timelineEndMs,
             effects = clip.effects.map { it.copy(id = UUID.randomUUID().toString()) },
             headTransition = null,
