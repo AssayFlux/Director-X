@@ -77,7 +77,7 @@ The active engineering branch is `Alpha`. Read [engineering operations](docs/ENG
 
 ## Capability registry
 
-The following tables are generated from `scripts/capability_registry.json`. They describe registered tool/runtime paths, not universal device acceptance. Model-gated tools still require provisioning, integrity checks, runtime initialization and device acceptance.
+The following tables are generated from `scripts/capability_registry.json`. They describe registered tool/runtime paths and notice inventory, not the Android package asset manifest or universal device acceptance. Model-gated tools still require provisioning, integrity checks, runtime initialization and device acceptance; package inclusion is determined by Gradle asset configuration.
 
 ### AI tools
 
