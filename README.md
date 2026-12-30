@@ -30,7 +30,7 @@ Feature availability depends on the exact build, platform, assets and readiness 
 - **Android application:** Kotlin, Jetpack Compose and Android platform services in `app/`.
 - **MOLI:** portable C++20 orchestration core in `engine/core/`, with Android JNI integration in `app/src/main/cpp/`.
 - **MADAM:** memory telemetry, deterministic admission, resource policy and advisory forecasting.
-- **Media pipeline:** Android Media3 and the repository's explicitly integrated FFmpeg/native paths.
+- **Media pipeline:** Android Media3 playback; FFmpeg source and ABI promotion work are present, while direct libav JNI promotion remains gated per ABI.
 - **SABNAM:** user-facing AI editing workflow; it does not replace the canonical editor or individual model identities.
 
 See [system architecture](docs/SYSTEM_ARCHITECTURE.md).

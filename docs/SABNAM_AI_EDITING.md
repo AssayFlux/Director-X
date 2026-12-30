@@ -15,7 +15,7 @@ SABNAM is an umbrella workflow. It does not rename or replace the individual mod
 | MOLI | Validate, schedule and execute approved typed worker operations |
 | MADAM | Enforce memory/resource admission and pressure policies |
 | Canonical ProjectDocument / EditorViewModel | Authoritative project state, revision checks, atomic edits, undo/redo and persistence |
-| Media3 / FFmpeg paths | Preview and media processing/export using supported project semantics |
+| Media3 and media backends | Android composition playback; export/media backend depends on the selected build. Direct FFmpeg/libav JNI promotion remains gated until pinned ABI libraries and headers are available. |
 
 ## 3. Safe editing lifecycle
 
