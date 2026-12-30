@@ -75,6 +75,58 @@ Director X-authored material and third-party components have separate rights. Th
 
 The active engineering branch is `Alpha`. Read [engineering operations](docs/ENGINEERING_OPERATIONS.md) and [build and verification](docs/BUILD_TEST_AND_RELEASE.md) before changing source. Never claim a build, test, device run or release passed without the corresponding evidence.
 
+## Capability registry
+
+The following tables are generated from `scripts/capability_registry.json`. They describe registered tool/runtime paths, not universal device acceptance. Model-gated tools still require provisioning, integrity checks, runtime initialization and device acceptance.
+
+### AI tools
+
+<!-- capability-registry:ai-tools:begin -->
+| Tool | Engine | On-Device? |
+|------|--------|------------|
+| **Auto Captions** | ONNX Runtime multilingual Whisper tiny speech recognition; bundled encoder/decoder and pinned tokenizer, explicit language-token prompt | Yes (encoder, decoder and tokenizer bundled with pinned digest verification) |
+| **Background Removal** | MediaPipe Selfie Segmenter bundled TFLite inference for background removal; MODNet remains a separate Pro portrait-matting path | Yes (Selfie Segmenter bundled; no manual download) |
+| **AI Background / HD Portrait Matting** | MODNet quantized ONNX via ONNX Runtime Android; XNNPACK with CPU fallback | Yes |
+| **Object Removal** | LaMa-Dilated inpainting with rectangle, ellipse, and freehand mask rendering for stills and motion clips | Yes (explicit ~174 MB model download) |
+| **Video Upscaling** | Real-ESRGAN x4plus ONNX tiled frame inference and audio-aware video export; device acceptance pending | Yes (explicit 67 MB model download; device validation pending) |
+| **Frame Interpolation** | RIFE v4.9 ONNX frame-pair inference and audio-aware video export; device acceptance pending | Yes (explicit 21 MB model download; device validation pending) |
+| **Style Transfer** | Udnie Fast Neural Style ONNX image and video inference; model notice review and device acceptance pending | Yes (explicit 6.7 MB model download; license review pending) |
+| **Stabilization** | Built-in offline motion analysis with bounded translation search and shared preview/export transforms | Yes |
+| **Smart Reframe** | MediaPipe BlazeFace detection, EMA-smoothed crop trajectory, 3 strategies (stationary/pan/track) | Yes |
+| **Tap-to-Segment** | SAM 2.1 Hiera Tiny image-mode point prompts and editable FREEHAND masks; encoder/decoder are bundled and verified automatically; video memory propagation is not included | Yes (bundled; image-mode point prompts; no manual download) |
+| **Scene Detection** | Content-aware frame difference analysis with auto-split | Yes |
+| **Auto Color** | Histogram-based brightness/contrast/saturation/temperature | Yes |
+| **HDR Encoder Feature Gate** | MediaCodecInfo.CodecCapabilities FEATURE_HdrEditing / FEATURE_HlgEditing | Yes |
+| **Motion Tracking** | Template matching with position keyframe generation | Yes |
+| **Audio Denoise** | DeepFilterNet 3 with spectral-gate fallback | Yes |
+| **Offline Text-to-Speech** | Kokoro English and Piper Lessac VITS through Sherpa-ONNX; bundled ONNX inference, phoneme lexicon and WAV output | Yes (bundled English voices; offline after installation) |
+| **Granite TTM-R2 Memory Forecasting** | IBM Granite TTM-R2 ONNX with its manifest, SHA-256 validation and local ONNX Runtime inference; advisory only | Yes (ONNX model and manifest bundled; no manual import) |
+<!-- capability-registry:ai-tools:end -->
+
+### Runtime dependencies
+
+<!-- capability-registry:dependencies:begin -->
+| Dependency | Version | Purpose |
+|-----------|---------|---------|
+| ONNX Runtime | 1.28.0 | Whisper ASR, LaMa inpainting, and MODNet portrait matting |
+| MediaPipe | 1.0.0 | Selfie segmentation and smart reframe |
+| Lottie Compose | 6.7.1 | Animated title templates |
+| OkHttp | 5.5.0 | Model downloads and future opt-in provider calls |
+| Media3 | 1.11.1 | Transformer, ExoPlayer, effects, and muxing |
+| Coil Compose | 3.5.0 | Image and video thumbnails |
+| Hilt / Dagger | 2.60.1 | Dependency injection |
+| Android DeepFilterNet | 0.0.8 | On-device voiceover noise reduction |
+| AndroidX Benchmark/ProfileInstaller | 1.5.0-beta01 / 1.4.1 | Baseline profile generation and installation |
+| Sherpa-ONNX Android | v2.0.4 | Offline Kokoro and Piper ONNX inference runtime |
+| SAM 2.1 Hiera Tiny ONNX | SAM 2.1 | Bundled point-prompt tap-to-segment model; image mode only |
+| Kokoro English TTS model | kokoro-int8-en-v0_19 | Bundled English Kokoro synthesis model and speaker embeddings |
+| Piper Lessac English voice | vits-piper-en_US-lessac-medium-int8 | Bundled English Piper VITS voice model |
+| Whisper tiny multilingual ONNX | onnx-community/whisper-tiny@6d4fb5a | Bundled multilingual speech recognition encoder/decoder; pinned tokenizer is checksum-verified on download |
+| MediaPipe Selfie Segmenter model | Selfie Segmenter | Bundled on-device background removal model |
+| IBM Granite TTM-R2 ONNX | granite-timeseries-ttm-r2@5b53f7d | Bundled optional on-device memory trend forecasting model and manifest |
+| TensorFlow Lite | 2.17.0 | On-device YAMNet 521-class audio event classification runtime |
+<!-- capability-registry:dependencies:end -->
+
 ## Android 17 audio hardening smoke check
 
 **Target SDK:** 37. On an Android 17/API 37 test device or emulator, run the audio-hardening smoke scenario using `adb shell cmd audio set-hardening throw` where the platform image supports that command. Confirm the app's `AudioHardening` handling is observable and safe; test **TTS preview**, **voiceover** recording/playback and a normal video **export**. Verify audio focus is granted before preview/recording begins, errors are surfaced without crashing the editor, and no background export service unexpectedly captures audio. Restore the device's default audio-hardening mode after the test.
