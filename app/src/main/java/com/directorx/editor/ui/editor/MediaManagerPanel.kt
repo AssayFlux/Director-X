@@ -688,6 +688,7 @@ fun MediaManagerPanel(
         }
     }
 }
+}
 
 @Composable
 private fun MediaHealthMetric(
