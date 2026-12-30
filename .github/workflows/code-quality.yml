@@ -227,3 +227,24 @@ jobs:
           disable-linux-hw-accel: false
           cores: 4
           script: ./gradlew :app:connectedQaAndroidTest --no-daemon --console=plain --stacktrace --warning-mode all -Pandroid.testInstrumentationRunnerArguments.numShards=3 -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.shard }}
+      - name: Collect instrumentation diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p app/build/diagnostics
+          adb devices -l > app/build/diagnostics/adb-devices.txt 2>&1 || true
+          adb logcat -d -v threadtime > app/build/diagnostics/emulator-logcat.txt 2>&1 || true
+          echo "Instrumentation shard: ${{ matrix.shard }}" > app/build/diagnostics/shard.txt
+          find app/build/reports/androidTests app/build/outputs/androidTest-results app/build/test-results -type f -print 2>/dev/null | sort > app/build/diagnostics/test-report-files.txt || true
+      - name: Upload instrumentation reports and emulator logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: directorx-instrumentation-diagnostics-${{ github.run_id }}-shard-${{ matrix.shard }}
+          path: |
+            app/build/diagnostics/
+            app/build/reports/androidTests/connected/
+            app/build/outputs/androidTest-results/connected/
+            app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
