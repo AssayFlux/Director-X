@@ -17,4 +17,4 @@ A worker can be catalogued, registered, attached to an Android dispatcher, backe
 
 Do not restore arbitrary shell/FFmpeg command execution. Use typed native operations, bounded SAF staging, private temporary storage, cancellation, artifact validation and atomic publication. Preview/export behavior must remain aligned with canonical project semantics.
 
-See [system architecture](../../../docs/SYSTEM_ARCHITECTURE.md), [SABNAM](../../../docs/SABNAM_AI_EDITING.md) and [build/test/release](../../../docs/BUILD_TEST_AND_RELEASE.md).
+See [system architecture](../../../../docs/SYSTEM_ARCHITECTURE.md), [SABNAM](../../../../docs/SABNAM_AI_EDITING.md) and [build/test/release](../../../../docs/BUILD_TEST_AND_RELEASE.md).
