@@ -1,38 +1,35 @@
-# Director X — Alpha Agent and Contributor Rules
+# Director X — contributor and agent rules
 
-## Repository and branch scope
-
+## Repository
 - Repository: `AssayFlux/Director-X`.
-- Active engineering branch for this project: `Alpha`.
-- Make requested repository changes directly on `Alpha`. Do not create branches or pull requests unless the owner explicitly changes this instruction.
-- Do not modify other branches as part of Alpha work.
-- Director X is one Android application. MOLI is its internal orchestration/worker subsystem; MADAM owns memory telemetry, admission, allocation policy and pressure response.
-- Android application ID and namespace remain `com.directorx.editor`; changing them requires explicit owner approval.
+- Active engineering branch: `Alpha`.
+- Make requested changes directly on Alpha unless the owner explicitly requests another workflow.
+- Director X is one Android application. MOLI is the orchestration subsystem; MADAM owns memory telemetry, deterministic admission and pressure response.
 
-## Architecture boundaries
+## Architecture
+- Android application/platform integration: `app/`.
+- Portable C++20 orchestration: `engine/core/`.
+- Host-only POSIX runtime: `engine/host/`.
+- Android JNI/native adapter: `app/src/main/cpp/`.
+- MADAM: `MADAM/`.
+- Pinned upstream source: `third_party/`.
 
-- Android app, Compose UI, navigation and platform services: `app/`.
-- Portable MOLI engine: `engine/core/`.
-- Android JNI and platform adapters: `app/src/main/cpp/`.
-- MADAM native governor, Android policies, models and tooling: `MADAM/`.
-- Upstream source mirrors: `third_party/`; preserve their pinned revisions and per-project licensing.
-- Model intake/catalogue is not proof of runtime integration. A model is active only when its exact weights, sidecars, provenance, licensing, checksum, adapter, resource policy, readiness state and supported-device behavior are established.
-- Keep host-only POSIX executables, Python adapters and deployment tools out of Android runtime packaging.
-
-## Preservation and safety
-
-- Preserve Alpha UI/UX, app identity, signing records, user-project/database compatibility, migrations and important legal/privacy/release records unless the owner explicitly requests a change.
-- Preserve model cards, upstream licences, copyright notices, attribution and provenance. Do not infer redistribution rights from repository presence.
+## Preservation
+- Preserve app identity, signing records, user-project/database compatibility and migrations.
+- Preserve third-party licence texts, copyright notices, acknowledgements, attribution, provenance and submodule pins.
+- Never infer redistribution rights from a checksum, repository presence or runtime licence.
 - Never commit private keys, keystores, passwords, API secrets or local machine paths.
-- Do not allow model output to invoke arbitrary shell commands or raw FFmpeg arguments. AI output must pass typed allowlisted contracts and canonical project transactions.
-- Keep preview and export semantics aligned; never report a sampled preview check as proof of full playback or A/V synchronization.
+- Model output must not invoke arbitrary shell commands, raw FFmpeg arguments, native symbols or unrestricted paths.
+- AI changes must use typed operations and revision-checked canonical project transactions.
+- Export requires explicit user approval.
 
-## Engineering workflow
+## Workflow
+1. Inspect current Alpha HEAD, source, tests, workflows and relevant documentation.
+2. Make focused, end-to-end changes with regression coverage.
+3. Keep Android and host platform boundaries intact.
+4. Group related changes and avoid triggering CI for every small edit.
+5. Review the diff and current branch head after writes.
+6. Report exact commit, test/CI status and unresolved limitations.
+7. Never claim a build, test, device run, release or legal review passed without direct evidence.
 
-1. Read the current `Alpha` head and relevant source files before editing.
-2. Inspect callers, tests, workflows, model manifests and documentation before changing interfaces.
-3. Make focused, end-to-end changes on Alpha; do not create a branch or PR.
-4. During the engineering-first stage, do not manually run builds, tests, emulator/device checks or QA unless the owner authorizes the verification stage.
-5. Inspect the exact changed files and current Alpha head after writes.
-6. State precisely what changed and what remains blocked by model payloads, licensing, external credentials or physical-device acceptance.
-7. Never claim a build, test, device run, release or worker acceptance succeeded without direct evidence.
+A cancelled workflow is not green. A skipped instrumentation job is not device acceptance. Source presence is not runtime readiness. A model hash is not redistribution permission. See `docs/README.md`.

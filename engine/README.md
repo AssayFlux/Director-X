@@ -1,11 +1,11 @@
 # Director X processing engine
 
-The processing engine is an internal subsystem of the Director X application, not a separate application or repository product.
+The processing engine is an internal subsystem of the Director X Android application.
 
-- `core/` — portable C++ orchestration contracts, job execution and memory admission shared by Android and host targets.
-- `host/` — Linux/POSIX process runtime and command-backed worker adapters. This target is not linked into the Android APK.
-- Android integration — `../app/src/main/cpp/` provides JNI, NDK and Android platform adapters around the shared core.
-- Upstream source dependencies — repository-root `../third_party/`.
-- Host acceptance tests — repository-root `../tests/engine/`.
+- `core/`: portable C++20 orchestration and memory-admission contracts shared by Android and host targets.
+- `host/`: POSIX process execution and command-backed host adapters; not packaged as the Android worker runtime.
+- Android integration: `../app/src/main/cpp/` provides JNI, NDK and Android-safe adapters.
+- Upstream source: repository-root `../third_party/`.
+- Host tests: repository-root `../tests/engine/`.
 
-Android and host builds compile the same core sources. Keep platform-specific process execution and worker registration outside the portable core. Worker availability must reflect concrete adapters, dependencies, initialization and acceptance checks—not catalogue entries alone.
+Keep platform-specific execution outside the portable core. A worker catalogue identity is not proof of a registered adapter, available dependency, model readiness or device acceptance. See [system architecture](../docs/SYSTEM_ARCHITECTURE.md).

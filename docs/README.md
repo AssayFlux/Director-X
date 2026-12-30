@@ -1,38 +1,34 @@
-# Director X documentation — Alpha
+# Director X documentation
 
-**Current source of truth:** branch `Alpha`. The current audited commit and verification run are recorded in [REPOSITORY_AUDIT_ALPHA.md](REPOSITORY_AUDIT_ALPHA.md); do not rely on a stale SHA copied into this index.
+This directory contains the maintained first-party documentation set for Director X Alpha.
 
-## Current repository and release records
+## Start here
 
-- [Alpha repository audit](REPOSITORY_AUDIT_ALPHA.md) — repository, licensing, model, in-app notice, security and verification snapshot.
-- [Alpha upgrade and completion plan](ALPHA_UPGRADATION_PLAN.md) — detailed checkbox roadmap, source-level findings, CI status, engineering phases, device acceptance and production gates.
-- [Licensing and third-party compliance](LICENSING_STATUS.md) — current blockers and required legal evidence.
-- [Project licensing decisions](PROJECT_LICENSING_DECISIONS.md) — owner direction, mixed-licensing boundary, monetization and unresolved rights-holder questions.
-- [Production release rights gate](PRODUCTION_RELEASE_RIGHTS_GATE.md) — fail-closed owner approval and artifact clearance procedure.
-- [Pinned submodule license inventory](../Licences/Upstream/Submodules/README.md) — exact Alpha gitlink SHAs and copied license/notice texts.
-- [Resolved dependency inventory](DEPENDENCY_INVENTORY_ALPHA.md) — CI-generated release runtime dependency inventory and scope limits.
-- [Model asset rights register](MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md) — artifact-level model, tokenizer, voice and sidecar provenance/rights review.
-- [Production release rights gate](PRODUCTION_RELEASE_RIGHTS_GATE.md) and [approval record](RELEASE_LEGAL_APPROVAL.json) — fail-closed production packaging gate; currently blocked pending rights-holder/legal evidence.
-- [Google Play release master checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md) — current Alpha release decision and evidence gates.
-- [SABNAM](SABNAM.md) — product identity and AI editing architecture, phases and acceptance boundaries.
-- [Current engineering status](CURRENT_STATUS.md) — implementation and verification status; check the audit SHA before relying on a snapshot.
-- [Model catalogue](models.md), [model asset packaging](model-assets-integration.md), and [AI model notices](AI_MODEL_NOTICES.md) — current bundle manifest, provenance and rights boundaries.
-- [Security and privacy index](security/README.md), [engine security](security/engine-security.md) and [deployment isolation](security/deployment-isolation.md) — implemented controls, limitations and operator requirements.
-- [Privacy policy draft](privacy-policy.md) and [Play Data Safety worksheet](play-data-safety.md) — source-level drafts only; neither is a verified release declaration.
-- [Repository workflows](development/repository-workflows.md) — CI workflow responsibilities and verification boundaries.
+1. [Product, features and workflows](USER_FEATURES_AND_WORKFLOWS.md)
+2. [System architecture](SYSTEM_ARCHITECTURE.md)
+3. [SABNAM AI editing](SABNAM_AI_EDITING.md)
+4. [Models, media assets and packaging](MEDIA_MODELS_AND_ASSETS.md)
+5. [Licensing, attribution and notices](LICENSING_ATTRIBUTION_AND_NOTICES.md)
+6. [Security, privacy and data handling](SECURITY_PRIVACY_AND_DATA.md)
+7. [Build, tests, CI and release](BUILD_TEST_AND_RELEASE.md)
+8. [Engineering operations](ENGINEERING_OPERATIONS.md)
 
-## Engineering architecture and implementation records
+## Retained roadmap
 
-- [Repository integration](architecture/repository-integration.md)
-- [MOLI engine orchestration](architecture/engine-orchestration.md)
-- [Offline AI editing integration plan](AUTONOMOUS_AI_EDITING_INTEGRATION_PLAN.md)
-- [Three-phase AI editing implementation](AI_EDITING_THREE_PHASE_IMPLEMENTATION.md)
-- [Phase 2](AI_EDITING_PHASE2.md) and [Phase 3](AI_EDITING_PHASE3.md)
-- [Offline model pack](offline-model-pack.md) — target architecture; distinguish from current bundled inventory.
-- [FFmpeg native promotion](ffmpeg-native-promotion.md)
-- [Firebase backend setup](FIREBASE_BACKEND_SETUP.md)
-- [Google Play release checklist](GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md)
+- [Alpha Upgradation Plan](ALPHA_UPGRADATION_PLAN.md) — retained at the owner's request. It is a planning artifact, not a current status certificate; use the current branch and workflow evidence for live status.
 
-## Historical records
+## Authoritative repository records
 
-Files with Gamma-era names or dates are historical workstream records, not current Alpha state. Their historical evidence must not be presented as current verification. The latest audit above takes precedence for its stated commit and scope. Keep implementation history where useful, but update current status documents when source state changes.
+- `version.properties` — Android version name and code.
+- `docs/RELEASE_LEGAL_APPROVAL.json` — machine-readable, fail-closed production release approval record. Its current status is blocked; do not change it without the required evidence and authorized approvals.
+- `Licences/`, `Notices/`, `Acknowledgements/` — retained third-party and project rights texts, notices and attribution records.
+- `Models/` — model catalogue, payload manifests, source references and checksum records.
+- `third_party/` — pinned upstream source trees and their own original documentation/licences.
+
+## Reading rules
+
+- “Implemented in source” is not the same as tested, device-accepted, production-enabled or legally cleared.
+- A checksum proves byte identity, not redistribution rights.
+- A model card or runtime library licence does not automatically license model weights, voices, datasets or sidecars.
+- The release workflow and exact packaged artifact determine what is shipped.
+- Historical upstream documentation inside vendored source trees is retained as upstream material; it is not a current Director X product specification.

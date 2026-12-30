@@ -81,6 +81,14 @@ class TrackedFilesAuditTest {
         // Private planning notes outside these explicit project-owned locations
         // remain local-only.
         val releaseContractMarkdown = setOf(
+            "docs/USER_FEATURES_AND_WORKFLOWS.md",
+            "docs/SYSTEM_ARCHITECTURE.md",
+            "docs/SABNAM_AI_EDITING.md",
+            "docs/MEDIA_MODELS_AND_ASSETS.md",
+            "docs/LICENSING_ATTRIBUTION_AND_NOTICES.md",
+            "docs/SECURITY_PRIVACY_AND_DATA.md",
+            "docs/BUILD_TEST_AND_RELEASE.md",
+            "docs/ENGINEERING_OPERATIONS.md",
             "agents.md",
             "README.md",
             "Acknowledgements/README.md",
