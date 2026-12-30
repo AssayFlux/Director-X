@@ -902,6 +902,34 @@ class TimelineEditingTest {
     }
 
     @Test
+    fun `split segments retain one organiser source identity across repeated cuts`() {
+        val source = clip("organiser-source", 0L, 0L, 1_000L, 1_000L)
+        val first = splitTimelineClip(
+            clip = source,
+            playheadMs = 500L,
+            newClipId = "organiser-right",
+            newLinkedClipId = null,
+            rightGroupId = null,
+            idFactory = { "first-generated" }
+        ) ?: error("expected first split")
+
+        assertEquals("organiser-source", first.left.organisationSourceId)
+        assertEquals("organiser-source", first.right.organisationSourceId)
+
+        val second = splitTimelineClip(
+            clip = first.right,
+            playheadMs = 750L,
+            newClipId = "organiser-third",
+            newLinkedClipId = null,
+            rightGroupId = null,
+            idFactory = { "second-generated" }
+        ) ?: error("expected second split")
+
+        assertEquals("organiser-source", second.left.organisationSourceId)
+        assertEquals("organiser-source", second.right.organisationSourceId)
+    }
+
+    @Test
     fun `speed-curve split keeps the two halves exactly abutting`() {
         // A ramping speed curve makes durationMs a rounded integration of the
         // restricted curve, which used to leave a sub-frame gap/overlap between
