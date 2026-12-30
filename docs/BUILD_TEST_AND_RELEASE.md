@@ -2,6 +2,10 @@
 
 ## 1. Build identity
 
+**Current release identity snapshot:** `versionName = v0.1.4`; `versionCode = 5`. These values must match root `version.properties` at the release commit.
+
+
+
 The root `version.properties` file is the canonical Android version source. Current checked-in values at the documentation refresh baseline are `versionName=v0.1.4` and `versionCode=5`. Confirm the file before every release; never reuse a Play version code.
 
 The Android project uses Gradle Kotlin DSL and the JDK/Android SDK configured by the repository workflow. Use the wrapper and CI-defined toolchain rather than guessing local versions.

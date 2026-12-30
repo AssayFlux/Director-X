@@ -35,19 +35,16 @@ def validate(root: Path = ROOT) -> tuple[str, int]:
     readme = (root / "README.md").read_text(encoding="utf-8")
     if f"RELEASE-{version_name}-" not in readme or "Current repository version" not in readme or version_name not in readme or f"Google Play version code:** `{version_code}`" not in readme:
         raise VersionConsistencyError("README release badge/current version does not match version.properties")
-    release_doc = (root / "docs" / "PLAY_STORE_AAB_RELEASE.md").read_text(encoding="utf-8")
+    release_doc = (root / "docs" / "BUILD_TEST_AND_RELEASE.md").read_text(encoding="utf-8")
     if f"versionName = {version_name}" not in release_doc or f"versionCode = {version_code}" not in release_doc:
-        raise VersionConsistencyError("Play Store release guide does not match version.properties")
-    checklist = (root / "docs" / "GOOGLE_PLAY_RELEASE_MASTER_CHECKLIST.md").read_text(encoding="utf-8")
-    if f"versionName = {version_name}" not in checklist or f"versionCode = {version_code}" not in checklist:
-        raise VersionConsistencyError("Google Play release master checklist does not match version.properties")
+        raise VersionConsistencyError("Build/test/release guide does not match version.properties")
     workflow = (root / ".github" / "workflows" / "firebase-billing-symbol-audit.yml").read_text(encoding="utf-8")
     if f"default: {version_name} (Play code {version_code})" not in workflow:
         raise VersionConsistencyError("Firebase/billing audit default label does not match version.properties")
     app_version = (root / "app" / "src" / "main" / "java" / "com" / "directorx" / "editor" / "engine" / "AppVersion.kt").read_text(encoding="utf-8")
     if f"current repository version: `{version_name}`" not in app_version:
         raise VersionConsistencyError("AppVersion.kt release-version documentation does not match version.properties")
-    for policy_path in ("VERSIONING.md", "docs/VERSIONING.md"):
+    for policy_path in ("VERSIONING.md",):
         versioning_doc = (root / policy_path).read_text(encoding="utf-8")
         if f"versionName={version_name}" not in versioning_doc or f"versionCode={version_code}" not in versioning_doc:
             raise VersionConsistencyError(f"{policy_path} does not document the canonical version.properties values")

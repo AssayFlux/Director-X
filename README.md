@@ -1,5 +1,11 @@
 # Director X
 
+![Release](https://img.shields.io/badge/RELEASE-v0.1.4-527D75?style=flat-square)
+
+**Current repository version:** `v0.1.4`  
+**Google Play version code:** `5`
+
+
 **Director X** is an Android video-editing application developed by **AssayFlux™**. It combines a native editing workspace, a project-based multitrack timeline, media management, visual and audio tools, and optional on-device AI assistance.
 
 > **Development status:** Alpha. Repository source and CI results do not by themselves establish production readiness, legal clearance, full device compatibility or export quality.
