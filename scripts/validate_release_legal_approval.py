@@ -40,7 +40,7 @@ def validate(root: Path = ROOT, parent_sha: str | None = None) -> None:
     license_text = read_text(root, "Licences/DirectorX/LICENSE")
     if any(re.search(p, license_text, re.IGNORECASE) for p in PLACEHOLDER_PATTERNS):
         raise GateError("Director X project license still contains unresolved legal placeholders.")
-    model_register = read_text(root, "docs/MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md")
+    model_register = read_text(root, "docs/MODEL_ASSET_RIGHTS_REGISTER.md")
     granite_review = read_text(root, "Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md")
     if any(re.search(p, model_register, re.IGNORECASE) or re.search(p, granite_review, re.IGNORECASE)
            for p in UNRESOLVED_RIGHTS_PATTERNS):
@@ -95,7 +95,7 @@ def run_self_tests() -> None:
         (root / "Licences/Models/GraniteTTM").mkdir(parents=True)
         (root / "docs").mkdir()
         (root / "Licences/DirectorX/LICENSE").write_text("Approved terms; no placeholders.", encoding="utf-8")
-        (root / "docs/MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md").write_text(
+        (root / "docs/MODEL_ASSET_RIGHTS_REGISTER.md").write_text(
             "All distributed model and asset rights reviewed.", encoding="utf-8")
         (root / "Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md").write_text(
             "Status: approved.", encoding="utf-8")

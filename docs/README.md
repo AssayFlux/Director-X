@@ -7,7 +7,7 @@ This directory contains the maintained first-party documentation set for Directo
 1. [Product, features and workflows](USER_FEATURES_AND_WORKFLOWS.md)
 2. [System architecture](SYSTEM_ARCHITECTURE.md)
 3. [SABNAM AI editing](SABNAM_AI_EDITING.md)
-4. [Models, media assets and packaging](MEDIA_MODELS_AND_ASSETS.md)
+4. [Models, media assets and packaging](MEDIA_MODELS_AND_ASSETS.md)\n- [Artifact-level model rights register](MODEL_ASSET_RIGHTS_REGISTER.md)
 5. [Licensing, attribution and notices](LICENSING_ATTRIBUTION_AND_NOTICES.md)
 6. [Security, privacy and data handling](SECURITY_PRIVACY_AND_DATA.md)
 7. [Build, tests, CI and release](BUILD_TEST_AND_RELEASE.md)

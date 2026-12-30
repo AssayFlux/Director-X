@@ -1,0 +1,56 @@
+# Model and non-code asset rights register
+
+**Branch:** `Alpha`  
+**Reviewed source baseline:** `3937312022de0800ae15b9b3fe7074698499f38f`  
+**Decision:** **NOT CLEARED FOR PUBLIC REDISTRIBUTION**
+
+This is an artifact-level release-control register. The Android bundle is configured in `app/build.gradle.kts` and currently contains 17 model/sidecar payload files. The source build manifest and final signed package must be reconciled for each release. A checksum proves byte identity, not origin, ownership or permission to redistribute.
+
+## Android bundled payloads
+
+| Asset | SHA-256 | Evidence and unresolved rights |
+|---|---|---|
+| Silero VAD `model.onnx` | `a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808` | Intake record maps to `onnx-community/silero-vad` revision `730bca06348210595fb8cc15f28538707e58abbb` and identifies MIT. Verify exact model card, file mapping and attribution before distribution. |
+| YAMNet TFLite | `141fba1cdaae842c816f28edc4937e8b4f0af4c8df21862ccc6b52dc567993c3` | Intake identifies Apache-2.0 TensorFlow model artifact. Preserve copyright and licence notice; verify exact release package. |
+| YAMNet class map CSV | `cdf24d193e196d9e95912a2667051ae203e92a2ba09449218ccb40ef787c6df2` | TensorFlow Models revision `2dd332f51fda25f291331af4dca125f5fb9674d6`. Sidecar data needs its own source/licence/attribution check. |
+| EfficientDet-Lite0 INT8 | `0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb` | Incoming record maps to Google's pinned MediaPipe asset and Apache-2.0. Verify exact artifact mapping and include attribution. |
+| Pose Landmarker Lite task bundle | `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a` | Incoming record maps to Google's pinned MediaPipe task bundle and Apache-2.0. Verify exact artifact mapping and include attribution. |
+| Whisper multilingual encoder | `6642befb640f950d4a8cbbd17834d59e7e75f575b81ccf213e06b050623ab1dd` | Pinned ONNX-community revision `6d4fb5abc94227ee92e43fc5091278851eadf8a0`; upstream Whisper weights are identified as MIT. Verify conversion mapping and notices. |
+| Whisper multilingual decoder | `ab79e3f2a9a3d98f159f853a3172120a38af7eb5f7863d706aa7d39c228f009e` | Same pinned revision as encoder. Verify exact file mapping and terms for converted artifact. |
+| Whisper tokenizer JSON | `27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566` | Build-fetched from immutable revision; 2,480,466 bytes. Treat as a separate sidecar and include required attribution. |
+| SAM 2 Hiera Tiny encoder | `4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5` | Exact checkpoint/revision and ONNX conversion mapping need evidence. Source-code licence alone is insufficient. **Rights review required.** |
+| SAM 2 Hiera Tiny decoder | `0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247` | Same family; verify exact checkpoint, conversion and weight terms. **Rights review required.** |
+| MediaPipe Selfie Segmenter TFLite | `191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b` | Exact source revision and file-to-upstream mapping are not fully evidenced. **Rights review required.** |
+| Kokoro ONNX weights | `e0530c5031c03c5dc957edfc6d72582c2246e9b4566643ff67eeb03610c11641` | Public base model card identifies Apache-2.0, but exact ONNX conversion/revision must be matched. **Rights review required.** |
+| Kokoro `voices.bin` | `a372c67b056ef0b695c375d39b99630d23fb07ad4c8d87aa32a19a62fca523ad` | Voice/speaker and training-data terms may be separate from base model. **Rights review required.** |
+| Kokoro `tokens.txt` | `4f31c71282d14af4e926cd12462078fe9d20d00c589e63fe2750a8f56d6d7f7b` | Sidecar source and applicable licence need separate evidence. **Rights review required.** |
+| Piper Lessac ONNX voice | `96a843df9c4da007e0fc224816cc6020fdc3482b47cb2684b8aab11fec8385ca` | Repository MIT metadata does not settle voice/dataset rights. Pin exact voice revision and review the separate dataset licence. **Rights review required.** |
+| Piper `tokens.txt` | `87c8ef66eae5473ed0cc0366b3964c736ca6c5f676c979522ea31234e47430b9` | Exact source and licence coverage need evidence. **Rights review required.** |
+| English US lexicon | `8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a` | Identify source dictionary/lexicon, attribution and database rights. **Rights review required.** |
+
+## Other model artifacts
+
+| Artifact | Integrity/provenance record | Disposition |
+|---|---|---|
+| Granite 3.3 2B Instruct GGUF | SHA-256 `ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852`; publisher revision `5696108c96089f29893129f14ab5b1c66c32f3e2`. | Not in the current 17-file Android Gradle bundle. Verify model-card terms, exact runtime and distribution path before enabling. |
+| Granite TTM-R2 | SHA-256 `a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710`; pinned model-card revision `5b53f7d55d58e6af41957533437d6a1c86c59b61`. | Separate model-specific review at `Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md`; **review required**. Keep excluded from public distribution until cleared. |
+| ModNet, LaMa, RIFE, Real-ESRGAN, UDnie and other catalogue candidates | Source and checksum records are stored beside selected artifacts. | Not in the current 17-file bundle. Each requires its own weight/sidecar licence and commercial redistribution review before download or distribution. |
+| SigLIP2 W8A16 | Intake notes identify unverified archive contents and runtime mismatch. | Keep gated; do not ship or advertise as supported until provenance, runtime and device acceptance are complete. |
+
+## Required evidence for every asset
+
+1. Canonical publisher/source URL and immutable revision or object version.
+2. Exact distributed filename, byte size and SHA-256.
+3. Model card and exact weight-specific licence text.
+4. Commercial-use, redistribution, derivative/conversion and other restrictions.
+5. Separate tokenizer, vocabulary, voice, dataset, lexicon and label-map terms.
+6. Required copyright, author, dataset, speaker and attribution notices.
+7. Packaging mode: bundled, build-fetched, user-downloaded or excluded.
+8. Written rights-holder permission where terms are unclear.
+9. Qualified reviewer, review date and decision.
+
+## Public repository exposure
+
+The repository is public. Model payloads committed to public Git/LFS history may be downloaded independently of the Google Play release workflow. A blocked AAB approval does not block access to files already present in a public repository. Changing visibility or deleting files from the latest tree cannot recall existing clones, forks, caches or downloads.
+
+**Release rule:** no asset marked **rights review required** may be included in a public production package. Do not change this register to cleared based only on hashes, a source-code licence or a model catalogue entry. The separate `RELEASE_LEGAL_APPROVAL.json` must remain blocked until authorized reviewers approve the exact release.
