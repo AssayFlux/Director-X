@@ -1,8 +1,8 @@
-# Incoming model assets — Alpha integration PR
+# Model payload provenance and intake records — Alpha
 
-Status: mixed integration state. Silero VAD, YAMNet, EfficientDet-Lite0 and Pose Landmarker Lite have Alpha Android/MOLI runtime-adapter source integrations and bundled-model paths. Multilingual Whisper now has a checksum-pinned encoder/decoder/tokenizer bundle, multilingual decoder prompts and explicit-language VOX dispatch. These source integrations have not passed the deferred CI/device verification stage; SigLIP2 remains gated. No model is release-approved by this catalogue.
+Purpose: retain artifact-level acquisition, immutable source, byte-size, checksum and adapter/provisioning evidence for the model payloads. Source integration, model integrity, runtime readiness, device quality and redistribution rights are separate states. Silero VAD, YAMNet, EfficientDet-Lite0 and Pose Landmarker Lite have source adapter/bundled paths; multilingual Whisper has a pinned encoder/decoder/tokenizer path. CI/device acceptance remains separate, SigLIP2 remains gated, and this catalogue does not approve any model for release.
 
-The payloads below were transferred to the repository's Git LFS storage through the temporary `upload-model-assets` branch, then referenced from this Alpha-based integration branch. SHA-256 values are the Git LFS object IDs; sizes are exact pointer-declared byte lengths.
+Acquisition history: the payloads below were transferred to Git LFS through a historical temporary upload-model-assets branch and then referenced from Alpha. This is provenance history, not a dependency on that branch. SHA-256 values identify the payload bytes; sizes are the recorded object byte lengths.
 
 | Destination | Intake file | Bytes | SHA-256 | Status / outstanding gate |
 |---|---|---:|---|---|

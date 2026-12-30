@@ -8,6 +8,8 @@ Current paths include speech (Whisper), language (Granite 3.3 2B), audio (YAMNet
 
 Exact model names, files, source revisions and checksums are recorded alongside the assets. Treat each weight and sidecar separately.
 
+See [model payload provenance and intake records](MODEL_PROVENANCE_AND_INTAKE.md) and the [artifact-level rights register](../docs/MODEL_ASSET_RIGHTS_REGISTER.md) for current source, checksum and release-review evidence.
+
 ## Enablement requirements
 
 Before enabling or distributing an asset, record immutable upstream source/revision, complete payload inventory, SHA-256, weight/sidecar-specific terms, attribution, preprocessing/postprocessing, tensor contract, runtime/delegate compatibility, memory budget and target-device tests.

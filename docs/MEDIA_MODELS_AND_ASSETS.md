@@ -36,6 +36,10 @@ The Play AAB and offline sideload package may have different packaging mechanics
 
 Work only with user-selected or explicitly authorized media. Preserve stable source identity and detect missing/moved media. Keep staging private, bounded and cancellation-aware. Validate file type/content, dimensions, duration and resource estimates before expensive processing. Do not overwrite originals. Publish completed output atomically only after validation. Report unsupported codecs or corrupt media clearly; do not silently substitute content.
 
-## 7. Artifact-level rights register\n\nSee the [model and non-code asset rights register](MODEL_ASSET_RIGHTS_REGISTER.md) for the exact bundled artifact hashes, provenance notes and unresolved distribution reviews.\n\n## 8. Rights and release gate
+## 7. Provenance and rights records
+
+See the [model payload provenance and intake records](../Models/MODEL_PROVENANCE_AND_INTAKE.md) for immutable source references, payload sizes and hashes. See the [artifact-level rights register](MODEL_ASSET_RIGHTS_REGISTER.md) for the current distribution review and unresolved decisions.
+
+## 8. Rights and release gate
 
 See per-artifact records in `Models/`, `Licences/Models/`, `Notices/Models/` and `Acknowledgements/Models/`. The production legal approval JSON remains blocked until all required approvals are supported by evidence.
