@@ -94,6 +94,7 @@ class TrackedFilesAuditTest {
             "docs/SECURITY_PRIVACY_AND_DATA.md",
             "docs/BUILD_TEST_AND_RELEASE.md",
             "docs/ENGINEERING_OPERATIONS.md",
+            "docs/BILLING_AND_BACKEND.md",
             "docs/privacy-policy.md",
             "docs/play-data-safety.md",
             "docs/ALPHA_UPGRADATION_PLAN.md",
