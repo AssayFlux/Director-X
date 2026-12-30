@@ -100,7 +100,7 @@ The Android version source of truth is `version.properties`. Current repository 
 
 ## Archive Transfer
 
-Archive Transfer exports and imports a project archive; it is not a cloud-sync or cloud-backup service. Android automatic cloud backup is separate from Archive Transfer and is governed by Android/platform backup behavior. Archive Transfer excludes imported/generated media; users must keep and relink the required source media when moving a project between devices. No backend pending or cloud synchronisation capability is implied by this local archive workflow.
+Archive Transfer exports and imports a project archive; it is not a cloud-sync or cloud-backup service. Android automatic cloud backup is separate from Archive Transfer and is governed by Android/platform backup behavior. Archive Transfer excludes imported/generated media; users must keep and relink the required source media when moving a project between devices. This local archive workflow provides no remote synchronisation capability.
 
 ## Documentation
 

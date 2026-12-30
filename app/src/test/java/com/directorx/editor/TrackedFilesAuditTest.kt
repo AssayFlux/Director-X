@@ -98,6 +98,7 @@ class TrackedFilesAuditTest {
             "docs/privacy-policy.md",
             "docs/play-data-safety.md",
             "docs/ALPHA_UPGRADATION_PLAN.md",
+            "docs/models.md",
             "app/src/main/cpp/README.md",
         )
         val approvedMarkdownPrefixes = listOf(
