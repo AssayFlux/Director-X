@@ -232,10 +232,19 @@ jobs:
         shell: bash
         run: |
           mkdir -p app/build/diagnostics
-          adb devices -l > app/build/diagnostics/adb-devices.txt 2>&1 || true
-          adb logcat -d -v threadtime > app/build/diagnostics/emulator-logcat.txt 2>&1 || true
+          if command -v timeout >/dev/null 2>&1; then
+            timeout 20s adb devices -l > app/build/diagnostics/adb-devices.txt 2>&1 || true
+            timeout 30s adb logcat -d -v threadtime > app/build/diagnostics/emulator-logcat.txt 2>&1 || true
+          else
+            adb devices -l > app/build/diagnostics/adb-devices.txt 2>&1 || true
+            adb logcat -d -v threadtime > app/build/diagnostics/emulator-logcat.txt 2>&1 || true
+          fi
           echo "Instrumentation shard: ${{ matrix.shard }}" > app/build/diagnostics/shard.txt
-          find app/build/reports/androidTests app/build/outputs/androidTest-results app/build/test-results -type f -print 2>/dev/null | sort > app/build/diagnostics/test-report-files.txt || true
+          for report_dir in app/build/reports/androidTests app/build/outputs/androidTest-results app/build/test-results; do
+            if [[ -d "$report_dir" ]]; then
+              find "$report_dir" -type f -print
+            fi
+          done | sort > app/build/diagnostics/test-report-files.txt || true
       - name: Upload instrumentation reports and emulator logs
         if: always()
         uses: actions/upload-artifact@v7
