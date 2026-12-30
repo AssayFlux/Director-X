@@ -2,8 +2,6 @@
 
 Model weights, tokenizer files, voice binaries, lexicons, datasets, fonts, icons, sample media and converted assets may require credit separate from software acknowledgements.
 
-The current model-specific acknowledgement record is:
+The model provenance and source references are maintained in [MODEL_PROVENANCE_AND_INTAKE.md](../../Models/MODEL_PROVENANCE_AND_INTAKE.md). Artifact-level redistribution decisions are maintained in the [model rights register](../../docs/MODEL_ASSET_RIGHTS_REGISTER.md).
 
-- `GraniteTTM/ACKNOWLEDGEMENT.md` — Granite TTM-R2 model credit record; redistribution remains gated by its separate license review.
-
-Use [model asset packaging](../../docs/model-assets-integration.md) and [incoming model provenance](../../Models/INCOMING_MODEL_ASSETS.md) to identify bundled and candidate artifacts. Do not infer a model attribution or endorsement from a runtime integration name.
+Granite TTM-R2 has a separate acknowledgement record under GraniteTTM. Its distribution remains gated by the model-specific review under Licences/Models/GraniteTTM. Do not infer attribution or endorsement from a runtime integration name.
