@@ -146,9 +146,6 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      # Newer Android Emulator builds require an explicit opt-in for TCG when
-      # hosted Linux runners do not expose KVM hardware acceleration.
-      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
@@ -199,6 +196,23 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           validate-wrappers: true
+      - name: Enable and verify KVM hardware acceleration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -c /dev/kvm ]]; then
+            echo "::error::This runner does not expose /dev/kvm; Android instrumentation cannot use hardware acceleration." >&2
+            exit 1
+          fi
+          echo "Runner identity: $(id)"
+          ls -l /dev/kvm
+          # GitHub-hosted runners may expose KVM to root but omit the runner
+          # account from the kvm group. The runner is ephemeral, so grant
+          # device access only for this job.
+          sudo chmod 666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          echo "KVM is accessible and Android Emulator acceleration is ready."
       - name: Run QA instrumentation suite on Android 15
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -209,5 +223,7 @@ jobs:
           disable-animations: true
           # Hosted runners receive a fresh AVD; wiping it again only adds cold-boot time.
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -memory 3072 -cores 4
-          emulator-boot-timeout: 1200
+          emulator-boot-timeout: 600
+          disable-linux-hw-accel: false
+          cores: 4
           script: ./gradlew :app:connectedQaAndroidTest --no-daemon --console=plain --stacktrace --warning-mode all -Pandroid.testInstrumentationRunnerArguments.numShards=3 -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.shard }}
