@@ -276,6 +276,7 @@ fun EditorScreen(
 
     // Radial menu state
     var showRadialMenu by remember { mutableStateOf(false) }
+    var showClipOrganiser by rememberSaveable { mutableStateOf(false) }
     var radialMenuPosition by remember { mutableStateOf(Offset.Zero) }
     var isToolPanelExpanded by remember { mutableStateOf(false) }
     var showCompositionGuides by remember { mutableStateOf(false) }
@@ -1074,6 +1075,31 @@ fun EditorScreen(
                     modifier = Modifier.fillMaxSize()
                 )
 
+                if (!isImmersivePreview) {
+                    FilledTonalIconButton(
+                        onClick = { showClipOrganiser = !showClipOrganiser },
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).testTag("editor-open-clip-organiser")
+                    ) {
+                        Icon(Icons.Default.ViewModule, contentDescription = "Organise clips")
+                    }
+                }
+                if (!isImmersivePreview && showClipOrganiser) {
+                    ClipOrganisePanel(
+                        tracks = orderedTimelineTracks(state.tracks),
+                        selectedClipId = primarySelectedClipId,
+                        onSelectClip = { track, clip ->
+                            viewModel.selectClip(clip.id, track.id)
+                            viewModel.seekTo(track.effectiveTimelineStartMs(clip).coerceAtLeast(0L))
+                        },
+                        onAuditionClip = { track, clip ->
+                            viewModel.selectClip(clip.id, track.id)
+                            viewModel.seekTo(track.effectiveTimelineStartMs(clip).coerceAtLeast(0L))
+                            if (!state.isPlaying) viewModel.togglePlayback()
+                        },
+                        onDismiss = { showClipOrganiser = false },
+                        modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
+                    )
+                }
                 if (!isImmersivePreview && showRadialMenu) {
                     RadialActionMenu(
                         position = radialMenuPosition,

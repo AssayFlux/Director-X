@@ -282,6 +282,8 @@ data class Clip(
     val colorGrade: ColorGrade? = null,
     val masks: List<Mask> = emptyList(),
     val linkedClipId: String? = null,
+    /** Stable source identity shared by segments created from one original timeline clip. */
+    val organisationSourceId: String? = null,
     val isCompound: Boolean = false,
     val compoundClips: List<Clip> = emptyList(),
     val audioEffects: List<AudioEffect> = emptyList(),

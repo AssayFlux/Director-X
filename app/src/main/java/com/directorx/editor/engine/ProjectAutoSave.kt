@@ -1618,6 +1618,7 @@ data class AutoSaveState(
                     })
                 }
                 clip.linkedClipId?.let { put("linkedClipId", it) }
+                clip.organisationSourceId?.let { put("organisationSourceId", it) }
                 clip.groupId?.let { put("groupId", it) }
                 put("clipLabel", clip.clipLabel.name)
                 if (clip.sourceColorMetadata.isInspected) {
@@ -2120,6 +2121,7 @@ data class AutoSaveState(
                     }
                 } ?: emptyList(),
                 linkedClipId = json.optString("linkedClipId", "").takeIf { it.isNotEmpty() },
+                organisationSourceId = json.optString("organisationSourceId", "").takeIf { it.isNotEmpty() },
                 groupId = json.optString("groupId", "").takeIf { it.isNotEmpty() },
                 clipLabel = safeValueOf(json.optString("clipLabel", "NONE"), ClipLabel.NONE),
                 sourceColorMetadata = deserializeSourceColorMetadata(json.optJSONObject("sourceColorMetadata")),

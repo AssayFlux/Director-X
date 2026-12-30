@@ -454,7 +454,9 @@ internal fun splitTimelineClip(
         idFactory
     )
 
+    val sourceIdentity = clip.organisationSourceId ?: clip.id
     val leftCandidate = clip.copy(
+        organisationSourceId = sourceIdentity,
         trimEndMs = sourceSplitMs,
         tailTransition = null,
         fadeOutMs = 0L,
@@ -467,6 +469,7 @@ internal fun splitTimelineClip(
     )
     val rightCandidate = clip.copy(
         id = newClipId,
+        organisationSourceId = sourceIdentity,
         timelineStartMs = playheadMs,
         trimStartMs = sourceSplitMs,
         headTransition = null,
