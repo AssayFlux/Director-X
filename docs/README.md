@@ -5,6 +5,7 @@
 ## Current repository and release records
 
 - [Alpha repository audit](REPOSITORY_AUDIT_ALPHA.md) — repository, licensing, model, in-app notice, security and verification snapshot.
+- [Alpha upgrade and completion plan](ALPHA_UPGRADATION_PLAN.md) — detailed checkbox roadmap, source-level findings, CI status, engineering phases, device acceptance and production gates.
 - [Licensing and third-party compliance](LICENSING_STATUS.md) — current blockers and required legal evidence.
 - [Project licensing decisions](PROJECT_LICENSING_DECISIONS.md) — owner direction, mixed-licensing boundary, monetization and unresolved rights-holder questions.
 - [Production release rights gate](PRODUCTION_RELEASE_RIGHTS_GATE.md) — fail-closed owner approval and artifact clearance procedure.
