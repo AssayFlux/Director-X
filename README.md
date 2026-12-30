@@ -30,7 +30,7 @@ Feature availability depends on the exact build, platform, assets and readiness 
 - **Android application:** Kotlin, Jetpack Compose and Android platform services in `app/`.
 - **MOLI:** portable C++20 orchestration core in `engine/core/`, with Android JNI integration in `app/src/main/cpp/`.
 - **MADAM:** memory telemetry, deterministic admission, resource policy and advisory forecasting.
-- **Media pipeline:** Android Media3 and the repository's explicitly integrated FFmpeg/native paths.
+- **Media pipeline:** Android Media3 playback; FFmpeg source and ABI promotion work are present, while direct libav JNI promotion remains gated per ABI.
 - **SABNAM:** user-facing AI editing workflow; it does not replace the canonical editor or individual model identities.
 
 See [system architecture](docs/SYSTEM_ARCHITECTURE.md).
@@ -49,6 +49,9 @@ Start with the [documentation index](docs/README.md). The [Alpha Upgradation Pla
 | [System architecture](docs/SYSTEM_ARCHITECTURE.md) | App, engine, media and subsystem boundaries |
 | [SABNAM AI editing](docs/SABNAM_AI_EDITING.md) | Safe AI-assisted editing contract |
 | [Models and media assets](docs/MEDIA_MODELS_AND_ASSETS.md) | Asset packaging, model readiness and provenance |
+| [Model rights register](docs/MODEL_ASSET_RIGHTS_REGISTER.md) | Artifact-level redistribution review |
+| [Billing and backend](docs/BILLING_AND_BACKEND.md) | Play Billing and Firebase deployment requirements |
+| [Privacy policy](docs/privacy-policy.md) and [Data Safety worksheet](docs/play-data-safety.md) | Pre-release privacy drafts and verification checklist |
 | [Licensing and attribution](docs/LICENSING_ATTRIBUTION_AND_NOTICES.md) | Project terms and third-party obligations |
 | [Security and privacy](docs/SECURITY_PRIVACY_AND_DATA.md) | Data handling, security boundaries and open work |
 | [Build, test and release](docs/BUILD_TEST_AND_RELEASE.md) | Build and CI verification workflow |
