@@ -75,6 +75,10 @@ Director X-authored material and third-party components have separate rights. Th
 
 The active engineering branch is `Alpha`. Read [engineering operations](docs/ENGINEERING_OPERATIONS.md) and [build and verification](docs/BUILD_TEST_AND_RELEASE.md) before changing source. Never claim a build, test, device run or release passed without the corresponding evidence.
 
+## Android 17 audio hardening smoke check
+
+**Target SDK:** 37. On an Android 17/API 37 test device or emulator, run the audio-hardening smoke scenario using `adb shell cmd audio set-hardening throw` where the platform image supports that command. Confirm the app's `AudioHardening` handling is observable and safe; test **TTS preview**, **voiceover** recording/playback and a normal video **export**. Verify audio focus is granted before preview/recording begins, errors are surfaced without crashing the editor, and no background export service unexpectedly captures audio. Restore the device's default audio-hardening mode after the test.
+
 ## Links
 
 - [Source repository](https://github.com/AssayFlux/Director-X)
