@@ -33,6 +33,44 @@ Feature availability depends on the exact build, platform, assets and readiness 
 
 ## Architecture
 
+```text
+├── MainActivity.kt
+├── DirectorXApp.kt
+├── engine/
+│   ├── AudioEngine.kt
+│   ├── AudioEffectsEngine.kt
+│   ├── AudioMasteringEngine.kt
+│   ├── ExportService.kt
+│   ├── FFmpegEngine.kt
+│   ├── MediaImportEngine.kt
+│   ├── ModelDownloadManager.kt
+│   ├── MultiCamEngine.kt
+│   ├── ProjectDocument.kt
+│   ├── ProjectPersistenceCoordinator.kt
+│   ├── ProxyWorkflowEngine.kt
+│   ├── SmartReframeEngine.kt
+│   ├── StabilizationEngine.kt
+│   ├── TimelineExchangeEngine.kt
+│   ├── TimelineImportEngine.kt
+│   ├── TtsEngine.kt
+│   ├── VideoEngine.kt
+│   ├── ai/
+│   │   ├── AiProviderRouter.kt
+│   │   └── HybridAiRouter.kt
+│   ├── billing/
+│   │   ├── PlayBillingRepository.kt
+│   │   └── FirebasePaymentBackend.kt
+│   ├── whisper/
+│   │   ├── WhisperEngine.kt
+│   │   └── SherpaAsrEngine.kt
+│   └── segmentation/
+│       └── SegmentationEngine.kt
+├── ai/
+├── model/
+├── nativeengine/
+└── ui/
+```
+
 - **Android application:** Kotlin, Jetpack Compose and Android platform services in `app/`.
 - **MOLI:** portable C++20 orchestration core in `engine/core/`, with Android JNI integration in `app/src/main/cpp/`.
 - **MADAM:** memory telemetry, deterministic admission, resource policy and advisory forecasting.
@@ -41,9 +79,28 @@ Feature availability depends on the exact build, platform, assets and readiness 
 
 See [system architecture](docs/SYSTEM_ARCHITECTURE.md).
 
+## Tech Stack
+
+Versions below are read from the Gradle version catalog. They describe configured dependency versions, not independent compatibility or device-acceptance claims.
+
+| Area | Technology and catalog version |
+|---|---|
+| Language | Kotlin 2.4.10 |
+| Video | AndroidX Media3 1.11.1 |
+| Speech-to-Text | ONNX Runtime 1.28.0 |
+| Noise Reduction | Android DeepFilterNet 0.0.8 |
+| Segmentation | MediaPipe 1.0.0 |
+| Animated Titles | Lottie Compose 6.7.1 |
+| Startup performance | AndroidX Benchmark 1.5.0-beta01 |
+| Database | Room 3.0.1 |
+
 ## Build identity
 
 The Android version source of truth is `version.properties`. Current repository values: `versionName=v0.1.4`, `versionCode=5`. Minimum Android version is configured in Gradle; do not infer it from this README.
+
+## Archive Transfer
+
+Archive Transfer exports and imports a project archive; it is not a cloud-sync or cloud-backup service. Android automatic cloud backup is separate from Archive Transfer and is governed by Android/platform backup behavior. Archive Transfer excludes imported/generated media; users must keep and relink the required source media when moving a project between devices. No backend pending or cloud synchronisation capability is implied by this local archive workflow.
 
 ## Documentation
 
@@ -55,6 +112,7 @@ Start with the [documentation index](docs/README.md). The [Alpha Upgradation Pla
 | [System architecture](docs/SYSTEM_ARCHITECTURE.md) | App, engine, media and subsystem boundaries |
 | [SABNAM AI editing](docs/SABNAM_AI_EDITING.md) | Safe AI-assisted editing contract |
 | [Models and media assets](docs/MEDIA_MODELS_AND_ASSETS.md) | Asset packaging, model readiness and provenance |
+| [Model registry and activation](docs/models.md) | Canonical model locations and activation evidence |
 | [Model rights register](docs/MODEL_ASSET_RIGHTS_REGISTER.md) | Artifact-level redistribution review |
 | [Billing and backend](docs/BILLING_AND_BACKEND.md) | Play Billing and Firebase deployment requirements |
 | [Privacy policy](docs/privacy-policy.md) and [Data Safety worksheet](docs/play-data-safety.md) | Pre-release privacy drafts and verification checklist |
