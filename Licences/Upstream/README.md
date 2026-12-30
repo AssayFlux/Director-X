@@ -1,15 +1,9 @@
-# Upstream licence and notice catalogue
+# Upstream software licence inventory
 
-This directory preserves the independent licence texts and bundled third-party notices for the 26 upstream tool projects used or evaluated by Director X. Each project has its own folder and its own licence record(s); do not merge different projects' legal terms into a single generic licence.
+This directory preserves third-party software licence texts and project-specific licence records for upstream components used, evaluated or vendored by Director X.
 
-Original upstream source trees under `third_party/` remain authoritative for copyright notices, exceptions, transitive dependencies and file-specific terms. This collection is a central distribution copy and index, not blanket licence clearance.
+The corresponding distribution-facing notice records are under `Notices/Upstream/`; acknowledgement records are under `Acknowledgements/Upstream/`. Pinned submodule licence material is indexed in `Submodules/README.md`.
 
-FFmpeg includes LGPL and optional GPL licence texts. The licence applicable to a distributed build depends on the exact enabled components and external libraries. Review the build configuration before release.
+The presence of a licence file or source tree does not prove that a component is linked into a particular Android variant. Determine release obligations from the exact source revision, build configuration, resolved dependencies and packaged artifact. Preserve nested third-party notices from every upstream source tree.
 
-Keep each upstream file unchanged. Keep project-level attribution records in sync:
-- [Upstream notices](../../Notices/README.md)
-- [Upstream acknowledgements](../../Acknowledgements/README.md)
-- [Director X notice](../../Notices/DirectorX/NOTICE.md)
-- [Director X acknowledgement](../../Acknowledgements/DirectorX/ACKNOWLEDGEMENT.md)
-
-The project-level licence for Director X-authored material is preserved at `../DirectorX/LICENSE`. It does not replace any upstream licence. Model-weight rights are reviewed separately under `../Models/`.
+See [licensing, attribution and notices](../../docs/LICENSING_ATTRIBUTION_AND_NOTICES.md).

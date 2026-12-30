@@ -1,9 +1,7 @@
-# Model and asset license review index
+# Model and non-code asset rights records
 
-Model weights and sidecars have terms independent of the software implementation and runtime libraries. This directory contains the model-specific rights reviews currently recorded in Alpha.
+Model weights and sidecars have terms independent of software implementation and runtime libraries. This directory contains model-specific rights reviews currently recorded in Alpha.
 
-- `GraniteTTM/MODEL-LICENSE-REVIEW.md` — review required; do not bundle or redistribute the Granite TTM-R2 checkpoint until the exact model card, artifact and applicable terms are approved.
+A missing review is an unresolved release gate, not implied approval. Every bundled or downloadable model requires pinned source/revision, exact artifact hash, model card, weight/sidecar licence, commercial-use and redistribution assessment, attribution and a release packaging decision.
 
-The current Android bundle is enumerated in [model asset packaging](../../docs/model-assets-integration.md). Every bundled or downloadable model must have its own pinned source/revision, artifact hash, model card, exact weight/sidecar license, commercial-use and redistribution assessment, attribution, and release packaging decision.
-
-A checksum proves byte identity, not legal permission. Missing review records are unresolved release gates, not implied approval.
+A checksum proves byte identity, not legal permission. See [models and assets](../../docs/MEDIA_MODELS_AND_ASSETS.md) and [licensing and attribution](../../docs/LICENSING_ATTRIBUTION_AND_NOTICES.md).

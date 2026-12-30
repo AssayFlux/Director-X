@@ -1,9 +1,7 @@
-# Upstream distribution notice index
+# Upstream distribution notices
 
-This directory contains 26 per-project notice records, one for each indexed upstream project. Preserve the original notices in each upstream source tree under `third_party/`; this directory is the distribution-facing index and summary.
+This directory contains per-project notice records corresponding to upstream components indexed under `Licences/Upstream/` and `Acknowledgements/Upstream/`.
 
-Each project's own license governs its source and covered binaries. A notice is not a grant of rights, an endorsement, or proof that a project is compiled into a given APK/AAB.
+Each project's own licence governs its source and covered binaries. A notice is not a grant of rights, endorsement or proof that a project is compiled into a given APK/AAB. Preserve original notices in each upstream source tree and include nested/transitive notices where required.
 
-Before release, compare the exact package, native link inputs, submodules and vendored source against the per-project notices. Include nested/transitive notices where required by the original terms.
-
-See [upstream license texts](../../Licences/Upstream/README.md), [acknowledgements](../../Acknowledgements/Upstream/README.md), and [Alpha licensing status](../../docs/LICENSING_STATUS.md).
+Before release, compare the exact package, native link inputs, submodules and vendored source against these records. See [upstream licence texts](../../Licences/Upstream/README.md), [acknowledgements](../../Acknowledgements/Upstream/README.md) and [licensing and attribution](../../docs/LICENSING_ATTRIBUTION_AND_NOTICES.md).

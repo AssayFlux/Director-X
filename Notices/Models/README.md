@@ -1,9 +1,5 @@
-# Model distribution notice index
+# Model and non-code asset notices
 
-Model notices are maintained per exact model artifact or model family under this directory. The current explicit record is:
+Maintain notices for each exact model artifact or model family whose terms require attribution or distribution notices. Model weights, tokenizer files, voice binaries, lexicons, datasets, fonts, icons, sample media and converted assets may require credit separate from software acknowledgements.
 
-- `GraniteTTM/NOTICE.md` — model-specific notice; use together with `Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md`.
-
-The 17 current bundled Android payload files are listed in [model asset packaging](../../docs/model-assets-integration.md). Do not assume that the existence of a software notice or a model catalogue entry covers every weight, tokenizer, voice, lexicon, dataset, class map or converted export.
-
-Add a model-specific notice before shipping any artifact whose terms require attribution or other notice obligations. Reconcile exact release assets and hashes.
+Do not infer attribution or endorsement from a runtime integration name. Reconcile exact release assets, hashes, rights reviews and required notices before shipping. See [models and assets](../../docs/MEDIA_MODELS_AND_ASSETS.md) and [licensing and attribution](../../docs/LICENSING_ATTRIBUTION_AND_NOTICES.md).

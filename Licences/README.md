@@ -1,15 +1,12 @@
-# Director X license collection
+# Licence records
 
-This directory is the central index for project-authored terms and upstream license material.
+This directory preserves the licence texts and rights-review records that apply to Director X and its included or evaluated components.
 
-- `DirectorX/LICENSE` — current terms for Director X-authored material. The checked-in text contains unresolved legal placeholders and is not release-ready.
-- `ENGINE-LICENSE-NOTICE` — native engine licensing notice.
-- `Upstream/<project>/` — original upstream license files and bundled third-party notices.
-- `Upstream/Submodules/` — exact pinned gitlink SHAs and central copies of submodule license/notice files.
-- `Models/<model>/` — model-weight rights reviews where a record exists.
+- `DirectorX/` — project-authored licence draft. It is not final customer-facing legal advice or a completed commercial grant.
+- `Upstream/` — third-party software licence texts and component-specific records.
+- `Upstream/Submodules/` — licence texts for pinned submodule dependencies.
+- `Models/` — model-weight and non-code asset rights reviews where available.
 
-Preserve every upstream copyright notice, license text, exception, patent notice and nested third-party notice. Do not replace or delete original files when refreshing the central index. The exact release dependency graph and packaged files determine which records must accompany a distribution.
+Preserve every original copyright notice, licence text, exception, patent notice and nested third-party notice. Do not replace upstream texts with summaries. The exact release dependency graph and packaged files determine which records accompany a distribution.
 
-The app's third-party software notice panel is a summary of generated/curated runtime dependency notices; it is not a substitute for full license texts, native notices, model/asset notices, source offers or legal review.
-
-See [current Alpha compliance status](../docs/LICENSING_STATUS.md) and [repository audit](../docs/REPOSITORY_AUDIT_ALPHA.md). No blanket redistribution or commercial-use clearance is asserted.
+See [licensing, attribution and notices](../docs/LICENSING_ATTRIBUTION_AND_NOTICES.md) and [models and assets](../docs/MEDIA_MODELS_AND_ASSETS.md). No blanket redistribution or commercial-use clearance is asserted.
