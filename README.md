@@ -65,7 +65,7 @@ Start with the [documentation index](docs/README.md). The [Alpha Upgradation Pla
 
 ### Package identity and upgrade policy
 
-The Android application ID and namespace are `com.directorx.editor`. Existing users of the retired NovaCut application identity must follow the documented **new install with an explicit export/import path** migration policy. Do not silently change package identity or claim an in-place update path where the Android signing/package identity prevents it.
+The Android application ID and namespace are `com.directorx.editor`. Existing users of the previous application identity must follow the documented **new install with an explicit export/import path** migration policy. Do not silently change package identity or claim an in-place update path where the Android signing/package identity prevents it.
 
 ## Licensing
 
