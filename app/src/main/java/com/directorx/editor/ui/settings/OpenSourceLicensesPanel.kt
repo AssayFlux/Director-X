@@ -78,7 +78,7 @@ fun OpenSourceLicensesPanel(
 private const val PROJECT_LICENSE_URL =
     "https://github.com/AssayFlux/Director-X/blob/Alpha/Licences/DirectorX/LICENSE"
 private const val MODEL_ASSET_RIGHTS_URL =
-    "https://github.com/AssayFlux/Director-X/blob/Alpha/docs/MODEL_ASSET_RIGHTS_REGISTER_ALPHA.md"
+    "https://github.com/AssayFlux/Director-X/blob/Alpha/docs/MODEL_ASSET_RIGHTS_REGISTER.md"
 
 @Composable
 private fun Header(count: Int) {

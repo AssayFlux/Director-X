@@ -30,7 +30,7 @@ Feature availability depends on the exact build, platform, assets and readiness 
 - **Android application:** Kotlin, Jetpack Compose and Android platform services in `app/`.
 - **MOLI:** portable C++20 orchestration core in `engine/core/`, with Android JNI integration in `app/src/main/cpp/`.
 - **MADAM:** memory telemetry, deterministic admission, resource policy and advisory forecasting.
-- **Media pipeline:** Android Media3 playback; FFmpeg source and ABI promotion work are present, while direct libav JNI promotion remains gated per ABI.
+- **Media pipeline:** Android Media3 and the repository's explicitly integrated FFmpeg/native paths.
 - **SABNAM:** user-facing AI editing workflow; it does not replace the canonical editor or individual model identities.
 
 See [system architecture](docs/SYSTEM_ARCHITECTURE.md).
@@ -53,6 +53,10 @@ Start with the [documentation index](docs/README.md). The [Alpha Upgradation Pla
 | [Security and privacy](docs/SECURITY_PRIVACY_AND_DATA.md) | Data handling, security boundaries and open work |
 | [Build, test and release](docs/BUILD_TEST_AND_RELEASE.md) | Build and CI verification workflow |
 | [Engineering operations](docs/ENGINEERING_OPERATIONS.md) | Contribution, versioning and maintenance |
+
+### Package identity and upgrade policy
+
+The Android application ID and namespace are `com.directorx.editor`. Existing users of the retired NovaCut application identity must follow the documented **new install with an explicit export/import path** migration policy. Do not silently change package identity or claim an in-place update path where the Android signing/package identity prevents it.
 
 ## Licensing
 

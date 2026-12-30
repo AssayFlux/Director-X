@@ -14,6 +14,8 @@ The repository retains upstream licence texts, notices and acknowledgements unde
 
 Review exact weights and each sidecar independently. The licence of ONNX Runtime, MediaPipe, llama.cpp or another inference engine does not automatically license the model weights loaded by that engine. Re-hosted or converted files need exact source and conversion provenance. A SHA-256 match is integrity evidence, not legal permission. Research-only, non-commercial, voice/data, unclear or conflicting terms require separate review and must block public redistribution where permission is not established.
 
+The artifact-by-artifact decision is recorded in the [model and non-code asset rights register](MODEL_ASSET_RIGHTS_REGISTER.md). Assets marked review required must remain excluded from public production packages.
+
 ## 4. Director X project terms
 
 The project-authored licence under `Licences/DirectorX/` is not final unless its actual rights holder, ownership scope, contributor/contractor assignments, legal identity, jurisdiction, contact details and complete user-facing terms have been verified and approved by authorized reviewers. Owner-provided AssayFlux™ brand/founder details are not independent evidence of legal-entity status, trademark registration or copyright ownership. Do not invent or infer these facts.

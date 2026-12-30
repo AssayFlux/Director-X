@@ -94,6 +94,8 @@ class TrackedFilesAuditTest {
             "docs/SECURITY_PRIVACY_AND_DATA.md",
             "docs/BUILD_TEST_AND_RELEASE.md",
             "docs/ENGINEERING_OPERATIONS.md",
+            "docs/privacy-policy.md",
+            "docs/play-data-safety.md",
             "docs/ALPHA_UPGRADATION_PLAN.md",
             "app/src/main/cpp/README.md",
         )
@@ -252,6 +254,9 @@ class TrackedFilesAuditTest {
             "docs/README.md",
             "docs/SECURITY_PRIVACY_AND_DATA.md",
             "docs/RELEASE_LEGAL_APPROVAL.json",
+            "docs/MODEL_ASSET_RIGHTS_REGISTER.md",
+            "docs/privacy-policy.md",
+            "docs/play-data-safety.md",
             "docs/ALPHA_UPGRADATION_PLAN.md",
             "app/build.gradle.kts",
             "app/src/main/AndroidManifest.xml",
