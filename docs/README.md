@@ -4,16 +4,19 @@ This directory contains the maintained first-party documentation set for Directo
 
 ## Start here
 
-1. [Product, features and workflows](USER_FEATURES_AND_WORKFLOWS.md)
-2. [System architecture](SYSTEM_ARCHITECTURE.md)
-3. [SABNAM AI editing](SABNAM_AI_EDITING.md)
-4. [Models, media assets and packaging](MEDIA_MODELS_AND_ASSETS.md)
+- [Product, features and workflows](USER_FEATURES_AND_WORKFLOWS.md)
+- [System architecture](SYSTEM_ARCHITECTURE.md)
+- [SABNAM AI editing](SABNAM_AI_EDITING.md)
+- [Models, media assets and packaging](MEDIA_MODELS_AND_ASSETS.md)
 - [Artifact-level model rights register](MODEL_ASSET_RIGHTS_REGISTER.md)
 - [Model payload provenance and intake records](../Models/MODEL_PROVENANCE_AND_INTAKE.md)
-5. [Licensing, attribution and notices](LICENSING_ATTRIBUTION_AND_NOTICES.md)
-6. [Security, privacy and data handling](SECURITY_PRIVACY_AND_DATA.md)
-7. [Build, tests, CI and release](BUILD_TEST_AND_RELEASE.md)
-8. [Engineering operations](ENGINEERING_OPERATIONS.md)
+- [Licensing, attribution and notices](LICENSING_ATTRIBUTION_AND_NOTICES.md)
+- [Security, privacy and data handling](SECURITY_PRIVACY_AND_DATA.md)
+- [Privacy policy draft](privacy-policy.md)
+- [Play Data Safety worksheet](PLAY_DATA_SAFETY_WORKSHEET.md)
+- [Billing and backend](BILLING_AND_BACKEND.md)
+- [Build, tests, CI and release](BUILD_TEST_AND_RELEASE.md)
+- [Engineering operations](ENGINEERING_OPERATIONS.md)
 
 ## Retained roadmap
 
