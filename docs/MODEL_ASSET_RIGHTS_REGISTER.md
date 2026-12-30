@@ -35,7 +35,20 @@ This is an artifact-level release-control register. The Android bundle is config
 | Granite 3.3 2B Instruct GGUF | SHA-256 `ac71e9e32c0bea919b409c5918f69ca74339854b0319c5065e4e9fb6d95c4852`; publisher revision `5696108c96089f29893129f14ab5b1c66c32f3e2`. | Not in the current 17-file Android Gradle bundle. Verify model-card terms, exact runtime and distribution path before enabling. |
 | Granite TTM-R2 | SHA-256 `a706726a7eb01bbcb42994b7dcb3c06ea9557898dbae8d480eb04fe8ccb89710`; pinned model-card revision `5b53f7d55d58e6af41957533437d6a1c86c59b61`. | Separate model-specific review at `Licences/Models/GraniteTTM/MODEL-LICENSE-REVIEW.md`; **review required**. Keep excluded from public distribution until cleared. |
 | ModNet, LaMa, RIFE, Real-ESRGAN, UDnie and other catalogue candidates | Source and checksum records are stored beside selected artifacts. | Not in the current 17-file bundle. Each requires its own weight/sidecar licence and commercial redistribution review before download or distribution. |
-| SigLIP2 W8A16 | Intake notes identify unverified archive contents and runtime mismatch. | Keep gated; do not ship or advertise as supported until provenance, runtime and device acceptance are complete. |
+| SigLIP2 W8A16 | `Models/Vision/SigLIP2W8A16/siglip2-onnx-w8a16.zip`; 1,379,668,374 bytes; SHA-256 `bb6d8bf9864bd6e9f721b8148c180d690e519fd49f0c24dd023e075af18df1e7`. | Intake record says staged ZIP source/revision and internal file list are unverified. Qualcomm's pre-exported W8A16 ONNX requires ONNX Runtime 1.30.0, QNN EP 2.5 and QAIRT 2.51; current app uses ONNX Runtime 1.28.0 and has no QNN EP integration. **Keep blocked** pending provenance, runtime compatibility and device acceptance. |
+
+## Public-source licence checks — 28 December 2026
+
+These are preliminary source-page observations, not legal opinions and not proof that the exact Alpha binaries were obtained from the cited revisions. Where the exact converted-file provenance is missing, the rights decision remains open.
+
+| Asset family | Public source evidence | What it supports | Remaining gap |
+|---|---|---|---|
+| SAM 2.1 Hiera Tiny | Meta's [official SAM 2 announcement](https://ai.meta.com/blog/segment-anything-2-video/) states that SAM 2 code and weights are Apache-2.0 and distinguishes the SA-V dataset under CC BY 4.0. | Strong evidence for official SAM 2 model weights. | Map both Alpha ONNX files to the exact checkpoint/revision and conversion toolchain. Confirm that the exact SAM 2.1 checkpoint is covered and preserve notices. |
+| Kokoro TTS | The [official Kokoro-82M model card](https://huggingface.co/hexgrad/Kokoro-82M) identifies Apache-2.0 for the base model weights and discusses voice packs separately. | Evidence for the official base weights. | Map the quantized ONNX file to a pinned publisher revision. Review `voices.bin`, `tokens.txt`, phonemizer dependencies and training-data attribution separately. |
+| Piper Lessac medium | The [Piper voices repository](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium) identifies MIT repository metadata; its [Lessac model card](https://huggingface.co/rhasspy/piper-voices/blob/refs/pr/31/en/en_US/lessac/medium/MODEL_CARD) points to the Blizzard 2013 dataset under separate terms. | Evidence that repository metadata and dataset terms are distinct. | Pin the exact voice revision and review the dataset licence and trained-voice redistribution scope. Repository MIT metadata alone does not clear the voice. |
+| MediaPipe Selfie Segmenter | Google's [MediaPipe Selfie Segmentation model card](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Selfie%20Segmentation.pdf) identifies Apache-2.0; the [MediaPipe source licence](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE) is separately available. | Evidence for the official model family. | Match the exact Alpha TFLite hash to a pinned Google source revision and prove that it is the corresponding official artifact. |
+
+A publisher licence label is a lead, not proof that a converted or repackaged file is the same artifact. Quantization, ONNX conversion, voice extraction and sidecar packaging do not erase upstream obligations.
 
 ## Required evidence for every asset
 
