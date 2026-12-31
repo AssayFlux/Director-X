@@ -49,6 +49,31 @@ jobs:
           done
           python scripts/validate_release_legal_approval.py --self-test
 
+  backend:
+    name: Backend dependency install, TypeScript build and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend/functions
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          lfs: false
+          persist-credentials: false
+      - name: Configure Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/functions/package-lock.json
+      - name: Install locked backend dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build and test backend functions
+        run: npm test
+
   android:
     name: Android tests, compilation, lint and native contracts
     runs-on: ubuntu-24.04
