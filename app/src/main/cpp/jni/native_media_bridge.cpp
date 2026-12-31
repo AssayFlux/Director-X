@@ -115,7 +115,7 @@ std::string failureResult(int code) {
         }
     }
     return "{\"success\":false,\"errorCode\":" + std::to_string(code) +
-        ",\"failure\":\"" + category + "\",\"detail\":\"" + detail + "\"}";
+        ",\"failure\":\"" + category + "\",\"error\":\"" + detail + "\"}";
 }
 template <typename Operation>
 int withAtomicOutput(const std::string& destination, Operation&& operation) {
