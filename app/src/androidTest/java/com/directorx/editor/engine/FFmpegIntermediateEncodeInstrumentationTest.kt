@@ -56,7 +56,8 @@ class FFmpegIntermediateEncodeInstrumentationTest {
         )
         val output = File(workDir, "burned.mp4")
 
-        assertTrue(ffmpeg.burnSubtitles(source, ass, output))
+        val burned = ffmpeg.burnSubtitles(source, ass, output)
+        assertTrue("subtitle burn failed: ${ffmpeg.lastNativeFailure.value}", burned)
         assertPlayable(output, expectedDurationMs = 30_000L)
     }
 
@@ -73,7 +74,10 @@ class FFmpegIntermediateEncodeInstrumentationTest {
         assumeTrue("Bundled FFmpeg does not include the reverse filters", ffmpeg.supportsFilter("reverse") && ffmpeg.supportsFilter("areverse"))
         val output = File(workDir, "reversed.mp4")
 
-        assertTrue(ffmpeg.reverseClipToFile(Uri.fromFile(source), output, trimStartMs = 0L, trimEndMs = 5_000L))
+        val reversed = ffmpeg.reverseClipToFile(
+            Uri.fromFile(source), output, trimStartMs = 0L, trimEndMs = 5_000L
+        )
+        assertTrue("reverse failed: ${ffmpeg.lastNativeFailure.value}", reversed)
         assertPlayable(output, expectedDurationMs = 5_000L)
     }
 
@@ -88,7 +92,14 @@ class FFmpegIntermediateEncodeInstrumentationTest {
         }
         val output = File(workDir, "reversed-silent-range.mp4")
 
-        assertTrue(ffmpeg.reverseClipToFile(Uri.fromFile(shortAudio), output, trimStartMs = 3_000L, trimEndMs = 6_000L, hasAudio = true))
+        val reversed = ffmpeg.reverseClipToFile(
+            Uri.fromFile(shortAudio),
+            output,
+            trimStartMs = 3_000L,
+            trimEndMs = 6_000L,
+            hasAudio = true,
+        )
+        assertTrue("silent-range reverse failed: ${ffmpeg.lastNativeFailure.value}", reversed)
         assertPlayable(output, expectedDurationMs = 3_000L, expectAudio = false)
     }
 
