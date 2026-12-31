@@ -5,6 +5,7 @@ on:
     branches: [Alpha]
     paths:
       - "scripts/build_ffmpeg_android.sh"
+      - "app/src/main/cpp/CMakeLists.txt"
       - ".github/workflows/ffmpeg-abi.yml"
   workflow_dispatch:
     inputs:
@@ -120,6 +121,8 @@ jobs:
           config = (pathlib.Path("app/src/main/cpp/third_party/ffmpeg") / abi / "include" / "config_components.h").read_text()
           assert "#define CONFIG_SUBTITLES_FILTER 1" in config
           assert "#define CONFIG_ASS_FILTER 1" in config
+          ffmpeg_config = (pathlib.Path("app/src/main/cpp/third_party/ffmpeg") / abi / "include" / "config.h").read_text()
+          assert "#define CONFIG_LIBASS 1" in ffmpeg_config
           expected = {"avutil", "swresample", "swscale", "avcodec", "avformat", "avfilter", "ass", "freetype", "fribidi"}
           hashes = manifest.get("librariesSha256", {})
           assert set(hashes) == expected
