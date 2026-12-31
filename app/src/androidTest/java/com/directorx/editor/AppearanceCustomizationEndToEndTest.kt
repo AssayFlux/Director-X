@@ -18,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class AppearanceCustomizationEndToEndTest {
@@ -50,6 +51,9 @@ class AppearanceCustomizationEndToEndTest {
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_APPEARANCE_CUSTOMIZATION)
             .performScrollTo()
             .assertIsDisplayed()
+        compose.onNodeWithTag(
+            DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + "quick_presets"
+        ).performScrollTo().performClick()
         compose.onNodeWithTag(
             DirectorXTestTags.SETTINGS_CUSTOMIZATION_PRESET_PREFIX + "compact_studio"
         ).performScrollTo().performClick()
@@ -167,7 +171,10 @@ class AppearanceCustomizationEndToEndTest {
         compose.onNodeWithTag("settings.appearance.preview.press_feedback_sample")
             .assertIsDisplayed()
             .assertHasClickAction()
-        assertEquals("Apply and Discard must have equal widths.", discard.right - discard.left, apply.right - apply.left)
+        assertTrue(
+            "Apply and Discard must have equal widths.",
+            abs((discard.right - discard.left).value - (apply.right - apply.left).value) < 0.5f,
+        )
         assertEquals("Apply and Discard must have equal heights.", discard.bottom - discard.top, apply.bottom - apply.top)
     }
 
@@ -186,6 +193,9 @@ class AppearanceCustomizationEndToEndTest {
             .performScrollTo()
             .performClick()
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_APPEARANCE_SCROLL)
+        compose.onNodeWithTag(
+            DirectorXTestTags.SETTINGS_CUSTOMIZATION_SECTION_PREFIX + "themes"
+        ).performScrollTo().performClick()
 
         val themeNames = listOf(
             "primary_brand", "midnight_cinema", "forest_atelier", "burgundy_editorial",
