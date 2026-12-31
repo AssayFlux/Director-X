@@ -700,7 +700,7 @@ fun EditorScreen(
                     modifier = Modifier
                         .align(if (isDesktopSidebarOnRight) Alignment.CenterEnd else Alignment.CenterStart)
                         .zIndex(3f)
-                        .width(64.dp)
+                        .requiredWidth(64.dp)
                         .height(88.dp)
                         .clip(CircleShape)
                         .clickable { isDesktopSidebarOpen = true }
