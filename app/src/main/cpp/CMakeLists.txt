@@ -242,6 +242,17 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
        NOT DIRECTORX_FFMPEG_CONFIG MATCHES "#define CONFIG_LIBASS 1")
         message(FATAL_ERROR "FFmpeg subtitle filters are not enabled in the promoted native configuration.")
     endif()
+    set(DIRECTORX_FFMPEG_COMPONENT_CONFIG "${DIRECTORX_FFMPEG_INCLUDE_DIR}/config_components.h")
+    set(DIRECTORX_FFMPEG_CONFIG "${DIRECTORX_FFMPEG_INCLUDE_DIR}/config.h")
+    if(NOT EXISTS "${DIRECTORX_FFMPEG_COMPONENT_CONFIG}" OR NOT EXISTS "${DIRECTORX_FFMPEG_CONFIG}")
+        message(FATAL_ERROR "FFmpeg configured component headers are missing.")
+    endif()
+    file(READ "${DIRECTORX_FFMPEG_COMPONENT_CONFIG}" DIRECTORX_FFMPEG_COMPONENTS_CONFIG)
+    file(READ "${DIRECTORX_FFMPEG_CONFIG}" DIRECTORX_FFMPEG_CONFIG_TEXT)
+    if(NOT DIRECTORX_FFMPEG_COMPONENTS_CONFIG MATCHES "#define CONFIG_SUBTITLES_FILTER 1" OR
+       NOT DIRECTORX_FFMPEG_CONFIG_TEXT MATCHES "#define CONFIG_LIBASS 1")
+        message(FATAL_ERROR "FFmpeg runtime was not built with the libass subtitles filter.")
+    endif()
     foreach(header IN ITEMS
         libavformat/avformat.h libavcodec/avcodec.h libavutil/avutil.h
         libavfilter/avfilter.h libswresample/swresample.h libswscale/swscale.h)
