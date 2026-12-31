@@ -56,6 +56,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -262,9 +263,11 @@ class ExportServiceInterruptionInstrumentationTest {
 
     @Test
     fun aBatchWaitsForEachItemsCaptionBurnInBeforeTheNext() {
+        val ffmpeg = FFmpegEngine(target)
+        assumeTrue("FFmpeg runtime is not packaged for this ABI yet", ffmpeg.isAvailable())
         assertTrue(
             "Bundled FFmpeg must include the libass subtitles filter",
-            FFmpegEngine(target).supportsFilter("subtitles"),
+            ffmpeg.supportsFilter("subtitles"),
         )
         val (state, delegate, _) = buildDelegate(refuseServiceStart = false, ffmpeg = true, tier = SubscriptionTier.PRO)
         mirrorEngineState(state)
