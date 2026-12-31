@@ -1,5 +1,7 @@
 package com.directorx.editor.engine
 
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -67,6 +69,21 @@ class FFmpegIntermediateEncodeInstrumentationTest {
 
         assertTrue(ffmpeg.normalizeVideoFrameRate(Uri.fromFile(source), output, frameRate = 30))
         assertPlayable(output, expectedDurationMs = 30_000L)
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(output.absolutePath)
+            val videoFormat = (0 until extractor.trackCount)
+                .map { extractor.getTrackFormat(it) }
+                .first { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+            val codecConfigBytes = videoFormat.getByteBuffer("csd-0")?.remaining() ?: 0
+            assertTrue(
+                "CFR intermediate has incomplete decoder configuration: " +
+                    "mime=${videoFormat.getString(MediaFormat.KEY_MIME)}, csd-0=$codecConfigBytes",
+                codecConfigBytes > 1,
+            )
+        } finally {
+            extractor.release()
+        }
     }
 
     @Test

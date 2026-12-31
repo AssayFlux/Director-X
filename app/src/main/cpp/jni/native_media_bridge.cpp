@@ -1027,6 +1027,18 @@ int transcodeVideo(const std::string& input_path, const std::string& output_path
         status = avcodec_open2(decoder, codec, nullptr);
         if (status < 0) goto cleanup_transcode;
     }
+    // Create the muxer before opening the encoder so its global-header
+    // requirement can be applied. MP4 stores MPEG-4 VOL configuration in
+    // the sample description; opening without GLOBAL_HEADER can leave an
+    // incomplete one-byte CSD that Android's MediaCodec cannot initialize.
+    status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
+    if (status < 0 || output == nullptr) {
+        if (status >= 0) status = AVERROR(EINVAL);
+        goto cleanup_transcode;
+    }
+    output->interrupt_callback.callback = interruptJob;
+    output->interrupt_callback.opaque = job.get();
+    av_dict_copy(&output->metadata, input->metadata, 0);
     {
         const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_MPEG4);
         if (codec == nullptr) { status = AVERROR_ENCODER_NOT_FOUND; goto cleanup_transcode; }
@@ -1043,17 +1055,12 @@ int transcodeVideo(const std::string& input_path, const std::string& output_path
         encoder->bit_rate = 12000000;
         encoder->gop_size = target_fps * 2;
         encoder->max_b_frames = 0;
+        if (output->oformat->flags & AVFMT_GLOBALHEADER) {
+            encoder->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+        }
         status = avcodec_open2(encoder, codec, nullptr);
         if (status < 0) goto cleanup_transcode;
     }
-    status = avformat_alloc_output_context2(&output, nullptr, nullptr, output_path.c_str());
-    if (status < 0 || output == nullptr) {
-        if (status >= 0) status = AVERROR(EINVAL);
-        goto cleanup_transcode;
-    }
-    output->interrupt_callback.callback = interruptJob;
-    output->interrupt_callback.opaque = job.get();
-    av_dict_copy(&output->metadata, input->metadata, 0);
     stream_map.assign(input->nb_streams, -1);
     for (unsigned int i = 0; i < input->nb_streams; ++i) {
         AVStream* in_stream = input->streams[i];
@@ -1064,6 +1071,8 @@ int transcodeVideo(const std::string& input_path, const std::string& output_path
         if (static_cast<int>(i) == video_index) {
             status = avcodec_parameters_from_context(out_stream->codecpar, encoder);
             if (status < 0) goto cleanup_transcode;
+            // Let the MP4 muxer select its canonical MPEG-4 Visual sample entry.
+            out_stream->codecpar->codec_tag = 0;
             out_stream->time_base = encoder->time_base;
         } else if (in_stream->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) {
             status = avcodec_parameters_copy(out_stream->codecpar, in_stream->codecpar);
