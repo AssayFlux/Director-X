@@ -108,6 +108,7 @@ internal fun TimelineInfoChip(
 internal fun TimelineTextActionChip(
     text: String,
     compact: Boolean = false,
+    size: Dp = TouchTarget.minimum,
     onClick: () -> Unit
 ) {
     val colors = LocalDirectorXColors.current
@@ -159,7 +160,7 @@ internal fun TimelineMiniIconButton(
         containerColor = if (active) accent.copy(alpha = 0.14f) else colors.panelHighest.copy(alpha = 0.8f),
         borderColor = if (active) accent.copy(alpha = 0.26f) else colors.cardStroke.copy(alpha = 0.5f),
         shape = RoundedCornerShape(Radius.sm),
-        size = TouchTarget.minimum,
+        size = size,
         iconSize = if (compact) 12.dp else 14.dp
     )
 }
