@@ -62,6 +62,9 @@ add_library(directorx_media SHARED jni/native_media_bridge.cpp)
 target_compile_features(directorx_media PRIVATE cxx_std_20)
 target_compile_options(directorx_media PRIVATE -Wall -Wextra -Werror -fvisibility=hidden)
 target_link_options(directorx_media PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
+# native_media_bridge uses __android_log_print for native pipeline diagnostics.
+# Link Android's log library on the media target itself (not only directorx_moli).
+target_link_libraries(directorx_media PRIVATE ${android-log-lib})
 target_include_directories(directorx_media PRIVATE "${CMAKE_CURRENT_LIST_DIR}/core")
 
 set(DIRECTORX_FFMPEG_LIB_DIR "${CMAKE_CURRENT_LIST_DIR}/../jniLibs/${ANDROID_ABI}")
