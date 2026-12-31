@@ -113,8 +113,8 @@ tar -xf "$DEPS_SOURCE/fribidi-$FRIBIDI_VERSION.tar.xz" -C "$DEPS_SOURCE"
 tar -xf "$DEPS_SOURCE/libass-$LIBASS_VERSION.tar.xz" -C "$DEPS_SOURCE"
 tar -xf "$DEPS_SOURCE/harfbuzz-$HARFBUZZ_VERSION.tar.xz" -C "$DEPS_SOURCE"
 
-# FreeType uses Android's system zlib; optional PNG, BZip2, HarfBuzz and
-# Brotli integrations are deliberately disabled to keep the ABI closure small.
+# FreeType is kept lean; optional zlib, PNG, BZip2, HarfBuzz and Brotli
+# integrations are disabled because libass links its own pinned shaping stack.
 (
   cd "$DEPS_SOURCE/freetype-$FREETYPE_VERSION"
   CC="$CC" AR="$BIN/llvm-ar" RANLIB="$BIN/llvm-ranlib" \
@@ -204,7 +204,8 @@ PKG_CONFIG_PATH="$DEPS_PREFIX/lib/pkgconfig" PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib
   PKG_CONFIG_PATH="$DEPS_PREFIX/lib/pkgconfig" \
   PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig" \
   CC="$CC" AR="$BIN/llvm-ar" RANLIB="$BIN/llvm-ranlib" \
-  CFLAGS="$SUBTITLE_CFLAGS" LDFLAGS="$SUBTITLE_LDFLAGS -L$DEPS_PREFIX/lib -lc++_static -lc++abi -lunwind -lm" \
+  CFLAGS="$SUBTITLE_CFLAGS" LDFLAGS="$SUBTITLE_LDFLAGS -L$DEPS_PREFIX/lib" \
+  LIBS="-lc++_static -lc++abi -lunwind -lm" \
     ./configure --host="$TRIPLE" --prefix="$DEPS_PREFIX" \
       --enable-shared --disable-static --disable-fontconfig \
       --disable-require-system-font-provider
