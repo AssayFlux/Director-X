@@ -248,6 +248,18 @@ grep -Fx "#define CONFIG_LIBASS 1" "$SOURCE/config.h"
 make -j"$JOBS"
 make install
 
+# FFmpeg is installed into PREFIX, while the independently built LGPL
+# subtitle libraries live in DEPS_PREFIX. Merge their shared objects into the
+# final ABI install tree before SONAME, ELF and dependency-closure validation.
+for component in ass freetype fribidi; do
+  dependency_library="$DEPS_PREFIX/lib/lib${component}.so"
+  [[ -f "$dependency_library" ]] || {
+    echo "Missing built subtitle dependency: $dependency_library" >&2
+    exit 1
+  }
+  cp -a "$DEPS_PREFIX/lib/lib${component}.so"* "$PREFIX/lib/"
+done
+
 declare -a FFMPEG_SONAMES=()
 declare -a RUNTIME_COMPONENTS=(avutil swresample swscale avcodec avformat avfilter ass freetype fribidi)
 for component in "${RUNTIME_COMPONENTS[@]}"; do
