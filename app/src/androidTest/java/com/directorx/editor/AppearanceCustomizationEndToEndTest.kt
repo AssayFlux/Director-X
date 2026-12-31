@@ -11,7 +11,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.directorx.editor.engine.CustomizationPreset
 import com.directorx.editor.ui.DirectorXTestTags
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -36,10 +35,10 @@ class AppearanceCustomizationEndToEndTest {
     @Test
     fun presetSelectionPersistsAcrossActivityRecreationAndResetRestoresDefaults() {
         val initialRepository = compose.activity.settingsRepository
-        val initialAppearanceMode = runBlocking(Dispatchers.IO) {
+        val initialAppearanceMode = runBlocking {
             withTimeout(20_000L) { initialRepository.settings.first().appearanceMode }
         }
-        runBlocking(Dispatchers.IO) {
+        runBlocking {
             withTimeout(20_000L) {
                 initialRepository.resetUiCustomization()
                 initialRepository.settings.first {
@@ -67,16 +66,16 @@ class AppearanceCustomizationEndToEndTest {
         ).performScrollTo().performClick()
 
         // Editing remains a draft until the user explicitly applies it.
-        runBlocking(Dispatchers.IO) {
+        runBlocking {
             withTimeout(20_000L) {
-                val saved = compose.activity.settingsRepository.settings.first()
+                val saved = initialRepository.settings.first()
                 assertEquals(com.directorx.editor.engine.UiCustomization(), saved.uiCustomization)
             }
         }
         compose.onNodeWithTag("settings.appearance.apply").performClick()
-        runBlocking(Dispatchers.IO) {
+        runBlocking {
             withTimeout(20_000L) {
-                compose.activity.settingsRepository.settings.first {
+                initialRepository.settings.first {
                     it.uiCustomization.preset == CustomizationPreset.COMPACT_STUDIO
                 }
             }
@@ -85,25 +84,25 @@ class AppearanceCustomizationEndToEndTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync { compose.activity.recreate() }
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN).assertIsDisplayed()
-        runBlocking(Dispatchers.IO) {
+        runBlocking {
             withTimeout(20_000L) {
-                compose.activity.settingsRepository.settings.first {
+                initialRepository.settings.first {
                     it.uiCustomization.preset == CustomizationPreset.COMPACT_STUDIO
                 }
             }
         }
 
-        runBlocking(Dispatchers.IO) {
+        runBlocking {
             withTimeout(20_000L) {
-                compose.activity.settingsRepository.resetUiCustomization()
-                compose.activity.settingsRepository.settings.first {
+                initialRepository.resetUiCustomization()
+                initialRepository.settings.first {
                     it.uiCustomization == com.directorx.editor.engine.UiCustomization()
                 }
             }
         }
-        runBlocking(Dispatchers.IO) {
+        runBlocking {
             withTimeout(20_000L) {
-                val restored = compose.activity.settingsRepository.settings.first()
+                val restored = initialRepository.settings.first()
                 assertEquals(
                     com.directorx.editor.engine.UiCustomization(),
                     restored.uiCustomization,
@@ -189,9 +188,13 @@ class AppearanceCustomizationEndToEndTest {
 
     @Test
     fun appearanceScreenExposesAllTwelveThemesAndScrollableCustomization() {
-        val initialAppearanceMode = runBlocking(Dispatchers.IO) {
+        // Capture the activity-owned repository on the instrumentation thread. Do not
+        // resolve ActivityScenario's activity accessor from a background IO dispatcher;
+        // DataStore performs its own disk work on its configured IO scope.
+        val initialRepository = compose.activity.settingsRepository
+        val initialAppearanceMode = runBlocking {
             withTimeout(60_000L) {
-                compose.activity.settingsRepository.settings.first().appearanceMode
+                initialRepository.settings.first().appearanceMode
             }
         }
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS)
@@ -222,15 +225,15 @@ class AppearanceCustomizationEndToEndTest {
         ).performClick()
         // Theme selection is staged and reflected by the pinned preview, not the app.
         compose.onNodeWithTag("settings.appearance.live_preview").assertIsDisplayed()
-        runBlocking(Dispatchers.IO) {
+        runBlocking {
             withTimeout(60_000L) {
-                assertEquals(initialAppearanceMode, compose.activity.settingsRepository.settings.first().appearanceMode)
+                assertEquals(initialAppearanceMode, initialRepository.settings.first().appearanceMode)
             }
         }
         compose.onNodeWithTag("settings.appearance.apply").performClick()
-        runBlocking(Dispatchers.IO) {
+        runBlocking {
             withTimeout(60_000L) {
-                compose.activity.settingsRepository.settings.first {
+                initialRepository.settings.first {
                     it.appearanceMode == com.directorx.editor.engine.AppearanceMode.HIGH_CONTRAST_DARK
                 }
             }
@@ -240,9 +243,9 @@ class AppearanceCustomizationEndToEndTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync { compose.activity.recreate() }
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN).assertIsDisplayed()
-        runBlocking(Dispatchers.IO) {
+        runBlocking {
             withTimeout(60_000L) {
-                compose.activity.settingsRepository.settings.first {
+                initialRepository.settings.first {
                     it.appearanceMode == com.directorx.editor.engine.AppearanceMode.HIGH_CONTRAST_DARK
                 }
             }
