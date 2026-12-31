@@ -128,13 +128,18 @@ class FailureClassDeviceAcceptanceTest {
                         ),
                     )
                     val highDefinitionDurationMs = trackDurationsMs(highDefinitionSource).videoMs
+                    val (sourceWidth, sourceHeight) = videoDimensions(highDefinitionSource)
+                    val expectedProxyHeight = Resolution.HD_720P.height
+                    val expectedProxyWidth = (
+                        sourceWidth.toLong() * expectedProxyHeight / sourceHeight / 2L * 2L
+                    ).toInt()
                     val scaledVerification = ExportOutputVerifier.verify(
                         outputFile = scaledOutput,
                         expectVideo = true,
                         expectedDurationMs = highDefinitionDurationMs,
                         durationToleranceMs = 750L,
-                        expectedVideoWidth = Resolution.HD_720P.width,
-                        expectedVideoHeight = Resolution.HD_720P.height,
+                        expectedVideoWidth = expectedProxyWidth,
+                        expectedVideoHeight = expectedProxyHeight,
                         expectedContainer = ExportContainer.MP4,
                     )
                     assertTrue(
@@ -291,6 +296,18 @@ class FailureClassDeviceAcceptanceTest {
         }
     }
 
+    private fun videoDimensions(file: File): Pair<Int, Int> {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(file.absolutePath)
+            val format = (0 until extractor.trackCount)
+                .map { extractor.getTrackFormat(it) }
+                .first { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+            format.getInteger(MediaFormat.KEY_WIDTH) to format.getInteger(MediaFormat.KEY_HEIGHT)
+        } finally {
+            extractor.release()
+        }
+    }
     private fun buildVideoEngine(context: Context): VideoEngine {
         val scope = CoroutineScope(SupervisorJob())
         val segmentation = SegmentationEngine(
