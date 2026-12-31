@@ -170,6 +170,34 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
             "Bundled model assets contain unresolved Git LFS pointers: ${unresolvedLfsPointers.joinToString()}. " +
                 "Fetch the LFS objects before building; pointer files must never be packaged as model weights."
         }
+        // Verify the exact payload bytes, not merely presence/size. These digests
+        // are kept in sync with BundledModelAssets.Payload and the asset-rights register.
+        val expectedAssetSha256 = mapOf(
+            "SileroVAD/model.onnx" to "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808",
+            "YAMNet/lite-model_yamnet_tflite_1.tflite" to "141fba1cdaae842c816f28edc4937e8b4f0af4c8df21862ccc6b52dc567993c3",
+            "YAMNet/yamnet_class_map.csv" to "cdf24d193e196d9e95912a2667051ae203e92a2ba09449218ccb40ef787c6df2",
+            "EfficientDetLite0/efficientdet_lite0_int8.tflite" to "0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb",
+            "PoseLandmarkerLite/pose_landmarker_lite.task" to "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+            "WhisperTinyMultilingual/encoder_model.onnx" to "6642befb640f950d4a8cbbd17834d59e7e75f575b81ccf213e06b050623ab1dd",
+            "WhisperTinyMultilingual/decoder_model.onnx" to "ab79e3f2a9a3d98f159f853a3172120a38af7eb5f7863d706aa7d39c228f009e",
+            "WhisperTinyMultilingual/tokenizer.json" to tokenizerExpectedSha256,
+            "SelfieSegmenter/SelfieSegmenter.tflite" to "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b",
+            "Sam21HieraTiny/Sam2Encoder.onnx" to "4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5",
+            "Sam21HieraTiny/Sam2Decoder.onnx" to "0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247",
+            "SherpaTts/Kokoro/model.onnx" to "e0530c5031c03c5dc957edfc6d72582c2246e9b4566643ff67eeb03610c11641",
+            "SherpaTts/Kokoro/voices.bin" to "a372c67b056ef0b695c375d39b99630d23fb07ad4c8d87aa32a19a62fca523ad",
+            "SherpaTts/Kokoro/tokens.txt" to "4f31c71282d14af4e926cd12462078fe9d20d00c589e63fe2750a8f56d6d7f7b",
+            "SherpaTts/Piper/model.onnx" to "96a843df9c4da007e0fc224816cc6020fdc3482b47cb2684b8aab11fec8385ca",
+            "SherpaTts/Piper/tokens.txt" to "87c8ef66eae5473ed0cc0366b3964c736aa6c5f676c979522ea31234e47430b9",
+            "SherpaTts/lexicon-en-us.txt" to "8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a",
+        )
+        val checksumMismatches = expectedAssetSha256.mapNotNull { (relative, expected) ->
+            val actual = sha256Hex(bundledModelAssetsDir.get().file(relative).asFile)
+            if (actual == expected) null else "$relative (expected $expected, got $actual)"
+        }
+        check(checksumMismatches.isEmpty()) {
+            "Bundled model payload SHA-256 verification failed: ${checksumMismatches.joinToString()}"
+        }
         val totalBytes = requiredAssets.sumOf { bundledModelAssetsDir.get().file(it).asFile.length() }
         println("Verified ${requiredAssets.size} bundled offline model payloads (${totalBytes / 1_000_000} MB)")
     }
