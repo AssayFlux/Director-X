@@ -2025,7 +2025,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     AVCodecContext *vd = nullptr, *ad = nullptr, *ve = nullptr, *ae = nullptr;
     AVFilterGraph *vg = nullptr, *ag = nullptr;
     AVFilterContext *vs = nullptr, *vr = nullptr, *vpts = nullptr, *vset = nullptr, *vformat = nullptr;
-    AVFilterContext *as = nullptr, *ar = nullptr, *apts = nullptr, *aspeed = nullptr, *aformat = nullptr;
+    AVFilterContext *as = nullptr, *ar = nullptr, *apts = nullptr, *aspeed = nullptr, *aformat = nullptr, *asamples = nullptr;
     AVFilterContext *vout = nullptr, *aout = nullptr;
     AVPacket *pkt = nullptr, *enc = nullptr;
     AVFrame *frame = nullptr, *filtered = nullptr;
@@ -2239,8 +2239,9 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         const AVFilter* bf=avfilter_get_by_name("abuffer");const AVFilter* rf=avfilter_get_by_name("areverse");
         const AVFilter* sf=avfilter_get_by_name("asetpts");const AVFilter* tf=avfilter_get_by_name("atempo");
         const AVFilter* af=avfilter_get_by_name("aformat");
+        const AVFilter* ns=avfilter_get_by_name("asetnsamples");
         const AVFilter* sk=avfilter_get_by_name("abuffersink");
-        if(!bf||!rf||!sf||!tf||!af||!sk){status=AVERROR_FILTER_NOT_FOUND;goto reverse_cleanup;}
+        if(!bf||!rf||!sf||!tf||!af||!ns||!sk){status=AVERROR_FILTER_NOT_FOUND;goto reverse_cleanup;}
         char layout[128]={};status=av_channel_layout_describe(&ad->ch_layout,layout,sizeof(layout));if(status<0)goto reverse_cleanup;
         char args[512];std::snprintf(args,sizeof(args),"time_base=1/%d:sample_rate=%d:sample_fmt=%s:channel_layout=%s",
             ad->sample_rate,ad->sample_rate,av_get_sample_fmt_name(ad->sample_fmt),layout);
@@ -2262,6 +2263,9 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         status=avfilter_graph_create_filter(&aspeed,tf,"aspeed",tempo,nullptr,ag);if(status<0)goto reverse_cleanup;
         char audio_format_args[128];std::snprintf(audio_format_args,sizeof(audio_format_args),"sample_fmts=%s:sample_rates=%d",av_get_sample_fmt_name(ae->sample_fmt),ae->sample_rate);
         status=avfilter_graph_create_filter(&aformat,af,"aformat",audio_format_args,nullptr,ag);if(status<0)goto reverse_cleanup;
+        // AAC encoders expect fixed 1024-sample frames; atempo can emit
+        // variable-sized frames, so normalize them before encoding.
+        status=avfilter_graph_create_filter(&asamples,ns,"asamples","n=1024:p=1",nullptr,ag);if(status<0)goto reverse_cleanup;
         status=avfilter_graph_create_filter(&aout,sk,"asink",nullptr,nullptr,ag);if(status<0)goto reverse_cleanup;
         status=avfilter_link(as,0,ar,0);if(status>=0)status=avfilter_link(ar,0,apts,0);
         if (status >= 0) {
@@ -2271,7 +2275,10 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
             status = avfilter_link(aspeed, 0, aformat, 0);
         }
         if (status >= 0) {
-            status = avfilter_link(aformat, 0, aout, 0);
+            status = avfilter_link(aformat, 0, asamples, 0);
+        }
+        if (status >= 0) {
+            status = avfilter_link(asamples, 0, aout, 0);
         }
         if (status >= 0) {
             failure_stage = "configure audio filter graph";
@@ -2363,8 +2370,9 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         failure_stage = "flush video filter graph";
         if(status>=0)status=av_buffersrc_add_frame_flags(vs,nullptr,0);
         if(status>=0)status=drain_sink(vout,ve,voi,&vframes);
-        failure_stage = "flush audio filter graph";
+        failure_stage = "send EOF to audio filter source";
         if(with_audio&&status>=0)status=av_buffersrc_add_frame_flags(as,nullptr,0);
+        failure_stage = "drain reversed audio filter sink";
         if(with_audio&&status>=0)status=drain_sink(aout,ae,aoi,&aframes);
         if (status >= 0) {
             failure_stage = "send video encoder flush";
