@@ -76,7 +76,7 @@ internal fun ClipOrganisePanel(
     Card(
         modifier = modifier.offset { IntOffset(dragOffset.x.roundToInt(), dragOffset.y.roundToInt()) }
             .widthIn(max = 360.dp).fillMaxWidth(0.92f),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
     ) {
