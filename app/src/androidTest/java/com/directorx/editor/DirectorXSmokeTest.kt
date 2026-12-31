@@ -12,6 +12,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.printToLog
 import com.directorx.editor.ui.DirectorXTestTags
 import com.directorx.editor.engine.AppearanceMode
 import com.directorx.editor.engine.DesktopOverride
@@ -182,6 +183,9 @@ class DirectorXSmokeTest {
             compose.waitUntilAtLeastOneExists(DirectorXTestTags.EDITOR_SCREEN)
             dismissTutorialIfPresent()
             compose.onNodeWithTag(DirectorXTestTags.TIMELINE_SPLIT).performScrollTo()
+            // Keep a semantic bounds dump alongside the accessibility failure so unnamed
+            // Android accessibility nodes can be mapped back to their Compose controls.
+            compose.onRoot().printToLog("DX_ACCESSIBILITY_TREE")
             compose.assertAccessibilityChecksPass()
             assertTrue(compose.onRoot().captureToImage().width > 0)
 
