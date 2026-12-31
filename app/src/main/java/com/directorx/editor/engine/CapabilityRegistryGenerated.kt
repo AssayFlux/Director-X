@@ -572,7 +572,7 @@ internal object CapabilityRegistryGenerated {
             licenseUrl = "https://github.com/harfbuzz/harfbuzz/blob/10.2.0/COPYING",
             projectUrl = "https://github.com/harfbuzz/harfbuzz",
             sourceOfferText = "Corresponding HarfBuzz 10.2.0 source archive and Android NDK build recipe are pinned in scripts/build_ffmpeg_android.sh; SHA-256 is recorded in the FFmpeg ABI manifest.",
-            complianceNote = "Statically linked into libass.so for complex-script shaping without an extra runtime SONAME.",
+            complianceNote = "Statically linked into libass.so for Arabic, Indic and other complex-script shaping without an extra runtime SONAME.",
         ),
     )
 }
