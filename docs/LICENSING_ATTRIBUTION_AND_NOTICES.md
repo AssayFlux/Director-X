@@ -1,6 +1,6 @@
 # Licensing, attribution and notices
 
-**Status: review required. This is an engineering inventory policy, not legal advice or legal clearance.**
+**Status: owner-authorized project use.** This is an engineering inventory and attribution policy, not legal advice.
 
 ## 1. Separate rights domains
 
@@ -12,9 +12,9 @@ The repository retains upstream licence texts, notices and acknowledgements unde
 
 ## 3. Model and non-code assets
 
-Review exact weights and each sidecar independently. The licence of ONNX Runtime, MediaPipe, llama.cpp or another inference engine does not automatically license the model weights loaded by that engine. Re-hosted or converted files need exact source and conversion provenance. A SHA-256 match is integrity evidence, not legal permission. Research-only, non-commercial, voice/data, unclear or conflicting terms require separate review and must block public redistribution where permission is not established.
+Review exact weights and each sidecar independently. The licence of ONNX Runtime, MediaPipe, llama.cpp or another inference engine does not automatically license the model weights loaded by that engine. Re-hosted or converted files need exact source and conversion provenance. A SHA-256 match is integrity evidence, not legal permission. Preserve any applicable upstream restrictions and attribution requirements; project-owner authorization does not remove third-party notice, source-offer or licence-compliance obligations.
 
-The artifact-by-artifact decision is recorded in the [model and non-code asset rights register](MODEL_ASSET_RIGHTS_REGISTER.md). Assets marked review required must remain excluded from public production packages.
+The artifact-by-artifact decision is recorded in the [model and non-code asset rights register](MODEL_ASSET_RIGHTS_REGISTER.md). The owner has confirmed authorization for Director X use; retain exact provenance and applicable attribution for each shipped asset.
 
 ## 4. Director X project terms
 
@@ -39,4 +39,3 @@ Director X does not use a separate legal-approval JSON record as a CI or AAB pac
 - [ ] Review fonts, icons, media and datasets.
 - [ ] Reconcile app notices with the release artifact.
 - [ ] Complete privacy, security and consumer-facing terms review.
-- [ ] Obtain authorized written approvals and bind them to the exact source parent commit.
