@@ -2027,6 +2027,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     directorx::media::PacketPtr pkt_guard, enc_guard;
     directorx::media::FramePtr frame_guard, filtered_guard;
     int vi = -1, ai = -1, voi = -1, aoi = -1, status = 0;
+    int64_t media_origin_us = 0;
     uint64_t vframes = 0, aframes = 0;
     const char* failure_stage = "allocate input";
     if (!in) return AVERROR(ENOMEM);
@@ -2056,7 +2057,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if (vi < 0) { status = vi; goto reverse_cleanup; }
     // The requested range is relative to the common media presentation origin,
     // not to each stream's independent start_time. Audio may begin after video.
-    const int64_t media_origin_us = in->start_time != AV_NOPTS_VALUE
+    media_origin_us = in->start_time != AV_NOPTS_VALUE
         ? in->start_time
         : (in->streams[vi]->start_time != AV_NOPTS_VALUE
             ? av_rescale_q(in->streams[vi]->start_time, in->streams[vi]->time_base, AV_TIME_BASE_Q)
