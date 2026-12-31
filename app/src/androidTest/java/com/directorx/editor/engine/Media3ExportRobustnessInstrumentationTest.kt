@@ -296,7 +296,7 @@ class Media3ExportRobustnessInstrumentationTest {
                     }
                     outputIndex >= 0 -> {
                         val encoded = codec.getOutputBuffer(outputIndex)
-                        if (info.size > 0) {
+                        if (info.size > 0 && (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
                             check(muxerStarted && encoded != null) { "AVC data arrived before output format" }
                             encoded.position(info.offset)
                             encoded.limit(info.offset + info.size)

@@ -641,7 +641,7 @@ fun PreviewPanel(
                                         text = stringResource(R.string.editor_add_media),
                                         onClick = onAddMedia,
                                         icon = Icons.Default.Add,
-                                        compact = true,
+                                        compact = false,
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
