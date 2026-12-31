@@ -85,7 +85,7 @@ def verify_sources() -> None:
         "backend.verifyWatermarkRental",
     ), "Android Play Billing lifecycle")
     require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS), "Firebase callable/RTDN backend")
-    model_payloads = re.findall(r'Payload\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([0-9a-f]{64})"\s*\)', model_installer)
+    model_payloads = re.findall(r'Payload\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([0-9a-f]{64})"\s*,?\s*\)', model_installer)
     if len(model_payloads) != 17:
         raise RuntimeError(f"Expected 17 SHA-256-pinned Android model payloads; found {len(model_payloads)}.")
     if len({path for path, _ in model_payloads}) != len(model_payloads):
@@ -153,7 +153,7 @@ def verify_aab(
         # referenced by the app-private installer. Verify byte identity in the
         # distributable AAB, not only the source tree or Gradle staging directory.
         model_payloads = re.findall(
-            r'Payload\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([0-9a-f]{64})"\s*\)',
+            r'Payload\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([0-9a-f]{64})"\s*,?\s*\)',
             (ROOT / "app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt").read_text(encoding="utf-8"),
         )
         model_missing = []
