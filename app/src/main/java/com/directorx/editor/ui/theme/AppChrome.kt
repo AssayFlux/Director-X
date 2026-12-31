@@ -219,11 +219,6 @@ fun DirectorXSecondaryButton(
         animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast), easing = Motion.StandardEasing),
         label = "secondaryButtonBorder"
     )
-    val buttonScale by animateFloatAsState(
-        targetValue = if (enabled && activePressed && customization.pressFeedback == com.directorx.editor.engine.UiPressFeedback.RIPPLE) 0.985f else 1f,
-        animationSpec = tween(durationMillis = customizationMotionDuration(Motion.DurationFast)),
-        label = "secondaryButtonScale"
-    )
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
@@ -239,10 +234,7 @@ fun DirectorXSecondaryButton(
         contentPadding = scaledContentPadding,
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .graphicsLayer {
-                scaleX = buttonScale
-                scaleY = buttonScale
-            }
+            // Do not scale the clickable semantics node below the 48dp minimum.
             .semantics(mergeDescendants = true) { contentDescription = text }
             .defaultMinSize(minWidth = TouchTarget.minimum, minHeight = TouchTarget.minimum)
             .requiredSizeIn(
