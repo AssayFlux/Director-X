@@ -6,6 +6,20 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Presentation
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.directorx.editor.engine.segmentation.SegmentationEngine
@@ -30,6 +44,7 @@ import kotlin.math.abs
 
 /** Device contract for the real speed-export frame-rate cap and encoder path. */
 @RunWith(AndroidJUnit4::class)
+@OptIn(UnstableApi::class)
 class Media3ExportRobustnessInstrumentationTest {
     @Test
     fun speedExportRemainsValidAndDoesNotAdvertiseBalloonedFrameRate() {
@@ -157,14 +172,17 @@ class Media3ExportRobustnessInstrumentationTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val source = File(context.cacheDir, "cfr-source-${System.nanoTime()}.mp4")
+        val rawSource = File(context.cacheDir, "cfr-raw-source-${System.nanoTime()}.mp4")
         val vfrSource = File(context.cacheDir, "cfr-vfr-source-${System.nanoTime()}.mp4")
         val output = File(context.cacheDir, "cfr-output-${System.nanoTime()}.mp4")
-        // Use the AVC fixture here: the API 35 managed emulator's MPEG-4
-        // decoder advertises support but rejects the one-byte CSD produced by
-        // trim-boundary.mp4, preventing Transformer from reaching CFR encoding.
-        instrumentation.context.assets.open("export-30s-av.mp4").use { input ->
-            source.outputStream().use(input::copyTo)
+        // The tiny MPEG-4 fixture advertises a one-byte CSD on this emulator.
+        // First transcode it through Media3 to a real AVC elementary stream,
+        // then alter sample timestamps while retaining its valid AVC CSD.
+        instrumentation.context.assets.open("trim-boundary.mp4").use { input ->
+            rawSource.outputStream().use(input::copyTo)
         }
+        transcodeToAvc(context, rawSource, source)
+        rawSource.delete()
         createVariableFrameRateCopy(source, vfrSource)
         val inputTimes = videoSampleTimes(vfrSource)
         val durationMs = videoDurationMs(vfrSource)
@@ -234,6 +252,37 @@ class Media3ExportRobustnessInstrumentationTest {
         }
     }
 
+    private fun transcodeToAvc(context: Context, source: File, output: File) {
+        val done = CountDownLatch(1)
+        val failure = AtomicReference<ExportException?>()
+        val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source)))
+            .setRemoveAudio(true)
+            .setEffects(Effects(emptyList(), listOf(Presentation.createForHeight(120))))
+            .build()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            Transformer.Builder(context)
+                .setVideoMimeType(MimeTypes.VIDEO_H264)
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        done.countDown()
+                    }
+
+                    override fun onError(
+                        composition: Composition,
+                        exportResult: ExportResult,
+                        exportException: ExportException,
+                    ) {
+                        failure.set(exportException)
+                        done.countDown()
+                    }
+                })
+                .build()
+                .start(item, output.absolutePath)
+        }
+        assertTrue("AVC fixture transcode timed out", done.await(60, TimeUnit.SECONDS))
+        assertNull("AVC fixture transcode failed: ${failure.get()?.message}", failure.get())
+        assertTrue("AVC fixture output is empty", output.isFile && output.length() > 0L)
+    }
     private fun videoFrameRate(file: File): Float? {
         val extractor = MediaExtractor()
         return try {
