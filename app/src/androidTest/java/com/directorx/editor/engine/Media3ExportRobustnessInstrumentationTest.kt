@@ -159,7 +159,10 @@ class Media3ExportRobustnessInstrumentationTest {
         val source = File(context.cacheDir, "cfr-source-${System.nanoTime()}.mp4")
         val vfrSource = File(context.cacheDir, "cfr-vfr-source-${System.nanoTime()}.mp4")
         val output = File(context.cacheDir, "cfr-output-${System.nanoTime()}.mp4")
-        instrumentation.context.assets.open("trim-boundary.mp4").use { input ->
+        // Use the AVC fixture here: the API 35 managed emulator's MPEG-4
+        // decoder advertises support but rejects the one-byte CSD produced by
+        // trim-boundary.mp4, preventing Transformer from reaching CFR encoding.
+        instrumentation.context.assets.open("export-30s-av.mp4").use { input ->
             source.outputStream().use(input::copyTo)
         }
         createVariableFrameRateCopy(source, vfrSource)
