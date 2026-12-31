@@ -686,7 +686,7 @@ fun PreviewPanel(
                         containerColor = if (isLooping) semanticColors.accent.copy(alpha = 0.14f) else Color.Transparent,
                         borderColor = Color.Transparent,
                         shape = RoundedCornerShape(Radius.sm),
-                        size = 96.dp,
+                        size = TouchTarget.minimum,
                         iconSize = 19.dp,
                     )
                     if (!compactControls) Spacer(modifier = Modifier.weight(1f))
