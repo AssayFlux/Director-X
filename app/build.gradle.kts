@@ -1039,9 +1039,69 @@ val verifyReleaseSigningIdentity = tasks.register("verifyReleaseSigningIdentity"
     }
 }
 
+/**
+ * CI's release-variant smoke build is intentionally signed with an ephemeral,
+ * non-publishable key. It must never be accepted as the production upload key.
+ * This verifier is deliberately narrow: it only accepts the dedicated runner
+ * file/alias and proves that the key is usable but NOT the pinned production key.
+ */
+val verifyCiReleaseSmokeSigningIdentity = tasks.register("verifyCiReleaseSmokeSigningIdentity") {
+    group = "verification"
+    description = "Validate the isolated, non-publishable CI release-smoke signing key."
+    val identityFile = file("release-signing-identity.json")
+    inputs.file(identityFile)
+    val signing = android.signingConfigs.getByName("release")
+    val storeFile = signing.storeFile
+    val storePassword = signing.storePassword
+    val keyAlias = signing.keyAlias
+    val keyPassword = signing.keyPassword
+    doLast {
+        if (System.getenv("CI") != "true" ||
+            providers.gradleProperty("directorx.ciReleaseSmoke").orNull != "true") {
+            throw GradleException("CI release-smoke signing is only allowed in the explicitly opted-in CI job.")
+        }
+        val requestedTasks = gradle.startParameter.taskNames
+        if (requestedTasks.none { it.substringAfterLast(':') == "bundleRelease" } ||
+            requestedTasks.any { it.contains("publish", ignoreCase = true) || it.contains("upload", ignoreCase = true) }) {
+            throw GradleException("CI smoke signing is restricted to a local bundleRelease verification build; publishing/upload tasks are forbidden.")
+        }
+        if (storeFile == null || !storeFile.isFile ||
+            storeFile.name != "directorx-ci-release-smoke.p12" ||
+            keyAlias != "directorx-ci-smoke" ||
+            storePassword != "ci-smoke-only" || keyPassword != "ci-smoke-only") {
+            throw GradleException("CI smoke build did not resolve the expected isolated temporary keystore and alias.")
+        }
+        val expected = Regex("\"certificateSha256\"\\s*:\\s*\"([0-9a-fA-F]+)\"")
+            .find(identityFile.readText())?.groupValues?.get(1)?.lowercase()
+            ?: throw GradleException("Pinned production signing fingerprint is missing.")
+        val keyStore = KeyStore.getInstance("PKCS12")
+        storeFile.inputStream().use { stream -> keyStore.load(stream, storePassword!!.toCharArray()) }
+        val privateKey = try {
+            keyStore.getKey(keyAlias!!, keyPassword!!.toCharArray())
+        } catch (error: Exception) {
+            throw GradleException("Unable to unlock the temporary CI smoke private key.", error)
+        }
+        if (privateKey !is java.security.PrivateKey) {
+            throw GradleException("Temporary CI smoke alias does not contain a private key.")
+        }
+        val certificate = keyStore.getCertificate(keyAlias!!)
+            ?: throw GradleException("Temporary CI smoke certificate is missing.")
+        val actual = MessageDigest.getInstance("SHA-256").digest(certificate.encoded)
+            .joinToString("") { byte -> "%02x".format(byte) }
+        if (actual == expected) {
+            throw GradleException("The CI smoke key unexpectedly matches the pinned production identity; refusing to treat it as an isolated smoke key.")
+        }
+        logger.lifecycle("Isolated CI smoke signing key validated (non-production fingerprint; not publishable).")
+    }
+}
+
 tasks.configureEach {
     if (name == "preReleaseBuild") {
-        dependsOn(verifyReleaseSigningIdentity)
+        if (providers.gradleProperty("directorx.ciReleaseSmoke").orNull == "true") {
+            dependsOn(verifyCiReleaseSmokeSigningIdentity)
+        } else {
+            dependsOn(verifyReleaseSigningIdentity)
+        }
     }
 }
 
