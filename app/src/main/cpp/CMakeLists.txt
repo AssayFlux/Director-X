@@ -205,7 +205,13 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
         GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer renderer)
     string(JSON DIRECTORX_SUBTITLE_RENDERER_LINKAGE ERROR_VARIABLE subtitle_renderer_error
         GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer linkage)
-    string(JSON DIRECTORX_HARFBUZZ_ENABLED ERROR_VARIABLE subtitle_renderer_error\n        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer harfbuzz)\n    string(JSON DIRECTORX_HARFBUZZ_VERSION ERROR_VARIABLE subtitle_renderer_error\n        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer harfbuzzVersion)\n    if(subtitle_renderer_error OR NOT DIRECTORX_SUBTITLE_RENDERER_ENABLED OR\n       NOT DIRECTORX_HARFBUZZ_ENABLED OR NOT "${DIRECTORX_HARFBUZZ_VERSION}" STREQUAL "10.2.0" OR
+    string(JSON DIRECTORX_HARFBUZZ_ENABLED ERROR_VARIABLE harfbuzz_enabled_error
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer harfbuzz)
+    string(JSON DIRECTORX_HARFBUZZ_VERSION ERROR_VARIABLE harfbuzz_version_error
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer harfbuzzVersion)
+    if(subtitle_renderer_error OR harfbuzz_enabled_error OR harfbuzz_version_error OR
+       NOT DIRECTORX_SUBTITLE_RENDERER_ENABLED OR NOT DIRECTORX_HARFBUZZ_ENABLED OR
+       NOT "${DIRECTORX_HARFBUZZ_VERSION}" STREQUAL "10.2.0" OR
        NOT "${DIRECTORX_SUBTITLE_RENDERER_NAME}" STREQUAL "libass" OR
        NOT "${DIRECTORX_SUBTITLE_RENDERER_LINKAGE}" STREQUAL "shared")
         message(FATAL_ERROR "FFmpeg package does not declare a dynamically linked libass subtitle renderer.")
