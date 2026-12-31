@@ -188,7 +188,7 @@ val prepareBundledModelAssets by tasks.registering(Copy::class) {
             "SherpaTts/Kokoro/voices.bin" to "a372c67b056ef0b695c375d39b99630d23fb07ad4c8d87aa32a19a62fca523ad",
             "SherpaTts/Kokoro/tokens.txt" to "4f31c71282d14af4e926cd12462078fe9d20d00c589e63fe2750a8f56d6d7f7b",
             "SherpaTts/Piper/model.onnx" to "96a843df9c4da007e0fc224816cc6020fdc3482b47cb2684b8aab11fec8385ca",
-            "SherpaTts/Piper/tokens.txt" to "87c8ef66eae5473ed0cc0366b3964c736aa6c5f676c979522ea31234e47430b9",
+            "SherpaTts/Piper/tokens.txt" to "87c8ef66eae5473ed0cc0366b3964c736ca6c5f676c979522ea31234e47430b9",
             "SherpaTts/lexicon-en-us.txt" to "8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a",
         )
         val checksumMismatches = expectedAssetSha256.mapNotNull { (relative, expected) ->
