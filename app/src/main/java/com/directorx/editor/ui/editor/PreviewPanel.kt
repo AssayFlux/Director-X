@@ -644,10 +644,10 @@ fun PreviewPanel(
                                         compact = false,
                                         // The button's internal clickable node must be large enough; an outer
                                         // height modifier alone does not enlarge Material's action semantics.
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 18.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 24.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .requiredHeightIn(min = 56.dp)
+                                            .requiredHeight(72.dp)
                                             .testTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA)
                                     )
                                 }
@@ -673,7 +673,7 @@ fun PreviewPanel(
                         .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp)
                         // Apply the minimum after padding so the full 48dp target
                         // remains inside the preview transport row at large text scales.
-                        .requiredHeight(56.dp),
+                        .requiredHeight(72.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DirectorXChromeIconButton(
@@ -686,7 +686,7 @@ fun PreviewPanel(
                         containerColor = if (isLooping) semanticColors.accent.copy(alpha = 0.14f) else Color.Transparent,
                         borderColor = Color.Transparent,
                         shape = RoundedCornerShape(Radius.sm),
-                        size = 56.dp,
+                        size = 72.dp,
                         iconSize = 19.dp,
                     )
                     if (!compactControls) Spacer(modifier = Modifier.weight(1f))
