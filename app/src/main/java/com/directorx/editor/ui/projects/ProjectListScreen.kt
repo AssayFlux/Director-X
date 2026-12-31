@@ -383,7 +383,7 @@ fun ProjectListScreen(
                         // Hide the redundant shortcut grid when expanded text or
                         // pseudo-localized copy leaves too little room, rather than
                         // clipping small, unreachable touch targets.
-                        showTemplateShortcuts = maxHeight >= 280.dp
+                        showTemplateShortcuts = maxWidth >= 600.dp && maxHeight >= 280.dp
                     )
                 }
             } else {

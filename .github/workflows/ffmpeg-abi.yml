@@ -285,8 +285,16 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/jniLibs/{arm64-v8a,armeabi-v7a,x86,x86_64}
+          # Shared objects are intentionally ignored globally; force-stage the verified Android runtime.
+          # This includes versioned DT_SONAME aliases required by Android's dynamic loader.
+          git add -f app/src/main/jniLibs/{arm64-v8a,armeabi-v7a,x86,x86_64}/*.so*
+          git add app/src/main/jniLibs/{arm64-v8a,armeabi-v7a,x86,x86_64}/directorx-ffmpeg-build-manifest.json
           git add app/src/main/cpp/third_party/ffmpeg/{arm64-v8a,armeabi-v7a,x86,x86_64}
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            for lib in avutil swresample swscale avcodec avformat avfilter ass freetype fribidi; do
+              git cat-file -e ":app/src/main/jniLibs/$abi/lib$lib.so" || { echo "::error::Verified runtime library was not staged: $abi/lib$lib.so"; exit 1; }
+            done
+          done
           git diff --cached --check
           if git diff --cached --quiet; then
             echo "All four ABI packages already match this revision."

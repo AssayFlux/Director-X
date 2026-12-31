@@ -56,8 +56,8 @@ find_library(android-log-lib log)
 target_link_libraries(directorx_moli PRIVATE moli_engine llama ${android-log-lib})
 
 # Gamma's direct libav* JNI implementation is staged separately. Until the
-# pinned six-library runtime and configured headers exist for an ABI, media
-# operations remain diagnostic-only and no FFmpeg-backed MOLI worker is registered.
+# complete nine-library runtime (six FFmpeg + three subtitle dependencies) and
+# configured headers exist for an ABI, media operations remain diagnostic-only.
 add_library(directorx_media SHARED jni/native_media_bridge.cpp)
 target_compile_features(directorx_media PRIVATE cxx_std_20)
 target_compile_options(directorx_media PRIVATE -Wall -Wextra -Werror -fvisibility=hidden)
@@ -87,6 +87,25 @@ foreach(component IN LISTS DIRECTORX_SUBTITLE_COMPONENTS)
         set(DIRECTORX_FFMPEG_RUNTIME_READY FALSE)
     endif()
 endforeach()
+
+# A committed manifest is a declaration that this ABI package is complete.
+# Never silently fall back to diagnostic-only mode when the manifest says the
+# subtitle renderer is enabled but Git omitted one or more shared objects.
+set(DIRECTORX_FFMPEG_MANIFEST "${DIRECTORX_FFMPEG_LIB_DIR}/directorx-ffmpeg-build-manifest.json")
+if(EXISTS "${DIRECTORX_FFMPEG_MANIFEST}")
+    file(READ "${DIRECTORX_FFMPEG_MANIFEST}" DIRECTORX_PACKAGE_MANIFEST_JSON)
+    string(JSON DIRECTORX_PACKAGE_SUBTITLE_ENABLED ERROR_VARIABLE DIRECTORX_PACKAGE_MANIFEST_ERROR
+        GET "${DIRECTORX_PACKAGE_MANIFEST_JSON}" subtitleRenderer enabled)
+    if(NOT DIRECTORX_PACKAGE_MANIFEST_ERROR AND DIRECTORX_PACKAGE_SUBTITLE_ENABLED)
+        foreach(component IN LISTS DIRECTORX_FFMPEG_COMPONENTS DIRECTORX_SUBTITLE_COMPONENTS)
+            set(library_path "${DIRECTORX_FFMPEG_LIB_DIR}/lib${component}.so")
+            if(NOT EXISTS "${library_path}")
+                message(FATAL_ERROR
+                    "FFmpeg manifest declares a complete subtitle-capable runtime, but ${library_path} is missing. Re-run the four-ABI promotion pipeline.")
+            endif()
+        endforeach()
+    endif()
+endif()
 
 if(DIRECTORX_FFMPEG_RUNTIME_READY)
     # A set of six .so files is not sufficient provenance. Require the manifest

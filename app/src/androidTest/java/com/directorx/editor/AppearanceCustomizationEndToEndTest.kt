@@ -76,7 +76,8 @@ class AppearanceCustomizationEndToEndTest {
         }
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync { compose.activity.recreate() }
-        compose.waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN).assertIsDisplayed()
         runBlocking {
             withTimeout(20_000L) {
                 compose.activity.settingsRepository.settings.first {
@@ -230,7 +231,8 @@ class AppearanceCustomizationEndToEndTest {
 
         // Recreate the activity to verify the selected theme is restored from DataStore.
         InstrumentationRegistry.getInstrumentation().runOnMainSync { compose.activity.recreate() }
-        compose.waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN).assertIsDisplayed()
         runBlocking {
             withTimeout(20_000L) {
                 compose.activity.settingsRepository.settings.first {
@@ -239,6 +241,10 @@ class AppearanceCustomizationEndToEndTest {
             }
         }
 
+        // The Settings destination is restored with the activity. Return to Projects
+        // explicitly before reopening Appearance so this test verifies the real back stack.
+        compose.onNodeWithTag(DirectorXTestTags.SETTINGS_BACK).performClick()
+        compose.waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)
         // Re-open Appearance after recreation and verify the shared settings scroll
         // reaches the final customization controls without a nested fixed-height viewport.
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SETTINGS)

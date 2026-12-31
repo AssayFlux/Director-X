@@ -23,6 +23,10 @@
 *.dll
 *.so.*
 
+# Android JNI shared objects are shipped runtime dependencies, not disposable build outputs.
+!app/src/main/jniLibs/*/*.so
+!app/src/main/jniLibs/*/*.so.*
+
 # Fortran module files
 *.mod
 *.smod
