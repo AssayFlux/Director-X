@@ -26,14 +26,13 @@ This directory contains the maintained first-party documentation set for Directo
 ## Authoritative repository records
 
 - `version.properties` — Android version name and code.
-- `RELEASE_LEGAL_APPROVAL.json` — machine-readable, fail-closed production release approval record. Its current status is blocked.
 - `Licences/`, `Notices/`, `Acknowledgements/` — retained legal texts, notices and attribution records.
 - `Models/` — model catalogue, payload provenance and checksum records.
 - `third_party/` — pinned upstream source trees and their original documentation/licences.
 
 ## Reading rules
 
-- Implemented in source is not the same as tested, device-accepted, production-enabled or legally cleared.
+- Implemented in source is not the same as tested, device-accepted or production-enabled.
 - A checksum proves byte identity, not redistribution rights.
 - A model card or runtime library licence does not automatically license model weights, voices, datasets or sidecars.
 - The release workflow and exact packaged artifact determine what is shipped.
