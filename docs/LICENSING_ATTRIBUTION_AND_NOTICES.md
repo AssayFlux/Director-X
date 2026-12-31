@@ -24,9 +24,9 @@ The project-authored licence under `Licences/DirectorX/` is not final unless its
 
 Reconcile in-app open-source notices against the exact signed release variant, resolved Gradle runtime dependencies, native libraries, submodules, vendored source and packaged non-code assets. A generated Gradle report alone does not inventory native components or model weights. For each shipped item, verify name, version/revision, licence identifier, copyright text, licence URL, source availability/offer and applicable attribution.
 
-## 6. Release approval
+## 6. Release packaging
 
-`docs/RELEASE_LEGAL_APPROVAL.json` is a fail-closed production gate. Its blocked status must remain unchanged until required rights-holder and reviewer evidence is complete for the exact source commit and distribution artifact. Engineering and QA work should continue while legal evidence is assembled. Do not bypass the gate for a release.
+Director X does not use a separate legal-approval JSON record as a CI or AAB packaging gate. This does not remove upstream licence texts, copyright notices, attribution, source-offer requirements or other obligations attached to third-party software and assets. Keep those materials reconciled with the exact packaged release.
 
 ## 7. Review checklist
 
