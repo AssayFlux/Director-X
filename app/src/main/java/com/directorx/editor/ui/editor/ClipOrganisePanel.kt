@@ -66,9 +66,9 @@ internal fun ClipOrganisePanel(
         val kindTracks = entries.map { it.first to it.third }.distinctBy { it.first.id }
             .groupBy({ it.second }, { it.first })
             .mapValues { (_, values) -> values.distinctBy { it.id }.sortedBy { it.index } }
-        val trackNumbers = entries.associate { (track, _, kind) ->
-            track.id to (kind to ((kindTracks[kind]?.indexOfFirst { it.id == track.id } ?: 0) + 1))
-        }
+        val trackNumbers = entries.map { (track, _, kind) ->
+            (track.id to kind) to ((kindTracks[kind]?.indexOfFirst { it.id == track.id } ?: 0) + 1)
+        }.toMap()
         val sourceIds = entries.associate { (_, clip, _) -> clip.id to (clip.organisationSourceId ?: clip.id) }
         val sourceOrder = entries.groupBy { sourceIds.getValue(it.second.id) }
             .mapValues { (_, group) -> group.minOf { it.second.timelineStartMs } }
@@ -79,7 +79,8 @@ internal fun ClipOrganisePanel(
                 .mapIndexed { index, item -> item.second.id to (index + 1) }
         }.toMap()
         entries.map { (track, clip, kind) ->
-            val (prefix, trackNumber) = trackNumbers.getValue(track.id)
+            val trackNumber = trackNumbers.getValue(track.id to kind)
+            val prefix = kind
             val sourceNumber = sourceOrder.getValue(sourceIds.getValue(clip.id))
             OrganiseTile(track, clip, "$prefix$trackNumber/$sourceNumber.${segmentOrder.getValue(clip.id)}")
         }
@@ -133,7 +134,13 @@ internal fun ClipOrganisePanel(
                                             Text("Move", style = MaterialTheme.typography.labelSmall)
                                         }
                                         DropdownMenu(expanded = moveMenuOpen, onDismissRequest = { moveMenuOpen = false }) {
-                                            tracks.filter { it.id != tile.track.id }.forEach { target ->
+                                            val compatibleTypes = when (organiseMediaKind(tile.track, tile.clip)) {
+                                                "A" -> setOf(TrackType.AUDIO)
+                                                "V" -> setOf(TrackType.VIDEO, TrackType.OVERLAY)
+                                                "I" -> setOf(TrackType.VIDEO, TrackType.OVERLAY)
+                                                else -> emptySet()
+                                            }
+                                            tracks.filter { it.id != tile.track.id && it.type in compatibleTypes }.forEach { target ->
                                                 DropdownMenuItem(
                                                     text = { Text("${target.type.name.lowercase().replaceFirstChar { it.uppercase() }} ${target.index + 1}") },
                                                     onClick = { moveMenuOpen = false; onMoveClip(tile.clip, target) }
