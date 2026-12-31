@@ -336,6 +336,20 @@ class FFmpegEngine @Inject constructor(
 
     fun isAvailable(): Boolean = NativeMediaBridge.isFfmpegLinked() && MoliEngineBridge.isLoaded()
 
+    /**
+     * Reports optional filter support from the bundled FFmpeg build. The base
+     * runtime can be present while license-sensitive filters (for example
+     * libass-backed subtitles) are intentionally omitted from an ABI package.
+     */
+    fun supportsFilter(name: String): Boolean {
+        if (name.isBlank() || !isAvailable()) return false
+        return runCatching {
+            NativeMediaBridge.filterCapabilities()
+                .optJSONObject("filters")
+                ?.optBoolean(name, false) == true
+        }.getOrDefault(false)
+    }
+
     enum class H264Encoder(val ffmpegName: String, val isGpl: Boolean) {
         MEDIACODEC("h264_mediacodec", isGpl = false),
         X264("libx264", isGpl = true),
