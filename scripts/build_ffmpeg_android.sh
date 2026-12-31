@@ -160,7 +160,8 @@ ninja -C "$BUILD_ROOT/fribidi-build" install
   CC="$CC" AR="$BIN/llvm-ar" RANLIB="$BIN/llvm-ranlib" \
   CFLAGS="$SUBTITLE_CFLAGS" LDFLAGS="$SUBTITLE_LDFLAGS -L$DEPS_PREFIX/lib" \
     ./configure --host="$TRIPLE" --prefix="$DEPS_PREFIX" \
-      --enable-shared --disable-static --disable-fontconfig --disable-harfbuzz
+      --enable-shared --disable-static --disable-fontconfig \
+      --disable-require-system-font-provider
   PKG_CONFIG_PATH="$DEPS_PREFIX/lib/pkgconfig" \
   PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig" \
     make -j"$JOBS"
