@@ -1,6 +1,9 @@
 package com.directorx.editor.ui.editor
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -19,6 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.directorx.editor.model.Clip
@@ -56,6 +62,10 @@ internal fun ClipOrganisePanel(
 ) {
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     var collapsed by remember { mutableStateOf(false) }
+    var draggedClipId by remember { mutableStateOf<String?>(null) }
+    var dragPositionInRoot by remember { mutableStateOf<Offset?>(null) }
+    val tileBounds = remember { mutableStateMapOf<String, Rect>() }
+    val targetTrackBounds = remember { mutableStateMapOf<String, Rect>() }
     val context = LocalContext.current
     val tiles = remember(tracks, context) {
         val entries = tracks.sortedBy { it.index }.flatMap { track ->
@@ -119,9 +129,9 @@ internal fun ClipOrganisePanel(
                     items(tiles, key = { it.clip.id }) { tile ->
                         var moveMenuOpen by remember(tile.clip.id) { mutableStateOf(false) }
                         Surface(
-                            modifier = Modifier.width(76.dp).height(74.dp).pointerInput(tile.clip.id) { detectTapGestures(onLongPress = { moveMenuOpen = true }) }.clickable { onSelectClip(tile.track, tile.clip) },
+                            modifier = Modifier.width(76.dp).height(74.dp).onGloballyPositioned { tileBounds[tile.clip.id] = it.boundsInRoot() }.pointerInput(tile.clip.id) { detectDragGesturesAfterLongPress(onDragStart = { draggedClipId = tile.clip.id }, onDrag = { change, _ -> change.consume(); dragPositionInRoot = tileBounds[tile.clip.id]?.let { bounds -> Offset(bounds.left + change.position.x, bounds.top + change.position.y) } }, onDragEnd = { val point = dragPositionInRoot; val target = point?.let { p -> tracks.firstOrNull { it.id != tile.track.id && targetTrackBounds[it.id]?.contains(p) == true } }; if (target != null) onMoveClip(tile.clip, target); draggedClipId = null; dragPositionInRoot = null }, onDragCancel = { draggedClipId = null; dragPositionInRoot = null }) }.pointerInput(tile.clip.id) { detectTapGestures(onLongPress = { moveMenuOpen = true }) }.clickable { onSelectClip(tile.track, tile.clip) },
                             shape = RoundedCornerShape(10.dp),
-                            color = if (tile.clip.id == selectedClipId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            color = when { tile.clip.id == draggedClipId -> MaterialTheme.colorScheme.tertiaryContainer; tile.clip.id == selectedClipId -> MaterialTheme.colorScheme.primaryContainer; else -> MaterialTheme.colorScheme.surfaceVariant },
                             tonalElevation = 2.dp,
                         ) {
                             Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -154,8 +164,30 @@ internal fun ClipOrganisePanel(
                         }
                     }
                 }
+                if (tracks.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        tracks.sortedBy { it.index }.forEach { target ->
+                            val highlighted = draggedClipId != null &&
+                                dragPositionInRoot?.let { targetTrackBounds[target.id]?.contains(it) } == true
+                            Surface(
+                                modifier = Modifier.onGloballyPositioned { targetTrackBounds[target.id] = it.boundsInRoot() },
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            ) {
+                                Text(
+                                    "Drop on ${target.type.name.lowercase().replaceFirstChar { it.uppercase() }} ${target.index + 1}",
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                    }
+                }
             }
-            if (!collapsed) Text("Tap to preview; ▶ auditions through the editor playback engine. Move uses the editor track engine. Drag this header to reposition.",
+            if (!collapsed) Text("Tap to preview · ▶ to audition · Hold and drag a tile onto a track target to move it, or use Move. Drag the header to reposition.",
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
