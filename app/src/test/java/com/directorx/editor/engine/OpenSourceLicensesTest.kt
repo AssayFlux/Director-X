@@ -60,6 +60,16 @@ class OpenSourceLicensesTest {
             ?: error("Could not locate the vendored upstream licence inventory")
         val nativeLicences = File(repositoryRoot, "Licences/Upstream")
         assertTrue("The upstream licence index must be present", File(nativeLicences, "UPSTREAM_LICENSES.md").isFile)
+        val upstreamLicenceText = File(nativeLicences, "UPSTREAM_LICENSES.md").readText()
+        listOf(
+            "libass 0.17.4",
+            "FreeType 2.13.3",
+            "FriBidi 1.0.16",
+            "HarfBuzz 10.2.0",
+            "HarfBuzz bundled UCDN",
+        ).forEach { component ->
+            assertTrue("Missing upstream licence text for $component", upstreamLicenceText.contains(component))
+        }
         val legalFiles = nativeLicences.walkTopDown()
             .filter { file ->
                 file.isFile && Regex("(?i)(license|licence|copying|copyright|notice)").containsMatchIn(file.name)
