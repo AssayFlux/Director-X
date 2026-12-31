@@ -9,6 +9,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -44,10 +46,12 @@ internal fun ClipOrganisePanel(
     selectedClipId: String?,
     onSelectClip: (Track, Clip) -> Unit,
     onAuditionClip: (Track, Clip) -> Unit,
+    onMoveClip: (Clip, Track) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var collapsed by remember { mutableStateOf(false) }
     val tiles = remember(tracks) {
         val entries = tracks.sortedBy { it.index }.flatMap { track ->
             track.clips.mapNotNull { clip -> organiseMediaKind(track, clip)?.let { kind -> Triple(track, clip, kind) } }
@@ -92,13 +96,16 @@ internal fun ClipOrganisePanel(
             ) {
                 Text("Organise", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 Text("${tiles.size} clips", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconButton(onClick = { collapsed = !collapsed }, modifier = Modifier.size(36.dp)) {
+                    Icon(if (collapsed) Icons.Default.ExpandMore else Icons.Default.ExpandLess, contentDescription = if (collapsed) "Expand organiser" else "Minimise organiser")
+                }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Default.Close, contentDescription = "Close organiser")
                 }
             }
-            if (tiles.isEmpty()) {
+            if (!collapsed && tiles.isEmpty()) {
                 Text("No video, audio or image clips on the timeline.", style = MaterialTheme.typography.bodySmall)
-            } else {
+            } else if (!collapsed) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(tiles, key = { it.clip.id }) { tile ->
                         Surface(
@@ -109,15 +116,31 @@ internal fun ClipOrganisePanel(
                         ) {
                             Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(tile.label, style = MaterialTheme.typography.labelMedium)
-                                IconButton(onClick = { onAuditionClip(tile.track, tile.clip) }, modifier = Modifier.size(30.dp)) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = "Preview or play ${tile.label}")
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { onAuditionClip(tile.track, tile.clip) }, modifier = Modifier.size(30.dp)) {
+                                        Icon(Icons.Default.PlayArrow, contentDescription = "Preview or play ${tile.label}")
+                                    }
+                                    var moveMenuOpen by remember(tile.clip.id) { mutableStateOf(false) }
+                                    Box {
+                                        TextButton(onClick = { moveMenuOpen = true }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)) {
+                                            Text("Move", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                        DropdownMenu(expanded = moveMenuOpen, onDismissRequest = { moveMenuOpen = false }) {
+                                            tracks.filter { it.id != tile.track.id }.forEach { target ->
+                                                DropdownMenuItem(
+                                                    text = { Text("${target.type.name.lowercase().replaceFirstChar { it.uppercase() }} ${target.index + 1}") },
+                                                    onClick = { moveMenuOpen = false; onMoveClip(tile.clip, target) }
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-            Text("Tap a tile to preview it. Use ▶ to play from that clip. Drag this header to move the organiser.",
+            if (!collapsed) Text("Tap to preview; ▶ auditions through the editor playback engine. Move uses the editor track engine. Drag this header to reposition.",
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
