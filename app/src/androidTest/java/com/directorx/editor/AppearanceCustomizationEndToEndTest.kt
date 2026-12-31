@@ -14,6 +14,7 @@ import com.directorx.editor.ui.DirectorXTestTags
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -25,6 +26,11 @@ import kotlin.math.abs
 class AppearanceCustomizationEndToEndTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun waitForInitialComposeHierarchy() {
+        compose.waitForComposeHierarchy()
+    }
 
     @Test
     fun presetSelectionPersistsAcrossActivityRecreationAndResetRestoresDefaults() {
