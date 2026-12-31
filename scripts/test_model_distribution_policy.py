@@ -43,7 +43,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
 
     def test_code_quality_fetches_only_model_payloads_required_by_android(self):
         workflow = self.read(".github/workflows/code-quality.yml")
-        self.assertEqual(workflow.count("lfs: false"), 3)
+        self.assertEqual(workflow.count("lfs: false"), 4)
         self.assertEqual(workflow.count("Fetch only Android-packaged model payloads"), 2)
         android_job = workflow.split("  android:", 1)[1].split("  instrumentation:", 1)[0]
         instrumentation_job = workflow.split("  instrumentation:", 1)[1]
@@ -63,6 +63,14 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn(":app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa", workflow)
         self.assertIn("- name: Publish diagnostic reports", workflow)
         self.assertIn("- name: Run QA instrumentation suite on Android 15", workflow)
+
+    def test_backend_job_checks_locked_dependencies_and_typescript_tests(self):
+        workflow = self.read(".github/workflows/code-quality.yml")
+        backend_job = workflow.split("  backend:", 1)[1].split("  android:", 1)[0]
+        self.assertIn("working-directory: backend/functions", backend_job)
+        self.assertIn("npm ci --no-audit --no-fund", backend_job)
+        self.assertIn("run: npm test", backend_job)
+        self.assertNotIn("Fetch only Android-packaged model payloads", backend_job)
 
     def test_multilingual_whisper_tokenizer_is_fetched_and_verified_for_offline_bundle(self):
         gradle = self.read("app/build.gradle.kts")
