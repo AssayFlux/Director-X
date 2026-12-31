@@ -114,8 +114,9 @@ class OpenSourceLicensesTest {
             .toSet()
 
         assertEquals(
+            "Source offers must match the artifact IDs in CapabilityRegistryGenerated",
             setOf(
-                "native:ffmpeg",
+                "native:libavfilter.so",
                 "native:libfribidi.so",
                 "native:static:libharfbuzz.a",
             ),
