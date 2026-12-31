@@ -303,6 +303,75 @@
         "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
         "projectUrl": "https://www.tensorflow.org/lite"
       }
+    },
+    {
+      "id": "ffmpeg_native",
+      "label": "FFmpeg Android native runtime",
+      "version": "9.1.git",
+      "coordinate": "native:libavfilter.so",
+      "catalogKeys": [],
+      "purpose": "Video processing, filter graph and subtitle burning",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "FFmpeg Android native runtime",
+        "licenseName": "GNU LGPL 2.1 or later",
+        "licenseText": "FFmpeg is built with GPL, version 3 and nonfree components disabled. The FFmpeg shared libraries are dynamically linked; retain the LGPL licence, source availability and corresponding build configuration.",
+        "licenseUrl": "https://ffmpeg.org/legal.html",
+        "projectUrl": "https://ffmpeg.org/",
+        "sourceOfferText": "Corresponding FFmpeg 9.1.git source and the Android NDK build recipe are available in third_party/Media/Codecs/FFmpeg and scripts/build_ffmpeg_android.sh. The ABI manifest records the exact source-tree revision and library hashes.",
+        "complianceNote": "The runtime includes the subtitles and ASS filters backed by dynamically linked libass."
+      }
+    },
+    {
+      "id": "libass",
+      "label": "libass subtitle renderer",
+      "version": "0.17.4",
+      "coordinate": "native:libass.so",
+      "catalogKeys": [],
+      "purpose": "ASS/SSA subtitle parsing, shaping and rendering for FFmpeg subtitles filter",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "libass",
+        "licenseName": "ISC License",
+        "licenseText": "ISC-licensed portable ASS/SSA subtitle renderer. Preserve the copyright and permission notice in redistributed copies.",
+        "licenseUrl": "https://github.com/libass/libass/blob/0.17.4/COPYING",
+        "projectUrl": "https://github.com/libass/libass",
+        "complianceNote": "Built as a shared Android library and loaded by FFmpeg's subtitles filter."
+      }
+    },
+    {
+      "id": "freetype_subtitles",
+      "label": "FreeType subtitle font engine",
+      "version": "2.13.3",
+      "coordinate": "native:libfreetype.so",
+      "catalogKeys": [],
+      "purpose": "Font rasterization for libass subtitle rendering",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "FreeType",
+        "licenseName": "FreeType License (FTL)",
+        "licenseText": "FreeType License permits use, modification and redistribution subject to its terms. Preserve the upstream copyright and licence notice.",
+        "licenseUrl": "https://gitlab.freedesktop.org/freetype/freetype/-/blob/VER-2-13-3/LICENSE.TXT",
+        "projectUrl": "https://freetype.org/",
+        "complianceNote": "Built as a shared library; optional PNG, BZip2, HarfBuzz and Brotli integrations are disabled."
+      }
+    },
+    {
+      "id": "fribidi_subtitles",
+      "label": "FriBidi subtitle text layout",
+      "version": "1.0.16",
+      "coordinate": "native:libfribidi.so",
+      "catalogKeys": [],
+      "purpose": "Unicode bidirectional text layout for libass subtitle rendering",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "FriBidi",
+        "licenseName": "GNU LGPL 2.1 or later",
+        "licenseText": "FriBidi implements the Unicode Bidirectional Algorithm. Redistribution and modification are subject to LGPL 2.1 or later; preserve notices and provide corresponding source.",
+        "licenseUrl": "https://github.com/fribidi/fribidi/blob/v1.0.16/COPYING",
+        "projectUrl": "https://github.com/fribidi/fribidi",
+        "sourceOfferText": "Corresponding FriBidi 1.0.16 source and the Android NDK build recipe are pinned in scripts/build_ffmpeg_android.sh; source archive SHA-256 is recorded in the FFmpeg ABI manifest."
+      }
     }
   ],
   "capabilities": [
