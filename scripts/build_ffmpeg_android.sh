@@ -114,7 +114,7 @@ tar -xf "$DEPS_SOURCE/libass-$LIBASS_VERSION.tar.xz" -C "$DEPS_SOURCE"
   CC="$CC" AR="$BIN/llvm-ar" RANLIB="$BIN/llvm-ranlib" \
     CFLAGS="$SUBTITLE_CFLAGS" LDFLAGS="$SUBTITLE_LDFLAGS" \
     ./configure --host="$TRIPLE" --prefix="$DEPS_PREFIX" \
-      --enable-shared --disable-static --with-zlib=yes \
+      --enable-shared --disable-static --without-zlib \
       --without-bzip2 --without-png --without-harfbuzz --without-brotli
   make -j"$JOBS"
   make install

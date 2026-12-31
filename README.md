@@ -183,6 +183,10 @@ The following tables are generated from `scripts/capability_registry.json`. They
 | MediaPipe Selfie Segmenter model | Selfie Segmenter | Bundled on-device background removal model |
 | IBM Granite TTM-R2 ONNX | granite-timeseries-ttm-r2@5b53f7d | Bundled optional on-device memory trend forecasting model and manifest |
 | TensorFlow Lite | 2.17.0 | On-device YAMNet 521-class audio event classification runtime |
+| FFmpeg Android native runtime | 9.1.git | Video processing, filter graph and subtitle burning |
+| libass subtitle renderer | 0.17.4 | ASS/SSA subtitle parsing, shaping and rendering for FFmpeg subtitles filter |
+| FreeType subtitle font engine | 2.13.3 | Font rasterization for libass subtitle rendering |
+| FriBidi subtitle text layout | 1.0.16 | Unicode bidirectional text layout for libass subtitle rendering |
 <!-- capability-registry:dependencies:end -->
 
 ## Android 17 audio hardening smoke check

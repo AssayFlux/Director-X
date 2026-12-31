@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.directorx.editor.engine.CustomizationPreset
 import com.directorx.editor.ui.DirectorXTestTags
 import kotlinx.coroutines.flow.first
@@ -74,7 +75,7 @@ class AppearanceCustomizationEndToEndTest {
             }
         }
 
-        compose.activity.recreate()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { compose.activity.recreate() }
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)
         runBlocking {
             withTimeout(20_000L) {
@@ -228,7 +229,7 @@ class AppearanceCustomizationEndToEndTest {
         }
 
         // Recreate the activity to verify the selected theme is restored from DataStore.
-        compose.activity.recreate()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { compose.activity.recreate() }
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.PROJECTS_SCREEN)
         runBlocking {
             withTimeout(20_000L) {

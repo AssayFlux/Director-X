@@ -45,7 +45,7 @@ class FFmpegIntermediateEncodeInstrumentationTest {
 
     @Test
     fun burnedInCaptionsKeepTheVideo() = runBlocking {
-        assumeTrue("Bundled FFmpeg does not include the libass subtitles filter", ffmpeg.supportsFilter("subtitles"))
+        assertTrue("Bundled FFmpeg must include the libass subtitles filter", ffmpeg.supportsFilter("subtitles"))
         val ass = File(workDir, "captions.ass")
         assertTrue(
             SubtitleExporter.export(
@@ -71,7 +71,7 @@ class FFmpegIntermediateEncodeInstrumentationTest {
 
     @Test
     fun aReversedClipKeepsTheVideo() = runBlocking {
-        assumeTrue("Bundled FFmpeg does not include the reverse filters", ffmpeg.supportsFilter("reverse") && ffmpeg.supportsFilter("areverse"))
+        assertTrue("Bundled FFmpeg must include reverse filters", ffmpeg.supportsFilter("reverse") && ffmpeg.supportsFilter("areverse"))
         val output = File(workDir, "reversed.mp4")
 
         val reversed = ffmpeg.reverseClipToFile(
@@ -83,7 +83,7 @@ class FFmpegIntermediateEncodeInstrumentationTest {
 
     @Test
     fun reversingPastTheEndOfTheSoundKeepsTheVideo() = runBlocking {
-        assumeTrue("Bundled FFmpeg does not include the reverse filter", ffmpeg.supportsFilter("reverse"))
+        assertTrue("Bundled FFmpeg must include the reverse filter", ffmpeg.supportsFilter("reverse"))
         // Six seconds of video whose sound stops at two: the reversed range has none,
         // and no encoder can add it, so a retry must not throw the video away.
         val shortAudio = File(workDir, "audio-ends-early.mp4")

@@ -56,7 +56,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -263,8 +262,8 @@ class ExportServiceInterruptionInstrumentationTest {
 
     @Test
     fun aBatchWaitsForEachItemsCaptionBurnInBeforeTheNext() {
-        assumeTrue(
-            "Bundled FFmpeg does not include the libass subtitles filter",
+        assertTrue(
+            "Bundled FFmpeg must include the libass subtitles filter",
             FFmpegEngine(target).supportsFilter("subtitles"),
         )
         val (state, delegate, _) = buildDelegate(refuseServiceStart = false, ffmpeg = true, tier = SubscriptionTier.PRO)
