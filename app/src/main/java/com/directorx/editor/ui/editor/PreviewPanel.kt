@@ -644,7 +644,7 @@ fun PreviewPanel(
                                         compact = false,
                                         // The button's internal clickable node must be large enough; an outer
                                         // height modifier alone does not enlarge Material's action semantics.
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 18.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .requiredHeightIn(min = 56.dp)
