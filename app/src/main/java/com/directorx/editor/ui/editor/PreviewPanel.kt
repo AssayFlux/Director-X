@@ -642,10 +642,12 @@ fun PreviewPanel(
                                         onClick = onAddMedia,
                                         icon = Icons.Default.Add,
                                         compact = false,
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                        // The button's internal clickable node must be large enough; an outer
+                                        // height modifier alone does not enlarge Material's action semantics.
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .requiredHeight(72.dp)
+                                            .requiredHeightIn(min = 56.dp)
                                             .testTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA)
                                     )
                                 }
