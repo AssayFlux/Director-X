@@ -182,10 +182,11 @@ class DirectorXSmokeTest {
                 .performClick()
             compose.waitUntilAtLeastOneExists(DirectorXTestTags.EDITOR_SCREEN)
             dismissTutorialIfPresent()
-            compose.onNodeWithTag(DirectorXTestTags.TIMELINE_SPLIT).performScrollTo()
-            // Keep a semantic bounds dump alongside the accessibility failure so unnamed
-            // Android accessibility nodes can be mapped back to their Compose controls.
+            // Capture the complete Compose tree before any interaction runs the
+            // automatic accessibility validator. This lets unnamed Android targets
+            // be mapped to their real Compose nodes even when the first scroll fails.
             compose.onRoot().printToLog("DX_ACCESSIBILITY_TREE")
+            compose.onNodeWithTag(DirectorXTestTags.TIMELINE_SPLIT).performScrollTo()
             compose.assertAccessibilityChecksPass()
             assertTrue(compose.onRoot().captureToImage().width > 0)
 
