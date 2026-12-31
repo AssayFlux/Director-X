@@ -92,6 +92,8 @@ FRIBIDI_VERSION="1.0.16"
 FRIBIDI_SHA256="1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c"
 LIBASS_VERSION="0.17.4"
 LIBASS_SHA256="78f1179b838d025e9c26e8fef33f8092f65611444ffa1bfc0cfac6a33511a05a"
+HARFBUZZ_VERSION="10.2.0"
+HARFBUZZ_SHA256="620e3468faec2ea8685d32c46a58469b850ef63040b3565cde05959825b48227"
 
 fetch_pinned_archive \
   "https://sourceforge.net/projects/freetype/files/freetype2/$FREETYPE_VERSION/freetype-$FREETYPE_VERSION.tar.xz/download" \
@@ -102,10 +104,14 @@ fetch_pinned_archive \
 fetch_pinned_archive \
   "https://github.com/libass/libass/releases/download/$LIBASS_VERSION/libass-$LIBASS_VERSION.tar.xz" \
   "libass-$LIBASS_VERSION.tar.xz" "$LIBASS_SHA256"
+fetch_pinned_archive \
+  "https://github.com/harfbuzz/harfbuzz/releases/download/$HARFBUZZ_VERSION/harfbuzz-$HARFBUZZ_VERSION.tar.xz" \
+  "harfbuzz-$HARFBUZZ_VERSION.tar.xz" "$HARFBUZZ_SHA256"
 
 tar -xf "$DEPS_SOURCE/freetype-$FREETYPE_VERSION.tar.xz" -C "$DEPS_SOURCE"
 tar -xf "$DEPS_SOURCE/fribidi-$FRIBIDI_VERSION.tar.xz" -C "$DEPS_SOURCE"
 tar -xf "$DEPS_SOURCE/libass-$LIBASS_VERSION.tar.xz" -C "$DEPS_SOURCE"
+tar -xf "$DEPS_SOURCE/harfbuzz-$HARFBUZZ_VERSION.tar.xz" -C "$DEPS_SOURCE"
 
 # FreeType uses Android's system zlib; optional PNG, BZip2, HarfBuzz and
 # Brotli integrations are deliberately disabled to keep the ABI closure small.
@@ -151,14 +157,54 @@ meson setup "$BUILD_ROOT/fribidi-build" "$DEPS_SOURCE/fribidi-$FRIBIDI_VERSION" 
 ninja -C "$BUILD_ROOT/fribidi-build" -j"$JOBS"
 ninja -C "$BUILD_ROOT/fribidi-build" install
 
-# libass is built without host Fontconfig/HarfBuzz discovery. The app supplies
-# its selected font directory to FFmpeg's subtitles filter at render time.
+# HarfBuzz is cross-compiled as a static dependency of libass. This keeps the
+# shaping engine (including complex-script shaping) inside libass.so and avoids
+# adding a second C++ runtime SONAME to the APK.
+HARFBUZZ_CROSS_FILE="$BUILD_ROOT/harfbuzz-android-cross.ini"
+cat > "$HARFBUZZ_CROSS_FILE" <<EOF
+[binaries]
+c = '$CC'
+cpp = '$CXX'
+ar = '$BIN/llvm-ar'
+strip = '$BIN/llvm-strip'
+pkgconfig = 'pkg-config'
+
+[host_machine]
+system = 'android'
+cpu_family = '$MESON_CPU_FAMILY'
+cpu = '$CPU'
+endian = 'little'
+
+[properties]
+needs_exe_wrapper = true
+
+[built-in options]
+c_args = ['-O2', '-fPIC', '-DANDROID', '-D__ANDROID_API__=$API']
+cpp_args = ['-O2', '-fPIC', '-DANDROID', '-D__ANDROID_API__=$API']
+c_link_args = ['-Wl,-z,max-page-size=16384', '-Wl,-z,common-page-size=16384']
+cpp_link_args = ['-Wl,-z,max-page-size=16384', '-Wl,-z,common-page-size=16384']
+default_library = 'static'
+EOF
+meson setup "$BUILD_ROOT/harfbuzz-build" "$DEPS_SOURCE/harfbuzz-$HARFBUZZ_VERSION" \
+  --cross-file "$HARFBUZZ_CROSS_FILE" --prefix "$DEPS_PREFIX" --libdir lib \
+  --buildtype release -Ddefault_library=static -Dtests=disabled -Ddocs=disabled \
+  -Dutilities=disabled -Dintrospection=disabled -Dglib=disabled -Dgobject=disabled \
+  -Dcairo=disabled -Dchafa=disabled -Dicu=disabled -Dfreetype=disabled \
+  -Dgraphite2=disabled -Dbenchmark=disabled
+ninja -C "$BUILD_ROOT/harfbuzz-build" -j"$JOBS"
+ninja -C "$BUILD_ROOT/harfbuzz-build" install
+test -s "$DEPS_PREFIX/lib/libharfbuzz.a"
+PKG_CONFIG_PATH="$DEPS_PREFIX/lib/pkgconfig" PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig" pkg-config --exists harfbuzz
+
+# libass uses the app's Android system-font directory. HarfBuzz is enabled for
+# correct Arabic, Indic and other complex-script shaping; Fontconfig is not
+# required or linked into the Android package.
 (
   cd "$DEPS_SOURCE/libass-$LIBASS_VERSION"
   PKG_CONFIG_PATH="$DEPS_PREFIX/lib/pkgconfig" \
   PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig" \
   CC="$CC" AR="$BIN/llvm-ar" RANLIB="$BIN/llvm-ranlib" \
-  CFLAGS="$SUBTITLE_CFLAGS" LDFLAGS="$SUBTITLE_LDFLAGS -L$DEPS_PREFIX/lib" \
+  CFLAGS="$SUBTITLE_CFLAGS" LDFLAGS="$SUBTITLE_LDFLAGS -L$DEPS_PREFIX/lib -lc++_static -lc++abi -lunwind -lm" \
     ./configure --host="$TRIPLE" --prefix="$DEPS_PREFIX" \
       --enable-shared --disable-static --disable-fontconfig \
       --disable-require-system-font-provider
@@ -269,7 +315,7 @@ manifest = {
     'schemaVersion': 3, 'abi': abi, 'ffmpegRelease': release,
     'sourceTreeSha': source_sha, 'ndkVersion': pathlib.Path(ndk).name,
     'androidApi': int(api),
-    'licenseProfile': 'LGPL-only; GPL/version3/nonfree disabled; libass ISC; FreeType FTL; FriBidi LGPL-2.1+',
+    'licenseProfile': 'LGPL-only; GPL/version3/nonfree disabled; libass ISC; FreeType FTL; FriBidi LGPL-2.1+; HarfBuzz MIT/ISC',
     'autodetect': False, 'network': False, 'librariesSha256': libraries,
     'librariesSoname': sonames,
     'subtitleRenderer': {
@@ -277,7 +323,7 @@ manifest = {
         'libassVersion': '0.17.4', 'libassSha256': '78f1179b838d025e9c26e8fef33f8092f65611444ffa1bfc0cfac6a33511a05a',
         'freetypeVersion': '2.13.3', 'freetypeSha256': '0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289',
         'fribidiVersion': '1.0.16', 'fribidiSha256': '1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c',
-        'fontconfig': False, 'harfbuzz': False
+        'fontconfig': False, 'harfbuzz': True, 'harfbuzzVersion': '10.2.0', 'harfbuzzSha256': '620e3468faec2ea8685d32c46a58469b850ef63040b3565cde05959825b48227'
     },
     'configureCommand': (pathlib.Path(build_root) / 'configure-command.txt').read_text().strip(),
 }
