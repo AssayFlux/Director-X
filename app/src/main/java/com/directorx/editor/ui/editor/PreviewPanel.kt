@@ -600,7 +600,7 @@ fun PreviewPanel(
                                 shape = RoundedCornerShape(Radius.xl)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
                                 ) {
@@ -614,37 +614,38 @@ fun PreviewPanel(
                                             contentDescription = stringResource(R.string.cd_preview_empty),
                                             tint = semanticColors.accent,
                                             modifier = Modifier
-                                                .padding(10.dp)
-                                                .size(24.dp)
+                                                .padding(6.dp)
+                                                .size(20.dp)
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         stringResource(R.string.editor_empty_title),
                                         color = semanticColors.text,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        stringResource(R.string.editor_empty_body),
+                                        color = semanticColors.subtext,
+                                        style = MaterialTheme.typography.labelSmall,
                                         textAlign = TextAlign.Center,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        stringResource(R.string.editor_empty_body),
-                                        color = semanticColors.subtext,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
                                     DirectorXPrimaryButton(
                                         text = stringResource(R.string.editor_add_media),
                                         onClick = onAddMedia,
                                         icon = Icons.Default.Add,
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+                                        compact = true,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                         modifier = Modifier
+                                            .fillMaxWidth()
                                             .testTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA)
-                                            .requiredHeight(68.dp)
                                     )
                                 }
                             }
@@ -669,7 +670,7 @@ fun PreviewPanel(
                         .padding(horizontal = if (compactControls) 0.dp else 8.dp, vertical = 4.dp)
                         // Apply the minimum after padding so the full 48dp target
                         // remains inside the preview transport row at large text scales.
-                        .requiredHeight(TouchTarget.minimum),
+                        .requiredHeight(56.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DirectorXChromeIconButton(
@@ -682,7 +683,7 @@ fun PreviewPanel(
                         containerColor = if (isLooping) semanticColors.accent.copy(alpha = 0.14f) else Color.Transparent,
                         borderColor = Color.Transparent,
                         shape = RoundedCornerShape(Radius.sm),
-                        size = TouchTarget.minimum,
+                        size = 56.dp,
                         iconSize = 19.dp,
                     )
                     if (!compactControls) Spacer(modifier = Modifier.weight(1f))

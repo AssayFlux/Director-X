@@ -152,7 +152,11 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
         if (status >= 0) status = AVERROR(EINVAL);
         goto cleanup;
     }
-    output->avoid_negative_ts = AVFMT_AVOID_NEG_TS_MAKE_ZERO;
+    // Keep each stream's presentation origin. H.264 B-frame decode preroll can
+    // have negative DTS while video presentation starts at zero; a global make-zero
+    // shift delays audio and creates artificial A/V duration drift. MP4 edit lists
+    // preserve the decode preroll without shifting the other streams.
+    output->avoid_negative_ts = AVFMT_AVOID_NEG_TS_DISABLED;
     output->interrupt_callback.callback = interruptJob;
     output->interrupt_callback.opaque = job.get();
     stream_map.assign(input->nb_streams, -1);
@@ -1481,6 +1485,7 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
     AVFilterGraph* graph = nullptr;
     AVFilterContext* source = nullptr;
     AVFilterContext* subtitle_filter = nullptr;
+    AVFilterContext* pixel_format_filter = nullptr;
     AVFilterContext* sink = nullptr;
     AVPacket* packet = nullptr;
     AVPacket* encoded = nullptr;
@@ -1582,8 +1587,9 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
     {
         const AVFilter* buffer_filter = avfilter_get_by_name("buffer");
         const AVFilter* subtitles = avfilter_get_by_name("subtitles");
+        const AVFilter* format_filter = avfilter_get_by_name("format");
         const AVFilter* buffersink = avfilter_get_by_name("buffersink");
-        if (buffer_filter == nullptr || subtitles == nullptr || buffersink == nullptr) {
+        if (buffer_filter == nullptr || subtitles == nullptr || format_filter == nullptr || buffersink == nullptr) {
             status = AVERROR_FILTER_NOT_FOUND;
             goto cleanup_burn;
         }
@@ -1602,13 +1608,13 @@ int burnSubtitlesNative(const std::string& input_path, const std::string& subtit
         status = avfilter_graph_create_filter(&subtitle_filter, subtitles, "burn_subtitles",
                                               subtitle_args.c_str(), nullptr, graph);
         if (status < 0) goto cleanup_burn;
+        status = avfilter_graph_create_filter(&pixel_format_filter, format_filter, "output_format", "pix_fmts=yuv420p", nullptr, graph);
+        if (status < 0) goto cleanup_burn;
         status = avfilter_graph_create_filter(&sink, buffersink, "out", nullptr, nullptr, graph);
         if (status < 0) goto cleanup_burn;
-        const enum AVPixelFormat formats[] = {AV_PIX_FMT_YUV420P, AV_PIX_FMT_NONE};
-        status = av_opt_set_bin(sink, "pix_fmts", reinterpret_cast<const uint8_t*>(formats), static_cast<int>(sizeof(formats)), AV_OPT_SEARCH_CHILDREN);
-        if (status < 0) goto cleanup_burn;
         status = avfilter_link(source, 0, subtitle_filter, 0);
-        if (status >= 0) status = avfilter_link(subtitle_filter, 0, sink, 0);
+        if (status >= 0) status = avfilter_link(subtitle_filter, 0, pixel_format_filter, 0);
+        if (status >= 0) status = avfilter_link(pixel_format_filter, 0, sink, 0);
         if (status >= 0) status = avfilter_graph_config(graph, nullptr);
         if (status < 0) goto cleanup_burn;
     }
@@ -1733,6 +1739,7 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
     AVFilterGraph* graph = nullptr;
     AVFilterContext* source = nullptr;
     AVFilterContext* loudnorm = nullptr;
+    AVFilterContext* audio_format_filter = nullptr;
     AVFilterContext* sink = nullptr;
     AVPacket* packet = nullptr;
     AVPacket* encoded = nullptr;
@@ -1834,8 +1841,9 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
     {
         const AVFilter* abuffer = avfilter_get_by_name("abuffer");
         const AVFilter* loudnorm_filter = avfilter_get_by_name("loudnorm");
+        const AVFilter* aformat_filter = avfilter_get_by_name("aformat");
         const AVFilter* abuffersink = avfilter_get_by_name("abuffersink");
-        if (abuffer == nullptr || loudnorm_filter == nullptr || abuffersink == nullptr) {
+        if (abuffer == nullptr || loudnorm_filter == nullptr || aformat_filter == nullptr || abuffersink == nullptr) {
             status = AVERROR_FILTER_NOT_FOUND;
             goto cleanup_loudnorm;
         }
@@ -1854,16 +1862,17 @@ int normalizeLoudnessNative(const std::string& input_path, const std::string& ou
                       target_lufs, true_peak_db);
         status = avfilter_graph_create_filter(&loudnorm, loudnorm_filter, "ebu_r128", options, nullptr, graph);
         if (status < 0) goto cleanup_loudnorm;
+        char audio_format_args[128];
+        std::snprintf(audio_format_args, sizeof(audio_format_args), "sample_fmts=%s:sample_rates=%d",
+                      av_get_sample_fmt_name(encoder->sample_fmt), encoder->sample_rate);
+        status = avfilter_graph_create_filter(&audio_format_filter, aformat_filter, "output_format",
+                                              audio_format_args, nullptr, graph);
+        if (status < 0) goto cleanup_loudnorm;
         status = avfilter_graph_create_filter(&sink, abuffersink, "audio_out", nullptr, nullptr, graph);
         if (status < 0) goto cleanup_loudnorm;
-        const enum AVSampleFormat sample_formats[] = {encoder->sample_fmt, AV_SAMPLE_FMT_NONE};
-        status = av_opt_set_bin(sink, "sample_fmts", reinterpret_cast<const uint8_t*>(sample_formats), static_cast<int>(sizeof(sample_formats)), AV_OPT_SEARCH_CHILDREN);
-        if (status < 0) goto cleanup_loudnorm;
-        const int sample_rates[] = {encoder->sample_rate, -1};
-        status = av_opt_set_bin(sink, "sample_rates", reinterpret_cast<const uint8_t*>(sample_rates), static_cast<int>(sizeof(sample_rates)), AV_OPT_SEARCH_CHILDREN);
-        if (status < 0) goto cleanup_loudnorm;
         status = avfilter_link(source, 0, loudnorm, 0);
-        if (status >= 0) status = avfilter_link(loudnorm, 0, sink, 0);
+        if (status >= 0) status = avfilter_link(loudnorm, 0, audio_format_filter, 0);
+        if (status >= 0) status = avfilter_link(audio_format_filter, 0, sink, 0);
         if (status >= 0) status = avfilter_graph_config(graph, nullptr);
         if (status < 0) goto cleanup_loudnorm;
     }
@@ -1989,8 +1998,8 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     AVFormatContext* out = nullptr;
     AVCodecContext *vd = nullptr, *ad = nullptr, *ve = nullptr, *ae = nullptr;
     AVFilterGraph *vg = nullptr, *ag = nullptr;
-    AVFilterContext *vs = nullptr, *vr = nullptr, *vpts = nullptr, *vset = nullptr;
-    AVFilterContext *as = nullptr, *ar = nullptr, *apts = nullptr, *aspeed = nullptr;
+    AVFilterContext *vs = nullptr, *vr = nullptr, *vpts = nullptr, *vset = nullptr, *vformat = nullptr;
+    AVFilterContext *as = nullptr, *ar = nullptr, *apts = nullptr, *aspeed = nullptr, *aformat = nullptr;
     AVFilterContext *vout = nullptr, *aout = nullptr;
     AVPacket *pkt = nullptr, *enc = nullptr;
     AVFrame *frame = nullptr, *filtered = nullptr;
@@ -2145,8 +2154,9 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         const AVFilter* bf=avfilter_get_by_name("buffer");
         const AVFilter* rf=avfilter_get_by_name("reverse");
         const AVFilter* sf=avfilter_get_by_name("setpts");
+        const AVFilter* ff=avfilter_get_by_name("format");
         const AVFilter* sk=avfilter_get_by_name("buffersink");
-        if(!bf||!rf||!sf||!sk){status=AVERROR_FILTER_NOT_FOUND;goto reverse_cleanup;}
+        if(!bf||!rf||!sf||!ff||!sk){status=AVERROR_FILTER_NOT_FOUND;goto reverse_cleanup;}
         AVRational tb=in->streams[vi]->time_base;
         AVRational sar=vd->sample_aspect_ratio.num>0?vd->sample_aspect_ratio:AVRational{1,1};
         char args[512]; std::snprintf(args,sizeof(args),"video_size=%dx%d:pix_fmt=%d:time_base=%d/%d:pixel_aspect=%d/%d",
@@ -2156,15 +2166,17 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         status=avfilter_graph_create_filter(&vpts,sf,"vpts","expr=PTS-STARTPTS",nullptr,vg);if(status<0)goto reverse_cleanup;
         char speed_arg[64];std::snprintf(speed_arg,sizeof(speed_arg),"expr=PTS/%.9f",speed);
         status=avfilter_graph_create_filter(&vset,sf,"vspeed",speed_arg,nullptr,vg);if(status<0)goto reverse_cleanup;
+        status=avfilter_graph_create_filter(&vformat,ff,"vformat","pix_fmts=yuv420p",nullptr,vg);if(status<0)goto reverse_cleanup;
         status=avfilter_graph_create_filter(&vout,sk,"vsink",nullptr,nullptr,vg);if(status<0)goto reverse_cleanup;
-        const enum AVPixelFormat fmts[]={AV_PIX_FMT_YUV420P,AV_PIX_FMT_NONE};
-        status=av_opt_set_bin(vout,"pix_fmts",reinterpret_cast<const uint8_t*>(fmts),static_cast<int>(sizeof(fmts)),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         status=avfilter_link(vs,0,vr,0);if(status>=0)status=avfilter_link(vr,0,vpts,0);
         if (status >= 0) {
             status = avfilter_link(vpts, 0, vset, 0);
         }
         if (status >= 0) {
-            status = avfilter_link(vset, 0, vout, 0);
+            status = avfilter_link(vset, 0, vformat, 0);
+        }
+        if (status >= 0) {
+            status = avfilter_link(vformat, 0, vout, 0);
         }
         if (status >= 0) {
             status = avfilter_graph_config(vg, nullptr);
@@ -2175,8 +2187,9 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         ag=avfilter_graph_alloc();ag_guard.reset(ag);if(!ag){status=AVERROR(ENOMEM);goto reverse_cleanup;}
         const AVFilter* bf=avfilter_get_by_name("abuffer");const AVFilter* rf=avfilter_get_by_name("areverse");
         const AVFilter* sf=avfilter_get_by_name("asetpts");const AVFilter* tf=avfilter_get_by_name("atempo");
+        const AVFilter* af=avfilter_get_by_name("aformat");
         const AVFilter* sk=avfilter_get_by_name("abuffersink");
-        if(!bf||!rf||!sf||!tf||!sk){status=AVERROR_FILTER_NOT_FOUND;goto reverse_cleanup;}
+        if(!bf||!rf||!sf||!tf||!af||!sk){status=AVERROR_FILTER_NOT_FOUND;goto reverse_cleanup;}
         char layout[128]={};status=av_channel_layout_describe(&ad->ch_layout,layout,sizeof(layout));if(status<0)goto reverse_cleanup;
         char args[512];std::snprintf(args,sizeof(args),"time_base=1/%d:sample_rate=%d:sample_fmt=%s:channel_layout=%s",
             ad->sample_rate,ad->sample_rate,av_get_sample_fmt_name(ad->sample_fmt),layout);
@@ -2196,16 +2209,18 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         }
         std::snprintf(tempo,sizeof(tempo),"tempo=%.6f",remaining_speed);
         status=avfilter_graph_create_filter(&aspeed,tf,"aspeed",tempo,nullptr,ag);if(status<0)goto reverse_cleanup;
+        char audio_format_args[128];std::snprintf(audio_format_args,sizeof(audio_format_args),"sample_fmts=%s:sample_rates=%d",av_get_sample_fmt_name(ae->sample_fmt),ae->sample_rate);
+        status=avfilter_graph_create_filter(&aformat,af,"aformat",audio_format_args,nullptr,ag);if(status<0)goto reverse_cleanup;
         status=avfilter_graph_create_filter(&aout,sk,"asink",nullptr,nullptr,ag);if(status<0)goto reverse_cleanup;
-        const enum AVSampleFormat fmts[]={ae->sample_fmt,AV_SAMPLE_FMT_NONE};
-        status=av_opt_set_bin(aout,"sample_fmts",reinterpret_cast<const uint8_t*>(fmts),sizeof(fmts),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
-        const int rates[]={ae->sample_rate,-1};status=av_opt_set_bin(aout,"sample_rates",reinterpret_cast<const uint8_t*>(rates),static_cast<int>(sizeof(rates)),AV_OPT_SEARCH_CHILDREN);if(status<0)goto reverse_cleanup;
         status=avfilter_link(as,0,ar,0);if(status>=0)status=avfilter_link(ar,0,apts,0);
         if (status >= 0) {
             status = avfilter_link(previous_audio, 0, aspeed, 0);
         }
         if (status >= 0) {
-            status = avfilter_link(aspeed, 0, aout, 0);
+            status = avfilter_link(aspeed, 0, aformat, 0);
+        }
+        if (status >= 0) {
+            status = avfilter_link(aformat, 0, aout, 0);
         }
         if (status >= 0) {
             status = avfilter_graph_config(ag, nullptr);

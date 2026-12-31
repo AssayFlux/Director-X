@@ -172,17 +172,13 @@ class Media3ExportRobustnessInstrumentationTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val source = File(context.cacheDir, "cfr-source-${System.nanoTime()}.mp4")
-        val rawSource = File(context.cacheDir, "cfr-raw-source-${System.nanoTime()}.mp4")
         val vfrSource = File(context.cacheDir, "cfr-vfr-source-${System.nanoTime()}.mp4")
         val output = File(context.cacheDir, "cfr-output-${System.nanoTime()}.mp4")
-        // The tiny MPEG-4 fixture advertises a one-byte CSD on this emulator.
-        // First transcode it through Media3 to a real AVC elementary stream,
-        // then alter sample timestamps while retaining its valid AVC CSD.
-        instrumentation.context.assets.open("trim-boundary.mp4").use { input ->
-            rawSource.outputStream().use(input::copyTo)
+        // Use the checked-in AVC fixture directly. The small MPEG-4 fixture
+        // exposed a one-byte CSD on API 35, failing before the CFR path ran.
+        instrumentation.context.assets.open("export-30s-av.mp4").use { input ->
+            source.outputStream().use(input::copyTo)
         }
-        transcodeToAvc(context, rawSource, source)
-        rawSource.delete()
         createVariableFrameRateCopy(source, vfrSource)
         val inputTimes = videoSampleTimes(vfrSource)
         val durationMs = videoDurationMs(vfrSource)
@@ -350,7 +346,7 @@ class Media3ExportRobustnessInstrumentationTest {
             try {
                 while (true) {
                     val size = extractor.readSampleData(buffer, 0)
-                    if (size < 0) break
+                    if (size < 0 || presentationTimeUs >= 2_000_000L) break
                     info.set(0, size, presentationTimeUs, extractor.sampleFlags)
                     muxer.writeSampleData(outputTrack, buffer, info)
                     presentationTimeUs += durationsUs[frameIndex % durationsUs.size]

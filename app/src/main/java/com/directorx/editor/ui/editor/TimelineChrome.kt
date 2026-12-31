@@ -71,7 +71,7 @@ internal fun TimelineToolbarButton(
         containerColor = backgroundColor,
         borderColor = borderColor,
         shape = RoundedCornerShape(Radius.md),
-        size = TouchTarget.minimum,
+        size = 56.dp,
         iconSize = if (compact) 16.dp else 18.dp,
         enabled = enabled,
         modifier = testTag?.let { Modifier.testTag(it) } ?: Modifier,
