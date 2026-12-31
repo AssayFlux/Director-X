@@ -30,9 +30,9 @@ import kotlin.math.abs
 /**
  * Device acceptance for the four failure classes that are easy to miss in JVM
  * policy tests: dense-cut memory pressure, a long scaled render, repeated trims
- * against one source window, and audio/video duration drift. The fixture uses
- * FFmpeg's software MPEG-4 encoder so the result is independent of the API 37
- * emulator's known Media3 H.264 decoder limitation.
+ * against one source window, and audio/video duration drift. Checked-in media
+ * fixtures and typed native operations keep the test inside the same safe API
+ * boundary as production exports.
  */
 @RunWith(AndroidJUnit4::class)
 class FailureClassDeviceAcceptanceTest {
@@ -127,10 +127,11 @@ class FailureClassDeviceAcceptanceTest {
                             targetHeight = Resolution.HD_720P.height,
                         ),
                     )
+                    val highDefinitionDurationMs = trackDurationsMs(highDefinitionSource).videoMs
                     val scaledVerification = ExportOutputVerifier.verify(
                         outputFile = scaledOutput,
                         expectVideo = true,
-                        expectedDurationMs = 5_000L,
+                        expectedDurationMs = highDefinitionDurationMs,
                         durationToleranceMs = 750L,
                         expectedVideoWidth = Resolution.HD_720P.width,
                         expectedVideoHeight = Resolution.HD_720P.height,
@@ -144,7 +145,7 @@ class FailureClassDeviceAcceptanceTest {
                     val firstTrim = Clip(
                         id = "same-source-first-trim",
                         sourceUri = Uri.fromFile(source),
-                        sourceDurationMs = 3_000L,
+                        sourceDurationMs = 30_000L,
                         timelineStartMs = 0L,
                         trimStartMs = 250L,
                         trimEndMs = 1_000L,
