@@ -3,10 +3,10 @@ set -euo pipefail
 
 ABI="${1:-}"
 case "$ABI" in
-  arm64-v8a) ARCH=aarch64; CPU=armv8-a; TRIPLE=aarch64-linux-android; MACHINE='AArch64'; EXTRA=() ;;
-  armeabi-v7a) ARCH=arm; CPU=armv7-a; TRIPLE=armv7a-linux-androideabi; MACHINE='ARM'; EXTRA=(--enable-neon --enable-thumb) ;;
-  x86) ARCH=x86; CPU=i686; TRIPLE=i686-linux-android; MACHINE='Intel 80386'; EXTRA=(--disable-asm) ;;
-  x86_64) ARCH=x86_64; CPU=x86-64; TRIPLE=x86_64-linux-android; MACHINE='Advanced Micro Devices X86-64'; EXTRA=() ;;
+  arm64-v8a) ARCH=aarch64; CPU=armv8-a; TRIPLE=aarch64-linux-android; MACHINE='AArch64'; MESON_CPU_FAMILY=aarch64; EXTRA=() ;;
+  armeabi-v7a) ARCH=arm; CPU=armv7-a; TRIPLE=armv7a-linux-androideabi; MACHINE='ARM'; MESON_CPU_FAMILY=arm; EXTRA=(--enable-neon --enable-thumb) ;;
+  x86) ARCH=x86; CPU=i686; TRIPLE=i686-linux-android; MACHINE='Intel 80386'; MESON_CPU_FAMILY=x86; EXTRA=(--disable-asm) ;;
+  x86_64) ARCH=x86_64; CPU=x86-64; TRIPLE=x86_64-linux-android; MACHINE='Advanced Micro Devices X86-64'; MESON_CPU_FAMILY=x86_64; EXTRA=() ;;
   *) echo "Usage: $0 {arm64-v8a|armeabi-v7a|x86|x86_64}" >&2; exit 2 ;;
 esac
 
@@ -69,6 +69,106 @@ STAGE_HEADER_DIR="$BUILD_ROOT/package/headers/$ABI/include"
 rm -rf "$BUILD_ROOT"
 mkdir -p "$BUILD_ROOT" "$STAGE_LIB_DIR" "$STAGE_HEADER_DIR"
 
+# Subtitle rendering is an explicit, pinned native dependency chain. Keep
+# libass, FreeType and FriBidi as shared libraries so LGPL components remain
+# replaceable and the Android loader resolves each SONAME from the APK.
+DEPS_SOURCE="$BUILD_ROOT/subtitle-deps-src"
+DEPS_PREFIX="$BUILD_ROOT/subtitle-deps"
+mkdir -p "$DEPS_SOURCE" "$DEPS_PREFIX"
+SUBTITLE_CFLAGS="-O2 -fPIC -DANDROID -D__ANDROID_API__=$API"
+SUBTITLE_LDFLAGS="-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+fetch_pinned_archive() {
+  local url="$1" filename="$2" expected_sha="$3"
+  local archive="$DEPS_SOURCE/$filename"
+  curl --fail --location --retry 3 --retry-all-errors "$url" --output "$archive"
+  echo "$expected_sha  $archive" | sha256sum --check --status || {
+    echo "SHA-256 mismatch for pinned subtitle dependency: $filename" >&2
+    exit 1
+  }
+}
+FREETYPE_VERSION="2.13.3"
+FREETYPE_SHA256="0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289"
+FRIBIDI_VERSION="1.0.16"
+FRIBIDI_SHA256="1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c"
+LIBASS_VERSION="0.17.4"
+LIBASS_SHA256="78f1179b838d025e9c26e8fef33f8092f65611444ffa1bfc0cfac6a33511a05a"
+
+fetch_pinned_archive \
+  "https://sourceforge.net/projects/freetype/files/freetype2/$FREETYPE_VERSION/freetype-$FREETYPE_VERSION.tar.xz/download" \
+  "freetype-$FREETYPE_VERSION.tar.xz" "$FREETYPE_SHA256"
+fetch_pinned_archive \
+  "https://github.com/fribidi/fribidi/releases/download/v$FRIBIDI_VERSION/fribidi-$FRIBIDI_VERSION.tar.xz" \
+  "fribidi-$FRIBIDI_VERSION.tar.xz" "$FRIBIDI_SHA256"
+fetch_pinned_archive \
+  "https://github.com/libass/libass/releases/download/$LIBASS_VERSION/libass-$LIBASS_VERSION.tar.xz" \
+  "libass-$LIBASS_VERSION.tar.xz" "$LIBASS_SHA256"
+
+tar -xf "$DEPS_SOURCE/freetype-$FREETYPE_VERSION.tar.xz" -C "$DEPS_SOURCE"
+tar -xf "$DEPS_SOURCE/fribidi-$FRIBIDI_VERSION.tar.xz" -C "$DEPS_SOURCE"
+tar -xf "$DEPS_SOURCE/libass-$LIBASS_VERSION.tar.xz" -C "$DEPS_SOURCE"
+
+# FreeType uses Android's system zlib; optional PNG, BZip2, HarfBuzz and
+# Brotli integrations are deliberately disabled to keep the ABI closure small.
+(
+  cd "$DEPS_SOURCE/freetype-$FREETYPE_VERSION"
+  CC="$CC" AR="$BIN/llvm-ar" RANLIB="$BIN/llvm-ranlib" \
+    CFLAGS="$SUBTITLE_CFLAGS" LDFLAGS="$SUBTITLE_LDFLAGS" \
+    ./configure --host="$TRIPLE" --prefix="$DEPS_PREFIX" \
+      --enable-shared --disable-static --with-zlib=yes \
+      --without-bzip2 --without-png --without-harfbuzz --without-brotli
+  make -j"$JOBS"
+  make install
+)
+
+# FriBidi's upstream release uses Meson. Cross-file paths are absolute and
+# host-machine metadata is selected from the same ABI matrix as FFmpeg.
+MESON_CROSS_FILE="$BUILD_ROOT/fribidi-android-cross.ini"
+cat > "$MESON_CROSS_FILE" <<EOF
+[binaries]
+c = '$CC'
+ar = '$BIN/llvm-ar'
+strip = '$BIN/llvm-strip'
+pkgconfig = 'pkg-config'
+
+[host_machine]
+system = 'android'
+cpu_family = '$MESON_CPU_FAMILY'
+cpu = '$CPU'
+endian = 'little'
+
+[properties]
+needs_exe_wrapper = true
+
+[built-in options]
+c_args = ['-O2', '-fPIC', '-DANDROID', '-D__ANDROID_API__=$API']
+c_link_args = ['-Wl,-z,max-page-size=16384', '-Wl,-z,common-page-size=16384']
+default_library = 'shared'
+EOF
+meson setup "$BUILD_ROOT/fribidi-build" "$DEPS_SOURCE/fribidi-$FRIBIDI_VERSION" \
+  --cross-file "$MESON_CROSS_FILE" --prefix "$DEPS_PREFIX" --libdir lib \
+  --buildtype release -Ddefault_library=shared -Dbin=false -Ddocs=false \
+  -Dtests=false -Ddeprecated=false
+ninja -C "$BUILD_ROOT/fribidi-build" -j"$JOBS"
+ninja -C "$BUILD_ROOT/fribidi-build" install
+
+# libass is built without host Fontconfig/HarfBuzz discovery. The app supplies
+# its selected font directory to FFmpeg's subtitles filter at render time.
+(
+  cd "$DEPS_SOURCE/libass-$LIBASS_VERSION"
+  PKG_CONFIG_PATH="$DEPS_PREFIX/lib/pkgconfig" \
+  PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig" \
+  CC="$CC" AR="$BIN/llvm-ar" RANLIB="$BIN/llvm-ranlib" \
+  CFLAGS="$SUBTITLE_CFLAGS" LDFLAGS="$SUBTITLE_LDFLAGS -L$DEPS_PREFIX/lib" \
+    ./configure --host="$TRIPLE" --prefix="$DEPS_PREFIX" \
+      --enable-shared --disable-static --disable-fontconfig --disable-harfbuzz
+  PKG_CONFIG_PATH="$DEPS_PREFIX/lib/pkgconfig" \
+  PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig" \
+    make -j"$JOBS"
+  PKG_CONFIG_PATH="$DEPS_PREFIX/lib/pkgconfig" \
+  PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig" \
+    make install
+)
+
 cd "$SOURCE"
 make distclean >/dev/null 2>&1 || true
 CONFIGURE_ARGS=(
@@ -84,18 +184,25 @@ CONFIGURE_ARGS=(
   "--disable-gpl" "--disable-version3" "--disable-nonfree"
   "--enable-avutil" "--enable-swresample" "--enable-swscale"
   "--enable-avcodec" "--enable-avformat" "--enable-avfilter"
-  "--extra-cflags=-fPIC -DANDROID -D__ANDROID_API__=$API"
-  "--extra-ldflags=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+  "--enable-libass" "--enable-filter=subtitles" "--enable-filter=ass"
+  "--extra-cflags=-fPIC -DANDROID -D__ANDROID_API__=$API -I$DEPS_PREFIX/include"
+  "--extra-ldflags=-L$DEPS_PREFIX/lib -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
   "${EXTRA[@]}"
 )
 printf '%q ' "$SOURCE/configure" "${CONFIGURE_ARGS[@]}" > "$BUILD_ROOT/configure-command.txt"
 printf '\n' >> "$BUILD_ROOT/configure-command.txt"
-"$SOURCE/configure" "${CONFIGURE_ARGS[@]}"
+PKG_CONFIG_PATH="$DEPS_PREFIX/lib/pkgconfig" \
+PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig" \
+  "$SOURCE/configure" "${CONFIGURE_ARGS[@]}"
+grep -Fx "#define CONFIG_SUBTITLES_FILTER 1" "$SOURCE/config_components.h"
+grep -Fx "#define CONFIG_ASS_FILTER 1" "$SOURCE/config_components.h"
+grep -Fx "#define CONFIG_LIBASS 1" "$SOURCE/config.h"
 make -j"$JOBS"
 make install
 
 declare -a FFMPEG_SONAMES=()
-for component in avutil swresample swscale avcodec avformat avfilter; do
+declare -a RUNTIME_COMPONENTS=(avutil swresample swscale avcodec avformat avfilter ass freetype fribidi)
+for component in "${RUNTIME_COMPONENTS[@]}"; do
   installed="$PREFIX/lib/lib${component}.so"
   [[ -f "$installed" ]] || { echo "Missing built library: $installed" >&2; exit 1; }
   soname="$("$BIN/llvm-readelf" -d "$installed" | sed -n 's/.*(SONAME).*\[\(.*\)\].*/\1/p' | head -n 1)"
@@ -113,7 +220,7 @@ cp -a "$PREFIX/include/." "$STAGE_HEADER_DIR/"
 cp "$SOURCE/config.h" "$STAGE_HEADER_DIR/config.h"
 if [[ -f "$SOURCE/config_components.h" ]]; then cp "$SOURCE/config_components.h" "$STAGE_HEADER_DIR/config_components.h"; fi
 
-for component in avutil swresample swscale avcodec avformat avfilter; do
+for component in "${RUNTIME_COMPONENTS[@]}"; do
   library="$STAGE_LIB_DIR/lib${component}.so"
   actual="$("$BIN/llvm-readelf" -h "$library" | sed -n 's/^[[:space:]]*Machine:[[:space:]]*//p')"
   [[ "$actual" == "$MACHINE" ]] || { echo "$library has unexpected ELF machine: $actual (expected $MACHINE)" >&2; exit 1; }
@@ -147,7 +254,7 @@ python3 - "$ROOT" "$ABI" "$SOURCE_TREE_SHA" "$FFMPEG_RELEASE" "$NDK" "$API" "$ST
 import hashlib, json, pathlib, sys
 root, abi, source_sha, release, ndk, api, lib_dir, build_root, readelf = sys.argv[1:]
 lib_dir = pathlib.Path(lib_dir)
-components = ('avutil', 'swresample', 'swscale', 'avcodec', 'avformat', 'avfilter')
+components = ('avutil', 'swresample', 'swscale', 'avcodec', 'avformat', 'avfilter', 'ass', 'freetype', 'fribidi')
 import re, subprocess
 libraries = {name: hashlib.sha256((lib_dir / f'lib{name}.so').read_bytes()).hexdigest() for name in components}
 sonames = {}
@@ -158,11 +265,19 @@ for name in components:
         raise SystemExit(f'missing SONAME for lib{name}.so')
     sonames[name] = match.group(1)
 manifest = {
-    'schemaVersion': 2, 'abi': abi, 'ffmpegRelease': release,
+    'schemaVersion': 3, 'abi': abi, 'ffmpegRelease': release,
     'sourceTreeSha': source_sha, 'ndkVersion': pathlib.Path(ndk).name,
-    'androidApi': int(api), 'licenseProfile': 'LGPL-only; GPL/version3/nonfree disabled',
+    'androidApi': int(api),
+    'licenseProfile': 'LGPL-only; GPL/version3/nonfree disabled; libass ISC; FreeType FTL; FriBidi LGPL-2.1+',
     'autodetect': False, 'network': False, 'librariesSha256': libraries,
     'librariesSoname': sonames,
+    'subtitleRenderer': {
+        'enabled': True, 'renderer': 'libass', 'linkage': 'shared',
+        'libassVersion': '0.17.4', 'libassSha256': '78f1179b838d025e9c26e8fef33f8092f65611444ffa1bfc0cfac6a33511a05a',
+        'freetypeVersion': '2.13.3', 'freetypeSha256': '0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289',
+        'fribidiVersion': '1.0.16', 'fribidiSha256': '1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c',
+        'fontconfig': False, 'harfbuzz': False
+    },
     'configureCommand': (pathlib.Path(build_root) / 'configure-command.txt').read_text().strip(),
 }
 (lib_dir / 'directorx-ffmpeg-build-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
