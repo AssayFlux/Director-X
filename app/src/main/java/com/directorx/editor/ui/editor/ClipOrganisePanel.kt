@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -26,16 +27,18 @@ import kotlin.math.roundToInt
 
 private data class OrganiseTile(val track: Track, val clip: Clip, val label: String)
 
-private fun organiseMediaKind(track: Track, clip: Clip): String? {
+internal fun organiseMediaKind(track: Track, clip: Clip, mimeType: String? = null): String? {
     if (track.type == TrackType.AUDIO) return "A"
-    if (track.type == TrackType.VIDEO) return "V"
     val path = clip.sourceUri.lastPathSegment.orEmpty().substringBefore("?").lowercase()
     val extension = path.substringAfterLast(".", "")
     return when {
+        mimeType?.startsWith("video/") == true -> "V"
+        mimeType?.startsWith("audio/") == true -> "A"
+        mimeType?.startsWith("image/") == true -> "I"
         extension in setOf("mp4", "mkv", "mov", "webm", "3gp", "m4v") -> "V"
         extension in setOf("mp3", "m4a", "aac", "wav", "ogg", "flac") -> "A"
         extension in setOf("jpg", "jpeg", "png", "webp", "gif", "heic", "avif") -> "I"
-        track.type == TrackType.OVERLAY -> "I"
+        track.type == TrackType.VIDEO -> "V"
         else -> null
     }
 }
@@ -52,9 +55,13 @@ internal fun ClipOrganisePanel(
 ) {
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     var collapsed by remember { mutableStateOf(false) }
-    val tiles = remember(tracks) {
+    val context = LocalContext.current
+    val tiles = remember(tracks, context) {
         val entries = tracks.sortedBy { it.index }.flatMap { track ->
-            track.clips.mapNotNull { clip -> organiseMediaKind(track, clip)?.let { kind -> Triple(track, clip, kind) } }
+            track.clips.mapNotNull { clip ->
+                val mimeType = runCatching { context.contentResolver.getType(clip.sourceUri) }.getOrNull()
+                organiseMediaKind(track, clip, mimeType)?.let { kind -> Triple(track, clip, kind) }
+            }
         }
         val kindTracks = entries.map { it.first to it.third }.distinctBy { it.first.id }
             .groupBy({ it.second }, { it.first })
