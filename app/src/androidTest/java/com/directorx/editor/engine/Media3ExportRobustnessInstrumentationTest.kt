@@ -27,7 +27,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.nio.ByteBuffer
 import kotlin.math.abs
 
 /** Device contract for the real speed-export frame-rate cap and encoder path. */
@@ -158,15 +157,16 @@ class Media3ExportRobustnessInstrumentationTest {
     fun constantFrameRateExportNormalizesVariableInputCadence() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        val source = File(context.cacheDir, "cfr-source-${System.nanoTime()}.mp4")
         val vfrSource = File(context.cacheDir, "cfr-vfr-source-${System.nanoTime()}.mp4")
         val output = File(context.cacheDir, "cfr-output-${System.nanoTime()}.mp4")
-        // Generate a valid AVC fixture with the emulator's encoder; the checked-in
-        // MPEG-4 asset has malformed one-byte CSD on API 35.
-        createAvcFixture(source)
-        createVariableFrameRateCopy(source, vfrSource)
+        // Encode irregular presentation timestamps directly into a valid AVC
+        // fixture. Remuxing the encoder output through MediaMuxer can rewrite the
+        // AVC sample description as malformed MPEG-4 Visual CSD on API 35.
+        createAvcFixture(vfrSource, variableFrameRate = true)
         val inputTimes = videoSampleTimes(vfrSource)
         val durationMs = videoDurationMs(vfrSource)
+        assertTrue("CFR fixture must remain AVC", videoMime(vfrSource) == "video/avc")
+        assertTrue("CFR fixture must contain valid AVC codec configuration", videoCodecConfigSize(vfrSource) > 1)
         assertTrue("test source did not contain an irregular cadence", inputTimes
             .zipWithNext()
             .map { (start, end) -> end - start }
@@ -227,17 +227,18 @@ class Media3ExportRobustnessInstrumentationTest {
             )
         } finally {
             engine.release()
-            source.delete()
             vfrSource.delete()
             output.delete()
         }
     }
 
-    private fun createAvcFixture(output: File) {
+    private fun createAvcFixture(output: File, variableFrameRate: Boolean = false) {
         val width = 320
         val height = 240
         val frameCount = 60
         val frameSize = width * height * 3 / 2
+        val variableDurationsUs = longArrayOf(16_667L, 50_000L, 33_333L, 33_333L)
+        var presentationTimeUs = 0L
         val codec = MediaCodec.createEncoderByType("video/avc")
         val format = MediaFormat.createVideoFormat("video/avc", width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
@@ -277,10 +278,15 @@ class Media3ExportRobustnessInstrumentationTest {
                             } finally {
                                 image.close()
                             }
-                            codec.queueInputBuffer(inputIndex, 0, frameSize, frameIndex * 33_333L, 0)
+                            val framePtsUs = if (variableFrameRate) presentationTimeUs else frameIndex * 33_333L
+                            codec.queueInputBuffer(inputIndex, 0, frameSize, framePtsUs, 0)
+                            if (variableFrameRate) {
+                                presentationTimeUs += variableDurationsUs[frameIndex % variableDurationsUs.size]
+                            }
                             frameIndex++
                         } else {
-                            codec.queueInputBuffer(inputIndex, 0, 0, frameIndex * 33_333L,
+                            val endPtsUs = if (variableFrameRate) presentationTimeUs else frameIndex * 33_333L
+                            codec.queueInputBuffer(inputIndex, 0, 0, endPtsUs,
                                 MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputFinished = true
                         }
@@ -313,6 +319,32 @@ class Media3ExportRobustnessInstrumentationTest {
             codec.release()
             if (muxerStarted) runCatching { muxer.stop() }
             muxer.release()
+        }
+    }
+
+    private fun videoMime(file: File): String? {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(file.absolutePath)
+            (0 until extractor.trackCount)
+                .map { extractor.getTrackFormat(it) }
+                .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                ?.getString(MediaFormat.KEY_MIME)
+        } finally {
+            extractor.release()
+        }
+    }
+
+    private fun videoCodecConfigSize(file: File): Int {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(file.absolutePath)
+            val format = (0 until extractor.trackCount)
+                .map { extractor.getTrackFormat(it) }
+                .first { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+            format.getByteBuffer("csd-0")?.remaining() ?: 0
+        } finally {
+            extractor.release()
         }
     }
 
@@ -359,41 +391,6 @@ class Media3ExportRobustnessInstrumentationTest {
                     extractor.advance()
                 }
             }.sorted()
-        } finally {
-            extractor.release()
-        }
-    }
-
-    private fun createVariableFrameRateCopy(input: File, output: File) {
-        val extractor = MediaExtractor()
-        val muxer: MediaMuxer
-        try {
-            extractor.setDataSource(input.absolutePath)
-            val track = (0 until extractor.trackCount)
-                .first { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
-            muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            val outputTrack = muxer.addTrack(extractor.getTrackFormat(track))
-            muxer.start()
-            extractor.selectTrack(track)
-            val buffer = ByteBuffer.allocate(1 shl 20)
-            val info = MediaCodec.BufferInfo()
-            var frameIndex = 0
-            var presentationTimeUs = 0L
-            val durationsUs = longArrayOf(16_667L, 50_000L, 33_333L, 33_333L)
-            try {
-                while (true) {
-                    val size = extractor.readSampleData(buffer, 0)
-                    if (size < 0 || presentationTimeUs >= 2_000_000L) break
-                    info.set(0, size, presentationTimeUs, extractor.sampleFlags)
-                    muxer.writeSampleData(outputTrack, buffer, info)
-                    presentationTimeUs += durationsUs[frameIndex % durationsUs.size]
-                    frameIndex++
-                    extractor.advance()
-                }
-            } finally {
-                muxer.stop()
-                muxer.release()
-            }
         } finally {
             extractor.release()
         }

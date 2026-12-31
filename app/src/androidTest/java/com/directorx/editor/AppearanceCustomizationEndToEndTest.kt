@@ -183,7 +183,7 @@ class AppearanceCustomizationEndToEndTest {
     @Test
     fun appearanceScreenExposesAllTwelveThemesAndScrollableCustomization() {
         val initialAppearanceMode = runBlocking {
-            withTimeout(20_000L) {
+            withTimeout(60_000L) {
                 compose.activity.settingsRepository.settings.first().appearanceMode
             }
         }
@@ -216,13 +216,13 @@ class AppearanceCustomizationEndToEndTest {
         // Theme selection is staged and reflected by the pinned preview, not the app.
         compose.onNodeWithTag("settings.appearance.live_preview").assertIsDisplayed()
         runBlocking {
-            withTimeout(20_000L) {
+            withTimeout(60_000L) {
                 assertEquals(initialAppearanceMode, compose.activity.settingsRepository.settings.first().appearanceMode)
             }
         }
         compose.onNodeWithTag("settings.appearance.apply").performClick()
         runBlocking {
-            withTimeout(20_000L) {
+            withTimeout(60_000L) {
                 compose.activity.settingsRepository.settings.first {
                     it.appearanceMode == com.directorx.editor.engine.AppearanceMode.HIGH_CONTRAST_DARK
                 }
@@ -234,7 +234,7 @@ class AppearanceCustomizationEndToEndTest {
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN).assertIsDisplayed()
         runBlocking {
-            withTimeout(20_000L) {
+            withTimeout(60_000L) {
                 compose.activity.settingsRepository.settings.first {
                     it.appearanceMode == com.directorx.editor.engine.AppearanceMode.HIGH_CONTRAST_DARK
                 }

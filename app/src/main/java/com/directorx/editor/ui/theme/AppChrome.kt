@@ -438,7 +438,9 @@ fun DirectorXChromeIconButton(
             // Use a required outer hit target so a short or narrow parent row
             // cannot shrink the accessible action bounds below 48dp (notably at
             // large font scales on API 37 managed devices).
-            .requiredSize(size)
+            // Preserve the requested visual size, but keep the actual
+            // clickable/accessible hit box at least 48dp for 40/44dp chrome icons.
+            .requiredSize(size.coerceAtLeast(TouchTarget.minimum))
             .clickable(
                 interactionSource = interactionSource,
                 indication = if (customization.pressFeedback == com.directorx.editor.engine.UiPressFeedback.RIPPLE) LocalIndication.current else null,

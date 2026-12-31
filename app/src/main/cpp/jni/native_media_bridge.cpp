@@ -2339,11 +2339,26 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         failure_stage = "flush audio filter graph";
         if(with_audio&&status>=0)status=av_buffersrc_add_frame_flags(as,nullptr,0);
         if(with_audio&&status>=0)status=drain_sink(aout,ae,aoi,&aframes);
-        failure_stage = "flush video encoder";
-        if(status>=0)status=avcodec_send_frame(ve,nullptr);
-        if(status>=0||status==AVERROR_EOF){if(status>=0)status=drain_enc(ve,voi);}
-        failure_stage = "flush audio encoder";
-        if(with_audio&&status>=0){status=avcodec_send_frame(ae,nullptr);if(status>=0||status==AVERROR_EOF){if(status>=0)status=drain_enc(ae,aoi);}}
+        if (status >= 0) {
+            failure_stage = "send video encoder flush";
+            status = avcodec_send_frame(ve, nullptr);
+            if (status >= 0 || status == AVERROR_EOF) {
+                if (status >= 0) {
+                    failure_stage = "drain video encoder after flush";
+                    status = drain_enc(ve, voi);
+                }
+            }
+        }
+        if (with_audio && status >= 0) {
+            failure_stage = "send audio encoder flush";
+            status = avcodec_send_frame(ae, nullptr);
+            if (status >= 0 || status == AVERROR_EOF) {
+                if (status >= 0) {
+                    failure_stage = "drain audio encoder after flush";
+                    status = drain_enc(ae, aoi);
+                }
+            }
+        }
     }
     if(status>=0&&vframes==0)status=AVERROR_INVALIDDATA;
     if(status>=0&&with_audio&&aframes==0)status=AVERROR_INVALIDDATA;
@@ -2359,8 +2374,10 @@ reverse_cleanup:
         char error_text[AV_ERROR_MAX_STRING_SIZE] = {};
         av_strerror(status, error_text, sizeof(error_text));
         __android_log_print(ANDROID_LOG_ERROR, "FFmpegEngine",
-                            "reverse pipeline failed at %s: %s (%d)",
-                            failure_stage, error_text, status);
+                            "reverse pipeline failed at %s: %s (%d), video_frames=%llu, audio_frames=%llu",
+                            failure_stage, error_text, status,
+                            static_cast<unsigned long long>(vframes),
+                            static_cast<unsigned long long>(aframes));
         std::remove(output_path.c_str());
     }
     return status;
