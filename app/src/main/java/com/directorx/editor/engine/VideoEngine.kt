@@ -3491,7 +3491,19 @@ class VideoEngine @Inject constructor(
         previewRenewalJob = null
         previewRenewalScope.cancel()
         removePlayerListener()
-        player?.release()
+        // Quiesce the composition graph before releasing it. Media3's
+        // MultipleInputVideoGraph can still deliver an end-of-input callback on
+        // CompositionPlaybackThread while release is tearing down InputSwitcher;
+        // stopping first prevents a late callback from racing the teardown.
+        player?.let { activePlayer ->
+            runCatching {
+                activePlayer.pause()
+                activePlayer.stop()
+            }.onFailure { error ->
+                AppLog.w(TAG, "Could not stop preview player before release", error)
+            }
+            activePlayer.release()
+        }
         player = null
         previewGraphWatch = null
         playerLease?.close()
