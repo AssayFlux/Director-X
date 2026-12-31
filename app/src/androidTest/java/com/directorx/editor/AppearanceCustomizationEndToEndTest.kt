@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.directorx.editor.engine.CustomizationPreset
 import com.directorx.editor.ui.DirectorXTestTags
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -35,10 +36,10 @@ class AppearanceCustomizationEndToEndTest {
     @Test
     fun presetSelectionPersistsAcrossActivityRecreationAndResetRestoresDefaults() {
         val initialRepository = compose.activity.settingsRepository
-        val initialAppearanceMode = runBlocking {
+        val initialAppearanceMode = runBlocking(Dispatchers.IO) {
             withTimeout(20_000L) { initialRepository.settings.first().appearanceMode }
         }
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             withTimeout(20_000L) {
                 initialRepository.resetUiCustomization()
                 initialRepository.settings.first {
@@ -66,14 +67,14 @@ class AppearanceCustomizationEndToEndTest {
         ).performScrollTo().performClick()
 
         // Editing remains a draft until the user explicitly applies it.
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             withTimeout(20_000L) {
                 val saved = compose.activity.settingsRepository.settings.first()
                 assertEquals(com.directorx.editor.engine.UiCustomization(), saved.uiCustomization)
             }
         }
         compose.onNodeWithTag("settings.appearance.apply").performClick()
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             withTimeout(20_000L) {
                 compose.activity.settingsRepository.settings.first {
                     it.uiCustomization.preset == CustomizationPreset.COMPACT_STUDIO
@@ -84,7 +85,7 @@ class AppearanceCustomizationEndToEndTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync { compose.activity.recreate() }
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN).assertIsDisplayed()
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             withTimeout(20_000L) {
                 compose.activity.settingsRepository.settings.first {
                     it.uiCustomization.preset == CustomizationPreset.COMPACT_STUDIO
@@ -92,7 +93,7 @@ class AppearanceCustomizationEndToEndTest {
             }
         }
 
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             withTimeout(20_000L) {
                 compose.activity.settingsRepository.resetUiCustomization()
                 compose.activity.settingsRepository.settings.first {
@@ -100,7 +101,7 @@ class AppearanceCustomizationEndToEndTest {
                 }
             }
         }
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             withTimeout(20_000L) {
                 val restored = compose.activity.settingsRepository.settings.first()
                 assertEquals(
@@ -188,7 +189,7 @@ class AppearanceCustomizationEndToEndTest {
 
     @Test
     fun appearanceScreenExposesAllTwelveThemesAndScrollableCustomization() {
-        val initialAppearanceMode = runBlocking {
+        val initialAppearanceMode = runBlocking(Dispatchers.IO) {
             withTimeout(60_000L) {
                 compose.activity.settingsRepository.settings.first().appearanceMode
             }
@@ -221,13 +222,13 @@ class AppearanceCustomizationEndToEndTest {
         ).performClick()
         // Theme selection is staged and reflected by the pinned preview, not the app.
         compose.onNodeWithTag("settings.appearance.live_preview").assertIsDisplayed()
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             withTimeout(60_000L) {
                 assertEquals(initialAppearanceMode, compose.activity.settingsRepository.settings.first().appearanceMode)
             }
         }
         compose.onNodeWithTag("settings.appearance.apply").performClick()
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             withTimeout(60_000L) {
                 compose.activity.settingsRepository.settings.first {
                     it.appearanceMode == com.directorx.editor.engine.AppearanceMode.HIGH_CONTRAST_DARK
@@ -239,7 +240,7 @@ class AppearanceCustomizationEndToEndTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync { compose.activity.recreate() }
         compose.waitUntilAtLeastOneExists(DirectorXTestTags.SETTINGS_SCREEN)
         compose.onNodeWithTag(DirectorXTestTags.SETTINGS_SCREEN).assertIsDisplayed()
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             withTimeout(60_000L) {
                 compose.activity.settingsRepository.settings.first {
                     it.appearanceMode == com.directorx.editor.engine.AppearanceMode.HIGH_CONTRAST_DARK
