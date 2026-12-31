@@ -1045,6 +1045,9 @@ val verifyReleaseSigningIdentity = tasks.register("verifyReleaseSigningIdentity"
  * This verifier is deliberately narrow: it only accepts the dedicated runner
  * file/alias and proves that the key is usable but NOT the pinned production key.
  */
+val ciReleaseSmokeRequested = providers.gradleProperty("directorx.ciReleaseSmoke").orNull == "true"
+val ciReleaseSmokeRequestedTasks = gradle.startParameter.taskNames.toList()
+
 val verifyCiReleaseSmokeSigningIdentity = tasks.register("verifyCiReleaseSmokeSigningIdentity") {
     group = "verification"
     description = "Validate the isolated, non-publishable CI release-smoke signing key."
@@ -1060,11 +1063,10 @@ val verifyCiReleaseSmokeSigningIdentity = tasks.register("verifyCiReleaseSmokeSi
             System.getenv("GITHUB_WORKFLOW") != "Director X | Code Quality" ||
             System.getenv("GITHUB_REF") != "refs/heads/Alpha" ||
             System.getenv("GITHUB_EVENT_NAME") != "push" ||
-            providers.gradleProperty("directorx.ciReleaseSmoke").orNull != "true") {
+            !ciReleaseSmokeRequested) {
             throw GradleException("CI release-smoke signing is only allowed in the Alpha push run of the code-quality workflow.")
         }
-        val requestedTasks = gradle.startParameter.taskNames
-        if (requestedTasks.size != 1 || requestedTasks.single().substringAfterLast(':') != "bundleRelease") {
+        if (ciReleaseSmokeRequestedTasks.size != 1 || ciReleaseSmokeRequestedTasks.single().substringAfterLast(':') != "bundleRelease") {
             throw GradleException("CI smoke signing is restricted to exactly one :app:bundleRelease task; publishing/upload tasks are forbidden.")
         }
         if (storeFile == null || !storeFile.isFile ||
@@ -1099,7 +1101,7 @@ val verifyCiReleaseSmokeSigningIdentity = tasks.register("verifyCiReleaseSmokeSi
 
 tasks.configureEach {
     if (name == "preReleaseBuild") {
-        if (providers.gradleProperty("directorx.ciReleaseSmoke").orNull == "true") {
+        if (ciReleaseSmokeRequested) {
             dependsOn(verifyCiReleaseSmokeSigningIdentity)
         } else {
             dependsOn(verifyReleaseSigningIdentity)
