@@ -645,6 +645,7 @@ fun PreviewPanel(
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .requiredHeight(64.dp)
                                             .testTag(DirectorXTestTags.EDITOR_EMPTY_ADD_MEDIA)
                                     )
                                 }

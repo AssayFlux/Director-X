@@ -113,6 +113,7 @@ internal fun TimelineTextActionChip(
         modifier = Modifier
             // Apply the minimum before clickable so the actual action node—not
             // just its outer layout—has the full 48dp hit height.
+            .requiredWidthIn(min = TouchTarget.minimum)
             .requiredHeightIn(min = TouchTarget.minimum)
             .clickable(role = Role.Button, onClick = onClick),
         color = colors.panelHighest,

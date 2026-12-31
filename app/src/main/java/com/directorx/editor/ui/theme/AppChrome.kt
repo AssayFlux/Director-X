@@ -152,8 +152,8 @@ fun DirectorXPrimaryButton(
             // Keep the clickable surface itself comfortably above the 48dp
             // accessibility minimum. A parent-constrained 52dp target was reported
             // below 48dp by API 35's accessibility validator.
-            .requiredSizeIn(minHeight = if (compact) TouchTarget.minimum else TouchTarget.minimum + 16.dp)
-            .requiredHeightIn(min = if (compact) TouchTarget.minimum else TouchTarget.minimum + 16.dp)
+            .requiredSizeIn(minHeight = if (compact) TouchTarget.minimum + 8.dp else TouchTarget.minimum + 16.dp)
+            .requiredHeightIn(min = if (compact) TouchTarget.minimum + 8.dp else TouchTarget.minimum + 16.dp)
     ) {
         if (icon != null) {
             Icon(

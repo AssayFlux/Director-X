@@ -135,7 +135,8 @@ class StreamCopyMuxer @Inject constructor(
                         val size = extractor.readSampleData(buffer, 0)
                         if (size < 0) break
                         val srcTime = extractor.sampleTime
-                        if (srcTime > endUs) break
+                        // Trim windows are half-open: a sample exactly at endMs is excluded.
+                        if (srcTime >= endUs) break
                         if (srcTime < 0L) { extractor.advance(); continue }
                         val withinRangeUs = (srcTime - seekedStartUs).coerceAtLeast(0L)
                         info.offset = 0

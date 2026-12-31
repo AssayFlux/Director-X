@@ -2011,12 +2011,15 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     directorx::media::FramePtr frame_guard, filtered_guard;
     int vi = -1, ai = -1, voi = -1, aoi = -1, status = 0;
     uint64_t vframes = 0, aframes = 0;
+    const char* failure_stage = "allocate input";
     if (!in) return AVERROR(ENOMEM);
     in->interrupt_callback.callback = interruptJob;
     in->interrupt_callback.opaque = job.get();
+    failure_stage = "open input";
     status = avformat_open_input(&in, input_path.c_str(), nullptr, nullptr);
     input_guard.reset(in);
     if (status < 0) goto reverse_cleanup;
+    failure_stage = "read stream info";
     status = avformat_find_stream_info(in, nullptr);
     if (status < 0) goto reverse_cleanup;
     if (end_ms == std::numeric_limits<int64_t>::max()) {
@@ -2061,7 +2064,8 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if (!vd) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
         status = avcodec_parameters_to_context(vd, in->streams[vi]->codecpar);
         vd->pkt_timebase = in->streams[vi]->time_base;
-        if (status >= 0) status = avcodec_open2(vd, c, nullptr);
+        if (status >= 0) failure_stage = "open video decoder";
+        status = avcodec_open2(vd, c, nullptr);
         if (status < 0) goto reverse_cleanup;
     }
     if (with_audio) {
@@ -2071,6 +2075,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if (!ad) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
         status = avcodec_parameters_to_context(ad, in->streams[ai]->codecpar);
         ad->pkt_timebase = in->streams[ai]->time_base;
+        failure_stage = "open audio decoder";
         if (status >= 0) status = avcodec_open2(ad, c, nullptr);
         if (status < 0) goto reverse_cleanup;
     }
@@ -2135,6 +2140,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     {
         AVStream* st=avformat_new_stream(out,nullptr); if(!st){status=AVERROR(ENOMEM);goto reverse_cleanup;}
         if(out->oformat->flags&AVFMT_GLOBALHEADER) ve->flags|=AV_CODEC_FLAG_GLOBAL_HEADER;
+        failure_stage = "open video encoder";
         status=avcodec_open2(ve,avcodec_find_encoder(AV_CODEC_ID_MPEG4),nullptr); if(status<0)goto reverse_cleanup;
         status=avcodec_parameters_from_context(st->codecpar,ve); if(status<0)goto reverse_cleanup;
         st->time_base=ve->time_base; voi=st->index;
@@ -2142,6 +2148,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if(with_audio){
         AVStream* st=avformat_new_stream(out,nullptr); if(!st){status=AVERROR(ENOMEM);goto reverse_cleanup;}
         if(out->oformat->flags&AVFMT_GLOBALHEADER) ae->flags|=AV_CODEC_FLAG_GLOBAL_HEADER;
+        failure_stage = "open audio encoder";
         status=avcodec_open2(ae,avcodec_find_encoder(AV_CODEC_ID_AAC),nullptr); if(status<0)goto reverse_cleanup;
         status=avcodec_parameters_from_context(st->codecpar,ae); if(status<0)goto reverse_cleanup;
         st->time_base=ae->time_base; aoi=st->index;
@@ -2179,6 +2186,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
             status = avfilter_link(vformat, 0, vout, 0);
         }
         if (status >= 0) {
+            failure_stage = "configure video filter graph";
             status = avfilter_graph_config(vg, nullptr);
         }
         if (status < 0) goto reverse_cleanup;
@@ -2223,6 +2231,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
             status = avfilter_link(aformat, 0, aout, 0);
         }
         if (status >= 0) {
+            failure_stage = "configure audio filter graph";
             status = avfilter_graph_config(ag, nullptr);
         }
         if (status < 0) goto reverse_cleanup;
@@ -2277,9 +2286,11 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         const int64_t input_origin = in->start_time == AV_NOPTS_VALUE ? 0 : in->start_time;
         const int64_t seek_ts = input_origin +
             av_rescale_q(start_ms, AVRational{1,1000}, AV_TIME_BASE_Q);
+        failure_stage = "seek input";
         status=avformat_seek_file(in,-1,INT64_MIN,seek_ts,seek_ts,AVSEEK_FLAG_BACKWARD);
         if(status<0){avformat_flush(in);status=0;}else avformat_flush(in);
         while(!interruptJob(job.get())){
+            failure_stage = "read input packet";
             status=av_read_frame(in,pkt);if(status==AVERROR_EOF){status=0;break;}if(status<0)break;
             if (pkt->stream_index == vi) {
                 const int64_t timestamp = pkt->pts != AV_NOPTS_VALUE ? pkt->pts : pkt->dts;
@@ -2292,9 +2303,10 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
                         static_cast<double>(timestamp - range_start) /
                         static_cast<double>(std::max<int64_t>(1, range_end - range_start)));
                 }
+                failure_stage = "decode video packet";
                 status=avcodec_send_packet(vd,pkt);av_packet_unref(pkt);
                 if(status>=0)status=decode(vd,vs,vout,ve,voi,&vframes,in->streams[vi]);}
-            else if(with_audio&&pkt->stream_index==ai){status=avcodec_send_packet(ad,pkt);av_packet_unref(pkt);
+            else if(with_audio&&pkt->stream_index==ai){failure_stage = "decode audio packet";status=avcodec_send_packet(ad,pkt);av_packet_unref(pkt);
                 if(status>=0)status=decode(ad,as,aout,ae,aoi,&aframes,in->streams[ai]);}
             else{av_packet_unref(pkt);status=0;}
             if(status<0)break;
@@ -2302,12 +2314,16 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if(interruptJob(job.get()))status=AVERROR_EXIT;
         if(status>=0){status=avcodec_send_packet(vd,nullptr);if(status>=0||status==AVERROR_EOF)status=decode(vd,vs,vout,ve,voi,&vframes,in->streams[vi]);}
         if(with_audio&&status>=0){status=avcodec_send_packet(ad,nullptr);if(status>=0||status==AVERROR_EOF)status=decode(ad,as,aout,ae,aoi,&aframes,in->streams[ai]);}
+        failure_stage = "flush video filter graph";
         if(status>=0)status=av_buffersrc_add_frame_flags(vs,nullptr,0);
         if(status>=0)status=drain_sink(vout,ve,voi,&vframes);
+        failure_stage = "flush audio filter graph";
         if(with_audio&&status>=0)status=av_buffersrc_add_frame_flags(as,nullptr,0);
         if(with_audio&&status>=0)status=drain_sink(aout,ae,aoi,&aframes);
+        failure_stage = "flush video encoder";
         if(status>=0)status=avcodec_send_frame(ve,nullptr);
         if(status>=0||status==AVERROR_EOF){if(status>=0)status=drain_enc(ve,voi);}
+        failure_stage = "flush audio encoder";
         if(with_audio&&status>=0){status=avcodec_send_frame(ae,nullptr);if(status>=0||status==AVERROR_EOF){if(status>=0)status=drain_enc(ae,aoi);}}
     }
     if(status>=0&&vframes==0)status=AVERROR_INVALIDDATA;
@@ -2321,6 +2337,10 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
 reverse_cleanup:
 
     if (status < 0) {
+        char error_text[AV_ERROR_MAX_STRING_SIZE] = {};
+        av_strerror(status, error_text, sizeof(error_text));
+        av_log(nullptr, AV_LOG_ERROR, "reverse pipeline failed at %s: %s (%d)\\n",
+               failure_stage, error_text, status);
         std::remove(output_path.c_str());
     }
     return status;

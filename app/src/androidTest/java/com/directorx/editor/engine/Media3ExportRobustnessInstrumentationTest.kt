@@ -2,24 +2,12 @@ package com.directorx.editor.engine
 
 import android.content.Context
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
-import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.Presentation
-import androidx.media3.transformer.Composition
-import androidx.media3.transformer.EditedMediaItem
-import androidx.media3.transformer.Effects
-import androidx.media3.transformer.ExportException
-import androidx.media3.transformer.ExportResult
-import androidx.media3.transformer.Transformer
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.directorx.editor.engine.segmentation.SegmentationEngine
@@ -44,7 +32,6 @@ import kotlin.math.abs
 
 /** Device contract for the real speed-export frame-rate cap and encoder path. */
 @RunWith(AndroidJUnit4::class)
-@OptIn(UnstableApi::class)
 class Media3ExportRobustnessInstrumentationTest {
     @Test
     fun speedExportRemainsValidAndDoesNotAdvertiseBalloonedFrameRate() {
@@ -174,11 +161,9 @@ class Media3ExportRobustnessInstrumentationTest {
         val source = File(context.cacheDir, "cfr-source-${System.nanoTime()}.mp4")
         val vfrSource = File(context.cacheDir, "cfr-vfr-source-${System.nanoTime()}.mp4")
         val output = File(context.cacheDir, "cfr-output-${System.nanoTime()}.mp4")
-        // Use the checked-in AVC fixture directly. The small MPEG-4 fixture
-        // exposed a one-byte CSD on API 35, failing before the CFR path ran.
-        instrumentation.context.assets.open("export-30s-av.mp4").use { input ->
-            source.outputStream().use(input::copyTo)
-        }
+        // Generate a valid AVC fixture with the emulator's encoder; the checked-in
+        // MPEG-4 asset has malformed one-byte CSD on API 35.
+        createAvcFixture(source)
         createVariableFrameRateCopy(source, vfrSource)
         val inputTimes = videoSampleTimes(vfrSource)
         val durationMs = videoDurationMs(vfrSource)
@@ -248,37 +233,89 @@ class Media3ExportRobustnessInstrumentationTest {
         }
     }
 
-    private fun transcodeToAvc(context: Context, source: File, output: File) {
-        val done = CountDownLatch(1)
-        val failure = AtomicReference<ExportException?>()
-        val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source)))
-            .setRemoveAudio(true)
-            .setEffects(Effects(emptyList(), listOf(Presentation.createForHeight(120))))
-            .build()
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            Transformer.Builder(context)
-                .setVideoMimeType(MimeTypes.VIDEO_H264)
-                .addListener(object : Transformer.Listener {
-                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                        done.countDown()
-                    }
-
-                    override fun onError(
-                        composition: Composition,
-                        exportResult: ExportResult,
-                        exportException: ExportException,
-                    ) {
-                        failure.set(exportException)
-                        done.countDown()
-                    }
-                })
-                .build()
-                .start(item, output.absolutePath)
+    private fun createAvcFixture(output: File) {
+        val width = 320
+        val height = 240
+        val frameCount = 60
+        val frameSize = width * height * 3 / 2
+        val codec = MediaCodec.createEncoderByType("video/avc")
+        val format = MediaFormat.createVideoFormat("video/avc", width, height).apply {
+            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
+            setInteger(MediaFormat.KEY_BIT_RATE, 1_500_000)
+            setInteger(MediaFormat.KEY_FRAME_RATE, 30)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
-        assertTrue("AVC fixture transcode timed out", done.await(60, TimeUnit.SECONDS))
-        assertNull("AVC fixture transcode failed: ${failure.get()?.message}", failure.get())
-        assertTrue("AVC fixture output is empty", output.isFile && output.length() > 0L)
+        val muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        val info = MediaCodec.BufferInfo()
+        var muxerStarted = false
+        var outputTrack = -1
+        var frameIndex = 0
+        var inputFinished = false
+        var outputFinished = false
+        try {
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            codec.start()
+            while (!outputFinished) {
+                if (!inputFinished) {
+                    val inputIndex = codec.dequeueInputBuffer(10_000L)
+                    if (inputIndex >= 0) {
+                        if (frameIndex < frameCount) {
+                            val image = codec.getInputImage(inputIndex)
+                                ?: error("AVC encoder did not expose a flexible YUV input image")
+                            try {
+                                val y = image.planes[0]
+                                val u = image.planes[1]
+                                val v = image.planes[2]
+                                for (row in 0 until height) for (column in 0 until width) {
+                                    y.buffer.put(row * y.rowStride + column * y.pixelStride,
+                                        (32 + (column + frameIndex * 3) % 192).toByte())
+                                }
+                                for (row in 0 until height / 2) for (column in 0 until width / 2) {
+                                    u.buffer.put(row * u.rowStride + column * u.pixelStride, 96.toByte())
+                                    v.buffer.put(row * v.rowStride + column * v.pixelStride, 160.toByte())
+                                }
+                            } finally {
+                                image.close()
+                            }
+                            codec.queueInputBuffer(inputIndex, 0, frameSize, frameIndex * 33_333L, 0)
+                            frameIndex++
+                        } else {
+                            codec.queueInputBuffer(inputIndex, 0, 0, frameIndex * 33_333L,
+                                MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputFinished = true
+                        }
+                    }
+                }
+                val outputIndex = codec.dequeueOutputBuffer(info, 10_000L)
+                when {
+                    outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        check(!muxerStarted) { "AVC encoder changed output format more than once" }
+                        outputTrack = muxer.addTrack(codec.outputFormat)
+                        muxer.start()
+                        muxerStarted = true
+                    }
+                    outputIndex >= 0 -> {
+                        val encoded = codec.getOutputBuffer(outputIndex)
+                        if (info.size > 0) {
+                            check(muxerStarted && encoded != null) { "AVC data arrived before output format" }
+                            encoded.position(info.offset)
+                            encoded.limit(info.offset + info.size)
+                            muxer.writeSampleData(outputTrack, encoded, info)
+                        }
+                        outputFinished = (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
+                        codec.releaseOutputBuffer(outputIndex, false)
+                    }
+                }
+            }
+            check(muxerStarted && output.isFile && output.length() > 0L) { "AVC fixture was not muxed" }
+        } finally {
+            runCatching { codec.stop() }
+            codec.release()
+            if (muxerStarted) runCatching { muxer.stop() }
+            muxer.release()
+        }
     }
+
     private fun videoFrameRate(file: File): Float? {
         val extractor = MediaExtractor()
         return try {
