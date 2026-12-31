@@ -74,7 +74,7 @@ internal fun ClipOrganisePanel(
                 organiseMediaKind(track, clip, mimeType)?.let { kind -> Triple(track, clip, kind) }
             }
         }
-        val kindTracks = entries.map { it.first to it.third }.distinctBy { it.first.id }
+        val kindTracks = entries.map { it.first to it.third }.distinctBy { it.first.id to it.second }
             .groupBy({ it.second }, { it.first })
             .mapValues { (_, values) -> values.distinctBy { it.id }.sortedBy { it.index } }
         val trackNumbers = entries.map { (track, _, kind) ->
@@ -145,7 +145,7 @@ internal fun ClipOrganisePanel(
                                             Text("Move", style = MaterialTheme.typography.labelSmall)
                                         }
                                         DropdownMenu(expanded = moveMenuOpen, onDismissRequest = { moveMenuOpen = false }) {
-                                            val compatibleTypes = when (organiseMediaKind(tile.track, tile.clip)) {
+                                            val compatibleTypes = when (tile.label.firstOrNull()?.toString()) {
                                                 "A" -> setOf(TrackType.AUDIO)
                                                 "V" -> setOf(TrackType.VIDEO, TrackType.OVERLAY)
                                                 "I" -> setOf(TrackType.VIDEO, TrackType.OVERLAY)
