@@ -760,7 +760,7 @@ fun Timeline(
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(currentTrackHeight)
+                                    .height(currentTrackHeight.coerceAtLeast(80.dp))
                                     .padding(bottom = 4.dp),
                                 color = semanticColors.onAccent.copy(alpha = 0.98f),
                                 shape = RoundedCornerShape(Radius.sm),
@@ -856,6 +856,7 @@ fun Timeline(
                                                 active = true,
                                                 accent = trackColor,
                                                 compact = true,
+                                                size = 72.dp,
                                                 onClick = { onToggleTrackCollapsed(track.id) }
                                             )
                                         }
