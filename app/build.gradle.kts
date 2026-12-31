@@ -718,6 +718,23 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
             val dependency = rawDependency as? Map<*, *> ?: error("Capability registry dependency is not an object")
             val notice = dependency["notice"] as? Map<*, *> ?: return@forEach
             val coordinate = dependency["coordinate"] as? String ?: error("Notice dependency has no coordinate")
+            if (coordinate.startsWith("native:")) {
+                // Vendored JNI/NDK libraries are not Maven modules and must never
+                // be looked up in releaseRuntimeClasspath. Their binary hashes,
+                // ABI coverage and native build manifests are verified by the
+                // FFmpeg ABI pipeline; this task validates their curated notices.
+                val declaredVersion = dependency["version"] as? String
+                require(!declaredVersion.isNullOrBlank()) {
+                    "Native notice $coordinate has no pinned version"
+                }
+                require(notice["licenseUrl"] is String && (notice["licenseUrl"] as String).isNotBlank()) {
+                    "Native notice $coordinate has no license URL"
+                }
+                require(notice["projectUrl"] is String && (notice["projectUrl"] as String).isNotBlank()) {
+                    "Native notice $coordinate has no project URL"
+                }
+                return@forEach
+            }
             val coordinateParts = coordinate.split(':')
             if (coordinateParts.size == 2) {
                 val resolvedModule = resolved.firstOrNull {

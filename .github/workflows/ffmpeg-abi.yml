@@ -140,7 +140,7 @@ jobs:
               assert match and match.group(1).strip() == machines[abi], f"{abi}/{name}: wrong ELF machine"
           headers = pathlib.Path("app/src/main/cpp/third_party/ffmpeg") / abi / "include"
           assert (headers / "libavutil/avutil.h").is_file()
-          print(f"{abi}: six libraries, hashes, ELF architecture and headers verified")
+          print(f"{abi}: nine libraries, hashes, ELF architecture and headers verified")
           PY
 
       - name: Package this ABI
@@ -178,11 +178,23 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout exact workflow revision
+      - name: Checkout latest Alpha for promotion
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          ref: refs/heads/Alpha
+          fetch-depth: 0
           persist-credentials: true
+      - name: Verify FFmpeg build inputs have not changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- \
+            scripts/build_ffmpeg_android.sh \
+            app/src/main/cpp/CMakeLists.txt \
+            third_party/Media/Codecs/FFmpeg; then
+            echo "::error::FFmpeg build inputs changed while the ABI matrix was running. Re-run the ABI pipeline against the latest Alpha revision."
+            exit 1
+          fi
 
       - name: Configure JDK
         uses: actions/setup-java@v6
@@ -273,6 +285,10 @@ jobs:
             exit 0
           fi
           git commit -m "build: promote verified FFmpeg 9.1 Android ABI packages"
+          # Keep the promotion commit based on the latest Alpha tip if a normal
+          # source commit lands while this job is packaging the four ABIs.
+          git fetch origin Alpha
+          git rebase origin/Alpha
           git push origin HEAD:refs/heads/Alpha
 
       - name: Upload complete four-ABI package
