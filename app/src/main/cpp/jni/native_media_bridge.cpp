@@ -2327,6 +2327,7 @@ Java_com_directorx_editor_nativeengine_NativeMediaBridge_nativeReverseClip(
     const std::string result=result_code<0?failureResult(result_code):"{\"success\":true}";
     return env->NewStringUTF(result.c_str());
 #else
+    (void)include_audio; // The FFmpeg-disabled build cannot consume this option.
     return env->NewStringUTF("{\"success\":false,\"errorCode\":-1}");
 #endif
 }
