@@ -196,7 +196,10 @@ class FFmpegEngine @Inject constructor(
         if (trimStartMs < 0L || trimEndMs <= trimStartMs) return@withContext false
         outputFile.parentFile?.mkdirs()
         withReadablePath(inputUri) { path ->
-            runNative(MEMORY_VIDEO_HEAVY_BYTES, onProgress) { id ->
+            // The native reverse implementation enforces a 256 MiB working-set
+            // ceiling; reserve that same ceiling, not the generic 512 MiB
+            // heavy-video estimate, which can be denied on mid-range devices.
+            runNative(MEMORY_VIDEO_REVERSE_BYTES, onProgress) { id ->
                 NativeMediaBridge.reverseClip(
                     id, path, outputFile.absolutePath, trimStartMs, trimEndMs, 1.0, hasAudio
                 )
@@ -784,6 +787,7 @@ class FFmpegEngine @Inject constructor(
         internal const val MEMORY_AUDIO_HEAVY_BYTES = 256L * 1024L * 1024L
         internal const val MEMORY_VIDEO_PROXY_BYTES = 384L * 1024L * 1024L
         internal const val MEMORY_VIDEO_HEAVY_BYTES = 512L * 1024L * 1024L
+        internal const val MEMORY_VIDEO_REVERSE_BYTES = 256L * 1024L * 1024L
         internal const val MEMORY_SUBTITLE_BYTES = 96L * 1024L * 1024L
         internal const val MEMORY_STREAM_COPY_BYTES = 128L * 1024L * 1024L
         internal const val MEMORY_CONCAT_BYTES = 256L * 1024L * 1024L
