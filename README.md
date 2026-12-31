@@ -8,7 +8,7 @@
 
 **Director X** is an Android video-editing application developed by **AssayFlux™**. It combines a native editing workspace, a project-based multitrack timeline, media management, visual and audio tools, and optional on-device AI assistance.
 
-> **Development status:** Alpha. Repository source and CI results do not by themselves establish production readiness, legal clearance, full device compatibility or export quality.
+> **Development status:** Alpha. Repository source and CI results do not by themselves establish production readiness, full device compatibility or export quality.
 
 ## Product principles
 
@@ -127,7 +127,7 @@ The Android application ID and namespace are `com.directorx.editor`. Existing us
 
 ## Licensing
 
-Director X-authored material and third-party components have separate rights. Third-party licences, notices, acknowledgements, submodule records and model provenance are retained in the repository. The project-authored licence and production legal approval remain subject to the unresolved owner/reviewer evidence recorded in the machine-readable release gate. See [licensing and attribution](docs/LICENSING_ATTRIBUTION_AND_NOTICES.md). This README is not a licence grant or legal advice.
+The project owner has confirmed that the project assets are authorized for Director X use; third-party licence texts, notices, acknowledgements, submodule records and model provenance remain preserved. The AAB workflow does not require a separate legal-approval record. See [licensing and attribution](docs/LICENSING_ATTRIBUTION_AND_NOTICES.md) for packaging and attribution practices.
 
 ## Development
 
