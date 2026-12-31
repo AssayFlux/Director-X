@@ -162,7 +162,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :app:bundleRelease --no-daemon --console=plain --stacktrace --warning-mode all
+          ./gradlew :app:bundleRelease -Pdirectorx.ciReleaseSmoke=true --no-daemon --console=plain --stacktrace --warning-mode all
           mapfile -t bundles < <(find app/build/outputs/bundle/release -type f -name '*.aab' -size +0c -print | sort)
           test "${#bundles[@]}" -eq 1 || { echo "::error::Expected exactly one release AAB; found ${#bundles[@]}."; exit 1; }
           python3 scripts/verify_play_billing_release.py \
