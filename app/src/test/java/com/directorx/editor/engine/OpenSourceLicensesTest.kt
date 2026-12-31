@@ -105,7 +105,25 @@ class OpenSourceLicensesTest {
     }
 
     @Test
-    fun noLegacyWrapperSourceOfferIsAdvertised() {
-        assertTrue(OpenSourceLicenses.dependenciesWithSourceOffers().isEmpty())
+    fun sourceAvailabilityIsScopedToBundledNativeComponents() {
+        // LGPL native libraries need an explicit corresponding-source path.
+        // This is not a legacy wrapper offer: it is required distribution
+        // information for the FFmpeg/FriBidi runtime and the pinned shaper source.
+        val sourceAvailabilityArtifacts = OpenSourceLicenses.dependenciesWithSourceOffers()
+            .map { it.artifact }
+            .toSet()
+
+        assertEquals(
+            setOf(
+                "native:ffmpeg",
+                "native:libfribidi.so",
+                "native:static:libharfbuzz.a",
+            ),
+            sourceAvailabilityArtifacts,
+        )
+        assertTrue(
+            OpenSourceLicenses.dependenciesWithSourceOffers()
+                .all { it.artifact.startsWith("native:") },
+        )
     }
 }
