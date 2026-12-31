@@ -48,6 +48,7 @@ struct JobState {
     std::atomic<double> progress{0.0};
 };
 
+#if DIRECTORX_FFMPEG_AVAILABLE
 void updateJobProgress(const std::shared_ptr<JobState>& job, double progress) {
     if (!job) return;
     const double bounded = std::clamp(progress, 0.0, 0.99);
@@ -57,11 +58,14 @@ void updateJobProgress(const std::shared_ptr<JobState>& job, double progress) {
                                                 std::memory_order_release,
                                                 std::memory_order_relaxed)) {}
 }
+#endif
 
 std::mutex g_jobs_mutex;
 std::unordered_map<jlong, std::shared_ptr<JobState>> g_jobs;
 std::atomic<jlong> g_next_job_id{1};
+#if DIRECTORX_FFMPEG_AVAILABLE
 std::atomic<std::uint64_t> g_output_sequence{0};
+#endif
 
 void throwIllegalArgument(JNIEnv* env, const char* message) {
     jclass cls = env->FindClass("java/lang/IllegalArgumentException");
