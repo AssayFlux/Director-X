@@ -38,6 +38,7 @@ def verify_sources() -> None:
     firebase_client = (ROOT / "app/src/main/java/com/directorx/editor/engine/billing/FirebasePaymentBackend.kt").read_text(encoding="utf-8")
     backend = (ROOT / "backend/functions/src/index.ts").read_text(encoding="utf-8")
     backend_package = (ROOT / "backend/functions/package.json").read_text(encoding="utf-8")
+    model_installer = (ROOT / "app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt").read_text(encoding="utf-8")
     firebase_config = (ROOT / "firebase.json").read_text(encoding="utf-8")
     rules = (ROOT / "firestore.rules").read_text(encoding="utf-8")
 
@@ -84,6 +85,11 @@ def verify_sources() -> None:
         "backend.verifyWatermarkRental",
     ), "Android Play Billing lifecycle")
     require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS), "Firebase callable/RTDN backend")
+    model_payloads = re.findall(r'Payload\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([0-9a-f]{64})"\s*\)', model_installer)
+    if len(model_payloads) != 17:
+        raise RuntimeError(f"Expected 17 SHA-256-pinned Android model payloads; found {len(model_payloads)}.")
+    if len({path for path, _ in model_payloads}) != len(model_payloads):
+        raise RuntimeError("Bundled model installer contains duplicate asset paths.")
     require(firebase_config, (
         '"source": "backend/functions"',
         '"rules": "firestore.rules"',
@@ -143,6 +149,31 @@ def verify_aab(
         if missing_config:
             raise RuntimeError("Release AAB does not contain configured " + ", ".join(missing_config) + ".")
 
+        # Android App Bundle base-module assets must contain the exact payloads
+        # referenced by the app-private installer. Verify byte identity in the
+        # distributable AAB, not only the source tree or Gradle staging directory.
+        model_payloads = re.findall(
+            r'Payload\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([0-9a-f]{64})"\s*\)',
+            (ROOT / "app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt").read_text(encoding="utf-8"),
+        )
+        model_missing = []
+        model_mismatches = []
+        for asset_path, expected_sha256 in model_payloads:
+            bundle_path = f"base/assets/{asset_path}"
+            try:
+                payload = archive.read(bundle_path)
+            except KeyError:
+                model_missing.append(bundle_path)
+                continue
+            actual_sha256 = __import__("hashlib").sha256(payload).hexdigest()
+            if actual_sha256 != expected_sha256:
+                model_mismatches.append(f"{bundle_path} (expected {expected_sha256}, got {actual_sha256})")
+        if model_missing or model_mismatches:
+            details = []
+            if model_missing: details.append("missing: " + ", ".join(model_missing))
+            if model_mismatches: details.append("checksum mismatch: " + "; ".join(model_mismatches))
+            raise RuntimeError("AAB model payload verification failed: " + " | ".join(details))
+
         symbol_prefix = "BUNDLE-METADATA/com.android.tools.build.debugsymbols/"
         symbol_entries = [
             info for info in archive.infolist()
@@ -175,6 +206,7 @@ def verify_aab(
     symbol_manifest.parent.mkdir(parents=True, exist_ok=True)
     symbol_manifest.write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
     print(f"PASS: signed AAB contains Firebase client configuration and all {len(required)} billing identifiers/callables.")
+    print(f"PASS: signed AAB contains all {len(model_payloads)} model payloads with pinned SHA-256 digests.")
     print(f"PASS: AAB embeds {len(symbol_entries)} non-empty native debug-symbol entries ({symbol_bytes} uncompressed bytes).")
     print("PASS: non-empty R8 mapping.txt is available alongside the AAB.")
 
