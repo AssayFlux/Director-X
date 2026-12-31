@@ -1096,6 +1096,10 @@ fun EditorScreen(
                             viewModel.seekTo(track.effectiveTimelineStartMs(clip).coerceAtLeast(0L))
                             if (!state.isPlaying) viewModel.togglePlayback()
                         },
+                        onMoveClip = { clip, targetTrack ->
+                            viewModel.moveClipToTrack(clip.id, targetTrack.id)
+                            viewModel.selectClip(clip.id, targetTrack.id)
+                        },
                         onDismiss = { showClipOrganiser = false },
                         modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
                     )
