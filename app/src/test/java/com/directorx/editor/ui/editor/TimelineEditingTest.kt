@@ -904,11 +904,15 @@ class TimelineEditingTest {
     @Test
     fun `organiser media kind uses MIME metadata for extensionless overlay assets`() {
         val source = clip("organiser-mime", 0L, 0L, 500L, 500L)
-        assertEquals("V", organiseMediaKind(TrackType.OVERLAY, source, "video/mp4"))
-        assertEquals("A", organiseMediaKind(TrackType.OVERLAY, source, "audio/aac"))
-        assertEquals("I", organiseMediaKind(TrackType.OVERLAY, source, "image/heic"))
-        assertEquals("A", organiseMediaKind(TrackType.AUDIO, source, "video/mp4"))
-        assertEquals("V", organiseMediaKind(TrackType.VIDEO, source, null))
+        val overlayTrack = Track(type = TrackType.OVERLAY, index = 0)
+        val audioTrack = Track(type = TrackType.AUDIO, index = 1)
+        val videoTrack = Track(type = TrackType.VIDEO, index = 2)
+
+        assertEquals("V", organiseMediaKind(overlayTrack, source, "video/mp4"))
+        assertEquals("A", organiseMediaKind(overlayTrack, source, "audio/aac"))
+        assertEquals("I", organiseMediaKind(overlayTrack, source, "image/heic"))
+        assertEquals("A", organiseMediaKind(audioTrack, source, "video/mp4"))
+        assertEquals("V", organiseMediaKind(videoTrack, source, null))
     }
 
     @Test
