@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.requiredWidthIn
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -112,6 +113,7 @@ internal fun TimelineTextActionChip(
     val colors = LocalDirectorXColors.current
     Surface(
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             // Apply the minimum before clickable so the actual action node—not
             // just its outer layout—has the full 48dp hit height.
             .requiredWidthIn(min = TouchTarget.minimum)

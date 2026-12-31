@@ -5,9 +5,14 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.media.MediaMuxer
 import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.muxer.BufferInfo as MuxerBufferInfo
+import androidx.media3.muxer.Mp4Muxer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.directorx.editor.engine.segmentation.SegmentationEngine
@@ -232,27 +237,26 @@ class Media3ExportRobustnessInstrumentationTest {
         }
     }
 
+    @androidx.annotation.OptIn(UnstableApi::class)
     private fun createAvcFixture(output: File, variableFrameRate: Boolean = false) {
         val width = 320
         val height = 240
         val frameCount = 60
-        val frameSize = width * height * 3 / 2
         val variableDurationsUs = longArrayOf(16_667L, 50_000L, 33_333L, 33_333L)
         var presentationTimeUs = 0L
-        val codec = MediaCodec.createEncoderByType("video/avc")
-        val format = MediaFormat.createVideoFormat("video/avc", width, height).apply {
+        val codec = MediaCodec.createEncoderByType(MimeTypes.VIDEO_H264)
+        val format = MediaFormat.createVideoFormat(MimeTypes.VIDEO_H264, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
             setInteger(MediaFormat.KEY_BIT_RATE, 1_500_000)
             setInteger(MediaFormat.KEY_FRAME_RATE, 30)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
-        val muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-        val info = MediaCodec.BufferInfo()
-        var muxerStarted = false
+        var muxer: Mp4Muxer? = null
         var outputTrack = -1
         var frameIndex = 0
         var inputFinished = false
         var outputFinished = false
+        val info = MediaCodec.BufferInfo()
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
@@ -279,7 +283,7 @@ class Media3ExportRobustnessInstrumentationTest {
                                 image.close()
                             }
                             val framePtsUs = if (variableFrameRate) presentationTimeUs else frameIndex * 33_333L
-                            codec.queueInputBuffer(inputIndex, 0, frameSize, framePtsUs, 0)
+                            codec.queueInputBuffer(inputIndex, 0, width * height * 3 / 2, framePtsUs, 0)
                             if (variableFrameRate) {
                                 presentationTimeUs += variableDurationsUs[frameIndex % variableDurationsUs.size]
                             }
@@ -295,30 +299,60 @@ class Media3ExportRobustnessInstrumentationTest {
                 val outputIndex = codec.dequeueOutputBuffer(info, 10_000L)
                 when {
                     outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                        check(!muxerStarted) { "AVC encoder changed output format more than once" }
-                        outputTrack = muxer.addTrack(codec.outputFormat)
-                        muxer.start()
-                        muxerStarted = true
+                        check(muxer == null) { "AVC encoder changed output format more than once" }
+                        val codecFormat = codec.outputFormat
+                        val initializationData = listOf("csd-0", "csd-1").mapNotNull { key ->
+                            codecFormat.getByteBuffer(key)?.duplicate()?.let { csd ->
+                                ByteArray(csd.remaining()).also(csd::get)
+                            }
+                        }
+                        check(initializationData.isNotEmpty()) {
+                            "AVC encoder did not provide codec-specific initialization data"
+                        }
+                        val trackFormat = Format.Builder()
+                            .setSampleMimeType(MimeTypes.VIDEO_H264)
+                            .setWidth(width)
+                            .setHeight(height)
+                            .setFrameRate(30f)
+                            .setInitializationData(initializationData)
+                            .build()
+                        muxer = Mp4Muxer.Builder(output.absolutePath).build()
+                        outputTrack = muxer.addTrack(trackFormat)
                     }
                     outputIndex >= 0 -> {
                         val encoded = codec.getOutputBuffer(outputIndex)
                         if (info.size > 0 && (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
-                            check(muxerStarted && encoded != null) { "AVC data arrived before output format" }
+                            check(outputTrack >= 0 && encoded != null) {
+                                "AVC data arrived before output format"
+                            }
+                            val sample = java.nio.ByteBuffer.allocate(info.size)
                             encoded.position(info.offset)
                             encoded.limit(info.offset + info.size)
-                            muxer.writeSampleData(outputTrack, encoded, info)
+                            sample.put(encoded)
+                            sample.flip()
+                            val sampleFlags = if ((info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0) {
+                                C.BUFFER_FLAG_KEY_FRAME
+                            } else {
+                                0
+                            }
+                            muxer.writeSampleData(
+                                outputTrack,
+                                sample,
+                                MuxerBufferInfo(info.presentationTimeUs, info.size, sampleFlags),
+                            )
                         }
                         outputFinished = (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
                         codec.releaseOutputBuffer(outputIndex, false)
                     }
                 }
             }
-            check(muxerStarted && output.isFile && output.length() > 0L) { "AVC fixture was not muxed" }
+            check(muxer != null && output.isFile && output.length() > 0L) {
+                "AVC fixture was not muxed"
+            }
         } finally {
             runCatching { codec.stop() }
             codec.release()
-            if (muxerStarted) runCatching { muxer.stop() }
-            muxer.release()
+            runCatching { muxer?.close() }
         }
     }
 

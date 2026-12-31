@@ -33,6 +33,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -144,6 +145,7 @@ fun DirectorXPrimaryButton(
         ),
         contentPadding = scaledContentPadding,
         modifier = modifier
+            .minimumInteractiveComponentSize()
             // Keep the clickable semantics bounds at their full measured size.
             // Scaling the Material Button itself shrinks its reported touch target
             // while pressed (48dp becomes <48dp), which fails accessibility checks.
@@ -236,6 +238,7 @@ fun DirectorXSecondaryButton(
         ),
         contentPadding = scaledContentPadding,
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .graphicsLayer {
                 scaleX = buttonScale
                 scaleY = buttonScale
@@ -432,6 +435,7 @@ fun DirectorXChromeIconButton(
     )
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .then(buttonModifier)
             // Constrain the clickable node itself. Putting the size modifier after
             // clickable only enlarges its parent layout, leaving a smaller hit target.

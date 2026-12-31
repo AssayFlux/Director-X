@@ -2054,6 +2054,13 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     if (end_ms <= start_ms) { status = AVERROR(EINVAL); goto reverse_cleanup; }
     vi = av_find_best_stream(in, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
     if (vi < 0) { status = vi; goto reverse_cleanup; }
+    // The requested range is relative to the common media presentation origin,
+    // not to each stream's independent start_time. Audio may begin after video.
+    const int64_t media_origin_us = in->start_time != AV_NOPTS_VALUE
+        ? in->start_time
+        : (in->streams[vi]->start_time != AV_NOPTS_VALUE
+            ? av_rescale_q(in->streams[vi]->start_time, in->streams[vi]->time_base, AV_TIME_BASE_Q)
+            : 0);
     ai = with_audio ? av_find_best_stream(in, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0) : AVERROR_STREAM_NOT_FOUND;
     if (with_audio && ai < 0) {
         // The caller may have observed an audio track before trimming. Treat a
@@ -2063,12 +2070,19 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
     }
     if (with_audio && ai >= 0) {
         const AVStream* audio_stream = in->streams[ai];
-        if (audio_stream->duration != AV_NOPTS_VALUE) {
+        if (audio_stream->duration != AV_NOPTS_VALUE && audio_stream->duration > 0) {
+            const int64_t media_origin_audio_ts = av_rescale_q(
+                media_origin_us, AV_TIME_BASE_Q, audio_stream->time_base);
+            const int64_t audio_start_ts = audio_stream->start_time != AV_NOPTS_VALUE
+                ? audio_stream->start_time : media_origin_audio_ts;
+            const int64_t audio_start_ms = av_rescale_q(
+                audio_start_ts - media_origin_audio_ts,
+                audio_stream->time_base, AVRational{1, 1000});
             const int64_t audio_duration_ms = av_rescale_q(
                 audio_stream->duration, audio_stream->time_base, AVRational{1, 1000});
-            // A selected range wholly after the audio stream has ended must
-            // remain a valid silent video reverse, not fail at the audio drain.
-            if (audio_duration_ms > 0 && start_ms >= audio_duration_ms) {
+            const int64_t audio_end_ms = audio_start_ms + audio_duration_ms;
+            // A selected range with no overlap remains a valid video-only reverse.
+            if (end_ms <= audio_start_ms || start_ms >= audio_end_ms) {
                 with_audio = false;
                 ai = AVERROR_STREAM_NOT_FOUND;
             }
@@ -2285,9 +2299,12 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
             while(true){if(interruptJob(job.get()))return AVERROR_EXIT;int r=avcodec_receive_frame(decoder,frame);if(r==AVERROR(EAGAIN)||r==AVERROR_EOF)return 0;if(r<0)return r;
                 int64_t ts=frame->best_effort_timestamp;
                 if(ts==AV_NOPTS_VALUE)ts=frame->pts;
-                const int64_t origin=stream->start_time==AV_NOPTS_VALUE?0:stream->start_time;
-                const int64_t start=origin+av_rescale_q(start_ms,AVRational{1,1000},stream->time_base);
-                const int64_t end=origin+av_rescale_q(end_ms,AVRational{1,1000},stream->time_base);
+                const int64_t origin = av_rescale_q(
+                    media_origin_us, AV_TIME_BASE_Q, stream->time_base);
+                const int64_t start = origin + av_rescale_q(
+                    start_ms, AVRational{1, 1000}, stream->time_base);
+                const int64_t end = origin + av_rescale_q(
+                    end_ms, AVRational{1, 1000}, stream->time_base);
                 if(ts!=AV_NOPTS_VALUE && (ts<start || ts>=end)){av_frame_unref(frame);continue;}
                 if(ts!=AV_NOPTS_VALUE) {
                     frame->pts = stream->codecpar->codec_type == AVMEDIA_TYPE_AUDIO
@@ -2302,7 +2319,7 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
             }
         };
         // Seek close to the requested start, then discard pre-roll frames by timestamp.
-        const int64_t input_origin = in->start_time == AV_NOPTS_VALUE ? 0 : in->start_time;
+        const int64_t input_origin = media_origin_us;
         const int64_t seek_ts = input_origin +
             av_rescale_q(start_ms, AVRational{1,1000}, AV_TIME_BASE_Q);
         failure_stage = "seek input";
