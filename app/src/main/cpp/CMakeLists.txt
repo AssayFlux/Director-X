@@ -67,12 +67,22 @@ target_include_directories(directorx_media PRIVATE "${CMAKE_CURRENT_LIST_DIR}/co
 set(DIRECTORX_FFMPEG_LIB_DIR "${CMAKE_CURRENT_LIST_DIR}/../jniLibs/${ANDROID_ABI}")
 set(DIRECTORX_FFMPEG_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}/third_party/ffmpeg/${ANDROID_ABI}/include")
 set(DIRECTORX_FFMPEG_COMPONENTS avutil swresample swscale avcodec avformat avfilter)
+set(DIRECTORX_SUBTITLE_COMPONENTS ass freetype fribidi)
 set(DIRECTORX_FFMPEG_RUNTIME_READY TRUE)
 foreach(component IN LISTS DIRECTORX_FFMPEG_COMPONENTS)
     set(library_path "${DIRECTORX_FFMPEG_LIB_DIR}/lib${component}.so")
     if(EXISTS "${library_path}")
         add_library(directorx_ffmpeg_${component} SHARED IMPORTED GLOBAL)
         set_target_properties(directorx_ffmpeg_${component} PROPERTIES IMPORTED_LOCATION "${library_path}")
+    else()
+        set(DIRECTORX_FFMPEG_RUNTIME_READY FALSE)
+    endif()
+endforeach()
+foreach(component IN LISTS DIRECTORX_SUBTITLE_COMPONENTS)
+    set(library_path "${DIRECTORX_FFMPEG_LIB_DIR}/lib${component}.so")
+    if(EXISTS "${library_path}")
+        add_library(directorx_subtitle_${component} SHARED IMPORTED GLOBAL)
+        set_target_properties(directorx_subtitle_${component} PROPERTIES IMPORTED_LOCATION "${library_path}")
     else()
         set(DIRECTORX_FFMPEG_RUNTIME_READY FALSE)
     endif()
@@ -108,7 +118,7 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
     string(JSON DIRECTORX_FFMPEG_NETWORK ERROR_VARIABLE DIRECTORX_FFMPEG_MANIFEST_ERROR
         GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" network)
     if(DIRECTORX_FFMPEG_MANIFEST_ERROR OR
-       NOT "${DIRECTORX_FFMPEG_LICENSE_PROFILE}" STREQUAL "LGPL-only; GPL/version3/nonfree disabled" OR
+       NOT "${DIRECTORX_FFMPEG_LICENSE_PROFILE}" STREQUAL "LGPL-only; GPL/version3/nonfree disabled; libass ISC; FreeType FTL; FriBidi LGPL-2.1+" OR
        NOT "${DIRECTORX_FFMPEG_AUTODETECT}" STREQUAL "OFF" OR
        NOT "${DIRECTORX_FFMPEG_NETWORK}" STREQUAL "OFF")
         message(FATAL_ERROR "FFmpeg manifest violates Director X's LGPL-only, no-autodetect, offline build policy.")
@@ -186,10 +196,21 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
         "Verified FFmpeg ABI ${ANDROID_ABI}: NDK ${DIRECTORX_ACTIVE_NDK_VERSION}, built API ${DIRECTORX_FFMPEG_MANIFEST_API}, app API ${DIRECTORX_RESOLVED_APP_NATIVE_API}.")
     string(JSON DIRECTORX_FFMPEG_SCHEMA ERROR_VARIABLE DIRECTORX_FFMPEG_SCHEMA_ERROR
         GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" schemaVersion)
-    if(DIRECTORX_FFMPEG_SCHEMA_ERROR OR NOT DIRECTORX_FFMPEG_SCHEMA EQUAL 2)
-        message(FATAL_ERROR "FFmpeg manifest schema must be version 2 with verified loader SONAMEs.")
+    if(DIRECTORX_FFMPEG_SCHEMA_ERROR OR NOT DIRECTORX_FFMPEG_SCHEMA EQUAL 3)
+        message(FATAL_ERROR "FFmpeg manifest schema must be version 3 with verified FFmpeg and subtitle renderer SONAMEs.")
     endif()
-    foreach(component IN LISTS DIRECTORX_FFMPEG_COMPONENTS)
+    string(JSON DIRECTORX_SUBTITLE_RENDERER_ENABLED ERROR_VARIABLE subtitle_renderer_error
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer enabled)
+    string(JSON DIRECTORX_SUBTITLE_RENDERER_NAME ERROR_VARIABLE subtitle_renderer_error
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer renderer)
+    string(JSON DIRECTORX_SUBTITLE_RENDERER_LINKAGE ERROR_VARIABLE subtitle_renderer_error
+        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer linkage)
+    if(subtitle_renderer_error OR NOT DIRECTORX_SUBTITLE_RENDERER_ENABLED OR
+       NOT "${DIRECTORX_SUBTITLE_RENDERER_NAME}" STREQUAL "libass" OR
+       NOT "${DIRECTORX_SUBTITLE_RENDERER_LINKAGE}" STREQUAL "shared")
+        message(FATAL_ERROR "FFmpeg package does not declare a dynamically linked libass subtitle renderer.")
+    endif()
+    foreach(component IN LISTS DIRECTORX_FFMPEG_COMPONENTS DIRECTORX_SUBTITLE_COMPONENTS)
         set(library_path "${DIRECTORX_FFMPEG_LIB_DIR}/lib${component}.so")
         string(JSON expected_hash ERROR_VARIABLE hash_error
             GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" librariesSha256 "${component}")
@@ -214,6 +235,13 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
     if(NOT EXISTS "${DIRECTORX_FFMPEG_INCLUDE_DIR}/config.h")
         message(FATAL_ERROR "FFmpeg runtime libraries exist but configured headers are missing.")
     endif()
+    file(READ "${DIRECTORX_FFMPEG_INCLUDE_DIR}/config_components.h" DIRECTORX_FFMPEG_COMPONENT_CONFIG)
+    file(READ "${DIRECTORX_FFMPEG_INCLUDE_DIR}/config.h" DIRECTORX_FFMPEG_CONFIG)
+    if(NOT DIRECTORX_FFMPEG_COMPONENT_CONFIG MATCHES "#define CONFIG_SUBTITLES_FILTER 1" OR
+       NOT DIRECTORX_FFMPEG_COMPONENT_CONFIG MATCHES "#define CONFIG_ASS_FILTER 1" OR
+       NOT DIRECTORX_FFMPEG_CONFIG MATCHES "#define CONFIG_LIBASS 1")
+        message(FATAL_ERROR "FFmpeg subtitle filters are not enabled in the promoted native configuration.")
+    endif()
     foreach(header IN ITEMS
         libavformat/avformat.h libavcodec/avcodec.h libavutil/avutil.h
         libavfilter/avfilter.h libswresample/swresample.h libswscale/swscale.h)
@@ -225,7 +253,8 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
     target_compile_definitions(directorx_media PRIVATE DIRECTORX_FFMPEG_AVAILABLE=1)
     target_link_libraries(directorx_media PRIVATE
         directorx_ffmpeg_avfilter directorx_ffmpeg_avformat directorx_ffmpeg_avcodec
-        directorx_ffmpeg_swscale directorx_ffmpeg_swresample directorx_ffmpeg_avutil)
+        directorx_ffmpeg_swscale directorx_ffmpeg_swresample directorx_ffmpeg_avutil
+        directorx_subtitle_ass directorx_subtitle_freetype directorx_subtitle_fribidi)
 
     # MOLI's Android LENS, ORBIT and FORGE adapters use the same pinned in-process FFmpeg C API.
     # They are only registered when all six runtime libraries and headers exist.
