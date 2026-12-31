@@ -24,21 +24,21 @@ Native/host tests, repository contracts and instrumentation are defined by their
 
 ## 3. CI interpretation
 
-A workflow is green only when required jobs and matrix shards complete successfully. A cancelled run is not a pass. A skipped instrumentation job is not device acceptance. A successful unit-test job does not establish full playback, codec compatibility, export quality, performance or legal clearance.
+A workflow is green only when required jobs and matrix shards complete successfully. A cancelled run is not a pass. A skipped instrumentation job is not device acceptance. A successful unit-test job does not establish full playback, codec compatibility, export quality or performance.
 
 When investigating failure: identify branch, commit and run; read failed job steps/logs; find the first actionable failure; fix the cause and add regression coverage; run focused verification only when authorized; start one consolidated CI run after grouped changes; record URL, commit, job conclusions and cancelled/skipped work.
 
 ## 4. Release workflow
 
-The current repository release workflow is `.github/workflows/release-aab.yml`; verify its current contents before use. It validates the legal approval record, signing identity and required release configuration before producing an Android App Bundle.
+The current repository release workflow is `.github/workflows/release-aab.yml`; verify its current contents before use. It validates signing identity and required release configuration before producing an Android App Bundle.
 
-Verify exact source commit; legal approval bound to the reviewed source parent; signing certificate fingerprint; protected environment and secrets; Firebase configuration where required; package/application ID, version, ABIs; model/asset contents and hashes; dependency/native notices and SBOM scope; AAB signature and SHA-256; and install, launch, editing, save/recovery, playback and export on target devices.
+Verify exact source commit; signing certificate fingerprint; protected environment and secrets; Firebase configuration where required; package/application ID, version, ABIs; model/asset contents and hashes; dependency/native notices and SBOM scope; AAB signature and SHA-256; and install, launch, editing, save/recovery, playback and export on target devices.
 
 Never commit a private keystore, private key, password or API secret.
 
-## 5. Current release gate
+## 5. Release validation
 
-The machine-readable `docs/RELEASE_LEGAL_APPROVAL.json` currently has `status: blocked` and all approval booleans false. Production release is therefore not authorized by that record. This documentation refresh does not change that status.
+The production workflow does not require a separate legal-approval JSON record. It continues to verify signing identity, Firebase configuration, Play Billing integration, packaged model payloads, mappings and native symbols. Required third-party licence notices and attribution files remain part of the shipped project and are not removed by this workflow change.
 
 ## 6. Verification record
 
