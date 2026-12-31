@@ -1,6 +1,7 @@
 package com.directorx.editor.ui.editor
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -116,8 +117,9 @@ internal fun ClipOrganisePanel(
             } else if (!collapsed) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(tiles, key = { it.clip.id }) { tile ->
+                        var moveMenuOpen by remember(tile.clip.id) { mutableStateOf(false) }
                         Surface(
-                            modifier = Modifier.width(76.dp).height(74.dp).clickable { onSelectClip(tile.track, tile.clip) },
+                            modifier = Modifier.width(76.dp).height(74.dp).pointerInput(tile.clip.id) { detectTapGestures(onLongPress = { moveMenuOpen = true }) }.clickable { onSelectClip(tile.track, tile.clip) },
                             shape = RoundedCornerShape(10.dp),
                             color = if (tile.clip.id == selectedClipId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                             tonalElevation = 2.dp,
@@ -128,7 +130,6 @@ internal fun ClipOrganisePanel(
                                     IconButton(onClick = { onAuditionClip(tile.track, tile.clip) }, modifier = Modifier.size(30.dp)) {
                                         Icon(Icons.Default.PlayArrow, contentDescription = "Preview or play ${tile.label}")
                                     }
-                                    var moveMenuOpen by remember(tile.clip.id) { mutableStateOf(false) }
                                     Box {
                                         TextButton(onClick = { moveMenuOpen = true }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)) {
                                             Text("Move", style = MaterialTheme.typography.labelSmall)
