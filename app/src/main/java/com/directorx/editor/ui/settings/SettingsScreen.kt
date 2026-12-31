@@ -27,6 +27,8 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -168,8 +170,19 @@ fun SettingsScreen(
     val whisperModelState by viewModel.whisperModelState.collectAsStateWithLifecycle()
     val segmentationModelState by viewModel.segmentationModelState.collectAsStateWithLifecycle()
     val tapSegmentModelState by viewModel.tapSegmentModelState.collectAsStateWithLifecycle()
-    val offlineTtsReady = viewModel.isOfflineTtsModelInstalled()
-    val graniteTtmReady = viewModel.isGraniteTtmModelInstalled()
+    // Bundled-model verification walks model manifests and payload files. Keep that
+    // filesystem work off the main thread: Settings recomposes frequently while
+    // scrolling, and repeating it synchronously can stall Compose for tens of seconds.
+    val offlineTtsReady by produceState(initialValue = false, viewModel) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { viewModel.isOfflineTtsModelInstalled() }.getOrDefault(false)
+        }
+    }
+    val graniteTtmReady by produceState(initialValue = false, viewModel) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { viewModel.isGraniteTtmModelInstalled() }.getOrDefault(false)
+        }
+    }
     val context = LocalContext.current
     val selectedLanguageTag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         context.getSystemService(android.app.LocaleManager::class.java)
