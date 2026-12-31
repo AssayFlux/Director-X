@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <android/log.h>
 #include <atomic>
 #include <algorithm>
 #include <cstring>
@@ -209,6 +210,8 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
         AVStream* in_stream = input->streams[source_index];
         AVStream* out_stream = output->streams[stream_map[source_index]];
         const int64_t timestamp = packet->dts != AV_NOPTS_VALUE ? packet->dts : packet->pts;
+        const int64_t presentation_timestamp = packet->pts != AV_NOPTS_VALUE
+            ? packet->pts : packet->dts;
         const int64_t stream_origin = in_stream->start_time != AV_NOPTS_VALUE
             ? in_stream->start_time
             : av_rescale_q(input->start_time == AV_NOPTS_VALUE ? 0 : input->start_time,
@@ -217,9 +220,23 @@ int streamCopyTrim(const std::string& input_path, const std::string& output_path
             av_rescale_q(start_ms, AVRational{1, 1000}, in_stream->time_base);
         const int64_t end_ts = stream_origin +
             av_rescale_q(end_ms, AVRational{1, 1000}, in_stream->time_base);
-        if (timestamp != AV_NOPTS_VALUE && timestamp >= end_ts) {
+        // DTS may precede presentation by several frames on B-frame video.
+        // Enforce the trim boundary on PTS, otherwise a packet with an earlier
+        // decode timestamp can extend the video track past the shared A/V end.
+        if (presentation_timestamp != AV_NOPTS_VALUE && presentation_timestamp >= end_ts) {
             av_packet_unref(packet);
             continue;
+        }
+        // A packet beginning before the end can still advertise a duration that
+        // extends beyond it. Clamp that final packet so each stream ends at the
+        // same requested presentation boundary (without re-encoding the sample).
+        if (packet->duration > 0 && presentation_timestamp != AV_NOPTS_VALUE) {
+            const int64_t remaining = end_ts - presentation_timestamp;
+            if (remaining <= 0) {
+                av_packet_unref(packet);
+                continue;
+            }
+            if (packet->duration > remaining) packet->duration = remaining;
         }
         // Preserve the preceding video keyframe when seeking backward. It gives
         // stream-copy outputs a decodable GOP boundary, matching FFmpeg's -c copy
@@ -2341,8 +2358,9 @@ reverse_cleanup:
     if (status < 0) {
         char error_text[AV_ERROR_MAX_STRING_SIZE] = {};
         av_strerror(status, error_text, sizeof(error_text));
-        av_log(nullptr, AV_LOG_ERROR, "reverse pipeline failed at %s: %s (%d)\n",
-               failure_stage, error_text, status);
+        __android_log_print(ANDROID_LOG_ERROR, "FFmpegEngine",
+                            "reverse pipeline failed at %s: %s (%d)",
+                            failure_stage, error_text, status);
         std::remove(output_path.c_str());
     }
     return status;
