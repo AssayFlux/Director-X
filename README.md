@@ -187,6 +187,7 @@ The following tables are generated from `scripts/capability_registry.json`. They
 | libass subtitle renderer | 0.17.4 | ASS/SSA subtitle parsing, shaping and rendering for FFmpeg subtitles filter |
 | FreeType subtitle font engine | 2.13.3 | Font rasterization for libass subtitle rendering |
 | FriBidi subtitle text layout | 1.0.16 | Unicode bidirectional text layout for libass subtitle rendering |
+| HarfBuzz subtitle shaping engine | 10.2.0 | Complex-script shaping for libass subtitle rendering |
 <!-- capability-registry:dependencies:end -->
 
 ## Android 17 audio hardening smoke check
