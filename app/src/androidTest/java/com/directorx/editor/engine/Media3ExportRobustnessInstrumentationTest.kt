@@ -32,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.FileOutputStream
 import kotlin.math.abs
 
 /** Device contract for the real speed-export frame-rate cap and encoder path. */
@@ -316,8 +317,11 @@ class Media3ExportRobustnessInstrumentationTest {
                             .setFrameRate(30f)
                             .setInitializationData(initializationData)
                             .build()
-                        muxer = Mp4Muxer.Builder(output.absolutePath).build()
-                        outputTrack = muxer.addTrack(trackFormat)
+                        val createdMuxer = requireNotNull(Mp4Muxer.Builder(FileOutputStream(output)).build()) {
+                            "Unable to create AVC fixture MP4 muxer"
+                        }
+                        muxer = createdMuxer
+                        outputTrack = createdMuxer.addTrack(trackFormat)
                     }
                     outputIndex >= 0 -> {
                         val encoded = codec.getOutputBuffer(outputIndex)
@@ -335,7 +339,7 @@ class Media3ExportRobustnessInstrumentationTest {
                             } else {
                                 0
                             }
-                            muxer.writeSampleData(
+                            checkNotNull(muxer) { "AVC muxer was unavailable while writing encoded samples" }.writeSampleData(
                                 outputTrack,
                                 sample,
                                 MuxerBufferInfo(info.presentationTimeUs, info.size, sampleFlags),
