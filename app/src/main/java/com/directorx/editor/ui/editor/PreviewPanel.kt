@@ -676,19 +676,24 @@ fun PreviewPanel(
                         .requiredHeight(72.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DirectorXChromeIconButton(
-                        icon = Icons.Default.Repeat,
-                        contentDescription = stringResource(
+                    Box(
+                        modifier = Modifier.requiredSize(width = 64.dp, height = 72.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DirectorXChromeIconButton(
+                            icon = Icons.Default.Repeat,
+                            contentDescription = stringResource(
                             if (isLooping) R.string.preview_disable_loop else R.string.preview_enable_loop
                         ),
-                        onClick = onToggleLoop,
-                        tint = if (isLooping) semanticColors.accent else semanticColors.subtext,
-                        containerColor = if (isLooping) semanticColors.accent.copy(alpha = 0.14f) else Color.Transparent,
-                        borderColor = Color.Transparent,
-                        shape = RoundedCornerShape(Radius.sm),
-                        size = 64.dp,
-                        iconSize = 19.dp,
-                    )
+                            onClick = onToggleLoop,
+                            tint = if (isLooping) semanticColors.accent else semanticColors.subtext,
+                            containerColor = if (isLooping) semanticColors.accent.copy(alpha = 0.14f) else Color.Transparent,
+                            borderColor = Color.Transparent,
+                            shape = RoundedCornerShape(Radius.sm),
+                            size = TouchTarget.minimum,
+                            iconSize = 19.dp,
+                        )
+                    }
                     if (!compactControls) Spacer(modifier = Modifier.weight(1f))
                 DirectorXChromeIconButton(
                     icon = Icons.Default.SkipPrevious,
