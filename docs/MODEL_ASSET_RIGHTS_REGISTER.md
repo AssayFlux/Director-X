@@ -4,11 +4,11 @@
 **Reviewed source baseline:** `3937312022de0800ae15b9b3fe7074698499f38f`  
 **Owner confirmation:** The project owner has confirmed that the listed assets are authorized for Director X use. This register remains an engineering provenance, integrity and attribution inventory; it is not a separate release-approval gate.
 
-This is an artifact-level release-control register. The Android bundle is configured in `app/build.gradle.kts` and currently contains 17 model/sidecar payload files. The source build manifest and final signed package must be reconciled for each release. A checksum proves byte identity, not provenance. The project owner's authorization is the basis for including these assets in Director X; preserve the source, licence and attribution records listed below.
+This is an artifact-level provenance and integrity register. The Android bundle is configured in `app/build.gradle.kts` and currently contains 17 model/sidecar payload files. The source build manifest and final signed package must be reconciled for each release. A checksum proves byte identity, not provenance. The project owner's authorization is the basis for including these assets in Director X; preserve the source, licence and attribution records listed below.
 
 ## Android bundled payloads
 
-| Asset | SHA-256 | Evidence and unresolved rights |
+| Asset | SHA-256 | Source/provenance and attribution notes |
 |---|---|---|
 | Silero VAD `model.onnx` | `a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808` | Intake record maps to `onnx-community/silero-vad` revision `730bca06348210595fb8cc15f28538707e58abbb` and identifies MIT. Verify exact model card, file mapping and attribution before distribution. |
 | YAMNet TFLite | `141fba1cdaae842c816f28edc4937e8b4f0af4c8df21862ccc6b52dc567993c3` | Intake identifies Apache-2.0 TensorFlow model artifact. Preserve copyright and licence notice; verify exact release package. |
@@ -18,15 +18,15 @@ This is an artifact-level release-control register. The Android bundle is config
 | Whisper multilingual encoder | `6642befb640f950d4a8cbbd17834d59e7e75f575b81ccf213e06b050623ab1dd` | Pinned ONNX-community revision `6d4fb5abc94227ee92e43fc5091278851eadf8a0`; upstream Whisper weights are identified as MIT. Verify conversion mapping and notices. |
 | Whisper multilingual decoder | `ab79e3f2a9a3d98f159f853a3172120a38af7eb5f7863d706aa7d39c228f009e` | Same pinned revision as encoder. Verify exact file mapping and terms for converted artifact. |
 | Whisper tokenizer JSON | `27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566` | Build-fetched from immutable revision; 2,480,466 bytes. Treat as a separate sidecar and include required attribution. |
-| SAM 2 Hiera Tiny encoder | `4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5` | Exact checkpoint/revision and ONNX conversion mapping need evidence. Source-code licence alone is insufficient. **Rights review required.** |
-| SAM 2 Hiera Tiny decoder | `0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247` | Same family; verify exact checkpoint, conversion and weight terms. **Rights review required.** |
-| MediaPipe Selfie Segmenter TFLite | `191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b` | Exact source revision and file-to-upstream mapping are not fully evidenced. **Rights review required.** |
-| Kokoro ONNX weights | `e0530c5031c03c5dc957edfc6d72582c2246e9b4566643ff67eeb03610c11641` | Public base model card identifies Apache-2.0, but exact ONNX conversion/revision must be matched. **Rights review required.** |
-| Kokoro `voices.bin` | `a372c67b056ef0b695c375d39b99630d23fb07ad4c8d87aa32a19a62fca523ad` | Voice/speaker and training-data terms may be separate from base model. **Rights review required.** |
-| Kokoro `tokens.txt` | `4f31c71282d14af4e926cd12462078fe9d20d00c589e63fe2750a8f56d6d7f7b` | Sidecar source and applicable licence need separate evidence. **Rights review required.** |
-| Piper Lessac ONNX voice | `96a843df9c4da007e0fc224816cc6020fdc3482b47cb2684b8aab11fec8385ca` | Repository MIT metadata does not settle voice/dataset rights. Pin exact voice revision and review the separate dataset licence. **Rights review required.** |
-| Piper `tokens.txt` | `87c8ef66eae5473ed0cc0366b3964c736ca6c5f676c979522ea31234e47430b9` | Exact source and licence coverage need evidence. **Rights review required.** |
-| English US lexicon | `8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a` | Identify source dictionary/lexicon, attribution and database rights. **Rights review required.** |
+| SAM 2 Hiera Tiny encoder | `4fda6e68561e27808cedffa8689749a622bba5f11ba66f4ca4e3a8a9f6360db5` | Exact checkpoint/revision and ONNX conversion mapping need evidence. Source-code licence alone is insufficient. Owner authorization confirmed; retain exact source and attribution records. |
+| SAM 2 Hiera Tiny decoder | `0ae944e08e55814c19afa4d143ef07b1a3dbad2decd77c15ec3ab220b9f57247` | Same family; verify exact checkpoint, conversion and weight terms. Owner authorization confirmed; retain exact source and attribution records. |
+| MediaPipe Selfie Segmenter TFLite | `191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b` | Exact source revision and file-to-upstream mapping are not fully evidenced. Owner authorization confirmed; retain exact source and attribution records. |
+| Kokoro ONNX weights | `e0530c5031c03c5dc957edfc6d72582c2246e9b4566643ff67eeb03610c11641` | Public base model card identifies Apache-2.0, but exact ONNX conversion/revision must be matched. Owner authorization confirmed; retain exact source and attribution records. |
+| Kokoro `voices.bin` | `a372c67b056ef0b695c375d39b99630d23fb07ad4c8d87aa32a19a62fca523ad` | Voice/speaker and training-data terms may be separate from base model. Owner authorization confirmed; retain exact source and attribution records. |
+| Kokoro `tokens.txt` | `4f31c71282d14af4e926cd12462078fe9d20d00c589e63fe2750a8f56d6d7f7b` | Sidecar source and applicable licence need separate evidence. Owner authorization confirmed; retain exact source and attribution records. |
+| Piper Lessac ONNX voice | `96a843df9c4da007e0fc224816cc6020fdc3482b47cb2684b8aab11fec8385ca` | Repository MIT metadata does not settle voice/dataset rights. Pin exact voice revision and review the separate dataset licence. Owner authorization confirmed; retain exact source and attribution records. |
+| Piper `tokens.txt` | `87c8ef66eae5473ed0cc0366b3964c736ca6c5f676c979522ea31234e47430b9` | Exact source and licence coverage need evidence. Owner authorization confirmed; retain exact source and attribution records. |
+| English US lexicon | `8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a` | Identify source dictionary/lexicon, attribution and database rights. Owner authorization confirmed; retain exact source and attribution records. |
 
 ## Other model artifacts
 
@@ -64,6 +64,6 @@ A publisher licence label is a lead, not proof that a converted or repackaged fi
 
 ## Public repository exposure
 
-The repository is public. Model payloads committed to public Git/LFS history may be downloaded independently of the Google Play release workflow. A blocked AAB approval does not block access to files already present in a public repository. Changing visibility or deleting files from the latest tree cannot recall existing clones, forks, caches or downloads.
+The repository is public. Model payloads committed to public Git/LFS history may be downloaded independently of the Google Play release workflow. The production AAB workflow is not a gate on public repository access. Changing visibility or deleting files from the latest tree cannot recall existing clones, forks, caches or downloads.
 
 **Packaging rule:** this register is not a CI/AAB approval gate. The project owner has confirmed authorization for Director X use. Keep exact source/revision and checksum records, and preserve applicable upstream copyright, licence and attribution notices in the distributed package. Assets not currently included in the 17-file Android bundle remain excluded unless separately enabled by engineering.
