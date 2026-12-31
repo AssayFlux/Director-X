@@ -118,7 +118,7 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
     string(JSON DIRECTORX_FFMPEG_NETWORK ERROR_VARIABLE DIRECTORX_FFMPEG_MANIFEST_ERROR
         GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" network)
     if(DIRECTORX_FFMPEG_MANIFEST_ERROR OR
-       NOT "${DIRECTORX_FFMPEG_LICENSE_PROFILE}" STREQUAL "LGPL-only; GPL/version3/nonfree disabled; libass ISC; FreeType FTL; FriBidi LGPL-2.1+" OR
+       NOT "${DIRECTORX_FFMPEG_LICENSE_PROFILE}" STREQUAL "LGPL-only; GPL/version3/nonfree disabled; libass ISC; FreeType FTL; FriBidi LGPL-2.1+; HarfBuzz MIT/ISC" OR
        NOT "${DIRECTORX_FFMPEG_AUTODETECT}" STREQUAL "OFF" OR
        NOT "${DIRECTORX_FFMPEG_NETWORK}" STREQUAL "OFF")
         message(FATAL_ERROR "FFmpeg manifest violates Director X's LGPL-only, no-autodetect, offline build policy.")
@@ -205,7 +205,7 @@ if(DIRECTORX_FFMPEG_RUNTIME_READY)
         GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer renderer)
     string(JSON DIRECTORX_SUBTITLE_RENDERER_LINKAGE ERROR_VARIABLE subtitle_renderer_error
         GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer linkage)
-    if(subtitle_renderer_error OR NOT DIRECTORX_SUBTITLE_RENDERER_ENABLED OR
+    string(JSON DIRECTORX_HARFBUZZ_ENABLED ERROR_VARIABLE subtitle_renderer_error\n        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer harfbuzz)\n    string(JSON DIRECTORX_HARFBUZZ_VERSION ERROR_VARIABLE subtitle_renderer_error\n        GET "${DIRECTORX_FFMPEG_MANIFEST_JSON}" subtitleRenderer harfbuzzVersion)\n    if(subtitle_renderer_error OR NOT DIRECTORX_SUBTITLE_RENDERER_ENABLED OR\n       NOT DIRECTORX_HARFBUZZ_ENABLED OR NOT "${DIRECTORX_HARFBUZZ_VERSION}" STREQUAL "10.2.0" OR
        NOT "${DIRECTORX_SUBTITLE_RENDERER_NAME}" STREQUAL "libass" OR
        NOT "${DIRECTORX_SUBTITLE_RENDERER_LINKAGE}" STREQUAL "shared")
         message(FATAL_ERROR "FFmpeg package does not declare a dynamically linked libass subtitle renderer.")
