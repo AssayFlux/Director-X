@@ -1,6 +1,7 @@
 package com.directorx.editor
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -38,6 +39,10 @@ class DirectorXSmokeTest {
     @Test
     fun projectEditorExportAndSettingsSurfacesOpen() {
         compose.onNodeWithTag(DirectorXTestTags.PROJECTS_SCREEN).assertIsDisplayed()
+        // The hero CTA replaces the two-column shortcut grid on phone widths;
+        // this also prevents narrow, inaccessible cards on compact layouts.
+        compose.onAllNodesWithTag(DirectorXTestTags.PROJECTS_TEMPLATE_SHORTCUT)
+            .assertCountEquals(0)
         // The dashboard hero is vertically scrollable. Bring the paired action
         // row fully into the viewport before running touch-target validation;
         // partially clipped off-screen controls are not usable targets yet.

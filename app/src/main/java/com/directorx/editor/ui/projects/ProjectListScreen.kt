@@ -1368,6 +1368,7 @@ private fun ProjectTemplateShortcut(
                 shape = RoundedCornerShape(Radius.md)
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .testTag(DirectorXTestTags.PROJECTS_TEMPLATE_SHORTCUT)
             .semantics { contentDescription = name }
             .padding(Spacing.md),
         verticalArrangement = Arrangement.SpaceBetween

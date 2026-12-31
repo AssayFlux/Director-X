@@ -8,6 +8,7 @@ object DirectorXTestTags {
     const val PROJECTS_CREATE_PROJECT = "projects.createProject"
     const val PROJECTS_IMPORT_TEMPLATE = "projects.importTemplate"
     const val PROJECTS_TEMPLATES = "projects.templates"
+    const val PROJECTS_TEMPLATE_SHORTCUT = "projects.template_shortcut"
     const val PROJECT_CARD_PREFIX = "projects.card."
     const val PROJECTS_SETTINGS = "projects.settings"
     const val CRASH_REPORT_BANNER = "projects.crashReport"
