@@ -20,7 +20,8 @@ jobs:
     name: Verify signing identity and package production AAB
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-    environment: directorx-production-signing-v2
+    if: github.ref == 'refs/heads/Alpha'
+    environment: Director-X Play AAB Production
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -69,6 +70,33 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v6
+      - name: Validate Firebase client identity and deployed billing backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re
+          app_id = os.environ["DIRECTORX_FIREBASE_APP_ID"].strip()
+          project_id = os.environ["DIRECTORX_FIREBASE_PROJECT_ID"].strip()
+          api_key = os.environ["DIRECTORX_FIREBASE_API_KEY"].strip()
+          parts = app_id.split(":")
+          if len(parts) != 4 or parts[0] != "1" or not parts[1].isdigit() or parts[2] != "android" or not re.fullmatch(r"[0-9a-fA-F]+", parts[3]):
+              raise SystemExit("DIRECTORX_FIREBASE_APP_ID is not a valid Firebase Android app ID.")
+          if not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", project_id):
+              raise SystemExit("DIRECTORX_FIREBASE_PROJECT_ID is not a valid Firebase project ID.")
+          if not api_key.startswith("AIza") or len(api_key) < 30:
+              raise SystemExit("DIRECTORX_FIREBASE_API_KEY does not look like a Google API key.")
+          print("Firebase Android app ID, project ID and API key format validated; values withheld.")
+          PY
+          region="${DIRECTORX_FIREBASE_FUNCTIONS_REGION:-us-central1}"
+          endpoint="https://${region}-${DIRECTORX_FIREBASE_PROJECT_ID}.cloudfunctions.net/getMyEntitlements"
+          status="$(curl --silent --show-error --output "$RUNNER_TEMP/firebase-callable-probe.json" --write-out '%{http_code}' \
+            --request POST --header 'Content-Type: application/json' --data '{"data":{}}' "$endpoint")"
+          case "$status" in
+            400|401) echo "PASS: deployed getMyEntitlements callable is reachable and rejects the unauthenticated probe (HTTP $status)." ;;
+            404) echo "::error::Firebase billing callable getMyEntitlements is not deployed in the configured project/region (HTTP 404)."; exit 1 ;;
+            *) echo "::error::Firebase callable probe returned unexpected HTTP $status."; exit 1 ;;
+          esac
       - name: Validate signing inputs and materialize private keystore
         env:
           DIRECTORX_KEYSTORE_BASE64: ${{ secrets.DIRECTORX_KEYSTORE_BASE64 }}
