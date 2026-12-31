@@ -902,6 +902,16 @@ class TimelineEditingTest {
     }
 
     @Test
+    fun `organiser media kind uses MIME metadata for extensionless overlay assets`() {
+        val source = clip("organiser-mime", 0L, 0L, 500L, 500L)
+        assertEquals("V", organiseMediaKind(TrackType.OVERLAY, source, "video/mp4"))
+        assertEquals("A", organiseMediaKind(TrackType.OVERLAY, source, "audio/aac"))
+        assertEquals("I", organiseMediaKind(TrackType.OVERLAY, source, "image/heic"))
+        assertEquals("A", organiseMediaKind(TrackType.AUDIO, source, "video/mp4"))
+        assertEquals("V", organiseMediaKind(TrackType.VIDEO, source, null))
+    }
+
+    @Test
     fun `split segments retain one organiser source identity across repeated cuts`() {
         val source = clip("organiser-source", 0L, 0L, 1_000L, 1_000L)
         val first = splitTimelineClip(
