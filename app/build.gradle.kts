@@ -1057,13 +1057,15 @@ val verifyCiReleaseSmokeSigningIdentity = tasks.register("verifyCiReleaseSmokeSi
     val keyPassword = signing.keyPassword
     doLast {
         if (System.getenv("CI") != "true" ||
+            System.getenv("GITHUB_WORKFLOW") != "Director X | Code Quality" ||
+            System.getenv("GITHUB_REF") != "refs/heads/Alpha" ||
+            System.getenv("GITHUB_EVENT_NAME") != "push" ||
             providers.gradleProperty("directorx.ciReleaseSmoke").orNull != "true") {
-            throw GradleException("CI release-smoke signing is only allowed in the explicitly opted-in CI job.")
+            throw GradleException("CI release-smoke signing is only allowed in the Alpha push run of the code-quality workflow.")
         }
         val requestedTasks = gradle.startParameter.taskNames
-        if (requestedTasks.none { it.substringAfterLast(':') == "bundleRelease" } ||
-            requestedTasks.any { it.contains("publish", ignoreCase = true) || it.contains("upload", ignoreCase = true) }) {
-            throw GradleException("CI smoke signing is restricted to a local bundleRelease verification build; publishing/upload tasks are forbidden.")
+        if (requestedTasks.size != 1 || requestedTasks.single().substringAfterLast(':') != "bundleRelease") {
+            throw GradleException("CI smoke signing is restricted to exactly one :app:bundleRelease task; publishing/upload tasks are forbidden.")
         }
         if (storeFile == null || !storeFile.isFile ||
             storeFile.name != "directorx-ci-release-smoke.p12" ||
