@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.directorx.editor.model.TrackType
 import com.directorx.editor.ui.theme.DirectorXChromeIconButton
@@ -149,6 +150,7 @@ internal fun TimelineMiniIconButton(
     active: Boolean,
     accent: Color,
     compact: Boolean = false,
+    size: Dp = TouchTarget.minimum,
     onClick: () -> Unit
 ) {
     val colors = LocalDirectorXColors.current
