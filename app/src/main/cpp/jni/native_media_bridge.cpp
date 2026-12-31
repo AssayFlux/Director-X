@@ -2064,8 +2064,10 @@ int reverseClipNative(const std::string& input_path, const std::string& output_p
         if (!vd) { status = AVERROR(ENOMEM); goto reverse_cleanup; }
         status = avcodec_parameters_to_context(vd, in->streams[vi]->codecpar);
         vd->pkt_timebase = in->streams[vi]->time_base;
-        if (status >= 0) failure_stage = "open video decoder";
-        status = avcodec_open2(vd, c, nullptr);
+        if (status >= 0) {
+            failure_stage = "open video decoder";
+            status = avcodec_open2(vd, c, nullptr);
+        }
         if (status < 0) goto reverse_cleanup;
     }
     if (with_audio) {
@@ -2339,7 +2341,7 @@ reverse_cleanup:
     if (status < 0) {
         char error_text[AV_ERROR_MAX_STRING_SIZE] = {};
         av_strerror(status, error_text, sizeof(error_text));
-        av_log(nullptr, AV_LOG_ERROR, "reverse pipeline failed at %s: %s (%d)\\n",
+        av_log(nullptr, AV_LOG_ERROR, "reverse pipeline failed at %s: %s (%d)\n",
                failure_stage, error_text, status);
         std::remove(output_path.c_str());
     }
