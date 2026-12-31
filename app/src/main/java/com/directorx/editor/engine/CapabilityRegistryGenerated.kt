@@ -331,6 +331,15 @@ internal object CapabilityRegistryGenerated {
             purpose = "Unicode bidirectional text layout for libass subtitle rendering",
             publicStatus = "bundled",
         ),
+        PublicDependencyRecord(
+            id = "harfbuzz_subtitles",
+            label = "HarfBuzz subtitle shaping engine",
+            version = "10.2.0",
+            coordinate = "native:static:libharfbuzz.a",
+            catalogKeys = emptyList(),
+            purpose = "Complex-script shaping for libass subtitle rendering",
+            publicStatus = "bundled",
+        ),
     )
 
     val notices: List<OpenSourceLicenseNotice> = listOf(
@@ -553,6 +562,17 @@ internal object CapabilityRegistryGenerated {
             projectUrl = "https://github.com/fribidi/fribidi",
             sourceOfferText = "Corresponding FriBidi 1.0.16 source and the Android NDK build recipe are pinned in scripts/build_ffmpeg_android.sh; source archive SHA-256 is recorded in the FFmpeg ABI manifest.",
             complianceNote = null,
+        ),
+        OpenSourceLicenseNotice(
+            name = "HarfBuzz",
+            version = "10.2.0",
+            artifact = "native:static:libharfbuzz.a",
+            licenseName = "MIT License (with ISC-licensed ucdn)",
+            licenseText = "HarfBuzz is licensed under MIT; bundled ucdn components carry ISC terms. Retain both upstream copyright and permission notices.",
+            licenseUrl = "https://github.com/harfbuzz/harfbuzz/blob/10.2.0/COPYING",
+            projectUrl = "https://github.com/harfbuzz/harfbuzz",
+            sourceOfferText = "Corresponding HarfBuzz 10.2.0 source archive and Android NDK build recipe are pinned in scripts/build_ffmpeg_android.sh; SHA-256 is recorded in the FFmpeg ABI manifest.",
+            complianceNote = "Statically linked into libass.so for complex-script shaping without an extra runtime SONAME.",
         ),
     )
 }
