@@ -2,9 +2,9 @@
 
 **Branch:** `Alpha`  
 **Reviewed source baseline:** `3937312022de0800ae15b9b3fe7074698499f38f`  
-**Decision:** **NOT CLEARED FOR PUBLIC REDISTRIBUTION**
+**Owner confirmation:** The project owner has confirmed that the listed assets are authorized for Director X use. This register remains an engineering provenance, integrity and attribution inventory; it is not a separate release-approval gate.
 
-This is an artifact-level release-control register. The Android bundle is configured in `app/build.gradle.kts` and currently contains 17 model/sidecar payload files. The source build manifest and final signed package must be reconciled for each release. A checksum proves byte identity, not origin, ownership or permission to redistribute.
+This is an artifact-level release-control register. The Android bundle is configured in `app/build.gradle.kts` and currently contains 17 model/sidecar payload files. The source build manifest and final signed package must be reconciled for each release. A checksum proves byte identity, not provenance. The project owner's authorization is the basis for including these assets in Director X; preserve the source, licence and attribution records listed below.
 
 ## Android bundled payloads
 
@@ -66,4 +66,4 @@ A publisher licence label is a lead, not proof that a converted or repackaged fi
 
 The repository is public. Model payloads committed to public Git/LFS history may be downloaded independently of the Google Play release workflow. A blocked AAB approval does not block access to files already present in a public repository. Changing visibility or deleting files from the latest tree cannot recall existing clones, forks, caches or downloads.
 
-**Release rule:** no asset marked **rights review required** may be included in a public production package. Do not change this register to cleared based only on hashes, a source-code licence or a model catalogue entry. The separate `RELEASE_LEGAL_APPROVAL.json` must remain blocked until authorized reviewers approve the exact release.
+**Packaging rule:** this register is not a CI/AAB approval gate. The project owner has confirmed authorization for Director X use. Keep exact source/revision and checksum records, and preserve applicable upstream copyright, licence and attribution notices in the distributed package. Assets not currently included in the 17-file Android bundle remain excluded unless separately enabled by engineering.
