@@ -140,6 +140,40 @@ jobs:
           validate-wrappers: true
       - name: Execute Android quality gates
         run: ./gradlew :app:testQaUnitTest :app:compileQaKotlin :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
+      - name: Prepare isolated non-publishable release smoke credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/directorx-ci-release-smoke.p12"
+          keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$keystore" \
+            -storepass ci-smoke-only -keypass ci-smoke-only -alias directorx-ci-smoke \
+            -dname "CN=Director X CI Release Smoke" -keyalg RSA -keysize 2048 -validity 2
+          chmod 600 "$keystore"
+          {
+            echo "DIRECTORX_STORE_FILE=$keystore"
+            echo "DIRECTORX_STORE_PASSWORD=ci-smoke-only"
+            echo "DIRECTORX_KEY_ALIAS=directorx-ci-smoke"
+            echo "DIRECTORX_KEY_PASSWORD=ci-smoke-only"
+            echo "DIRECTORX_FIREBASE_APP_ID=1:123456789012:android:abcdef0123456789"
+            echo "DIRECTORX_FIREBASE_API_KEY=AIzaSyDirectorXCiSmokeOnlyNotARealKey"
+            echo "DIRECTORX_FIREBASE_PROJECT_ID=directorx-ci-release-smoke"
+            echo "DIRECTORX_FIREBASE_FUNCTIONS_REGION=us-central1"
+          } >> "$GITHUB_ENV"
+      - name: Build and verify non-publishable production-variant AAB
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:bundleRelease --no-daemon --console=plain --stacktrace --warning-mode all
+          mapfile -t bundles < <(find app/build/outputs/bundle/release -type f -name '*.aab' -size +0c -print | sort)
+          test "${#bundles[@]}" -eq 1 || { echo "::error::Expected exactly one release AAB; found ${#bundles[@]}."; exit 1; }
+          python3 scripts/verify_play_billing_release.py \
+            --aab "${bundles[0]}" \
+            --firebase-app-id "$DIRECTORX_FIREBASE_APP_ID" \
+            --firebase-api-key "$DIRECTORX_FIREBASE_API_KEY" \
+            --firebase-project-id "$DIRECTORX_FIREBASE_PROJECT_ID" \
+            --mapping-file app/build/outputs/mapping/release/mapping.txt \
+            --symbol-manifest "$RUNNER_TEMP/NATIVE-DEBUG-SYMBOLS-MANIFEST.txt"
+          echo "Non-publishable release-variant AAB verified with temporary CI-only signing/Firebase placeholders; no bundle is uploaded."
       - name: Generate resolved runtime dependency inventory
         if: always()
         shell: bash
