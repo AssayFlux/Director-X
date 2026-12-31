@@ -45,7 +45,6 @@ class FailureClassDeviceAcceptanceTest {
         val highDefinitionSource = file(context, "failure-1080p-source")
         val scaledOutput = file(context, "failure-720p-output")
         val twoTrimOutput = file(context, "failure-two-trim-output")
-        val audioSource = file(context, "failure-3030ms-audio")
         val mismatchOutput = file(context, "failure-duration-mismatch")
         val alignedOutput = file(context, "failure-duration-aligned")
         val shortOutput = file(context, "failure-short-output")
@@ -55,21 +54,18 @@ class FailureClassDeviceAcceptanceTest {
         try {
             runBlocking {
                 withTimeout(300_000L) {
-                    assertEquals(
-                        "Could not create the software fixture source",
-                        0,
-                        ffmpeg.execute(
-                            "-y -f lavfi -i testsrc2=size=320x240:rate=30 " +
-                                "-t 3.000 -c:v mpeg4 -g 1 -b:v 2M -pix_fmt yuv420p " +
-                                source.absolutePath,
-                        ),
-                    )
+                    // Raw FFmpeg command strings are deliberately rejected by the
+                    // production engine. Use the checked-in AVC fixture and typed APIs.
+                    InstrumentationRegistry.getInstrumentation().context.assets
+                        .open("export-30s-av.mp4").use { input ->
+                            source.outputStream().use(input::copyTo)
+                        }
 
                     val denseClips = (0 until 51).map { index ->
                         Clip(
                             id = "dense-cut-$index",
                             sourceUri = Uri.fromFile(source),
-                            sourceDurationMs = 3_000L,
+                            sourceDurationMs = 30_000L,
                             timelineStartMs = index * 50L,
                             trimStartMs = index * 50L,
                             trimEndMs = index * 50L + 50L,
@@ -119,22 +115,16 @@ class FailureClassDeviceAcceptanceTest {
                         strip.forEach { bitmap -> bitmap.recycle() }
                     }
 
-                    assertEquals(
-                        "Could not create the 1080p software fixture source",
-                        0,
-                        ffmpeg.execute(
-                            "-y -f lavfi -i testsrc2=size=1920x1080:rate=30 " +
-                                "-t 5.000 -c:v mpeg4 -g 30 -b:v 8M -pix_fmt yuv420p " +
-                                highDefinitionSource.absolutePath,
-                        ),
-                    )
-                    assertEquals(
-                        "1080p-to-720p export failed",
-                        0,
-                        ffmpeg.execute(
-                            "-y -i ${highDefinitionSource.absolutePath} " +
-                                "-vf scale=1280:720 -c:v mpeg4 -g 30 -b:v 4M " +
-                                "-pix_fmt yuv420p ${scaledOutput.absolutePath}",
+                    InstrumentationRegistry.getInstrumentation().context.assets
+                        .open("hlg-hevc-main10.mp4").use { input ->
+                            highDefinitionSource.outputStream().use(input::copyTo)
+                        }
+                    assertTrue(
+                        "1080p-to-720p proxy failed",
+                        ffmpeg.createEditingProxy(
+                            Uri.fromFile(highDefinitionSource),
+                            scaledOutput,
+                            targetHeight = Resolution.HD_720P.height,
                         ),
                     )
                     val scaledVerification = ExportOutputVerifier.verify(
@@ -205,37 +195,26 @@ class FailureClassDeviceAcceptanceTest {
                         twoTrimVerification.valid,
                     )
 
-                    assertEquals(
-                        "Could not create the 3030ms audio fixture",
-                        0,
-                        ffmpeg.execute(
-                            "-y -f lavfi -i anullsrc=channel_layout=mono:sample_rate=48000 " +
-                                "-t 3.030 -c:a aac -b:a 96k ${audioSource.absolutePath}",
-                        ),
-                    )
-                    assertEquals(
-                        "Could not create the mismatched audio/video fixture",
-                        0,
-                        ffmpeg.execute(
-                            "-y -i ${source.absolutePath} -i ${audioSource.absolutePath} " +
-                                "-map 0:v:0 -map 1:a:0 -c:v copy -c:a copy -t 3.030 " +
-                                mismatchOutput.absolutePath,
-                        ),
-                    )
+                    InstrumentationRegistry.getInstrumentation().context.assets
+                        .open("audio-ends-early.mp4").use { input ->
+                            mismatchOutput.outputStream().use(input::copyTo)
+                        }
                     val mismatchDurations = trackDurationsMs(mismatchOutput)
                     assertTrue("mismatch fixture has no video track", mismatchDurations.videoMs > 0L)
                     assertTrue("mismatch fixture has no audio track", mismatchDurations.audioMs > 0L)
                     assertTrue(
-                        "mismatch fixture did not preserve the 30ms drift: $mismatchDurations",
-                        abs(mismatchDurations.videoMs - mismatchDurations.audioMs) in 20L..60L,
+                        "mismatch fixture did not preserve its audio/video duration drift: $mismatchDurations",
+                        mismatchDurations.videoMs > mismatchDurations.audioMs &&
+                            mismatchDurations.videoMs - mismatchDurations.audioMs >= 1_000L,
                     )
 
-                    assertEquals(
-                        "Could not align the mismatched streams",
-                        0,
-                        ffmpeg.execute(
-                            "-y -i ${mismatchOutput.absolutePath} -map 0:v:0 -map 0:a:0 " +
-                                "-c:v copy -c:a aac -b:a 96k -shortest ${alignedOutput.absolutePath}",
+                    assertTrue(
+                        "Could not trim the mismatched streams to their shared interval",
+                        ffmpeg.streamCopyTrim(
+                            Uri.fromFile(mismatchOutput),
+                            startMs = 0L,
+                            endMs = minOf(mismatchDurations.videoMs, mismatchDurations.audioMs),
+                            outputPath = alignedOutput.absolutePath,
                         ),
                     )
                     val alignedDurations = trackDurationsMs(alignedOutput)
@@ -249,8 +228,8 @@ class FailureClassDeviceAcceptanceTest {
                         outputFile = alignedOutput,
                         expectVideo = true,
                         expectAudio = true,
-                        expectedDurationMs = 3_000L,
-                        durationToleranceMs = 150L,
+                        expectedDurationMs = minOf(mismatchDurations.videoMs, mismatchDurations.audioMs),
+                        durationToleranceMs = 200L,
                         expectedContainer = ExportContainer.MP4,
                     )
                     assertTrue(
@@ -303,7 +282,6 @@ class FailureClassDeviceAcceptanceTest {
                 highDefinitionSource,
                 scaledOutput,
                 twoTrimOutput,
-                audioSource,
                 mismatchOutput,
                 alignedOutput,
                 shortOutput,
