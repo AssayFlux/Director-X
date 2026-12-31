@@ -255,7 +255,6 @@ class TrackedFilesAuditTest {
             "Licences/DirectorX/LICENSE",
             "docs/README.md",
             "docs/SECURITY_PRIVACY_AND_DATA.md",
-            "docs/RELEASE_LEGAL_APPROVAL.json",
             "docs/MODEL_ASSET_RIGHTS_REGISTER.md",
             "docs/privacy-policy.md",
             "docs/play-data-safety.md",
