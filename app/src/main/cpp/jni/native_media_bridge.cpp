@@ -106,8 +106,16 @@ std::string failureResult(int code) {
     } else if (code == AVERROR(ENOSYS) || code == AVERROR(ENOTSUP)) {
         category = "UNSUPPORTED_OPERATION";
     }
+    char error_text[AV_ERROR_MAX_STRING_SIZE] = {};
+    av_strerror(code, error_text, sizeof(error_text));
+    std::string detail(error_text);
+    for (char& character : detail) {
+        if (character == '"' || character == '\\' || character == '\n' || character == '\r') {
+            character = ' ';
+        }
+    }
     return "{\"success\":false,\"errorCode\":" + std::to_string(code) +
-        ",\"failure\":\"" + category + "\"}";
+        ",\"failure\":\"" + category + "\",\"detail\":\"" + detail + "\"}";
 }
 template <typename Operation>
 int withAtomicOutput(const std::string& destination, Operation&& operation) {
