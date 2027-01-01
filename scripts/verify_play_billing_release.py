@@ -131,27 +131,41 @@ def verify_aab(
         feature_manifest_path = "siglip2runtime/manifest/AndroidManifest.xml"
         if feature_manifest_path not in names:
             raise RuntimeError("AAB is missing the on-demand siglip2runtime feature manifest.")
-        required_feature_libraries = (
+        required_feature_entries = (
             "siglip2runtime/dex/classes.dex",
             "siglip2runtime/lib/arm64-v8a/libsiglip2_tensor_bridge.so",
             "siglip2runtime/lib/arm64-v8a/libonnxruntime_providers_qnn.so",
-            "siglip2runtime/lib/arm64-v8a/libQnnHtp.so",
             "siglip2runtime/lib/arm64-v8a/libQnnSystem.so",
         )
-        missing_feature_libraries = [name for name in required_feature_libraries if name not in names]
-        if missing_feature_libraries:
-            raise RuntimeError("AAB is missing SigLIP2 on-demand native runtime libraries: " + ", ".join(missing_feature_libraries))
+        missing_feature_entries = [name for name in required_feature_entries if name not in names]
+        if missing_feature_entries:
+            raise RuntimeError("AAB is missing SigLIP2 on-demand feature entries: " + ", ".join(missing_feature_entries))
+        qnn_htp_libraries = [
+            name for name in names
+            if name.startswith("siglip2runtime/lib/arm64-v8a/libQnnHtp")
+        ]
+        if not qnn_htp_libraries:
+            raise RuntimeError("AAB is missing Qualcomm QNN HTP native libraries from the on-demand feature.")
+        feature_library_names = {
+            name.rsplit("/", 1)[-1] for name in required_feature_entries
+            if "/lib/" in name
+        }
         base_feature_leaks = [
             name for name in names
-            if name.startswith("base/lib/") and any(name.endswith("/" + library.rsplit("/", 1)[-1]) for library in required_feature_libraries)
+            if name.startswith("base/lib/")
+            and (
+                name.rsplit("/", 1)[-1] in feature_library_names
+                or name.rsplit("/", 1)[-1].startswith("libQnnHtp")
+            )
         ]
         if base_feature_leaks:
             raise RuntimeError("SigLIP2 QNN native libraries leaked into the base module: " + ", ".join(base_feature_leaks))
         bundled_siglip2_payloads = [
             name for name in names
-            if "SigLIP2W8A16" in name or "siglip2-onnx-w8a16" in name
-            or name.endswith("/image_encoder.data") or name.endswith("/text_encoder.data")
-            or name.endswith("/image_encoder.onnx") or name.endswith("/text_encoder.onnx")
+            if "SigLIP2W8A16" in name
+            or "siglip2-onnx-w8a16" in name
+            or name.startswith("base/assets/siglip2/")
+            or "/siglip2/" in name.lower()
         ]
         if bundled_siglip2_payloads:
             raise RuntimeError("Large SigLIP2 model/tokenizer assets must stay outside the AAB: " + ", ".join(bundled_siglip2_payloads))
