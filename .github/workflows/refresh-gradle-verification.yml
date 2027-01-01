@@ -77,6 +77,13 @@ jobs:
 
       - name: Resolve and build QA bundle while writing SHA-256 verification metadata
         shell: bash
+        env:
+          # Non-production placeholders satisfy Gradle's release-variant configuration guard.
+          # This workflow only resolves artifacts; it never connects to Firebase.
+          DIRECTORX_FIREBASE_APP_ID: "1:123456789012:android:abcdef0123456789"
+          DIRECTORX_FIREBASE_API_KEY: "AIzaSyDirectorXCiSmokeOnlyNotARealKey"
+          DIRECTORX_FIREBASE_PROJECT_ID: "directorx-ci-release-smoke"
+          DIRECTORX_FIREBASE_FUNCTIONS_REGION: "us-central1"
         run: |
           set -euo pipefail
           # Resolve plugin markers first, then force both base and dynamic-feature
