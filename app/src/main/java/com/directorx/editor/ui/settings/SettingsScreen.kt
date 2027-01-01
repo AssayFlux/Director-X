@@ -703,9 +703,9 @@ fun SettingsScreen(
                 icon = Icons.Default.RecordVoiceOver,
                 accent = LocalDirectorXColors.current.warning,
                 label = "Whisper Tiny English",
-                description = "Separate package candidate · current Whisper runtime is configured for the bundled multilingual model; a dedicated tiny.en selection path is not enabled."
+                description = "English transcription is already supported by the bundled multilingual Whisper model. The separate tiny.en payload is intentionally not duplicated or downloaded."
             ) {
-                SettingsStatusBadge(text = "Runtime selection pending", accent = LocalDirectorXColors.current.warning)
+                SettingsStatusBadge(text = "Covered by bundled Whisper", accent = LocalDirectorXColors.current.success)
             }
             SettingsTile(
                 icon = Icons.Default.Visibility,
