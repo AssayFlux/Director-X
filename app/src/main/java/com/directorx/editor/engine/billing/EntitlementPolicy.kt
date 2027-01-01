@@ -133,7 +133,11 @@ data class BillingProductConfig(
     }
 }
 
-/** Subscription mapping for every AI tool dispatched by AiToolsDelegate.runAiTool, including Pro Tap-to-Segment. */
+/**
+ * Single source of truth for dispatched editor AI tools. Basic local analysis stays Free,
+ * lighter creator tools are Plus with per-invocation source-duration caps, and all
+ * high-end model workflows are Pro. Optional model downloads remain a separate setup action.
+ */
 object AiToolEntitlementPolicy {
     private val plusTools = setOf(
         "auto_captions", "style_transfer", "face_track", "smart_reframe",
