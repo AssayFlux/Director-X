@@ -112,11 +112,7 @@ class ExportEntitlementException(
     val feature: EntitlementFeature,
     val requiredTier: SubscriptionTier,
 ) : Exception(
-    when (feature) {
-        EntitlementFeature.BACKGROUND_REMOVAL ->
-            "This project uses Pro-only Background Removal. Remove that effect or unlock Pro to export."
-        else -> "This project contains a paid feature that requires $requiredTier to export."
-    }
+    "This project contains a paid feature that requires $requiredTier to export."
 )
 
 /**
