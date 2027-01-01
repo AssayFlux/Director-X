@@ -50,6 +50,8 @@ class Siglip2ModelPackageManager @Inject constructor(
     private val stagingDir = File(modelsRoot, ".siglip2-staging")
     private val markerFile = File(installDir, ".verified-package")
 
+    fun isInstalled(): Boolean = verifyInstalledStructure()
+
     fun modelRootPath(): String = installDir.absolutePath
     fun tokenizerPath(): String = File(installDir, "tokenizer.json").absolutePath
 
