@@ -823,7 +823,7 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
                 name = coordinate,
                 version = module.version,
                 artifact = coordinate,
-                license = requireNotNull(runtimeLicenseFor(module.group)),
+                license = requireNotNull(runtimeLicenseFor(module.group, module.name)),
                 origin = originsByCoordinate["${module.group}:${module.name}:${module.version}"] ?: "releaseRuntimeClasspath",
             )
         }
@@ -832,7 +832,7 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
         val generatedText = buildString {
             appendLine("package com.directorx.editor.engine")
             appendLine()
-            appendLine("// Generated from releaseRuntimeClasspath; vendored native notices are maintained under LICENSES/.")
+            appendLine("// Generated from base and on-demand feature runtime classpaths; vendored native notices are maintained under LICENSES/.")
             appendLine("internal object RuntimeOpenSourceLicensesGenerated {")
             appendLine("    val notices: List<OpenSourceLicenseNotice> = listOf(")
             notices.forEach { append(it.toKotlin()) }
@@ -864,7 +864,7 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
         val reportOutput = reportFile.get().asFile
         reportOutput.parentFile.mkdirs()
         reportOutput.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(report)) + "\n")
-        logger.lifecycle("Runtime notice inventory generated: ${runtimeNotices.size} resolved runtime components; vendored native notices are maintained separately under Licences/Upstream")
+        logger.lifecycle("Runtime notice inventory generated: ${runtimeNotices.size} resolved base/feature runtime components; vendored native notices are maintained separately under Licences/Upstream")
     }
 }
 
