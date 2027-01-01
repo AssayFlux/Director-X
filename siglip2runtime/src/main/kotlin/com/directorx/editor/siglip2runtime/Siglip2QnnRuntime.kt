@@ -9,6 +9,7 @@ import java.nio.file.Paths
 
 /** Qualcomm QNN and tokenizer code isolated in a Play on-demand feature. */
 object Siglip2QnnRuntime {
+    @Volatile private var registeredEnvironment: OrtEnvironment? = null
     @JvmStatic
     fun probe(): String {
         if (Build.VERSION.SDK_INT < 31) return "UNSUPPORTED_ANDROID_VERSION"
@@ -17,10 +18,13 @@ object Siglip2QnnRuntime {
         return runCatching {
             val environment = OrtEnvironment.getEnvironment()
             val providerName = getQnnPluginEpName()
-            environment.registerExecutionProviderLibrary(
-                providerName,
-                getQnnPluginEpLibraryPath(),
-            )
+            if (registeredEnvironment !== environment) {
+                environment.registerExecutionProviderLibrary(
+                    providerName,
+                    getQnnPluginEpLibraryPath(),
+                )
+                registeredEnvironment = environment
+            }
             if (environment.epDevices.any { it.epName == providerName }) {
                 "QNN_PROVIDER_READY"
             } else {
