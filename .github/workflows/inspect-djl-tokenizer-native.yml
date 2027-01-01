@@ -1,0 +1,153 @@
+name: Director X | Inspect 16 KB-aligned DJL tokenizer native runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Alpha]
+    paths:
+      - ".github/workflows/inspect-djl-tokenizer-native.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directorx-djl-tokenizer-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    name: Download and verify DJL 0.40.0 Android tokenizer binaries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Alpha source
+        uses: actions/checkout@v4
+        with:
+          ref: Alpha
+          lfs: false
+
+      - name: Download official DJL tokenizer binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android"
+          for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+            mkdir -p "artifacts/${abi}"
+            curl --fail --location --retry 3 --retry-all-errors \
+              "${base}/${abi}/libdjl_tokenizer.so" \
+              --output "artifacts/${abi}/libdjl_tokenizer.so"
+            test -s "artifacts/${abi}/libdjl_tokenizer.so"
+          done
+          mkdir -p artifacts/maven
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://repo.maven.apache.org/maven2/ai/djl/huggingface/tokenizers/0.40.0/tokenizers-0.40.0.pom" \
+            --output artifacts/maven/tokenizers-0.40.0.pom
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://repo.maven.apache.org/maven2/ai/djl/huggingface/tokenizers/0.40.0/tokenizers-0.40.0.jar" \
+            --output artifacts/maven/tokenizers-0.40.0.jar
+
+      - name: Verify ELF ABI and 16 KB load alignment
+        id: inspect
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import struct
+
+          root = pathlib.Path("artifacts")
+          expected_machines = {
+              "armeabi-v7a": 40,
+              "arm64-v8a": 183,
+              "x86": 3,
+              "x86_64": 62,
+          }
+
+          def inspect_elf(path):
+              data = path.read_bytes()
+              if len(data) < 64 or data[:4] != b"\\x7fELF":
+                  raise SystemExit(f"{path}: not an ELF shared library")
+              endian = "<" if data[5] == 1 else ">" if data[5] == 2 else None
+              if endian is None:
+                  raise SystemExit(f"{path}: invalid ELF byte order")
+              elf_class = data[4]
+              machine = struct.unpack_from(endian + "H", data, 18)[0]
+              if elf_class == 2:
+                  phoff = struct.unpack_from(endian + "Q", data, 32)[0]
+                  phentsize = struct.unpack_from(endian + "H", data, 54)[0]
+                  phnum = struct.unpack_from(endian + "H", data, 56)[0]
+                  expected_size, align_offset, align_fmt = 56, 48, "Q"
+              elif elf_class == 1:
+                  phoff = struct.unpack_from(endian + "I", data, 28)[0]
+                  phentsize = struct.unpack_from(endian + "H", data, 42)[0]
+                  phnum = struct.unpack_from(endian + "H", data, 44)[0]
+                  expected_size, align_offset, align_fmt = 32, 28, "I"
+              else:
+                  raise SystemExit(f"{path}: unsupported ELF class {elf_class}")
+              if phentsize < expected_size or phoff + phentsize * phnum > len(data):
+                  raise SystemExit(f"{path}: malformed ELF program header table")
+              alignments = []
+              for index in range(phnum):
+                  offset = phoff + index * phentsize
+                  if struct.unpack_from(endian + "I", data, offset)[0] == 1:
+                      alignments.append(struct.unpack_from(endian + align_fmt, data, offset + align_offset)[0])
+              if not alignments:
+                  raise SystemExit(f"{path}: no PT_LOAD segments")
+              return data, machine, alignments
+
+          manifest = {
+              "distribution": "DJL official Android tokenizer native binaries",
+              "djl_version": "0.40.0",
+              "tokenizers_version": "0.21.0",
+              "base_url": "https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android",
+              "maven_coordinate": "ai.djl.huggingface:tokenizers:0.40.0",
+              "abis": {},
+          }
+          for abi, expected_machine in expected_machines.items():
+              path = root / abi / "libdjl_tokenizer.so"
+              data, machine, alignments = inspect_elf(path)
+              if machine != expected_machine:
+                  raise SystemExit(f"{path}: ELF machine {machine}, expected {expected_machine}")
+              if abi in {"arm64-v8a", "x86_64"} and any(value < 16384 for value in alignments):
+                  raise SystemExit(f"{path}: 64-bit Android ELF is not 16 KB aligned: {alignments}")
+              entry = {
+                  "path": f"{abi}/libdjl_tokenizer.so",
+                  "size": len(data),
+                  "sha256": hashlib.sha256(data).hexdigest(),
+                  "elf_machine": machine,
+                  "load_alignments": alignments,
+              }
+              manifest["abis"][abi] = entry
+              print(json.dumps({"abi": abi, **entry}))
+          manifest_path = root / "djl-tokenizer-native-manifest.json"
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          print(f"Manifest: {manifest_path}")
+          PY
+
+      - name: Publish inspection summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("artifacts/djl-tokenizer-native-manifest.json").read_text())
+          print("## DJL Android tokenizer native library")
+          print(f"- DJL: `{manifest['djl_version']}`")
+          print(f"- Hugging Face tokenizers: `{manifest['tokenizers_version']}`")
+          print("- Native libraries: verified ABI and ELF load alignment")
+          print("| ABI | Size (bytes) | SHA-256 | LOAD alignments |")
+          print("|---|---:|---|---|")
+          for abi, item in manifest["abis"].items():
+              print(f"| {abi} | {item['size']} | `{item['sha256']}` | {', '.join(hex(v) for v in item['load_alignments'])} |")
+          PY
+
+      - name: Upload verified DJL tokenizer binaries and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: djl-tokenizer-native-0.40.0-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
