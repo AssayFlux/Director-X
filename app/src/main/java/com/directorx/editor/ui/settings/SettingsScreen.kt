@@ -721,7 +721,7 @@ fun SettingsScreen(
                             if (remove) {
                                 "This removes only the optional model file. Project media and built-in models are not affected. Installed size: ${formatStorageBytes(model.installedBytes)}."
                             } else {
-                                "Download size: ${formatStorageBytes(model.expectedBytes)}. Keep approximately ${formatStorageBytes(requiredFreeBytes)} free for download staging and safe verification. The model will not be enabled until its checksum is verified. ${if (settings.aiModelWifiOnly) "Wi-Fi-only is enabled." else "Your current network may be metered."}"
+                                "Download size: ${formatStorageBytes(model.expectedBytes)}. Keep approximately ${formatStorageBytes(requiredFreeBytes)} free for download staging and safe verification. Licence: ${model.licenseSummary}. The model will not be enabled until its checksum is verified. ${if (settings.aiModelWifiOnly) "Wi-Fi-only is enabled." else "Your current network may be metered."}"
                             }
                         )
                     },
