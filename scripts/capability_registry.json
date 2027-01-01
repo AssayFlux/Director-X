@@ -448,33 +448,15 @@
     {
       "id": "djl_huggingface_tokenizers",
       "label": "DJL Hugging Face Tokenizers",
-      "version": "0.33.0",
+      "version": "0.40.0",
       "coordinate": "ai.djl.huggingface:tokenizers",
       "catalogKeys": [
         "djl"
       ],
-      "purpose": "Optional offline tokenizer implementation for SigLIP2 text embeddings",
+      "purpose": "Optional offline tokenizer implementation and pinned 16 KB ARM64 native library for SigLIP2 text embeddings",
       "publicStatus": "optional on-demand",
       "notice": {
         "name": "DJL Hugging Face Tokenizers",
-        "licenseName": "Apache-2.0",
-        "licenseText": "Apache License 2.0. Redistribution must retain the license and required notices.",
-        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-        "projectUrl": "https://github.com/deepjavalibrary/djl"
-      }
-    },
-    {
-      "id": "djl_android_tokenizer_native",
-      "label": "DJL Android Tokenizer Native",
-      "version": "0.33.0",
-      "coordinate": "ai.djl.android:tokenizer-native",
-      "catalogKeys": [
-        "djl"
-      ],
-      "purpose": "Optional ARM64 native tokenizer runtime for SigLIP2 text embeddings",
-      "publicStatus": "optional on-demand",
-      "notice": {
-        "name": "DJL Android Tokenizer Native",
         "licenseName": "Apache-2.0",
         "licenseText": "Apache License 2.0. Redistribution must retain the license and required notices.",
         "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",

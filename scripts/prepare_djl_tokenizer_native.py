@@ -16,7 +16,7 @@ from check_16kb_alignment import _read_elf_load_segments, _read_elf_machine
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = ROOT / "Models/Vision/SigLIP2W8A16/djl-tokenizer-native-source.json"
-DEFAULT_OUTPUT = ROOT / "siglip2runtime/src/main/jniLibs"
+DEFAULT_OUTPUT = ROOT / "siglip2runtime/build/generated/djlTokenizerJniLibs"
 
 
 def verify_native_binary(data: bytes, entry: dict) -> list[int]:

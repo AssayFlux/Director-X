@@ -191,8 +191,7 @@ The following tables are generated from `scripts/capability_registry.json`. They
 | Google Play Feature Delivery | 2.1.0 | On-demand installation of the optional Qualcomm SigLIP2 runtime feature |
 | Qualcomm ONNX Runtime QNN Execution Provider | 2.7.0 | Optional Qualcomm QNN plugin for SigLIP2 W8A16 vision-language inference (optional on-demand) |
 | Qualcomm AI Runtime SDK | 2.51.0 | Optional Qualcomm HTP/NPU runtime for SigLIP2 W8A16 (optional on-demand; Qualcomm AI Hub Model License acceptance required) |
-| DJL Hugging Face Tokenizers | 0.33.0 | Optional offline tokenizer implementation for SigLIP2 text embeddings (optional on-demand) |
-| DJL Android Tokenizer Native | 0.33.0 | Optional ARM64 native tokenizer runtime for SigLIP2 text embeddings (optional on-demand) |
+| DJL Hugging Face Tokenizers | 0.40.0 | Optional offline tokenizer and pinned 16 KB ARM64 native library for SigLIP2 text embeddings (optional on-demand) |
 <!-- capability-registry:dependencies:end -->
 
 ## Android 17 audio hardening smoke check
