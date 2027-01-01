@@ -207,6 +207,9 @@ class Siglip2RuntimeInstaller @Inject constructor(
         preferences.edit().remove(MODEL_VALIDATED_KEY).apply()
         _state.update { it.copy(modelValidated = false) }
         closeProviderSessions()
+        runCatching {
+            Class.forName(RUNTIME_CLASS_NAME).getMethod("invalidateModelVerification").invoke(null)
+        }
     }
 
     /** Runs both real QNN graphs with a local text and synthetic RGB image before enabling the model. */
@@ -219,6 +222,9 @@ class Siglip2RuntimeInstaller @Inject constructor(
      * released; the MOLI worker obtains its own reservation for each inference.
      */
     private fun validateModelInferenceLocked(modelRoot: String, tokenizerPath: String): String {
+        // Every explicit self-test re-verifies the installed model before accepting
+        // its validation fingerprint, including after an in-process runtime update.
+        clearModelValidation()
         if (!isRuntimeInstalled()) {
             clearModelValidation()
             return "RUNTIME_NOT_INSTALLED"
