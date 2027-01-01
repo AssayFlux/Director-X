@@ -26,25 +26,40 @@ jobs:
           ref: Alpha
           lfs: false
 
-      - name: Download official DJL tokenizer binaries
+      - name: Download official DJL tokenizer Maven artifacts
         shell: bash
         run: |
           set -euo pipefail
-          base="https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android"
-          for abi in arm64-v8a; do
-            mkdir -p "artifacts/${abi}"
-            curl --fail --location --retry 3 --retry-all-errors \
-              "${base}/${abi}/libdjl_tokenizer.so" \
-              --output "artifacts/${abi}/libdjl_tokenizer.so"
-            test -s "artifacts/${abi}/libdjl_tokenizer.so"
-          done
-          mkdir -p artifacts/maven
+          base="https://repo.maven.apache.org/maven2/ai/djl"
+          mkdir -p artifacts/maven artifacts/aar
           curl --fail --location --retry 3 --retry-all-errors \
-            "https://repo.maven.apache.org/maven2/ai/djl/huggingface/tokenizers/0.40.0/tokenizers-0.40.0.pom" \
+            "${base}/huggingface/tokenizers/0.40.0/tokenizers-0.40.0.jar" \
+            --output artifacts/maven/tokenizers-0.40.0.jar
+          curl --fail --location --retry 3 --retry-all-errors \
+            "${base}/huggingface/tokenizers/0.40.0/tokenizers-0.40.0.pom" \
             --output artifacts/maven/tokenizers-0.40.0.pom
           curl --fail --location --retry 3 --retry-all-errors \
-            "https://repo.maven.apache.org/maven2/ai/djl/huggingface/tokenizers/0.40.0/tokenizers-0.40.0.jar" \
-            --output artifacts/maven/tokenizers-0.40.0.jar
+            "${base}/android/tokenizer-native/0.40.0/tokenizer-native-0.40.0.aar" \
+            --output artifacts/aar/tokenizer-native-0.40.0.aar
+          curl --fail --location --retry 3 --retry-all-errors \
+            "${base}/android/tokenizer-native/0.40.0/tokenizer-native-0.40.0.pom" \
+            --output artifacts/aar/tokenizer-native-0.40.0.pom
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          aar = Path("artifacts/aar/tokenizer-native-0.40.0.aar")
+          with zipfile.ZipFile(aar) as archive:
+              member = "jni/arm64-v8a/libdjl_tokenizer.so"
+              if member not in archive.namelist():
+                  raise SystemExit(f"DJL tokenizer AAR is missing {member}")
+              target = Path("artifacts/arm64-v8a/libdjl_tokenizer.so")
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(archive.read(member))
+          for path in Path("artifacts").rglob("*"):
+              if path.is_file():
+                  print(f"{path}: {path.stat().st_size} bytes")
+          PY
 
       - name: Verify ELF ABI and 16 KB load alignment
         id: inspect
@@ -56,73 +71,68 @@ jobs:
           import json
           import pathlib
           import struct
+          import xml.etree.ElementTree as ET
 
           root = pathlib.Path("artifacts")
-          expected_machines = {
-              # SigLIP2's QNN HTP feature is ARM64-only.
-              "arm64-v8a": 183,
-          }
+          path = root / "arm64-v8a" / "libdjl_tokenizer.so"
+          data = path.read_bytes()
+          if len(data) < 64 or data[:4] != b"\\x7fELF":
+              raise SystemExit(f"{path}: not an ELF shared library")
+          endian = "<" if data[5] == 1 else ">" if data[5] == 2 else None
+          if endian is None or data[4] != 2:
+              raise SystemExit(f"{path}: expected a 64-bit ELF shared library")
+          elf_type, machine = struct.unpack_from(endian + "HH", data, 16)
+          if elf_type != 3 or machine != 183:
+              raise SystemExit(f"{path}: expected ARM64 ET_DYN, got type={elf_type}, machine={machine}")
+          phoff = struct.unpack_from(endian + "Q", data, 32)[0]
+          phentsize = struct.unpack_from(endian + "H", data, 54)[0]
+          phnum = struct.unpack_from(endian + "H", data, 56)[0]
+          if phentsize < 56 or phoff + phentsize * phnum > len(data):
+              raise SystemExit(f"{path}: malformed ELF program header table")
+          alignments = []
+          for index in range(phnum):
+              offset = phoff + index * phentsize
+              if struct.unpack_from(endian + "I", data, offset)[0] == 1:
+                  alignments.append(struct.unpack_from(endian + "Q", data, offset + 48)[0])
+          if not alignments:
+              raise SystemExit(f"{path}: no PT_LOAD segments")
+          if any(value < 16384 for value in alignments):
+              raise SystemExit(f"{path}: 64-bit Android ELF is not 16 KB aligned: {alignments}")
 
-          def inspect_elf(path):
-              data = path.read_bytes()
-              if len(data) < 64 or data[:4] != b"\x7fELF":
-                  raise SystemExit(f"{path}: not an ELF shared library")
-              endian = "<" if data[5] == 1 else ">" if data[5] == 2 else None
-              if endian is None:
-                  raise SystemExit(f"{path}: invalid ELF byte order")
-              elf_class = data[4]
-              machine = struct.unpack_from(endian + "H", data, 18)[0]
-              if elf_class == 2:
-                  phoff = struct.unpack_from(endian + "Q", data, 32)[0]
-                  phentsize = struct.unpack_from(endian + "H", data, 54)[0]
-                  phnum = struct.unpack_from(endian + "H", data, 56)[0]
-                  expected_size, align_offset, align_fmt = 56, 48, "Q"
-              elif elf_class == 1:
-                  phoff = struct.unpack_from(endian + "I", data, 28)[0]
-                  phentsize = struct.unpack_from(endian + "H", data, 42)[0]
-                  phnum = struct.unpack_from(endian + "H", data, 44)[0]
-                  expected_size, align_offset, align_fmt = 32, 28, "I"
-              else:
-                  raise SystemExit(f"{path}: unsupported ELF class {elf_class}")
-              if phentsize < expected_size or phoff + phentsize * phnum > len(data):
-                  raise SystemExit(f"{path}: malformed ELF program header table")
-              alignments = []
-              for index in range(phnum):
-                  offset = phoff + index * phentsize
-                  if struct.unpack_from(endian + "I", data, offset)[0] == 1:
-                      alignments.append(struct.unpack_from(endian + align_fmt, data, offset + align_offset)[0])
-              if not alignments:
-                  raise SystemExit(f"{path}: no PT_LOAD segments")
-              return data, machine, alignments
-
+          aar_path = root / "aar" / "tokenizer-native-0.40.0.aar"
+          jar_path = root / "maven" / "tokenizers-0.40.0.jar"
+          aar_pom = ET.parse(root / "aar" / "tokenizer-native-0.40.0.pom").getroot()
+          jar_pom = ET.parse(root / "maven" / "tokenizers-0.40.0.pom").getroot()
           manifest = {
-              "distribution": "DJL official Android tokenizer native binaries",
+              "distribution": "Maven Central DJL Android tokenizer AAR",
               "djl_version": "0.40.0",
               "tokenizers_version": "0.21.0",
-              "base_url": "https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android",
-              "maven_coordinate": "ai.djl.huggingface:tokenizers:0.40.0",
+              "coordinates": [
+                  "ai.djl.android:tokenizer-native:0.40.0",
+                  "ai.djl.huggingface:tokenizers:0.40.0",
+              ],
               "supported_abis": ["arm64-v8a"],
-              "abis": {},
-          }
-          for abi, expected_machine in expected_machines.items():
-              path = root / abi / "libdjl_tokenizer.so"
-              data, machine, alignments = inspect_elf(path)
-              if machine != expected_machine:
-                  raise SystemExit(f"{path}: ELF machine {machine}, expected {expected_machine}")
-              if abi in {"arm64-v8a", "x86_64"} and any(value < 16384 for value in alignments):
-                  raise SystemExit(f"{path}: 64-bit Android ELF is not 16 KB aligned: {alignments}")
-              entry = {
-                  "path": f"{abi}/libdjl_tokenizer.so",
+              "tokenizer_native_aar": {
+                  "size": aar_path.stat().st_size,
+                  "sha256": hashlib.sha256(aar_path.read_bytes()).hexdigest(),
+              },
+              "tokenizers_jar": {
+                  "size": jar_path.stat().st_size,
+                  "sha256": hashlib.sha256(jar_path.read_bytes()).hexdigest(),
+              },
+              "native_library": {
+                  "path": "jni/arm64-v8a/libdjl_tokenizer.so",
                   "size": len(data),
                   "sha256": hashlib.sha256(data).hexdigest(),
+                  "elf_type": elf_type,
                   "elf_machine": machine,
                   "load_alignments": alignments,
-              }
-              manifest["abis"][abi] = entry
-              print(json.dumps({"abi": abi, **entry}))
+                  "minimum_load_alignment": min(alignments),
+              },
+          }
           manifest_path = root / "djl-tokenizer-native-manifest.json"
-          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-          print(f"Manifest: {manifest_path}")
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(manifest, indent=2))
           PY
 
       - name: Publish inspection summary
