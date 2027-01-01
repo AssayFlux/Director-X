@@ -153,7 +153,10 @@ jobs:
             app/build/outputs/bundle/release/*.aab
             app/build/outputs/bundle/release/*.sha256
             app/build/outputs/mapping/release/
-            app/build/outputs/native-debug-symbols/release/\n            app/build/outputs/bundle/release/NATIVE-DEBUG-SYMBOLS-MANIFEST.txt
+            app/build/outputs/native-debug-symbols/release/
+            siglip2runtime/build/outputs/native-debug-symbols/release/
+            siglip2runtime/build/outputs/mapping/release/
+            app/build/outputs/bundle/release/NATIVE-DEBUG-SYMBOLS-MANIFEST.txt
           if-no-files-found: error
           retention-days: 90
       - name: Upload failure diagnostics
