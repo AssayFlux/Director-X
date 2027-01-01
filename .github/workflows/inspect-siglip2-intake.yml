@@ -121,7 +121,7 @@ jobs:
                     "archive": archive.name, "archive_bytes": archive.stat().st_size,
                     "archive_sha256": digest.hexdigest(), "member_count": len(rows),
                     "total_declared_uncompressed_bytes": total, "errors": errors, "members": rows}
-          pathlib.Path("siglip2-qualcomm-source-manifest.json").write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+          pathlib.Path("siglip2-qualcomm-source-manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(report, indent=2))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("## Official Qualcomm SigLIP2 source archive\n\n")
