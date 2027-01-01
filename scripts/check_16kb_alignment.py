@@ -106,7 +106,7 @@ def _read_elf_load_segments(data: bytes) -> Iterator[LoadSegment]:
 
 def _read_elf_machine(data: bytes) -> int | None:
     """Return ELF e_machine, or None when the input is not a valid ELF header."""
-    if len(data) < 20 or data[:4] != b"\\x7fELF":
+    if len(data) < 20 or data[:4] != b"\x7fELF":
         return None
     if data[5] == 1:
         endian = "<"

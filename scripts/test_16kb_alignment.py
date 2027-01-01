@@ -11,7 +11,7 @@ from check_16kb_alignment import check, _is_qnn_hexagon_dsp_skeleton
 
 def synthetic_elf(machine: int, alignment: int) -> bytes:
     data = bytearray(64 + 56)
-    data[:4] = b"\\x7fELF"
+    data[:4] = b"\x7fELF"
     data[4] = 2  # ELFCLASS64
     data[5] = 1  # little-endian
     struct.pack_into("<H", data, 18, machine)
