@@ -1138,12 +1138,18 @@ val verifyCiReleaseSmokeSigningIdentity = tasks.register("verifyCiReleaseSmokeSi
     val keyAlias = signing.keyAlias
     val keyPassword = signing.keyPassword
     doLast {
+        val eventName = System.getenv("GITHUB_EVENT_NAME")
+        val trustedGradleRefreshDispatch =
+            eventName == "workflow_dispatch" &&
+                System.getenv("GITHUB_ACTOR") == "github-actions[bot]" &&
+                System.getenv("DIRECTORX_TRUSTED_GRADLE_REFRESH_DISPATCH") == "true"
+        val allowedTrigger = eventName == "push" || trustedGradleRefreshDispatch
         if (System.getenv("CI") != "true" ||
             System.getenv("GITHUB_WORKFLOW") != "Director X | Code Quality" ||
             System.getenv("GITHUB_REF") != "refs/heads/Alpha" ||
-            System.getenv("GITHUB_EVENT_NAME") != "push" ||
+            !allowedTrigger ||
             !ciReleaseSmokeRequested) {
-            throw GradleException("CI release-smoke signing is only allowed in the Alpha push run of the code-quality workflow.")
+            throw GradleException("CI release-smoke signing is restricted to Alpha pushes or the trusted bot dispatch from Gradle verification refresh.")
         }
         if (ciReleaseSmokeRequestedTasks.size != 1 || ciReleaseSmokeRequestedTasks.single().substringAfterLast(':') != "bundleRelease") {
             throw GradleException("CI smoke signing is restricted to exactly one :app:bundleRelease task; publishing/upload tasks are forbidden.")

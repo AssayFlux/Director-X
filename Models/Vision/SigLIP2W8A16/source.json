@@ -230,6 +230,14 @@
       "telemetry_opt_out": true,
       "offline_mode_required": true,
       "telemetry_opt_out_required": true
+    },
+    "onnxruntime": {
+      "coordinate": "com.microsoft.onnxruntime:onnxruntime-android:1.28.0",
+      "distribution": "shared base-application runtime; the optional feature reuses it and does not bundle a second ORT copy",
+      "included_in_runtime_module_download_bytes": false,
+      "model_profile_reference_version": "1.30.0",
+      "qnn_execution_provider_build_tested_version": "1.29.0",
+      "qnn_execution_provider_compatibility_floor": "1.24.1"
     }
   },
   "package_sizes": {

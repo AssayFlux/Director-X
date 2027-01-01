@@ -6,6 +6,12 @@ on:
     branches:
       - Alpha
   workflow_dispatch:
+    inputs:
+      trusted_gradle_verification_refresh:
+        description: "Set only by the checksum-refresh workflow to authorize the isolated release smoke build."
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -141,6 +147,7 @@ jobs:
       - name: Execute Android quality gates
         run: ./gradlew :app:testQaUnitTest :app:compileQaKotlin :siglip2runtime:compileQaKotlin :siglip2runtime:lintAnalyzeQa :app:verifyResolvedAdvisoryFloors :app:lintQa --no-daemon --console=plain --stacktrace --warning-mode all
       - name: Prepare isolated non-publishable release smoke credentials
+        if: github.event_name == 'push' || (inputs.trusted_gradle_verification_refresh == true && github.actor == 'github-actions[bot]')
         shell: bash
         run: |
           set -euo pipefail
@@ -158,8 +165,10 @@ jobs:
             echo "DIRECTORX_FIREBASE_API_KEY=AIzaSyDirectorXCiSmokeOnlyNotARealKey"
             echo "DIRECTORX_FIREBASE_PROJECT_ID=directorx-ci-release-smoke"
             echo "DIRECTORX_FIREBASE_FUNCTIONS_REGION=us-central1"
+            echo "DIRECTORX_TRUSTED_GRADLE_REFRESH_DISPATCH=${{ inputs.trusted_gradle_verification_refresh }}"
           } >> "$GITHUB_ENV"
       - name: Build and verify non-publishable production-variant AAB
+        if: github.event_name == 'push' || (inputs.trusted_gradle_verification_refresh == true && github.actor == 'github-actions[bot]')
         shell: bash
         run: |
           set -euo pipefail
