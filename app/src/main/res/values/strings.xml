@@ -42,6 +42,7 @@
     <string name="export_watermark_offer_title">Export without the Director X watermark?</string>
     <string name="export_watermark_offer_description">Keep the Free tier and export this video without the Director X watermark with a monthly subscription.</string>
     <string name="export_watermark_offer_price">%1$s / month</string>
+    <string name="export_watermark_offer_checking">Checking the monthly offer with Google Play…</string>
     <string name="export_watermark_offer_unavailable">The monthly watermark-free plan is not available from Google Play right now. You can continue with the watermark.</string>
     <string name="export_watermark_offer_subscribe">Subscribe</string>
     <string name="export_watermark_offer_next_time">I’ll try next time</string>
