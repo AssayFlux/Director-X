@@ -804,7 +804,13 @@ fun SettingsScreen(
                     title = { Text(stringResource(R.string.siglip2_license_title)) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            Text(stringResource(R.string.siglip2_license_description))
+                            Text(
+                                stringResource(
+                                    R.string.siglip2_license_description,
+                                    formatStorageBytes(Siglip2RuntimeInstaller.RUNTIME_DOWNLOAD_BYTES),
+                                    formatStorageBytes(Siglip2RuntimeInstaller.RUNTIME_NATIVE_BYTES),
+                                )
+                            )
                             TextButton(onClick = { uriHandler.openUri(Siglip2RuntimeInstaller.QUALCOMM_LICENSE_URL) }) {
                                 Text(stringResource(R.string.siglip2_license_read))
                             }

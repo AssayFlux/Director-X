@@ -1,5 +1,6 @@
 """Static integration contracts for the native Granite edit worker."""
 from pathlib import Path
+import json
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +77,17 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("clearModelValidation()", validation)
         self.assertIn('validateTokenizerParity', runtime)
         self.assertIn('validatePreprocessingParity', runtime)
+        self.assertIn('verifyModelFiles(root)', runtime)
+        self.assertIn('TOKENIZER_SHA256', runtime)
+        source_contract = json.loads(self.read("Models/Vision/SigLIP2W8A16/source.json"))
+        model_contract = json.loads(self.read("Models/Vision/SigLIP2W8A16/model-contract.json"))
+        self.assertEqual(source_contract["contract"]["preprocessing"]["resample"], "bilinear")
+        self.assertEqual(model_contract["preprocessing"]["resample"], "bilinear")
+        self.assertIn("RUNTIME_DOWNLOAD_BYTES", installer)
+        self.assertIn("RUNTIME_NATIVE_BYTES", installer)
+        settings = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt")
+        self.assertIn("Siglip2RuntimeInstaller.RUNTIME_DOWNLOAD_BYTES", settings)
+        self.assertIn("Siglip2RuntimeInstaller.RUNTIME_NATIVE_BYTES", settings)
         self.assertIn('PREPROCESSING_PARITY_OK', installer)
         self.assertIn('TOKENIZER_PARITY_OK', installer)
         self.assertIn("-keep class com.directorx.editor.siglip2runtime.Siglip2QnnRuntime { *; }", proguard)

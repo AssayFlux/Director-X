@@ -69,11 +69,10 @@ class UiHardcodedLiteralRatchetTest {
         // Baseline measured across every Kotlin source file under ui/ on 2026-08-22; 2026-12-25 localization restored the measured total to this baseline.
         // Raise this only when a localized resource migration or a reviewed UI
         // addition changes the measured baseline.
-        // The 2027-01-01 full-source audit measured 146 call sites after the reviewed
-        // Settings model-management, accessibility/appearance, and editor-panel additions.
-        // Keep the measured source count as a strict no-growth ceiling; migrate existing
-        // copy to resources in focused localization work rather than adding new literals.
-        const val UI_LITERAL_TOTAL_BUDGET = 146
+        // The 2027-01-01 full-source audit measured 124 call sites after moving the new
+        // SigLIP2 Settings copy into localized resources. Keep this exact total as a
+        // strict no-growth ceiling; migrate existing copy rather than adding new literals.
+        const val UI_LITERAL_TOTAL_BUDGET = 124
 
         val UI_LITERAL_PATTERNS = listOf(
             Regex("(?m)^\\s*(?:text|title|subtitle|label|description|valueLabel)\\s*=\\s*\"(?:[^\"\\\\]|\\\\.)*\""),

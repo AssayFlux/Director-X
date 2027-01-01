@@ -4136,7 +4136,7 @@
     <string name="siglip2_remove_model">Remove model · %1$s</string>
     <string name="siglip2_remove_runtime">Remove NPU runtime</string>
     <string name="siglip2_license_title">Qualcomm AI Runtime license</string>
-    <string name="siglip2_license_description">The optional QNN runtime is distributed under the Qualcomm AI Hub Model License. SigLIP2 model weights and tokenizer are Apache-2.0; the QNN plugin is MIT.</string>
+    <string name="siglip2_license_description">The optional QNN runtime downloads about %1$s from Google Play and uses about %2$s of native runtime storage (plus small module code). It is distributed under the Qualcomm AI Hub Model License. SigLIP2 model weights and tokenizer are Apache-2.0; the QNN plugin is MIT.</string>
     <string name="siglip2_license_read">Read Qualcomm license</string>
     <string name="siglip2_license_acceptance">I have read and accept the Qualcomm AI Hub Model License.</string>
     <string name="siglip2_accept_install">Accept and install</string>
