@@ -2,6 +2,7 @@ package com.directorx.editor.engine
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import com.google.android.play.core.splitinstall.SplitInstallException
 import com.google.android.play.core.splitinstall.SplitInstallManager
@@ -27,6 +28,8 @@ data class Siglip2RuntimeInstallState(
     val errorMessage: String? = null,
     val requiresConfirmation: Boolean = false,
     val deliveryAvailable: Boolean = true,
+    val providerReady: Boolean = false,
+    val modelValidated: Boolean = false,
 )
 
 @Singleton
@@ -41,6 +44,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
     private val _state = MutableStateFlow(initialState())
     val state = _state.asStateFlow()
     private var pendingConfirmationState: SplitInstallSessionState? = null
+    @Volatile private var activeSessionId: Int? = null
 
     private val stateListener = SplitInstallStateUpdatedListener { session ->
         if (MODULE_NAME !in session.moduleNames()) return@SplitInstallStateUpdatedListener
@@ -66,10 +70,12 @@ class Siglip2RuntimeInstaller @Inject constructor(
             }
             SplitInstallSessionStatus.INSTALLED -> {
                 pendingConfirmationState = null
+                activeSessionId = null
                 refresh()
             }
             SplitInstallSessionStatus.FAILED -> {
                 pendingConfirmationState = null
+                activeSessionId = null
                 _state.update {
                     it.copy(
                         installing = false,
@@ -81,6 +87,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
             }
             SplitInstallSessionStatus.CANCELED -> {
                 pendingConfirmationState = null
+                activeSessionId = null
                 _state.update {
                     it.copy(installing = false, requiresConfirmation = false, progress = 0f, status = "Runtime installation canceled")
                 }
@@ -98,19 +105,23 @@ class Siglip2RuntimeInstaller @Inject constructor(
         val supported = isDeviceSupported()
         val installed = isRuntimeInstalled()
         val available = manager != null
+        val providerReady = installed && probeProvider() == "QNN_PROVIDER_READY"
         _state.update {
             it.copy(
                 deviceSupported = supported,
                 installed = installed,
                 installing = if (installed) false else it.installing,
                 progress = if (installed) 1f else if (it.installing) it.progress else 0f,
+                providerReady = providerReady,
+                modelValidated = isModelValidated(),
                 status = when {
-                    installed -> "Qualcomm runtime installed"
                     !supported -> "This device does not expose a supported Qualcomm ARM64 NPU"
                     !available -> "Google Play on-demand delivery is unavailable"
-                    else -> "Optional Qualcomm runtime available"
+                    !installed -> "Optional Qualcomm runtime available"
+                    providerReady -> "Qualcomm QNN provider ready"
+                    else -> "Runtime installed; QNN provider is unavailable on this device"
                 },
-                errorMessage = if (installed) null else it.errorMessage,
+                errorMessage = if (installed && providerReady) null else it.errorMessage,
                 deliveryAvailable = available,
             )
         }
@@ -156,6 +167,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
         }
         _state.update { it.copy(installing = true, progress = 0f, errorMessage = null, status = "Requesting Qualcomm runtime from Google Play") }
         splitManager.startInstall(SplitInstallRequest.newBuilder().addModule(MODULE_NAME).build())
+            .addOnSuccessListener { sessionId -> activeSessionId = sessionId }
             .addOnFailureListener { failure ->
                 val code = (failure as? SplitInstallException)?.errorCode
                 val unavailable = code == SplitInstallErrorCode.MODULE_UNAVAILABLE ||
@@ -171,6 +183,88 @@ class Siglip2RuntimeInstaller @Inject constructor(
             }
     }
 
+    fun cancelInstall() {
+        val splitManager = manager ?: return
+        val sessionId = activeSessionId ?: return
+        splitManager.cancelInstall(sessionId)
+            .addOnFailureListener { failure ->
+                _state.update { it.copy(errorMessage = failure.message ?: "Google Play could not cancel the runtime download") }
+            }
+    }
+
+    fun isModelValidated(): Boolean =
+        preferences.getBoolean(MODEL_VALIDATED_KEY, false)
+
+    fun clearModelValidation() {
+        preferences.edit().remove(MODEL_VALIDATED_KEY).apply()
+        _state.update { it.copy(modelValidated = false) }
+        closeProviderSessions()
+    }
+
+    /** Runs both real QNN graphs with a local text and synthetic RGB image before enabling the model. */
+    fun validateModelInference(modelRoot: String, tokenizerPath: String): String {
+        if (!isRuntimeInstalled()) return "RUNTIME_NOT_INSTALLED"
+        val provider = probeProvider()
+        if (provider != "QNN_PROVIDER_READY") return provider
+        return runCatching {
+            val runtime = Class.forName(RUNTIME_CLASS_NAME)
+            val open = runtime.getMethod("openModel", String::class.java)
+            val opened = open.invoke(null, modelRoot) as? String
+            check(opened == "MODEL_READY") { opened ?: "QNN model session did not open" }
+
+            val text = runtime.getMethod(
+                "embedText", String::class.java, String::class.java, String::class.java
+            ).invoke(null, modelRoot, tokenizerPath, "a colorful test image") as FloatArray
+            validateEmbedding(text, "text")
+
+            val bitmap = Bitmap.createBitmap(224, 224, Bitmap.Config.ARGB_8888)
+            try {
+                val pixels = IntArray(224 * 224) { index ->
+                    val x = index % 224
+                    val y = index / 224
+                    val red = (x * 255 / 223) and 0xff
+                    val green = (y * 255 / 223) and 0xff
+                    val blue = ((x + y) * 255 / 446) and 0xff
+                    (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+                }
+                bitmap.setPixels(pixels, 0, 224, 0, 0, 224, 224)
+                val image = runtime.getMethod(
+                    "embedImage", String::class.java, Bitmap::class.java
+                ).invoke(null, modelRoot, bitmap) as FloatArray
+                validateEmbedding(image, "image")
+            } finally {
+                bitmap.recycle()
+            }
+            preferences.edit().putBoolean(MODEL_VALIDATED_KEY, true).apply()
+            _state.update { it.copy(providerReady = true, modelValidated = true, errorMessage = null) }
+            "MODEL_VALIDATED"
+        }.getOrElse { failure ->
+            val root = failure.cause ?: failure
+            preferences.edit().remove(MODEL_VALIDATED_KEY).apply()
+            _state.update {
+                it.copy(
+                    modelValidated = false,
+                    errorMessage = root.message ?: "SigLIP2 QNN inference self-test failed",
+                )
+            }
+            "MODEL_VALIDATION_ERROR:${root.message ?: root.javaClass.simpleName}"
+        }
+    }
+
+    fun closeProviderSessions() {
+        runCatching {
+            Class.forName(RUNTIME_CLASS_NAME).getMethod("closeSessions").invoke(null)
+        }
+    }
+
+    private fun validateEmbedding(values: FloatArray, label: String) {
+        require(values.size == 768 && values.all { it.isFinite() }) {
+            "SigLIP2 $label embedding is invalid"
+        }
+        val norm = kotlin.math.sqrt(values.sumOf { (it * it).toDouble() }).toFloat()
+        require(norm in 0.98f..1.02f) { "SigLIP2 $label embedding normalization failed" }
+    }
+
     fun confirmInstall(activity: Activity): Boolean {
         val splitManager = manager ?: return false
         val pending = pendingConfirmationState ?: return false
@@ -180,6 +274,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
     }
 
     fun uninstall() {
+        closeProviderSessions()
         manager?.deferredUninstall(listOf(MODULE_NAME))
             ?.addOnSuccessListener { refresh() }
             ?.addOnFailureListener { failure ->
@@ -197,6 +292,8 @@ class Siglip2RuntimeInstaller @Inject constructor(
     private fun initialState() = Siglip2RuntimeInstallState(
         deviceSupported = isDeviceSupported(),
         installed = isRuntimeInstalled(),
+        providerReady = isRuntimeInstalled() && probeProvider() == "QNN_PROVIDER_READY",
+        modelValidated = isModelValidated(),
         deliveryAvailable = manager != null,
         status = when {
             isRuntimeInstalled() -> "Qualcomm runtime installed"
@@ -211,6 +308,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
         const val QUALCOMM_LICENSE_URL = "https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf"
         const val RUNTIME_DOWNLOAD_BYTES = 107_107_040L
         const val RUNTIME_NATIVE_BYTES = 260_085_708L
+        private const val MODEL_VALIDATED_KEY = "siglip2_model_qnn_validation_passed"
         private const val PREFERENCES_NAME = "siglip2_runtime"
         private const val LICENSE_ACCEPTED_KEY = "qualcomm_ai_model_hub_license_version"
         private const val LICENSE_VERSION = "1"
