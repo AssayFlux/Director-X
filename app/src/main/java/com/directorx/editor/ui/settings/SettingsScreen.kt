@@ -760,6 +760,17 @@ fun SettingsScreen(
                     accent = if (projectStorage.totalBytes > 0L) LocalDirectorXColors.current.accentTertiary else LocalDirectorXColors.current.overlay
                 )
             }
+            SettingsTile(
+                icon = Icons.Default.Psychology,
+                accent = LocalDirectorXColors.current.accentSecondary,
+                label = "Installed optional AI models",
+                description = formatStorageBytes(projectStorage.optionalModelBytes)
+            ) {
+                SettingsStatusBadge(
+                    text = formatStorageBytes(projectStorage.optionalModelBytes),
+                    accent = if (projectStorage.optionalModelBytes > 0L) LocalDirectorXColors.current.accentSecondary else LocalDirectorXColors.current.overlay
+                )
+            }
             if (projectStorage.proxyCacheBytes > 0L) {
                 SettingsActionRow(
                     icon = Icons.Default.DeleteSweep,
