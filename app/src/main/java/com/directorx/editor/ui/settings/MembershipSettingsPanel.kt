@@ -98,7 +98,7 @@ private fun MembershipPlanComparison() {
                 "Standard background removal",
                 "Standard audio mixer and audio effects",
                 "Scene detection, smart crop, auto colour and standard stabilisation",
-                "Denoise and motion tracking",
+                "Denoise, motion tracking and built-in AI stabilisation",
                 "Export up to 720p at 30 fps, H.264 and Medium quality",
             ),
         )
@@ -110,8 +110,8 @@ private fun MembershipPlanComparison() {
                 "Export up to Full HD (1080p) at 60 fps; supported codec choices",
                 "Premium colour-grading and LUT workflows",
                 "Advanced keyframes and speed curves",
-                "AI auto captions, standard style transfer, face tracking and smart reframe",
-                "AI stabilisation",
+                "Limited advanced AI per clip: captions up to 10 min, standard Udnie style transfer up to 2 min, face tracking up to 5 min and smart reframe up to 10 min",
+                "Plus limits apply per run; Pro removes these subscription-level AI duration caps",
             ),
         )
         MembershipFeatureGroup(
@@ -122,11 +122,11 @@ private fun MembershipPlanComparison() {
                 "HDR export/preservation where supported",
                 "Batch export and audio stem export",
                 "Professional audio mastering presets",
+                "All high-end AI tools and models, with no Plus per-run duration caps",
+                "AI upscaling, video upscaling, frame interpolation and LaMa object removal",
+                "SAM 2.1 Tap-to-Segment, MODNet premium matting and AI background replacement",
+                "SigLIP2 semantic vision analysis and the optional Granite 3.3 2B AI editing planner",
                 "Advanced neural style transfer and premium AI model workflows",
-                "AI upscaling, video upscaling and frame interpolation",
-                "AI object removal, AI background and background replacement",
-                "Tap-to-Segment subject masking",
-                "Premium AI matting/background-removal workflow",
             ),
         )
         MembershipFeatureGroup(
