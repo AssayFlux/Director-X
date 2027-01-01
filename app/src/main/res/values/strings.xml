@@ -4158,4 +4158,5 @@
     <string name="siglip2_download_policy_metered">The download may use metered mobile data.</string>
     <string name="siglip2_confirm_download">Confirm download</string>
 
+    <string name="ai_tool_plus_duration_limit">Plus limits %1$s to %2$d minutes per run. Use a shorter clip or upgrade to Pro for longer AI processing.</string>
 </resources>
