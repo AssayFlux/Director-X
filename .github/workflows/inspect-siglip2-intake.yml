@@ -69,7 +69,7 @@ jobs:
                   name = info.filename
                   parts = pathlib.PurePosixPath(name)
                   mode = info.external_attr >> 16
-                  if parts.is_absolute() or ".." in parts.parts or "\\\\" in name:
+                  if parts.is_absolute() or ".." in parts.parts or "\\" in name:
                       raise SystemExit(f"Unsafe ZIP path: {name!r}")
                   if stat.S_ISLNK(mode):
                       raise SystemExit(f"ZIP symlink is not allowed: {name!r}")
@@ -96,10 +96,19 @@ jobs:
               bad_member = zf.testzip()
               if bad_member:
                   raise SystemExit(f"ZIP CRC failure in member: {bad_member}")
+          def sha256_path(path):
+              digest = hashlib.sha256()
+              with path.open("rb") as stream:
+                  while True:
+                      block = stream.read(1024 * 1024)
+                      if not block:
+                          break
+                      digest.update(block)
+              return digest.hexdigest()
           report = {
               "archive": archive.name,
               "archive_bytes": archive.stat().st_size,
-              "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+              "archive_sha256": sha256_path(archive),
               "member_count": len(rows),
               "total_uncompressed_bytes": total,
               "members": rows,
