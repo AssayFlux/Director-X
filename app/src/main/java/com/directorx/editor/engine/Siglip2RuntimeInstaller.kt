@@ -1,0 +1,220 @@
+package com.directorx.editor.engine
+
+import android.app.Activity
+import android.content.Context
+import android.os.Build
+import com.google.android.play.core.splitinstall.SplitInstallException
+import com.google.android.play.core.splitinstall.SplitInstallManager
+import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
+import com.google.android.play.core.splitinstall.SplitInstallRequest
+import com.google.android.play.core.splitinstall.SplitInstallSessionState
+import com.google.android.play.core.splitinstall.SplitInstallStateUpdatedListener
+import com.google.android.play.core.splitinstall.model.SplitInstallErrorCode
+import com.google.android.play.core.splitinstall.model.SplitInstallSessionStatus
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import javax.inject.Inject
+import javax.inject.Singleton
+
+data class Siglip2RuntimeInstallState(
+    val deviceSupported: Boolean = false,
+    val installed: Boolean = false,
+    val installing: Boolean = false,
+    val progress: Float = 0f,
+    val status: String = "Checking Qualcomm runtime support",
+    val errorMessage: String? = null,
+    val requiresConfirmation: Boolean = false,
+    val deliveryAvailable: Boolean = true,
+)
+
+@Singleton
+class Siglip2RuntimeInstaller @Inject constructor(
+    @ApplicationContext context: Context,
+) {
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    private val manager: SplitInstallManager? = runCatching {
+        SplitInstallManagerFactory.create(appContext)
+    }.getOrNull()
+    private val _state = MutableStateFlow(initialState())
+    val state = _state.asStateFlow()
+    private var pendingConfirmationState: SplitInstallSessionState? = null
+
+    private val stateListener = SplitInstallStateUpdatedListener { session ->
+        if (MODULE_NAME !in session.moduleNames()) return@SplitInstallStateUpdatedListener
+        when (session.status()) {
+            SplitInstallSessionStatus.PENDING -> _state.update {
+                it.copy(installing = true, progress = 0f, status = "Waiting for Google Play")
+            }
+            SplitInstallSessionStatus.DOWNLOADING -> {
+                val total = session.totalBytesToDownload()
+                val progress = if (total > 0L) session.bytesDownloaded().toFloat() / total.toFloat() else 0f
+                _state.update {
+                    it.copy(installing = true, progress = progress.coerceIn(0f, 1f), status = "Downloading Qualcomm runtime")
+                }
+            }
+            SplitInstallSessionStatus.INSTALLING -> _state.update {
+                it.copy(installing = true, progress = 0.98f, status = "Installing Qualcomm runtime")
+            }
+            SplitInstallSessionStatus.REQUIRES_USER_CONFIRMATION -> {
+                pendingConfirmationState = session
+                _state.update {
+                    it.copy(installing = true, requiresConfirmation = true, status = "Google Play requires download confirmation")
+                }
+            }
+            SplitInstallSessionStatus.INSTALLED -> {
+                pendingConfirmationState = null
+                refresh()
+            }
+            SplitInstallSessionStatus.FAILED -> {
+                pendingConfirmationState = null
+                _state.update {
+                    it.copy(
+                        installing = false,
+                        requiresConfirmation = false,
+                        errorMessage = "Google Play feature installation failed (code ${session.errorCode()})",
+                        status = "Runtime installation failed",
+                    )
+                }
+            }
+            SplitInstallSessionStatus.CANCELED -> {
+                pendingConfirmationState = null
+                _state.update {
+                    it.copy(installing = false, requiresConfirmation = false, progress = 0f, status = "Runtime installation canceled")
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    init {
+        manager?.registerListener(stateListener)
+        refresh()
+    }
+
+    fun refresh() {
+        val supported = isDeviceSupported()
+        val installed = isRuntimeInstalled()
+        val available = manager != null
+        _state.update {
+            it.copy(
+                deviceSupported = supported,
+                installed = installed,
+                installing = if (installed) false else it.installing,
+                progress = if (installed) 1f else if (it.installing) it.progress else 0f,
+                status = when {
+                    installed -> "Qualcomm runtime installed"
+                    !supported -> "This device does not expose a supported Qualcomm ARM64 NPU"
+                    !available -> "Google Play on-demand delivery is unavailable"
+                    else -> "Optional Qualcomm runtime available"
+                },
+                errorMessage = if (installed) null else it.errorMessage,
+                deliveryAvailable = available,
+            )
+        }
+    }
+
+    fun isDeviceSupported(): Boolean {
+        val manufacturer = Build.SOC_MANUFACTURER
+        val qualcomm = manufacturer.equals("QTI", true) || manufacturer.equals("Qualcomm", true)
+        return Build.VERSION.SDK_INT >= 31 && qualcomm &&
+            Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }
+    }
+
+    fun isRuntimeInstalled(): Boolean =
+        runCatching { manager?.installedModules?.contains(MODULE_NAME) == true }.getOrDefault(false)
+
+    fun isLicenseAccepted(): Boolean =
+        preferences.getString(LICENSE_ACCEPTED_KEY, null) == LICENSE_VERSION
+
+    fun acceptLicenseAndInstall() {
+        preferences.edit().putString(LICENSE_ACCEPTED_KEY, LICENSE_VERSION).apply()
+        install()
+    }
+
+    fun install() {
+        if (!isLicenseAccepted()) {
+            _state.update { it.copy(errorMessage = "Accept the Qualcomm AI Model Hub License before installing this runtime") }
+            return
+        }
+        if (!isDeviceSupported()) {
+            refresh()
+            return
+        }
+        val splitManager = manager
+        if (splitManager == null) {
+            _state.update {
+                it.copy(deliveryAvailable = false, errorMessage = "Install this app through Google Play to use on-demand runtime modules")
+            }
+            return
+        }
+        if (isRuntimeInstalled()) {
+            refresh()
+            return
+        }
+        _state.update { it.copy(installing = true, progress = 0f, errorMessage = null, status = "Requesting Qualcomm runtime from Google Play") }
+        splitManager.startInstall(SplitInstallRequest.newBuilder().addModule(MODULE_NAME).build())
+            .addOnFailureListener { failure ->
+                val code = (failure as? SplitInstallException)?.errorCode
+                val unavailable = code == SplitInstallErrorCode.MODULE_UNAVAILABLE ||
+                    code == SplitInstallErrorCode.API_NOT_AVAILABLE
+                _state.update {
+                    it.copy(
+                        installing = false,
+                        deliveryAvailable = !unavailable,
+                        errorMessage = failure.message ?: "Google Play could not install the optional runtime",
+                        status = if (unavailable) "On-demand delivery unavailable" else "Runtime installation failed",
+                    )
+                }
+            }
+    }
+
+    fun confirmInstall(activity: Activity): Boolean {
+        val splitManager = manager ?: return false
+        val pending = pendingConfirmationState ?: return false
+        return runCatching {
+            splitManager.startConfirmationDialogForResult(pending, activity, CONFIRMATION_REQUEST_CODE)
+        }.getOrDefault(false)
+    }
+
+    fun uninstall() {
+        manager?.deferredUninstall(listOf(MODULE_NAME))
+            ?.addOnSuccessListener { refresh() }
+            ?.addOnFailureListener { failure ->
+                _state.update { it.copy(errorMessage = failure.message ?: "Google Play could not remove the optional runtime") }
+            }
+    }
+
+    fun probeProvider(): String {
+        if (!isRuntimeInstalled()) return "RUNTIME_NOT_INSTALLED"
+        return runCatching {
+            Class.forName(RUNTIME_CLASS_NAME).getMethod("probe").invoke(null) as? String ?: "QNN_PROBE_INVALID"
+        }.getOrElse { "QNN_PROBE_ERROR:${it.javaClass.simpleName}" }
+    }
+
+    private fun initialState() = Siglip2RuntimeInstallState(
+        deviceSupported = isDeviceSupported(),
+        installed = isRuntimeInstalled(),
+        deliveryAvailable = manager != null,
+        status = when {
+            isRuntimeInstalled() -> "Qualcomm runtime installed"
+            !isDeviceSupported() -> "This device does not expose a supported Qualcomm ARM64 NPU"
+            manager == null -> "Google Play on-demand delivery is unavailable"
+            else -> "Optional Qualcomm runtime available"
+        },
+    )
+
+    companion object {
+        const val MODULE_NAME = "siglip2runtime"
+        const val QUALCOMM_LICENSE_URL = "https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf"
+        const val RUNTIME_DOWNLOAD_BYTES = 107_107_040L
+        const val RUNTIME_NATIVE_BYTES = 260_085_708L
+        private const val PREFERENCES_NAME = "siglip2_runtime"
+        private const val LICENSE_ACCEPTED_KEY = "qualcomm_ai_model_hub_license_version"
+        private const val LICENSE_VERSION = "1"
+        private const val CONFIRMATION_REQUEST_CODE = 7201
+        private const val RUNTIME_CLASS_NAME = "com.directorx.editor.siglip2runtime.Siglip2QnnRuntime"
+    }
+}

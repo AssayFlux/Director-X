@@ -299,6 +299,7 @@ val bundleTaskRequested = gradle.startParameter.taskNames.any { taskName ->
 }
 
 android {
+    dynamicFeatures += setOf(":siglip2runtime")
     packaging {
         jniLibs {
             // Sherpa-ONNX ships libonnxruntime.so inside its AAR while the app
@@ -1155,6 +1156,7 @@ tasks.configureEach {
 tasks.named("preBuild").configure { dependsOn(prepareBundledModelAssets) }
 
 dependencies {
+    implementation(libs.play.feature.delivery)
     constraints {
         // MediaPipe Tasks Vision still resolves protobuf-javalite 4.26.1, which
         // carries GHSA-735f-pc8j-v9w8 (unbounded recursion on malformed input -> DoS).

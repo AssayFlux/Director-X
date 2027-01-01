@@ -35,3 +35,4 @@ dependencyResolutionManagement {
 rootProject.name = "Director X"
 include(":app")
 include(":baselineprofile")
+include(":siglip2runtime")

@@ -1,6 +1,8 @@
 package com.directorx.editor
 
 import android.app.Application
+import android.content.Context
+import com.google.android.play.core.splitcompat.SplitCompat
 import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -100,6 +102,11 @@ class DirectorXApp : Application(), Configuration.Provider {
         // Consumed by model-download User-Agent headers, crash reports, and the about dialog —
         // a stale value here would misreport the user's actual build.
         val VERSION: String = BuildConfig.VERSION_NAME
+    }
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        SplitCompat.install(this)
     }
 
     override fun onCreate() {

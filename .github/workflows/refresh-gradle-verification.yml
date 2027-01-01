@@ -1,0 +1,53 @@
+name: Director X | Refresh Gradle dependency verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Alpha]
+    paths:
+      - '.github/workflows/refresh-gradle-verification.yml'
+      - 'gradle/libs.versions.toml'
+      - 'app/build.gradle.kts'
+      - 'siglip2runtime/build.gradle.kts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gradle-verification-refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Resolve QA bundle dependencies and export verification metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Alpha
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          lfs: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Resolve and build QA bundle while writing SHA-256 verification metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:bundleQa --write-verification-metadata sha256 --no-daemon --console=plain --stacktrace
+
+      - name: Upload refreshed dependency verification metadata
+        uses: actions/upload-artifact@v7
+        with:
+          name: gradle-verification-metadata-${{ github.run_id }}
+          path: gradle/verification-metadata.xml
+          if-no-files-found: error
+          retention-days: 14
