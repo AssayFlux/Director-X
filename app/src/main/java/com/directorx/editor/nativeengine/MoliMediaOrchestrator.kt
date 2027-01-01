@@ -16,6 +16,8 @@ import com.directorx.editor.engine.CodecInstanceBudget
 import com.directorx.editor.engine.BeatDetectionEngine
 import com.directorx.editor.engine.Siglip2RuntimeInstaller
 import com.directorx.editor.engine.Siglip2ModelPackageManager
+import com.directorx.editor.engine.billing.EntitlementFeature
+import com.directorx.editor.engine.billing.EntitlementStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -88,6 +90,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
     private val graniteTtmForecaster: com.directorx.editor.engine.GraniteTtmForecaster,
     private val siglip2RuntimeInstaller: Siglip2RuntimeInstaller,
     private val siglip2ModelPackageManager: Siglip2ModelPackageManager,
+    private val entitlementStore: EntitlementStore,
 ) {
     private val appContext = context.applicationContext
 
@@ -293,6 +296,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
             if (!isWorkerAvailable(code)) return false
             if (code == "BEAT" || code == "SCENE") return true
             if (code == "SIGLIP2") {
+                if (!entitlementStore.snapshot.value.allows(EntitlementFeature.PRO_AI)) return false
                 return siglip2ModelPackageManager.isInstalled() &&
                     siglip2RuntimeInstaller.isModelValidated() &&
                     siglip2RuntimeInstaller.probeProvider() == "QNN_PROVIDER_READY"
@@ -1532,6 +1536,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
         inputs: JSONObject,
         onProgress: (Float) -> Unit = {},
     ): JSONObject = withContext(Dispatchers.IO) {
+        check(entitlementStore.snapshot.value.allows(EntitlementFeature.PRO_AI)) {
+            "SigLIP2 semantic vision analysis requires Pro."
+        }
         siglip2RuntimeInstaller.withModelAccess {
             try {
         check(siglip2ModelPackageManager.isInstalled()) { "SigLIP2 model package is not installed and verified" }
