@@ -764,6 +764,16 @@ class AiToolsDelegate(
     private fun requiredEntitlementForAiTool(toolId: String) =
         AiToolEntitlementPolicy.requiredEntitlement(toolId)
 
+    private fun exceedsPlusAiInputCap(toolId: String, clip: Clip): Boolean {
+        val snapshot = entitlementSnapshotProvider()
+        val maximumMs = AiToolEntitlementPolicy.maximumInputDurationMs(toolId, snapshot.tier)
+            ?: return false
+        if (clip.durationMs <= maximumMs) return false
+        val maximumMinutes = (maximumMs / 60_000L).toInt()
+        showToast(text(R.string.ai_tool_plus_duration_limit, toolId, maximumMinutes))
+        return true
+    }
+
     private fun runAiTool(toolId: String, requirePreflight: Boolean) {
         if (!AiToolEntitlementPolicy.isSupportedTool(toolId)) {
             AppLog.w("AiToolsDelegate", "Rejected unknown AI tool id: $toolId")
@@ -784,6 +794,7 @@ class AiToolsDelegate(
             showToast(text(R.string.ai_select_clip_first_toast))
             return
         }
+        if (exceedsPlusAiInputCap(toolId, clip)) return
         getToolCompatibilityMessage(toolId, clip)?.let { incompatibilityMessage ->
             showToast(incompatibilityMessage)
             return
@@ -825,6 +836,8 @@ class AiToolsDelegate(
                     showToast(text(R.string.ai_clip_missing_toast))
                     return@launch
                 }
+                // Re-check duration limits at dispatch in case the clip changed while queued.
+                if (exceedsPlusAiInputCap(toolId, currentClip)) return@launch
                 // Entitlements may expire or be revoked while this coroutine is
                 // waiting to start. Re-check at the actual dispatch boundary.
                 val dispatchEntitlement = requiredEntitlementForAiTool(toolId)
