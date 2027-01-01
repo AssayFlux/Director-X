@@ -43,6 +43,9 @@ object Siglip2QnnRuntime {
     @Volatile private var imageSession: OrtSession? = null
     @Volatile private var textSession: OrtSession? = null
     @Volatile private var activeModelRoot: String? = null
+    // Keep successful package verification across session teardown/reopen cycles.
+    // Every package replacement/removal and explicit self-test invalidates this cache.
+    @Volatile private var verifiedModelRoot: String? = null
     @Volatile private var cachedTokenizerPath: String? = null
     @Volatile private var cachedTokenizer: HuggingFaceTokenizer? = null
 
@@ -82,9 +85,12 @@ object Siglip2QnnRuntime {
             if (activeModelRoot == root.path && imageSession != null && textSession != null) {
                 return "MODEL_READY"
             }
-            // Re-hash external-data files before opening a new session. The
-            // package marker proves successful installation, not future integrity.
-            verifyModelFiles(root)
+            // Hash the 1.5 GB package once per verified install/process,
+            // not once per inference after MADAM closes and reopens sessions.
+            if (verifiedModelRoot != root.path) {
+                verifyModelFiles(root)
+                verifiedModelRoot = root.path
+            }
             closeSessions()
             val environment = OrtEnvironment.getEnvironment()
             registerQnn(environment)
@@ -253,6 +259,12 @@ object Siglip2QnnRuntime {
             "SigLIP2 tokenizer must return exactly 64 tokens; got ${ids.size}"
         }
         return IntArray(ids.size) { index -> Math.toIntExact(ids[index]) }
+    }
+
+    @JvmStatic
+    @Synchronized
+    fun invalidateModelVerification() {
+        verifiedModelRoot = null
     }
 
     @JvmStatic
