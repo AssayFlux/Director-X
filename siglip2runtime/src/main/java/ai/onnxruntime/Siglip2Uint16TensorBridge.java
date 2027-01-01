@@ -7,7 +7,7 @@ import androidx.annotation.Keep;
 /**
  * Minimal UINT16 tensor bridge for the ONNX Runtime Java API.
  *
- * ONNX Runtime 1.30 maps UINT16 tensor metadata to the INT16 Java carrier,
+ * ONNX Runtime 1.28 maps UINT16 tensor metadata to the INT16 Java carrier,
  * but its public tensor factory does not expose UINT16 creation. This class
  * wraps a C-API OrtValue created with the exact UINT16 ONNX element type.
  */

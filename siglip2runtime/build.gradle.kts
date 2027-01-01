@@ -40,6 +40,11 @@ android {
 }
 
 dependencies {
+    constraints {
+        implementation("com.google.errorprone:error_prone_annotations:2.38.0") {
+            because("Keep app and SigLIP2 Play split runtime graphs aligned")
+        }
+    }
     implementation(project(":app"))
     compileOnly(libs.onnxruntime.android)
     implementation(libs.qualcomm.qnn.ep) {

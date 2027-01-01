@@ -70,7 +70,7 @@ Java_ai_onnxruntime_Siglip2Uint16TensorBridge_createUint16TensorNative(
     const OrtApi* api = resolveOrtApi(&libraryHandle);
     if (api == nullptr) {
         if (libraryHandle != nullptr) dlclose(libraryHandle);
-        throwIllegalState(env, "Could not resolve ONNX Runtime C API v30");
+        throwIllegalState(env, "Could not resolve ONNX Runtime C API v28");
         return 0;
     }
 
