@@ -14,6 +14,8 @@ import com.directorx.editor.model.Caption
 import com.directorx.editor.engine.FFmpegEngine
 import com.directorx.editor.engine.CodecInstanceBudget
 import com.directorx.editor.engine.BeatDetectionEngine
+import com.directorx.editor.engine.Siglip2RuntimeInstaller
+import com.directorx.editor.engine.Siglip2ModelPackageManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -82,6 +84,8 @@ class MoliMediaOrchestrator @Inject internal constructor(
     private val ffmpegEngine: FFmpegEngine,
     private val beatDetectionEngine: BeatDetectionEngine,
     private val graniteTtmForecaster: com.directorx.editor.engine.GraniteTtmForecaster,
+    private val siglip2RuntimeInstaller: Siglip2RuntimeInstaller,
+    private val siglip2ModelPackageManager: Siglip2ModelPackageManager,
 ) {
     private val appContext = context.applicationContext
 
@@ -217,6 +221,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }
                 val inputs = JSONObject(inputsJson)
                 val result = when (codename.uppercase()) {
+                    "SIGLIP2" -> executeSiglip2Worker(inputs, progress).toString()
                     "PIXEL", "VOX", "VISION", "VAD", "YAMNET", "OBJECTS", "POSE" ->
                         executePhaseOneWorker(codename, inputs, progress).toString()
                     "TRACK", "FLOW", "UPSCALE", "GRANITE_EDIT", "SCENE", "BEAT" ->
@@ -285,6 +290,11 @@ class MoliMediaOrchestrator @Inject internal constructor(
         fun ready(code: String): Boolean {
             if (!isWorkerAvailable(code)) return false
             if (code == "BEAT" || code == "SCENE") return true
+            if (code == "SIGLIP2") {
+                return siglip2ModelPackageManager.isInstalled() &&
+                    siglip2RuntimeInstaller.isModelValidated() &&
+                    siglip2RuntimeInstaller.probeProvider() == "QNN_PROVIDER_READY"
+            }
             return (0 until capabilities.length()).any { index ->
                 val item = capabilities.optJSONObject(index)
                 item?.optString("codename") == code && item.optBoolean("available", false)
@@ -561,7 +571,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         // because another optional model in the intake catalogue is still blocked.
         val modelCapabilities = JSONObject()
         val unavailableSignals = JSONArray()
-        listOf("VOX", "VISION", "VAD", "YAMNET", "OBJECTS", "POSE").forEach { code ->
+        listOf("VOX", "VISION", "VAD", "YAMNET", "OBJECTS", "POSE", "SIGLIP2").forEach { code ->
             val registered = isWorkerAvailable(code)
             val available = ready(code)
             modelCapabilities.put(code, JSONObject()
@@ -581,6 +591,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     "YAMNET" -> "YAMNet: pinned TFLite model or 521-class label map is not installed and verified"
                     "OBJECTS" -> "EfficientDet-Lite0: pinned model or current MediaPipe consent is unavailable"
                     "POSE" -> "Pose Landmarker Lite: pinned task bundle or current MediaPipe consent is unavailable"
+                    "SIGLIP2" -> "SigLIP2: optional Qualcomm runtime and verified model must pass device QNN inference validation"
                     else -> "$code is unavailable"
                 }
                 unavailableSignals.put(reason)
@@ -601,14 +612,6 @@ class MoliMediaOrchestrator @Inject internal constructor(
             })
             .put("reason", if (whisperReady) JSONObject.NULL else
                 "Bundled multilingual Whisper encoder, decoder and tokenizer must pass installation and checksum verification"))
-        modelCapabilities.put("SIGLIP2", JSONObject()
-            .put("registered", false)
-            .put("available", false)
-            .put("availability", "blocked_runtime_compatibility")
-            .put("reason", "The staged W8A16 archive requires a compatible QNN execution provider/runtime that is not integrated"))
-         unavailableSignals.put(
-            "SigLIP2 W8A16: QNN execution provider/runtime compatibility and target-device acceptance are not integrated"
-        )
 
         if (warnings.length() > MAX_AI_EDIT_WARNINGS) {
             while (warnings.length() >= MAX_AI_EDIT_WARNINGS) warnings.remove(warnings.length() - 1)
@@ -1454,7 +1457,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         onEvent: (MoliJobEvent) -> Unit = {},
     ): JSONObject = withContext(Dispatchers.IO) {
         val worker = codename.trim().uppercase()
-        require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "YAMNET", "OBJECTS", "POSE", "BEAT")) {
+        require(worker in setOf("SCENE", "VISION", "VOX", "VAD", "YAMNET", "OBJECTS", "POSE", "BEAT", "SIGLIP2")) {
             "Unsupported AI analysis worker $worker"
         }
         require(uri.scheme == "content" || uri.scheme == "file") {
@@ -1464,6 +1467,25 @@ class MoliMediaOrchestrator @Inject internal constructor(
         val inputs = JSONObject().put("uri", uri.toString())
         if (worker == "VOX") inputs.put("language", languageCode ?: "en")
         if (worker == "VISION") inputs.put("target_aspect_ratio", 9.0 / 16.0)
+        if (worker == "SIGLIP2") {
+            inputs.put("queries", JSONArray().apply {
+                listOf(
+                    "a landscape or natural environment",
+                    "an indoor room or interior",
+                    "a city street or urban environment",
+                    "a vehicle or transportation",
+                    "an animal or wildlife",
+                    "food or a meal",
+                    "architecture or a building",
+                    "a product or object close-up",
+                    "a document, sign or visible text",
+                    "a person in a general scene",
+                    "water, ocean or river",
+                    "plants, flowers or trees",
+                ).forEach(::put)
+            })
+            if (durationMs != null && durationMs > 0L) inputs.put("timestamp_ms", durationMs / 2L)
+        }
         if (worker == "SCENE") {
             require(durationMs != null && durationMs > 0L) { "SCENE requires a verified source duration" }
             inputs.put("duration_ms", durationMs)
@@ -1481,6 +1503,91 @@ class MoliMediaOrchestrator @Inject internal constructor(
         }
         completed?.optJSONObject("outputs")
             ?: throw IllegalStateException("MOLI $worker returned no analysis output")
+    }
+
+    /** Run the validated QNN image/text embedding model on one local image or video frame. */
+    private suspend fun executeSiglip2Worker(
+        inputs: JSONObject,
+        onProgress: (Float) -> Unit = {},
+    ): JSONObject = withContext(Dispatchers.IO) {
+        check(siglip2ModelPackageManager.isInstalled()) { "SigLIP2 model package is not installed and verified" }
+        check(siglip2RuntimeInstaller.isModelValidated() &&
+            siglip2RuntimeInstaller.probeProvider() == "QNN_PROVIDER_READY") {
+            "SigLIP2 requires a successful on-device Qualcomm QNN inference self-test"
+        }
+        val uriText = inputs.optString("uri").takeIf { it.isNotBlank() }
+            ?: throw IllegalArgumentException("SIGLIP2 requires a local image/video uri")
+        val uri = Uri.parse(uriText)
+        require(uri.scheme == "content" || uri.scheme == "file") {
+            "SIGLIP2 accepts only local content:// or file:// media"
+        }
+        val queriesJson = inputs.optJSONArray("queries")
+        val queries = if (queriesJson != null) {
+            (0 until queriesJson.length()).map { queriesJson.optString(it).trim() }
+        } else {
+            listOf(inputs.optString("text").trim())
+        }.filter { it.isNotBlank() }
+        require(queries.isNotEmpty() && queries.size <= 32) {
+            "SIGLIP2 requires 1..32 non-empty text queries"
+        }
+        onProgress(0.08f)
+        val mimeType = appContext.contentResolver.getType(uri).orEmpty()
+        val bitmap = if (mimeType.startsWith("video/")) {
+            val lease = CodecInstanceBudget.acquireRetriever(mimeType)
+            try {
+                val retriever = lease.resource
+                retriever.setDataSource(appContext, uri)
+                val timestampMs = inputs.optLong("timestamp_ms", 0L).coerceAtLeast(0L)
+                retriever.getFrameAtTime(
+                    timestampMs * 1_000L,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                ) ?: throw IllegalStateException("SIGLIP2 could not decode the requested video frame")
+            } finally {
+                lease.close()
+            }
+        } else {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            appContext.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, bounds)
+            } ?: throw IllegalArgumentException("SIGLIP2 could not open the selected image")
+            require(bounds.outWidth > 0 && bounds.outHeight > 0) { "SIGLIP2 image dimensions are invalid" }
+            var sampleSize = 1
+            while ((bounds.outWidth.toLong() / sampleSize) * (bounds.outHeight.toLong() / sampleSize) > 4_000_000L) {
+                sampleSize *= 2
+            }
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            appContext.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, options)
+            } ?: throw IllegalArgumentException("SIGLIP2 could not decode the selected image")
+        }
+        try {
+            onProgress(0.35f)
+            val scores = siglip2RuntimeInstaller.rankTextQueries(bitmap, queries)
+            require(scores.size == queries.size && scores.all { it.isFinite() }) {
+                "SIGLIP2 returned invalid semantic similarity scores"
+            }
+            val ranked = queries.indices.sortedByDescending { scores[it] }
+            val matches = JSONArray()
+            ranked.forEach { index ->
+                matches.put(JSONObject()
+                    .put("text", queries[index])
+                    .put("cosine_similarity", scores[index]))
+            }
+            onProgress(1f)
+            JSONObject()
+                .put("worker", "SIGLIP2")
+                .put("model", "SigLIP2 W8A16")
+                .put("backend", "Qualcomm QNN HTP")
+                .put("metric", "cosine_similarity")
+                .put("matches", matches)
+                .put("frameTimestampMs", inputs.optLong("timestamp_ms", 0L).coerceAtLeast(0L))
+                .put("notice", "Semantic similarity is a ranking signal, not identity recognition or a guaranteed classification.")
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private suspend fun executePhaseOneWorker(
