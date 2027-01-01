@@ -178,11 +178,6 @@ fun SettingsScreen(
             runCatching { viewModel.isOfflineTtsModelInstalled() }.getOrDefault(false)
         }
     }
-    val graniteTtmReady by produceState(initialValue = false, viewModel) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { viewModel.isGraniteTtmModelInstalled() }.getOrDefault(false)
-        }
-    }
     val context = LocalContext.current
     val selectedLanguageTag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         context.getSystemService(android.app.LocaleManager::class.java)
@@ -602,17 +597,6 @@ fun SettingsScreen(
                 SettingsStatusBadge(
                     text = stringResource(if (offlineTtsReady) R.string.settings_model_bundled_ready else R.string.settings_model_preparing),
                     accent = if (offlineTtsReady) LocalDirectorXColors.current.success else LocalDirectorXColors.current.warning
-                )
-            }
-            SettingsTile(
-                icon = Icons.Default.Insights,
-                accent = LocalDirectorXColors.current.accent,
-                label = stringResource(R.string.settings_granite_model),
-                description = stringResource(R.string.settings_model_bundled_description)
-            ) {
-                SettingsStatusBadge(
-                    text = stringResource(if (graniteTtmReady) R.string.settings_model_bundled_ready else R.string.settings_model_preparing),
-                    accent = if (graniteTtmReady) LocalDirectorXColors.current.success else LocalDirectorXColors.current.warning
                 )
             }
         }
