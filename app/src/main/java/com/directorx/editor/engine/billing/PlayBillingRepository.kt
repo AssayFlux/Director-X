@@ -421,7 +421,7 @@ class PlayBillingRepository @Inject constructor(
                         debugMessage = result.debugMessage,
                     )
                     if (failure == null) continuation.resume(items)
-                    else continuation.resumeWithException(IllegalStateException(failure))
+                    else continuation.resumeWithException(IllegalStateException(failure.toString()))
                 }
             }
         }
@@ -443,7 +443,7 @@ class PlayBillingRepository @Inject constructor(
                     if (failure == null) {
                         continuation.resume(items)
                     } else {
-                        continuation.resumeWithException(IllegalStateException(failure))
+                        continuation.resumeWithException(IllegalStateException(failure.toString()))
                     }
                 }
             }
