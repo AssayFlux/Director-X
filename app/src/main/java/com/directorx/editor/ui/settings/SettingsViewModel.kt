@@ -196,12 +196,16 @@ class SettingsViewModel @Inject constructor(
                     "modnet" -> videoMattingEngine.downloadModel(wifiOnly) { p -> updateOptionalProgress(id, p) }
                     else -> false
                 }
-                if (!success) _optionalModelPackages.update { list -> list.map { if (it.id == id) it.copy(error = true) else it } }
+                if (!success) {
+                    _optionalModelPackages.update { list -> list.map { if (it.id == id) it.copy(error = true, downloading = false) else it } }
+                    _projectStorage.update { it.copy(feedbackMessage = "The model download did not complete. Check your connection, free storage and Wi-Fi-only setting, then retry.") }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 com.directorx.editor.engine.AppLog.e("SettingsViewModel", "Optional model download failed: $id", failure)
-                _optionalModelPackages.update { list -> list.map { if (it.id == id) it.copy(error = true) else it } }
+                _optionalModelPackages.update { list -> list.map { if (it.id == id) it.copy(error = true, downloading = false) else it } }
+                _projectStorage.update { it.copy(feedbackMessage = "The model download failed. Check your connection, free storage and Wi-Fi-only setting, then retry.") }
             } finally {
                 optionalModelJobs.remove(id)
                 refreshOptionalModelPackages()
@@ -221,9 +225,18 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun removeOptionalModel(id: String) {
+        if (optionalModelJobs[id]?.isActive == true) return
         viewModelScope.launch {
-            val bytesBefore = _optionalModelPackages.value.firstOrNull { it.id == id }?.installedBytes ?: 0L
-            withContext(Dispatchers.IO) {
+            val modelFile = when (id) {
+                "lama" -> File(appContext.filesDir, "models/inpainting/lama_dilated.onnx")
+                "udnie" -> File(appContext.filesDir, "models/style-transfer/udnie-9.onnx")
+                "rife" -> File(appContext.filesDir, "models/rife/rife49.onnx")
+                "upscale" -> File(appContext.filesDir, "models/upscale/real-esrgan-x4plus-128.onnx")
+                "modnet" -> File(appContext.filesDir, "models/matting/modnet-portrait-quantized.onnx")
+                else -> null
+            } ?: return@launch
+            val removal = withContext(Dispatchers.IO) {
+                val bytesBefore = if (modelFile.isFile) modelFile.length() else 0L
                 when (id) {
                     "lama" -> inpaintingEngine.deleteModel()
                     "udnie" -> styleTransferEngine.deleteStyleModel()
@@ -231,9 +244,20 @@ class SettingsViewModel @Inject constructor(
                     "upscale" -> upscaleEngine.deleteModel()
                     "modnet" -> videoMattingEngine.deleteModel()
                 }
+                val remaining = modelFile.exists()
+                Triple(bytesBefore, !remaining, remaining)
             }
             refreshOptionalModelPackages()
-            _projectStorage.update { it.copy(feedbackMessage = "Removed optional model; freed $bytesBefore bytes.") }
+            refreshProjectStorage()
+            _projectStorage.update { state ->
+                state.copy(feedbackMessage = if (removal.second) {
+                    "Removed optional model; freed ${removal.first} bytes."
+                } else if (removal.third) {
+                    "Could not completely remove the optional model. Some model data remains on device."
+                } else {
+                    "Model file was already absent; storage has been refreshed."
+                })
+            }
         }
     }
 
