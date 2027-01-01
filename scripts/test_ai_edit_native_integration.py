@@ -138,6 +138,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
             self.assertIn(runtime_version, fingerprint)
         self.assertIn("bc0706bfc4b4f3f05e3d9d2aa362bf72ef181e5b01979792904423e1503bbe69", fingerprint)
         self.assertIn("-keep class com.directorx.editor.siglip2runtime.Siglip2QnnRuntime { *; }", proguard)
+        self.assertIn("-keep class ai.onnxruntime.Siglip2Uint16TensorBridge { *; }", proguard)
+        bridge = self.read("siglip2runtime/src/main/java/ai/onnxruntime/Siglip2Uint16TensorBridge.java")
+        self.assertNotIn("androidx.annotation.Keep", bridge)
+        self.assertNotIn("@Keep", bridge)
         uninstall = installer.split("fun uninstall()", 1)[1].split("fun refreshProviderStatus()", 1)[0]
         self.assertIn("clearModelValidation()", uninstall)
         self.assertIn("MAX_SIGLIP2_SOURCE_PIXELS = 16_000_000L", orchestrator)
