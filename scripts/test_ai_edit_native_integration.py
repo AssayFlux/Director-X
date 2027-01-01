@@ -56,6 +56,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         feature_gradle = self.read("siglip2runtime/build.gradle.kts")
         proguard = self.read("app/proguard-rules.pro")
         self.assertIn('"SIGLIP2"', native_registry)
+        host_workers = native_registry.split("const bool android_host_worker =", 1)[1].split("const bool sage_planner", 1)[0]
+        self.assertIn('code == "SIGLIP2"', host_workers)
+        self.assertIn('{"optional", code == "SIGLIP2" || code == "GRANITE" || code == "GRANITE_EDIT"}', native_registry)
         self.assertIn('runAiEditAnalysisWorker("SIGLIP2"', orchestrator)
         self.assertIn('executeSiglip2Worker', orchestrator)
         self.assertIn('isModelValidated()', orchestrator)

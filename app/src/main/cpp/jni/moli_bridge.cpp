@@ -1330,7 +1330,8 @@ std::string worker_catalog() {
             }
         }
         const bool android_host_worker =
-            code == "PIXEL" || code == "VOX" || code == "VISION" || code == "VAD" || code == "YAMNET" || code == "OBJECTS" || code == "POSE" ||
+            code == "PIXEL" || code == "VOX" || code == "VISION" || code == "SIGLIP2" ||
+            code == "VAD" || code == "YAMNET" || code == "OBJECTS" || code == "POSE" ||
             code == "TRACK" || code == "FLOW" || code == "UPSCALE" ||
             code == "CHROMA" || code == "DENOISE" || code == "BEAT" || code == "SCENE" || code == "GRANITE_EDIT";
         const bool sage_planner = code == "SAGE";
@@ -1340,7 +1341,7 @@ std::string worker_catalog() {
             {"role", std::string(worker.role)},
             {"upstreamBackend", std::string(worker.primary_backend)},
             {"kind", code == "SAGE" ? "planner" : "worker"},
-            {"optional", code == "GRANITE" || code == "GRANITE_EDIT"},
+            {"optional", code == "SIGLIP2" || code == "GRANITE" || code == "GRANITE_EDIT"},
             {"available", available},
             {"availability", available ? (sage_planner ? "planner_ready" : "registered") :
                 (registered_tool ? "host_not_attached" : "not_integrated")},
