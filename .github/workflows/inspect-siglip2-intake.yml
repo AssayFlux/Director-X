@@ -128,26 +128,26 @@ jobs:
               "members": rows,
           }
           pathlib.Path("siglip2-intake-manifest.json").write_text(
-              json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(report, indent=2) + "\n", encoding="utf-8"
           )
           print(json.dumps(report, indent=2))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("## SigLIP2 archive intake report\\n\\n")
-              summary.write(f"- Validation: **{report['status'].upper()}**\\n")
-              summary.write(f"- Archive bytes: {report['archive_bytes']}\\n")
-              summary.write(f"- Archive SHA-256: `{report['archive_sha256']}`\\n")
-              summary.write(f"- Members: {report['member_count']}\\n")
-              summary.write(f"- Declared expanded bytes: {report['total_declared_uncompressed_bytes']}\\n\\n")
+              summary.write("## SigLIP2 archive intake report\n\n")
+              summary.write(f"- Validation: **{report['status'].upper()}**\n")
+              summary.write(f"- Archive bytes: {report['archive_bytes']}\n")
+              summary.write(f"- Archive SHA-256: `{report['archive_sha256']}`\n")
+              summary.write(f"- Members: {report['member_count']}\n")
+              summary.write(f"- Declared expanded bytes: {report['total_declared_uncompressed_bytes']}\n\n")
               if errors:
-                  summary.write("### Validation errors\\n")
+                  summary.write("### Validation errors\n")
                   for error in errors:
-                      summary.write(f"- {error}\\n")
-              summary.write("\\n| Archive member | Method | Compressed | Expanded | SHA-256 |\\n|---|---:|---:|---:|---|\\n")
+                      summary.write(f"- {error}\n")
+              summary.write("\n| Archive member | Method | Compressed | Expanded | SHA-256 |\n|---|---:|---:|---:|---|\n")
               for row in rows:
                   summary.write(
                       f"| `{row['path']}` | {row['compression_method']} | "
                       f"{row['compressed_bytes']} | {row['uncompressed_bytes']} | "
-                      f"{row.get('sha256') or 'UNAVAILABLE'} |\\n"
+                      f"{row.get('sha256') or 'UNAVAILABLE'} |\n"
                   )
           if errors:
               print("::warning::SigLIP2 archive failed content validation; diagnostic manifest was retained.")
