@@ -3,6 +3,7 @@ package com.directorx.editor.engine
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
+import java.io.File
 import android.os.Build
 import com.google.android.play.core.splitinstall.SplitInstallException
 import com.google.android.play.core.splitinstall.SplitInstallManager
@@ -255,6 +256,28 @@ class Siglip2RuntimeInstaller @Inject constructor(
         runCatching {
             Class.forName(RUNTIME_CLASS_NAME).getMethod("closeSessions").invoke(null)
         }
+    }
+
+    fun rankTextQueries(bitmap: Bitmap, queries: List<String>): FloatArray {
+        check(isModelValidated()) { "SigLIP2 has not passed its on-device QNN inference self-test" }
+        require(queries.isNotEmpty() && queries.size <= 32 && queries.all { it.isNotBlank() }) {
+            "SigLIP2 requires 1..32 non-empty text prompts"
+        }
+        val runtime = Class.forName(RUNTIME_CLASS_NAME)
+        val method = runtime.getMethod(
+            "rankTextQueries",
+            String::class.java,
+            String::class.java,
+            Bitmap::class.java,
+            Array<String>::class.java,
+        )
+        return method.invoke(
+            null,
+            File(appContext.filesDir, "models/siglip2").absolutePath,
+            File(appContext.filesDir, "models/siglip2/tokenizer.json").absolutePath,
+            bitmap,
+            queries.toTypedArray(),
+        ) as FloatArray
     }
 
     private fun validateEmbedding(values: FloatArray, label: String) {
