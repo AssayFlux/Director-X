@@ -42,8 +42,18 @@ jobs:
           set -euo pipefail
           sdkmanager="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1)"
           test -n "$sdkmanager"
+          set +o pipefail
           yes | "$sdkmanager" --licenses >/dev/null
+          license_status=${PIPESTATUS[1]}
+          set -o pipefail
+          if (( license_status != 0 )); then
+            echo "Android SDK license acceptance failed (sdkmanager exit $license_status)." >&2
+            exit "$license_status"
+          fi
           "$sdkmanager" --install "platform-tools" "emulator" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.3.13750724" "cmake;3.22.1"
+          ln -sfn android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
+          test -s "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"
+          test -x "$ANDROID_SDK_ROOT/build-tools/37.0.0/aapt"
 
       - name: Resolve and build QA bundle while writing SHA-256 verification metadata
         shell: bash

@@ -4,7 +4,7 @@
     {
       "id": "onnxruntime",
       "label": "ONNX Runtime",
-      "version": "1.28.0",
+      "version": "1.30.0",
       "coordinate": "com.microsoft.onnxruntime:onnxruntime-android",
       "catalogKeys": [
         "onnxruntime"
@@ -389,6 +389,96 @@
         "projectUrl": "https://github.com/harfbuzz/harfbuzz",
         "sourceOfferText": "Corresponding HarfBuzz 10.2.0 source archive and Android NDK build recipe are pinned in scripts/build_ffmpeg_android.sh; SHA-256 is recorded in the FFmpeg ABI manifest.",
         "complianceNote": "Statically linked into libass.so for Arabic, Indic and other complex-script shaping without an extra runtime SONAME."
+      }
+    },
+    {
+      "id": "play_feature_delivery",
+      "label": "Google Play Feature Delivery",
+      "version": "2.1.0",
+      "coordinate": "com.google.android.play:feature-delivery",
+      "catalogKeys": [
+        "playFeatureDelivery"
+      ],
+      "purpose": "On-demand installation of the optional Qualcomm SigLIP2 runtime feature",
+      "publicStatus": "bundled",
+      "notice": {
+        "name": "Google Play Feature Delivery",
+        "licenseName": "Apache-2.0",
+        "licenseText": "Apache License 2.0. Redistribution must retain the license and required notices.",
+        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "projectUrl": "https://developer.android.com/guide/playcore/feature-delivery"
+      }
+    },
+    {
+      "id": "qualcomm_qnn_ep",
+      "label": "Qualcomm ONNX Runtime QNN Execution Provider",
+      "version": "2.7.0",
+      "coordinate": "com.qualcomm.qti:onnxruntime-android-qnn",
+      "catalogKeys": [
+        "qnnEp"
+      ],
+      "purpose": "Optional Qualcomm QNN plugin for SigLIP2 W8A16 vision-language inference",
+      "publicStatus": "optional on-demand",
+      "notice": {
+        "name": "ONNX Runtime QNN Execution Provider",
+        "licenseName": "MIT License",
+        "licenseText": "MIT License. Redistribution must retain the copyright and permission notices.",
+        "licenseUrl": "https://opensource.org/licenses/MIT",
+        "projectUrl": "https://github.com/onnxruntime/onnxruntime-qnn"
+      }
+    },
+    {
+      "id": "qualcomm_qnn_runtime",
+      "label": "Qualcomm AI Runtime SDK",
+      "version": "2.51.0",
+      "coordinate": "com.qualcomm.qti:qnn-runtime",
+      "catalogKeys": [
+        "qnnRuntime"
+      ],
+      "purpose": "Optional Qualcomm HTP/NPU runtime for SigLIP2 W8A16",
+      "publicStatus": "optional on-demand; Qualcomm AI Hub Model License acceptance required",
+      "notice": {
+        "name": "Qualcomm QNN Runtime",
+        "licenseName": "Qualcomm AI Hub Model License",
+        "licenseText": "Qualcomm AI Hub Model License. Use and redistribution are governed by the published Qualcomm license; acceptance is required before runtime download.",
+        "licenseUrl": "https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf",
+        "projectUrl": "https://www.qualcomm.com/"
+      }
+    },
+    {
+      "id": "djl_huggingface_tokenizers",
+      "label": "DJL Hugging Face Tokenizers",
+      "version": "0.33.0",
+      "coordinate": "ai.djl.huggingface:tokenizers",
+      "catalogKeys": [
+        "djl"
+      ],
+      "purpose": "Optional offline tokenizer implementation for SigLIP2 text embeddings",
+      "publicStatus": "optional on-demand",
+      "notice": {
+        "name": "DJL Hugging Face Tokenizers",
+        "licenseName": "Apache-2.0",
+        "licenseText": "Apache License 2.0. Redistribution must retain the license and required notices.",
+        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "projectUrl": "https://github.com/deepjavalibrary/djl"
+      }
+    },
+    {
+      "id": "djl_android_tokenizer_native",
+      "label": "DJL Android Tokenizer Native",
+      "version": "0.33.0",
+      "coordinate": "ai.djl.android:tokenizer-native",
+      "catalogKeys": [
+        "djl"
+      ],
+      "purpose": "Optional ARM64 native tokenizer runtime for SigLIP2 text embeddings",
+      "publicStatus": "optional on-demand",
+      "notice": {
+        "name": "DJL Android Tokenizer Native",
+        "licenseName": "Apache-2.0",
+        "licenseText": "Apache License 2.0. Redistribution must retain the license and required notices.",
+        "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+        "projectUrl": "https://github.com/deepjavalibrary/djl"
       }
     }
   ],

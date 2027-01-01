@@ -166,7 +166,7 @@ The following tables are generated from `scripts/capability_registry.json`. They
 <!-- capability-registry:dependencies:begin -->
 | Dependency | Version | Purpose |
 |-----------|---------|---------|
-| ONNX Runtime | 1.28.0 | Whisper ASR, LaMa inpainting, and MODNet portrait matting |
+| ONNX Runtime | 1.30.0 | Whisper ASR, LaMa inpainting, and MODNet portrait matting |
 | MediaPipe | 1.0.0 | Selfie segmentation and smart reframe |
 | Lottie Compose | 6.7.1 | Animated title templates |
 | OkHttp | 5.5.0 | Model downloads and future opt-in provider calls |
@@ -188,6 +188,11 @@ The following tables are generated from `scripts/capability_registry.json`. They
 | FreeType subtitle font engine | 2.13.3 | Font rasterization for libass subtitle rendering |
 | FriBidi subtitle text layout | 1.0.16 | Unicode bidirectional text layout for libass subtitle rendering |
 | HarfBuzz subtitle shaping engine | 10.2.0 | Complex-script shaping for libass subtitle rendering |
+| Google Play Feature Delivery | 2.1.0 | On-demand installation of the optional Qualcomm SigLIP2 runtime feature |
+| Qualcomm ONNX Runtime QNN Execution Provider | 2.7.0 | Optional Qualcomm QNN plugin for SigLIP2 W8A16 vision-language inference (optional on-demand) |
+| Qualcomm AI Runtime SDK | 2.51.0 | Optional Qualcomm HTP/NPU runtime for SigLIP2 W8A16 (optional on-demand; Qualcomm AI Hub Model License acceptance required) |
+| DJL Hugging Face Tokenizers | 0.33.0 | Optional offline tokenizer implementation for SigLIP2 text embeddings (optional on-demand) |
+| DJL Android Tokenizer Native | 0.33.0 | Optional ARM64 native tokenizer runtime for SigLIP2 text embeddings (optional on-demand) |
 <!-- capability-registry:dependencies:end -->
 
 ## Android 17 audio hardening smoke check
