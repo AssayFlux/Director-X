@@ -180,7 +180,3 @@ dependencies {
     implementation(libs.djl.huggingface.tokenizers)
 }
 
-
-tasks.named("preBuild").configure {
-    dependsOn(prepareDjlTokenizerNative)
-}
