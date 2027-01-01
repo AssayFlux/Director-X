@@ -918,6 +918,7 @@ fun compareVersions(a: String, b: String): Int {
  */
 val resolvedVersionPolicy = mapOf(
     "org.jetbrains.kotlin:kotlin-stdlib" to "2.4.10",
+    "androidx.annotation:annotation" to "1.10.0",
     // Keep the base ONNX runtime and optional QNN/tokenizer split on the exact
     // versions that were reviewed together for this model integration.
     "com.microsoft.onnxruntime:onnxruntime-android" to "1.28.0",

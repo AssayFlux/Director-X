@@ -45,6 +45,7 @@ dependencies {
         }
     }
     implementation(project(":app"))
+    implementation(libs.androidx.annotation)
     compileOnly(libs.onnxruntime.android)
     implementation(libs.qualcomm.qnn.ep) {
         exclude(group = "com.microsoft.onnxruntime", module = "onnxruntime-android")

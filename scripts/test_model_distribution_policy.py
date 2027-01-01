@@ -229,6 +229,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("multiple versions across app/feature runtime graphs", gradle)
         self.assertIn('"com.qualcomm.qti:onnxruntime-android-qnn" to "2.7.0"', gradle)
         self.assertIn('"com.qualcomm.qti:qnn-runtime" to "2.51.0"', gradle)
+        self.assertIn('"androidx.annotation:annotation" to "1.10.0"', gradle)
 
     def test_release_aab_artifacts_include_optional_feature_symbols_and_mapping(self):
         workflow = self.read(".github/workflows/release-aab.yml")
