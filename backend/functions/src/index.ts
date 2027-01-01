@@ -186,7 +186,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     tx.set(db.collection("entitlements").doc(`play_${tokenHash}`), {
       uid, tier: effectiveTier ?? "FREE", source: "google_play", sourceId: tokenHash,
       status: effectiveTier || effectiveWatermarkFreeExport ? "active" : "inactive",
-      expiresAt: effectiveExpiry,
+      expiresAt: effectiveExpiry ?? (effectiveWatermarkFreeExport ? watermarkFreeExportExpiresAt : null),
       watermarkFreeExport: effectiveWatermarkFreeExport,
       watermarkFreeExportExpiresAt: effectiveWatermarkFreeExport ? watermarkFreeExportExpiresAt : null,
       updatedAt: FieldValue.serverTimestamp(),
@@ -517,7 +517,7 @@ export const getMyEntitlements = onCall({ region: FUNCTION_REGION, enforceAppChe
     (g.source !== "secret_code" || (deviceKeyHash !== null && g.deviceKeyHash === deviceKeyHash)));
   const subscriptionGrants = grants.filter((g) => g.source !== "google_play_rental");
   const tier = maxTier(subscriptionGrants.map((g) => g.tier === "PLUS" || g.tier === "PRO" ? g.tier : null));
-  const tierGrants = subscriptionGrants.filter((g) => g.tier === tier);
+  const tierGrants = subscriptionGrants.filter((g) => (g.tier === "PLUS" || g.tier === "PRO") && g.tier === tier);
   const latestExpiry = tierGrants.reduce((latest, grant) =>
     grant.expiresAt.toMillis() > latest ? grant.expiresAt.toMillis() : latest, 0);
   const rental = grants
