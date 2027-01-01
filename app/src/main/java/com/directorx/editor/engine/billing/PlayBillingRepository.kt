@@ -151,23 +151,20 @@ class PlayBillingRepository @Inject constructor(
                 "Firebase payment services are not configured. Google Play offers may be shown, but purchases cannot be verified."
         }
 
-        var billingFailure: String? = null
-        try {
-            // loadOffers() connects to Play Billing itself and deliberately does
-            // not depend on Firebase. Do this even when backend setup failed.
-            loadOffers()
-            if (backend.isConfigured) {
+        // Product discovery is deliberately self-contained: loadOffers records
+        // its own Play connection/query status and never throws backend failures.
+        loadOffers()
+        val billingFailure = state.value.playBillingMessage
+
+        // Existing purchase verification needs Firebase. Keep its failure separate
+        // from product discovery so valid Play offers remain visible.
+        if (backend.isConfigured) {
+            try {
                 refreshPlayPurchases()
                 refreshServerEntitlements()
+            } catch (error: Exception) {
+                backendFailure = backendFailure ?: (error.message ?: "Could not verify existing purchases.")
             }
-        } catch (error: Exception) {
-            billingFailure = error.message ?: "Google Play Billing is unavailable."
-            state.value = state.value.copy(
-                playBillingAvailable = false,
-                playBillingMessage = billingFailure,
-                offers = emptyList(),
-                watermarkOffer = null,
-            )
         }
 
         val message = backendFailure ?: billingFailure
