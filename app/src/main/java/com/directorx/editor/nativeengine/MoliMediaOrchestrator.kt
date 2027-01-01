@@ -575,7 +575,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 }))
             if (!available) {
                 val reason = when (code) {
-                    "VOX" -> "Whisper multilingual Tiny: bundled encoder, decoder and tokenizer are not installed and verified"
+                    "VOX" -> "Whisper multilingual Tiny: bundled encoder, decoder or tokenizer failed installation, checksum, or runtime readiness verification"
                     "VISION" -> "Smart reframe: MediaPipe model/consent is unavailable or the per-request vision model budget was reached"
                     "VAD" -> "Silero VAD: pinned ONNX model is not installed and verified"
                     "YAMNET" -> "YAMNet: pinned TFLite model or 521-class label map is not installed and verified"
@@ -586,20 +586,27 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 unavailableSignals.put(reason)
             }
         }
+        // WHISPER_MULTILINGUAL is the public model-family alias for the live VOX
+        // worker. Derive its state from the same registry/readiness checks; never
+        // report a bundled, integrated Whisper model as blocked by stale metadata.
+        val whisperRegistered = isWorkerAvailable("VOX")
+        val whisperReady = ready("VOX")
         modelCapabilities.put("WHISPER_MULTILINGUAL", JSONObject()
-            .put("registered", false)
-            .put("available", false)
-            .put("availability", "blocked_missing_tokenizer")
-            .put("reason", "The multilingual tokenizer sidecar and language-token decoder contract are not integrated"))
+            .put("registered", whisperRegistered)
+            .put("available", whisperReady)
+            .put("availability", when {
+                whisperReady -> "ready"
+                !whisperRegistered -> "not_registered"
+                else -> "verified_model_required"
+            })
+            .put("reason", if (whisperReady) JSONObject.NULL else
+                "Bundled multilingual Whisper encoder, decoder and tokenizer must pass installation and checksum verification"))
         modelCapabilities.put("SIGLIP2", JSONObject()
             .put("registered", false)
             .put("available", false)
             .put("availability", "blocked_runtime_compatibility")
             .put("reason", "The staged W8A16 archive requires a compatible QNN execution provider/runtime that is not integrated"))
-        unavailableSignals.put(
-            "Whisper multilingual: tokenizer sidecar and multilingual decoder/language-token contract are not integrated"
-        )
-        unavailableSignals.put(
+         unavailableSignals.put(
             "SigLIP2 W8A16: QNN execution provider/runtime compatibility and target-device acceptance are not integrated"
         )
 

@@ -711,9 +711,9 @@ fun SettingsScreen(
                 icon = Icons.Default.Visibility,
                 accent = LocalDirectorXColors.current.warning,
                 label = "SigLIP2 W8A16 · Vision-language model",
-                description = "Separate package planned · unavailable until archive contents, preprocessing and the compatible QNN runtime are verified."
+                description = "Official Qualcomm archive and all model members are checksum-verified. Runtime remains blocked until the optional QNN/ONNX stack, preprocessing contract and supported-device inference are validated."
             ) {
-                SettingsStatusBadge(text = "Not available yet", accent = LocalDirectorXColors.current.warning)
+                SettingsStatusBadge(text = "Source verified · runtime blocked", accent = LocalDirectorXColors.current.warning)
             }
             SettingsTile(
                 icon = Icons.Default.Psychology,
