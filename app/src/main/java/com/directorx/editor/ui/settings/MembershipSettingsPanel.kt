@@ -129,35 +129,25 @@ fun MembershipSettingsPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             ) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.membership_watermark_rental_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.membership_watermark_rental_description), style = MaterialTheme.typography.bodySmall)
-                    val rentalExpiresAt = state.rentalExpiresAt
-                    if (state.watermarkFreeExport && rentalExpiresAt != null) {
+                    Text(stringResource(R.string.membership_watermark_pass_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.membership_watermark_pass_description), style = MaterialTheme.typography.bodySmall)
+                    if (state.watermarkFreeExport && state.rentalExpiresAt != null) {
                         Text(
-                            stringResource(R.string.membership_rental_active_until_format, rentalExpiresAt),
+                            stringResource(R.string.membership_watermark_pass_active_until, state.rentalExpiresAt),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     } else {
-                        val rental = state.rentalOffer
-                        if (rental == null) {
-                            Text(stringResource(R.string.membership_rental_unavailable), style = MaterialTheme.typography.bodySmall)
+                        val offer = state.watermarkOffer
+                        if (offer == null) {
+                            Text(stringResource(R.string.membership_watermark_pass_unavailable), style = MaterialTheme.typography.bodySmall)
                         } else {
                             Button(
                                 enabled = state.backendConfigured && !state.busy,
-                                onClick = { (context as? Activity)?.let { viewModel.purchaseWatermarkRental(it) } },
+                                onClick = { (context as? Activity)?.let { viewModel.purchaseWatermarkFreeSubscription(it) } },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(
-                                    stringResource(
-                                        if (rental.purchaseOptionId == "buy") {
-                                            R.string.membership_buy_watermark_free_format
-                                        } else {
-                                            R.string.membership_rent_watermark_free_format
-                                        },
-                                        rental.formattedPrice,
-                                    )
-                                )
+                                Text(stringResource(R.string.membership_watermark_pass_subscribe, offer.formattedPrice))
                             }
                         }
                     }
