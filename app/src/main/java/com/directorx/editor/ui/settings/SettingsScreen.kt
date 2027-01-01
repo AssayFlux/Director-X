@@ -685,6 +685,14 @@ fun SettingsScreen(
                 }
             }
             SettingsTile(
+                icon = Icons.Default.RecordVoiceOver,
+                accent = LocalDirectorXColors.current.warning,
+                label = "Whisper Tiny English",
+                description = "Separate package candidate · current Whisper runtime is configured for the bundled multilingual model; a dedicated tiny.en selection path is not enabled."
+            ) {
+                SettingsStatusBadge(text = "Runtime selection pending", accent = LocalDirectorXColors.current.warning)
+            }
+            SettingsTile(
                 icon = Icons.Default.Visibility,
                 accent = LocalDirectorXColors.current.warning,
                 label = "SigLIP2 W8A16 · Vision-language model",
