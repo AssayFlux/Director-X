@@ -79,7 +79,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :app:bundleQa --write-verification-metadata sha256 --no-daemon --console=plain --stacktrace
+          # Resolve plugin markers first, then force both base and dynamic-feature
+          # runtime artifacts through the notice inventory. Avoid compiling the
+          # application here: this workflow's sole purpose is trusted checksums.
+          ./gradlew help --write-verification-metadata sha256 --no-daemon --console=plain
+          ./gradlew :app:generateRuntimeOpenSourceNotices --write-verification-metadata sha256 --no-daemon --console=plain
 
       - name: Upload refreshed dependency verification metadata
         uses: actions/upload-artifact@v7
