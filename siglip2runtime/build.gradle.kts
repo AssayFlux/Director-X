@@ -89,7 +89,7 @@ abstract class PrepareDjlTokenizerNativeTask : DefaultTask() {
 
         val cached = if (output.isFile) runCatching { output.readBytes().also(::verify) }.isSuccess else false
         if (!cached) {
-            val temporary = output.resolveSibling(output.name + ".part")
+            val temporary = java.io.File(output.parentFile, output.name + ".part")
             temporary.delete()
             URI.create(sourceUrl.get()).toURL().openConnection().apply {
                 connectTimeout = 30_000
