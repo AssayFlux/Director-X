@@ -166,7 +166,7 @@ The following tables are generated from `scripts/capability_registry.json`. They
 <!-- capability-registry:dependencies:begin -->
 | Dependency | Version | Purpose |
 |-----------|---------|---------|
-| ONNX Runtime | 1.30.0 | Whisper ASR, LaMa inpainting, and MODNet portrait matting |
+| ONNX Runtime | 1.28.0 | Whisper ASR, LaMa inpainting, and MODNet portrait matting |
 | MediaPipe | 1.0.0 | Selfie segmentation and smart reframe |
 | Lottie Compose | 6.7.1 | Animated title templates |
 | OkHttp | 5.5.0 | Model downloads and future opt-in provider calls |
