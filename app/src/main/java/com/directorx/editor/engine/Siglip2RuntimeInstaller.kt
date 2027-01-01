@@ -452,6 +452,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
         // Verified from the pinned QNN EP, QNN runtime and DJL tokenizer AAR/JAR manifest.
         const val RUNTIME_DOWNLOAD_BYTES = 107_107_040L
         const val RUNTIME_NATIVE_BYTES = 260_085_708L
+        private const val SIGLIP2_MEMORY_ESTIMATE_BYTES = 2_300L * 1024L * 1024L
         private const val MODEL_VALIDATED_KEY = "siglip2_model_qnn_validation_passed"
         // Changing model weights, tokenizer, Qualcomm runtime or validation code
         // requires a fresh image + text self-test on the actual supported device.

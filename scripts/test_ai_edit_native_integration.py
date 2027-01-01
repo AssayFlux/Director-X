@@ -72,6 +72,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16', tensor_bridge)
         self.assertIn('useLegacyPackaging = true', feature_gradle)
         self.assertIn('validateModelInference', installer)
+        self.assertIn("SIGLIP2_MEMORY_ESTIMATE_BYTES = 2_300L * 1024L * 1024L", installer)
         self.assertIn("MoliEngineBridge.acquireExternalMemory", installer)
         self.assertIn("MoliEngineBridge.releaseExternalMemory", installer)
         self.assertIn("withModelAccess", installer)
