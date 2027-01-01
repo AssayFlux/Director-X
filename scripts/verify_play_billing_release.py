@@ -89,8 +89,14 @@ def verify_sources() -> None:
         "backend.verifyPurchase",
         "backend.restorePurchases",
         "backend.verifyWatermarkRental",
+        "isSupportedWatermarkRentalOffer",
+        'offer.purchaseOptionId == "buy"',
     ), "Android Play Billing lifecycle")
-    require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS), "Firebase callable/RTDN backend")
+    require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS) + (
+        "isSupportedWatermarkRentalOption",
+        'option.purchaseOptionId === "buy"',
+        "configuredOption.buyOption",
+    ), "Firebase callable/RTDN backend")
     model_payloads = re.findall(r'Payload\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([0-9a-f]{64})"\s*,?\s*\)', model_installer)
     if len(model_payloads) != 17:
         raise RuntimeError(f"Expected 17 SHA-256-pinned Android model payloads; found {len(model_payloads)}.")
