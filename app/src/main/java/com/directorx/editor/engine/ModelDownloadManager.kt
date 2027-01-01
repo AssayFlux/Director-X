@@ -35,6 +35,13 @@ class ModelDownloadManager @Inject constructor(
         connectivityObserver = ConnectivityObserver(appContext),
     )
 
+    @Volatile private var activeConnection: HttpURLConnection? = null
+
+    /** Interrupt the active model transfer when WorkManager cancels its worker. */
+    fun cancelActiveDownloads() {
+        activeConnection?.disconnect()
+    }
+
     data class ModelFile(
         val url: String,
         val targetFile: File,
@@ -246,7 +253,7 @@ class ModelDownloadManager @Inject constructor(
                 connectTimeoutMs = connectTimeoutMs,
                 readTimeoutMs = readTimeoutMs,
                 displayName = request.displayName,
-            )
+            ).also { activeConnection = it }
         } catch (error: Exception) {
             // The temp file already exists at this point. A failed TLS,
             // redirect or HTTP handshake must not leave an orphaned .tmp file.
@@ -298,6 +305,7 @@ class ModelDownloadManager @Inject constructor(
             tempFile.delete()
             throw e
         } finally {
+            if (activeConnection === connection) activeConnection = null
             connection.disconnect()
         }
     }
