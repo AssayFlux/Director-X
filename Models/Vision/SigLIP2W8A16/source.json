@@ -45,7 +45,7 @@
     "qnn_execution_provider_aihub_profile": "2.5.0",
     "qairt": "2.51.0",
     "qnn_runtime": "2.51.0",
-    "note": "QNN EP 2.7.0 is the selected Android plugin; Qualcomm AI Hub's model profile was reported with EP 2.5.0. Device acceptance must validate the selected 2.7.0 plugin against the W8A16 graphs."
+    "note": "The selected Android QNN EP 2.7.0 is built with ONNX Runtime 1.29.0 and declares compatibility with ONNX Runtime >=1.24.1; the base app remains pinned to ONNX Runtime 1.28.0 to preserve its existing base-runtime ABI and size budget. Qualcomm's W8A16 model profile reports ONNX Runtime 1.30.0 and QNN EP 2.5.0. The selected Android plugin/runtime combination still requires the gated on-device inference self-test before model use."
   },
   "integration_status": "source_and_tensor_contract_verified_runtime_integration_pending",
   "contract": {
@@ -162,7 +162,7 @@
         224,
         224
       ],
-      "resample": "bicubic",
+      "resample": "bilinear",
       "external_rescale_factor": 0.00392156862745098,
       "external_normalization": false,
       "input_quantization": {
@@ -186,7 +186,7 @@
         }
       },
       "status": "onnx_graph_contract_verified; device_acceptance_pending",
-      "note": "The ONNX graph dequantizes RGB uint16 to [0,1], then applies the Hugging Face mean/std normalization internally. App-side preprocessing must resize bicubically and rescale RGB to [0,1] only; do not normalize to [-1,1] before feeding the graph."
+      "note": "The pinned Hugging Face SiglipImageProcessor configuration specifies Pillow BILINEAR resampling (resample=2). The ONNX graph dequantizes RGB uint16 to [0,1], then applies the Hugging Face mean/std normalization internally. App-side preprocessing must resize bilinearly and rescale RGB to [0,1] only; do not normalize to [-1,1] before feeding the graph."
     }
   },
   "runtime_module": {

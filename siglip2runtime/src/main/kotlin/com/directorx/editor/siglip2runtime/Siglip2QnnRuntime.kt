@@ -79,6 +79,9 @@ object Siglip2QnnRuntime {
             if (activeModelRoot == root.path && imageSession != null && textSession != null) {
                 return "MODEL_READY"
             }
+            // Re-hash external-data files before opening a new session. The
+            // package marker proves successful installation, not future integrity.
+            verifyModelFiles(root)
             closeSessions()
             val environment = OrtEnvironment.getEnvironment()
             registerQnn(environment)
@@ -223,10 +226,11 @@ object Siglip2QnnRuntime {
         System.setProperty("ai.djl.offline", "true")
         System.setProperty("OPT_OUT_TRACKING", "true")
         require(File(tokenizerPath).isFile) { "Pinned SigLIP2 tokenizer JSON is missing" }
-        val tokenizer = if (cachedTokenizerPath == tokenizerPath) {
+        val tokenizer = if (cachedTokenizerPath == tokenizerPath && cachedTokenizer != null) {
             cachedTokenizer
         } else {
             runCatching { cachedTokenizer?.close() }
+            verifyPinnedFile(File(tokenizerPath), TOKENIZER_BYTES, TOKENIZER_SHA256)
             HuggingFaceTokenizer.builder()
                 .optTokenizerPath(Paths.get(tokenizerPath))
                 .optAddSpecialTokens(true)
@@ -481,6 +485,62 @@ object Siglip2QnnRuntime {
                 indices.toIntArray(),
                 DoubleArray(weights.size) { index -> weights[index] / total },
             )
+        }
+    }
+
+    private data class ExpectedModelFile(val bytes: Long, val sha256: String)
+
+    private val EXPECTED_MODEL_FILES = linkedMapOf(
+        "siglip2-onnx-w8a16/metadata.json" to ExpectedModelFile(
+            2_240L,
+            "710b3d1dcf69fc39df2cc6994248a9d9e2422afb3aad17a9a09fc6b4aef59094",
+        ),
+        "siglip2-onnx-w8a16/image_encoder_onnx/image_encoder.data" to ExpectedModelFile(
+            370_242_048L,
+            "a42d1d3a7d24ce3edfdb1be41f5c17a3e3a699560ee1914c213c8cdbf1a7c912",
+        ),
+        "siglip2-onnx-w8a16/image_encoder_onnx/image_encoder.onnx" to ExpectedModelFile(
+            278_353L,
+            "3d5860b2f6cc26bd74b80775190bab1c2ff7433f41cb9d30a5f5d26fe4903308",
+        ),
+        "siglip2-onnx-w8a16/text_encoder_onnx/text_encoder.onnx" to ExpectedModelFile(
+            256_814L,
+            "a9187b77822b62ea38a8337b81230b94e990159adfd9f2f6b804425405764cf5",
+        ),
+        "siglip2-onnx-w8a16/text_encoder_onnx/text_encoder.data" to ExpectedModelFile(
+            1_130_210_304L,
+            "bfa3ac408ceff8870b2ae51a390958f2df8f6c66a54c08a7c4d4119469c36175",
+        ),
+    )
+    private const val TOKENIZER_BYTES = 34_363_039L
+    private const val TOKENIZER_SHA256 = "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"
+
+    private fun verifyModelFiles(root: File) {
+        val canonicalRoot = root.canonicalFile
+        EXPECTED_MODEL_FILES.forEach { (relativePath, expected) ->
+            val file = File(canonicalRoot, relativePath).canonicalFile
+            require(file.path.startsWith(canonicalRoot.path + File.separator)) {
+                "SigLIP2 model path escaped its verified package directory"
+            }
+            verifyPinnedFile(file, expected.bytes, expected.sha256)
+        }
+    }
+
+    private fun verifyPinnedFile(file: File, expectedBytes: Long, expectedSha256: String) {
+        require(file.isFile && file.length() == expectedBytes) {
+            "SigLIP2 integrity check failed for ${file.name}: unexpected file size"
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered(1024 * 1024).use { input ->
+            val buffer = ByteArray(1024 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        require(digest.digest().toHex().equals(expectedSha256, ignoreCase = true)) {
+            "SigLIP2 SHA-256 verification failed for ${file.name}"
         }
     }
 
