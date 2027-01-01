@@ -330,6 +330,15 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 } else {
                     warnings.put("Image dimensions unavailable or exceed the 80-megapixel analysis limit for ${asset.id}")
                 }
+                if (includeVisionModels && ready("SIGLIP2")) {
+                    try {
+                        item.put("semanticVision", runAiEditAnalysisWorker("SIGLIP2", uri, onEvent = onEvent))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("SigLIP2 semantic analysis unavailable for ${asset.id}: ${failure.message ?: "QNN inference failed"}")
+                    }
+                }
             }
             if (asset.kind == com.directorx.editor.ai.AiEditAssetKind.VIDEO) {
                 val lease = CodecInstanceBudget.acquireRetriever(appContext.contentResolver.getType(uri))
@@ -347,6 +356,15 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     warnings.put("Metadata probe unavailable for ${asset.id}: ${failure.message ?: "unsupported media"}")
                 } finally {
                     lease.close()
+                }
+                if (includeVisionModels && ready("SIGLIP2")) {
+                    try {
+                        item.put("semanticVision", runAiEditAnalysisWorker("SIGLIP2", uri, asset.durationMs, onEvent = onEvent))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        warnings.put("SigLIP2 semantic analysis unavailable for ${asset.id}: ${failure.message ?: "QNN inference failed"}")
+                    }
                 }
                 if (ready("SCENE")) {
                     try {
