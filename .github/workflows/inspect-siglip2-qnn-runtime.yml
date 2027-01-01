@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: siglip2-qnn-runtime-intake-${{ github.ref }}
@@ -31,6 +32,14 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+
+      - name: Download previously verified Qualcomm ONNX graph contract
+        uses: actions/download-artifact@v7
+        with:
+          name: siglip2-qualcomm-source-manifest-53088913484
+          run-id: 53088913484
+          github-token: ${{ github.token }}
+          path: siglip2-runtime-intake/qualcomm-contract
 
       - name: Download pinned Hugging Face tokenizer and Qualcomm Maven artifacts
         shell: bash
@@ -57,7 +66,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check --only-binary=:all: tokenizers==0.22.1 sentencepiece==0.2.1
+          python -m pip install --disable-pip-version-check --only-binary=:all: tokenizers==0.22.1 sentencepiece==0.2.1 onnx==1.19.1
           python - <<'PY'
           import hashlib, json, pathlib, zipfile, xml.etree.ElementTree as ET
           import sentencepiece as spm
@@ -158,7 +167,50 @@ jobs:
           )
           runtime = inspect_aar("qnn-runtime-2.51.0", "qnn-runtime-2.51.0.aar")
           tokenizer_native = inspect_aar("tokenizer-native-0.33.0", "tokenizer-native-0.33.0.aar")
+          if not any(x["path"].startswith("jni/arm64-v8a/") for x in tokenizer_native["native_libraries"]):
+              raise SystemExit("DJL tokenizer-native AAR lacks an arm64 Android native library")
           tokenizer_java = root / "tokenizers-0.33.0.jar"
+
+          contract_root = root / "qualcomm-contract" / "siglip2-contract"
+          graph_preview = {}
+          for key, graph_file in (
+              ("image_encoder", "image_encoder.onnx"),
+              ("text_encoder", "text_encoder.onnx"),
+          ):
+              graph = onnx.load_model(str(contract_root / graph_file), load_external_data=False)
+              nodes = []
+              for node in graph.graph.node[:32]:
+                  attrs = {}
+                  for attr in node.attribute:
+                      value = onnx.helper.get_attribute_value(attr)
+                      if isinstance(value, bytes):
+                          value = value.decode("utf-8", errors="replace")
+                      elif isinstance(value, (list, tuple)):
+                          value = list(value)
+                      elif hasattr(value, "dims") and hasattr(value, "data_type"):
+                          value = {
+                              "tensor_type": onnx.TensorProto.DataType.Name(value.data_type),
+                              "dims": list(value.dims),
+                          }
+                      attrs[attr.name] = value
+                  nodes.append({
+                      "name": node.name,
+                      "op_type": node.op_type,
+                      "inputs": list(node.input),
+                      "outputs": list(node.output),
+                      "attributes": attrs,
+                  })
+              graph_preview[key] = {
+                  "inputs": [value_info(v) for v in graph.graph.input
+                             if v.name not in {x.name for x in graph.graph.initializer}],
+                  "outputs": [value_info(v) for v in graph.graph.output],
+                  "first_32_nodes": nodes,
+                  "normalization_nodes": [
+                      {"name": n.name, "op_type": n.op_type, "inputs": list(n.input), "outputs": list(n.output)}
+                      for n in graph.graph.node
+                      if n.op_type in ("Sub", "Div", "Mul", "Cast", "Normalize")
+                  ][:80],
+              }
           tokenizer_java_info = {
               "artifact": "tokenizers-0.33.0",
               "bytes": tokenizer_java.stat().st_size,
@@ -193,6 +245,7 @@ jobs:
                   **parse_pom("tokenizer-native-0.33.0"),
                   "coordinate": "ai.djl.android:tokenizer-native:0.33.0",
               },
+              "model_graph_inspection": graph_preview,
               "delivery": "on-demand dynamic feature; never package QNN runtime into base module",
               "qnn_android_native_library_requirement": "libcdsprpc.so (optional uses-native-library declaration in base manifest)",
           }
