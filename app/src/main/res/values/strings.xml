@@ -3798,6 +3798,8 @@
     <string name="membership_title">Director X Membership</string>
     <string name="membership_checked_service">Membership is checked against the Director X secure service.</string>
     <string name="membership_not_configured">Payment services are not configured for this build yet.</string>
+    <string name="membership_backend_unavailable">Firebase membership service is unavailable.</string>
+    <string name="membership_backend_checking">Checking Firebase membership service…</string>
     <string name="membership_play_billing_connected">Google Play Billing is connected.</string>
     <string name="membership_play_billing_unavailable">Google Play Billing is unavailable.</string>
     <string name="membership_play_billing_checking">Checking Google Play Billing…</string>
