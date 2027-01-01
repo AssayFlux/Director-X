@@ -22,6 +22,8 @@ import com.directorx.editor.engine.TapToSegmentEngine
 import com.directorx.editor.engine.TtsEngine
 import com.directorx.editor.engine.segmentation.SegmentationEngine
 import com.directorx.editor.engine.whisper.WhisperEngine
+import com.directorx.editor.ai.GraniteEditModel
+import android.net.Uri
 import com.directorx.editor.model.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -106,6 +108,7 @@ class SettingsViewModel @Inject constructor(
     private val updateChecker: UpdateChecker,
     private val proxyEngine: ProxyEngine,
     private val graniteTtmForecaster: GraniteTtmForecaster,
+    private val graniteEditModel: GraniteEditModel,
     private val inpaintingEngine: InpaintingEngine,
     private val styleTransferEngine: StyleTransferEngine,
     private val frameInterpolationEngine: FrameInterpolationEngine,
@@ -128,6 +131,8 @@ class SettingsViewModel @Inject constructor(
     private val _optionalModelPackages = MutableStateFlow<List<OptionalModelPackageUi>>(emptyList())
     val optionalModelPackages: StateFlow<List<OptionalModelPackageUi>> = _optionalModelPackages.asStateFlow()
     private val optionalModelJobs = mutableMapOf<String, Job>()
+    private val _graniteEditModelInstalled = MutableStateFlow(false)
+    val graniteEditModelInstalled: StateFlow<Boolean> = _graniteEditModelInstalled.asStateFlow()
 
     private val _projectStorage = MutableStateFlow(ProjectStorageUiState())
     val projectStorage: StateFlow<ProjectStorageUiState> = _projectStorage.asStateFlow()
@@ -181,6 +186,46 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun refreshGraniteEditModel() {
+        viewModelScope.launch {
+            _graniteEditModelInstalled.value = withContext(Dispatchers.IO) {
+                graniteEditModel.isInstalled()
+            }
+        }
+    }
+
+    fun importGraniteEditModel(uri: Uri) {
+        viewModelScope.launch {
+            _projectStorage.update { it.copy(feedbackMessage = "Verifying the selected Granite 3.3 model…") }
+            try {
+                withContext(Dispatchers.IO) { graniteEditModel.installFromUri(uri) }
+                _graniteEditModelInstalled.value = true
+                refreshProjectStorage()
+                val bytes = graniteEditModel.installedBytes()
+                _projectStorage.update { it.copy(feedbackMessage = "Granite 3.3 model imported and checksum verified (" + bytes + " bytes).") }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                com.directorx.editor.engine.AppLog.e("SettingsViewModel", "Granite 3.3 model import failed", failure)
+                _graniteEditModelInstalled.value = false
+                _projectStorage.update { it.copy(feedbackMessage = failure.message ?: "Granite model import failed verification.") }
+            }
+        }
+    }
+
+    fun removeGraniteEditModel() {
+        viewModelScope.launch {
+            val bytes = graniteEditModel.installedBytes()
+            val removed = withContext(Dispatchers.IO) { graniteEditModel.removeModel() }
+            _graniteEditModelInstalled.value = graniteEditModel.isInstalled()
+            refreshProjectStorage()
+            _projectStorage.update { it.copy(feedbackMessage = if (removed) {
+                "Removed optional Granite 3.3 model; freed " + bytes + " bytes."
+            } else {
+                "Granite model could not be completely removed. Check device storage."
+            }) }
+        }
+    }
     fun downloadOptionalModel(id: String) {
         if (optionalModelJobs[id]?.isActive == true) return
         val job = viewModelScope.launch {
