@@ -70,7 +70,7 @@ data class BillingOffer(
     internal val offerToken: String,
 )
 
-data class BillingRentalOffer(
+data class BillingWatermarkOffer(\n    val productId: String,\n    val basePlanId: String,\n    val formattedPrice: String,\n    internal val details: ProductDetails,\n    internal val offerToken: String,\n)\n\ndata class BillingRentalOffer(
     val productId: String,
     val purchaseOptionId: String,
     val formattedPrice: String,
@@ -83,7 +83,7 @@ data class MembershipState(
     val tier: SubscriptionTier = SubscriptionTier.FREE,
     val expiresAt: String? = null,
     val offers: List<BillingOffer> = emptyList(),
-    val rentalOffer: BillingRentalOffer? = null,
+    val watermarkOffer: BillingWatermarkOffer? = null,\n    val rentalOffer: BillingRentalOffer? = null,
     val rentalExpiresAt: String? = null,
     val watermarkFreeExport: Boolean = false,
     val busy: Boolean = false,
@@ -228,54 +228,29 @@ class PlayBillingRepository @Inject constructor(
                 }
             }.distinctBy { it.productId to it.basePlanId }
 
-            // Publish subscription offers independently. A missing or misconfigured
-            // one-time rental product must never hide valid Plus/Pro subscriptions.
-            state.value = state.value.copy(offers = offers)
-
-            val rentalParams = QueryProductDetailsParams.newBuilder()
-                .setProductList(listOf(
-                    QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId("watermark_free_export")
-                        .setProductType(BillingClient.ProductType.INAPP)
-                        .build()
-                )).build()
-            val rentalDetails = suspendCancellableCoroutine { continuation ->
-                billingClient.queryProductDetailsAsync(rentalParams) { result, query ->
-                    if (continuation.isActive) {
-                        if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                            continuation.resume(query.productDetailsList)
-                        } else {
-                            continuation.resumeWithException(IllegalStateException(
-                                result.debugMessage.ifBlank { "Google Play could not load the watermark-free rental." }
-                            ))
-                        }
-                    }
-                }
-            }
-            val rental = rentalDetails.flatMap { details ->
-                details.oneTimePurchaseOfferDetailsList.orEmpty().mapNotNull { offer ->
-                    val purchaseOptionId = offer.purchaseOptionId ?: return@mapNotNull null
-                    val period = offer.rentalDetails?.rentalPeriod
-                    val expirationPeriod = offer.rentalDetails?.rentalExpirationPeriod
-                    if (!isSupportedWatermarkRentalOffer(
-                            productId = details.productId,
-                            purchaseOptionId = purchaseOptionId,
-                            rentalPeriod = period,
-                            rentalExpirationPeriod = expirationPeriod,
-                        )
+            // The watermark-only base plan shares the directorx subscription product,
+            // but is deliberately excluded from Plus/Pro tier offers.
+            val watermarkOffer = subscriptionDetails.flatMap { details ->
+                details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
+                    if (details.productId != "directorx" ||
+                        offer.basePlanId != "watermark-free-export" ||
+                        offer.offerId != null
                     ) return@mapNotNull null
-                    val offerToken = offer.offerToken ?: return@mapNotNull null
-                    BillingRentalOffer(
+                    BillingWatermarkOffer(
                         productId = details.productId,
-                        purchaseOptionId = purchaseOptionId,
-                        formattedPrice = offer.formattedPrice,
-                        rentalPeriod = period ?: "PT72H",
+                        basePlanId = offer.basePlanId,
+                        formattedPrice = offer.pricingPhases.pricingPhaseList.lastOrNull()?.formattedPrice.orEmpty(),
                         details = details,
-                        offerToken = offerToken,
+                        offerToken = offer.offerToken,
                     )
                 }
-            }.sortedBy { if (it.purchaseOptionId == "rent") 0 else 1 }.firstOrNull()
-            state.value = state.value.copy(offers = offers, rentalOffer = rental)
+            }.firstOrNull()
+
+            state.value = state.value.copy(
+                offers = offers,
+                watermarkOffer = watermarkOffer,
+                rentalOffer = null,
+            )
         } catch (error: Exception) {
             state.value = state.value.copy(
                 isError = true,
