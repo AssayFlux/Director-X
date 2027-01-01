@@ -601,8 +601,15 @@ class SettingsViewModel @Inject constructor(
     fun setThumbnailCacheAutomatic() = viewModelScope.launch { repo.clearThumbnailCacheSize() }
     fun setDefaultExportQuality(v: String) = viewModelScope.launch { repo.updateDefaultExportQuality(v) }
     fun setAiModelWifiOnly(v: Boolean) = viewModelScope.launch { repo.updateAiModelWifiOnly(v) }
-    fun setOptionalAiModelDownloadsEnabled(v: Boolean) =
-        viewModelScope.launch { repo.updateOptionalAiModelDownloadsEnabled(v) }
+    fun setOptionalAiModelDownloadsEnabled(v: Boolean) = viewModelScope.launch {
+        repo.updateOptionalAiModelDownloadsEnabled(v)
+        if (!v) {
+            ModelPackageRegistry.PACKAGES.forEach { packageInfo ->
+                workManager.cancelUniqueWork(ModelPackageRegistry.workName(packageInfo.id))
+            }
+            siglip2ModelPackageManager.cancelActiveDownload()
+        }
+    }
     fun setIncludeDiagnosticTimelineShape(v: Boolean) =
         viewModelScope.launch { repo.updateIncludeDiagnosticTimelineShape(v) }
     fun setAppearanceMode(v: AppearanceMode) = viewModelScope.launch { repo.updateAppearanceMode(v) }
