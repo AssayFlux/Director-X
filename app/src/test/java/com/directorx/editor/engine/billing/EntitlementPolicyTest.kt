@@ -26,7 +26,7 @@ class EntitlementPolicyTest {
     @Test fun everyDispatchedAiToolHasAnExplicitTierPolicy() {
         val expected = setOf(
             "auto_captions", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
-            "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
+            "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace", "tap_segment",
             "scene_detect", "smart_crop", "auto_color", "stabilize", "denoise", "track_motion", "remove_bg",
         )
         assertEquals(expected, AiToolEntitlementPolicy.supportedToolIds)
