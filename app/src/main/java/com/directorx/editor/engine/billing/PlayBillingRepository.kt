@@ -46,6 +46,22 @@ internal fun billingQueryFailureMessage(
     debugMessage.ifBlank { "Google Play could not verify existing subscriptions (response $responseCode)." }
 }
 
+/**
+ * Play rent purchase options are not exposed to every account/region.
+ * A normal one-time buy option is safe because the backend still grants only
+ * a server-timed 72-hour watermark-free entitlement and consumes it after expiry.
+ */
+internal fun isSupportedWatermarkRentalOffer(
+    productId: String,
+    purchaseOptionId: String?,
+    rentalPeriod: String?,
+    rentalExpirationPeriod: String?,
+): Boolean = productId == "watermark_free_export" && when (purchaseOptionId) {
+    "rent" -> rentalPeriod == "PT72H" && rentalExpirationPeriod == null
+    "buy" -> rentalPeriod == null && rentalExpirationPeriod == null
+    else -> false
+}
+
 data class BillingOffer(
     val productId: String,
     val basePlanId: String,
@@ -238,25 +254,27 @@ class PlayBillingRepository @Inject constructor(
             }
             val rental = rentalDetails.flatMap { details ->
                 details.oneTimePurchaseOfferDetailsList.orEmpty().mapNotNull { offer ->
-                    val period = offer.rentalDetails?.rentalPeriod ?: return@mapNotNull null
-                    val duration = runCatching { Duration.parse(period) }.getOrNull()
-                    if (details.productId != "watermark_free_export" ||
-                        offer.purchaseOptionId != "rent" ||
-                        offer.rentalDetails?.rentalExpirationPeriod != null ||
-                        duration != Duration.ofHours(72)
-                    ) return@mapNotNull null
                     val purchaseOptionId = offer.purchaseOptionId ?: return@mapNotNull null
+                    val period = offer.rentalDetails?.rentalPeriod
+                    val expirationPeriod = offer.rentalDetails?.rentalExpirationPeriod
+                    if (!isSupportedWatermarkRentalOffer(
+                            productId = details.productId,
+                            purchaseOptionId = purchaseOptionId,
+                            rentalPeriod = period,
+                            rentalExpirationPeriod = expirationPeriod,
+                        )
+                    ) return@mapNotNull null
                     val offerToken = offer.offerToken ?: return@mapNotNull null
                     BillingRentalOffer(
                         productId = details.productId,
                         purchaseOptionId = purchaseOptionId,
                         formattedPrice = offer.formattedPrice,
-                        rentalPeriod = period,
+                        rentalPeriod = period ?: "PT72H",
                         details = details,
                         offerToken = offerToken,
                     )
                 }
-            }.firstOrNull()
+            }.sortedBy { if (it.purchaseOptionId == "rent") 0 else 1 }.firstOrNull()
             state.value = state.value.copy(offers = offers, rentalOffer = rental)
         } catch (error: Exception) {
             state.value = state.value.copy(
