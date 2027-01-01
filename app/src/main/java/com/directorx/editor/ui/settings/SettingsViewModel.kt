@@ -211,26 +211,46 @@ class SettingsViewModel @Inject constructor(
     fun isSiglip2RuntimeLicenseAccepted(): Boolean =
         siglip2RuntimeInstaller.isLicenseAccepted()
 
+    private fun allowSiglip2RuntimeDownload(wifiOnly: Boolean): Boolean {
+        val result = runCatching {
+            siglip2ModelPackageManager.requireDownloadNetworkPolicy(wifiOnly)
+        }
+        if (result.isFailure) {
+            _projectStorage.update {
+                it.copy(
+                    feedbackMessage = result.exceptionOrNull()?.message
+                        ?: "Connect to an unmetered network before downloading the SigLIP2 runtime."
+                )
+            }
+            return false
+        }
+        return true
+    }
+
     fun installSiglip2Runtime() {
         viewModelScope.launch {
-            if (!repo.settings.first().optionalAiModelDownloadsEnabled) {
+            val settings = repo.settings.first()
+            if (!settings.optionalAiModelDownloadsEnabled) {
                 _projectStorage.update {
                     it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
                 }
                 return@launch
             }
+            if (!allowSiglip2RuntimeDownload(settings.aiModelWifiOnly)) return@launch
             siglip2RuntimeInstaller.install()
         }
     }
 
     fun acceptSiglip2RuntimeLicenseAndInstall() {
         viewModelScope.launch {
-            if (!repo.settings.first().optionalAiModelDownloadsEnabled) {
+            val settings = repo.settings.first()
+            if (!settings.optionalAiModelDownloadsEnabled) {
                 _projectStorage.update {
                     it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
                 }
                 return@launch
             }
+            if (!allowSiglip2RuntimeDownload(settings.aiModelWifiOnly)) return@launch
             siglip2RuntimeInstaller.acceptLicenseAndInstall()
         }
     }
