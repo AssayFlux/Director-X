@@ -180,8 +180,11 @@ class PlayBillingRepository @Inject constructor(
             }
             try {
                 refreshServerEntitlements()
+                // A successful follow-up clears a transient first-attempt failure.
+                backendFailure = null
+                state.value = state.value.copy(backendAvailable = true, backendMessage = null)
             } catch (error: Exception) {
-                backendFailure = backendFailure ?: (error.message ?: "Could not refresh Firebase entitlements.")
+                backendFailure = error.message ?: "Could not refresh Firebase entitlements."
                 state.value = state.value.copy(backendAvailable = false, backendMessage = backendFailure)
             }
         }
