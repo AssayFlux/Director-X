@@ -91,6 +91,7 @@ def verify_sources() -> None:
         "backend.restorePurchases",
         "purchaseWatermarkFreeSubscription",
         "watermarkOffer",
+        "isWatermarkFreeSubscriptionOffer",
         "watermark-free-export",
         "backend.verifyWatermarkRental",
     ), "Android Play Billing lifecycle")
