@@ -64,11 +64,12 @@ jobs:
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${maven}/onnxruntime-android-qnn/2.7.0/onnxruntime-android-qnn-2.7.0.pom" --output siglip2-runtime-intake/onnxruntime-android-qnn-2.7.0.pom
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 "${maven}/qnn-runtime/2.51.0/qnn-runtime-2.51.0.aar" --output siglip2-runtime-intake/qnn-runtime-2.51.0.aar
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${maven}/qnn-runtime/2.51.0/qnn-runtime-2.51.0.pom" --output siglip2-runtime-intake/qnn-runtime-2.51.0.pom
-          djl="https://repo.maven.apache.org/maven2/ai/djl"
-          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/huggingface/tokenizers/0.33.0/tokenizers-0.33.0.jar" --output siglip2-runtime-intake/tokenizers-0.33.0.jar
-          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/huggingface/tokenizers/0.33.0/tokenizers-0.33.0.pom" --output siglip2-runtime-intake/tokenizers-0.33.0.pom
-          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 "${djl}/android/tokenizer-native/0.33.0/tokenizer-native-0.33.0.aar" --output siglip2-runtime-intake/tokenizer-native-0.33.0.aar
-          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/android/tokenizer-native/0.33.0/tokenizer-native-0.33.0.pom" --output siglip2-runtime-intake/tokenizer-native-0.33.0.pom
+          djl="https://repo.maven.apache.org/maven2/ai/djl/huggingface/tokenizers/0.40.0"
+          native="https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android/arm64-v8a/libdjl_tokenizer.so"
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/tokenizers-0.40.0.jar" --output siglip2-runtime-intake/tokenizers-0.40.0.jar
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/tokenizers-0.40.0.pom" --output siglip2-runtime-intake/tokenizers-0.40.0.pom
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${native}" --output siglip2-runtime-intake/libdjl_tokenizer.so
+          python3 scripts/check_16kb_alignment.py siglip2-runtime-intake/libdjl_tokenizer.so
           find siglip2-runtime-intake -type f -print0 | sort -z | xargs -0 sha256sum
           find siglip2-runtime-intake -type f -printf '%p %s bytes\n' | sort
 
@@ -177,10 +178,23 @@ jobs:
               "onnxruntime-android-qnn-2.7.0.aar",
           )
           runtime = inspect_aar("qnn-runtime-2.51.0", "qnn-runtime-2.51.0.aar")
-          tokenizer_native = inspect_aar("tokenizer-native-0.33.0", "tokenizer-native-0.33.0.aar")
-          if not any(x["path"].startswith("jni/arm64-v8a/") for x in tokenizer_native["native_libraries"]):
-              raise SystemExit("DJL tokenizer-native AAR lacks an arm64 Android native library")
-          tokenizer_java = root / "tokenizers-0.33.0.jar"
+          source_manifest = json.loads(pathlib.Path("Models/Vision/SigLIP2W8A16/djl-tokenizer-native-source.json").read_text())
+          native_entry = source_manifest["native_libraries"]["arm64-v8a"]
+          native_path = root / "libdjl_tokenizer.so"
+          native_data = native_path.read_bytes()
+          native_sha256 = hashlib.sha256(native_data).hexdigest()
+          if len(native_data) != native_entry["bytes"] or native_sha256 != native_entry["sha256"]:
+              raise SystemExit("Pinned DJL 0.40.0 native tokenizer size/SHA-256 mismatch")
+          tokenizer_native = {
+              "source": source_manifest["source_base_url"],
+              "abi": "arm64-v8a",
+              "bytes": len(native_data),
+              "sha256": native_sha256,
+              "elf_machine": native_entry["elf_machine"],
+              "load_alignments": native_entry["load_alignments"],
+              "license": source_manifest["license"],
+          }
+          tokenizer_java = root / "tokenizers-0.40.0.jar"
 
           def value_info(item):
               tensor = item.type.tensor_type
@@ -251,7 +265,7 @@ jobs:
                   ][:80],
               }
           tokenizer_java_info = {
-              "artifact": "tokenizers-0.33.0",
+              "artifact": "tokenizers-0.40.0",
               "bytes": tokenizer_java.stat().st_size,
               "sha256": hashlib.sha256(tokenizer_java.read_bytes()).hexdigest(),
           }
@@ -275,15 +289,11 @@ jobs:
                   "coordinate": "com.qualcomm.qti:qnn-runtime:2.51.0",
               },
               "tokenizer_runtime": {
-                  "coordinate": "ai.djl.huggingface:tokenizers:0.33.0",
+                  "coordinate": "ai.djl.huggingface:tokenizers:0.40.0",
                   **tokenizer_java_info,
-                  **parse_pom("tokenizers-0.33.0"),
+                  **parse_pom("tokenizers-0.40.0"),
               },
-              "tokenizer_native": {
-                  **tokenizer_native,
-                  **parse_pom("tokenizer-native-0.33.0"),
-                  "coordinate": "ai.djl.android:tokenizer-native:0.33.0",
-              },
+              "tokenizer_native": tokenizer_native,
               "model_graph_inspection": graph_preview,
               "delivery": "on-demand dynamic feature; never package QNN runtime into base module",
               "qnn_android_native_library_requirement": "libcdsprpc.so (optional uses-native-library declaration in base manifest)",
