@@ -1,4 +1,4 @@
-import java.net.URL
+import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
@@ -9,17 +9,17 @@ plugins {
     alias(libs.plugins.android.dynamic.feature)
 }
 
-private const val DJL_TOKENIZER_NATIVE_URL =
+val DJL_TOKENIZER_NATIVE_URL =
     "https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android/arm64-v8a/libdjl_tokenizer.so"
-private const val DJL_TOKENIZER_NATIVE_SHA256 =
+val DJL_TOKENIZER_NATIVE_SHA256 =
     "29bb4ada4a41709c42a7923cbd93096e7930763ed05bda0f3fe4cafecee4134e"
-private const val DJL_TOKENIZER_NATIVE_BYTES = 11_372_176L
+val DJL_TOKENIZER_NATIVE_BYTES = 11_372_176L
 
 val djlTokenizerNativeOutput = layout.buildDirectory.file(
     "generated/djlTokenizerJniLibs/arm64-v8a/libdjl_tokenizer.so"
 )
 
-val prepareDjlTokenizerNative by tasks.registering {
+val prepareDjlTokenizerNative = tasks.register("prepareDjlTokenizerNative") {
     inputs.property("sourceUrl", DJL_TOKENIZER_NATIVE_URL)
     inputs.property("sha256", DJL_TOKENIZER_NATIVE_SHA256)
     inputs.property("bytes", DJL_TOKENIZER_NATIVE_BYTES)
@@ -70,7 +70,7 @@ val prepareDjlTokenizerNative by tasks.registering {
         if (cached == null) {
             val temporary = output.resolveSibling(output.name + ".part")
             temporary.delete()
-            URL(DJL_TOKENIZER_NATIVE_URL).openConnection().apply {
+            URI.create(DJL_TOKENIZER_NATIVE_URL).toURL().openConnection().apply {
                 connectTimeout = 30_000
                 readTimeout = 120_000
                 setRequestProperty("User-Agent", "Director-X-DJL-Tokenizer/1.0")
