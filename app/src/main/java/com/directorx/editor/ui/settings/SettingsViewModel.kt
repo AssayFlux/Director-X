@@ -303,7 +303,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun uninstallSiglip2Runtime() {
-        if (siglip2ModelJob?.isActive == true) return
+        if (siglip2ModelJob?.isActive == true || modelWorkInfos.value["siglip2"]?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)) return
         viewModelScope.launch(Dispatchers.IO) {
             siglip2RuntimeInstaller.uninstall()
             refreshSiglip2()
@@ -364,7 +364,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun removeSiglip2Model() {
-        if (siglip2ModelJob?.isActive == true) return
+        if (siglip2ModelJob?.isActive == true || modelWorkInfos.value["siglip2"]?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)) return
         siglip2ModelJob = viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
