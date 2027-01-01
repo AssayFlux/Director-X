@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import re
 import sys
 import zipfile
 from pathlib import Path
+
+from check_16kb_alignment import REQUIRED_ALIGNMENT, _read_elf_load_segments, _read_elf_machine
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -137,13 +141,39 @@ def verify_aab(
             "siglip2runtime/lib/arm64-v8a/libonnxruntime_providers_qnn.so",
             "siglip2runtime/lib/arm64-v8a/libdjl_tokenizer.so",
             "siglip2runtime/lib/arm64-v8a/libQnnSystem.so",
-            "siglip2runtime/lib/arm64-v8a/libdjl_tokenizer.so",
             "siglip2runtime/lib/arm64-v8a/libQnnHtpPrepare.so",
             "siglip2runtime/lib/arm64-v8a/libQnnDsp.so",
         )
         missing_feature_entries = [name for name in required_feature_entries if name not in names]
         if missing_feature_entries:
             raise RuntimeError("AAB is missing SigLIP2 on-demand feature entries: " + ", ".join(missing_feature_entries))
+
+        native_path = "siglip2runtime/lib/arm64-v8a/libdjl_tokenizer.so"
+        native_data = archive.read(native_path)
+        native_manifest = json.loads(
+            (ROOT / "Models/Vision/SigLIP2W8A16/djl-tokenizer-native-source.json").read_text(encoding="utf-8")
+        )
+        native_expected = native_manifest["native_libraries"]["arm64-v8a"]
+        native_sha256 = hashlib.sha256(native_data).hexdigest()
+        if len(native_data) != native_expected["bytes"] or native_sha256 != native_expected["sha256"]:
+            raise RuntimeError("AAB DJL tokenizer native library does not match its pinned size/SHA-256")
+        if _read_elf_machine(native_data) != native_expected["elf_machine"]:
+            raise RuntimeError("AAB DJL tokenizer native library has the wrong ELF machine")
+        native_segments = list(_read_elf_load_segments(native_data))
+        native_alignments = [segment.align for segment in native_segments]
+        if not native_segments or native_alignments != native_expected["load_alignments"]:
+            raise RuntimeError("AAB DJL tokenizer native library LOAD alignments differ from the pinned manifest")
+        if any(
+            segment.align < REQUIRED_ALIGNMENT or
+            (segment.vaddr - segment.offset) % segment.align != 0
+            for segment in native_segments
+        ):
+            raise RuntimeError("AAB DJL tokenizer native library is not safely 16 KB LOAD-aligned")
+        if any(
+            name.startswith("base/lib/") and name.endswith("/libdjl_tokenizer.so")
+            for name in names
+        ):
+            raise RuntimeError("Optional DJL tokenizer native library leaked into the base AAB module")
         qnn_htp_libraries = [
             name for name in names
             if name.startswith("siglip2runtime/lib/arm64-v8a/libQnnHtp")
