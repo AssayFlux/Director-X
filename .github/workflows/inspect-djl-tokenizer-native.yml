@@ -37,9 +37,11 @@ jobs:
       - name: Install Android NDK with 16 KB linker support
         uses: android-actions/setup-android@v3
         with:
-          ndk-version: 28.2.13676358
-          cmake-version: 3.22.1
-          platforms: android-35
+          cmdline-tools-version: latest
+          packages: |
+            platform-tools
+            ndk;28.2.13676358
+            platforms;android-35
 
       - name: Set up pinned Rust toolchain
         uses: dtolnay/rust-toolchain@1.88.0
