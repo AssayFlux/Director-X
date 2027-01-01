@@ -71,6 +71,8 @@ data class MembershipState(
     val message: String? = null,
     val isError: Boolean = false,
     val backendConfigured: Boolean = false,
+    val backendAvailable: Boolean? = null,
+    val backendMessage: String? = null,
     val playBillingAvailable: Boolean? = null,
     val playBillingMessage: String? = null,
     val isAdmin: Boolean = false,
@@ -129,6 +131,8 @@ class PlayBillingRepository @Inject constructor(
             isError = false,
             message = null,
             backendConfigured = backend.isConfigured,
+            backendAvailable = null,
+            backendMessage = null,
             playBillingMessage = null,
         )
 
@@ -142,13 +146,20 @@ class PlayBillingRepository @Inject constructor(
                 state.value = state.value.copy(customerUid = customerUid)
                 val admin = backend.isAdministrator()
                 refreshServerEntitlements()
-                state.value = state.value.copy(isAdmin = admin, backendConfigured = true)
+                state.value = state.value.copy(
+                    isAdmin = admin,
+                    backendConfigured = true,
+                    backendAvailable = true,
+                    backendMessage = null,
+                )
             } catch (error: Exception) {
                 backendFailure = error.message ?: "Firebase could not refresh membership."
+                state.value = state.value.copy(backendAvailable = false, backendMessage = backendFailure)
             }
         } else {
             backendFailure =
                 "Firebase payment services are not configured. Google Play offers may be shown, but purchases cannot be verified."
+            state.value = state.value.copy(backendAvailable = false, backendMessage = backendFailure)
         }
 
         // Product discovery is deliberately self-contained: loadOffers records
@@ -164,6 +175,7 @@ class PlayBillingRepository @Inject constructor(
                 refreshServerEntitlements()
             } catch (error: Exception) {
                 backendFailure = backendFailure ?: (error.message ?: "Could not verify existing purchases.")
+                state.value = state.value.copy(backendAvailable = false, backendMessage = backendFailure)
             }
         }
 
