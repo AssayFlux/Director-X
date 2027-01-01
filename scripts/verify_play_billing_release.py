@@ -90,11 +90,11 @@ def verify_sources() -> None:
         "backend.restorePurchases",
         "backend.verifyWatermarkRental",
         "isSupportedWatermarkRentalOffer",
-        'offer.purchaseOptionId == "buy"',
+        'purchaseOptionId == "buy"',
     ), "Android Play Billing lifecycle")
     require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS) + (
         "isSupportedWatermarkRentalOption",
-        'option.purchaseOptionId === "buy"',
+        'optionId === "buy"',
         "configuredOption.buyOption",
     ), "Firebase callable/RTDN backend")
     model_payloads = re.findall(r'Payload\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([0-9a-f]{64})"\s*,?\s*\)', model_installer)
