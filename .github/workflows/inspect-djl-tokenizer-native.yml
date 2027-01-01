@@ -108,7 +108,7 @@ jobs:
           cp Models/Vision/SigLIP2W8A16/djl-tokenizer-native-source.json artifacts/
 
       - name: Upload verified DJL runtime candidate
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: djl-tokenizer-runtime-0.40.0-${{ github.run_id }}
           path: artifacts/
