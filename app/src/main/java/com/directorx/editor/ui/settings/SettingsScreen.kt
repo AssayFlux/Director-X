@@ -770,7 +770,13 @@ fun SettingsScreen(
                         )
                         if (siglip2Runtime.requiresConfirmation) {
                             TextButton(onClick = {
-                                context.findSettingsActivityForLanguageChange()?.let(viewModel::confirmSiglip2RuntimeInstall)
+                                context.findSettingsActivityForLanguageChange()?.let { activity ->
+                                    viewModel.confirmSiglip2RuntimeInstall(
+                                        activity = activity,
+                                        optionalDownloadsEnabled = settings.optionalAiModelDownloadsEnabled,
+                                        wifiOnly = settings.aiModelWifiOnly,
+                                    )
+                                }
                             }) { Text(stringResource(R.string.siglip2_confirm_play)) }
                         }
                         TextButton(onClick = viewModel::cancelSiglip2RuntimeInstall) { Text(stringResource(R.string.siglip2_cancel_runtime_install)) }

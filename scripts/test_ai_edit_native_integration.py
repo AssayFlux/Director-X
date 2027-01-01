@@ -593,7 +593,12 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
             view_model.count("allowSiglip2RuntimeDownload(settings.aiModelWifiOnly)"),
             2,
         )
-        self.assertIn("if (!settings.optionalAiModelDownloadsEnabled)", view_model)
+        self.assertIn("fun confirmSiglip2RuntimeInstall(", view_model)
+        self.assertIn("if (!optionalDownloadsEnabled)", view_model)
+        self.assertIn("if (!allowSiglip2RuntimeDownload(wifiOnly)) return false", view_model)
+        settings_screen = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt")
+        self.assertIn("optionalDownloadsEnabled = settings.optionalAiModelDownloadsEnabled", settings_screen)
+        self.assertIn("wifiOnly = settings.aiModelWifiOnly", settings_screen)
 
 if __name__ == "__main__":
     unittest.main()

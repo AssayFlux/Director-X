@@ -255,8 +255,20 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun confirmSiglip2RuntimeInstall(activity: android.app.Activity): Boolean =
-        siglip2RuntimeInstaller.confirmInstall(activity)
+    fun confirmSiglip2RuntimeInstall(
+        activity: android.app.Activity,
+        optionalDownloadsEnabled: Boolean,
+        wifiOnly: Boolean,
+    ): Boolean {
+        if (!optionalDownloadsEnabled) {
+            _projectStorage.update {
+                it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
+            }
+            return false
+        }
+        if (!allowSiglip2RuntimeDownload(wifiOnly)) return false
+        return siglip2RuntimeInstaller.confirmInstall(activity)
+    }
 
     fun cancelSiglip2RuntimeInstall() {
         siglip2RuntimeInstaller.cancelInstall()
