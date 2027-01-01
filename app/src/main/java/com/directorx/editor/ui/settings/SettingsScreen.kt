@@ -11,6 +11,8 @@ import android.os.Build
 import android.os.LocaleList
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -256,12 +258,19 @@ fun SettingsScreen(
 
     val projectStorage by viewModel.projectStorage.collectAsStateWithLifecycle()
     val optionalModelPackages by viewModel.optionalModelPackages.collectAsStateWithLifecycle()
+    val graniteEditModelInstalled by viewModel.graniteEditModelInstalled.collectAsStateWithLifecycle()
+    val graniteModelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::importGraniteEditModel)
+    }
     var pendingOptionalModelAction by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     LaunchedEffect(Unit) {
         viewModel.refreshProjectStorage()
     }
     LaunchedEffect(selectedCategory) {
-        if (selectedCategory == SettingsCategory.AI_STORAGE) viewModel.refreshOptionalModelPackages()
+        if (selectedCategory == SettingsCategory.AI_STORAGE) {
+            viewModel.refreshOptionalModelPackages()
+            viewModel.refreshGraniteEditModel()
+        }
     }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -697,11 +706,26 @@ fun SettingsScreen(
             }
             SettingsTile(
                 icon = Icons.Default.Psychology,
-                accent = LocalDirectorXColors.current.warning,
+                accent = if (graniteEditModelInstalled) LocalDirectorXColors.current.success else LocalDirectorXColors.current.accentTertiary,
                 label = "Granite 3.3 2B Instruct",
-                description = "Separate optional import · not managed by this downloader until the Android inference adapter and package integrity contract are connected."
+                description = "Optional 1.55 GB GGUF · local import only · SHA-256 verified before use. Allow roughly 1.6 GB free for safe staging; inference may need about 2.2 GB peak memory."
             ) {
-                SettingsStatusBadge(text = "Manual import / integration pending", accent = LocalDirectorXColors.current.warning)
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    SettingsStatusBadge(
+                        text = if (graniteEditModelInstalled) "Installed · verified" else "Not installed",
+                        accent = if (graniteEditModelInstalled) LocalDirectorXColors.current.success else LocalDirectorXColors.current.subtext
+                    )
+                    if (graniteEditModelInstalled) {
+                        TextButton(onClick = viewModel::removeGraniteEditModel) { Text("Remove") }
+                    } else {
+                        TextButton(onClick = {
+                            graniteModelPicker.launch(arrayOf("application/octet-stream", "application/x-gguf", "*/*"))
+                        }) { Text("Import model") }
+                    }
+                }
             }
             SettingsTile(
                 icon = Icons.Default.Insights,
