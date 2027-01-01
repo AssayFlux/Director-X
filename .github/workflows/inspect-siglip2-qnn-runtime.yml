@@ -83,15 +83,16 @@ jobs:
               normalized = sample.lower()
               hf_ids = tokenizer.encode(normalized, add_special_tokens=True).ids
               sp_ids = sp.encode(normalized, out_type=int) + [sp.eos_id()]
+              if len(sp_ids) > 64:
+                  sp_ids = sp_ids[:63] + [sp.eos_id()]
+              sp_ids = sp_ids + [sp.pad_id()] * (64 - len(sp_ids))
               if hf_ids != sp_ids:
                   raise SystemExit(
                       "tokenizer.json and tokenizer.model disagree for "
                       + repr(sample)
-                      + f": tokenizer.json={hf_ids}, sentencepiece={sp_ids}"
+                      + f": tokenizer.json={hf_ids}, sentencepiece+padded={sp_ids}"
                   )
-              if len(hf_ids) > 64:
-                  hf_ids = hf_ids[:63] + [sp.eos_id()]
-              vectors.append({"input": sample, "normalized": normalized, "ids_with_eos": hf_ids})
+              vectors.append({"input": sample, "normalized": normalized, "ids_with_eos_and_padding": hf_ids})
           tok_report = {
               "status": "valid",
               "revision": "02c35f2c035e0ed4a367fb10a892c1fe2a3f364e",
