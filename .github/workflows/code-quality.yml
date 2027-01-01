@@ -1,4 +1,5 @@
 name: Director X | Code Quality
+# Re-run quality gates after trusted Gradle dependency-verification metadata refresh.
 
 on:
   push:
