@@ -794,6 +794,15 @@ fun SettingsScreen(
                             modifier = Modifier.widthIn(min = 112.dp, max = 144.dp),
                             color = LocalDirectorXColors.current.accent
                         )
+                        Text(
+                            text = "${formatStorageBytes(siglip2Model.downloadedBytes)} / ${formatStorageBytes(siglip2Model.totalBytes)}" +
+                                if (siglip2Model.speedBytesPerSecond > 0L) {
+                                    " · ${formatStorageBytes(siglip2Model.speedBytesPerSecond)}/s" +
+                                        if (siglip2Model.etaSeconds >= 0L) " · ${siglip2Model.etaSeconds}s left" else ""
+                                } else "",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LocalDirectorXColors.current.subtext,
+                        )
                         TextButton(onClick = viewModel::cancelSiglip2ModelDownload) { Text(stringResource(R.string.siglip2_cancel_download)) }
                     } else if (!siglip2Runtime.deviceSupported) {
                         Text(stringResource(R.string.siglip2_requirement), style = MaterialTheme.typography.labelSmall)
