@@ -531,6 +531,8 @@ class SettingsViewModel @Inject constructor(
     fun setThumbnailCacheAutomatic() = viewModelScope.launch { repo.clearThumbnailCacheSize() }
     fun setDefaultExportQuality(v: String) = viewModelScope.launch { repo.updateDefaultExportQuality(v) }
     fun setAiModelWifiOnly(v: Boolean) = viewModelScope.launch { repo.updateAiModelWifiOnly(v) }
+    fun setOptionalAiModelDownloadsEnabled(v: Boolean) =
+        viewModelScope.launch { repo.updateOptionalAiModelDownloadsEnabled(v) }
     fun setIncludeDiagnosticTimelineShape(v: Boolean) =
         viewModelScope.launch { repo.updateIncludeDiagnosticTimelineShape(v) }
     fun setAppearanceMode(v: AppearanceMode) = viewModelScope.launch { repo.updateAppearanceMode(v) }
