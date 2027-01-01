@@ -165,6 +165,27 @@ class GraniteEditModel @Inject constructor(
         }
     }
 
+    /** Remove only the imported optional GGUF; bundled assets and project media are untouched. */
+    suspend fun removeModel(): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            if (loaded) {
+                GraniteNativeBridge.nativeUnload()
+                loaded = false
+            }
+            val existed = modelFile.exists()
+            val backup = File(modelFile.parentFile, "${modelFile.name}.previous")
+            val staged = File(modelFile.parentFile, "${modelFile.name}.installing")
+            val removed = (!modelFile.exists() || modelFile.delete()) &&
+                (!backup.exists() || backup.delete()) &&
+                (!staged.exists() || staged.delete())
+            verifiedFileStamp = null
+            removed && (!existed || !modelFile.exists())
+        }
+    }
+
+    suspend fun installedBytes(): Long =
+        if (isInstalled()) withContext(Dispatchers.IO) { modelFile.length() } else 0L
+
     suspend fun generateJson(
         prompt: String,
         maxTokens: Int = 1_536,
