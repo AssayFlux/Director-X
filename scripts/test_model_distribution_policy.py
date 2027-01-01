@@ -184,6 +184,24 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("fun removeOptionalModel", settings)
 
 
+    def test_large_granite_models_are_connected_as_explicit_imports_only(self):
+        settings = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt")
+        view_model = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt")
+        granite = self.read("app/src/main/java/com/directorx/editor/ai/GraniteEditModel.kt")
+        ttm = self.read("MADAM/platform/android/src/main/java/com/directorx/editor/engine/GraniteTtmForecaster.kt")
+        self.assertIn("graniteModelPicker.launch", settings)
+        self.assertIn("viewModel::importGraniteEditModel", settings)
+        self.assertIn("fun importGraniteEditModel(uri: Uri)", view_model)
+        self.assertIn("fun removeGraniteEditModel()", view_model)
+        self.assertIn("EXPECTED_SHA256", granite)
+        self.assertIn("suspend fun removeModel()", granite)
+        self.assertIn("graniteTtmManifestPicker.launch", settings)
+        self.assertIn("fun importGraniteTtmModel(modelUri: Uri, manifestUri: Uri)", view_model)
+        self.assertIn("fun removeGraniteTtmModel()", view_model)
+        self.assertIn("suspend fun removeModel()", ttm)
+        self.assertIn("owner-imported", ttm)
+        self.assertIn("Whisper multilingual model", settings)
+
     def test_lama_source_record_matches_apache_model_license_and_optional_delivery(self):
         source = self.read("Models/Inpainting/LamaDilated/Source.txt")
         self.assertIn("Apache-2.0", source)
