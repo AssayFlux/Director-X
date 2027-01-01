@@ -63,6 +63,15 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
             manager.createNotificationChannel(NotificationChannel(channel, "AI model downloads", NotificationManager.IMPORTANCE_LOW))
         }
         setForeground(ForegroundInfo(notificationId, notification(pkg, 0L, pkg.expectedBytes, channel)))
+        setProgress(
+            workDataOf(
+                ModelPackageRegistry.KEY_BYTES_DOWNLOADED to 0L,
+                ModelPackageRegistry.KEY_TOTAL_BYTES to pkg.expectedBytes,
+                ModelPackageRegistry.KEY_PROGRESS to 0f,
+                ModelPackageRegistry.KEY_SPEED_BPS to 0L,
+                ModelPackageRegistry.KEY_ETA_SECONDS to -1L,
+            )
+        )
         val startedAt = SystemClock.elapsedRealtime()
         var previousBytes = 0L
         var previousTime = startedAt
@@ -127,13 +136,13 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
                 report(lastTotalBytes, lastTotalBytes, null)
                 Result.success()
             } else {
-                Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to "Download or checksum verification failed for ${pkg.label}"))
+                if (runAttemptCount < 2) Result.retry() else Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to "Download or checksum verification failed for ${pkg.label}"))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             AppLog.e("ModelPackageDownloadWorker", "Package download failed: $id", failure)
-            Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to (failure.message ?: "Model package download failed")))
+            if (runAttemptCount < 2) Result.retry() else Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to (failure.message ?: "Model package download failed")))
         }
     }
 
