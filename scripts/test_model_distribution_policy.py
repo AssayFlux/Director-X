@@ -120,5 +120,59 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("not bundled in the APK/AAB", adapter)
 
 
+    def test_base_aab_remains_exactly_the_verified_17_payloads(self):
+        gradle = self.read("app/build.gradle.kts")
+        installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
+        required = gradle.split("val requiredAssets = listOf(", 1)[1].split(")", 1)[0]
+        self.assertEqual(required.count('"'), 34, "Base AAB manifest must remain exactly 17 payload paths")
+        for payload in (
+            "SileroVAD/model.onnx",
+            "YAMNet/lite-model_yamnet_tflite_1.tflite",
+            "YAMNet/yamnet_class_map.csv",
+            "EfficientDetLite0/efficientdet_lite0_int8.tflite",
+            "PoseLandmarkerLite/pose_landmarker_lite.task",
+            "WhisperTinyMultilingual/encoder_model.onnx",
+            "WhisperTinyMultilingual/decoder_model.onnx",
+            "WhisperTinyMultilingual/tokenizer.json",
+            "SelfieSegmenter/SelfieSegmenter.tflite",
+            "Sam21HieraTiny/Sam2Encoder.onnx",
+            "Sam21HieraTiny/Sam2Decoder.onnx",
+            "SherpaTts/Kokoro/model.onnx",
+            "SherpaTts/Kokoro/voices.bin",
+            "SherpaTts/Kokoro/tokens.txt",
+            "SherpaTts/Piper/model.onnx",
+            "SherpaTts/Piper/tokens.txt",
+            "SherpaTts/lexicon-en-us.txt",
+        ):
+            self.assertIn(payload, required)
+            self.assertIn(payload, installer)
+
+    def test_all_non_base_catalogue_models_are_separate_optional_packages(self):
+        gradle = self.read("app/build.gradle.kts")
+        installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
+        matrix = self.read("docs/MODEL_BUNDLE_AND_DELIVERY_MATRIX.md")
+        for optional_path in (
+            "Models/Inpainting/LamaDilated",
+            "Models/StyleTransfer/Udnie",
+            "Models/Interpolation/Rife49",
+            "Models/Upscaling/RealEsrganX4Plus",
+            "Models/Matting/ModNet",
+            "Models/Speech/WhisperTinyEn",
+            "Models/Language/Granite3.3-2B-Instruct",
+            "Models/Vision/SigLIP2W8A16",
+        ):
+            self.assertNotIn(optional_path, gradle)
+            self.assertNotIn(optional_path, installer)
+            self.assertIn(optional_path, matrix)
+        self.assertIn("MADAM/models/GraniteTTM", matrix)
+        self.assertIn("blocked", matrix.lower())
+
+    def test_lama_source_record_matches_apache_model_license_and_optional_delivery(self):
+        source = self.read("Models/Inpainting/LamaDilated/Source.txt")
+        self.assertIn("Apache-2.0", source)
+        self.assertIn("optional separate package", source)
+        self.assertNotIn("metadata is 'other'", source)
+
+
 if __name__ == "__main__":
     unittest.main()
