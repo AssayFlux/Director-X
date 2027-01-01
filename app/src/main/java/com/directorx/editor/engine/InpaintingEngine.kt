@@ -165,7 +165,8 @@ class InpaintingEngine @Inject constructor(
      */
     suspend fun downloadModel(
         wifiOnly: Boolean = false,
-        onProgress: (Float) -> Unit = {}
+        onProgress: (Float) -> Unit = {},
+        onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         try {
             _modelState.value = InpaintingModelState.DOWNLOADING
@@ -198,7 +199,8 @@ class InpaintingEngine @Inject constructor(
                 onProgress = { progress ->
                     _downloadProgress.value = progress.coerceIn(0f, 0.99f)
                     onProgress(_downloadProgress.value)
-                }
+                },
+                onTransferProgress = onTransferProgress,
             )
             AppLog.d(TAG, "LaMa model downloaded: ${modelFile.length()} bytes")
             _downloadProgress.value = 1f

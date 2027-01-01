@@ -20,11 +20,11 @@ object ModelPackageRegistry {
     const val WORK_PREFIX = "directorx-ai-package-"
     const val KEY_PACKAGE_ID = "package_id"
     const val KEY_WIFI_ONLY = "wifi_only"
-    const val KEY_BYTES_DOWNLOADED = "bytes_downloaded_estimate"
-    const val KEY_TOTAL_BYTES = "total_bytes_estimate"
+    const val KEY_BYTES_DOWNLOADED = "bytes_downloaded"
+    const val KEY_TOTAL_BYTES = "total_bytes"
     const val KEY_PROGRESS = "progress"
-    const val KEY_SPEED_BPS = "speed_bytes_per_second_estimate"
-    const val KEY_ETA_SECONDS = "eta_seconds_estimate"
+    const val KEY_SPEED_BPS = "speed_bytes_per_second"
+    const val KEY_ETA_SECONDS = "eta_seconds"
     const val KEY_ERROR = "error"
     val PACKAGES = listOf(
         Package("lama", "LaMa-Dilated object removal", 182_781_794L),
@@ -68,41 +68,47 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
         var previousTime = startedAt
         var speed = 0L
         var lastNotification = 0L
-        val report: (Float) -> Unit = { fraction ->
-            val progress = fraction.coerceIn(0f, 1f)
-            val total = pkg.expectedBytes.coerceAtLeast(1L)
-            val bytes = (progress * total).toLong().coerceIn(0L, total)
+        var lastTotalBytes = pkg.expectedBytes
+        val report: (Long, Long, String?) -> Unit = { bytes, totalBytes, currentFile ->
+            val total = totalBytes.coerceAtLeast(1L)
+            val downloaded = bytes.coerceIn(0L, total)
+            lastTotalBytes = total
+            val progress = (downloaded.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
             val now = SystemClock.elapsedRealtime()
-            val delta = (bytes - previousBytes).coerceAtLeast(0L)
+            val delta = (downloaded - previousBytes).coerceAtLeast(0L)
             val elapsed = (now - previousTime).coerceAtLeast(1L)
             if (delta > 0L) speed = delta * 1_000L / elapsed
-            previousBytes = bytes
+            previousBytes = downloaded
             previousTime = now
-            val eta = if (speed > 0L) (total - bytes) / speed else -1L
+            val eta = if (speed > 0L) (total - downloaded) / speed else -1L
             setProgressAsync(
                 workDataOf(
-                    ModelPackageRegistry.KEY_BYTES_DOWNLOADED to bytes,
+                    ModelPackageRegistry.KEY_BYTES_DOWNLOADED to downloaded,
                     ModelPackageRegistry.KEY_TOTAL_BYTES to total,
                     ModelPackageRegistry.KEY_PROGRESS to progress,
                     ModelPackageRegistry.KEY_SPEED_BPS to speed,
                     ModelPackageRegistry.KEY_ETA_SECONDS to eta,
+                    ModelPackageRegistry.KEY_CURRENT_FILE to (currentFile ?: pkg.label),
                 )
             )
             if (now - lastNotification >= 1_000L) {
-                manager.notify(notificationId, notification(pkg, bytes, total, channel))
+                manager.notify(notificationId, notification(pkg, downloaded, total, channel))
                 lastNotification = now
             }
         }
         return try {
             val success = when (id) {
-                "lama" -> inpaintingEngine.downloadModel(wifiOnly, report)
-                "udnie" -> styleTransferEngine.downloadStyle(StyleTransferEngine.StylePreset.UDNIE, wifiOnly, report)
-                "rife" -> frameInterpolationEngine.downloadModel(wifiOnly, report)
-                "upscale" -> upscaleEngine.downloadModel(wifiOnly = wifiOnly, onProgress = report)
-                "modnet" -> videoMattingEngine.downloadModel(wifiOnly, report)
+                "lama" -> inpaintingEngine.downloadModel(wifiOnly = wifiOnly, onTransferProgress = { p -> report(p.downloadedBytes, p.totalBytes, p.currentFileName) })
+                "udnie" -> styleTransferEngine.downloadStyle(StyleTransferEngine.StylePreset.UDNIE, wifiOnly = wifiOnly, onTransferProgress = { p -> report(p.downloadedBytes, p.totalBytes, p.currentFileName) })
+                "rife" -> frameInterpolationEngine.downloadModel(wifiOnly = wifiOnly, onTransferProgress = { p -> report(p.downloadedBytes, p.totalBytes, p.currentFileName) })
+                "upscale" -> upscaleEngine.downloadModel(wifiOnly = wifiOnly, onTransferProgress = { p -> report(p.downloadedBytes, p.totalBytes, p.currentFileName) })
+                "modnet" -> videoMattingEngine.downloadModel(wifiOnly = wifiOnly, onTransferProgress = { p -> report(p.downloadedBytes, p.totalBytes, p.currentFileName) })
                 "siglip2" -> {
                     if (!siglip2ModelPackageManager.isInstalled()) {
-                        siglip2ModelPackageManager.install(wifiOnly) { progress, _ -> report(progress) }
+                        siglip2ModelPackageManager.install(
+                            wifiOnly = wifiOnly,
+                            onTransferProgress = { bytes, total -> report(bytes, total, "SigLIP2 model and tokenizer") },
+                        )
                     }
                     siglip2RuntimeInstaller.refresh()
                     if (siglip2RuntimeInstaller.state.value.providerReady) {
@@ -118,7 +124,7 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
                 else -> false
             }
             if (success) {
-                report(1f)
+                report(lastTotalBytes, lastTotalBytes, null)
                 Result.success()
             } else {
                 Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to "Download or checksum verification failed for ${pkg.label}"))

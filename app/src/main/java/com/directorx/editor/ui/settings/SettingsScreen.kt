@@ -682,7 +682,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = when {
-                                model.downloading -> "Downloading ${(model.progress * 100).toInt()}% · ~${formatStorageBytes(model.downloadedBytes)} / ${formatStorageBytes(model.totalBytes)}"
+                                model.downloading -> "Downloading ${(model.progress * 100).toInt()}% · ${formatStorageBytes(model.downloadedBytes)} / ${formatStorageBytes(model.totalBytes)}"
                                 model.ready -> "Verified · ${formatStorageBytes(model.installedBytes)} installed"
                                 model.error -> "Verification/download failed · retry available"
                                 else -> "Not installed"

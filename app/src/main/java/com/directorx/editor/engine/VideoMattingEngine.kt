@@ -106,6 +106,7 @@ class VideoMattingEngine @Inject constructor(
     suspend fun downloadModel(
         wifiOnly: Boolean = false,
         onProgress: (Float) -> Unit = {},
+        onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
         _modelState.value = VideoMattingModelState.DOWNLOADING
         _downloadProgress.value = 0f
@@ -131,6 +132,7 @@ class VideoMattingEngine @Inject constructor(
                         _downloadProgress.value = value.coerceIn(0f, 1f)
                         onProgress(_downloadProgress.value)
                     },
+                    onTransferProgress = onTransferProgress,
                 )
             }
             val ready = hasVerifiedModel()

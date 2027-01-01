@@ -216,7 +216,8 @@ class StyleTransferEngine @Inject constructor(
     suspend fun downloadStyle(
         style: StylePreset,
         wifiOnly: Boolean = false,
-        onProgress: (Float) -> Unit = {}
+        onProgress: (Float) -> Unit = {},
+        onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         if (!style.requiresModel) return@withContext true
         if (style != StylePreset.UDNIE) return@withContext false
@@ -243,7 +244,8 @@ class StyleTransferEngine @Inject constructor(
                     onProgress = { progress ->
                         _downloadProgress.value = progress.coerceIn(0f, 1f)
                         onProgress(_downloadProgress.value)
-                    }
+                    },
+                    onTransferProgress = onTransferProgress,
                 )
             }
             val ready = hasVerifiedUdnieModel()

@@ -53,6 +53,12 @@ class ModelDownloadManager @Inject constructor(
         val checksumRequired: Boolean = false
     )
 
+    data class TransferProgress(
+        val downloadedBytes: Long,
+        val totalBytes: Long,
+        val currentFileName: String? = null,
+    )
+
     data class DownloadResult(
         val downloadedBytes: Long,
         val reusedBytes: Long,
@@ -75,7 +81,8 @@ class ModelDownloadManager @Inject constructor(
         connectTimeoutMs: Int = 30_000,
         readTimeoutMs: Int = 60_000,
         wifiOnly: Boolean = false,
-        onProgress: (Float) -> Unit = {}
+        onProgress: (Float) -> Unit = {},
+        onTransferProgress: (TransferProgress) -> Unit = {},
     ): DownloadResult {
         productHealthLedger?.record(HealthEvent.MODEL_DOWNLOAD_ATTEMPT)
         return try {
@@ -138,7 +145,10 @@ class ModelDownloadManager @Inject constructor(
                         safeTotalBytes = safeTotal,
                         connectTimeoutMs = connectTimeoutMs,
                         readTimeoutMs = readTimeoutMs,
-                        onProgress = onProgress
+                        onProgress = onProgress,
+                        onTransferProgress = { currentBytes ->
+                            onTransferProgress(TransferProgress(downloadedBytes + currentBytes, safeTotal, request.displayName))
+                        },
                     )
                     downloadedBytes = saturatingAdd(downloadedBytes, result.actualBytes)
                     completedEstimateBytes = saturatingAdd(completedEstimateBytes, estimatedBytes)
@@ -147,6 +157,7 @@ class ModelDownloadManager @Inject constructor(
                 }
 
                 onProgress(1f)
+                onTransferProgress(TransferProgress(downloadedBytes, safeTotal, null))
                 DownloadResult(
                     downloadedBytes = downloadedBytes,
                     reusedBytes = reusedBytes,
@@ -215,7 +226,8 @@ class ModelDownloadManager @Inject constructor(
         safeTotalBytes: Long,
         connectTimeoutMs: Int,
         readTimeoutMs: Int,
-        onProgress: (Float) -> Unit
+        onProgress: (Float) -> Unit,
+        onTransferProgress: (Long) -> Unit,
     ): SingleDownloadResult {
         val targetDir = request.targetFile.absoluteFile.parentFile
             ?: throw IOException("No parent directory for ${request.targetFile.absolutePath}")
@@ -248,6 +260,7 @@ class ModelDownloadManager @Inject constructor(
             val progressLength = serverLength.takeIf { it > 0L } ?: request.maxBytes
             val actualBytes = BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
                 writeDownloadTemp(tempFile, input, request.maxBytes) { copied ->
+                    onTransferProgress(copied)
                     val ratio = copied.toDouble() / progressLength.coerceAtLeast(1L).toDouble()
                     val downloadedEstimate = (ratio * request.estimatedBytes)
                         .toLong()

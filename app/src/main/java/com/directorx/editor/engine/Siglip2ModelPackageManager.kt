@@ -102,6 +102,7 @@ class Siglip2ModelPackageManager @Inject constructor(
     suspend fun install(
         wifiOnly: Boolean,
         onProgress: (Float, String) -> Unit = { _, _ -> },
+        onTransferProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
     ) = operationMutex.withLock {
         withContext(Dispatchers.IO) {
             require(!verifyInstalledStructure()) { "SigLIP2 model package is already installed" }
@@ -128,6 +129,9 @@ class Siglip2ModelPackageManager @Inject constructor(
                     0.88f,
                     "Downloading SigLIP2 model archive",
                     onProgress,
+                    completedBytesBefore = 0L,
+                    totalPackageBytes = ARCHIVE_BYTES + TOKENIZER_BYTES,
+                    onTransferProgress = onTransferProgress,
                 )
                 downloadVerified(
                     TOKENIZER_URL,
@@ -138,6 +142,9 @@ class Siglip2ModelPackageManager @Inject constructor(
                     0.04f,
                     "Downloading pinned SigLIP2 tokenizer",
                     onProgress,
+                    completedBytesBefore = ARCHIVE_BYTES,
+                    totalPackageBytes = ARCHIVE_BYTES + TOKENIZER_BYTES,
+                    onTransferProgress = onTransferProgress,
                 )
                 currentCoroutineContext().ensureActive()
                 extractAndVerify(archiveFile, stagingDir, onProgress)
@@ -205,6 +212,9 @@ class Siglip2ModelPackageManager @Inject constructor(
         progressSpan: Float,
         label: String,
         onProgress: (Float, String) -> Unit,
+        completedBytesBefore: Long,
+        totalPackageBytes: Long,
+        onTransferProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
     ) {
         val connection = (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 30_000
@@ -241,6 +251,7 @@ class Siglip2ModelPackageManager @Inject constructor(
                             require(total <= expectedBytes) { "Download exceeded the pinned model size" }
                             digest.update(buffer, 0, count)
                             output.write(buffer, 0, count)
+                            onTransferProgress(completedBytesBefore + total, totalPackageBytes)
                             if (total % PROGRESS_INTERVAL < count) {
                                 val fraction = (total.toDouble() / expectedBytes).toFloat().coerceIn(0f, 1f)
                                 val progress = progressStart + progressSpan * fraction
