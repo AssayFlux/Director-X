@@ -242,7 +242,9 @@ fun MembershipSettingsPanel(
             }
         }
 
-        MembershipPlanComparison()\n\n        Text(stringResource(R.string.membership_choose_subscription), style = MaterialTheme.typography.titleLarge)
+        MembershipPlanComparison()
+
+        Text(stringResource(R.string.membership_choose_subscription), style = MaterialTheme.typography.titleLarge)
         val orderedOffers = state.offers.sortedWith(
             compareBy<BillingOffer>({ if (it.basePlanId.startsWith("plus-")) 0 else 1 }, { it.basePlanId })
         )
