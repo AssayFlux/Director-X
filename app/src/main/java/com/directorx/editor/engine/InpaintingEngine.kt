@@ -135,6 +135,19 @@ class InpaintingEngine @Inject constructor(
         return modelFile.exists() && modelFile.length() > MODEL_SIZE_BYTES / 2
     }
 
+    /** Verify the installed optional model before exposing it as ready in Settings. */
+    suspend fun verifyModel(): Boolean = withContext(Dispatchers.IO) {
+        val verified = isVerifiedModelReady()
+        if (_modelState.value != InpaintingModelState.DOWNLOADING) {
+            _modelState.value = when {
+                verified -> InpaintingModelState.READY
+                modelFile.exists() -> InpaintingModelState.ERROR
+                else -> InpaintingModelState.NOT_DOWNLOADED
+            }
+        }
+        verified
+    }
+
     private fun isVerifiedModelReady(): Boolean {
         return ModelDownloadManager.verifyChecksumOrDelete(
             file = modelFile,
