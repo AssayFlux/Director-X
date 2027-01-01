@@ -74,6 +74,7 @@ import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.PrivacyDashboard
 import com.directorx.editor.engine.ThumbnailCachePolicy
 import com.directorx.editor.engine.Siglip2RuntimeInstaller
+import com.directorx.editor.engine.Siglip2ModelPackageManager
 import com.directorx.editor.engine.segmentation.SegmentationModelState
 import com.directorx.editor.engine.TapSegmentModelState
 import com.directorx.editor.engine.whisper.WhisperModelState
@@ -840,7 +841,7 @@ fun SettingsScreen(
                     title = { Text("Download SigLIP2 W8A16?") },
                     text = {
                         Text(
-                            "Download: ${formatStorageBytes(1_414_031_413L)}. Installed model and tokenizer: about ${formatStorageBytes(Siglip2RuntimeInstaller.MODEL_INSTALLED_BYTES)}. Keep at least ${formatStorageBytes(3_500_000_000L)} free for the archive, extraction and checksum verification. The package will not be marked ready until all SHA-256 checks and on-device QNN image/text inference tests pass. " +
+                            "Download: ${formatStorageBytes(1_414_031_413L)}. Installed model and tokenizer: about ${formatStorageBytes(Siglip2ModelPackageManager.INSTALLED_BYTES)}. Keep at least ${formatStorageBytes(3_500_000_000L)} free for the archive, extraction and checksum verification. The package will not be marked ready until all SHA-256 checks and on-device QNN image/text inference tests pass. " +
                                 if (settings.aiModelWifiOnly) "Wi-Fi-only downloads are enabled." else "The download may use metered mobile data."
                         )
                     },
