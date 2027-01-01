@@ -67,6 +67,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16', tensor_bridge)
         self.assertIn('useLegacyPackaging = true', feature_gradle)
         self.assertIn('validateModelInference', installer)
+        self.assertIn('validateTokenizerParity', runtime)
+        self.assertIn('validatePreprocessingParity', runtime)
+        self.assertIn('PREPROCESSING_PARITY_OK', installer)
+        self.assertIn('TOKENIZER_PARITY_OK', installer)
         self.assertIn('mebibytes = 2300', native_registry)
         self.assertIn('"timestamp_ms"', native_registry)
 

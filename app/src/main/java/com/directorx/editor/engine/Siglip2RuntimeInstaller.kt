@@ -208,6 +208,16 @@ class Siglip2RuntimeInstaller @Inject constructor(
         if (provider != "QNN_PROVIDER_READY") return provider
         return runCatching {
             val runtime = Class.forName(RUNTIME_CLASS_NAME)
+            val preprocessing = runtime.getMethod("validatePreprocessingParity").invoke(null) as? String
+            check(preprocessing == "PREPROCESSING_PARITY_OK") {
+                preprocessing ?: "SigLIP2 preprocessing parity check failed"
+            }
+            val tokenizerParity = runtime.getMethod(
+                "validateTokenizerParity", String::class.java
+            ).invoke(null, tokenizerPath) as? String
+            check(tokenizerParity == "TOKENIZER_PARITY_OK") {
+                tokenizerParity ?: "SigLIP2 Android tokenizer parity check failed"
+            }
             val open = runtime.getMethod("openModel", String::class.java)
             val opened = open.invoke(null, modelRoot) as? String
             check(opened == "MODEL_READY") { opened ?: "QNN model session did not open" }

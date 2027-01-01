@@ -124,7 +124,7 @@
         224,
         224
       ],
-      "resample": "bicubic",
+      "resample": "bilinear",
       "rescale_factor": 0.00392156862745098,
       "source_config_mean": [
         0.5,
@@ -154,7 +154,7 @@
       "eos_id": 1,
       "pad_id": 0,
       "sequence_length": 64,
-      "parity": "Python tokenizers 0.22.1 matched the pinned SentencePiece model on 8 English/multilingual vectors; DJL Android implementation still requires app-level parity tests."
+      "parity": "Python tokenizers 0.22.1 matched the pinned SentencePiece model on 8 English/multilingual vectors; Android DJL parity is now enforced by the install self-test and remains pending execution on a supported device."
     },
     "preprocessing": {
       "config_sha256": "9b36b57ebaf20f09bf4c22100ccc21877ea6bfe5aead0c00c59f8af8ccefacfc",

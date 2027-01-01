@@ -390,7 +390,7 @@ A source file, passing compile, emulator test or green subset of CI is not proof
 - [ ] Benchmark Granite latency, RAM, thermal impact and editorial quality on supported devices.
 - [ ] Verify Whisper multilingual transcription and timestamps on real recordings.
 - [ ] Verify VAD, YAMNet, EfficientDet and Pose adapters with actual supported assets/devices.
-- [ ] Keep SigLIP2/QNN blocked until provider integration, model contract, rights and device acceptance pass.
+- [x] Integrate SigLIP2 source contract, optional downloader, QNN on-demand feature, UINT16 bridge, inference self-test and MOLI semantic worker; keep capability gated until physical supported-device acceptance and real-media quality checks pass.
 - [ ] Review every model/tokenizer/voice/sidecar redistribution right before packaging.
 - [ ] Add quality-review findings for black/frozen frames, decode gaps, silence/clipping, audio jumps, timeline gaps/overlaps, caption overflow, crop risk, exposure/colour discontinuity and repetitive shots.
 - [ ] Make findings navigable and reviewable; do not silently alter the project.

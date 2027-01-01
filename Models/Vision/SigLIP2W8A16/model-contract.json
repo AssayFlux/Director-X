@@ -110,7 +110,7 @@
       224,
       224
     ],
-    "resample": "bicubic",
+    "resample": "bilinear",
     "external_rescale_factor": 0.00392156862745098,
     "external_normalization": false,
     "input": {
@@ -160,7 +160,7 @@
     "eos_id": 1,
     "pad_id": 0,
     "sequence_length": 64,
-    "parity": "tokenizers 0.22.1 vs SentencePiece 0.2.1: 8 English/multilingual test vectors passed; Android DJL parity test pending"
+    "parity": "tokenizers 0.22.1 vs SentencePiece 0.2.1: 8 English/multilingual test vectors passed; Android DJL parity is enforced by the on-device install self-test, execution pending"
   },
   "runtime": {
     "onnxruntime": "1.30.0",
