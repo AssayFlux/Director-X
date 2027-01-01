@@ -92,6 +92,16 @@ class AiToolsDelegate(
     private fun text(resId: Int, vararg args: Any): String =
         appContext.getString(resId, *args)
 
+    /** Returns the Wi-Fi preference only after explicit optional-download consent. */
+    private suspend fun optionalModelDownloadWifiOnly(): Boolean? {
+        val settings = settingsRepo.settings.first()
+        if (!settings.optionalAiModelDownloadsEnabled) {
+            showToast(text(R.string.ai_model_download_opt_in_required))
+            return null
+        }
+        return settings.aiModelWifiOnly
+    }
+
     private val audioRequiredTools = setOf(
         "auto_captions",
         "denoise"
@@ -156,8 +166,9 @@ class AiToolsDelegate(
         lateinit var job: Job
         job = scope.launch {
             try {
+                val wifiOnly = optionalModelDownloadWifiOnly() ?: return@launch
                 val success = upscaleEngine.downloadModel(
-                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                    wifiOnly = wifiOnly
                 )
                 if (!success) showToast(text(R.string.ai_model_download_failed_toast))
             } catch (_: ModelDownloadManager.OfflineNetworkException) {
@@ -188,8 +199,9 @@ class AiToolsDelegate(
         lateinit var job: Job
         job = scope.launch {
             try {
+                val wifiOnly = optionalModelDownloadWifiOnly() ?: return@launch
                 val success = frameInterpolationEngine.downloadModel(
-                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                    wifiOnly = wifiOnly
                 )
                 if (!success) showToast(text(R.string.ai_model_download_failed_toast))
             } catch (_: ModelDownloadManager.OfflineNetworkException) {
@@ -220,9 +232,10 @@ class AiToolsDelegate(
         lateinit var job: Job
         job = scope.launch {
             try {
+                val wifiOnly = optionalModelDownloadWifiOnly() ?: return@launch
                 val success = styleTransferEngine.downloadStyle(
                     style = StyleTransferEngine.StylePreset.UDNIE,
-                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                    wifiOnly = wifiOnly
                 )
                 if (!success) showToast(text(R.string.ai_model_download_failed_toast))
             } catch (_: ModelDownloadManager.OfflineNetworkException) {
@@ -253,8 +266,9 @@ class AiToolsDelegate(
         lateinit var job: Job
         job = scope.launch {
             try {
+                val wifiOnly = optionalModelDownloadWifiOnly() ?: return@launch
                 val success = videoMattingEngine.downloadModel(
-                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                    wifiOnly = wifiOnly
                 )
                 if (!success) showToast(text(R.string.ai_model_download_failed_toast))
             } catch (_: ModelDownloadManager.OfflineNetworkException) {
@@ -567,10 +581,11 @@ class AiToolsDelegate(
     }
     fun downloadWhisperModel() {
         scope.launch {
-            showToast(text(R.string.ai_whisper_downloading_toast))
             try {
+                val wifiOnly = optionalModelDownloadWifiOnly() ?: return@launch
+                showToast(text(R.string.ai_whisper_downloading_toast))
                 val success = aiFeatures.whisperEngine.downloadModel(
-                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                    wifiOnly = wifiOnly
                 )
                 showToast(
                     text(
@@ -610,10 +625,11 @@ class AiToolsDelegate(
 
     fun downloadSegmentationModel() {
         scope.launch {
-            showToast(text(R.string.ai_segmentation_downloading_toast))
             try {
+                val wifiOnly = optionalModelDownloadWifiOnly() ?: return@launch
+                showToast(text(R.string.ai_segmentation_downloading_toast))
                 val success = aiFeatures.segmentationEngine.downloadModel(
-                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                    wifiOnly = wifiOnly
                 )
                 showToast(
                     text(
@@ -653,10 +669,11 @@ class AiToolsDelegate(
 
     fun downloadInpaintingModel() {
         scope.launch {
-            showToast(text(R.string.ai_inpainting_downloading_toast))
             try {
+                val wifiOnly = optionalModelDownloadWifiOnly() ?: return@launch
+                showToast(text(R.string.ai_inpainting_downloading_toast))
                 val success = inpaintingEngine.downloadModel(
-                    wifiOnly = settingsRepo.settings.first().aiModelWifiOnly
+                    wifiOnly = wifiOnly
                 )
                 showToast(
                     text(

@@ -4115,6 +4115,10 @@
     <string name="vm_ai_applied_preview_failed_toast">AI edits were applied, but preview refresh did not complete. You can continue in Manual Editing.</string>
     <string name="vm_ai_applied_save_unconfirmed_toast">AI edits were applied and previewed, but saving was not confirmed. Keep the project open and retry saving.</string>
 
+    <string name="settings_optional_ai_model_downloads">Allow optional AI model downloads</string>
+    <string name="settings_optional_ai_model_downloads_description">Off by default. Turn on before downloading optional packages or the SigLIP2 NPU runtime. Bundled and already-installed models remain available; turning this off blocks new downloads.</string>
+    <string name="settings_optional_ai_downloads_disabled_hint">Enable optional AI model downloads above to install this package.</string>
+    <string name="ai_model_download_opt_in_required">Optional AI model downloads are disabled. Enable them in Settings → AI &amp; Project Storage before downloading this model.</string>
     <string name="siglip2_settings_label">SigLIP2 W8A16 · Vision-language model</string>
     <string name="siglip2_settings_description">Optional Qualcomm QNN image/text model. The model and tokenizer download separately (about 1.41 GB); allow 3.5 GB free during safe staging. Nothing is added to the base AAB.</string>
     <string name="siglip2_status_unsupported_device">Qualcomm ARM64 NPU not detected</string>

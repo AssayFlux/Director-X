@@ -200,7 +200,6 @@
     "model_installed_bytes": 1535352798,
     "model_staging_bytes": 2915021172,
     "recommended_free_storage_bytes": 3500000000,
-    "runtime_module_download_bytes": 107107040,
-    "runtime_module_native_bytes": 260085708
+    "runtime_module_size_status": "not_measured_from_final_play_split"
   }
 }

@@ -9,6 +9,19 @@ class ModelDistributionPolicyTests(unittest.TestCase):
     def read(self, relative: str) -> str:
         return (ROOT / relative).read_text(encoding="utf-8")
 
+    def test_optional_ai_model_downloads_require_explicit_opt_in(self):
+        repository = self.read("app/src/main/java/com/directorx/editor/engine/SettingsRepository.kt")
+        view_model = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt")
+        settings = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt")
+        ai_tools = self.read("app/src/main/java/com/directorx/editor/ui/editor/AiToolsDelegate.kt")
+        self.assertIn("optionalAiModelDownloadsEnabled: Boolean = false", repository)
+        self.assertIn("OPTIONAL_AI_MODEL_DOWNLOADS_ENABLED", repository)
+        self.assertIn("setOptionalAiModelDownloadsEnabled", view_model)
+        self.assertIn("optionalAiModelDownloadsEnabled", view_model)
+        self.assertIn("settings_optional_ai_model_downloads", settings)
+        self.assertIn("settings_optional_ai_downloads_disabled_hint", settings)
+        self.assertIn("optionalModelDownloadWifiOnly()", ai_tools)
+
     def test_unapproved_granite_ttm_weights_are_not_packaged(self):
         gradle = self.read("app/build.gradle.kts")
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")

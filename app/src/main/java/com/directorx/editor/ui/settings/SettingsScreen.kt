@@ -644,6 +644,14 @@ fun SettingsScreen(
             description = "These models are not included in the base app bundle. Download only the tools you want; every package is checksum-verified before use."
         ) {
             SettingsToggle(
+                icon = Icons.Default.AutoAwesome,
+                accent = LocalDirectorXColors.current.accentTertiary,
+                label = stringResource(R.string.settings_optional_ai_model_downloads),
+                description = stringResource(R.string.settings_optional_ai_model_downloads_description),
+                checked = settings.optionalAiModelDownloadsEnabled,
+                onChanged = viewModel::setOptionalAiModelDownloadsEnabled
+            )
+            SettingsToggle(
                 icon = Icons.Default.Wifi,
                 accent = LocalDirectorXColors.current.accentSecondary,
                 label = "Wi-Fi only model downloads",
@@ -699,10 +707,15 @@ fun SettingsScreen(
                             TextButton(onClick = { pendingOptionalModelAction = model.id to true }) {
                                 Text("Remove")
                             }
-                        } else {
+                        } else if (settings.optionalAiModelDownloadsEnabled) {
                             TextButton(onClick = { pendingOptionalModelAction = model.id to false }) {
                                 Text(if (model.error) "Retry" else "Download")
                             }
+                        } else {
+                            Text(
+                                stringResource(R.string.settings_optional_ai_downloads_disabled_hint),
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
                     }
                 }
@@ -770,6 +783,13 @@ fun SettingsScreen(
                         TextButton(onClick = viewModel::cancelSiglip2ModelDownload) { Text(stringResource(R.string.siglip2_cancel_download)) }
                     } else if (!siglip2Runtime.deviceSupported) {
                         Text(stringResource(R.string.siglip2_requirement), style = MaterialTheme.typography.labelSmall)
+                    } else if (!settings.optionalAiModelDownloadsEnabled &&
+                        (!siglip2Runtime.installed || !siglip2Model.installed)
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_optional_ai_downloads_disabled_hint),
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     } else if (!siglip2Runtime.installed) {
                         TextButton(onClick = {
                             if (viewModel.isSiglip2RuntimeLicenseAccepted()) viewModel.installSiglip2Runtime()

@@ -110,6 +110,7 @@ class SettingsRepositoryTest {
         assertEquals(false, settings.proxyEnabled)
         assertEquals(false, settings.autoSaveEnabled)
         assertEquals("kept-local-key", settings.acoustIdApiKey)
+        assertEquals(false, settings.optionalAiModelDownloadsEnabled)
     }
 
     @Test
@@ -147,6 +148,7 @@ class SettingsRepositoryTest {
                 it[SettingsPreferenceKeys.FRAME_RATE] = 24
                 it[SettingsPreferenceKeys.PROXY_ENABLED] = false
                 it[SettingsPreferenceKeys.THUMBNAIL_CACHE_SIZE_MB] = 256
+                it[SettingsPreferenceKeys.OPTIONAL_AI_MODEL_DOWNLOADS_ENABLED] = true
             }
             val repo = SettingsRepository(dataStore, reportStore)
 
@@ -154,6 +156,7 @@ class SettingsRepositoryTest {
             assertEquals(24, settings.defaultFrameRate)
             assertEquals(false, settings.proxyEnabled)
             assertEquals(256, settings.thumbnailCacheSizeMb)
+            assertEquals(true, settings.optionalAiModelDownloadsEnabled)
             assertEquals(null, reportStore.latestReport())
         } finally {
             scope.cancel()

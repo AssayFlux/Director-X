@@ -78,7 +78,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("withModelAccess", installer)
         self.assertIn('preferences.getString(MODEL_VALIDATED_KEY, null) == MODEL_VALIDATION_FINGERPRINT', installer)
         self.assertIn('putString(MODEL_VALIDATED_KEY, MODEL_VALIDATION_FINGERPRINT)', installer)
-        self.assertIn("validation-v3", installer)
+        self.assertIn("validation-v4", installer)
         self.assertNotIn('putBoolean(MODEL_VALIDATED_KEY', installer)
         self.assertIn('Os.setenv("ADSP_LIBRARY_PATH"', installer)
         self.assertIn('applicationInfo.nativeLibraryDir', installer)
@@ -107,6 +107,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         model_contract = json.loads(self.read("Models/Vision/SigLIP2W8A16/model-contract.json"))
         self.assertEqual(source_contract["contract"]["preprocessing"]["resample"], "bilinear")
         self.assertEqual(model_contract["preprocessing"]["resample"], "bilinear")
+        self.assertEqual(source_contract["integration_status"], "android_qnn_runtime_implemented_target_device_validation_pending")
+        self.assertNotIn("runtime_module_download_bytes", model_contract["package_sizes"])
+        self.assertNotIn("runtime_module_native_bytes", model_contract["package_sizes"])
+        self.assertEqual(model_contract["package_sizes"]["runtime_module_size_status"], "not_measured_from_final_play_split")
         # Runtime split sizes are intentionally omitted until Play's final
         # device-specific delivery size is measured.
         self.assertNotIn("RUNTIME_DOWNLOAD_BYTES", installer)
@@ -120,6 +124,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertNotIn("%2$s", license_line)
         self.assertIn('PREPROCESSING_PARITY_OK', installer)
         self.assertIn('TOKENIZER_PARITY_OK', installer)
+        fingerprint = installer.split("MODEL_VALIDATION_FINGERPRINT", 1)[1].split("PREFERENCES_NAME", 1)[0]
+        for runtime_version in ("ort-1.28.0", "qnn-ep-2.7.0", "qairt-2.51.0", "djl-tokenizers-0.33.0"):
+            self.assertIn(runtime_version, fingerprint)
+        self.assertIn("bc0706bfc4b4f3f05e3d9d2aa362bf72ef181e5b01979792904423e1503bbe69", fingerprint)
         self.assertIn("-keep class com.directorx.editor.siglip2runtime.Siglip2QnnRuntime { *; }", proguard)
         uninstall = installer.split("fun uninstall()", 1)[1].split("fun refreshProviderStatus()", 1)[0]
         self.assertIn("clearModelValidation()", uninstall)

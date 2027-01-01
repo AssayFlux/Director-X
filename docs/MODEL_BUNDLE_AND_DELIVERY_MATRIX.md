@@ -42,6 +42,10 @@ The base set is exactly 17 model/sidecar payload files. The app also ships DeepF
 
 The LaMa, Udnie, RIFE, Real-ESRGAN and MODNet engines support separate, checksum-verified downloads through AI & Project Storage. Granite 3.3 supports explicit local GGUF import and llama.cpp CPU inference; Granite TTM-R2 supports owner-supplied ONNX/manifest import and advisory inference with deterministic fallback. Whisper Tiny English is redundant with the bundled multilingual Whisper runtime. Settings is the central place to inspect, import/download, cancel/retry and remove optional packages, while editor tools may retain contextual shortcuts to the same engine state.
 
+## Optional-download consent
+
+Optional AI model downloads are explicitly opt-in and default to off. Users enable **Allow optional AI model downloads** in Settings → AI & Project Storage before starting a new package or the SigLIP2 NPU runtime. Download flows show the package size and required staging/storage before confirmation. Disabling the setting blocks new downloads but does not remove or disable bundled models or optional models already installed.
+
 ## Hard rules for optional packages
 
 1. A package is not listed as **available to download** unless its exact immutable source, file inventory, byte limits, SHA-256 values and weight/sidecar notices are recorded.

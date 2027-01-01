@@ -212,11 +212,27 @@ class SettingsViewModel @Inject constructor(
         siglip2RuntimeInstaller.isLicenseAccepted()
 
     fun installSiglip2Runtime() {
-        siglip2RuntimeInstaller.install()
+        viewModelScope.launch {
+            if (!repo.settings.first().optionalAiModelDownloadsEnabled) {
+                _projectStorage.update {
+                    it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
+                }
+                return@launch
+            }
+            siglip2RuntimeInstaller.install()
+        }
     }
 
     fun acceptSiglip2RuntimeLicenseAndInstall() {
-        siglip2RuntimeInstaller.acceptLicenseAndInstall()
+        viewModelScope.launch {
+            if (!repo.settings.first().optionalAiModelDownloadsEnabled) {
+                _projectStorage.update {
+                    it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
+                }
+                return@launch
+            }
+            siglip2RuntimeInstaller.acceptLicenseAndInstall()
+        }
     }
 
     fun confirmSiglip2RuntimeInstall(activity: android.app.Activity): Boolean =
@@ -238,6 +254,13 @@ class SettingsViewModel @Inject constructor(
         if (siglip2ModelJob?.isActive == true) return
         siglip2ModelJob = viewModelScope.launch {
             try {
+                val settings = repo.settings.first()
+                if (!settings.optionalAiModelDownloadsEnabled) {
+                    _projectStorage.update {
+                        it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
+                    }
+                    return@launch
+                }
                 val provider = withContext(Dispatchers.IO) { siglip2RuntimeInstaller.probeProvider() }
                 if (provider != "QNN_PROVIDER_READY") {
                     _projectStorage.update {
@@ -246,7 +269,7 @@ class SettingsViewModel @Inject constructor(
                     refreshSiglip2()
                     return@launch
                 }
-                val wifiOnly = repo.settings.first().aiModelWifiOnly
+                val wifiOnly = settings.aiModelWifiOnly
                 withContext(Dispatchers.IO) {
                     siglip2RuntimeInstaller.withModelAccess { siglip2RuntimeInstaller.clearModelValidation() }
                 }
@@ -405,11 +428,18 @@ class SettingsViewModel @Inject constructor(
     fun downloadOptionalModel(id: String) {
         if (optionalModelJobs[id]?.isActive == true) return
         val job = viewModelScope.launch {
-            _optionalModelPackages.update { list ->
-                list.map { if (it.id == id) it.copy(downloading = true, progress = 0f, error = false) else it }
-            }
             try {
-                val wifiOnly = repo.settings.first().aiModelWifiOnly
+                val settings = repo.settings.first()
+                if (!settings.optionalAiModelDownloadsEnabled) {
+                    _projectStorage.update {
+                        it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
+                    }
+                    return@launch
+                }
+                _optionalModelPackages.update { list ->
+                    list.map { if (it.id == id) it.copy(downloading = true, progress = 0f, error = false) else it }
+                }
+                val wifiOnly = settings.aiModelWifiOnly
                 val success = when (id) {
                     "lama" -> inpaintingEngine.downloadModel(wifiOnly) { p -> updateOptionalProgress(id, p) }
                     "udnie" -> styleTransferEngine.downloadStyle(StyleTransferEngine.StylePreset.UDNIE, wifiOnly) { p -> updateOptionalProgress(id, p) }

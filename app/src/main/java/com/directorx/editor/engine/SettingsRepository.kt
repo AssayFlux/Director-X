@@ -45,6 +45,8 @@ data class AppSettings(
     val thumbnailCacheSizeMb: Int? = null,
     val defaultExportQuality: String = "HIGH",
     val aiModelWifiOnly: Boolean = true,
+    /** Optional model downloads are explicitly opt-in; bundled models remain available. */
+    val optionalAiModelDownloadsEnabled: Boolean = false,
     // v3.69: UI-mode flags. `desktopMode` is auto-detected from the device
     // config (Samsung DeX, Chromebook, or generic large-screen + mouse). It
     // can still be user-overridden via [updateDesktopModeOverride]. `oneHandedMode`
@@ -128,6 +130,7 @@ internal object SettingsPreferenceKeys {
     val THUMBNAIL_CACHE_SIZE_MB = intPreferencesKey("thumbnail_cache_size_mb")
     val DEFAULT_EXPORT_QUALITY = stringPreferencesKey("default_export_quality")
     val AI_MODEL_WIFI_ONLY = booleanPreferencesKey("ai_model_wifi_only")
+    val OPTIONAL_AI_MODEL_DOWNLOADS_ENABLED = booleanPreferencesKey("optional_ai_model_downloads_enabled")
     val ONE_HANDED_MODE = booleanPreferencesKey("one_handed_mode")
     val DESKTOP_OVERRIDE = stringPreferencesKey("desktop_override")
     val ACOUSTID_KEY = stringPreferencesKey("acoustid_api_key")
@@ -271,6 +274,7 @@ internal fun mapPreferencesToAppSettings(prefs: Preferences): AppSettings = AppS
         ?.takeIf { quality -> runCatching { ExportQuality.valueOf(quality) }.isSuccess }
         ?: ExportQuality.HIGH.name,
     aiModelWifiOnly = prefs[SettingsPreferenceKeys.AI_MODEL_WIFI_ONLY] ?: true,
+    optionalAiModelDownloadsEnabled = prefs[SettingsPreferenceKeys.OPTIONAL_AI_MODEL_DOWNLOADS_ENABLED] ?: false,
     oneHandedMode = prefs[SettingsPreferenceKeys.ONE_HANDED_MODE] ?: false,
     desktopModeOverride = prefs[SettingsPreferenceKeys.DESKTOP_OVERRIDE]?.enumOrNull<DesktopOverride>()
         ?: DesktopOverride.AUTO,
@@ -528,6 +532,10 @@ class SettingsRepository internal constructor(
 
     suspend fun updateAiModelWifiOnly(value: Boolean) {
         dataStore.edit { it[SettingsPreferenceKeys.AI_MODEL_WIFI_ONLY] = value }
+    }
+
+    suspend fun updateOptionalAiModelDownloadsEnabled(value: Boolean) {
+        dataStore.edit { it[SettingsPreferenceKeys.OPTIONAL_AI_MODEL_DOWNLOADS_ENABLED] = value }
     }
 
     suspend fun updateIncludeDiagnosticTimelineShape(value: Boolean) {
