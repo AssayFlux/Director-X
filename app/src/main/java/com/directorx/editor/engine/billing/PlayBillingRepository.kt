@@ -189,12 +189,14 @@ class PlayBillingRepository @Inject constructor(
             }
         }
 
-        val message = backendFailure ?: billingFailure ?: purchaseQueryFailure
+        val message = backendFailure ?: billingFailure ?: purchaseQueryFailure ?: state.value.message
+        val hasError = backendFailure != null || billingFailure != null ||
+            purchaseQueryFailure != null || state.value.isError
         state.value = state.value.copy(
             busy = false,
             backendConfigured = backend.isConfigured,
             message = message,
-            isError = message != null,
+            isError = hasError,
         )
     }
 
