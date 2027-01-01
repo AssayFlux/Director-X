@@ -63,10 +63,11 @@ data class DiagnosticExportBundleUi(
 data class ProjectStorageUiState(
     val managedMediaBytes: Long = 0L,
     val proxyCacheBytes: Long = 0L,
+    val optionalModelBytes: Long = 0L,
     val isClearingProxies: Boolean = false,
     val feedbackMessage: String? = null
 ) {
-    val totalBytes: Long get() = managedMediaBytes + proxyCacheBytes
+    val totalBytes: Long get() = managedMediaBytes + proxyCacheBytes + optionalModelBytes
 }
 
 data class DiagnosticExportUiState(
@@ -174,6 +175,7 @@ class SettingsViewModel @Inject constructor(
                     error = !item.ready && item.installedBytes > 0L && !active,
                 )
             }
+            _projectStorage.update { it.copy(optionalModelBytes = entries.filter { item -> item.ready }.sumOf { item -> item.installedBytes }) }
         }
     }
 
