@@ -132,6 +132,7 @@ def verify_aab(
         if feature_manifest_path not in names:
             raise RuntimeError("AAB is missing the on-demand siglip2runtime feature manifest.")
         required_feature_libraries = (
+            "siglip2runtime/dex/classes.dex",
             "siglip2runtime/lib/arm64-v8a/libsiglip2_tensor_bridge.so",
             "siglip2runtime/lib/arm64-v8a/libonnxruntime_providers_qnn.so",
             "siglip2runtime/lib/arm64-v8a/libQnnHtp.so",
