@@ -82,6 +82,10 @@ The AI tools panel exposed `tap_segment` and routed it through `runAiTool`, but 
 - **Free:** bundled Whisper availability for basic speech-driven app functions, standard MediaPipe background removal, basic scene detection, smart crop, auto colour, stabilisation, denoise and motion tracking.
 - **Internal system capability, not a paid editing feature:** Granite TTM-R2 memory forecasting. It is advisory to MADAM resource management and must not be marketed as Granite 3.3 editing intelligence or used as a subscription bypass.
 
+### Planned or unavailable AI tools — not sold as active features
+
+The requirements registry also names `stem_separation`, `generative_video`, `lip_sync`, `voice_clone` and `caption_translate`, but these entries currently have missing dependencies or no active dispatch path. They are **not included in any paid plan promise** until the runtime, provenance/rights, consent, cost controls, dispatch and tests are complete. Intended future tier: stem separation, generative video, lip-sync and voice cloning are Pro; caption translation may be Plus with an explicit per-run limit. Offline TTS remains a basic Free capability. These future assignments do not grant access today.
+
 ### Feature areas recommended to remain Free
 
 These are present in the editor/tool catalogue but are not currently separately gated. Keep them Free unless a clear usage-cost or business reason is approved:
