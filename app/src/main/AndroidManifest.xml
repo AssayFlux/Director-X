@@ -19,7 +19,6 @@
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
 
     <application
-        <uses-native-library android:name="libcdsprpc.so" android:required="false" />
         android:name=".DirectorXApp"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
@@ -35,6 +34,7 @@
         android:theme="@style/Theme.DirectorX"
         android:usesCleartextTraffic="false"
         tools:targetApi="33">
+        <uses-native-library android:name="libcdsprpc.so" android:required="false" />
 
         <property
             android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"

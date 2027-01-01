@@ -8,6 +8,7 @@ on:
       - '.github/workflows/refresh-gradle-verification.yml'
       - 'gradle/libs.versions.toml'
       - 'app/build.gradle.kts'
+      - 'app/src/main/AndroidManifest.xml'
       - 'siglip2runtime/build.gradle.kts'
 
 permissions:
