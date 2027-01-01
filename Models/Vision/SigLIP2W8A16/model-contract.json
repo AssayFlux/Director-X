@@ -111,19 +111,96 @@
       224
     ],
     "resample": "bicubic",
-    "qualcomm_input_dtype": "uint16",
-    "qualcomm_input_scale": 0.000015259021893143654,
-    "qualcomm_input_range": [
-      0,
-      1
-    ],
-    "status": "device_parity_pending",
-    "warning": "Hugging Face generic processor config requests [-1,1] normalization; Qualcomm W8A16 metadata specifies [0,1]. Do not enable inference until on-device parity resolves the export-specific preprocessing path.",
-    "preprocessor_config_sha256": "9b36b57ebaf20f09bf4c22100ccc21877ea6bfe5aead0c00c59f8af8ccefacfc",
-    "preprocessor_config_bytes": 394
+    "external_rescale_factor": 0.00392156862745098,
+    "external_normalization": false,
+    "input": {
+      "dtype": "uint16",
+      "shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "scale": 0.000015259021893143654,
+      "zero_point": 0,
+      "value_range": [
+        0,
+        1
+      ]
+    },
+    "graph_normalization": {
+      "operation": "(x * 2.0) - 1.0",
+      "multiply_constant": 2,
+      "subtract_constant": 1,
+      "verified_nodes": [
+        "node_mul",
+        "node_sub"
+      ]
+    },
+    "status": "onnx_graph_contract_verified; target_device_acceptance_pending",
+    "note": "Graph inspection confirms the exported ONNX graph performs normalization internally. App preprocessing must only convert RGB to [0,1] and encode it as uint16; applying [-1,1] normalization before the graph would normalize twice."
   },
   "validation": {
-    "run_url": "https://github.com/AssayFlux/Director-X/actions/runs/53088913484",
-    "status": "archive_and_graph_contract_verified; target_device_acceptance_pending"
+    "archive_and_onnx_contract": "passed",
+    "tokenizer_source_parity": "passed (8 multilingual vectors, Python tokenizers vs SentencePiece)",
+    "qnn_android_artifact_inspection": "passed",
+    "onnx_preprocessing_graph": "passed: input uint16 [0,1] then graph multiplies by 2 and subtracts 1",
+    "target_device_qnn_session_acceptance": "pending",
+    "workflow_run": "https://github.com/AssayFlux/Director-X/actions/runs/53092337039"
+  },
+  "tokenizer_json": {
+    "source": "https://huggingface.co/google/siglip2-base-patch16-224",
+    "revision": "02c35f2c035e0ed4a367fb10a892c1fe2a3f364e",
+    "bytes": 34363039,
+    "sha256": "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322",
+    "vocabulary_size": 256000,
+    "lowercase": true,
+    "add_bos": false,
+    "add_eos": true,
+    "eos_id": 1,
+    "pad_id": 0,
+    "sequence_length": 64,
+    "parity": "tokenizers 0.22.1 vs SentencePiece 0.2.1: 8 English/multilingual test vectors passed; Android DJL parity test pending"
+  },
+  "runtime": {
+    "onnxruntime": "1.30.0",
+    "qnn_execution_provider": "2.7.0",
+    "qnn_execution_provider_aihub_profile": "2.5.0",
+    "qairt": "2.51.0",
+    "qnn_runtime": "2.51.0",
+    "module": "siglip2runtime",
+    "delivery": "on-demand dynamic feature",
+    "qnn_ep_aar": {
+      "bytes": 1663668,
+      "sha256": "ecd36df222e2a947ceb13bdd6fec181d1f1841b40379e21ce519830f2fbd562a",
+      "license": "MIT"
+    },
+    "qnn_runtime_aar": {
+      "bytes": 75297348,
+      "sha256": "6388face1d5aa5e8958d745e5a547e92b5bec6fc332dfb1b438b1e17ffa02861",
+      "native_bytes": 223951976,
+      "license": "Qualcomm AI Hub Model License",
+      "license_url": "https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf"
+    },
+    "tokenizer_runtime": {
+      "coordinate": "ai.djl.huggingface:tokenizers:0.33.0",
+      "jar_bytes": 18639702,
+      "jar_sha256": "4ac75d5d82e277bd7a0a0b6f34b4a6c8b659b64fd900995d1128f2272c9de25b",
+      "native_coordinate": "ai.djl.android:tokenizer-native:0.33.0",
+      "native_aar_bytes": 11506322,
+      "native_aar_sha256": "96323723393137bab14c088849dc0c8415ccef65c8e27bfda8cde98a4d903d7c",
+      "native_bytes": 31685108,
+      "license": "Apache-2.0",
+      "offline_mode": true,
+      "telemetry_opt_out": true
+    }
+  },
+  "package_sizes": {
+    "model_download_bytes": 1414031413,
+    "model_installed_bytes": 1535352798,
+    "model_staging_bytes": 2915021172,
+    "recommended_free_storage_bytes": 3500000000,
+    "runtime_module_download_bytes": 107107040,
+    "runtime_module_native_bytes": 260085708
   }
 }
