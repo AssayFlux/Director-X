@@ -34,6 +34,16 @@ import kotlin.coroutines.resumeWithException
 internal fun isWatermarkFreeSubscriptionOffer(productId: String, basePlanId: String): Boolean =
     productId == "directorx" && basePlanId == "watermark-free-export"
 
+internal fun billingQueryFailureMessage(
+    responseCode: Int,
+    okResponseCode: Int,
+    debugMessage: String,
+): String? {
+    if (responseCode == okResponseCode) return null
+    return debugMessage.trim().takeIf { it.isNotEmpty() }
+        ?: "Google Play could not verify existing subscriptions (response $responseCode)."
+}
+
 data class BillingOffer(
     val productId: String,
     val basePlanId: String,
@@ -61,6 +71,8 @@ data class MembershipState(
     val message: String? = null,
     val isError: Boolean = false,
     val backendConfigured: Boolean = false,
+    val playBillingAvailable: Boolean? = null,
+    val playBillingMessage: String? = null,
     val isAdmin: Boolean = false,
     val issuedCodes: List<String> = emptyList(),
     val customerUid: String? = null,
@@ -112,34 +124,59 @@ class PlayBillingRepository @Inject constructor(
 
     suspend fun refresh() {
         if (backend.isAccountDeleted) return
-        if (!backend.isConfigured) {
-            state.value = state.value.copy(
-                backendConfigured = false,
-                message = "Payments are not configured for this build.",
-                isError = true,
-            )
-            return
+        state.value = state.value.copy(
+            busy = true,
+            isError = false,
+            message = null,
+            backendConfigured = backend.isConfigured,
+            playBillingMessage = null,
+        )
+
+        // Firebase entitlement verification and Play product discovery are
+        // independent services. A Firebase setup/auth outage must not hide
+        // subscription products that Google Play can still return.
+        var backendFailure: String? = null
+        if (backend.isConfigured) {
+            try {
+                val customerUid = backend.ensureAnonymousUid()
+                state.value = state.value.copy(customerUid = customerUid)
+                val admin = backend.isAdministrator()
+                refreshServerEntitlements()
+                state.value = state.value.copy(isAdmin = admin, backendConfigured = true)
+            } catch (error: Exception) {
+                backendFailure = error.message ?: "Firebase could not refresh membership."
+            }
+        } else {
+            backendFailure =
+                "Firebase payment services are not configured. Google Play offers may be shown, but purchases cannot be verified."
         }
-        state.value = state.value.copy(busy = true, isError = false, message = null)
+
+        var billingFailure: String? = null
         try {
-            val customerUid = backend.ensureAnonymousUid()
-            state.value = state.value.copy(customerUid = customerUid)
-            val admin = backend.isAdministrator()
-            refreshServerEntitlements()
-            state.value = state.value.copy(isAdmin = admin, backendConfigured = true, busy = false)
-            if (billingClient.isReady) {
+            // loadOffers() connects to Play Billing itself and deliberately does
+            // not depend on Firebase. Do this even when backend setup failed.
+            loadOffers()
+            if (backend.isConfigured) {
                 refreshPlayPurchases()
-                loadOffers()
-            } else {
-                connect()
+                refreshServerEntitlements()
             }
         } catch (error: Exception) {
+            billingFailure = error.message ?: "Google Play Billing is unavailable."
             state.value = state.value.copy(
-                busy = false,
-                isError = true,
-                message = error.message ?: "Could not refresh membership.",
+                playBillingAvailable = false,
+                playBillingMessage = billingFailure,
+                offers = emptyList(),
+                watermarkOffer = null,
             )
         }
+
+        val message = backendFailure ?: billingFailure
+        state.value = state.value.copy(
+            busy = false,
+            backendConfigured = backend.isConfigured,
+            message = message,
+            isError = message != null,
+        )
     }
 
     suspend fun deleteAccount(): Boolean {
@@ -159,8 +196,7 @@ class PlayBillingRepository @Inject constructor(
     }
 
     suspend fun loadOffers() {
-        if (!backend.isConfigured) return
-        state.value = state.value.copy(busy = true, isError = false)
+        state.value = state.value.copy(busy = true, playBillingMessage = null)
         try {
             ensureConnected()
             val subscriptionParams = QueryProductDetailsParams.newBuilder()
@@ -220,12 +256,16 @@ class PlayBillingRepository @Inject constructor(
             state.value = state.value.copy(
                 offers = offers,
                 watermarkOffer = watermarkOffer,
+                playBillingAvailable = true,
+                playBillingMessage = null,
                 busy = false,
             )
         } catch (error: Exception) {
             state.value = state.value.copy(
                 offers = emptyList(),
                 watermarkOffer = null,
+                playBillingAvailable = false,
+                playBillingMessage = error.message ?: "Could not load Google Play payment options.",
                 busy = false,
                 isError = true,
                 message = error.message ?: "Could not load Google Play payment options.",
