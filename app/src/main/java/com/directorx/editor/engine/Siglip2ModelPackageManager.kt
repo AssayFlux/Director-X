@@ -158,7 +158,7 @@ class Siglip2ModelPackageManager @Inject constructor(
                     )
                 }
                 if (wasCancelled && failure !is kotlinx.coroutines.CancellationException) {
-                    cancellation!!.initCause(failure)
+                    cancellation!!.addSuppressed(failure)
                     throw cancellation
                 }
                 throw failure
