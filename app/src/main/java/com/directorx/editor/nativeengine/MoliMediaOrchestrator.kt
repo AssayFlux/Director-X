@@ -1500,7 +1500,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     "a person in a general scene",
                     "water, ocean or river",
                     "plants, flowers or trees",
-                ).forEach(::put)
+                ).forEach { put(it) }
             })
             if (durationMs != null && durationMs > 0L) {
                 inputs.put("timestamp_ms", durationMs / 2L).put("is_video", true)

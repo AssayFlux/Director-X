@@ -319,6 +319,7 @@ class SettingsViewModel @Inject constructor(
                 }
                 refreshSiglip2()
                 refreshProjectStorage()
+                refreshOptionalModelPackages()
                 _projectStorage.update { it.copy(feedbackMessage = "Removed the optional SigLIP2 model and tokenizer; the base app and other models are unchanged.") }
             } catch (failure: Exception) {
                 _projectStorage.update { it.copy(feedbackMessage = failure.message ?: "Could not remove SigLIP2 model files.") }
