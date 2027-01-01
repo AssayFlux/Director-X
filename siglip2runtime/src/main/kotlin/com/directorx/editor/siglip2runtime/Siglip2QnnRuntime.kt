@@ -14,8 +14,10 @@ import java.nio.ByteOrder
 import java.nio.IntBuffer
 import java.nio.file.Paths
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import java.security.MessageDigest
 import kotlin.math.sqrt
 import ai.onnxruntime.Siglip2Uint16TensorBridge
 
@@ -32,6 +34,7 @@ object Siglip2QnnRuntime {
     private const val IMAGE_OUTPUT_ZERO_POINT = 17120
     private const val TEXT_OUTPUT_SCALE = 0.000016052885136682545f
     private const val TEXT_OUTPUT_ZERO_POINT = 42156
+    private const val PIL_BILINEAR_FIXTURE_SHA256 = "d04fcdea91e55d6be63e78251bc1de75cd93bcd6ad6ddb41914a2beb04c279e0"
 
     @Volatile private var registeredEnvironment: OrtEnvironment? = null
     @Volatile private var imageSession: OrtSession? = null
@@ -117,7 +120,7 @@ object Siglip2QnnRuntime {
     @Synchronized
     fun embedImage(modelRoot: String, bitmap: Bitmap): FloatArray {
         val session = requireImageSession(modelRoot)
-        val pixels = resizeBicubicRgb(bitmap, IMAGE_SIZE, IMAGE_SIZE)
+        val pixels = resizeBilinearRgb(bitmap, IMAGE_SIZE, IMAGE_SIZE)
         val input = ByteBuffer.allocateDirect(IMAGE_SIZE * IMAGE_SIZE * 3 * 2)
             .order(ByteOrder.nativeOrder())
         val shorts = input.asShortBuffer()
@@ -187,6 +190,30 @@ object Siglip2QnnRuntime {
             for (index in 0 until EMBEDDING_SIZE) dot += image[index] * text[index]
             dot.coerceIn(-1f, 1f)
         }
+    }
+
+    /** Compare Android DJL output with the eight pinned SentencePiece/tokenizers parity vectors. */
+    @JvmStatic
+    fun validateTokenizerParity(tokenizerPath: String): String {
+        val vectors = listOf(
+            "a photo of a cat" to intArrayOf(235250, 2686, 576, 476, 4401, 1),
+            "A RED CAR on a road" to intArrayOf(235250, 3118, 1226, 611, 476, 4376, 1),
+            "a person riding a bicycle" to intArrayOf(235250, 1552, 19930, 476, 34334, 1),
+            "বাংলা ভাষা" to intArrayOf(180635, 238370, 60648, 81598, 235976, 238592, 235976, 1),
+            "नमस्ते दुनिया" to intArrayOf(235530, 235579, 45884, 235483, 211586, 1),
+            "こんにちは 世界" to intArrayOf(32789, 40642, 1),
+            "🎬 video editing" to intArrayOf(244290, 3569, 24640, 1),
+            "café déjà vu" to intArrayOf(81453, 24112, 13550, 1),
+        )
+        vectors.forEach { (input, expectedPrefix) ->
+            val expected = IntArray(TOKEN_LENGTH)
+            expectedPrefix.copyInto(expected)
+            val actual = encodeText(tokenizerPath, input)
+            require(actual.contentEquals(expected)) {
+                "DJL tokenizer parity failed for input: $input"
+            }
+        }
+        return "TOKENIZER_PARITY_OK"
     }
 
     /** Uses the pinned local tokenizer only; the tokenizer JSON contains the lowercase normalizer. */
@@ -333,64 +360,131 @@ object Siglip2QnnRuntime {
         return output
     }
 
+    /** Verify the exact RGB resize path against a pinned Pillow BILINEAR fixture. */
+    @JvmStatic
+    fun validatePreprocessingParity(): String {
+        val fixture = Bitmap.createBitmap(7, 5, Bitmap.Config.ARGB_8888)
+        try {
+            val pixels = IntArray(7 * 5) { index ->
+                val x = index % 7
+                val y = index / 7
+                val red = (x * 37 + y * 11) and 0xff
+                val green = (x * 17 + y * 53) and 0xff
+                val blue = (x * 71 + y * 29) and 0xff
+                (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+            }
+            fixture.setPixels(pixels, 0, 7, 0, 0, 7, 5)
+            val resized = resizeBilinearRgb(fixture, IMAGE_SIZE, IMAGE_SIZE)
+            val rgb = ByteArray(resized.size * 3)
+            var offset = 0
+            resized.forEach { pixel ->
+                rgb[offset++] = ((pixel ushr 16) and 0xff).toByte()
+                rgb[offset++] = ((pixel ushr 8) and 0xff).toByte()
+                rgb[offset++] = (pixel and 0xff).toByte()
+            }
+            val actual = MessageDigest.getInstance("SHA-256").digest(rgb).toHex()
+            check(actual == PIL_BILINEAR_FIXTURE_SHA256) {
+                "SigLIP2 bilinear preprocessing differs from the pinned Pillow fixture: $actual"
+            }
+            return "PREPROCESSING_PARITY_OK"
+        } finally {
+            fixture.recycle()
+        }
+    }
+
     /**
-     * Pillow-compatible bicubic resize (Keys a=-0.5), then RGB channel extraction.
-     * The output is 8-bit RGB, rescaled to [0,1] by the UINT16 1/65535 input encoding.
+     * Hugging Face SiglipImageProcessor uses resample=2 (Pillow BILINEAR).
+     * The triangle filter is widened during downsampling and applied in two
+     * passes, matching Pillow's separable resampler and avoiding aliasing.
      */
-    private fun resizeBicubicRgb(source: Bitmap, width: Int, height: Int): IntArray {
+    private fun resizeBilinearRgb(source: Bitmap, width: Int, height: Int): IntArray {
         val bitmap = if (source.config == Bitmap.Config.HARDWARE) {
             source.copy(Bitmap.Config.ARGB_8888, false)
                 ?: error("Could not create a CPU-readable image for SigLIP2")
         } else source
-        val sourceWidth = bitmap.width
-        val sourceHeight = bitmap.height
-        require(sourceWidth > 0 && sourceHeight > 0) { "Image dimensions must be positive" }
-        val sourcePixels = IntArray(sourceWidth * sourceHeight)
-        bitmap.getPixels(sourcePixels, 0, sourceWidth, 0, 0, sourceWidth, sourceHeight)
-        val result = IntArray(width * height)
-        val scaleX = sourceWidth.toDouble() / width
-        val scaleY = sourceHeight.toDouble() / height
-        for (y in 0 until height) {
-            val sourceY = (y + 0.5) * scaleY - 0.5
-            val baseY = floor(sourceY).toInt()
-            val wy = DoubleArray(4) { offset -> cubicWeight(sourceY - (baseY + offset - 1)) }
-            for (x in 0 until width) {
-                val sourceX = (x + 0.5) * scaleX - 0.5
-                val baseX = floor(sourceX).toInt()
-                val wx = DoubleArray(4) { offset -> cubicWeight(sourceX - (baseX + offset - 1)) }
-                var red = 0.0
-                var green = 0.0
-                var blue = 0.0
-                for (ky in 0..3) {
-                    val sy = (baseY + ky - 1).coerceIn(0, sourceHeight - 1)
-                    for (kx in 0..3) {
-                        val sx = (baseX + kx - 1).coerceIn(0, sourceWidth - 1)
-                        val pixel = sourcePixels[sy * sourceWidth + sx]
-                        val weight = wx[kx] * wy[ky]
+        try {
+            val sourceWidth = bitmap.width
+            val sourceHeight = bitmap.height
+            require(sourceWidth > 0 && sourceHeight > 0) { "Image dimensions must be positive" }
+            val sourcePixels = IntArray(sourceWidth * sourceHeight)
+            bitmap.getPixels(sourcePixels, 0, sourceWidth, 0, 0, sourceWidth, sourceHeight)
+            val horizontalWeights = bilinearContributions(sourceWidth, width)
+            val verticalWeights = bilinearContributions(sourceHeight, height)
+            val horizontal = IntArray(sourceHeight * width)
+            for (y in 0 until sourceHeight) {
+                for (x in 0 until width) {
+                    val contribution = horizontalWeights[x]
+                    var red = 0.0
+                    var green = 0.0
+                    var blue = 0.0
+                    for (index in contribution.indices.indices) {
+                        val pixel = sourcePixels[y * sourceWidth + contribution.indices[index]]
+                        val weight = contribution.weights[index]
                         red += ((pixel ushr 16) and 0xff) * weight
                         green += ((pixel ushr 8) and 0xff) * weight
                         blue += (pixel and 0xff) * weight
                     }
+                    val r = red.roundToInt().coerceIn(0, 255)
+                    val g = green.roundToInt().coerceIn(0, 255)
+                    val b = blue.roundToInt().coerceIn(0, 255)
+                    horizontal[y * width + x] = (0xff shl 24) or (r shl 16) or (g shl 8) or b
                 }
-                val r = red.roundToInt().coerceIn(0, 255)
-                val g = green.roundToInt().coerceIn(0, 255)
-                val b = blue.roundToInt().coerceIn(0, 255)
-                result[y * width + x] = (0xff shl 24) or (r shl 16) or (g shl 8) or b
             }
+            val result = IntArray(width * height)
+            for (y in 0 until height) {
+                val contribution = verticalWeights[y]
+                for (x in 0 until width) {
+                    var red = 0.0
+                    var green = 0.0
+                    var blue = 0.0
+                    for (index in contribution.indices.indices) {
+                        val pixel = horizontal[contribution.indices[index] * width + x]
+                        val weight = contribution.weights[index]
+                        red += ((pixel ushr 16) and 0xff) * weight
+                        green += ((pixel ushr 8) and 0xff) * weight
+                        blue += (pixel and 0xff) * weight
+                    }
+                    val r = red.roundToInt().coerceIn(0, 255)
+                    val g = green.roundToInt().coerceIn(0, 255)
+                    val b = blue.roundToInt().coerceIn(0, 255)
+                    result[y * width + x] = (0xff shl 24) or (r shl 16) or (g shl 8) or b
+                }
+            }
+            return result
+        } finally {
+            if (bitmap !== source) bitmap.recycle()
         }
-        if (bitmap !== source) bitmap.recycle()
-        return result
     }
 
-    private fun cubicWeight(distance: Double): Double {
-        val x = abs(distance)
-        val a = -0.5
-        return when {
-            x <= 1.0 -> (a + 2.0) * x * x * x - (a + 3.0) * x * x + 1.0
-            x < 2.0 -> a * x * x * x - 5.0 * a * x * x + 8.0 * a * x - 4.0 * a
-            else -> 0.0
+    private data class AxisContribution(val indices: IntArray, val weights: DoubleArray)
+
+    private fun bilinearContributions(sourceSize: Int, destinationSize: Int): Array<AxisContribution> {
+        val scale = sourceSize.toDouble() / destinationSize
+        val filterScale = maxOf(1.0, scale)
+        return Array(destinationSize) { outputIndex ->
+            val center = (outputIndex + 0.5) * scale - 0.5
+            val first = ceil(center - filterScale).toInt()
+            val last = floor(center + filterScale).toInt()
+            val indices = ArrayList<Int>(last - first + 1)
+            val weights = ArrayList<Double>(last - first + 1)
+            var total = 0.0
+            for (sourceIndex in first..last) {
+                val weight = (1.0 - abs((center - sourceIndex) / filterScale)).coerceAtLeast(0.0) / filterScale
+                if (weight > 0.0) {
+                    indices += sourceIndex.coerceIn(0, sourceSize - 1)
+                    weights += weight
+                    total += weight
+                }
+            }
+            require(total > 0.0) { "Invalid SigLIP2 image resize contribution" }
+            AxisContribution(
+                indices.toIntArray(),
+                DoubleArray(weights.size) { index -> weights[index] / total },
+            )
         }
     }
+
+    private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 
     private fun isQualcommSoc(): Boolean =
         Build.SOC_MANUFACTURER.equals("QTI", true) ||
