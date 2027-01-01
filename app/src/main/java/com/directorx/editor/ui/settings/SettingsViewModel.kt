@@ -46,6 +46,7 @@ data class OptionalModelPackageUi(
     val id: String,
     val name: String,
     val description: String,
+    val licenseSummary: String,
     val expectedBytes: Long,
     val installedBytes: Long = 0L,
     val progress: Float = 0f,
@@ -153,11 +154,11 @@ class SettingsViewModel @Inject constructor(
                 val upscaleReady = upscaleEngine.verifyModel()
                 val modnetReady = videoMattingEngine.verifyModel()
                 listOf(
-                    OptionalModelPackageUi("lama", "LaMa-Dilated · Object removal", "Optional inpainting model", 183_000_000L, File(appContext.filesDir, "models/inpainting/lama_dilated.onnx").length(), ready = lamaReady),
-                    OptionalModelPackageUi("udnie", "Udnie · Neural style transfer", "Optional artistic style model", 6_728_029L, File(appContext.filesDir, "models/style-transfer/udnie-9.onnx").length(), ready = udnieReady),
-                    OptionalModelPackageUi("rife", "RIFE 4.9 · Frame interpolation", "Optional frame generation model", 21_458_882L, File(appContext.filesDir, "models/rife/rife49.onnx").length(), ready = rifeReady),
-                    OptionalModelPackageUi("upscale", "Real-ESRGAN x4plus · Upscaling", "Optional image and video upscaling model", 67_160_311L, File(appContext.filesDir, "models/upscale/real-esrgan-x4plus-128.onnx").length(), ready = upscaleReady),
-                    OptionalModelPackageUi("modnet", "MODNet · Portrait matting", "Optional portrait matting model", 6_950_000L, File(appContext.filesDir, "models/matting/modnet-portrait-quantized.onnx").length(), ready = modnetReady),
+                    OptionalModelPackageUi("lama", "LaMa-Dilated · Object removal", "Optional inpainting model", "Apache-2.0 · retain Qualcomm and original LaMa notices", 183_000_000L, File(appContext.filesDir, "models/inpainting/lama_dilated.onnx").length(), ready = lamaReady),
+                    OptionalModelPackageUi("udnie", "Udnie · Neural style transfer", "Optional artistic style model", "BSD-3-Clause model card / Apache-2.0 repository metadata · preserve both notices", 6_728_029L, File(appContext.filesDir, "models/style-transfer/udnie-9.onnx").length(), ready = udnieReady),
+                    OptionalModelPackageUi("rife", "RIFE 4.9 · Frame interpolation", "Optional frame generation model", "MIT model export · retain Practical-RIFE attribution", 21_458_882L, File(appContext.filesDir, "models/rife/rife49.onnx").length(), ready = rifeReady),
+                    OptionalModelPackageUi("upscale", "Real-ESRGAN x4plus · Upscaling", "Optional image and video upscaling model", "BSD-3-Clause", 67_160_311L, File(appContext.filesDir, "models/upscale/real-esrgan-x4plus-128.onnx").length(), ready = upscaleReady),
+                    OptionalModelPackageUi("modnet", "MODNet · Portrait matting", "Optional portrait matting model", "Apache-2.0 · retain MODNet and Xenova notices", 6_950_000L, File(appContext.filesDir, "models/matting/modnet-portrait-quantized.onnx").length(), ready = modnetReady),
                 )
             }
             _optionalModelPackages.value = entries.map { item ->
