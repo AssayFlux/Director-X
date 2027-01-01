@@ -4,15 +4,15 @@
 
 ## Product catalogue
 
-The Android source references the Google Play subscription product directorx with base plans plus-monthly, plus-yearly, pro-monthly and pro-yearly. It also references the separate watermark_free_export 72-hour watermark-free pass. Preferred Play configuration: an active rent purchase option with rentalPeriod PT72H and no delayed expiration period. Compatibility fallback: an active standard buy purchase option for the same one-time product. Google Play does not expose rent options to every account/region; the buy fallback lets Play process an ordinary one-time purchase while the backend grants exactly 72 hours from Google's purchaseCompletionTime and consumes the token after expiry. The Play checkout may label this fallback as a purchase rather than a rental. The owner must verify product ID, active purchase option, regional availability and price in the live Play Console before release.
+The Android source references the Google Play subscription product directorx with five base plans: plus-monthly, plus-yearly, pro-monthly, pro-yearly and watermark-free-export. The watermark-only base plan is separate from the Plus/Pro tier mapping and grants only watermark-free video export; it does not unlock paid editing features. Its Play Console tag (weekly-pass) is metadata only and is not used as a product or base-plan identifier. The configured price is ₹33 INR for one month; the app displays the localized recurring price returned by Google Play rather than hard-coding it. The owner must verify product ID directorx, base plan watermark-free-export, active state, one-month billing period, India availability and price in the live Play Console before release. New 72-hour/7-day rental offers are no longer exposed in the app. Existing one-time rental records are retained for historical entitlement/restore compatibility until expiry.
 
 The rental is a distinct entitlement. It must not grant Plus/Pro tier, raise unrelated limits or unlock other paid features.
 
 ## Purchase trust boundary
 
-The client initiates purchase and submits purchase evidence. The backend verifies tokens through the Android Publisher API and checks exact product/base-plan or rental option, purchase state, customer binding, acknowledgement/consumption and refund/void status. Client callbacks, cached state and local UI flags must never independently grant durable entitlements.
+The client initiates purchase and submits purchase evidence. The backend verifies subscription tokens through the Android Publisher API and checks exact product/base-plan, purchase state, customer binding, acknowledgement and refund/void status. Legacy one-time rental records remain read-only compatibility. Client callbacks, cached state and local UI flags must never independently grant durable entitlements.
 
-Real-time developer notifications are signals, not proof. Re-fetch the purchase from the Developer API before changing customer entitlements. Use purchase completion time from Google for rental expiry, not the device clock.
+Real-time developer notifications are signals, not proof. Re-fetch the purchase from the Developer API before changing customer entitlements. Use the Google Play line-item expiry for monthly watermark subscription access, not the device clock.
 
 ## Firebase responsibilities
 
@@ -22,13 +22,13 @@ The Functions runtime identity requires only the Android Publisher operations ac
 
 ## Operational acceptance
 
-- [ ] Verify live Play Console product/base-plan/rental state.
+- [ ] Verify live Play Console product/base-plan, monthly billing period, India availability and ₹33 price.
 - [ ] Deploy and verify Firebase Functions and Firestore rules.
 - [ ] Verify Android Publisher API access for the deployed service identity.
 - [ ] Verify Pub/Sub publisher permissions and RTDN delivery.
 - [ ] Verify App Check in production configuration.
 - [ ] Test new purchase, duplicate/replay, restore, acknowledgement, cancellation, refund, void and expiry.
-- [ ] Confirm rental never upgrades subscription tier.
+- [ ] Confirm watermark-free base plan never upgrades subscription tier and only removes the export watermark.
 - [ ] Test account deletion, retention and customer binding.
 - [ ] Run internal-track purchase tests with license testers.
 - [ ] Archive evidence tied to the exact release source SHA.
