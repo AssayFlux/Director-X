@@ -286,7 +286,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
                 } finally {
                     bitmap.recycle()
                 }
-                preferences.edit().putBoolean(MODEL_VALIDATED_KEY, true).apply()
+                preferences.edit().putString(MODEL_VALIDATED_KEY, MODEL_VALIDATION_FINGERPRINT).apply()
                 _state.update { it.copy(providerReady = true, modelValidated = true, errorMessage = null) }
                 "MODEL_VALIDATED"
             }.getOrElse { failure ->
