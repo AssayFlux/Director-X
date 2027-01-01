@@ -52,6 +52,87 @@ import com.directorx.editor.engine.billing.BillingOffer
 import com.directorx.editor.engine.billing.SubscriptionTier
 
 @Composable
+private fun MembershipFeatureGroup(
+    title: String,
+    description: String,
+    features: List<String>,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(description, style = MaterialTheme.typography.bodySmall)
+            features.forEach { feature ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("•", color = MaterialTheme.colorScheme.primary)
+                    Text(feature, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MembershipPlanComparison() {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("What each plan includes", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Paid plans include the lower-tier features. Availability can also depend on the device, downloaded model package and supported media format.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        MembershipFeatureGroup(
+            title = "Free",
+            description = "Core editing with standard, watermarked export.",
+            features = listOf(
+                "Core timeline editing and project management",
+                "Standard video export with Director X watermark",
+                "Scene detection, smart crop and auto colour",
+                "Standard stabilisation, denoise and motion tracking",
+                "Standard background removal tool",
+            ),
+        )
+        MembershipFeatureGroup(
+            title = "Plus",
+            description = "Everything in Free, plus higher-quality output and advanced everyday editing.",
+            features = listOf(
+                "Watermark-free export while Plus is active",
+                "Full HD export",
+                "Premium effects and advanced keyframes",
+                "AI auto captions, style transfer, face tracking and smart reframe",
+                "AI stabilisation",
+            ),
+        )
+        MembershipFeatureGroup(
+            title = "Pro",
+            description = "Everything in Plus, plus professional export and advanced AI workflows.",
+            features = listOf(
+                "Advanced export and HDR export",
+                "Batch export and professional audio tools",
+                "Premium AI model access",
+                "AI upscaling and video upscaling",
+                "Frame interpolation and object removal",
+                "AI background generation and background replacement",
+                "Premium AI matting/background-removal workflows",
+            ),
+        )
+        MembershipFeatureGroup(
+            title = "Watermark-free export pass",
+            description = "A separate monthly add-on for Free users. It removes only the export watermark; it does not include Plus or Pro editing features.",
+            features = listOf("Monthly access only; the live price is supplied by Google Play."),
+        )
+    }
+}
+
+@Composable
 fun MembershipSettingsPanel(
     viewModel: MembershipViewModel = hiltViewModel(),
 ) {
@@ -155,7 +236,7 @@ fun MembershipSettingsPanel(
             }
         }
 
-        Text(stringResource(R.string.membership_choose_subscription), style = MaterialTheme.typography.titleLarge)
+        MembershipPlanComparison()\n\n        Text(stringResource(R.string.membership_choose_subscription), style = MaterialTheme.typography.titleLarge)
         val orderedOffers = state.offers.sortedWith(
             compareBy<BillingOffer>({ if (it.basePlanId.startsWith("plus-")) 0 else 1 }, { it.basePlanId })
         )
