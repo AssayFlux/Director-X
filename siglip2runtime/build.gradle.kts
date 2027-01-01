@@ -4,44 +4,65 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
 
 plugins {
     alias(libs.plugins.android.dynamic.feature)
 }
 
-val DJL_TOKENIZER_NATIVE_URL =
+private val DJL_TOKENIZER_NATIVE_URL =
     "https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android/arm64-v8a/libdjl_tokenizer.so"
-val DJL_TOKENIZER_NATIVE_SHA256 =
+private val DJL_TOKENIZER_NATIVE_SHA256 =
     "29bb4ada4a41709c42a7923cbd93096e7930763ed05bda0f3fe4cafecee4134e"
-val DJL_TOKENIZER_NATIVE_BYTES = 11_372_176L
+private val DJL_TOKENIZER_NATIVE_BYTES = 11_372_176L
 
-val djlTokenizerNativeOutput = layout.buildDirectory.file(
-    "generated/djlTokenizerJniLibs/arm64-v8a/libdjl_tokenizer.so"
-)
+abstract class PrepareDjlTokenizerNativeTask : DefaultTask() {
+    @get:Input
+    abstract val sourceUrl: Property<String>
 
-val prepareDjlTokenizerNative = tasks.register("prepareDjlTokenizerNative") {
-    inputs.property("sourceUrl", DJL_TOKENIZER_NATIVE_URL)
-    inputs.property("sha256", DJL_TOKENIZER_NATIVE_SHA256)
-    inputs.property("bytes", DJL_TOKENIZER_NATIVE_BYTES)
-    outputs.file(djlTokenizerNativeOutput)
+    @get:Input
+    abstract val expectedSha256: Property<String>
 
-    doLast {
-        val output = djlTokenizerNativeOutput.get().asFile
+    @get:Input
+    abstract val expectedBytes: Property<Long>
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun prepare() {
+        val output = outputDirectory.file("arm64-v8a/libdjl_tokenizer.so").get().asFile
         output.parentFile.mkdirs()
 
         fun verify(data: ByteArray) {
-            require(data.size.toLong() == DJL_TOKENIZER_NATIVE_BYTES) {
-                "DJL tokenizer native library size mismatch: expected " + DJL_TOKENIZER_NATIVE_BYTES + ", got " + data.size
+            require(data.size.toLong() == expectedBytes.get()) {
+                "DJL tokenizer native library size mismatch: expected " + expectedBytes.get() + ", got " + data.size
             }
-            val digest = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
-            require(digest == DJL_TOKENIZER_NATIVE_SHA256) { "DJL tokenizer native library SHA-256 mismatch: " + digest }
-            require(data.size >= 64 && data[0] == 0x7f.toByte() && data[1] == 'E'.code.toByte() &&
-                data[2] == 'L'.code.toByte() && data[3] == 'F'.code.toByte() &&
-                data[4] == 2.toByte() && data[5] == 1.toByte()) {
-                "DJL tokenizer must be a little-endian ELF64 library"
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(data)
+                .joinToString("") { "%02x".format(it) }
+            require(digest == expectedSha256.get()) {
+                "DJL tokenizer native library SHA-256 mismatch: " + digest
             }
+            require(
+                data.size >= 64 &&
+                    data[0] == 0x7f.toByte() &&
+                    data[1] == 'E'.code.toByte() &&
+                    data[2] == 'L'.code.toByte() &&
+                    data[3] == 'F'.code.toByte() &&
+                    data[4] == 2.toByte() &&
+                    data[5] == 1.toByte()
+            ) { "DJL tokenizer must be a little-endian ELF64 library" }
+
             val elf = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
-            require((elf.getShort(18).toInt() and 0xffff) == 183) { "DJL tokenizer native library is not AArch64" }
+            require((elf.getShort(18).toInt() and 0xffff) == 183) {
+                "DJL tokenizer native library is not AArch64"
+            }
             val phoff = elf.getLong(32)
             val phentsize = elf.getShort(54).toInt() and 0xffff
             val phnum = elf.getShort(56).toInt() and 0xffff
@@ -66,11 +87,11 @@ val prepareDjlTokenizerNative = tasks.register("prepareDjlTokenizerNative") {
             }
         }
 
-        val cached = if (output.isFile) runCatching { output.readBytes().also(::verify) }.getOrNull() else null
-        if (cached == null) {
+        val cached = if (output.isFile) runCatching { output.readBytes().also(::verify) }.isSuccess else false
+        if (!cached) {
             val temporary = output.resolveSibling(output.name + ".part")
             temporary.delete()
-            URI.create(DJL_TOKENIZER_NATIVE_URL).toURL().openConnection().apply {
+            URI.create(sourceUrl.get()).toURL().openConnection().apply {
                 connectTimeout = 30_000
                 readTimeout = 120_000
                 setRequestProperty("User-Agent", "Director-X-DJL-Tokenizer/1.0")
@@ -86,7 +107,6 @@ val prepareDjlTokenizerNative = tasks.register("prepareDjlTokenizerNative") {
         }
     }
 }
-
 
 android {
     namespace = "com.directorx.editor.siglip2runtime"
@@ -126,8 +146,22 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/djlTokenizerJniLibs"))
 
+}
+
+androidComponents {
+    onVariants { variant ->
+        val taskName = "prepare" + variant.name.replaceFirstChar { it.uppercase() } + "DjlTokenizerNative"
+        val prepareTask = tasks.register<PrepareDjlTokenizerNativeTask>(taskName) {
+            sourceUrl.set(DJL_TOKENIZER_NATIVE_URL)
+            expectedSha256.set(DJL_TOKENIZER_NATIVE_SHA256)
+            expectedBytes.set(DJL_TOKENIZER_NATIVE_BYTES)
+        }
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(
+            prepareTask,
+            PrepareDjlTokenizerNativeTask::outputDirectory
+        )
+    }
 }
 
 dependencies {
