@@ -220,6 +220,8 @@ class PlayBillingRepository @Inject constructor(
             )
         } catch (error: Exception) {
             state.value = state.value.copy(
+                offers = emptyList(),
+                watermarkOffer = null,
                 isError = true,
                 message = error.message ?: "Could not load Google Play payment options.",
             )
@@ -491,7 +493,7 @@ class PlayBillingRepository @Inject constructor(
         when (purchase.purchaseState) {
             Purchase.PurchaseState.PENDING -> state.value = state.value.copy(
                 busy = false,
-                message = "Rental payment is pending. Watermark-free export activates after Google confirms payment.",
+                message = "Previous one-time pass payment is pending. Watermark-free export activates after Google confirms payment.",
                 isError = false,
             )
             Purchase.PurchaseState.PURCHASED -> try {
@@ -501,17 +503,17 @@ class PlayBillingRepository @Inject constructor(
                 state.value = state.value.copy(
                     busy = false,
                     message = if (rentalActive) "Your previous watermark-free pass is verified."
-                        else "The previous watermark-free rental has expired. You can rent again.",
+                        else "The previous watermark-free pass has expired. The monthly plan is available from the export offer.",
                     isError = false,
                 )
             } catch (error: Exception) {
                 state.value = state.value.copy(
                     busy = false,
                     isError = true,
-                    message = error.message ?: "Rental verification is pending. Restore purchases to retry.",
+                    message = error.message ?: "Previous pass verification is pending. Restore purchases to retry.",
                 )
             }
-            else -> state.value = state.value.copy(busy = false, message = "Rental purchase is not complete.")
+            else -> state.value = state.value.copy(busy = false, message = "Previous one-time pass purchase is not complete.")
         }
     }
 
