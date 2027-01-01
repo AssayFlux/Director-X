@@ -20,7 +20,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('{"BEAT", "Spectral-flux beat and onset analysis"', catalog)
         self.assertIn('{"SCENE", "Bounded scene-change sampling"', catalog)
         self.assertIn('"BEAT", "SCENE", "GRANITE_EDIT"', native)
-        self.assertIn('code == "PIXEL" || code == "VOX" || code == "VISION" || code == "VAD" ||', native)
+        self.assertIn('code == "PIXEL" || code == "VOX" || code == "VISION" || code == "SIGLIP2" ||', native)
         self.assertIn('{"additionalProperties", false}', native)
 
     def test_silero_vad_is_bundled_verified_memory_admitted_and_used_by_ai_editing(self):
