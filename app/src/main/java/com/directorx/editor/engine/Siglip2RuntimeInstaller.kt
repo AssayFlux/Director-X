@@ -418,14 +418,9 @@ class Siglip2RuntimeInstaller @Inject constructor(
         require(nativeLibraryDir.isDirectory) {
             "Android native library directory is unavailable for the QNN runtime"
         }
-        // Play-delivered dynamic-feature JNI libraries may be extracted to
-        // splitNativeLibraryDirs rather than the base application's nativeLibraryDir.
-        val packagedNativeLibraryDirs = (
-            listOf(nativeLibraryDir) +
-                applicationInfo.splitNativeLibraryDirs.orEmpty().map { File(it).canonicalFile }
-            )
-            .filter { it.isDirectory }
-            .distinctBy { it.path }
+        // Android exposes the installed base and dynamic-feature JNI libraries
+        // through the package's public nativeLibraryDir.
+        val packagedNativeLibraryDirs = listOf(nativeLibraryDir)
         val existing = System.getenv("ADSP_LIBRARY_PATH").orEmpty()
         val devicePaths = listOf(
             "/odm/lib/rfsa/adsp",
