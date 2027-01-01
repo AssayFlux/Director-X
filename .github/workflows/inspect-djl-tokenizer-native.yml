@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify DJL 0.40.0 Maven and ARM64 native runtime
+    name: Verify DJL 0.40.0 ARM64 native runtime
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -27,19 +27,18 @@ jobs:
           ref: Alpha
           lfs: false
 
-      - name: Download pinned DJL 0.40.0 Maven artifacts
+      - name: Download pinned DJL 0.40.0 Java and native artifacts
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts/maven artifacts/jniLibs/arm64-v8a
-          base="https://repo.maven.apache.org/maven2/ai/djl"
-          curl --fail --location --retry 3 --retry-all-errors "${base}/huggingface/tokenizers/0.40.0/tokenizers-0.40.0.jar" --output artifacts/maven/tokenizers-0.40.0.jar
-          curl --fail --location --retry 3 --retry-all-errors "${base}/huggingface/tokenizers/0.40.0/tokenizers-0.40.0.pom" --output artifacts/maven/tokenizers-0.40.0.pom
-          curl --fail --location --retry 3 --retry-all-errors "${base}/android/tokenizer-native/0.40.0/tokenizer-native-0.40.0.aar" --output artifacts/maven/tokenizer-native-0.40.0.aar
-          unzip -p artifacts/maven/tokenizer-native-0.40.0.aar jni/arm64-v8a/libdjl_tokenizer.so > artifacts/jniLibs/arm64-v8a/libdjl_tokenizer.so
-          test -s artifacts/jniLibs/arm64-v8a/libdjl_tokenizer.so
+          djl="https://repo.maven.apache.org/maven2/ai/djl/huggingface/tokenizers/0.40.0"
+          native="https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android/arm64-v8a/libdjl_tokenizer.so"
+          curl --fail --location --retry 3 --retry-all-errors "$djl/tokenizers-0.40.0.jar" --output artifacts/maven/tokenizers-0.40.0.jar
+          curl --fail --location --retry 3 --retry-all-errors "$djl/tokenizers-0.40.0.pom" --output artifacts/maven/tokenizers-0.40.0.pom
+          curl --fail --location --retry 3 --retry-all-errors "$native" --output artifacts/jniLibs/arm64-v8a/libdjl_tokenizer.so
 
-      - name: Verify pinned native binary and Maven artifact hashes
+      - name: Verify pinned native binary, Java artifacts and 16 KB alignment
         shell: bash
         run: |
           set -euo pipefail
@@ -48,60 +47,61 @@ jobs:
           import json
           import pathlib
           import struct
-          import zipfile
 
           root = pathlib.Path("artifacts")
           source = json.loads(pathlib.Path("Models/Vision/SigLIP2W8A16/djl-tokenizer-native-source.json").read_text())
-          assert source["djl_version"] == "0.40.0"
-          assert source["supported_abis"] == ["arm64-v8a"]
-          expected = source["native_libraries"]["arm64-v8a"]
+          if source["djl_version"] != "0.40.0" or source["supported_abis"] != ["arm64-v8a"]:
+              raise SystemExit("DJL tokenizer source manifest version/ABI mismatch")
+          java = root / "maven/tokenizers-0.40.0.jar"
+          java_pom = root / "maven/tokenizers-0.40.0.pom"
           native = root / "jniLibs/arm64-v8a/libdjl_tokenizer.so"
+          java_data = java.read_bytes()
+          if len(java_data) != source["java_jar_bytes"]:
+              raise SystemExit("DJL Java tokenizer JAR size mismatch")
+          if hashlib.sha256(java_data).hexdigest() != source["java_jar_sha256"]:
+              raise SystemExit("DJL Java tokenizer JAR SHA-256 mismatch")
+          if hashlib.sha256(java_pom.read_bytes()).hexdigest() != source["java_pom_sha256"]:
+              raise SystemExit("DJL Java tokenizer POM SHA-256 mismatch")
+
+          entry = source["native_libraries"]["arm64-v8a"]
           data = native.read_bytes()
-          assert len(data) == expected["bytes"], (len(data), expected["bytes"])
-          digest = hashlib.sha256(data).hexdigest()
-          assert digest == expected["sha256"], (digest, expected["sha256"])
-
-          aar = root / "maven/tokenizer-native-0.40.0.aar"
-          with zipfile.ZipFile(aar) as archive:
-              packaged = archive.read("jni/arm64-v8a/libdjl_tokenizer.so")
-          assert packaged == data, "Maven AAR native binary differs from the pinned official DJL binary"
-
-          if data[:4] != b"\x7fELF" or data[4] != 2:
-              raise SystemExit("DJL tokenizer is not an ELF64 shared library")
-          endian = "<" if data[5] == 1 else ">" if data[5] == 2 else None
-          if endian is None:
-              raise SystemExit("DJL tokenizer ELF byte order is invalid")
-          machine = struct.unpack_from(endian + "H", data, 18)[0]
-          if machine != 183:
+          if len(data) != entry["bytes"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
+              raise SystemExit("DJL native tokenizer size/SHA-256 mismatch")
+          if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
+              raise SystemExit("DJL native tokenizer is not little-endian ELF64")
+          machine = struct.unpack_from("<H", data, 18)[0]
+          if machine != entry["elf_machine"] or machine != 183:
               raise SystemExit(f"DJL tokenizer ELF machine mismatch: {machine}")
-          phoff = struct.unpack_from(endian + "Q", data, 32)[0]
-          phentsize = struct.unpack_from(endian + "H", data, 54)[0]
-          phnum = struct.unpack_from(endian + "H", data, 56)[0]
+          phoff = struct.unpack_from("<Q", data, 32)[0]
+          phentsize = struct.unpack_from("<H", data, 54)[0]
+          phnum = struct.unpack_from("<H", data, 56)[0]
           if phentsize < 56 or phoff + phentsize * phnum > len(data):
               raise SystemExit("DJL tokenizer ELF program header table is malformed")
           alignments = []
           for index in range(phnum):
               offset = phoff + index * phentsize
-              if struct.unpack_from(endian + "I", data, offset)[0] == 1:
-                  alignments.append(struct.unpack_from(endian + "Q", data, offset + 48)[0])
-          if not alignments or any(value < 16384 for value in alignments):
-              raise SystemExit(f"DJL tokenizer is not 16 KB aligned: {alignments}")
+              if struct.unpack_from("<I", data, offset)[0] == 1:
+                  load_offset = struct.unpack_from("<Q", data, offset + 8)[0]
+                  virtual_address = struct.unpack_from("<Q", data, offset + 16)[0]
+                  alignment = struct.unpack_from("<Q", data, offset + 48)[0]
+                  if alignment < 16384 or (virtual_address - load_offset) % alignment:
+                      raise SystemExit("DJL tokenizer contains an invalid or sub-16 KB PT_LOAD segment")
+                  alignments.append(alignment)
+          if not alignments or alignments != entry["load_alignments"]:
+              raise SystemExit(f"DJL tokenizer LOAD alignment mismatch: {alignments}")
 
-          artifacts = {}
-          for path in sorted((root / "maven").iterdir()):
-              payload = path.read_bytes()
-              artifacts[path.name] = {"bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
           report = {
               "djl_version": "0.40.0",
               "tokenizers_engine_version": source["tokenizers_engine_version"],
-              "java_coordinate": "ai.djl.huggingface:tokenizers:0.40.0",
-              "native_coordinate": "ai.djl.android:tokenizer-native:0.40.0",
-              "abi": "arm64-v8a",
-              "native_library": {"bytes": len(data), "sha256": digest, "elf_machine": machine, "load_alignments": alignments},
-              "maven_artifacts": artifacts,
-              "aar_native_matches_official_pinned_binary": True,
+              "java_coordinate": source["java_coordinate"],
+              "java_jar": {"bytes": len(java_data), "sha256": hashlib.sha256(java_data).hexdigest()},
+              "java_pom": {"bytes": java_pom.stat().st_size, "sha256": hashlib.sha256(java_pom.read_bytes()).hexdigest()},
+              "native_source": source["source_base_url"],
+              "native_library": {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "elf_machine": machine, "load_alignments": alignments},
+              "license": source["license"],
+              "status": "verified",
           }
-          (root / "djl-0.40.0-runtime-verification.json").write_text(json.dumps(report, indent=2) + "\\n")
+          (root / "djl-0.40.0-runtime-verification.json").write_text(json.dumps(report, indent=2) + "\n")
           print(json.dumps(report, indent=2))
           PY
           python3 scripts/check_16kb_alignment.py artifacts/jniLibs/arm64-v8a/libdjl_tokenizer.so
