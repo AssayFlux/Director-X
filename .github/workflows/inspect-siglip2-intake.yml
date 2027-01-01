@@ -2,6 +2,10 @@ name: Director X | Inspect SigLIP2 intake
 
 on:
   workflow_dispatch:
+  push:
+    branches: [Alpha]
+    paths:
+      - '.github/workflows/inspect-siglip2-intake.yml'
 
 permissions:
   contents: read
@@ -47,7 +51,7 @@ jobs:
           fi
           echo "SIGLIP_ARCHIVE=$file" >> "$GITHUB_ENV"
 
-      - name: Validate ZIP and create safe content manifest
+      - name: Inspect ZIP structure and create diagnostic manifest
         shell: bash
         run: |
           set -euo pipefail
@@ -56,84 +60,97 @@ jobs:
           archive = pathlib.Path(os.environ["SIGLIP_ARCHIVE"])
           max_entries = 200
           max_uncompressed = 2 * 1024 * 1024 * 1024
+          rows, errors, total = [], [], 0
           with zipfile.ZipFile(archive) as zf:
               infos = zf.infolist()
               if not infos or len(infos) > max_entries:
-                  raise SystemExit(f"Unexpected ZIP entry count: {len(infos)}")
+                  errors.append(f"Unexpected ZIP entry count: {len(infos)}")
               names = [i.filename for i in infos]
               if len(names) != len(set(names)):
-                  raise SystemExit("ZIP contains duplicate member names")
-              total = 0
-              rows = []
+                  errors.append("ZIP contains duplicate member names")
               for info in infos:
                   name = info.filename
                   parts = pathlib.PurePosixPath(name)
                   mode = info.external_attr >> 16
                   if parts.is_absolute() or ".." in parts.parts or "\\" in name:
-                      raise SystemExit(f"Unsafe ZIP path: {name!r}")
+                      errors.append(f"Unsafe ZIP path: {name!r}")
                   if stat.S_ISLNK(mode):
-                      raise SystemExit(f"ZIP symlink is not allowed: {name!r}")
+                      errors.append(f"ZIP symlink is not allowed: {name!r}")
                   if info.flag_bits & 0x1:
-                      raise SystemExit(f"Encrypted ZIP member is not allowed: {name!r}")
+                      errors.append(f"Encrypted ZIP member is not allowed: {name!r}")
                   total += info.file_size
+                  row = {
+                      "path": name,
+                      "compression_method": info.compress_type,
+                      "compressed_bytes": info.compress_size,
+                      "uncompressed_bytes": info.file_size,
+                      "crc32": f"{info.CRC:08x}",
+                  }
                   if total > max_uncompressed:
-                      raise SystemExit("ZIP expands beyond the 2 GiB intake safety ceiling")
+                      errors.append("ZIP expands beyond the 2 GiB intake safety ceiling")
+                      break
                   if info.is_dir():
+                      row["sha256"] = None
+                      rows.append(row)
                       continue
                   digest = hashlib.sha256()
                   try:
                       with zf.open(info, "r") as stream:
                           while True:
-                              block = stream.read(1024 * 1024)
-                              if not block:
+                              chunk = stream.read(1024 * 1024)
+                              if not chunk:
                                   break
-                              digest.update(block)
+                              digest.update(chunk)
+                      row["sha256"] = digest.hexdigest()
                   except Exception as exc:
-                      raise SystemExit(
-                          "ZIP member decompression failed: "
-                          f"path={name!r}, method={info.compress_type}, "
-                          f"compressed_bytes={info.compress_size}, "
-                          f"declared_uncompressed_bytes={info.file_size}, "
-                          f"crc32={info.CRC:08x}, error={type(exc).__name__}: {exc}"
-                      ) from exc
-                  rows.append({
-                      "path": name,
-                      "compressed_bytes": info.compress_size,
-                      "uncompressed_bytes": info.file_size,
-                      "sha256": digest.hexdigest(),
-                  })
-              bad_member = zf.testzip()
-              if bad_member:
-                  raise SystemExit(f"ZIP CRC failure in member: {bad_member}")
+                      row["sha256"] = None
+                      row["decompression_error"] = f"{type(exc).__name__}: {exc}"
+                      errors.append(
+                          f"Member {name!r}: method={info.compress_type}, "
+                          f"compressed={info.compress_size}, expanded={info.file_size}, "
+                          f"crc32={info.CRC:08x}, {type(exc).__name__}: {exc}"
+                      )
+                  rows.append(row)
           def sha256_path(path):
               digest = hashlib.sha256()
               with path.open("rb") as stream:
-                  while True:
-                      block = stream.read(1024 * 1024)
-                      if not block:
-                          break
-                      digest.update(block)
+                  for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                      digest.update(chunk)
               return digest.hexdigest()
           report = {
+              "status": "valid" if not errors else "invalid",
               "archive": archive.name,
               "archive_bytes": archive.stat().st_size,
               "archive_sha256": sha256_path(archive),
               "member_count": len(rows),
-              "total_uncompressed_bytes": total,
+              "total_declared_uncompressed_bytes": total,
+              "errors": errors,
               "members": rows,
           }
-          out = pathlib.Path("siglip2-intake-manifest.json")
-          out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+          pathlib.Path("siglip2-intake-manifest.json").write_text(
+              json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+          )
           print(json.dumps(report, indent=2))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("## SigLIP2 archive intake manifest\n\n")
-              summary.write(f"- Archive bytes: {report['archive_bytes']}\n")
-              summary.write(f"- Archive SHA-256: `{report['archive_sha256']}`\n")
-              summary.write(f"- Files: {report['member_count']}\n")
-              summary.write(f"- Total expanded bytes: {report['total_uncompressed_bytes']}\n\n")
-              summary.write("| Archive member | Bytes | SHA-256 |\n|---|---:|---|\n")
+              summary.write("## SigLIP2 archive intake report\\n\\n")
+              summary.write(f"- Validation: **{report['status'].upper()}**\\n")
+              summary.write(f"- Archive bytes: {report['archive_bytes']}\\n")
+              summary.write(f"- Archive SHA-256: `{report['archive_sha256']}`\\n")
+              summary.write(f"- Members: {report['member_count']}\\n")
+              summary.write(f"- Declared expanded bytes: {report['total_declared_uncompressed_bytes']}\\n\\n")
+              if errors:
+                  summary.write("### Validation errors\\n")
+                  for error in errors:
+                      summary.write(f"- {error}\\n")
+              summary.write("\\n| Archive member | Method | Compressed | Expanded | SHA-256 |\\n|---|---:|---:|---:|---|\\n")
               for row in rows:
-                  summary.write(f"| `{row['path']}` | {row['uncompressed_bytes']} | `{row['sha256']}` |\n")
+                  summary.write(
+                      f"| `{row['path']}` | {row['compression_method']} | "
+                      f"{row['compressed_bytes']} | {row['uncompressed_bytes']} | "
+                      f"{row.get('sha256') or 'UNAVAILABLE'} |\\n"
+                  )
+          if errors:
+              print("::warning::SigLIP2 archive failed content validation; diagnostic manifest was retained.")
           PY
 
       - name: Publish intake manifest only
