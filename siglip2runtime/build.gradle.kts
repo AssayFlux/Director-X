@@ -7,7 +7,6 @@ android {
     compileSdk = 37
     defaultConfig {
         minSdk = 31
-        ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake { cppFlags += "-std=c++17" }
         }
