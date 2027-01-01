@@ -44,6 +44,7 @@ private const val MAX_AI_EDIT_ANALYSIS_JSON_CHARS = 36_000
 private const val MAX_AI_EDIT_WARNINGS = 32
 private const val MAX_AI_EDIT_VISION_MODEL_ASSETS = 2
 private const val MAX_SIGLIP2_SOURCE_PIXELS = 16_000_000L
+private const val MAX_SIGLIP2_SOURCE_DIMENSION = 8_192
 private const val MAX_AI_EDIT_TRANSCRIPT_SEGMENTS = 4
 private const val MAX_AI_EDIT_BEATS_PER_ASSET = 4
 private const val MAX_AI_EDIT_SCENE_CUTS_PER_ASSET = 4
@@ -1564,14 +1565,30 @@ class MoliMediaOrchestrator @Inject internal constructor(
             try {
                 val retriever = lease.resource
                 retriever.setDataSource(appContext, uri)
+                val sourceWidth = retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH,
+                )?.toIntOrNull() ?: throw IllegalArgumentException("SIGLIP2 could not read the video width")
+                val sourceHeight = retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT,
+                )?.toIntOrNull() ?: throw IllegalArgumentException("SIGLIP2 could not read the video height")
+                require(
+                    sourceWidth in 1..MAX_SIGLIP2_SOURCE_DIMENSION &&
+                        sourceHeight in 1..MAX_SIGLIP2_SOURCE_DIMENSION &&
+                        sourceWidth.toLong() * sourceHeight <= MAX_SIGLIP2_SOURCE_PIXELS
+                ) {
+                    "SIGLIP2 video frames are limited to 16 megapixels and 8192 pixels per side for safe preprocessing"
+                }
                 val frame = retriever.getFrameAtTime(
                     Math.multiplyExact(timestampMs, 1_000L),
                     MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
                 ) ?: throw IllegalStateException("SIGLIP2 could not decode the requested video frame")
-                val framePixels = frame.width.toLong() * frame.height.toLong()
-                if (framePixels !in 1L..MAX_SIGLIP2_SOURCE_PIXELS) {
+                require(
+                    frame.width in 1..MAX_SIGLIP2_SOURCE_DIMENSION &&
+                        frame.height in 1..MAX_SIGLIP2_SOURCE_DIMENSION &&
+                        frame.width.toLong() * frame.height <= MAX_SIGLIP2_SOURCE_PIXELS
+                ) {
                     frame.recycle()
-                    throw IllegalArgumentException("SIGLIP2 video frames are limited to 16 megapixels for safe, parity-preserving preprocessing")
+                    "SIGLIP2 decoded video frame exceeds the safe preprocessing dimensions"
                 }
                 frame
             } finally {
@@ -1582,9 +1599,12 @@ class MoliMediaOrchestrator @Inject internal constructor(
             appContext.contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it, null, bounds)
             } ?: throw IllegalArgumentException("SIGLIP2 could not open the selected image")
-            require(bounds.outWidth > 0 && bounds.outHeight > 0) { "SIGLIP2 image dimensions are invalid" }
-            require(bounds.outWidth.toLong() * bounds.outHeight <= MAX_SIGLIP2_SOURCE_PIXELS) {
-                "SIGLIP2 images are limited to 16 megapixels for safe, parity-preserving preprocessing"
+            require(
+                bounds.outWidth in 1..MAX_SIGLIP2_SOURCE_DIMENSION &&
+                    bounds.outHeight in 1..MAX_SIGLIP2_SOURCE_DIMENSION &&
+                    bounds.outWidth.toLong() * bounds.outHeight <= MAX_SIGLIP2_SOURCE_PIXELS
+            ) {
+                "SIGLIP2 images are limited to 16 megapixels and 8192 pixels per side for safe preprocessing"
             }
             // Decode at full source resolution: inSampleSize would add a second,
             // non-Pillow resampling stage before the pinned BILINEAR resize to 224×224.

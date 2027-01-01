@@ -110,6 +110,13 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         uninstall = installer.split("fun uninstall()", 1)[1].split("fun refreshProviderStatus()", 1)[0]
         self.assertIn("clearModelValidation()", uninstall)
         self.assertIn("MAX_SIGLIP2_SOURCE_PIXELS = 16_000_000L", orchestrator)
+        self.assertIn("MAX_SIGLIP2_SOURCE_DIMENSION = 8_192", orchestrator)
+        self.assertIn("MAX_SOURCE_DIMENSION = 8_192", runtime)
+        self.assertIn("bitmap.getPixels(sourceRows", runtime)
+        self.assertNotIn("IntArray(sourceWidth * sourceHeight)", runtime)
+        video_metadata = siglip_worker.index("METADATA_KEY_VIDEO_WIDTH")
+        video_decode = siglip_worker.index("getFrameAtTime")
+        self.assertLess(video_metadata, video_decode)
         self.assertIn("Math.multiplyExact(timestampMs, 1_000L)", orchestrator)
         siglip_worker = orchestrator.split("private suspend fun executeSiglip2Worker", 1)[1].split("private suspend fun executePhaseOneWorker", 1)[0]
         self.assertNotIn("inSampleSize =", siglip_worker)

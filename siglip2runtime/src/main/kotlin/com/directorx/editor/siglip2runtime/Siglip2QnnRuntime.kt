@@ -29,6 +29,7 @@ import ai.onnxruntime.Siglip2Uint16TensorBridge
  */
 object Siglip2QnnRuntime {
     private const val IMAGE_SIZE = 224
+    private const val MAX_SOURCE_DIMENSION = 8_192
     private const val TOKEN_LENGTH = 64
     private const val EMBEDDING_SIZE = 768
     private const val IMAGE_OUTPUT_SCALE = 0.00001181508561291638f
@@ -418,30 +419,44 @@ object Siglip2QnnRuntime {
         try {
             val sourceWidth = bitmap.width
             val sourceHeight = bitmap.height
-            require(sourceWidth > 0 && sourceHeight > 0) { "Image dimensions must be positive" }
-            val sourcePixels = IntArray(sourceWidth * sourceHeight)
-            bitmap.getPixels(sourcePixels, 0, sourceWidth, 0, 0, sourceWidth, sourceHeight)
+            require(
+                sourceWidth in 1..MAX_SOURCE_DIMENSION &&
+                    sourceHeight in 1..MAX_SOURCE_DIMENSION
+            ) { "Image dimensions exceed the safe SigLIP2 preprocessing limit" }
             val horizontalWeights = bilinearContributions(sourceWidth, width)
             val verticalWeights = bilinearContributions(sourceHeight, height)
             val horizontal = IntArray(sourceHeight * width)
-            for (y in 0 until sourceHeight) {
-                for (x in 0 until width) {
-                    val contribution = horizontalWeights[x]
-                    var red = 0.0
-                    var green = 0.0
-                    var blue = 0.0
-                    for (index in contribution.indices.indices) {
-                        val pixel = sourcePixels[y * sourceWidth + contribution.indices[index]]
-                        val weight = contribution.weights[index]
-                        red += ((pixel ushr 16) and 0xff) * weight
-                        green += ((pixel ushr 8) and 0xff) * weight
-                        blue += (pixel and 0xff) * weight
+            // Read bounded row batches instead of materializing a second full-size
+            // ARGB image; preserve the same horizontal-then-vertical Pillow filter.
+            val rowsPerBatch = minOf(64, sourceHeight)
+            val sourceRows = IntArray(sourceWidth * rowsPerBatch)
+            var batchStart = 0
+            while (batchStart < sourceHeight) {
+                val rowsInBatch = minOf(rowsPerBatch, sourceHeight - batchStart)
+                bitmap.getPixels(sourceRows, 0, sourceWidth, 0, batchStart, sourceWidth, rowsInBatch)
+                for (localY in 0 until rowsInBatch) {
+                    val y = batchStart + localY
+                    val sourceRowOffset = localY * sourceWidth
+                    val outputRowOffset = y * width
+                    for (x in 0 until width) {
+                        val contribution = horizontalWeights[x]
+                        var red = 0.0
+                        var green = 0.0
+                        var blue = 0.0
+                        for (index in contribution.indices.indices) {
+                            val pixel = sourceRows[sourceRowOffset + contribution.indices[index]]
+                            val weight = contribution.weights[index]
+                            red += ((pixel ushr 16) and 0xff) * weight
+                            green += ((pixel ushr 8) and 0xff) * weight
+                            blue += (pixel and 0xff) * weight
+                        }
+                        val r = red.roundToInt().coerceIn(0, 255)
+                        val g = green.roundToInt().coerceIn(0, 255)
+                        val b = blue.roundToInt().coerceIn(0, 255)
+                        horizontal[outputRowOffset + x] = (0xff shl 24) or (r shl 16) or (g shl 8) or b
                     }
-                    val r = red.roundToInt().coerceIn(0, 255)
-                    val g = green.roundToInt().coerceIn(0, 255)
-                    val b = blue.roundToInt().coerceIn(0, 255)
-                    horizontal[y * width + x] = (0xff shl 24) or (r shl 16) or (g shl 8) or b
                 }
+                batchStart += rowsInBatch
             }
             val result = IntArray(width * height)
             for (y in 0 until height) {
