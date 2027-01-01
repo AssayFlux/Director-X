@@ -1,4 +1,5 @@
 Upstream: https://huggingface.co/qualcomm/LaMa-Dilated
 Pinned revision: ab898502c9bd764a50eb2719a309694b43eae658
-License: Qualcomm model metadata is 'other'; review exact model card/NOTICE and commercial redistribution rights before release.
-Runtime: InpaintingEngine -> app-private filesDir/models/inpainting/lama_dilated.onnx.
+License: Apache-2.0 model card / upstream model; retain the Qualcomm export LICENSE/NOTICE and original advimman/lama Apache-2.0 notice with the optional package. Verify the exact checked-in ONNX hash against this revision before distribution.
+Runtime: InpaintingEngine -> app-private filesDir/models/inpainting/lama_dilated.onnx; explicit HTTPS download with pinned SHA-256.
+Delivery: optional separate package; not part of the 17-payload base AAB.
