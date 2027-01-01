@@ -165,6 +165,24 @@ object Siglip2QnnRuntime {
         return dot.coerceIn(-1f, 1f)
     }
 
+    /** Compute one image embedding and rank up to 32 text prompts against it. */
+    @JvmStatic
+    fun rankTextQueries(
+        modelRoot: String,
+        tokenizerJson: String,
+        bitmap: Bitmap,
+        queries: Array<String>,
+    ): FloatArray {
+        require(queries.isNotEmpty() && queries.size <= 32) { "SigLIP2 accepts 1..32 text queries" }
+        val image = embedImage(modelRoot, bitmap)
+        return FloatArray(queries.size) { queryIndex ->
+            val text = embedText(modelRoot, tokenizerJson, queries[queryIndex])
+            var dot = 0f
+            for (index in 0 until EMBEDDING_SIZE) dot += image[index] * text[index]
+            dot.coerceIn(-1f, 1f)
+        }
+    }
+
     /** Uses the pinned local tokenizer only; the tokenizer JSON contains the lowercase normalizer. */
     @JvmStatic
     fun encodeText(tokenizerPath: String, text: String): IntArray {
