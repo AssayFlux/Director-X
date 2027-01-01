@@ -60,7 +60,8 @@ jobs:
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/huggingface/tokenizers/0.33.0/tokenizers-0.33.0.pom" --output siglip2-runtime-intake/tokenizers-0.33.0.pom
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 "${djl}/android/tokenizer-native/0.33.0/tokenizer-native-0.33.0.aar" --output siglip2-runtime-intake/tokenizer-native-0.33.0.aar
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/android/tokenizer-native/0.33.0/tokenizer-native-0.33.0.pom" --output siglip2-runtime-intake/tokenizer-native-0.33.0.pom
-          sha256sum siglip2-runtime-intake/*
+          find siglip2-runtime-intake -type f -print0 | sort -z | xargs -0 sha256sum
+          find siglip2-runtime-intake -type f -printf '%p %s bytes\\n' | sort
 
       - name: Verify tokenizer parity and inspect QNN AAR manifests
         shell: bash
