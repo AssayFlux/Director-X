@@ -14,7 +14,7 @@ from check_16kb_alignment import REQUIRED_ALIGNMENT, _read_elf_load_segments, _r
 
 ROOT = Path(__file__).resolve().parents[1]
 
-PLANS = ("plus-monthly", "plus-yearly", "pro-monthly", "pro-yearly")
+PLANS = ("plus-monthly", "plus-yearly", "pro-monthly", "pro-yearly", "watermark-free-export")
 PRODUCTS = ("directorx", "watermark_free_export")
 ANDROID_CALLABLES = (
     "preparePlayPurchaseAccount",
@@ -88,11 +88,16 @@ def verify_sources() -> None:
         "queryPurchasesAsync",
         "backend.verifyPurchase",
         "backend.restorePurchases",
+        "purchaseWatermarkFreeSubscription",
+        "watermarkOffer",
+        "watermark-free-export",
         "backend.verifyWatermarkRental",
         "isSupportedWatermarkRentalOffer",
         '"buy" -> rentalPeriod == null',
     ), "Android Play Billing lifecycle")
     require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS) + (
+        "isWatermarkFreeSubscription",
+        "watermark-free-export",
         "isSupportedWatermarkRentalOption",
         'optionId === "buy"',
         "configuredOption.buyOption",
