@@ -98,7 +98,7 @@ private fun MembershipPlanComparison() {
                 "Standard background removal",
                 "Standard audio mixer and audio effects",
                 "Scene detection, smart crop, auto colour and standard stabilisation",
-                "Denoise, motion tracking and standard background removal AI workflow",
+                "Denoise and motion tracking",
                 "Export up to 720p at 30 fps, H.264 and Medium quality",
             ),
         )
@@ -125,6 +125,7 @@ private fun MembershipPlanComparison() {
                 "Advanced neural style transfer and premium AI model workflows",
                 "AI upscaling, video upscaling and frame interpolation",
                 "AI object removal, AI background and background replacement",
+                "Tap-to-Segment subject masking",
                 "Premium AI matting/background-removal workflow",
             ),
         )
