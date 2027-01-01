@@ -4,7 +4,7 @@
 
 ## Product catalogue
 
-The Android source references the Google Play subscription product directorx with five base plans: plus-monthly, plus-yearly, pro-monthly, pro-yearly and watermark-free-export. The watermark-only base plan is separate from the Plus/Pro tier mapping and grants only watermark-free video export; it does not unlock paid editing features. Its Play Console tag (weekly-pass) is metadata only and is not used as a product or base-plan identifier. The configured price is ₹33 INR for one month; the app displays the localized recurring price returned by Google Play rather than hard-coding it. The owner must verify product ID directorx, base plan watermark-free-export, active state, one-month billing period, India availability and price in the live Play Console before release. New 72-hour/7-day rental offers are no longer exposed in the app. Existing one-time rental records are retained for historical entitlement/restore compatibility until expiry.
+The Android source references the Google Play subscription product directorx with five base plans: plus-monthly, plus-yearly, pro-monthly, pro-yearly and watermark-free-export. The Plus monthly base plan is configured in Play Console at ₹69 INR per month and the Plus yearly base plan at ₹759 INR per year. The app displays localized recurring prices returned by Google Play rather than hard-coding them; verify the active prices, billing periods, India availability and offer eligibility in the live Play Console before release. The watermark-only base plan is separate from the Plus/Pro tier mapping and grants only watermark-free video export; it does not unlock paid editing features. Its Play Console tag (weekly-pass) is metadata only and is not used as a product or base-plan identifier. The configured watermark-free price is ₹33 INR for one month. New 72-hour/7-day rental offers are no longer exposed in the app. Existing one-time rental records are retained for historical entitlement/restore compatibility until expiry.
 
 The rental is a distinct entitlement. It must not grant Plus/Pro tier, raise unrelated limits or unlock other paid features.
 
@@ -22,7 +22,8 @@ The Functions runtime identity requires only the Android Publisher operations ac
 
 ## Operational acceptance
 
-- [ ] Verify live Play Console product/base-plan, monthly billing period, India availability and ₹33 price.
+- [ ] Verify live Play Console product/base-plan, monthly billing period, India availability and ₹33 watermark-free price.
+- [ ] Verify directorx / plus-monthly is active at ₹69 INR per month and directorx / plus-yearly is active at ₹759 INR per year.
 - [ ] Deploy and verify Firebase Functions and Firestore rules.
 - [ ] Verify Android Publisher API access for the deployed service identity.
 - [ ] Verify Pub/Sub publisher permissions and RTDN delivery.
