@@ -468,7 +468,15 @@ class SettingsViewModel @Inject constructor(
                         val error = if (work?.state == WorkInfo.State.FAILED) {
                             work.outputData.getString(ModelPackageRegistry.KEY_ERROR) ?: "SigLIP2 download failed."
                         } else null
-                        siglip2ModelPackageManager.syncWorkState(active, progress, error)
+                        siglip2ModelPackageManager.syncWorkState(
+                            downloading = active,
+                            progress = progress,
+                            errorMessage = error,
+                            downloadedBytes = work?.progress?.getLong(ModelPackageRegistry.KEY_BYTES_DOWNLOADED, 0L) ?: 0L,
+                            totalBytes = work?.progress?.getLong(ModelPackageRegistry.KEY_TOTAL_BYTES, 0L) ?: 0L,
+                            speedBytesPerSecond = work?.progress?.getLong(ModelPackageRegistry.KEY_SPEED_BPS, 0L) ?: 0L,
+                            etaSeconds = work?.progress?.getLong(ModelPackageRegistry.KEY_ETA_SECONDS, -1L) ?: -1L,
+                        )
                         if (work?.state == WorkInfo.State.SUCCEEDED) {
                             siglip2ModelPackageManager.refresh()
                             siglip2RuntimeInstaller.refresh()
