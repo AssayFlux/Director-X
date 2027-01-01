@@ -1502,7 +1502,9 @@ class MoliMediaOrchestrator @Inject internal constructor(
                     "plants, flowers or trees",
                 ).forEach(::put)
             })
-            if (durationMs != null && durationMs > 0L) inputs.put("timestamp_ms", durationMs / 2L)
+            if (durationMs != null && durationMs > 0L) {
+                inputs.put("timestamp_ms", durationMs / 2L).put("is_video", true)
+            }
         }
         if (worker == "SCENE") {
             require(durationMs != null && durationMs > 0L) { "SCENE requires a verified source duration" }
@@ -1550,7 +1552,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
         }
         onProgress(0.08f)
         val mimeType = appContext.contentResolver.getType(uri).orEmpty()
-        val bitmap = if (mimeType.startsWith("video/")) {
+        val bitmap = if (inputs.optBoolean("is_video") || mimeType.startsWith("video/")) {
             val lease = CodecInstanceBudget.acquireRetriever(mimeType)
             try {
                 val retriever = lease.resource
