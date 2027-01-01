@@ -328,6 +328,7 @@ class SettingsViewModel @Inject constructor(
 
     fun cancelSiglip2ModelDownload() {
         siglip2ModelJob?.cancel()
+        siglip2ModelPackageManager.cancelActiveDownload()
     }
 
     fun validateSiglip2Model() {

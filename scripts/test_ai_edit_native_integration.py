@@ -111,6 +111,13 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertNotIn("runtime_module_download_bytes", model_contract["package_sizes"])
         self.assertNotIn("runtime_module_native_bytes", model_contract["package_sizes"])
         self.assertEqual(model_contract["package_sizes"]["runtime_module_size_status"], "not_measured_from_final_play_split")
+        package_manager = self.read("app/src/main/java/com/directorx/editor/engine/Siglip2ModelPackageManager.kt")
+        view_model = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt")
+        self.assertIn("@Volatile private var activeConnection", package_manager)
+        self.assertIn("fun cancelActiveDownload()", package_manager)
+        self.assertIn("activeConnection?.disconnect()", package_manager)
+        self.assertIn("currentCoroutineContext().ensureActive()", package_manager)
+        self.assertIn("siglip2ModelPackageManager.cancelActiveDownload()", view_model)
         # Runtime split sizes are intentionally omitted until Play's final
         # device-specific delivery size is measured.
         self.assertNotIn("RUNTIME_DOWNLOAD_BYTES", installer)

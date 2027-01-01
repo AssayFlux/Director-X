@@ -50,7 +50,14 @@ class Siglip2ModelPackageManager @Inject constructor(
     private val stagingDir = File(modelsRoot, ".siglip2-staging")
     private val markerFile = File(installDir, ".verified-package")
 
+    @Volatile private var activeConnection: HttpURLConnection? = null
+
     fun isInstalled(): Boolean = verifyInstalledStructure()
+
+    /** Interrupts a blocking HTTP read immediately when the user cancels a download. */
+    fun cancelActiveDownload() {
+        activeConnection?.disconnect()
+    }
 
     /** Applies the same unmetered-network policy to Play-delivered runtime splits. */
     fun requireDownloadNetworkPolicy(wifiOnly: Boolean) = checkNetworkPolicy(wifiOnly)
@@ -131,6 +138,13 @@ class Siglip2ModelPackageManager @Inject constructor(
                 _state.update { it.copy(downloading = false, progress = 1f, status = "SigLIP2 model and tokenizer installed and verified", errorMessage = null) }
                 onProgress(1f, "SigLIP2 model package installed and verified")
             } catch (failure: Throwable) {
+                val cancellation = if (failure is kotlinx.coroutines.CancellationException) {
+                    failure
+                } else {
+                    runCatching { currentCoroutineContext().ensureActive() }
+                        .exceptionOrNull() as? kotlinx.coroutines.CancellationException
+                }
+                val wasCancelled = cancellation != null
                 stagingDir.deleteRecursively()
                 archiveFile.delete()
                 tokenizerFile.delete()
@@ -139,9 +153,13 @@ class Siglip2ModelPackageManager @Inject constructor(
                         installed = false,
                         downloading = false,
                         progress = 0f,
-                        status = if (failure is kotlinx.coroutines.CancellationException) "SigLIP2 download canceled" else "SigLIP2 package verification failed",
-                        errorMessage = if (failure is kotlinx.coroutines.CancellationException) null else failure.message ?: "SigLIP2 download failed",
+                        status = if (wasCancelled) "SigLIP2 download canceled" else "SigLIP2 package verification failed",
+                        errorMessage = if (wasCancelled) null else failure.message ?: "SigLIP2 download failed",
                     )
+                }
+                if (wasCancelled && failure !is kotlinx.coroutines.CancellationException) {
+                    cancellation!!.initCause(failure)
+                    throw cancellation
                 }
                 throw failure
             } finally {
@@ -179,6 +197,7 @@ class Siglip2ModelPackageManager @Inject constructor(
             setRequestProperty("Accept-Encoding", "identity")
             setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
         }
+        activeConnection = connection
         try {
             connection.connect()
             val statusCode = connection.responseCode
@@ -222,6 +241,7 @@ class Siglip2ModelPackageManager @Inject constructor(
                 "SHA-256 mismatch for downloaded SigLIP2 package component"
             }
         } finally {
+            if (activeConnection === connection) activeConnection = null
             connection.disconnect()
         }
     }
