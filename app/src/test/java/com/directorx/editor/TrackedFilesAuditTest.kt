@@ -218,6 +218,8 @@ class TrackedFilesAuditTest {
             ".github/workflows/api37-device-diagnostics.yml",
             ".github/workflows/code-quality.yml",
             ".github/workflows/inspect-siglip2-intake.yml",
+            ".github/workflows/inspect-siglip2-qnn-runtime.yml",
+            ".github/workflows/refresh-gradle-verification.yml",
             ".github/workflows/download-model-binaries.yml",
             ".github/workflows/repair-granite-model.yml",
             ".github/workflows/ffmpeg-abi.yml",

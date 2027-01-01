@@ -723,8 +723,8 @@ fun SettingsScreen(
                     siglip2Model.errorMessage != null || siglip2Runtime.errorMessage != null -> LocalDirectorXColors.current.danger
                     else -> LocalDirectorXColors.current.warning
                 },
-                label = "SigLIP2 W8A16 · Vision-language model",
-                description = "Optional Qualcomm QNN image/text model. The model and tokenizer download separately (about 1.41 GB); allow 3.5 GB free during safe staging. Nothing is added to the base AAB."
+                label = stringResource(R.string.siglip2_settings_label),
+                description = stringResource(R.string.siglip2_settings_description)
             ) {
                 Column(
                     horizontalAlignment = Alignment.End,
@@ -732,13 +732,13 @@ fun SettingsScreen(
                 ) {
                     val siglip2Status = when {
                         siglip2Runtime.installing -> siglip2Runtime.status
-                        !siglip2Runtime.deviceSupported -> "Qualcomm ARM64 NPU not detected"
-                        !siglip2Runtime.installed -> "Optional NPU runtime not installed"
-                        !siglip2Runtime.providerReady -> "Runtime installed · QNN provider unavailable"
-                        siglip2Model.downloading -> "Downloading model · ${(siglip2Model.progress * 100).toInt()}%"
-                        !siglip2Model.installed -> "QNN ready · model not installed"
-                        siglip2Runtime.modelValidated -> "Installed · QNN image/text inference passed"
-                        else -> "Model installed · device validation required"
+                        !siglip2Runtime.deviceSupported -> stringResource(R.string.siglip2_status_unsupported_device)
+                        !siglip2Runtime.installed -> stringResource(R.string.siglip2_status_runtime_not_installed)
+                        !siglip2Runtime.providerReady -> stringResource(R.string.siglip2_status_provider_unavailable)
+                        siglip2Model.downloading -> stringResource(R.string.siglip2_status_downloading_model, (siglip2Model.progress * 100).toInt())
+                        !siglip2Model.installed -> stringResource(R.string.siglip2_status_model_not_installed)
+                        siglip2Runtime.modelValidated -> stringResource(R.string.siglip2_status_inference_passed)
+                        else -> stringResource(R.string.siglip2_status_validation_required)
                     }
                     SettingsStatusBadge(
                         text = siglip2Status,
@@ -758,37 +758,37 @@ fun SettingsScreen(
                         if (siglip2Runtime.requiresConfirmation) {
                             TextButton(onClick = {
                                 context.findSettingsActivityForLanguageChange()?.let(viewModel::confirmSiglip2RuntimeInstall)
-                            }) { Text("Confirm with Google Play") }
+                            }) { Text(stringResource(R.string.siglip2_confirm_play)) }
                         }
-                        TextButton(onClick = viewModel::cancelSiglip2RuntimeInstall) { Text("Cancel runtime install") }
+                        TextButton(onClick = viewModel::cancelSiglip2RuntimeInstall) { Text(stringResource(R.string.siglip2_cancel_runtime_install)) }
                     } else if (siglip2Model.downloading) {
                         LinearProgressIndicator(
                             progress = { siglip2Model.progress.coerceIn(0f, 1f) },
                             modifier = Modifier.widthIn(min = 112.dp, max = 144.dp),
                             color = LocalDirectorXColors.current.accent
                         )
-                        TextButton(onClick = viewModel::cancelSiglip2ModelDownload) { Text("Cancel download") }
+                        TextButton(onClick = viewModel::cancelSiglip2ModelDownload) { Text(stringResource(R.string.siglip2_cancel_download)) }
                     } else if (!siglip2Runtime.deviceSupported) {
-                        Text("Requires Android 12+ and a Qualcomm ARM64 device with an exposed QNN provider.", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.siglip2_requirement), style = MaterialTheme.typography.labelSmall)
                     } else if (!siglip2Runtime.installed) {
                         TextButton(onClick = {
                             if (viewModel.isSiglip2RuntimeLicenseAccepted()) viewModel.installSiglip2Runtime()
                             else showSiglip2LicenseDialog = true
-                        }) { Text("Install optional NPU runtime") }
+                        }) { Text(stringResource(R.string.siglip2_install_runtime)) }
                     } else if (!siglip2Runtime.providerReady) {
-                        TextButton(onClick = viewModel::refreshSiglip2) { Text("Check QNN provider") }
+                        TextButton(onClick = viewModel::refreshSiglip2) { Text(stringResource(R.string.siglip2_check_provider)) }
                     } else if (!siglip2Model.installed) {
-                        TextButton(onClick = { showSiglip2ModelDownloadDialog = true }) { Text("Download model · 1.41 GB") }
+                        TextButton(onClick = { showSiglip2ModelDownloadDialog = true }) { Text(stringResource(R.string.siglip2_download_model_button)) }
                     } else if (!siglip2Runtime.modelValidated) {
-                        TextButton(onClick = viewModel::validateSiglip2Model) { Text("Run QNN inference test") }
+                        TextButton(onClick = viewModel::validateSiglip2Model) { Text(stringResource(R.string.siglip2_run_inference_test)) }
                     } else {
-                        Text("Image and text embeddings are validated on this device.", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.siglip2_inference_validated), style = MaterialTheme.typography.labelSmall)
                     }
                     if (siglip2Model.installed && !siglip2Model.downloading) {
-                        TextButton(onClick = viewModel::removeSiglip2Model) { Text("Remove model · ${formatStorageBytes(siglip2Model.installedBytes)}") }
+                        TextButton(onClick = viewModel::removeSiglip2Model) { Text(stringResource(R.string.siglip2_remove_model, formatStorageBytes(siglip2Model.installedBytes))) }
                     }
                     if (siglip2Runtime.installed && !siglip2Runtime.installing && !siglip2Model.downloading) {
-                        TextButton(onClick = viewModel::uninstallSiglip2Runtime) { Text("Remove NPU runtime") }
+                        TextButton(onClick = viewModel::uninstallSiglip2Runtime) { Text(stringResource(R.string.siglip2_remove_runtime)) }
                     }
                     (siglip2Runtime.errorMessage ?: siglip2Model.errorMessage)?.let { message ->
                         Text(message, color = LocalDirectorXColors.current.danger, style = MaterialTheme.typography.labelSmall)
@@ -801,19 +801,19 @@ fun SettingsScreen(
                         showSiglip2LicenseDialog = false
                         acceptSiglip2License = false
                     },
-                    title = { Text("Qualcomm AI Runtime license") },
+                    title = { Text(stringResource(R.string.siglip2_license_title)) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            Text("The optional QNN runtime is distributed under the Qualcomm AI Hub Model License. SigLIP2 model weights and tokenizer are Apache-2.0; the QNN plugin is MIT.")
+                            Text(stringResource(R.string.siglip2_license_description))
                             TextButton(onClick = { uriHandler.openUri(Siglip2RuntimeInstaller.QUALCOMM_LICENSE_URL) }) {
-                                Text("Read Qualcomm license")
+                                Text(stringResource(R.string.siglip2_license_read))
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
                                     checked = acceptSiglip2License,
                                     onCheckedChange = { acceptSiglip2License = it }
                                 )
-                                Text("I have read and accept the Qualcomm AI Hub Model License.")
+                                Text(stringResource(R.string.siglip2_license_acceptance))
                             }
                         }
                     },
@@ -825,34 +825,42 @@ fun SettingsScreen(
                                 acceptSiglip2License = false
                                 viewModel.acceptSiglip2RuntimeLicenseAndInstall()
                             }
-                        ) { Text("Accept and install") }
+                        ) { Text(stringResource(R.string.siglip2_accept_install)) }
                     },
                     dismissButton = {
                         TextButton(onClick = {
                             showSiglip2LicenseDialog = false
                             acceptSiglip2License = false
-                        }) { Text("Not now") }
+                        }) { Text(stringResource(R.string.siglip2_not_now)) }
                     }
                 )
             }
             if (showSiglip2ModelDownloadDialog) {
                 AlertDialog(
                     onDismissRequest = { showSiglip2ModelDownloadDialog = false },
-                    title = { Text("Download SigLIP2 W8A16?") },
+                    title = { Text(stringResource(R.string.siglip2_download_title)) },
                     text = {
                         Text(
-                            "Download: ${formatStorageBytes(1_414_031_413L)}. Installed model and tokenizer: about ${formatStorageBytes(Siglip2ModelPackageManager.INSTALLED_BYTES)}. Keep at least ${formatStorageBytes(3_500_000_000L)} free for the archive, extraction and checksum verification. The package will not be marked ready until all SHA-256 checks and on-device QNN image/text inference tests pass. " +
-                                if (settings.aiModelWifiOnly) "Wi-Fi-only downloads are enabled." else "The download may use metered mobile data."
+                            stringResource(
+                                R.string.siglip2_download_details,
+                                formatStorageBytes(1_414_031_413L),
+                                formatStorageBytes(Siglip2ModelPackageManager.INSTALLED_BYTES),
+                                formatStorageBytes(3_500_000_000L),
+                                stringResource(
+                                    if (settings.aiModelWifiOnly) R.string.siglip2_download_policy_wifi
+                                    else R.string.siglip2_download_policy_metered
+                                )
+                            )
                         )
                     },
                     confirmButton = {
                         TextButton(onClick = {
                             showSiglip2ModelDownloadDialog = false
                             viewModel.downloadSiglip2Model()
-                        }) { Text("Confirm download") }
+                        }) { Text(stringResource(R.string.siglip2_confirm_download)) }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showSiglip2ModelDownloadDialog = false }) { Text("Not now") }
+                        TextButton(onClick = { showSiglip2ModelDownloadDialog = false }) { Text(stringResource(R.string.siglip2_not_now)) }
                     }
                 )
             }

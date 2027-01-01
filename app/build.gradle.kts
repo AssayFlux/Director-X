@@ -1208,6 +1208,12 @@ dependencies {
         implementation(libs.protobuf.javalite) {
             because("GHSA-735f-pc8j-v9w8: protobuf-javalite < 4.27.5 is vulnerable to a malformed-input DoS")
         }
+
+        // Keep the base app and optional SigLIP2 feature on one shared runtime
+        // annotation version; duplicate classes across Play splits are not safe.
+        implementation("com.google.errorprone:error_prone_annotations:2.38.0") {
+            because("Align app and SigLIP2 dynamic-feature runtime graphs")
+        }
     }
 
     // Room 2.8.4's migration bundle serializers are generated against 1.8.1.

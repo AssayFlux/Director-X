@@ -4114,4 +4114,37 @@
     <string name="vm_effect_pack_clip_changed_toast">The selected clip changed while the effect pack was loading. Select the intended clip and import again.</string>
     <string name="vm_ai_applied_preview_failed_toast">AI edits were applied, but preview refresh did not complete. You can continue in Manual Editing.</string>
     <string name="vm_ai_applied_save_unconfirmed_toast">AI edits were applied and previewed, but saving was not confirmed. Keep the project open and retry saving.</string>
+
+    <string name="siglip2_settings_label">SigLIP2 W8A16 · Vision-language model</string>
+    <string name="siglip2_settings_description">Optional Qualcomm QNN image/text model. The model and tokenizer download separately (about 1.41 GB); allow 3.5 GB free during safe staging. Nothing is added to the base AAB.</string>
+    <string name="siglip2_status_unsupported_device">Qualcomm ARM64 NPU not detected</string>
+    <string name="siglip2_status_runtime_not_installed">Optional NPU runtime not installed</string>
+    <string name="siglip2_status_provider_unavailable">Runtime installed · QNN provider unavailable</string>
+    <string name="siglip2_status_downloading_model">Downloading model · %1$d%%</string>
+    <string name="siglip2_status_model_not_installed">QNN ready · model not installed</string>
+    <string name="siglip2_status_inference_passed">Installed · QNN image/text inference passed</string>
+    <string name="siglip2_status_validation_required">Model installed · device validation required</string>
+    <string name="siglip2_confirm_play">Confirm with Google Play</string>
+    <string name="siglip2_cancel_runtime_install">Cancel runtime install</string>
+    <string name="siglip2_cancel_download">Cancel download</string>
+    <string name="siglip2_requirement">Requires Android 12+ and a Qualcomm ARM64 device with an exposed QNN provider.</string>
+    <string name="siglip2_install_runtime">Install optional NPU runtime</string>
+    <string name="siglip2_check_provider">Check QNN provider</string>
+    <string name="siglip2_download_model_button">Download model · 1.41 GB</string>
+    <string name="siglip2_run_inference_test">Run QNN inference test</string>
+    <string name="siglip2_inference_validated">Image and text embeddings are validated on this device.</string>
+    <string name="siglip2_remove_model">Remove model · %1$s</string>
+    <string name="siglip2_remove_runtime">Remove NPU runtime</string>
+    <string name="siglip2_license_title">Qualcomm AI Runtime license</string>
+    <string name="siglip2_license_description">The optional QNN runtime is distributed under the Qualcomm AI Hub Model License. SigLIP2 model weights and tokenizer are Apache-2.0; the QNN plugin is MIT.</string>
+    <string name="siglip2_license_read">Read Qualcomm license</string>
+    <string name="siglip2_license_acceptance">I have read and accept the Qualcomm AI Hub Model License.</string>
+    <string name="siglip2_accept_install">Accept and install</string>
+    <string name="siglip2_not_now">Not now</string>
+    <string name="siglip2_download_title">Download SigLIP2 W8A16?</string>
+    <string name="siglip2_download_details">Download: %1$s. Installed model and tokenizer: about %2$s. Keep at least %3$s free for the archive, extraction and checksum verification. The package will not be marked ready until all SHA-256 checks and on-device QNN image/text inference tests pass. %4$s</string>
+    <string name="siglip2_download_policy_wifi">Wi-Fi-only downloads are enabled.</string>
+    <string name="siglip2_download_policy_metered">The download may use metered mobile data.</string>
+    <string name="siglip2_confirm_download">Confirm download</string>
+
 </resources>
