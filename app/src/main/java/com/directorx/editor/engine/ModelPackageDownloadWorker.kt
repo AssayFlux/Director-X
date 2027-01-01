@@ -47,12 +47,10 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
     private val frameInterpolationEngine: FrameInterpolationEngine,
     private val upscaleEngine: UpscaleEngine,
     private val videoMattingEngine: VideoMattingEngine,
-    private val modelDownloadManager: ModelDownloadManager,
     private val siglip2ModelPackageManager: Siglip2ModelPackageManager,
     private val siglip2RuntimeInstaller: Siglip2RuntimeInstaller,
 ) : CoroutineWorker(appContext, workerParams) {
     override fun onStopped() {
-        modelDownloadManager.cancelActiveDownloads()
         siglip2ModelPackageManager.cancelActiveDownload()
         super.onStopped()
     }
