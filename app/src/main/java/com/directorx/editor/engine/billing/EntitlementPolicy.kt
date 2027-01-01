@@ -47,7 +47,6 @@ fun requiredSubscriptionTier(feature: EntitlementFeature): SubscriptionTier = wh
     EntitlementFeature.ADVANCED_KEYFRAMES,
     EntitlementFeature.SMART_AI -> SubscriptionTier.PLUS
 
-    EntitlementFeature.BACKGROUND_REMOVAL,
     EntitlementFeature.ADVANCED_EXPORT,
     EntitlementFeature.HDR_EXPORT,
     EntitlementFeature.BATCH_EXPORT,
@@ -57,7 +56,8 @@ fun requiredSubscriptionTier(feature: EntitlementFeature): SubscriptionTier = wh
 
     EntitlementFeature.CORE_EDITING,
     EntitlementFeature.PROJECT_MANAGEMENT,
-    EntitlementFeature.STANDARD_EXPORT -> SubscriptionTier.FREE
+    EntitlementFeature.STANDARD_EXPORT,
+    EntitlementFeature.BACKGROUND_REMOVAL -> SubscriptionTier.FREE
 }
 
 data class RentalSnapshot(
@@ -99,7 +99,8 @@ data class EntitlementSnapshot(
     fun allows(feature: EntitlementFeature, tier: SubscriptionTier): Boolean = when (feature) {
         EntitlementFeature.CORE_EDITING,
         EntitlementFeature.PROJECT_MANAGEMENT,
-        EntitlementFeature.STANDARD_EXPORT -> true
+        EntitlementFeature.STANDARD_EXPORT,
+        EntitlementFeature.BACKGROUND_REMOVAL -> true
 
         EntitlementFeature.WATERMARK_FREE_EXPORT -> tier >= SubscriptionTier.PLUS || hasActiveRental
 
@@ -108,7 +109,6 @@ data class EntitlementSnapshot(
         EntitlementFeature.ADVANCED_KEYFRAMES,
         EntitlementFeature.SMART_AI -> tier >= SubscriptionTier.PLUS
 
-        EntitlementFeature.BACKGROUND_REMOVAL,
         EntitlementFeature.ADVANCED_EXPORT,
         EntitlementFeature.HDR_EXPORT,
         EntitlementFeature.BATCH_EXPORT,
