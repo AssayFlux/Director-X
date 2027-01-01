@@ -31,6 +31,9 @@ import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+internal fun isWatermarkFreeSubscriptionOffer(productId: String, basePlanId: String): Boolean =
+    productId == "directorx" && basePlanId == "watermark-free-export"
+
 data class BillingOffer(
     val productId: String,
     val basePlanId: String,
@@ -201,8 +204,7 @@ class PlayBillingRepository @Inject constructor(
             // but is deliberately excluded from Plus/Pro tier offers.
             val watermarkOffer = subscriptionDetails.flatMap { details ->
                 details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
-                    if (details.productId != "directorx" ||
-                        offer.basePlanId != "watermark-free-export" ||
+                    if (!isWatermarkFreeSubscriptionOffer(details.productId, offer.basePlanId) ||
                         offer.offerId != null
                     ) return@mapNotNull null
                     BillingWatermarkOffer(
