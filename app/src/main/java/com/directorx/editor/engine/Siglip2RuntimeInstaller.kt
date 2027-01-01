@@ -413,10 +413,19 @@ class Siglip2RuntimeInstaller @Inject constructor(
      * This must run before the QNN provider is registered or a session is created.
      */
     private fun configureQnnRuntimeSearchPath() {
-        val nativeLibraryDir = File(appContext.applicationInfo.nativeLibraryDir).canonicalFile
+        val applicationInfo = appContext.applicationInfo
+        val nativeLibraryDir = File(applicationInfo.nativeLibraryDir).canonicalFile
         require(nativeLibraryDir.isDirectory) {
             "Android native library directory is unavailable for the QNN runtime"
         }
+        // Play-delivered dynamic-feature JNI libraries may be extracted to
+        // splitNativeLibraryDirs rather than the base application's nativeLibraryDir.
+        val packagedNativeLibraryDirs = (
+            listOf(nativeLibraryDir) +
+                applicationInfo.splitNativeLibraryDirs.orEmpty().map { File(it).canonicalFile }
+            )
+            .filter { it.isDirectory }
+            .distinctBy { it.path }
         val existing = System.getenv("ADSP_LIBRARY_PATH").orEmpty()
         val devicePaths = listOf(
             "/odm/lib/rfsa/adsp",
@@ -428,12 +437,14 @@ class Siglip2RuntimeInstaller @Inject constructor(
             "/vendor/dsp/cdsp",
             "/dsp",
         )
-        val paths = (listOf(nativeLibraryDir.path) + existing.split(';') + devicePaths)
+        val paths = (packagedNativeLibraryDirs.map { it.path } + existing.split(';') + devicePaths)
             .filter { it.isNotBlank() && File(it).isDirectory }
             .map { File(it).canonicalPath }
             .distinct()
-        require(paths.firstOrNull() == nativeLibraryDir.path) {
-            "QNN DSP search path does not include the installed feature libraries"
+        require(paths.firstOrNull() == nativeLibraryDir.path &&
+            packagedNativeLibraryDirs.all { it.path in paths }
+        ) {
+            "QNN DSP search path does not include the installed base and feature libraries"
         }
         Os.setenv("ADSP_LIBRARY_PATH", paths.joinToString(";"), true)
     }
