@@ -139,7 +139,7 @@ object AiToolEntitlementPolicy {
         "auto_captions", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
     )
     private val proTools = setOf(
-        "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace",
+        "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace", "tap_segment",
     )
     private val freeTools = setOf(
         "scene_detect", "smart_crop", "auto_color", "stabilize", "denoise", "track_motion", "remove_bg",
