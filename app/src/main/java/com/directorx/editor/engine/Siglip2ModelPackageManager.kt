@@ -33,6 +33,10 @@ data class Siglip2ModelPackageState(
     val status: String = "Model package not installed",
     val errorMessage: String? = null,
     val installedBytes: Long = 0L,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val speedBytesPerSecond: Long = 0L,
+    val etaSeconds: Long = -1L,
 )
 
 @Singleton
@@ -66,11 +70,23 @@ class Siglip2ModelPackageManager @Inject constructor(
     fun tokenizerPath(): String = File(installDir, "tokenizer.json").absolutePath
 
     /** Restores WorkManager-owned progress after the app process is recreated. */
-    fun syncWorkState(downloading: Boolean, progress: Float, errorMessage: String? = null) {
+    fun syncWorkState(
+        downloading: Boolean,
+        progress: Float,
+        errorMessage: String? = null,
+        downloadedBytes: Long = 0L,
+        totalBytes: Long = 0L,
+        speedBytesPerSecond: Long = 0L,
+        etaSeconds: Long = -1L,
+    ) {
         _state.update { current ->
             current.copy(
                 downloading = downloading,
                 progress = progress.coerceIn(0f, 1f),
+                downloadedBytes = downloadedBytes.coerceAtLeast(0L),
+                totalBytes = totalBytes.coerceAtLeast(0L),
+                speedBytesPerSecond = speedBytesPerSecond.coerceAtLeast(0L),
+                etaSeconds = etaSeconds,
                 status = when {
                     downloading -> "Downloading SigLIP2 model package"
                     errorMessage != null -> "SigLIP2 package download failed"
