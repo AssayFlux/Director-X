@@ -217,5 +217,10 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn('"com.qualcomm.qti:onnxruntime-android-qnn" to "2.7.0"', gradle)
         self.assertIn('"com.qualcomm.qti:qnn-runtime" to "2.51.0"', gradle)
 
+    def test_siglip2_runtime_inspection_checks_out_the_intake_commit(self):
+        workflow = self.read(".github/workflows/inspect-siglip2-qnn-runtime.yml")
+        self.assertIn("github.event.workflow_run.head_sha || github.sha", workflow)
+        self.assertIn("siglip2-qualcomm-source-manifest-${{ github.event.workflow_run.id || inputs.source_run_id }}", workflow)
+
 if __name__ == "__main__":
     unittest.main()

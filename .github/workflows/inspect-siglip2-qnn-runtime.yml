@@ -31,7 +31,9 @@ jobs:
       - name: Checkout source without model LFS
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          # workflow_run's github.sha is the default branch tip; use the
+          # exact Alpha commit that produced the verified intake artifact.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           lfs: false
           fetch-depth: 1
 
