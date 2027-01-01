@@ -65,7 +65,7 @@ jobs:
 
           def inspect_elf(path):
               data = path.read_bytes()
-              if len(data) < 64 or data[:4] != b"\\x7fELF":
+              if len(data) < 64 or data[:4] != b"\x7fELF":
                   raise SystemExit(f"{path}: not an ELF shared library")
               endian = "<" if data[5] == 1 else ">" if data[5] == 2 else None
               if endian is None:
@@ -121,7 +121,7 @@ jobs:
               manifest["abis"][abi] = entry
               print(json.dumps({"abi": abi, **entry}))
           manifest_path = root / "djl-tokenizer-native-manifest.json"
-          manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           print(f"Manifest: {manifest_path}")
           PY
 
