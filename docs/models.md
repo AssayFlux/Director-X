@@ -1,6 +1,6 @@
 # Model registry and activation evidence
 
-This document is the maintained compatibility entry point for model-registry contracts. The detailed packaging, asset provenance and distribution rules are in [Media, models and asset distribution](MEDIA_MODELS_AND_ASSETS.md), [the model rights register](MODEL_ASSET_RIGHTS_REGISTER.md), and [the repository model provenance records](../Models/MODEL_PROVENANCE_AND_INTAKE.md).
+This document is the maintained compatibility entry point for model-registry contracts. The detailed packaging, asset provenance and distribution rules are in [Media, models and asset distribution](MEDIA_MODELS_AND_ASSETS.md), [the model rights register](MODEL_ASSET_RIGHTS_REGISTER.md), and [the base/optional bundle delivery matrix](MODEL_BUNDLE_AND_DELIVERY_MATRIX.md), and [the repository model provenance records](../Models/MODEL_PROVENANCE_AND_INTAKE.md).
 
 ## Canonical model locations
 
@@ -30,6 +30,6 @@ Use these states independently: candidate → source pinned → payload present 
 
 Do not mark a model runtime-integrated until its runtime declaration, model file, checksum policy and capability gate are connected in source. Do not mark it enabled until the intended release channel has passed the required rights and device acceptance checks.
 
-## Current release caution
+## Current release posture
 
-The production legal approval record remains blocked. The exact APK/AAB asset manifest and per-artifact rights evidence are authoritative for a release; this index is not a statement that all catalogue entries ship.
+The project owner has confirmed authorization for the listed assets. Preserve accurate third-party licence and attribution notices. The exact base-AAB manifest and optional-package manifest are separate; see [MODEL_BUNDLE_AND_DELIVERY_MATRIX.md](MODEL_BUNDLE_AND_DELIVERY_MATRIX.md). Do not infer that all catalogue assets are packaged or runtime-enabled.
