@@ -63,13 +63,11 @@ jobs:
 
       - name: Build 16 KB-aligned ARM64 tokenizer native library
         shell: bash
-        env:
-          DJL_TOKENIZERS_SOURCE: ${{ runner.temp }}/djl/extensions/tokenizers
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/28.2.13676358
-          OUTPUT_DIR: ${{ github.workspace }}/artifacts/jniLibs
-          RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384 -C link-arg=-Wl,-z,separate-loadable-segments"
         run: |
           set -euo pipefail
+          export DJL_TOKENIZERS_SOURCE="$RUNNER_TEMP/djl/extensions/tokenizers"
+          export ANDROID_NDK_HOME="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/28.2.13676358"
+          export OUTPUT_DIR="$GITHUB_WORKSPACE/artifacts/jniLibs"
           test -d "$ANDROID_NDK_HOME"
           mkdir -p "$OUTPUT_DIR"
           bash scripts/build_djl_tokenizer_native_16kb.sh
@@ -96,6 +94,7 @@ jobs:
           import pathlib
           import platform
           import subprocess
+          import os
 
           library = pathlib.Path("artifacts/jniLibs/arm64-v8a/libdjl_tokenizer.so")
           data = library.read_bytes()
@@ -104,7 +103,7 @@ jobs:
               "djl_version": "0.33.0",
               "source_repository": "https://github.com/deepjavalibrary/djl",
               "source_tag": "v0.33.0",
-              "source_commit": __import__("os").environ["SOURCE_COMMIT"],
+              "source_commit": os.environ["SOURCE_COMMIT"],
               "source_path": "extensions/tokenizers/rust",
               "java_tokenizers_coordinate": "ai.djl.huggingface:tokenizers:0.33.0",
               "abi": "arm64-v8a",
@@ -114,8 +113,7 @@ jobs:
               "linker_flags": [
                   "-Wl,-z,max-page-size=16384",
                   "-Wl,-z,common-page-size=16384",
-                  "-Wl,-z,separate-loadable-segments",
-              ],
+                                ],
               "native_library": {
                   "path": "jniLibs/arm64-v8a/libdjl_tokenizer.so",
                   "size_bytes": len(data),
