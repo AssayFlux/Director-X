@@ -147,6 +147,7 @@ class SettingsViewModel @Inject constructor(
 
     fun refreshOptionalModelPackages() {
         viewModelScope.launch {
+            val previousStates = _optionalModelPackages.value.associateBy { it.id }
             val entries = withContext(Dispatchers.IO) {
                 val lamaReady = inpaintingEngine.verifyModel()
                 val udnieReady = styleTransferEngine.verifyStyleModel()
@@ -173,7 +174,7 @@ class SettingsViewModel @Inject constructor(
                         "modnet" -> videoMattingEngine.downloadProgress.value
                         else -> 0f
                     },
-                    error = !item.ready && item.installedBytes > 0L && !active,
+                    error = !item.ready && (item.installedBytes > 0L || previousStates[item.id]?.error == true) && !active,
                 )
             }
             _projectStorage.update { it.copy(optionalModelBytes = entries.filter { item -> item.ready }.sumOf { item -> item.installedBytes }) }
