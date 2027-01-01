@@ -215,11 +215,12 @@ fun MembershipSettingsPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             ) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val rentalExpiresAt = state.rentalExpiresAt
                     Text(stringResource(R.string.membership_watermark_pass_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.membership_watermark_pass_description), style = MaterialTheme.typography.bodySmall)
-                    if (state.watermarkFreeExport && state.rentalExpiresAt != null) {
+                    if (state.watermarkFreeExport && rentalExpiresAt != null) {
                         Text(
-                            stringResource(R.string.membership_watermark_pass_active_until, state.rentalExpiresAt),
+                            stringResource(R.string.membership_watermark_pass_active_until, rentalExpiresAt),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
