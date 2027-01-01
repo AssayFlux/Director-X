@@ -18,6 +18,8 @@ import com.directorx.editor.engine.StyleTransferEngine
 import com.directorx.editor.engine.FrameInterpolationEngine
 import com.directorx.editor.engine.UpscaleEngine
 import com.directorx.editor.engine.VideoMattingEngine
+import com.directorx.editor.engine.Siglip2RuntimeInstaller
+import com.directorx.editor.engine.Siglip2ModelPackageManager
 import com.directorx.editor.engine.TapToSegmentEngine
 import com.directorx.editor.engine.TtsEngine
 import com.directorx.editor.engine.segmentation.SegmentationEngine
@@ -114,6 +116,8 @@ class SettingsViewModel @Inject constructor(
     private val frameInterpolationEngine: FrameInterpolationEngine,
     private val upscaleEngine: UpscaleEngine,
     private val videoMattingEngine: VideoMattingEngine,
+    private val siglip2RuntimeInstaller: Siglip2RuntimeInstaller,
+    private val siglip2ModelPackageManager: Siglip2ModelPackageManager,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = repo.settings
@@ -131,6 +135,9 @@ class SettingsViewModel @Inject constructor(
     private val _optionalModelPackages = MutableStateFlow<List<OptionalModelPackageUi>>(emptyList())
     val optionalModelPackages: StateFlow<List<OptionalModelPackageUi>> = _optionalModelPackages.asStateFlow()
     private val optionalModelJobs = mutableMapOf<String, Job>()
+    private var siglip2ModelJob: Job? = null
+    val siglip2RuntimeState = siglip2RuntimeInstaller.state
+    val siglip2ModelPackageState = siglip2ModelPackageManager.state
     private val _graniteEditModelInstalled = MutableStateFlow(false)
     val graniteEditModelInstalled: StateFlow<Boolean> = _graniteEditModelInstalled.asStateFlow()
     private val _graniteTtmModelInstalled = MutableStateFlow(false)
@@ -150,6 +157,7 @@ class SettingsViewModel @Inject constructor(
 
     init {
         refreshSettingsResetNoticeAfterSettingsLoad()
+        refreshSiglip2()
     }
 
     fun refreshOptionalModelPackages() {
@@ -184,7 +192,125 @@ class SettingsViewModel @Inject constructor(
                     error = !item.ready && (item.installedBytes > 0L || previousStates[item.id]?.error == true) && !active,
                 )
             }
-            _projectStorage.update { it.copy(optionalModelBytes = entries.filter { item -> item.ready }.sumOf { item -> item.installedBytes }) }
+            siglip2ModelPackageManager.refresh()
+            val siglip2Bytes = siglip2ModelPackageManager.state.value.installedBytes
+            _projectStorage.update {
+                it.copy(optionalModelBytes = entries.filter { item -> item.ready }.sumOf { item -> item.installedBytes } + siglip2Bytes)
+            }
+        }
+    }
+
+    fun refreshSiglip2() {
+        siglip2RuntimeInstaller.refresh()
+        siglip2ModelPackageManager.refresh()
+    }
+
+    fun acceptSiglip2RuntimeLicenseAndInstall() {
+        siglip2RuntimeInstaller.acceptLicenseAndInstall()
+    }
+
+    fun confirmSiglip2RuntimeInstall(activity: android.app.Activity): Boolean =
+        siglip2RuntimeInstaller.confirmInstall(activity)
+
+    fun cancelSiglip2RuntimeInstall() {
+        siglip2RuntimeInstaller.cancelInstall()
+    }
+
+    fun uninstallSiglip2Runtime() {
+        siglip2RuntimeInstaller.uninstall()
+    }
+
+    fun downloadSiglip2Model() {
+        if (siglip2ModelJob?.isActive == true) return
+        siglip2ModelJob = viewModelScope.launch {
+            try {
+                val provider = withContext(Dispatchers.IO) { siglip2RuntimeInstaller.probeProvider() }
+                if (provider != "QNN_PROVIDER_READY") {
+                    _projectStorage.update {
+                        it.copy(feedbackMessage = "SigLIP2 model download is blocked: Qualcomm QNN provider is not ready ($provider).")
+                    }
+                    refreshSiglip2()
+                    return@launch
+                }
+                val wifiOnly = repo.settings.first().aiModelWifiOnly
+                siglip2ModelPackageManager.install(wifiOnly)
+                val validation = withContext(Dispatchers.IO) {
+                    siglip2RuntimeInstaller.validateModelInference(
+                        siglip2ModelPackageManager.modelRootPath(),
+                        siglip2ModelPackageManager.tokenizerPath(),
+                    )
+                }
+                refreshSiglip2()
+                refreshProjectStorage()
+                _projectStorage.update {
+                    it.copy(
+                        feedbackMessage = if (validation == "MODEL_VALIDATED") {
+                            "SigLIP2 model downloaded, checksum-verified and passed local QNN image/text inference self-tests."
+                        } else {
+                            "SigLIP2 files are installed and checksum-verified, but this device did not pass the QNN inference self-test: $validation"
+                        }
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                com.directorx.editor.engine.AppLog.e("SettingsViewModel", "SigLIP2 model download or validation failed", failure)
+                _projectStorage.update {
+                    it.copy(feedbackMessage = failure.message ?: "SigLIP2 download failed; retry is available.")
+                }
+            } finally {
+                siglip2ModelJob = null
+                refreshSiglip2()
+                refreshOptionalModelPackages()
+            }
+        }
+    }
+
+    fun cancelSiglip2ModelDownload() {
+        siglip2ModelJob?.cancel()
+    }
+
+    fun validateSiglip2Model() {
+        if (siglip2ModelJob?.isActive == true) return
+        siglip2ModelJob = viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    siglip2RuntimeInstaller.validateModelInference(
+                        siglip2ModelPackageManager.modelRootPath(),
+                        siglip2ModelPackageManager.tokenizerPath(),
+                    )
+                }
+                refreshSiglip2()
+                _projectStorage.update {
+                    it.copy(feedbackMessage = if (result == "MODEL_VALIDATED") {
+                        "SigLIP2 image and text inference passed on the installed Qualcomm QNN runtime."
+                    } else {
+                        "SigLIP2 inference validation failed: $result"
+                    })
+                }
+            } finally {
+                siglip2ModelJob = null
+            }
+        }
+    }
+
+    fun removeSiglip2Model() {
+        if (siglip2ModelJob?.isActive == true) return
+        siglip2ModelJob = viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    siglip2RuntimeInstaller.closeProviderSessions()
+                    siglip2ModelPackageManager.remove()
+                    siglip2RuntimeInstaller.clearModelValidation()
+                }
+                refreshSiglip2()
+                refreshProjectStorage()
+                _projectStorage.update { it.copy(feedbackMessage = "Removed the optional SigLIP2 model and tokenizer; the base app and other models are unchanged.") }
+            } catch (failure: Exception) {
+                _projectStorage.update { it.copy(feedbackMessage = failure.message ?: "Could not remove SigLIP2 model files.") }
+            } finally {
+                siglip2ModelJob = null
+            }
         }
     }
 
