@@ -599,6 +599,17 @@ fun SettingsScreen(
                     accent = if (offlineTtsReady) LocalDirectorXColors.current.success else LocalDirectorXColors.current.warning
                 )
             }
+            SettingsTile(
+                icon = Icons.Default.GraphicEq,
+                accent = LocalDirectorXColors.current.success,
+                label = "DeepFilterNet 3 · Noise reduction",
+                description = "Bundled native runtime dependency and model; no separate model download required."
+            ) {
+                SettingsStatusBadge(
+                    text = stringResource(R.string.settings_model_bundled_ready),
+                    accent = LocalDirectorXColors.current.success
+                )
+            }
         }
         SettingsSection(
             title = "Optional AI model packages",
