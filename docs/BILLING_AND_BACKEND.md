@@ -8,6 +8,29 @@ The Android source references the Google Play subscription product directorx wit
 
 The rental is a distinct entitlement. It must not grant Plus/Pro tier, raise unrelated limits or unlock other paid features.
 
+
+## Feature catalogue and plan boundaries
+
+The Android entitlement policy currently defines these plan assignments. Plus includes Free features; Pro includes Plus and Free features.
+
+| Free | Plus | Pro |
+|---|---|---|
+| Core editing and project management | Watermark-free export | Advanced export |
+| Standard export with Director X watermark | Full HD export | HDR export |
+| Scene detection, smart crop, auto colour | Premium effects | Batch export |
+| Standard stabilisation, denoise, motion tracking | Advanced keyframes | Premium AI model access |
+| Standard background removal tool | AI auto captions, style transfer, face tracking, smart reframe and AI stabilisation | Professional audio/mastering presets |
+|  |  | AI upscaling, video upscaling, frame interpolation, object removal, AI background and background replacement |
+|  |  | Premium AI matting/background-removal workflows |
+
+The separate `watermark-free-export` base plan is an add-on for Free users. It grants only watermark-free video export and must not change the user's Free tier or unlock Plus/Pro features. The legacy one-time watermark rental is retained only for historical restore/expiry compatibility.
+
+### Categorisation still requiring a product decision
+
+The entitlement enum explicitly classifies its 15 feature groups, and the AI tool policy explicitly lists its 19 dispatched tool IDs. However, the following broader app areas are not represented as separate subscription entitlements in that catalogue and should remain Free until a deliberate product decision is made: project/cloud backup and archive, local project/media management, import and media compatibility, standard timeline tools and effects not listed above, accessibility and appearance options, and model/package download or installation. Downloading a model package is a technical availability requirement, not itself a paid feature; gate the premium model's use/inference, not the download progress UI, unless a separately documented quota is introduced.
+
+Before adding another paid gate, add a named entitlement, define its minimum tier, enforce it at the feature execution/export boundary, add policy tests, and add it to the membership comparison UI. Avoid gating unrelated editing tools simply because they share a model or screen with a premium feature.
+
 ## Purchase trust boundary
 
 The client initiates purchase and submits purchase evidence. The backend verifies subscription tokens through the Android Publisher API and checks exact product/base-plan, purchase state, customer binding, acknowledgement and refund/void status. Legacy one-time rental records remain read-only compatibility. Client callbacks, cached state and local UI flags must never independently grant durable entitlements.
