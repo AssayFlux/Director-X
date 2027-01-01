@@ -28,6 +28,7 @@
 -keep,allowoptimization class app.rive.runtime.kotlin.RiveAnimationView
 
 # The base app invokes the optional dynamic-feature entry point by Class.forName/getMethod.
+-keep class ai.onnxruntime.Siglip2Uint16TensorBridge { *; }
 -keep class com.directorx.editor.siglip2runtime.Siglip2QnnRuntime { *; }
 
 # Native methods are covered by proguard-android-optimize.txt. Hilt, Room,
