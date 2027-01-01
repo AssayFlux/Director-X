@@ -917,22 +917,50 @@ fun compareVersions(a: String, b: String): Int {
  */
 val resolvedVersionPolicy = mapOf(
     "org.jetbrains.kotlin:kotlin-stdlib" to "2.4.10",
+    // Keep the base ONNX runtime and optional QNN/tokenizer split on the exact
+    // versions that were reviewed together for this model integration.
+    "com.microsoft.onnxruntime:onnxruntime-android" to "1.28.0",
+    "com.qualcomm.qti:onnxruntime-android-qnn" to "2.7.0",
+    "com.qualcomm.qti:qnn-runtime" to "2.51.0",
+    "ai.djl.huggingface:tokenizers" to "0.33.0",
+    "ai.djl.android:tokenizer-native" to "0.33.0",
+    "com.google.android.play:feature-delivery" to "2.1.0",
+    "com.google.errorprone:error_prone_annotations" to "2.38.0",
 )
 
 val verifyResolvedAdvisoryFloors by tasks.registering {
     group = "verification"
-    description = "Fails on advisory-floor violations, resolved-version drift, or a missing Gradle wrapper checksum."
+    description = "Audits base and on-demand feature runtime graphs for advisory floors, version drift and wrapper integrity."
     val wrapperProperties = rootProject.file("gradle/wrapper/gradle-wrapper.properties")
     val sbomFile = layout.buildDirectory.file("reports/resolved-sbom/cyclonedx.json")
     inputs.file(wrapperProperties)
     outputs.file(sbomFile)
     doLast {
-        val resolved = configurations.getByName("releaseRuntimeClasspath")
-            .incoming.resolutionResult.allComponents
-            .mapNotNull { it.moduleVersion }
+        // A Play AAB contains both the base app and its on-demand dynamic
+        // feature. Audit and emit an SBOM for the union, not just the base graph.
+        val runtimeConfigurations = listOf(
+            "app:releaseRuntimeClasspath" to configurations.getByName("releaseRuntimeClasspath"),
+            "siglip2runtime:releaseRuntimeClasspath" to project(":siglip2runtime")
+                .configurations.getByName("releaseRuntimeClasspath"),
+        )
+        val resolvedByGav = linkedMapOf<String, org.gradle.api.artifacts.ModuleVersionIdentifier>()
+        runtimeConfigurations.forEach { (_, configuration) ->
+            configuration.incoming.resolutionResult.allComponents
+                .mapNotNull { it.moduleVersion }
+                .forEach { module ->
+                    resolvedByGav["${module.group}:${module.name}:${module.version}"] = module
+                }
+        }
+        val resolved = resolvedByGav.values
             .sortedWith(compareBy({ it.group }, { it.name }, { it.version }))
 
         val problems = mutableListOf<String>()
+        resolved.groupBy { "${it.group}:${it.name}" }
+            .filterValues { modules -> modules.map { it.version }.distinct().size > 1 }
+            .forEach { (coordinate, modules) ->
+                problems += "$coordinate resolves to multiple versions across app/feature runtime graphs: " +
+                    modules.map { it.version }.distinct().sorted().joinToString(", ")
+            }
 
         resolved.forEach { module ->
             val coordinate = "${module.group}:${module.name}"

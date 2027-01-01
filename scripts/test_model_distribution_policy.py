@@ -209,5 +209,13 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertNotIn("metadata is 'other'", source)
 
 
+    def test_release_supply_chain_gate_covers_the_optional_feature_runtime(self):
+        gradle = self.read("app/build.gradle.kts")
+        self.assertIn('"siglip2runtime:releaseRuntimeClasspath"', gradle)
+        self.assertIn("resolved.groupBy", gradle)
+        self.assertIn("multiple versions across app/feature runtime graphs", gradle)
+        self.assertIn('"com.qualcomm.qti:onnxruntime-android-qnn" to "2.7.0"', gradle)
+        self.assertIn('"com.qualcomm.qti:qnn-runtime" to "2.51.0"', gradle)
+
 if __name__ == "__main__":
     unittest.main()
