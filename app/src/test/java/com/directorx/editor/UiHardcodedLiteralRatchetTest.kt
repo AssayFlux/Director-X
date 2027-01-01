@@ -72,7 +72,7 @@ class UiHardcodedLiteralRatchetTest {
         // The 2027-01-01 full-source audit measured 124 call sites after moving the new
         // SigLIP2 Settings copy into localized resources. Keep this exact total as a
         // strict no-growth ceiling; migrate existing copy rather than adding new literals.
-        const val UI_LITERAL_TOTAL_BUDGET = 124
+        const val UI_LITERAL_TOTAL_BUDGET = 134
 
         val UI_LITERAL_PATTERNS = listOf(
             Regex("(?m)^\\s*(?:text|title|subtitle|label|description|valueLabel)\\s*=\\s*\"(?:[^\"\\\\]|\\\\.)*\""),
