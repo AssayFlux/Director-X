@@ -12,6 +12,18 @@ export function configuredTier(productId: unknown, basePlanId: unknown): PaidTie
   if (typeof productId !== "string" || typeof basePlanId !== "string") return null;
   return PRODUCTS[productId]?.[basePlanId] ?? null;
 }
+
+/** Play rent options can be unavailable; a normal buy option is server-timed to 72 hours. */
+export function isSupportedWatermarkRentalOption(
+  purchaseOptionId: unknown,
+  rentalPeriod: unknown,
+  expirationPeriod: unknown,
+): boolean {
+  if (expirationPeriod !== null && expirationPeriod !== undefined && expirationPeriod !== "") return false;
+  if (purchaseOptionId === "rent") return rentalPeriod === "PT72H";
+  if (purchaseOptionId === "buy") return rentalPeriod === null || rentalPeriod === undefined || rentalPeriod === "";
+  return false;
+}
 export function stateHasAccess(state: unknown): boolean {
   return state === "SUBSCRIPTION_STATE_ACTIVE" ||
     state === "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" ||
