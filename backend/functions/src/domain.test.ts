@@ -12,6 +12,16 @@ test("only exact Play product/base-plan pairs map to tiers", () => {
   assert.equal(configuredTier("directorx_pro","yearly"),null);
   assert.equal(configuredTier("unknown","monthly"),null);
 });
+test("72-hour pass accepts exact Play rent option or normal buy fallback only", async () => {
+  const { isSupportedWatermarkRentalOption } = await import("./domain.js");
+  assert.equal(isSupportedWatermarkRentalOption("rent", "PT72H", null), true);
+  assert.equal(isSupportedWatermarkRentalOption("rent", "P3D", null), false);
+  assert.equal(isSupportedWatermarkRentalOption("rent", "PT72H", "P1D"), false);
+  assert.equal(isSupportedWatermarkRentalOption("buy", null, null), true);
+  assert.equal(isSupportedWatermarkRentalOption("buy", "PT72H", null), false);
+  assert.equal(isSupportedWatermarkRentalOption("other", null, null), false);
+});
+
 test("only active, grace and canceled states can retain access", () => {
   assert.equal(stateHasAccess("SUBSCRIPTION_STATE_ACTIVE"),true);
   assert.equal(stateHasAccess("SUBSCRIPTION_STATE_IN_GRACE_PERIOD"),true);
