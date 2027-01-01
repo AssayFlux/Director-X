@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "publisher": "Deep Java Library",
+  "license": "Apache-2.0",
+  "djl_version": "0.40.0",
+  "tokenizers_engine_version": "0.21.0",
+  "java_coordinate": "ai.djl.huggingface:tokenizers:0.40.0",
+  "java_jar_bytes": 18136684,
+  "java_jar_sha256": "569b1fa597e362ac11cd527e5deacd52cd827c8f5133a573572e2cd7051c5768",
+  "java_pom_sha256": "48322781fbc82844e47161460cd4f6a9bf7185dcb933f3924dbb18e31c3d8b22",
+  "source_base_url": "https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android",
+  "supported_abis": ["arm64-v8a"],
+  "native_libraries": {
+    "arm64-v8a": {
+      "file": "libdjl_tokenizer.so",
+      "bytes": 11372176,
+      "sha256": "29bb4ada4a41709c42a7923cbd93096e7930763ed05bda0f3fe4cafecee4134e",
+      "elf_machine": 183,
+      "load_alignments": [16384, 16384, 16384, 16384],
+      "minimum_load_alignment": 16384
+    }
+  },
+  "verification": {
+    "status": "passed",
+    "workflow_run": "https://github.com/AssayFlux/Director-X/actions/runs/53118173974",
+    "notes": "Official DJL 0.40.0 ARM64 native tokenizer binary; ELF e_machine AArch64 and all PT_LOAD segments are 16 KB aligned."
+  }
+}
