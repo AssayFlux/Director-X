@@ -11,7 +11,7 @@ mkdir -p "${BUILD_DIR}/classes" "${BUILD_DIR}/include" "${OUTPUT_DIR}/arm64-v8a"
 
 export ANDROID_NDK_ROOT="${ANDROID_NDK_HOME}"
 export NDK_HOME="${ANDROID_NDK_HOME}"
-export RUSTFLAGS="${RUSTFLAGS:+${RUSTFLAGS} }-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384 -C link-arg=-Wl,-z,separate-loadable-segments"
+export RUSTFLAGS="${RUSTFLAGS:+${RUSTFLAGS} }-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
 
 javac -sourcepath "${TOKENIZER_ROOT}/src/main/java/" \
   "${TOKENIZER_ROOT}/src/main/java/ai/djl/huggingface/tokenizers/jni/TokenizersLibrary.java" \
