@@ -47,7 +47,7 @@
     "qnn_runtime": "2.51.0",
     "note": "The selected Android QNN EP 2.7.0 is built with ONNX Runtime 1.29.0 and declares compatibility with ONNX Runtime >=1.24.1; the base app remains pinned to ONNX Runtime 1.28.0 to preserve its existing base-runtime ABI and size budget. Qualcomm's W8A16 model profile reports ONNX Runtime 1.30.0 and QNN EP 2.5.0. The selected Android plugin/runtime combination still requires the gated on-device inference self-test before model use."
   },
-  "integration_status": "source_and_tensor_contract_verified_runtime_integration_pending",
+  "integration_status": "android_qnn_runtime_implemented_target_device_validation_pending",
   "contract": {
     "status": "verified_from_official_qualcomm_archive",
     "metadata_sha256": "710b3d1dcf69fc39df2cc6994248a9d9e2422afb3aad17a9a09fc6b4aef59094",
