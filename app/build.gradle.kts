@@ -924,8 +924,7 @@ val resolvedVersionPolicy = mapOf(
     "com.microsoft.onnxruntime:onnxruntime-android" to "1.28.0",
     "com.qualcomm.qti:onnxruntime-android-qnn" to "2.7.0",
     "com.qualcomm.qti:qnn-runtime" to "2.51.0",
-    "ai.djl.huggingface:tokenizers" to "0.33.0",
-    "ai.djl.android:tokenizer-native" to "0.33.0",
+    "ai.djl.huggingface:tokenizers" to "0.40.0",
     "com.google.android.play:feature-delivery" to "2.1.0",
     "com.google.errorprone:error_prone_annotations" to "2.38.0",
 )

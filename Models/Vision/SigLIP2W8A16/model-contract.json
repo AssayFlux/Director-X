@@ -183,13 +183,19 @@
       "license_url": "https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf"
     },
     "tokenizer_runtime": {
-      "coordinate": "ai.djl.huggingface:tokenizers:0.33.0",
-      "jar_bytes": 18639702,
-      "jar_sha256": "4ac75d5d82e277bd7a0a0b6f34b4a6c8b659b64fd900995d1128f2272c9de25b",
-      "native_coordinate": "ai.djl.android:tokenizer-native:0.33.0",
-      "native_aar_bytes": 11506322,
-      "native_aar_sha256": "96323723393137bab14c088849dc0c8415ccef65c8e27bfda8cde98a4d903d7c",
-      "native_bytes": 31685108,
+      "coordinate": "ai.djl.huggingface:tokenizers:0.40.0",
+      "jar_bytes": 18136684,
+      "jar_sha256": "569b1fa597e362ac11cd527e5deacd52cd827c8f5133a573572e2cd7051c5768",
+      "native_source": "https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android/arm64-v8a/libdjl_tokenizer.so",
+      "native_bytes": 11372176,
+      "native_sha256": "29bb4ada4a41709c42a7923cbd93096e7930763ed05bda0f3fe4cafecee4134e",
+      "native_elf_machine": 183,
+      "native_load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
       "license": "Apache-2.0",
       "offline_mode": true,
       "telemetry_opt_out": true

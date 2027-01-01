@@ -81,6 +81,11 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("native_source", tokenizer_native_workflow)
         self.assertIn("check_16kb_alignment.py", tokenizer_native_workflow)
         self.assertIn("implementation(libs.androidx.annotation)", feature_gradle)
+        self.assertIn("prepareDjlTokenizerNative", feature_gradle)
+        self.assertIn("DJL_TOKENIZER_NATIVE_SHA256", feature_gradle)
+        self.assertIn("generated/djlTokenizerJniLibs", feature_gradle)
+        self.assertNotIn("runtimeOnly(libs.djl.android.tokenizer.native)", feature_gradle)
+        self.assertIn('djl = "0.40.0"', self.read("gradle/libs.versions.toml"))
         self.assertIn('validateModelInference', installer)
         self.assertIn("SIGLIP2_MEMORY_ESTIMATE_BYTES = 2_300L * 1024L * 1024L", installer)
         self.assertIn("MoliEngineBridge.acquireExternalMemory", installer)
@@ -88,7 +93,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("withModelAccess", installer)
         self.assertIn('preferences.getString(MODEL_VALIDATED_KEY, null) == MODEL_VALIDATION_FINGERPRINT', installer)
         self.assertIn('putString(MODEL_VALIDATED_KEY, MODEL_VALIDATION_FINGERPRINT)', installer)
-        self.assertIn("validation-v4", installer)
+        self.assertIn("validation-v5", installer)
         self.assertNotIn('putBoolean(MODEL_VALIDATED_KEY', installer)
         self.assertIn('Os.setenv("ADSP_LIBRARY_PATH"', installer)
         self.assertIn('applicationInfo.nativeLibraryDir', installer)
@@ -146,7 +151,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('PREPROCESSING_PARITY_OK', installer)
         self.assertIn('TOKENIZER_PARITY_OK', installer)
         fingerprint = installer.split("MODEL_VALIDATION_FINGERPRINT", 1)[1].split("PREFERENCES_NAME", 1)[0]
-        for runtime_version in ("ort-1.28.0", "qnn-ep-2.7.0", "qairt-2.51.0", "djl-tokenizers-0.33.0"):
+        for runtime_version in ("ort-1.28.0", "qnn-ep-2.7.0", "qairt-2.51.0", "djl-tokenizers-0.40.0"):
             self.assertIn(runtime_version, fingerprint)
         self.assertIn("bc0706bfc4b4f3f05e3d9d2aa362bf72ef181e5b01979792904423e1503bbe69", fingerprint)
         self.assertIn("-keep class com.directorx.editor.siglip2runtime.Siglip2QnnRuntime { *; }", proguard)
