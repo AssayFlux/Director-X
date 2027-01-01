@@ -7,7 +7,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
 import { google } from "googleapis";
-import { configuredTier, isSupportedWatermarkRentalOption, isVoidedPurchaseToken, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, normalizeSecretCode, type PaidTier } from "./domain.js";
+import { configuredTier, isWatermarkFreeSubscription, isSupportedWatermarkRentalOption, isVoidedPurchaseToken, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, normalizeSecretCode, type PaidTier } from "./domain.js";
 
 initializeApp();
 const db = getFirestore();
@@ -79,22 +79,31 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   const deferredReplacement = lineItems.some((line) =>
     Boolean(line.deferredItemReplacement) || line.itemReplacement?.replacementMode === "DEFERRED");
   const configuredItems = lineItems.flatMap((line) => {
-    const tier = configuredTier(line.productId, line.offerDetails?.basePlanId);
+    const basePlanId = line.offerDetails?.basePlanId;
+    const tier = configuredTier(line.productId, basePlanId);
+    const watermarkFree = isWatermarkFreeSubscription(line.productId, basePlanId);
     const expiry = line.expiryTime;
     const expiryMs = expiry ? Date.parse(expiry) : Number.NaN;
-    return tier && typeof line.productId === "string" &&
-      typeof line.offerDetails?.basePlanId === "string" && Number.isFinite(expiryMs)
-      ? [{ tier, productId: line.productId, basePlanId: line.offerDetails.basePlanId, expiry, expiryMs }]
+    return (tier !== null || watermarkFree) && typeof line.productId === "string" &&
+      typeof basePlanId === "string" && Number.isFinite(expiryMs)
+      ? [{ tier, watermarkFree, productId: line.productId, basePlanId, expiry, expiryMs }]
       : [];
   });
   if (configuredItems.length === 0) {
     throw new HttpsError("permission-denied", "This purchase does not contain a configured Director X subscription product and base plan.");
   }
   const eligible = configuredItems.filter((item) => item.expiryMs > Date.now());
-  const tier: PaidTier | null = stateHasAccess(purchase.subscriptionState) && eligible.length
-    ? (eligible.some((x) => x.tier === "PRO") ? "PRO" : "PLUS") : null;
-  const expiryMs = eligible.length ? Math.max(...eligible.map((x) => x.expiryMs)) : 0;
+  const hasAccess = stateHasAccess(purchase.subscriptionState);
+  const tierItems = eligible.filter((item) => item.tier !== null);
+  const watermarkItems = eligible.filter((item) => item.watermarkFree);
+  const tier: PaidTier | null = hasAccess && tierItems.length
+    ? (tierItems.some((x) => x.tier === "PRO") ? "PRO" : "PLUS") : null;
+  const expiryMs = tierItems.length ? Math.max(...tierItems.map((x) => x.expiryMs)) : 0;
   const expiresAt = expiryMs > 0 ? Timestamp.fromMillis(expiryMs) : null;
+  const watermarkExpiryMs = hasAccess && watermarkItems.length
+    ? Math.max(...watermarkItems.map((x) => x.expiryMs)) : 0;
+  const watermarkFreeExportExpiresAt = watermarkExpiryMs > 0
+    ? Timestamp.fromMillis(watermarkExpiryMs) : null;
   const purchaseRef = db.collection("purchases").doc(tokenHash);
   const voidedTokenRef = db.collection("voidedPurchaseTokens").doc(tokenHash);
   const accountBindingRef = db.collection("playAccountBindings").doc(returnedAccountId);
@@ -102,6 +111,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   const linkedRef = linkedHash ? db.collection("purchases").doc(linkedHash) : null;
   let effectiveTier: PaidTier | null = tier;
   let effectiveExpiry = expiresAt;
+  let effectiveWatermarkFreeExport = watermarkFreeExportExpiresAt !== null;
   await db.runTransaction(async (tx) => {
     const prior = await tx.get(purchaseRef);
     const voidedToken = await tx.get(voidedTokenRef);
@@ -116,6 +126,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     if (isVoidedPurchaseToken(voidedToken.exists, prior.data()?.voidedAt)) {
       effectiveTier = null;
       effectiveExpiry = null;
+      effectiveWatermarkFreeExport = false;
       return;
     }
     if (returnedAccountId !== expectedAccountId) {
@@ -139,6 +150,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     if (prior.data()?.supersededByTokenHash) {
       effectiveTier = null;
       effectiveExpiry = null;
+      effectiveWatermarkFreeExport = false;
     }
     if (linkedRef && linkedPrior?.exists) {
       const linkedOwner = linkedPrior.data()?.uid;
@@ -166,12 +178,17 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
       status: "active",
       tier: effectiveTier ?? "FREE", expiresAt: effectiveExpiry,
+      watermarkFreeExport: effectiveWatermarkFreeExport,
+      watermarkFreeExportExpiresAt: effectiveWatermarkFreeExport ? watermarkFreeExportExpiresAt : null,
       linkedPurchaseTokenHash: linkedHash,
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
     tx.set(db.collection("entitlements").doc(`play_${tokenHash}`), {
       uid, tier: effectiveTier ?? "FREE", source: "google_play", sourceId: tokenHash,
-      status: effectiveTier ? "active" : "inactive", expiresAt: effectiveExpiry,
+      status: effectiveTier || effectiveWatermarkFreeExport ? "active" : "inactive",
+      expiresAt: effectiveExpiry,
+      watermarkFreeExport: effectiveWatermarkFreeExport,
+      watermarkFreeExportExpiresAt: effectiveWatermarkFreeExport ? watermarkFreeExportExpiresAt : null,
       updatedAt: FieldValue.serverTimestamp(),
     });
     // Stable event identity makes RTDN and client retries idempotent in the audit log too.
@@ -181,14 +198,22 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
       tier: effectiveTier ?? "FREE", updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   });
-  if (effectiveTier && purchase.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
-    const item = eligible.find((x) => x.tier === effectiveTier);
+  if ((effectiveTier || effectiveWatermarkFreeExport) &&
+      purchase.acknowledgementState !== "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED") {
+    const item = eligible.find((x) => x.tier === effectiveTier) ??
+      eligible.find((x) => x.watermarkFree);
     if (item) await api.purchases.subscriptions.acknowledge({
       packageName: packageName.value(), subscriptionId: item.productId, token,
       requestBody: { developerPayload: "directorx-server-verified" },
     });
   }
-  return { tier: effectiveTier ?? "FREE", state: purchase.subscriptionState ?? "UNKNOWN", expiresAt: effectiveExpiry?.toDate().toISOString() ?? null };
+  return {
+    tier: effectiveTier ?? "FREE",
+    state: purchase.subscriptionState ?? "UNKNOWN",
+    expiresAt: effectiveExpiry?.toDate().toISOString() ?? null,
+    watermarkFreeExport: effectiveWatermarkFreeExport,
+    watermarkFreeExportExpiresAt: effectiveWatermarkFreeExport ? watermarkFreeExportExpiresAt?.toDate().toISOString() ?? null : null,
+  };
 }
 
 
@@ -498,11 +523,19 @@ export const getMyEntitlements = onCall({ region: FUNCTION_REGION, enforceAppChe
   const rental = grants
     .filter((g) => g.source === "google_play_rental")
     .sort((a, b) => b.expiresAt.toMillis() - a.expiresAt.toMillis())[0];
+  const watermarkSubscription = grants
+    .filter((g) => g.watermarkFreeExport === true &&
+      g.watermarkFreeExportExpiresAt instanceof Timestamp &&
+      g.watermarkFreeExportExpiresAt.toMillis() > now.toMillis())
+    .sort((a, b) => b.watermarkFreeExportExpiresAt.toMillis() - a.watermarkFreeExportExpiresAt.toMillis())[0];
+  const watermarkFreeExport = tier !== "FREE" || Boolean(rental) || Boolean(watermarkSubscription);
+  const watermarkFreeExportExpiry = watermarkSubscription?.watermarkFreeExportExpiresAt ??
+    rental?.expiresAt ?? null;
   return {
     tier,
     expiresAt: latestExpiry > 0 ? new Date(latestExpiry).toISOString() : null,
-    watermarkFreeExport: tier !== "FREE" || Boolean(rental),
-    rentalExpiresAt: rental?.expiresAt?.toDate?.().toISOString?.() ?? null,
+    watermarkFreeExport,
+    rentalExpiresAt: watermarkFreeExportExpiry?.toDate?.().toISOString?.() ?? null,
     grants: grants.map(grantView), serverTime: now.toDate().toISOString(),
   };
 });
