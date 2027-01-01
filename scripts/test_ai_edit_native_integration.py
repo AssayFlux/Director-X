@@ -90,6 +90,19 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('validatePreprocessingParity', runtime)
         self.assertIn('verifyModelFiles(root)', runtime)
         self.assertIn('TOKENIZER_SHA256', runtime)
+        self.assertIn("verifiedModelRoot", runtime)
+        self.assertIn("if (verifiedModelRoot != root.path)", runtime)
+        self.assertIn("invalidateModelVerification", runtime)
+        close_sessions = runtime.split("fun closeSessions()", 1)[1].split("private fun requireImageSession", 1)[0]
+        self.assertNotIn("verifiedModelRoot = null", close_sessions)
+        self.assertIn('getMethod("invalidateModelVerification")', installer)
+        clear_validation = installer.split("fun clearModelValidation()", 1)[1].split("suspend fun validateModelInference", 1)[0]
+        self.assertIn("invalidateModelVerification", clear_validation)
+        validation_locked = installer.split("private fun validateModelInferenceLocked", 1)[1]
+        self.assertLess(
+            validation_locked.index("clearModelValidation()"),
+            validation_locked.index("if (!isRuntimeInstalled())"),
+        )
         source_contract = json.loads(self.read("Models/Vision/SigLIP2W8A16/source.json"))
         model_contract = json.loads(self.read("Models/Vision/SigLIP2W8A16/model-contract.json"))
         self.assertEqual(source_contract["contract"]["preprocessing"]["resample"], "bilinear")
