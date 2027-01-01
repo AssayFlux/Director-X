@@ -1,3 +1,4 @@
+import java.io.File
 import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -89,7 +90,7 @@ abstract class PrepareDjlTokenizerNativeTask : DefaultTask() {
 
         val cached = if (output.isFile) runCatching { output.readBytes().also(::verify) }.isSuccess else false
         if (!cached) {
-            val temporary = java.io.File(output.parentFile, output.name + ".part")
+            val temporary = File(output.parentFile, output.name + ".part")
             temporary.delete()
             URI.create(sourceUrl.get()).toURL().openConnection().apply {
                 connectTimeout = 30_000
