@@ -52,6 +52,9 @@ class Siglip2ModelPackageManager @Inject constructor(
 
     fun isInstalled(): Boolean = verifyInstalledStructure()
 
+    /** Applies the same unmetered-network policy to Play-delivered runtime splits. */
+    fun requireDownloadNetworkPolicy(wifiOnly: Boolean) = checkNetworkPolicy(wifiOnly)
+
     fun modelRootPath(): String = installDir.absolutePath
     fun tokenizerPath(): String = File(installDir, "tokenizer.json").absolutePath
 
