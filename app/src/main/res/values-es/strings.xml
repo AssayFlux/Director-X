@@ -3845,4 +3845,38 @@
     <string name="vm_effect_pack_clip_changed_toast">El clip seleccionado cambió mientras se cargaba el paquete de efectos. Selecciona el clip correcto e importa de nuevo.</string>
     <string name="vm_ai_applied_preview_failed_toast">Se aplicaron los cambios de IA, pero no se completó la actualización de la vista previa. Puedes continuar con la edición manual.</string>
     <string name="vm_ai_applied_save_unconfirmed_toast">Se aplicaron y previsualizaron los cambios de IA, pero no se confirmó el guardado. Mantén el proyecto abierto e inténtalo de nuevo.</string>
+
+    <!-- SigLIP2 optional Qualcomm QNN model and on-demand runtime. -->
+    <string name="siglip2_settings_label">SigLIP2 W8A16 · Modelo de visión y lenguaje</string>
+    <string name="siglip2_settings_description">Modelo opcional de imagen y texto con Qualcomm QNN. El modelo y el tokenizador se descargan por separado (aprox. 1,41 GB); deja 3,5 GB libres durante la preparación segura. No se añade al AAB base.</string>
+    <string name="siglip2_status_unsupported_device">No se detectó una NPU Qualcomm ARM64</string>
+    <string name="siglip2_status_runtime_not_installed">El entorno NPU opcional no está instalado</string>
+    <string name="siglip2_status_provider_unavailable">Entorno instalado · proveedor QNN no disponible</string>
+    <string name="siglip2_status_downloading_model">Descargando modelo · %1$d%%</string>
+    <string name="siglip2_status_model_not_installed">QNN listo · modelo no instalado</string>
+    <string name="siglip2_status_inference_passed">Instalado · inferencia de imagen y texto QNN superada</string>
+    <string name="siglip2_status_validation_required">Modelo instalado · se requiere validación en el dispositivo</string>
+    <string name="siglip2_confirm_play">Confirmar con Google Play</string>
+    <string name="siglip2_cancel_runtime_install">Cancelar instalación del entorno</string>
+    <string name="siglip2_cancel_download">Cancelar descarga</string>
+    <string name="siglip2_requirement">Requiere Android 12 o posterior y un dispositivo Qualcomm ARM64 con un proveedor QNN disponible.</string>
+    <string name="siglip2_install_runtime">Instalar entorno NPU opcional</string>
+    <string name="siglip2_check_provider">Comprobar proveedor QNN</string>
+    <string name="siglip2_download_model_button">Descargar modelo · 1,41 GB</string>
+    <string name="siglip2_run_inference_test">Ejecutar prueba de inferencia QNN</string>
+    <string name="siglip2_inference_validated">Las representaciones vectoriales de imagen y texto se han validado en este dispositivo.</string>
+    <string name="siglip2_remove_model">Eliminar modelo · %1$s</string>
+    <string name="siglip2_remove_runtime">Eliminar entorno NPU</string>
+    <string name="siglip2_license_title">Licencia del entorno de IA de Qualcomm</string>
+    <string name="siglip2_license_description">El entorno QNN opcional se entrega mediante Google Play como función bajo demanda. Google Play gestiona la confirmación de descarga; el tamaño real de descarga e instalación varía según el dispositivo. Se distribuye bajo la licencia de modelos de Qualcomm AI Hub. Los pesos del modelo SigLIP2 y el tokenizador usan Apache-2.0; el complemento QNN usa MIT.</string>
+    <string name="siglip2_license_read">Leer la licencia de Qualcomm</string>
+    <string name="siglip2_license_acceptance">He leído y acepto la licencia de modelos de Qualcomm AI Hub.</string>
+    <string name="siglip2_accept_install">Aceptar e instalar</string>
+    <string name="siglip2_not_now">Ahora no</string>
+    <string name="siglip2_download_title">¿Descargar SigLIP2 W8A16?</string>
+    <string name="siglip2_download_details">Descarga: %1$s. Modelo y tokenizador instalados: aprox. %2$s. Mantén al menos %3$s libres para el archivo, la extracción y la verificación SHA-256. El paquete no se marcará como listo hasta que se superen todas las comprobaciones SHA-256 y las pruebas de inferencia de imagen y texto QNN en el dispositivo. %4$s</string>
+    <string name="siglip2_download_policy_wifi">Las descargas solo por Wi-Fi están activadas.</string>
+    <string name="siglip2_download_policy_metered">La descarga puede usar datos móviles con coste.</string>
+    <string name="siglip2_confirm_download">Confirmar descarga</string>
+
 </resources>
