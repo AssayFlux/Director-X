@@ -160,6 +160,16 @@ fun MembershipSettingsPanel(
             else stringResource(R.string.membership_not_configured),
             style = MaterialTheme.typography.bodyMedium,
         )
+        Text(
+            when (state.playBillingAvailable) {
+                true -> stringResource(R.string.membership_play_billing_connected)
+                false -> state.playBillingMessage ?: stringResource(R.string.membership_play_billing_unavailable)
+                null -> stringResource(R.string.membership_play_billing_checking)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (state.playBillingAvailable == false) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         state.customerUid?.let { uid ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
