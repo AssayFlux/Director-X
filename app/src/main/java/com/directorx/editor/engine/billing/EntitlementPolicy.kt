@@ -133,7 +133,7 @@ data class BillingProductConfig(
     }
 }
 
-/** Subscription mapping for every AI tool dispatched by AiToolsDelegate.runAiTool. */
+/** Subscription mapping for every AI tool dispatched by AiToolsDelegate.runAiTool, including Pro Tap-to-Segment. */
 object AiToolEntitlementPolicy {
     private val plusTools = setOf(
         "auto_captions", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
