@@ -10,6 +10,8 @@ import com.directorx.editor.engine.FrameInterpolationModelState
 import com.directorx.editor.engine.StabilizationEngine
 import com.directorx.editor.engine.UpscaleEngine
 import com.directorx.editor.engine.UpscaleModelState
+import com.directorx.editor.engine.billing.EntitlementFeature
+import com.directorx.editor.engine.billing.EntitlementStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -34,6 +36,7 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
     private val interpolation: FrameInterpolationEngine,
     private val upscale: UpscaleEngine,
     private val graniteEditModel: GraniteEditModel,
+    private val entitlementStore: EntitlementStore,
 ) {
     private val appContext = context.applicationContext
 
@@ -42,7 +45,8 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
             .put(capability("TRACK", true, "Android object-region template matching and sparse-motion stabilization analysis"))
             .put(capability("SCENE", true, "Bounded low-resolution MediaMetadataRetriever frame-difference analysis"))
             .put(capability("BEAT", true, "BeatDetectionEngine spectral-flux onset analysis"))
-            .put(capability("GRANITE_EDIT", graniteEditModel.isInstalled(),
+            .put(capability("GRANITE_EDIT", graniteEditModel.isInstalled() &&
+                entitlementStore.snapshot.value.allows(EntitlementFeature.PRO_AI),
                 "Granite 3.3 2B GGUF through llama.cpp CPU; checksum-verified local model required"))
             .put(capability(
                 "FLOW",
@@ -75,6 +79,9 @@ internal class MoliPhaseTwoWorkerHost @Inject constructor(
         }
         when (normalizedCode) {
             "GRANITE_EDIT" -> {
+                check(entitlementStore.snapshot.value.allows(EntitlementFeature.PRO_AI)) {
+                    "Granite 3.3 AI editing planner requires Pro."
+                }
                 val prompt = inputs.optString("prompt")
                 require(prompt.isNotBlank() && prompt.length <= 80_000) {
                     "GRANITE_EDIT requires a bounded structured planning prompt"
