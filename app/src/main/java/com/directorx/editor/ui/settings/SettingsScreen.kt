@@ -259,6 +259,16 @@ fun SettingsScreen(
     val projectStorage by viewModel.projectStorage.collectAsStateWithLifecycle()
     val optionalModelPackages by viewModel.optionalModelPackages.collectAsStateWithLifecycle()
     val graniteEditModelInstalled by viewModel.graniteEditModelInstalled.collectAsStateWithLifecycle()
+    val graniteTtmModelInstalled by viewModel.graniteTtmModelInstalled.collectAsStateWithLifecycle()
+    var pendingGraniteTtmModelUri by remember { mutableStateOf<Uri?>(null) }
+    val graniteTtmModelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        pendingGraniteTtmModelUri = uri
+    }
+    val graniteTtmManifestPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { manifestUri ->
+        val modelUri = pendingGraniteTtmModelUri
+        if (modelUri != null && manifestUri != null) viewModel.importGraniteTtmModel(modelUri, manifestUri)
+        pendingGraniteTtmModelUri = null
+    }
     val graniteModelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(viewModel::importGraniteEditModel)
     }
@@ -270,6 +280,7 @@ fun SettingsScreen(
         if (selectedCategory == SettingsCategory.AI_STORAGE) {
             viewModel.refreshOptionalModelPackages()
             viewModel.refreshGraniteEditModel()
+            viewModel.refreshGraniteTtmModel()
         }
     }
     DisposableEffect(lifecycleOwner) {
@@ -729,11 +740,31 @@ fun SettingsScreen(
             }
             SettingsTile(
                 icon = Icons.Default.Insights,
-                accent = LocalDirectorXColors.current.warning,
-                label = "Granite TTM-R2",
-                description = "Separate forecasting package · download remains unavailable until its Android provisioning and inference path are connected."
+                accent = if (graniteTtmModelInstalled) LocalDirectorXColors.current.success else LocalDirectorXColors.current.accentTertiary,
+                label = "Granite TTM-R2 · Resource forecasting",
+                description = "Optional owner-supplied ONNX + manifest import. Both files are validated against the pinned IBM revision and digest. No automatic download or base-AAB packaging; forecasting is advisory only."
             ) {
-                SettingsStatusBadge(text = "Integration pending", accent = LocalDirectorXColors.current.warning)
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    SettingsStatusBadge(
+                        text = if (graniteTtmModelInstalled) "Installed · verified" else "Not installed",
+                        accent = if (graniteTtmModelInstalled) LocalDirectorXColors.current.success else LocalDirectorXColors.current.subtext
+                    )
+                    if (graniteTtmModelInstalled) {
+                        TextButton(onClick = viewModel::removeGraniteTtmModel) { Text("Remove") }
+                    } else {
+                        TextButton(onClick = {
+                            pendingGraniteTtmModelUri = null
+                            graniteTtmModelPicker.launch(arrayOf("application/octet-stream", "application/onnx", "*/*"))
+                        }) { Text("Choose ONNX") }
+                        TextButton(
+                            enabled = pendingGraniteTtmModelUri != null,
+                            onClick = { graniteTtmManifestPicker.launch(arrayOf("application/json", "*/*")) }
+                        ) { Text("Choose manifest") }
+                    }
+                }
             }
         }
         pendingOptionalModelAction?.let { (modelId, remove) ->
