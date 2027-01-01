@@ -2,6 +2,7 @@
 #include <dlfcn.h>
 #include <cstdint>
 #include <limits>
+#include <string>
 #include <vector>
 #include "onnxruntime_c_api.h"
 
@@ -96,13 +97,18 @@ Java_ai_onnxruntime_Siglip2Uint16TensorBridge_createUint16TensorNative(
             ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16,
             &value);
     api->ReleaseMemoryInfo(memoryInfo);
-    dlclose(libraryHandle);
-
     if (status != nullptr) {
+        // Copy the message and release the status while the ONNX Runtime
+        // library handle is still valid. Calling through OrtApi after dlclose
+        // is undefined even when the Java runtime normally holds another ref.
         const char* message = api->GetErrorMessage(status);
-        throwIllegalState(env, message == nullptr ? "CreateTensorWithDataAsOrtValue failed" : message);
+        const std::string errorMessage =
+                message == nullptr ? "CreateTensorWithDataAsOrtValue failed" : message;
         api->ReleaseStatus(status);
+        dlclose(libraryHandle);
+        throwIllegalState(env, errorMessage.c_str());
         return 0;
     }
+    dlclose(libraryHandle);
     return reinterpret_cast<jlong>(value);
 }
