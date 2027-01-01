@@ -51,7 +51,7 @@ This section distinguishes enforced runtime behaviour from catalogue labels. It 
 | Standard AI: scene detect, smart crop, auto colour, stabilize, denoise, track motion, remove_bg | Included | Included | Included | AiToolEntitlementPolicy freeTools |
 | Everyday AI: auto captions, style_transfer, face_track, smart_reframe, ai_stabilize | No | Included | Included | AiToolEntitlementPolicy plusTools |
 | Advanced AI: upscale, frame_interp, object_remove, video_upscale, ai_background, ai_style_transfer, bg_replace | No | No | Included | AiToolEntitlementPolicy proTools |
-| Export max resolution | 720p | 1080p | Up to 8K | ExportTierPolicy max dimension |
+| Export max resolution | 720p (1280 px max dimension) | 1080p (1920 px max dimension) | Up to 8K (7680 px max dimension) | ExportTierPolicy max dimension |
 | Export max frame rate | 30 fps | 60 fps | 60 fps | ExportTierPolicy |
 | Codec/quality | H.264, no High quality | User-selected supported codec, High quality | User-selected supported codec, High quality | ExportTierPolicy |
 | HDR preservation/export | No | No | Yes, subject to supported pipeline/device | ExportTierPolicy strips Keep HDR below Pro |
@@ -64,7 +64,7 @@ This section distinguishes enforced runtime behaviour from catalogue labels. It 
 
 - Free: `scene_detect`, `smart_crop`, `auto_color`, `stabilize`, `denoise`, `track_motion`, `remove_bg`.
 - Plus: `auto_captions`, `style_transfer`, `face_track`, `smart_reframe`, `ai_stabilize`.
-- Pro: `upscale`, `frame_interp`, `object_remove`, `video_upscale`, `ai_background`, `ai_style_transfer`, `bg_replace`.
+- Pro: `upscale`, `frame_interp`, `object_remove`, `video_upscale`, `ai_background`, `ai_style_transfer`, `bg_replace`, `tap_segment`.
 
 The two style-transfer entries are different features: `style_transfer` is Plus; `ai_style_transfer` is Pro. Avoid displaying them as one undifferentiated benefit.
 
@@ -85,10 +85,10 @@ These are present in the editor/tool catalogue but are not currently separately 
 ### Audit gaps and caveats
 
 1. The membership comparison is descriptive UI, not an automatically generated entitlement catalogue. Keep it in sync with the source policies and tests.
-2. `EntitlementFeature.BACKGROUND_REMOVAL`, `ADVANCED_EXPORT`, `HDR_EXPORT` and `PREMIUM_AI_MODELS` are represented in the enum/tier mapping but do not appear to be the primary runtime enforcement path for those capabilities. Actual enforcement is currently split between `ProjectEntitlementPolicy`, `ExportTierPolicy`, and `AiToolEntitlementPolicy`. Avoid assuming an enum entry alone protects a feature.
+2. Standard `EntitlementFeature.BACKGROUND_REMOVAL` is Free; premium AI matting is a separate Pro capability enforced through `PRO_AI` when `matting_model >= 0.5`. This prevents the generic background-removal label from incorrectly locking the standard tool. `ADVANCED_EXPORT`, `HDR_EXPORT` and `PREMIUM_AI_MODELS` remain broad policy descriptors rather than the primary runtime enforcement path for those capabilities. Actual enforcement is split between `ProjectEntitlementPolicy`, `ExportTierPolicy`, and `AiToolEntitlementPolicy`. An enum entry alone does not protect a feature.
 3. `PREMIUM_AI_MODELS` is not a general model-catalogue gate. The current Pro boundary is enforced per dispatched AI tool ID. If future model catalogue entries are added, add explicit tool/model policy and tests before advertising them as covered.
 4. The current membership comparison is hard-coded English text in the Compose source rather than Android string resources. Localise it before release and consider deriving rows from a shared typed plan catalogue to reduce drift.
-5. The 8K ceiling is a policy maximum, not a promise that every Android device can encode 8K or HDR. Keep device capability messaging visible.
+5. The 8K ceiling is 7680 pixels on the longest dimension and is a policy maximum, not a promise that every Android device can encode 8K or HDR. Keep device capability messaging visible.
 6. The watermark pass is shown only for Free users in Membership settings; the export dialog has the separate Subscribe and “I’ll try next time” choices. “I’ll try next time” is an export-dialog dismissal, not a subscription-setting action.
 7. The feature policy tests cover tier mapping and selected project/export paths, but a full feature inventory test should compare all tool IDs in the UI dispatch tables with the policy and ensure every paid menu action reaches a gate before execution.
 
