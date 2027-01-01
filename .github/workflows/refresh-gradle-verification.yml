@@ -10,6 +10,7 @@ on:
       - 'app/build.gradle.kts'
       - 'app/src/main/AndroidManifest.xml'
       - 'siglip2runtime/build.gradle.kts'
+      - 'siglip2runtime/src/**'
 
 permissions:
   contents: read
