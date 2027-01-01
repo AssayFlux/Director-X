@@ -18,6 +18,11 @@ android {
             version = "3.22.1"
         }
     }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
     buildTypes {
         create("qa") {
             initWith(getByName("debug"))

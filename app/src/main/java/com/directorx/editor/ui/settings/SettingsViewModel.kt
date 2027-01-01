@@ -201,8 +201,11 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun refreshSiglip2() {
-        siglip2RuntimeInstaller.refresh()
         siglip2ModelPackageManager.refresh()
+        siglip2RuntimeInstaller.refresh()
+        viewModelScope.launch(Dispatchers.IO) {
+            siglip2RuntimeInstaller.refreshProviderStatus()
+        }
     }
 
     fun isSiglip2RuntimeLicenseAccepted(): Boolean =
@@ -224,7 +227,10 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun uninstallSiglip2Runtime() {
-        siglip2RuntimeInstaller.uninstall()
+        viewModelScope.launch(Dispatchers.IO) {
+            siglip2RuntimeInstaller.uninstall()
+            refreshSiglip2()
+        }
     }
 
     fun downloadSiglip2Model() {

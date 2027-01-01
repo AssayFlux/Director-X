@@ -106,21 +106,20 @@ class Siglip2RuntimeInstaller @Inject constructor(
         val supported = isDeviceSupported()
         val installed = isRuntimeInstalled()
         val available = manager != null
-        val providerReady = installed && probeProvider() == "QNN_PROVIDER_READY"
         _state.update {
             it.copy(
                 deviceSupported = supported,
                 installed = installed,
                 installing = if (installed) false else it.installing,
                 progress = if (installed) 1f else if (it.installing) it.progress else 0f,
-                providerReady = providerReady,
+                providerReady = if (installed) it.providerReady else false,
                 modelValidated = isModelValidated(),
                 status = when {
                     !supported -> "This device does not expose a supported Qualcomm ARM64 NPU"
                     !available -> "Google Play on-demand delivery is unavailable"
                     !installed -> "Optional Qualcomm runtime available"
-                    providerReady -> "Qualcomm QNN provider ready"
-                    else -> "Runtime installed; QNN provider is unavailable on this device"
+                    it.providerReady -> "Qualcomm QNN provider ready"
+                    else -> "Runtime installed; QNN provider check required"
                 },
                 errorMessage = if (installed && providerReady) null else it.errorMessage,
                 deliveryAvailable = available,
@@ -305,6 +304,22 @@ class Siglip2RuntimeInstaller @Inject constructor(
             }
     }
 
+    fun refreshProviderStatus() {
+        val ready = isRuntimeInstalled() && probeProvider() == "QNN_PROVIDER_READY"
+        _state.update {
+            it.copy(
+                providerReady = ready,
+                modelValidated = isModelValidated(),
+                status = when {
+                    !it.deviceSupported -> "This device does not expose a supported Qualcomm ARM64 NPU"
+                    !it.installed -> it.status
+                    ready -> "Qualcomm QNN provider ready"
+                    else -> "Runtime installed; QNN provider unavailable on this device"
+                },
+            )
+        }
+    }
+
     fun probeProvider(): String {
         if (!isRuntimeInstalled()) return "RUNTIME_NOT_INSTALLED"
         return runCatching {
@@ -315,7 +330,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
     private fun initialState() = Siglip2RuntimeInstallState(
         deviceSupported = isDeviceSupported(),
         installed = isRuntimeInstalled(),
-        providerReady = isRuntimeInstalled() && probeProvider() == "QNN_PROVIDER_READY",
+        providerReady = false,
         modelValidated = isModelValidated(),
         deliveryAvailable = manager != null,
         status = when {
