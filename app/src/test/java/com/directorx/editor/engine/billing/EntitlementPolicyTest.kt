@@ -64,6 +64,7 @@ class EntitlementPolicyTest {
         assertFalse(entitlements.allows(EntitlementFeature.PREMIUM_EFFECTS))
         assertFalse(entitlements.allows(EntitlementFeature.ADVANCED_KEYFRAMES))
         assertFalse(entitlements.allows(EntitlementFeature.ADVANCED_EXPORT))
+        assertTrue(entitlements.allows(EntitlementFeature.BACKGROUND_REMOVAL))
         assertTrue(AiToolEntitlementPolicy.requiredEntitlement("remove_bg") == null)
     }
 
@@ -87,8 +88,10 @@ class EntitlementPolicyTest {
         EntitlementFeature.entries.filter {
             it != EntitlementFeature.CORE_EDITING &&
                 it != EntitlementFeature.PROJECT_MANAGEMENT &&
-                it != EntitlementFeature.STANDARD_EXPORT
+                it != EntitlementFeature.STANDARD_EXPORT &&
+                it != EntitlementFeature.BACKGROUND_REMOVAL
         }.forEach { assertTrue("$it should be Pro", snapshot.allows(it)) }
+        assertTrue("Standard background removal remains Free", snapshot.allows(EntitlementFeature.BACKGROUND_REMOVAL))
     }
 
     @Test fun unverifiedExpiredPendingAndRevokedPurchasesNeverUnlock() {
@@ -120,7 +123,7 @@ class EntitlementPolicyTest {
     @Test fun persistedPlusAndProFeaturesReportTheirActualMinimumTier() {
         assertEquals(SubscriptionTier.PLUS, requiredSubscriptionTier(EntitlementFeature.PREMIUM_EFFECTS))
         assertEquals(SubscriptionTier.PLUS, requiredSubscriptionTier(EntitlementFeature.ADVANCED_KEYFRAMES))
-        assertEquals(SubscriptionTier.PRO, requiredSubscriptionTier(EntitlementFeature.BACKGROUND_REMOVAL))
+        assertEquals(SubscriptionTier.FREE, requiredSubscriptionTier(EntitlementFeature.BACKGROUND_REMOVAL))
         assertEquals(SubscriptionTier.PRO, requiredSubscriptionTier(EntitlementFeature.PROFESSIONAL_AUDIO))
     }
 
