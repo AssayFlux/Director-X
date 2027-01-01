@@ -68,6 +68,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16', tensor_bridge)
         self.assertIn('useLegacyPackaging = true', feature_gradle)
         self.assertIn('validateModelInference', installer)
+        validation = installer.split("fun validateModelInference", 1)[1].split("fun closeProviderSessions", 1)[0]
+        self.assertIn("clearModelValidation()", validation)
         self.assertIn('validateTokenizerParity', runtime)
         self.assertIn('validatePreprocessingParity', runtime)
         self.assertIn('PREPROCESSING_PARITY_OK', installer)

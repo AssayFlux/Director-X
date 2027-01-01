@@ -203,9 +203,15 @@ class Siglip2RuntimeInstaller @Inject constructor(
 
     /** Runs both real QNN graphs with a local text and synthetic RGB image before enabling the model. */
     fun validateModelInference(modelRoot: String, tokenizerPath: String): String {
-        if (!isRuntimeInstalled()) return "RUNTIME_NOT_INSTALLED"
+        if (!isRuntimeInstalled()) {
+            clearModelValidation()
+            return "RUNTIME_NOT_INSTALLED"
+        }
         val provider = probeProvider()
-        if (provider != "QNN_PROVIDER_READY") return provider
+        if (provider != "QNN_PROVIDER_READY") {
+            clearModelValidation()
+            return provider
+        }
         return runCatching {
             val runtime = Class.forName(RUNTIME_CLASS_NAME)
             val preprocessing = runtime.getMethod("validatePreprocessingParity").invoke(null) as? String
@@ -250,12 +256,12 @@ class Siglip2RuntimeInstaller @Inject constructor(
             "MODEL_VALIDATED"
         }.getOrElse { failure ->
             val root = failure.cause ?: failure
-            preferences.edit().remove(MODEL_VALIDATED_KEY).apply()
+            // A failed self-test must release both sessions and the QNN provider;
+            // otherwise a retry can reuse a partially validated graph and retain
+            // hundreds of megabytes of native allocations.
+            clearModelValidation()
             _state.update {
-                it.copy(
-                    modelValidated = false,
-                    errorMessage = root.message ?: "SigLIP2 QNN inference self-test failed",
-                )
+                it.copy(errorMessage = root.message ?: "SigLIP2 QNN inference self-test failed")
             }
             "MODEL_VALIDATION_ERROR:${root.message ?: root.javaClass.simpleName}"
         }
