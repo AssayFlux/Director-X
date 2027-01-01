@@ -552,6 +552,12 @@ val mitLicense = RuntimeLicenseInfo(
     licenseUrl = "https://opensource.org/license/mit/",
     projectUrl = "https://opensource.org/license/mit/",
 )
+val qualcommAiHubModelLicense = RuntimeLicenseInfo(
+    licenseName = "Qualcomm AI Hub Model License",
+    licenseText = "Qualcomm AI Hub Model License. Use and redistribution are governed by the published Qualcomm license; review and accept its terms before installing the optional QNN runtime.",
+    licenseUrl = "https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf",
+    projectUrl = "https://www.qualcomm.com/",
+)
 val bsd2License = RuntimeLicenseInfo(
     licenseName = "BSD 2-Clause License",
     licenseText = "BSD 2-Clause License. Redistribution must preserve the copyright notice, conditions, and disclaimer.",
@@ -650,13 +656,25 @@ val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("org.jspecify"), apacheLicense.forProject("https://jspecify.dev/")),
 )
 
-fun runtimeLicenseFor(group: String): RuntimeLicenseInfo? = runtimeLicensePolicies
-    .asSequence()
-    .filter { policy ->
-        policy.groupPrefixes.any { prefix -> group == prefix || group.startsWith("$prefix.") }
+fun runtimeLicenseFor(group: String, artifact: String): RuntimeLicenseInfo? {
+    // Several optional-feature artifacts share a Maven group but carry distinct
+    // licenses. Resolve those coordinates before applying broad group policies.
+    if (group == "com.qualcomm.qti" && artifact == "qnn-runtime") return qualcommAiHubModelLicense
+    if (group == "com.qualcomm.qti" && artifact == "onnxruntime-android-qnn") {
+        return mitLicense.forProject("https://github.com/onnxruntime/onnxruntime-qnn")
     }
-    .maxByOrNull { policy -> policy.groupPrefixes.maxOf { it.length } }
-    ?.license
+    if (group == "com.google.android.play" && artifact == "feature-delivery") {
+        return apacheLicense.forProject("https://developer.android.com/guide/playcore/feature-delivery")
+    }
+    if (group.startsWith("ai.djl")) return apacheLicense.forProject("https://github.com/deepjavalibrary/djl")
+    return runtimeLicensePolicies
+        .asSequence()
+        .filter { policy ->
+            policy.groupPrefixes.any { prefix -> group == prefix || group.startsWith("$prefix.") }
+        }
+        .maxByOrNull { policy -> policy.groupPrefixes.maxOf { it.length } }
+        ?.license
+}
 
 fun nativeLicenseFor(expression: String): RuntimeLicenseInfo = when (expression) {
     "Apache-2.0" -> apacheLicense
@@ -726,19 +744,39 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
     outputs.dir(runtimeNoticeGeneratedDir)
     outputs.file(reportFile)
     doLast {
-        val resolved = configurations.getByName("releaseRuntimeClasspath")
-            .incoming.resolutionResult.allComponents
-            .mapNotNull { component -> component.moduleVersion }
-            .filterNot { module -> module.group == rootProject.name && module.name == project.name }
-            .distinctBy { module -> "${module.group}:${module.name}:${module.version}" }
+        // Dynamic-feature dependencies are resolved in the feature module's
+        // runtime classpath, not the base app's releaseRuntimeClasspath. Include
+        // both graphs so optional native runtimes receive complete notices.
+        val runtimeConfigurations = listOf(
+            "app:releaseRuntimeClasspath" to configurations.getByName("releaseRuntimeClasspath"),
+            "siglip2runtime:releaseRuntimeClasspath" to project(":siglip2runtime")
+                .configurations.getByName("releaseRuntimeClasspath"),
+        )
+        val resolvedByCoordinate = linkedMapOf<String, Pair<org.gradle.api.artifacts.ModuleVersionIdentifier, MutableSet<String>>>()
+        runtimeConfigurations.forEach { (origin, configuration) ->
+            configuration.incoming.resolutionResult.allComponents
+                .mapNotNull { component -> component.moduleVersion }
+                .filterNot { module -> module.group == rootProject.name && module.name == project.name }
+                .forEach { module ->
+                    val key = "${module.group}:${module.name}:${module.version}"
+                    val existing = resolvedByCoordinate[key]
+                    if (existing == null) {
+                        resolvedByCoordinate[key] = module to mutableSetOf(origin)
+                    } else {
+                        existing.second += origin
+                    }
+                }
+        }
+        val resolved = resolvedByCoordinate.values.map { it.first }
             .sortedWith(compareBy({ it.group }, { it.name }, { it.version }))
+        val originsByCoordinate = resolvedByCoordinate.mapValues { (_, value) -> value.second.joinToString(", ") }
 
-        val unresolvedGroups = resolved
-            .map { it.group }
+        val unresolvedCoordinates = resolved
+            .filter { module -> runtimeLicenseFor(module.group, module.name) == null }
+            .map { module -> "${module.group}:${module.name}" }
             .distinct()
-            .filter { group -> runtimeLicenseFor(group) == null }
-        require(unresolvedGroups.isEmpty()) {
-            "Runtime notice policy has no license mapping for groups: ${unresolvedGroups.joinToString(", ")}"
+        require(unresolvedCoordinates.isEmpty()) {
+            "Runtime notice policy has no license mapping for coordinates: ${unresolvedCoordinates.joinToString(", ")}"
         }
 
         val registry = JsonSlurper().parse(registryFile) as Map<*, *>
@@ -786,7 +824,7 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
                 version = module.version,
                 artifact = coordinate,
                 license = requireNotNull(runtimeLicenseFor(module.group)),
-                origin = "releaseRuntimeClasspath",
+                origin = originsByCoordinate["${module.group}:${module.name}:${module.version}"] ?: "releaseRuntimeClasspath",
             )
         }
 
@@ -818,7 +856,7 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
         }
         val report = linkedMapOf<String, Any?>(
             "schemaVersion" to 1,
-            "releaseConfiguration" to "releaseRuntimeClasspath",
+            "releaseConfiguration" to "releaseRuntimeClasspath + siglip2runtime:releaseRuntimeClasspath",
             "runtimeComponentCount" to runtimeNotices.size,
             "nativeComponentCount" to 0,
             "notices" to reportEntries,
