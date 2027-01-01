@@ -6,6 +6,7 @@ on:
     branches: [Alpha]
     paths:
       - '.github/workflows/inspect-siglip2-intake.yml'
+      - 'Models/Vision/SigLIP2W8A16/source.json'
 
 permissions:
   contents: read
@@ -16,232 +17,111 @@ concurrency:
 
 jobs:
   inspect-archive:
-    name: Fetch and verify optional SigLIP2 archive
+    name: Fetch and verify official Qualcomm SigLIP2 archive
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout source without unrelated model LFS objects
+      - name: Checkout source without model LFS
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           lfs: false
           fetch-depth: 1
 
-      - name: Fetch only the pinned SigLIP2 LFS object
+      - name: Fetch and pin official Qualcomm v0.70.0 archive
         shell: bash
         run: |
           set -euo pipefail
-          file="Models/Vision/SigLIP2W8A16/siglip2-onnx-w8a16.zip"
+          file="/tmp/siglip2-qualcomm-v0.70.0.zip"
+          url="https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/siglip2/releases/v0.70.0/siglip2-onnx-w8a16.zip"
           expected_size="1379668374"
-          expected_sha="bb6d8bf9864bd6e9f721b8148c180d690e519fd49f0c24dd023e075af18df1e7"
-          git lfs install --local
-          git lfs pull --include="$file" origin "$GITHUB_SHA"
-          test -f "$file"
+          expected_sha="bc0706bfc4b4f3f05e3d9d2aa362bf72ef181e5b01979792904423e1503bbe69"
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 2400 "$url" --output "$file"
           actual_size="$(stat -c '%s' "$file")"
           actual_sha="$(sha256sum "$file" | cut -d ' ' -f 1)"
+          echo "Official archive bytes: $actual_size"
+          echo "Official archive SHA-256: $actual_sha"
           if [[ "$actual_size" != "$expected_size" || "$actual_sha" != "$expected_sha" ]]; then
-            echo "::error::SigLIP2 LFS object failed pinned size/SHA-256 verification."
-            echo "Expected: $expected_size bytes / $expected_sha"
-            echo "Actual:   $actual_size bytes / $actual_sha"
-            exit 1
-          fi
-          if head -c 80 "$file" | grep -q 'version https://git-lfs.github.com/spec/v1'; then
-            echo "::error::Git LFS pointer was not replaced by the archive."
+            echo "::error::Official Qualcomm archive failed pinned size/SHA-256 verification."
             exit 1
           fi
           echo "SIGLIP_ARCHIVE=$file" >> "$GITHUB_ENV"
 
-      - name: Fetch and independently inspect Qualcomm's published source archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          official="/tmp/siglip2-qualcomm-official.zip"
-          url="https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/siglip2/releases/v0.70.0/siglip2-onnx-w8a16.zip"
-          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 2400 "$url" --output "$official"
-          echo "SIGLIP_OFFICIAL_ARCHIVE=$official" >> "$GITHUB_ENV"
-          echo "Official archive bytes: $(stat -c '%s' "$official")"
-          echo "Official archive SHA-256: $(sha256sum "$official" | cut -d ' ' -f 1)"
-          echo "LFS archive SHA-256: $(sha256sum "$SIGLIP_ARCHIVE" | cut -d ' ' -f 1)"
-          if cmp -s "$official" "$SIGLIP_ARCHIVE"; then
-            echo "Official Qualcomm archive is byte-identical to the pinned LFS object."
-          else
-            echo "::warning::Official Qualcomm archive differs from the pinned LFS object."
-          fi
-
-      - name: Inspect Qualcomm source archive and create diagnostic manifest
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import hashlib, json, os, pathlib, stat, zipfile
-          archive = pathlib.Path(os.environ["SIGLIP_OFFICIAL_ARCHIVE"])
-          rows, errors, total = [], [], 0
-          with zipfile.ZipFile(archive) as zf:
-              infos = zf.infolist()
-              if not infos or len(infos) > 200:
-                  errors.append(f"Unexpected ZIP entry count: {len(infos)}")
-              names = [i.filename for i in infos]
-              if len(names) != len(set(names)):
-                  errors.append("ZIP contains duplicate member names")
-              for info in infos:
-                  name = info.filename
-                  parts = pathlib.PurePosixPath(name)
-                  mode = info.external_attr >> 16
-                  if parts.is_absolute() or ".." in parts.parts or "\\" in name:
-                      errors.append(f"Unsafe ZIP path: {name!r}")
-                  if stat.S_ISLNK(mode) or info.flag_bits & 0x1:
-                      errors.append(f"Symlink or encrypted member is not allowed: {name!r}")
-                  total += info.file_size
-                  row = {"path": name, "compression_method": info.compress_type,
-                         "compressed_bytes": info.compress_size, "uncompressed_bytes": info.file_size,
-                         "crc32": f"{info.CRC:08x}"}
-                  if total > 2 * 1024 * 1024 * 1024:
-                      errors.append("ZIP expands beyond the 2 GiB intake safety ceiling")
-                      rows.append(row)
-                      break
-                  if info.is_dir():
-                      row["sha256"] = None
-                  else:
-                      digest = hashlib.sha256()
-                      try:
-                          with zf.open(info, "r") as stream:
-                              for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                                  digest.update(chunk)
-                          row["sha256"] = digest.hexdigest()
-                      except Exception as exc:
-                          row["sha256"] = None
-                          row["decompression_error"] = f"{type(exc).__name__}: {exc}"
-                          errors.append(f"Member {name!r}: method={info.compress_type}, compressed={info.compress_size}, expanded={info.file_size}, crc32={info.CRC:08x}, {type(exc).__name__}: {exc}")
-                  rows.append(row)
-          digest = hashlib.sha256()
-          with archive.open("rb") as stream:
-              for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                  digest.update(chunk)
-          report = {"status": "valid" if not errors else "invalid", "source": "Qualcomm public S3 release v0.70.0",
-                    "archive": archive.name, "archive_bytes": archive.stat().st_size,
-                    "archive_sha256": digest.hexdigest(), "member_count": len(rows),
-                    "total_declared_uncompressed_bytes": total, "errors": errors, "members": rows}
-          pathlib.Path("siglip2-qualcomm-source-manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-          print(json.dumps(report, indent=2))
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("## Official Qualcomm SigLIP2 source archive\n\n")
-              summary.write(f"- Validation: **{report['status'].upper()}**\n")
-              summary.write(f"- Bytes: {report['archive_bytes']}\n")
-              summary.write(f"- SHA-256: `{report['archive_sha256']}`\n")
-              if errors:
-                  summary.write("\n### Validation errors\n")
-                  for error in errors:
-                      summary.write(f"- {error}\n")
-          PY
-
-      - name: Inspect ZIP structure and create diagnostic manifest
+      - name: Validate archive paths, decompression, member hashes and model inventory
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
           import hashlib, json, os, pathlib, stat, zipfile
           archive = pathlib.Path(os.environ["SIGLIP_ARCHIVE"])
-          max_entries = 200
-          max_uncompressed = 2 * 1024 * 1024 * 1024
-          rows, errors, total = [], [], 0
+          expected = {
+              "siglip2-onnx-w8a16/metadata.json": (2240, "710b3d1dcf69fc39df2cc6994248a9d9e2422afb3aad17a9a09fc6b4aef59094"),
+              "siglip2-onnx-w8a16/image_encoder_onnx/image_encoder.data": (370242048, "a42d1d3a7d24ce3edfdb1be41f5c17a3e3a699560ee1914c213c8cdbf1a7c912"),
+              "siglip2-onnx-w8a16/image_encoder_onnx/image_encoder.onnx": (278353, "3d5860b2f6cc26bd74b80775190bab1c2ff7433f41cb9d30a5f5d26fe4903308"),
+              "siglip2-onnx-w8a16/text_encoder_onnx/text_encoder.onnx": (256814, "a9187b77822b62ea38a8337b81230b94e990159adfd9f2f6b804425405764cf5"),
+              "siglip2-onnx-w8a16/text_encoder_onnx/text_encoder.data": (1130210304, "bfa3ac408ceff8870b2ae51a390958f2df8f6c66a54c08a7c4d4119469c36175"),
+          }
+          rows, seen, total = [], set(), 0
           with zipfile.ZipFile(archive) as zf:
               infos = zf.infolist()
-              if not infos or len(infos) > max_entries:
-                  errors.append(f"Unexpected ZIP entry count: {len(infos)}")
-              names = [i.filename for i in infos]
-              if len(names) != len(set(names)):
-                  errors.append("ZIP contains duplicate member names")
+              if len(infos) != 8:
+                  raise SystemExit(f"Expected 8 ZIP entries, found {len(infos)}")
               for info in infos:
                   name = info.filename
                   parts = pathlib.PurePosixPath(name)
                   mode = info.external_attr >> 16
                   if parts.is_absolute() or ".." in parts.parts or "\\" in name:
-                      errors.append(f"Unsafe ZIP path: {name!r}")
-                  if stat.S_ISLNK(mode):
-                      errors.append(f"ZIP symlink is not allowed: {name!r}")
-                  if info.flag_bits & 0x1:
-                      errors.append(f"Encrypted ZIP member is not allowed: {name!r}")
+                      raise SystemExit(f"Unsafe ZIP path: {name!r}")
+                  if stat.S_ISLNK(mode) or info.flag_bits & 0x1:
+                      raise SystemExit(f"Symlink/encrypted ZIP member rejected: {name!r}")
+                  if name in seen:
+                      raise SystemExit(f"Duplicate ZIP member: {name!r}")
+                  seen.add(name)
                   total += info.file_size
-                  row = {
-                      "path": name,
-                      "compression_method": info.compress_type,
-                      "compressed_bytes": info.compress_size,
-                      "uncompressed_bytes": info.file_size,
-                      "crc32": f"{info.CRC:08x}",
-                  }
-                  if total > max_uncompressed:
-                      errors.append("ZIP expands beyond the 2 GiB intake safety ceiling")
-                      break
+                  if total > 2 * 1024 * 1024 * 1024:
+                      raise SystemExit("ZIP expands beyond 2 GiB safety ceiling")
+                  row = {"path": name, "compressed_bytes": info.compress_size,
+                         "uncompressed_bytes": info.file_size, "crc32": f"{info.CRC:08x}"}
                   if info.is_dir():
                       row["sha256"] = None
-                      rows.append(row)
-                      continue
-                  digest = hashlib.sha256()
-                  try:
+                  else:
+                      digest = hashlib.sha256()
                       with zf.open(info, "r") as stream:
-                          while True:
-                              chunk = stream.read(1024 * 1024)
-                              if not chunk:
-                                  break
+                          for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                               digest.update(chunk)
                       row["sha256"] = digest.hexdigest()
-                  except Exception as exc:
-                      row["sha256"] = None
-                      row["decompression_error"] = f"{type(exc).__name__}: {exc}"
-                      errors.append(
-                          f"Member {name!r}: method={info.compress_type}, "
-                          f"compressed={info.compress_size}, expanded={info.file_size}, "
-                          f"crc32={info.CRC:08x}, {type(exc).__name__}: {exc}"
-                      )
+                      if name in expected:
+                          size, sha = expected[name]
+                          if info.file_size != size or row["sha256"] != sha:
+                              raise SystemExit(f"Pinned member mismatch: {name}")
                   rows.append(row)
-          def sha256_path(path):
-              digest = hashlib.sha256()
-              with path.open("rb") as stream:
-                  for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                      digest.update(chunk)
-              return digest.hexdigest()
+          missing = set(expected) - seen
+          if missing:
+              raise SystemExit(f"Required model members missing: {sorted(missing)}")
           report = {
-              "status": "valid" if not errors else "invalid",
-              "archive": archive.name,
+              "status": "valid",
+              "source": "Qualcomm AI Hub public S3 release v0.70.0",
               "archive_bytes": archive.stat().st_size,
-              "archive_sha256": sha256_path(archive),
+              "archive_sha256": "bc0706bfc4b4f3f05e3d9d2aa362bf72ef181e5b01979792904423e1503bbe69",
               "member_count": len(rows),
               "total_declared_uncompressed_bytes": total,
-              "errors": errors,
               "members": rows,
           }
-          pathlib.Path("siglip2-intake-manifest.json").write_text(
-              json.dumps(report, indent=2) + "\n", encoding="utf-8"
-          )
-          print(json.dumps(report, indent=2))
+          pathlib.Path("siglip2-qualcomm-source-manifest.json").write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("## SigLIP2 archive intake report\n\n")
-              summary.write(f"- Validation: **{report['status'].upper()}**\n")
-              summary.write(f"- Archive bytes: {report['archive_bytes']}\n")
-              summary.write(f"- Archive SHA-256: `{report['archive_sha256']}`\n")
-              summary.write(f"- Members: {report['member_count']}\n")
-              summary.write(f"- Declared expanded bytes: {report['total_declared_uncompressed_bytes']}\n\n")
-              if errors:
-                  summary.write("### Validation errors\n")
-                  for error in errors:
-                      summary.write(f"- {error}\n")
-              summary.write("\n| Archive member | Method | Compressed | Expanded | SHA-256 |\n|---|---:|---:|---:|---|\n")
+              summary.write("## Official Qualcomm SigLIP2 source archive\\n\\n")
+              summary.write(f"- Validation: **VALID**\\n- Bytes: {report['archive_bytes']}\\n")
+              summary.write(f"- SHA-256: `{report['archive_sha256']}`\\n- Members: {report['member_count']}\\n\\n")
+              summary.write("| Member | Expanded bytes | SHA-256 |\\n|---|---:|---|\\n")
               for row in rows:
-                  summary.write(
-                      f"| `{row['path']}` | {row['compression_method']} | "
-                      f"{row['compressed_bytes']} | {row['uncompressed_bytes']} | "
-                      f"{row.get('sha256') or 'UNAVAILABLE'} |\n"
-                  )
-          if errors:
-              print("::warning::SigLIP2 archive failed content validation; diagnostic manifest was retained.")
+                  summary.write(f"| `{row['path']}` | {row['uncompressed_bytes']} | {row.get('sha256') or 'directory'} |\\n")
+          print(json.dumps(report, indent=2))
           PY
 
-      - name: Publish intake manifest only
+      - name: Publish verified source manifest
         uses: actions/upload-artifact@v7
         with:
-          name: siglip2-intake-manifest-${{ github.run_id }}
-          path: |
-            siglip2-intake-manifest.json
-            siglip2-qualcomm-source-manifest.json
+          name: siglip2-qualcomm-source-manifest-${{ github.run_id }}
+          path: siglip2-qualcomm-source-manifest.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "model": "SigLIP2 W8A16",
+  "publisher": "Qualcomm AI Hub",
+  "release": "v0.70.0",
+  "archive_url": "https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/siglip2/releases/v0.70.0/siglip2-onnx-w8a16.zip",
+  "archive_bytes": 1379668374,
+  "archive_sha256": "bc0706bfc4b4f3f05e3d9d2aa362bf72ef181e5b01979792904423e1503bbe69",
+  "validation_run": "https://github.com/AssayFlux/Director-X/actions/runs/53086434286",
+  "previous_lfs_copy": {
+    "sha256": "bb6d8bf9864bd6e9f721b8148c180d690e519fd49f0c24dd023e075af18df1e7",
+    "status": "rejected_corrupt",
+    "reason": "text_encoder_onnx/text_encoder.data fails DEFLATE decompression with invalid stored block lengths"
+  },
+  "contents": [
+    {
+      "path": "siglip2-onnx-w8a16/metadata.json",
+      "bytes": 2240,
+      "sha256": "710b3d1dcf69fc39df2cc6994248a9d9e2422afb3aad17a9a09fc6b4aef59094"
+    },
+    {
+      "path": "siglip2-onnx-w8a16/image_encoder_onnx/image_encoder.data",
+      "bytes": 370242048,
+      "sha256": "a42d1d3a7d24ce3edfdb1be41f5c17a3e3a699560ee1914c213c8cdbf1a7c912"
+    },
+    {
+      "path": "siglip2-onnx-w8a16/image_encoder_onnx/image_encoder.onnx",
+      "bytes": 278353,
+      "sha256": "3d5860b2f6cc26bd74b80775190bab1c2ff7433f41cb9d30a5f5d26fe4903308"
+    },
+    {
+      "path": "siglip2-onnx-w8a16/text_encoder_onnx/text_encoder.onnx",
+      "bytes": 256814,
+      "sha256": "a9187b77822b62ea38a8337b81230b94e990159adfd9f2f6b804425405764cf5"
+    },
+    {
+      "path": "siglip2-onnx-w8a16/text_encoder_onnx/text_encoder.data",
+      "bytes": 1130210304,
+      "sha256": "bfa3ac408ceff8870b2ae51a390958f2df8f6c66a54c08a7c4d4119469c36175"
+    }
+  ],
+  "runtime_requirements": {
+    "onnxruntime": "1.30.0",
+    "qnn_execution_provider": "2.5.0",
+    "qairt": "2.51.0"
+  },
+  "integration_status": "source_verified_runtime_not_yet_integrated"
+}
