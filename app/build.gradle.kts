@@ -654,6 +654,11 @@ val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("jakarta.inject"), apacheLicense.forProject("https://github.com/jakartaee/inject")),
     RuntimeLicensePolicy(listOf("javax.inject"), apacheLicense.forProject("https://github.com/javax-inject/javax-inject")),
     RuntimeLicensePolicy(listOf("org.jspecify"), apacheLicense.forProject("https://jspecify.dev/")),
+    RuntimeLicensePolicy(listOf("commons-codec"), apacheLicense.forProject("https://commons.apache.org/proper/commons-codec/")),
+    RuntimeLicensePolicy(listOf("commons-io"), apacheLicense.forProject("https://commons.apache.org/proper/commons-io/")),
+    RuntimeLicensePolicy(listOf("net.java.dev.jna"), lgpl21License.forProject("https://github.com/java-native-access/jna")),
+    RuntimeLicensePolicy(listOf("org.apache.commons"), apacheLicense.forProject("https://commons.apache.org/")),
+    RuntimeLicensePolicy(listOf("org.slf4j"), mitLicense.forProject("https://www.slf4j.org/")),
 )
 
 fun runtimeLicenseFor(group: String, artifact: String): RuntimeLicenseInfo? {
@@ -756,7 +761,7 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
         runtimeConfigurations.forEach { (origin, configuration) ->
             configuration.incoming.resolutionResult.allComponents
                 .mapNotNull { component -> component.moduleVersion }
-                .filterNot { module -> module.group == rootProject.name && module.name == project.name }
+                .filterNot { module -> module.group == rootProject.name }
                 .forEach { module ->
                     val key = "${module.group}:${module.name}:${module.version}"
                     val existing = resolvedByCoordinate[key]
