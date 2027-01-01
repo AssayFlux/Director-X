@@ -4,7 +4,7 @@
 
 ## Product catalogue
 
-The Android source references the Google Play subscription product directorx with base plans plus-monthly, plus-yearly, pro-monthly and pro-yearly. It also references the separate watermark_free_export 72-hour rental option. The owner must verify exact product IDs, base-plan states, regional availability and rental configuration in the live Play Console before release.
+The Android source references the Google Play subscription product directorx with base plans plus-monthly, plus-yearly, pro-monthly and pro-yearly. It also references the separate watermark_free_export 72-hour watermark-free pass. Preferred Play configuration: an active rent purchase option with rentalPeriod PT72H and no delayed expiration period. Compatibility fallback: an active standard buy purchase option for the same one-time product. Google Play does not expose rent options to every account/region; the buy fallback lets Play process an ordinary one-time purchase while the backend grants exactly 72 hours from Google's purchaseCompletionTime and consumes the token after expiry. The Play checkout may label this fallback as a purchase rather than a rental. The owner must verify product ID, active purchase option, regional availability and price in the live Play Console before release.
 
 The rental is a distinct entitlement. It must not grant Plus/Pro tier, raise unrelated limits or unlock other paid features.
 
