@@ -157,19 +157,6 @@ class InpaintingEngine @Inject constructor(
     }
 
 
-    /** Verify the optional LaMa payload before Settings reports it as installed. */
-    suspend fun verifyModel(): Boolean = withContext(Dispatchers.IO) {
-        val verified = isVerifiedModelReady()
-        if (_modelState.value != InpaintingModelState.DOWNLOADING) {
-            _modelState.value = when {
-                verified -> InpaintingModelState.READY
-                modelFile.exists() -> InpaintingModelState.ERROR
-                else -> InpaintingModelState.NOT_DOWNLOADED
-            }
-        }
-        verified
-    }
-
     /**
      * Download the LaMa-Dilated ONNX model to device storage.
      * Warning: This model is ~174MB. Ensure sufficient storage and show download progress.
