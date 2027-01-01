@@ -61,7 +61,7 @@ jobs:
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 "${djl}/android/tokenizer-native/0.33.0/tokenizer-native-0.33.0.aar" --output siglip2-runtime-intake/tokenizer-native-0.33.0.aar
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/android/tokenizer-native/0.33.0/tokenizer-native-0.33.0.pom" --output siglip2-runtime-intake/tokenizer-native-0.33.0.pom
           find siglip2-runtime-intake -type f -print0 | sort -z | xargs -0 sha256sum
-          find siglip2-runtime-intake -type f -printf '%p %s bytes\\n' | sort
+          find siglip2-runtime-intake -type f -printf '%p %s bytes\n' | sort
 
       - name: Verify tokenizer parity and inspect QNN AAR manifests
         shell: bash
@@ -213,10 +213,27 @@ jobs:
                       "outputs": list(node.output),
                       "attributes": attrs,
                   })
+              small_initializers = []
+              for initializer in graph.graph.initializer:
+                  element_count = 1
+                  for dimension in initializer.dims:
+                      element_count *= dimension
+                  if element_count <= 16 and initializer.data_location != onnx.TensorProto.EXTERNAL:
+                      try:
+                          values = onnx.numpy_helper.to_array(initializer).tolist()
+                      except Exception:
+                          continue
+                      small_initializers.append({
+                          "name": initializer.name,
+                          "dtype": onnx.TensorProto.DataType.Name(initializer.data_type),
+                          "shape": list(initializer.dims),
+                          "values": values,
+                      })
               graph_preview[key] = {
                   "inputs": [value_info(v) for v in graph.graph.input
                              if v.name not in {x.name for x in graph.graph.initializer}],
                   "outputs": [value_info(v) for v in graph.graph.output],
+                  "small_initializers": small_initializers,
                   "first_32_nodes": nodes,
                   "normalization_nodes": [
                       {"name": n.name, "op_type": n.op_type, "inputs": list(n.input), "outputs": list(n.output)}
