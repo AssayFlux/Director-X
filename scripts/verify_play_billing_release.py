@@ -135,7 +135,10 @@ def verify_aab(
             "siglip2runtime/dex/classes.dex",
             "siglip2runtime/lib/arm64-v8a/libsiglip2_tensor_bridge.so",
             "siglip2runtime/lib/arm64-v8a/libonnxruntime_providers_qnn.so",
+            "siglip2runtime/lib/arm64-v8a/libdjl_tokenizer.so",
             "siglip2runtime/lib/arm64-v8a/libQnnSystem.so",
+            "siglip2runtime/lib/arm64-v8a/libQnnHtpPrepare.so",
+            "siglip2runtime/lib/arm64-v8a/libQnnDsp.so",
         )
         missing_feature_entries = [name for name in required_feature_entries if name not in names]
         if missing_feature_entries:
@@ -144,8 +147,16 @@ def verify_aab(
             name for name in names
             if name.startswith("siglip2runtime/lib/arm64-v8a/libQnnHtp")
         ]
-        if not qnn_htp_libraries:
-            raise RuntimeError("AAB is missing Qualcomm QNN HTP native libraries from the on-demand feature.")
+        if not any(name.endswith("Skel.so") for name in qnn_htp_libraries):
+            raise RuntimeError("AAB is missing Qualcomm QNN HTP DSP skeleton libraries from the on-demand feature.")
+        if not any(name.endswith("Stub.so") for name in qnn_htp_libraries):
+            raise RuntimeError("AAB is missing Qualcomm QNN HTP DSP stub libraries from the on-demand feature.")
+        qnn_dsp_libraries = [
+            name for name in names
+            if name.startswith("siglip2runtime/lib/arm64-v8a/libQnnDsp")
+        ]
+        if not qnn_dsp_libraries:
+            raise RuntimeError("AAB is missing Qualcomm QNN DSP libraries from the on-demand feature.")
         feature_library_names = {
             name.rsplit("/", 1)[-1] for name in required_feature_entries
             if "/lib/" in name
@@ -156,6 +167,7 @@ def verify_aab(
             and (
                 name.rsplit("/", 1)[-1] in feature_library_names
                 or name.rsplit("/", 1)[-1].startswith("libQnnHtp")
+                or name.rsplit("/", 1)[-1].startswith("libQnnDsp")
             )
         ]
         if base_feature_leaks:
