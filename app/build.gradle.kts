@@ -745,6 +745,7 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
         registryFile,
         rootProject.file("gradle/libs.versions.toml"),
         project.buildFile,
+        project(":siglip2runtime").buildFile,
     )
     outputs.dir(runtimeNoticeGeneratedDir)
     outputs.file(reportFile)
@@ -811,7 +812,7 @@ val generateRuntimeOpenSourceNotices by tasks.registering {
             if (coordinateParts.size == 2) {
                 val resolvedModule = resolved.firstOrNull {
                     it.group == coordinateParts[0] && it.name == coordinateParts[1]
-                } ?: error("Curated notice $coordinate is absent from releaseRuntimeClasspath")
+                } ?: error("Curated notice $coordinate is absent from the base/feature release runtime graphs")
                 val declaredVersion = dependency["version"] as? String ?: error("Notice dependency $coordinate has no version")
                 require(resolvedModule.version == declaredVersion) {
                     "Curated notice $coordinate is stale: registry=$declaredVersion resolved=${resolvedModule.version}"
@@ -933,7 +934,13 @@ val verifyResolvedAdvisoryFloors by tasks.registering {
     description = "Audits base and on-demand feature runtime graphs for advisory floors, version drift and wrapper integrity."
     val wrapperProperties = rootProject.file("gradle/wrapper/gradle-wrapper.properties")
     val sbomFile = layout.buildDirectory.file("reports/resolved-sbom/cyclonedx.json")
-    inputs.file(wrapperProperties)
+    inputs.files(
+        wrapperProperties,
+        project.buildFile,
+        project(":siglip2runtime").buildFile,
+        rootProject.file("gradle/libs.versions.toml"),
+        rootProject.file("scripts/capability_registry.json"),
+    )
     outputs.file(sbomFile)
     doLast {
         // A Play AAB contains both the base app and its on-demand dynamic
