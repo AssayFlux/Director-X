@@ -99,6 +99,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertNotIn('putBoolean(MODEL_VALIDATED_KEY', installer)
         self.assertIn('Os.setenv("ADSP_LIBRARY_PATH"', installer)
         self.assertIn('applicationInfo.nativeLibraryDir', installer)
+        device_support = installer[installer.index("fun isDeviceSupported()"):]
+        self.assertIn("if (Build.VERSION.SDK_INT < 31) return false", device_support)
+        self.assertLess(device_support.index("if (Build.VERSION.SDK_INT < 31)"), device_support.index("Build.SOC_MANUFACTURER"))
         self.assertIn('System.getProperty("java.library.path")', installer)
         self.assertIn('packagedNativeLibraryDirs', installer)
         self.assertNotIn('splitNativeLibraryDirs', installer)

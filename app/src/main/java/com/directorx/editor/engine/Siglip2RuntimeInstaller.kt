@@ -133,10 +133,13 @@ class Siglip2RuntimeInstaller @Inject constructor(
     }
 
     fun isDeviceSupported(): Boolean {
+        // SOC_MANUFACTURER was added in API 31. Guard before reading it so
+        // opening Settings on older supported app versions cannot throw
+        // NoSuchFieldError during the initial state calculation.
+        if (Build.VERSION.SDK_INT < 31) return false
         val manufacturer = Build.SOC_MANUFACTURER
         val qualcomm = manufacturer.equals("QTI", true) || manufacturer.equals("Qualcomm", true)
-        return Build.VERSION.SDK_INT >= 31 && qualcomm &&
-            Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }
+        return qualcomm && Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }
     }
 
     fun isRuntimeInstalled(): Boolean =
