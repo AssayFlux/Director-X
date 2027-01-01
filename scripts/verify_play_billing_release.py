@@ -90,7 +90,7 @@ def verify_sources() -> None:
         "backend.restorePurchases",
         "backend.verifyWatermarkRental",
         "isSupportedWatermarkRentalOffer",
-        'purchaseOptionId == "buy"',
+        '"buy" -> rentalPeriod == null',
     ), "Android Play Billing lifecycle")
     require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS) + (
         "isSupportedWatermarkRentalOption",
