@@ -133,6 +133,8 @@ class SettingsViewModel @Inject constructor(
     private val optionalModelJobs = mutableMapOf<String, Job>()
     private val _graniteEditModelInstalled = MutableStateFlow(false)
     val graniteEditModelInstalled: StateFlow<Boolean> = _graniteEditModelInstalled.asStateFlow()
+    private val _graniteTtmModelInstalled = MutableStateFlow(false)
+    val graniteTtmModelInstalled: StateFlow<Boolean> = _graniteTtmModelInstalled.asStateFlow()
 
     private val _projectStorage = MutableStateFlow(ProjectStorageUiState())
     val projectStorage: StateFlow<ProjectStorageUiState> = _projectStorage.asStateFlow()
@@ -224,6 +226,34 @@ class SettingsViewModel @Inject constructor(
             } else {
                 "Granite model could not be completely removed. Check device storage."
             }) }
+        }
+    }
+    fun refreshGraniteTtmModel() {
+        viewModelScope.launch {
+            _graniteTtmModelInstalled.value = withContext(Dispatchers.IO) { graniteTtmForecaster.isInstalled() }
+        }
+    }
+
+    fun importGraniteTtmModel(modelUri: Uri, manifestUri: Uri) {
+        viewModelScope.launch {
+            _projectStorage.update { it.copy(feedbackMessage = "Validating Granite TTM model and manifest…") }
+            val installed = withContext(Dispatchers.IO) { graniteTtmForecaster.install(modelUri, manifestUri) }
+            _graniteTtmModelInstalled.value = installed
+            refreshProjectStorage()
+            _projectStorage.update { it.copy(feedbackMessage = if (installed) {
+                "Granite TTM-R2 model and manifest verified and imported. Forecasting remains advisory; deterministic resource admission stays authoritative."
+            } else {
+                "Granite TTM-R2 import rejected. Check the ONNX export, pinned source revision, manifest and SHA-256."
+            }) }
+        }
+    }
+
+    fun removeGraniteTtmModel() {
+        viewModelScope.launch {
+            val removed = graniteTtmForecaster.removeModel()
+            _graniteTtmModelInstalled.value = graniteTtmForecaster.isInstalled()
+            refreshProjectStorage()
+            _projectStorage.update { it.copy(feedbackMessage = if (removed) "Removed the optional Granite TTM-R2 model and manifest." else "Granite TTM-R2 files could not be completely removed.") }
         }
     }
     fun downloadOptionalModel(id: String) {
