@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: gradle-verification-refresh-${{ github.ref }}
@@ -95,11 +96,13 @@ jobs:
           ./gradlew :siglip2runtime:dependencies --configuration releaseRuntimeClasspath --write-verification-metadata sha256 --no-daemon --console=plain
 
       - name: Commit verified dependency metadata
+        id: commit_metadata
         shell: bash
         run: |
           set -euo pipefail
           if git diff --quiet -- gradle/verification-metadata.xml; then
             echo "Dependency verification metadata is already current."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -107,6 +110,15 @@ jobs:
           git add gradle/verification-metadata.xml
           git commit -m "Refresh verified Gradle dependency checksums"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with GITHUB_TOKEN do not start other workflows. Explicitly
+      # dispatch Code Quality only when this job has committed new checksums.
+      - name: Dispatch Code Quality against refreshed Alpha
+        if: steps.commit_metadata.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run code-quality.yml --ref Alpha
 
       - name: Upload refreshed dependency verification metadata
         uses: actions/upload-artifact@v7
