@@ -384,7 +384,7 @@ fun ExportSheet(
             !membershipState.watermarkFreeExport) {
             showWatermarkOffer = true
         } else {
-            requestStartExport()
+            onStartExport()
         }
     }
     val hdrOverlaySummary by produceState(
