@@ -588,6 +588,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
     def test_release_aab_verifies_optional_siglip2_feature_and_external_model_payload(self):
         verifier = self.read("scripts/verify_play_billing_release.py")
         self.assertIn("siglip2runtime/manifest/AndroidManifest.xml", verifier)
+        self.assertIn("siglip2runtime/dex/classes.dex", verifier)
         self.assertIn("libsiglip2_tensor_bridge.so", verifier)
         self.assertIn("libonnxruntime_providers_qnn.so", verifier)
         self.assertIn("libQnnHtp.so", verifier)
