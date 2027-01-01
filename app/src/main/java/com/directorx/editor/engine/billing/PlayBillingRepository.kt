@@ -31,37 +31,6 @@ import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/**
- * Returns null only for a successful Play query. A failed query must never be
- * interpreted as an empty owned-purchase list: doing so could start a second
- * subscription while the customer's existing ownership is unknown.
- */
-internal fun billingQueryFailureMessage(
-    responseCode: Int,
-    okResponseCode: Int,
-    debugMessage: String,
-): String? = if (responseCode == okResponseCode) {
-    null
-} else {
-    debugMessage.ifBlank { "Google Play could not verify existing subscriptions (response $responseCode)." }
-}
-
-/**
- * Play rent purchase options are not exposed to every account/region.
- * A normal one-time buy option is safe because the backend still grants only
- * a server-timed 72-hour watermark-free entitlement and consumes it after expiry.
- */
-internal fun isSupportedWatermarkRentalOffer(
-    productId: String,
-    purchaseOptionId: String?,
-    rentalPeriod: String?,
-    rentalExpirationPeriod: String?,
-): Boolean = productId == "watermark_free_export" && when (purchaseOptionId) {
-    "rent" -> rentalPeriod == "PT72H" && rentalExpirationPeriod == null
-    "buy" -> rentalPeriod == null && rentalExpirationPeriod == null
-    else -> false
-}
-
 data class BillingOffer(
     val productId: String,
     val basePlanId: String,
@@ -78,21 +47,11 @@ data class BillingWatermarkOffer(
     internal val offerToken: String,
 )
 
-data class BillingRentalOffer(
-    val productId: String,
-    val purchaseOptionId: String,
-    val formattedPrice: String,
-    val rentalPeriod: String,
-    internal val details: ProductDetails,
-    internal val offerToken: String,
-)
-
 data class MembershipState(
     val tier: SubscriptionTier = SubscriptionTier.FREE,
     val expiresAt: String? = null,
     val offers: List<BillingOffer> = emptyList(),
     val watermarkOffer: BillingWatermarkOffer? = null,
-    val rentalOffer: BillingRentalOffer? = null,
     val rentalExpiresAt: String? = null,
     val watermarkFreeExport: Boolean = false,
     val busy: Boolean = false,
@@ -258,7 +217,6 @@ class PlayBillingRepository @Inject constructor(
             state.value = state.value.copy(
                 offers = offers,
                 watermarkOffer = watermarkOffer,
-                rentalOffer = null,
             )
         } catch (error: Exception) {
             state.value = state.value.copy(
@@ -368,53 +326,6 @@ class PlayBillingRepository @Inject constructor(
             }
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Watermark-free subscription could not start.")
-        }
-    }
-
-    suspend fun purchaseWatermarkRental(activity: Activity) {
-        try {
-            ensureConnected()
-            val uid = backend.ensureAnonymousUid()
-            backend.preparePlayPurchaseAccount()
-            // Reconcile any Play-owned rental before offering another one. This
-            // closes the gap where a purchase callback was missed or the app
-            // was reinstalled before the backend recorded the rental.
-            val previouslyOwned = queryOwnedOneTimePurchases()
-                .filter { it.productsList.any { product -> product.productId == "watermark_free_export" } }
-            previouslyOwned.forEach { processRentalPurchase(it, allowAccountRestore = true) }
-            if (previouslyOwned.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
-                error("A watermark-free rental payment is still pending in Google Play.")
-            }
-            val activeRental = backend.prepareWatermarkRentalRepurchase()
-            if (activeRental) {
-                refreshServerEntitlements()
-                error("Your watermark-free rental is already active. You can rent again after it expires.")
-            }
-            val stillOwned = queryOwnedOneTimePurchases()
-                .any { it.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    it.productsList.any { product -> product.productId == "watermark_free_export" } }
-            if (stillOwned) {
-                error("Google Play still reports an earlier rental as owned. Restore purchases or retry after its expiry has been processed.")
-            }
-            loadOffers()
-            val offer = state.value.rentalOffer
-                ?: error("The 72-hour watermark-free rental is not currently available in Google Play.")
-            val params = BillingFlowParams.newBuilder()
-                .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
-                .setProductDetailsParamsList(listOf(
-                    BillingFlowParams.ProductDetailsParams.newBuilder()
-                        .setProductDetails(offer.details)
-                        .setOfferToken(offer.offerToken)
-                        .build()
-                )).build()
-            val result = billingClient.launchBillingFlow(activity, params)
-            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-                state.value = state.value.copy(isError = true, message = result.debugMessage.ifBlank { "Google Play could not open rental checkout." })
-            } else {
-                state.value = state.value.copy(busy = true, isError = false, message = "Complete the 72-hour rental purchase in Google Play.")
-            }
-        } catch (error: Exception) {
-            state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Rental purchase could not start.")
         }
     }
 
@@ -589,7 +500,7 @@ class PlayBillingRepository @Inject constructor(
                 refreshServerEntitlements()
                 state.value = state.value.copy(
                     busy = false,
-                    message = if (rentalActive) "Your 72-hour watermark-free rental is verified."
+                    message = if (rentalActive) "Your previous watermark-free pass is verified."
                         else "The previous watermark-free rental has expired. You can rent again.",
                     isError = false,
                 )
