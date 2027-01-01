@@ -2,6 +2,7 @@ package ai.onnxruntime;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import androidx.annotation.Keep;
 
 /**
  * Minimal UINT16 tensor bridge for the ONNX Runtime Java API.
@@ -10,6 +11,7 @@ import java.nio.ByteOrder;
  * but its public tensor factory does not expose UINT16 creation. This class
  * wraps a C-API OrtValue created with the exact UINT16 ONNX element type.
  */
+@Keep
 public final class Siglip2Uint16TensorBridge {
     static {
         System.loadLibrary("siglip2_tensor_bridge");
