@@ -81,8 +81,8 @@ class ModelDownloadManager @Inject constructor(
         connectTimeoutMs: Int = 30_000,
         readTimeoutMs: Int = 60_000,
         wifiOnly: Boolean = false,
-        onProgress: (Float) -> Unit = {},
         onTransferProgress: (TransferProgress) -> Unit = {},
+        onProgress: (Float) -> Unit = {},
     ): DownloadResult {
         productHealthLedger?.record(HealthEvent.MODEL_DOWNLOAD_ATTEMPT)
         return try {

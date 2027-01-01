@@ -180,8 +180,8 @@ class UpscaleEngine @Inject constructor(
     suspend fun downloadModel(
         variant: UpscaleConfig.ModelVariant = UpscaleConfig.ModelVariant.X4PLUS,
         wifiOnly: Boolean = false,
-        onProgress: (Float) -> Unit = {},
         onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {},
+        onProgress: (Float) -> Unit = {},
     ): Boolean = withContext(Dispatchers.IO) {
         if (variant != UpscaleConfig.ModelVariant.X4PLUS) return@withContext false
         _modelState.value = UpscaleModelState.DOWNLOADING

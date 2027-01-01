@@ -117,8 +117,8 @@ class Siglip2ModelPackageManager @Inject constructor(
 
     suspend fun install(
         wifiOnly: Boolean,
-        onProgress: (Float, String) -> Unit = { _, _ -> },
         onTransferProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
+        onProgress: (Float, String) -> Unit = { _, _ -> },
     ) = operationMutex.withLock {
         withContext(Dispatchers.IO) {
             require(!verifyInstalledStructure()) { "SigLIP2 model package is already installed" }

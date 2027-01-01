@@ -142,8 +142,8 @@ class FrameInterpolationEngine @Inject constructor(
      */
     suspend fun downloadModel(
         wifiOnly: Boolean = false,
+        onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {},
         onProgress: (Float) -> Unit = {},
-        onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         _modelState.value = FrameInterpolationModelState.DOWNLOADING
         _downloadProgress.value = 0f

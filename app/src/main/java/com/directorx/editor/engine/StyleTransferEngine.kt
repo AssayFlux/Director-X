@@ -216,8 +216,8 @@ class StyleTransferEngine @Inject constructor(
     suspend fun downloadStyle(
         style: StylePreset,
         wifiOnly: Boolean = false,
+        onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {},
         onProgress: (Float) -> Unit = {},
-        onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         if (!style.requiresModel) return@withContext true
         if (style != StylePreset.UDNIE) return@withContext false

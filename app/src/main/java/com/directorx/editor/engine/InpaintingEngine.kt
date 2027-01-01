@@ -165,8 +165,8 @@ class InpaintingEngine @Inject constructor(
      */
     suspend fun downloadModel(
         wifiOnly: Boolean = false,
+        onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {},
         onProgress: (Float) -> Unit = {},
-        onTransferProgress: (ModelDownloadManager.TransferProgress) -> Unit = {}
     ): Boolean = withContext(Dispatchers.IO) {
         try {
             _modelState.value = InpaintingModelState.DOWNLOADING
