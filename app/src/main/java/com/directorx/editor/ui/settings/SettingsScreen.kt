@@ -260,8 +260,13 @@ fun SettingsScreen(
     var notificationStatusRefreshKey by remember { mutableIntStateOf(0) }
 
     val projectStorage by viewModel.projectStorage.collectAsStateWithLifecycle()
+    val optionalModelPackages by viewModel.optionalModelPackages.collectAsStateWithLifecycle()
+    var pendingOptionalModelAction by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     LaunchedEffect(Unit) {
         viewModel.refreshProjectStorage()
+    }
+    LaunchedEffect(selectedCategory) {
+        if (selectedCategory == SettingsCategory.AI_STORAGE) viewModel.refreshOptionalModelPackages()
     }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -608,6 +613,128 @@ fun SettingsScreen(
                 SettingsStatusBadge(
                     text = stringResource(if (graniteTtmReady) R.string.settings_model_bundled_ready else R.string.settings_model_preparing),
                     accent = if (graniteTtmReady) LocalDirectorXColors.current.success else LocalDirectorXColors.current.warning
+                )
+            }
+        }
+        SettingsSection(
+            title = "Optional AI model packages",
+            description = "These models are not included in the base app bundle. Download only the tools you want; every package is checksum-verified before use."
+        ) {
+            SettingsToggle(
+                icon = Icons.Default.Wifi,
+                accent = LocalDirectorXColors.current.accentSecondary,
+                label = "Wi-Fi only model downloads",
+                description = "Avoid downloading large model packages over metered mobile data.",
+                checked = settings.aiModelWifiOnly,
+                onChanged = viewModel::setAiModelWifiOnly
+            )
+            optionalModelPackages.forEach { model ->
+                SettingsTile(
+                    icon = when (model.id) {
+                        "lama" -> Icons.Default.AutoFixHigh
+                        "udnie" -> Icons.Default.Palette
+                        "rife" -> Icons.Default.SlowMotionVideo
+                        "upscale" -> Icons.Default.HighQuality
+                        else -> Icons.Default.Portrait
+                    },
+                    accent = when {
+                        model.ready -> LocalDirectorXColors.current.success
+                        model.error -> LocalDirectorXColors.current.danger
+                        else -> LocalDirectorXColors.current.accentTertiary
+                    },
+                    label = model.name,
+                    description = "\${model.description} · Download \${formatStorageBytes(model.expectedBytes)}"
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        Text(
+                            text = when {
+                                model.downloading -> "Downloading \${(model.progress * 100).toInt()}%"
+                                model.ready -> "Verified · \${formatStorageBytes(model.installedBytes)} installed"
+                                model.error -> "Verification/download failed · retry available"
+                                else -> "Not installed"
+                            },
+                            color = when {
+                                model.ready -> LocalDirectorXColors.current.success
+                                model.error -> LocalDirectorXColors.current.danger
+                                else -> LocalDirectorXColors.current.subtext
+                            },
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                        if (model.downloading) {
+                            LinearProgressIndicator(
+                                progress = { model.progress.coerceIn(0f, 1f) },
+                                modifier = Modifier.widthIn(min = 88.dp, max = 132.dp),
+                                color = LocalDirectorXColors.current.accent
+                            )
+                            TextButton(onClick = { viewModel.cancelOptionalModelDownload(model.id) }) {
+                                Text("Cancel")
+                            }
+                        } else if (model.ready) {
+                            TextButton(onClick = { pendingOptionalModelAction = model.id to true }) {
+                                Text("Remove")
+                            }
+                        } else {
+                            TextButton(onClick = { pendingOptionalModelAction = model.id to false }) {
+                                Text(if (model.error) "Retry" else "Download")
+                            }
+                        }
+                    }
+                }
+            }
+            SettingsTile(
+                icon = Icons.Default.Visibility,
+                accent = LocalDirectorXColors.current.warning,
+                label = "SigLIP2 W8A16 · Vision-language model",
+                description = "Separate package planned · unavailable until archive contents, preprocessing and the compatible QNN runtime are verified."
+            ) {
+                SettingsStatusBadge(text = "Not available yet", accent = LocalDirectorXColors.current.warning)
+            }
+            SettingsTile(
+                icon = Icons.Default.Psychology,
+                accent = LocalDirectorXColors.current.warning,
+                label = "Granite 3.3 2B Instruct",
+                description = "Separate optional import · not managed by this downloader until the Android inference adapter and package integrity contract are connected."
+            ) {
+                SettingsStatusBadge(text = "Manual import / integration pending", accent = LocalDirectorXColors.current.warning)
+            }
+            SettingsTile(
+                icon = Icons.Default.Insights,
+                accent = LocalDirectorXColors.current.warning,
+                label = "Granite TTM-R2",
+                description = "Separate forecasting package · download remains unavailable until its Android provisioning and inference path are connected."
+            ) {
+                SettingsStatusBadge(text = "Integration pending", accent = LocalDirectorXColors.current.warning)
+            }
+        }
+        pendingOptionalModelAction?.let { (modelId, remove) ->
+            val model = optionalModelPackages.firstOrNull { it.id == modelId }
+            if (model != null) {
+                val requiredFreeBytes = model.expectedBytes * 2L
+                AlertDialog(
+                    onDismissRequest = { pendingOptionalModelAction = null },
+                    title = { Text(if (remove) "Remove \${model.name}?" else "Download \${model.name}?") },
+                    text = {
+                        Text(
+                            if (remove) {
+                                "This removes only the optional model file. Project media and built-in models are not affected. Installed size: \${formatStorageBytes(model.installedBytes)}."
+                            } else {
+                                "Download size: \${formatStorageBytes(model.expectedBytes)}. Keep approximately \${formatStorageBytes(requiredFreeBytes)} free for download staging and safe verification. The model will not be enabled until its checksum is verified. \${if (settings.aiModelWifiOnly) "Wi-Fi-only is enabled." else "Your current network may be metered."}"
+                            }
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            pendingOptionalModelAction = null
+                            if (remove) viewModel.removeOptionalModel(modelId)
+                            else viewModel.downloadOptionalModel(modelId)
+                        }) { Text(if (remove) "Remove model" else "Confirm download") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingOptionalModelAction = null }) { Text("Not now") }
+                    }
                 )
             }
         }
