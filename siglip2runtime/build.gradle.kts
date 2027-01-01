@@ -7,6 +7,10 @@ android {
     compileSdk = 37
     defaultConfig {
         minSdk = 31
+        // QNN HTP is an ARM64-only runtime; do not package unsupported tokenizer stubs.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
         externalNativeBuild {
             cmake { cppFlags += "-std=c++17" }
         }
