@@ -83,7 +83,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertNotIn('putBoolean(MODEL_VALIDATED_KEY', installer)
         self.assertIn('Os.setenv("ADSP_LIBRARY_PATH"', installer)
         self.assertIn('applicationInfo.nativeLibraryDir', installer)
-        self.assertIn('applicationInfo.splitNativeLibraryDirs', installer)
+        self.assertIn('val packagedNativeLibraryDirs = listOf(nativeLibraryDir)', installer)
+        self.assertNotIn('splitNativeLibraryDirs', installer)
         self.assertIn('device.device.type == OrtHardwareDeviceType.NPU', runtime)
         self.assertIn('QNN_NPU_DEVICE_UNAVAILABLE', runtime)
         validation = installer.split("fun validateModelInference", 1)[1].split("fun closeProviderSessions", 1)[0]
