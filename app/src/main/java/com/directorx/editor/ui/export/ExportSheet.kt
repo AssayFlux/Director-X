@@ -749,7 +749,7 @@ fun ExportSheet(
                 body = errorMessage?.takeIf { it.isNotBlank() } ?: stringResource(R.string.export_error_unknown),
                 secondaryBody = latestFailureDiagnostic,
                 primaryLabel = stringResource(R.string.retry),
-                onPrimary = onStartExport,
+                onPrimary = ::requestStartExport,
                 secondaryLabel = stringResource(R.string.close),
                 onSecondary = onClose,
                 // The report the engine already built for exactly this failure. Without
@@ -917,7 +917,7 @@ fun ExportSheet(
                 if (config.captureFrameOnly) {
                     onCaptureFrame()
                 } else {
-                    onStartExport()
+                    requestStartExport()
                 }
             },
             icon = primaryButtonIcon,
@@ -1696,7 +1696,7 @@ fun ExportSheet(
             ExportHistorySection(
                 entries = exportHistory.take(3),
                 onResumeExport = onResumeExport,
-                onStartAgain = onStartExport,
+                onStartAgain = ::requestStartExport,
             )
         }
 
@@ -1811,7 +1811,7 @@ fun ExportSheet(
                         // in parallel to a separate `externalFilesDir/subtitles/` dir
                         // and could race the share intent — removed to stop duplicating
                         // work and to keep the sidecar co-located with the video.
-                        onStartExport()
+                        requestStartExport()
                     }
                 },
                 icon = primaryButtonIcon,
