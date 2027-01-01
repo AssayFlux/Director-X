@@ -41,6 +41,7 @@ def verify_sources() -> None:
     billing = (ROOT / "app/src/main/java/com/directorx/editor/engine/billing/PlayBillingRepository.kt").read_text(encoding="utf-8")
     firebase_client = (ROOT / "app/src/main/java/com/directorx/editor/engine/billing/FirebasePaymentBackend.kt").read_text(encoding="utf-8")
     backend = (ROOT / "backend/functions/src/index.ts").read_text(encoding="utf-8")
+    domain = (ROOT / "backend/functions/src/domain.ts").read_text(encoding="utf-8")
     backend_package = (ROOT / "backend/functions/package.json").read_text(encoding="utf-8")
     model_installer = (ROOT / "app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt").read_text(encoding="utf-8")
     firebase_config = (ROOT / "firebase.json").read_text(encoding="utf-8")
@@ -93,9 +94,9 @@ def verify_sources() -> None:
         "watermark-free-export",
         "backend.verifyWatermarkRental",
     ), "Android Play Billing lifecycle")
+    require(domain, ("isWatermarkFreeSubscription", '"watermark-free-export"'), "Backend subscription domain mapping")
     require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS) + (
         "isWatermarkFreeSubscription",
-        "watermark-free-export",
         "isSupportedWatermarkRentalOption",
         'optionId === "buy"',
         "configuredOption.buyOption",
