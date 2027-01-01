@@ -170,15 +170,15 @@ class ModelDistributionPolicyTests(unittest.TestCase):
     def test_settings_optional_model_manager_calls_real_engine_verifiers(self):
         settings = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt")
         engines = {
-            "lama": "app/src/main/java/com/directorx/editor/engine/InpaintingEngine.kt",
-            "udnie": "app/src/main/java/com/directorx/editor/engine/StyleTransferEngine.kt",
-            "rife": "app/src/main/java/com/directorx/editor/engine/FrameInterpolationEngine.kt",
-            "upscale": "app/src/main/java/com/directorx/editor/engine/UpscaleEngine.kt",
-            "modnet": "app/src/main/java/com/directorx/editor/engine/VideoMattingEngine.kt",
+            "lama": ("app/src/main/java/com/directorx/editor/engine/InpaintingEngine.kt", "suspend fun verifyModel()"),
+            "udnie": ("app/src/main/java/com/directorx/editor/engine/StyleTransferEngine.kt", "suspend fun verifyStyleModel()"),
+            "rife": ("app/src/main/java/com/directorx/editor/engine/FrameInterpolationEngine.kt", "suspend fun verifyModel()"),
+            "upscale": ("app/src/main/java/com/directorx/editor/engine/UpscaleEngine.kt", "suspend fun verifyModel()"),
+            "modnet": ("app/src/main/java/com/directorx/editor/engine/VideoMattingEngine.kt", "suspend fun verifyModel()"),
         }
-        for model_id, path in engines.items():
+        for model_id, (path, verifier) in engines.items():
             source = self.read(path)
-            self.assertIn("suspend fun verifyModel()", source, f"{model_id} must expose checksum verification to Settings")
+            self.assertIn(verifier, source, f"{model_id} must expose checksum verification to Settings")
             self.assertIn(f'"{model_id}"', settings)
         self.assertIn("fun cancelOptionalModelDownload", settings)
         self.assertIn("fun removeOptionalModel", settings)
