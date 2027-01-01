@@ -449,9 +449,6 @@ class Siglip2RuntimeInstaller @Inject constructor(
     companion object {
         const val MODULE_NAME = "siglip2runtime"
         const val QUALCOMM_LICENSE_URL = "https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf"
-        // Verified from the pinned QNN EP, QNN runtime and DJL tokenizer AAR/JAR manifest.
-        const val RUNTIME_DOWNLOAD_BYTES = 107_107_040L
-        const val RUNTIME_NATIVE_BYTES = 260_085_708L
         private const val SIGLIP2_MEMORY_ESTIMATE_BYTES = 2_300L * 1024L * 1024L
         private const val MODEL_VALIDATED_KEY = "siglip2_model_qnn_validation_passed"
         // Changing model weights, tokenizer, Qualcomm runtime or validation code

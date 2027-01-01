@@ -113,6 +113,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("MAX_SIGLIP2_SOURCE_PIXELS = 16_000_000L", orchestrator)
         self.assertIn("MAX_SIGLIP2_SOURCE_DIMENSION = 8_192", orchestrator)
         self.assertIn("MAX_SOURCE_DIMENSION = 8_192", runtime)
+        self.assertIn("MAX_SOURCE_PIXELS = 16_000_000L", runtime)
         self.assertIn("bitmap.getPixels(sourceRows", runtime)
         self.assertNotIn("IntArray(sourceWidth * sourceHeight)", runtime)
         siglip_worker = orchestrator.split("private suspend fun executeSiglip2Worker", 1)[1].split("private suspend fun executePhaseOneWorker", 1)[0]

@@ -30,6 +30,7 @@ import ai.onnxruntime.Siglip2Uint16TensorBridge
 object Siglip2QnnRuntime {
     private const val IMAGE_SIZE = 224
     private const val MAX_SOURCE_DIMENSION = 8_192
+    private const val MAX_SOURCE_PIXELS = 16_000_000L
     private const val TOKEN_LENGTH = 64
     private const val EMBEDDING_SIZE = 768
     private const val IMAGE_OUTPUT_SCALE = 0.00001181508561291638f
@@ -421,7 +422,8 @@ object Siglip2QnnRuntime {
             val sourceHeight = bitmap.height
             require(
                 sourceWidth in 1..MAX_SOURCE_DIMENSION &&
-                    sourceHeight in 1..MAX_SOURCE_DIMENSION
+                    sourceHeight in 1..MAX_SOURCE_DIMENSION &&
+                    sourceWidth.toLong() * sourceHeight <= MAX_SOURCE_PIXELS
             ) { "Image dimensions exceed the safe SigLIP2 preprocessing limit" }
             val horizontalWeights = bilinearContributions(sourceWidth, width)
             val verticalWeights = bilinearContributions(sourceHeight, height)
