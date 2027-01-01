@@ -24,7 +24,7 @@ The current Gradle manifest contains these 17 payload files:
 | Kokoro TTS | ONNX weights + voices + tokens | Base AAB |
 | Piper Lessac | ONNX voice + tokens + English lexicon | Base AAB |
 
-The base set is exactly 17 files, including sidecars. The build verifies non-empty payloads, rejects Git LFS pointer files, and checks pinned SHA-256 digests. Do not add optional model payloads to this list merely because their files exist in `Models/`.
+The base set is exactly 17 model/sidecar payload files. The app also ships DeepFilterNet as a bundled native AAR/runtime dependency (not one of those 17 loose model files); its tool registry marks it `BUNDLED_DEPENDENCY`. The build verifies non-empty payloads, rejects Git LFS pointer files, and checks pinned SHA-256 digests. Do not add optional model payloads to this list merely because their files exist in `Models/`.
 
 ## Optional separate packages — excluded from base AAB
 
