@@ -1,0 +1,382 @@
+package com.directorx.editor.engine
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.StatFs
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+data class Siglip2ModelPackageState(
+    val installed: Boolean = false,
+    val downloading: Boolean = false,
+    val progress: Float = 0f,
+    val status: String = "Model package not installed",
+    val errorMessage: String? = null,
+    val installedBytes: Long = 0L,
+)
+
+@Singleton
+class Siglip2ModelPackageManager @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    private val operationMutex = Mutex()
+    private val _state = MutableStateFlow(Siglip2ModelPackageState())
+    val state = _state.asStateFlow()
+
+    private val modelsRoot = File(context.filesDir, "models")
+    private val installDir = File(modelsRoot, "siglip2")
+    private val archiveFile = File(context.cacheDir, "siglip2-qualcomm-v070.zip.part")
+    private val tokenizerFile = File(context.cacheDir, "siglip2-tokenizer.json.part")
+    private val stagingDir = File(modelsRoot, ".siglip2-staging")
+    private val markerFile = File(installDir, ".verified-package")
+
+    fun modelRootPath(): String = installDir.absolutePath
+    fun tokenizerPath(): String = File(installDir, "tokenizer.json").absolutePath
+
+    fun refresh() {
+        val installed = verifyInstalledStructure()
+        _state.update {
+            it.copy(
+                installed = installed,
+                installedBytes = if (installed) INSTALLED_BYTES else 0L,
+                downloading = it.downloading,
+                status = when {
+                    installed -> "SigLIP2 model and tokenizer verified"
+                    it.downloading -> it.status
+                    else -> "SigLIP2 model package not installed"
+                },
+                errorMessage = if (installed) null else it.errorMessage,
+            )
+        }
+    }
+
+    suspend fun install(
+        wifiOnly: Boolean,
+        onProgress: (Float, String) -> Unit = { _, _ -> },
+    ) = operationMutex.withLock {
+        withContext(Dispatchers.IO) {
+            require(!verifyInstalledStructure()) { "SigLIP2 model package is already installed" }
+            checkNetworkPolicy(wifiOnly)
+            modelsRoot.mkdirs()
+            val freeBytes = StatFs(context.filesDir.absolutePath).availableBytes
+            require(freeBytes >= REQUIRED_FREE_BYTES) {
+                "SigLIP2 needs at least ${formatBytes(REQUIRED_FREE_BYTES)} free for download and safe extraction; available ${formatBytes(freeBytes)}"
+            }
+            stagingDir.deleteRecursively()
+            archiveFile.delete()
+            tokenizerFile.delete()
+            _state.value = Siglip2ModelPackageState(
+                downloading = true,
+                status = "Downloading Qualcomm SigLIP2 model archive",
+            )
+            try {
+                downloadVerified(
+                    ARCHIVE_URL,
+                    archiveFile,
+                    ARCHIVE_BYTES,
+                    ARCHIVE_SHA256,
+                    0f,
+                    0.88f,
+                    "Downloading SigLIP2 model archive",
+                    onProgress,
+                )
+                downloadVerified(
+                    TOKENIZER_URL,
+                    tokenizerFile,
+                    TOKENIZER_BYTES,
+                    TOKENIZER_SHA256,
+                    0.88f,
+                    0.04f,
+                    "Downloading pinned SigLIP2 tokenizer",
+                    onProgress,
+                )
+                currentCoroutineContext().ensureActive()
+                extractAndVerify(archiveFile, stagingDir, onProgress)
+                val tokenizerTarget = File(stagingDir, "tokenizer.json")
+                tokenizerFile.copyTo(tokenizerTarget, overwrite = true)
+                verifyFile(tokenizerTarget, TOKENIZER_BYTES, TOKENIZER_SHA256)
+                File(stagingDir, ".verified-package").writeText(
+                    "schema=1\narchive_sha256=$ARCHIVE_SHA256\ntokenizer_sha256=$TOKENIZER_SHA256\n"
+                )
+                currentCoroutineContext().ensureActive()
+                installAtomically(stagingDir, installDir)
+                archiveFile.delete()
+                tokenizerFile.delete()
+                refresh()
+                _state.update { it.copy(progress = 1f, status = "SigLIP2 model and tokenizer installed and verified", errorMessage = null) }
+                onProgress(1f, "SigLIP2 model package installed and verified")
+            } catch (failure: Throwable) {
+                stagingDir.deleteRecursively()
+                archiveFile.delete()
+                tokenizerFile.delete()
+                _state.update {
+                    it.copy(
+                        installed = false,
+                        downloading = false,
+                        progress = 0f,
+                        status = if (failure is kotlinx.coroutines.CancellationException) "SigLIP2 download canceled" else "SigLIP2 package verification failed",
+                        errorMessage = if (failure is kotlinx.coroutines.CancellationException) null else failure.message ?: "SigLIP2 download failed",
+                    )
+                }
+                throw failure
+            } finally {
+                archiveFile.delete()
+                tokenizerFile.delete()
+            }
+        }
+    }
+
+    suspend fun remove(): Long = operationMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val bytes = directoryBytes(installDir)
+            val removed = installDir.deleteRecursively()
+            require(removed || !installDir.exists()) { "Could not completely remove the SigLIP2 package" }
+            refresh()
+            bytes
+        }
+    }
+
+    private suspend fun downloadVerified(
+        sourceUrl: String,
+        destination: File,
+        expectedBytes: Long,
+        expectedSha256: String,
+        progressStart: Float,
+        progressSpan: Float,
+        label: String,
+        onProgress: (Float, String) -> Unit,
+    ) {
+        val connection = (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 30_000
+            readTimeout = 60_000
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+            setRequestProperty("Accept-Encoding", "identity")
+            setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
+        }
+        try {
+            connection.connect()
+            val statusCode = connection.responseCode
+            if (statusCode != HttpURLConnection.HTTP_OK) {
+                throw IOException("Model host returned HTTP $statusCode")
+            }
+            val contentLength = connection.contentLengthLong
+            require(contentLength <= 0L || contentLength == expectedBytes) {
+                "Model host returned an unexpected content length"
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            var total = 0L
+            destination.parentFile?.mkdirs()
+            BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
+                FileOutputStream(destination).use { fileOutput ->
+                    BufferedOutputStream(fileOutput, BUFFER_SIZE).use { output ->
+                        val buffer = ByteArray(BUFFER_SIZE)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= expectedBytes) { "Download exceeded the pinned model size" }
+                            digest.update(buffer, 0, count)
+                            output.write(buffer, 0, count)
+                            if (total % PROGRESS_INTERVAL < count) {
+                                val fraction = (total.toDouble() / expectedBytes).toFloat().coerceIn(0f, 1f)
+                                val progress = progressStart + progressSpan * fraction
+                                _state.update { it.copy(downloading = true, progress = progress, status = label) }
+                                onProgress(progress, label)
+                            }
+                        }
+                        output.flush()
+                        fileOutput.fd.sync()
+                    }
+                }
+            }
+            require(total == expectedBytes) { "Downloaded size mismatch: expected $expectedBytes, got $total" }
+            val actualHash = digest.digest().toHex()
+            require(actualHash.equals(expectedSha256, ignoreCase = true)) {
+                "SHA-256 mismatch for downloaded SigLIP2 package component"
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private suspend fun extractAndVerify(
+        archive: File,
+        destination: File,
+        onProgress: (Float, String) -> Unit,
+    ) {
+        destination.deleteRecursively()
+        require(destination.mkdirs() || destination.isDirectory) { "Could not create model staging directory" }
+        ZipFile(archive).use { zip ->
+            val entries = zip.entries().toList()
+            val names = entries.map { it.name }
+            require(names.size == 8 && names.toSet().size == names.size) {
+                "SigLIP2 archive entry count or uniqueness check failed"
+            }
+            val expectedDirectories = setOf(
+                "siglip2-onnx-w8a16/",
+                "siglip2-onnx-w8a16/image_encoder_onnx/",
+                "siglip2-onnx-w8a16/text_encoder_onnx/",
+            )
+            require(names.filter { it.endsWith("/") }.toSet() == expectedDirectories) {
+                "SigLIP2 archive directory layout changed"
+            }
+            val fileEntries = entries.filterNot { it.isDirectory }
+            require(fileEntries.map { it.name }.toSet() == EXPECTED_MEMBERS.keys) {
+                "SigLIP2 archive contains unexpected or missing model files"
+            }
+            var extracted = 0L
+            for (entry in fileEntries) {
+                currentCoroutineContext().ensureActive()
+                validateEntryName(entry.name)
+                val expected = EXPECTED_MEMBERS.getValue(entry.name)
+                require(entry.size == expected.bytes) { "Unexpected size for ${entry.name}" }
+                val target = File(destination, entry.name)
+                val root = destination.canonicalFile
+                require(target.canonicalPath.startsWith(root.path + File.separator)) {
+                    "Unsafe model archive entry path"
+                }
+                target.parentFile?.mkdirs()
+                val digest = MessageDigest.getInstance("SHA-256")
+                var written = 0L
+                zip.getInputStream(entry).use { input ->
+                    FileOutputStream(target).use { fileOutput ->
+                        BufferedOutputStream(fileOutput, BUFFER_SIZE).use { output ->
+                            val buffer = ByteArray(BUFFER_SIZE)
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                written += count
+                                require(written <= expected.bytes) { "Expanded model member exceeded its pinned size" }
+                                digest.update(buffer, 0, count)
+                                output.write(buffer, 0, count)
+                            }
+                            output.flush()
+                            fileOutput.fd.sync()
+                        }
+                    }
+                }
+                require(written == expected.bytes && digest.digest().toHex().equals(expected.sha256, true)) {
+                    "Model member checksum verification failed: ${entry.name}"
+                }
+                extracted += written
+                val progress = (0.92f + 0.07f * extracted.toFloat() / MODEL_UNCOMPRESSED_BYTES).coerceIn(0.92f, 0.99f)
+                _state.update { it.copy(progress = progress, status = "Verifying SigLIP2 model files") }
+                onProgress(progress, "Verifying SigLIP2 model files")
+            }
+            require(extracted == MODEL_UNCOMPRESSED_BYTES) { "SigLIP2 extracted model size mismatch" }
+        }
+    }
+
+    private fun installAtomically(staging: File, target: File) {
+        val backup = File(modelsRoot, ".siglip2-previous")
+        backup.deleteRecursively()
+        if (target.exists()) {
+            require(target.renameTo(backup)) { "Could not stage the previous SigLIP2 installation" }
+        }
+        if (!staging.renameTo(target)) {
+            if (backup.exists()) backup.renameTo(target)
+            throw IOException("Could not atomically activate the verified SigLIP2 package")
+        }
+        backup.deleteRecursively()
+    }
+
+    private fun verifyInstalledStructure(): Boolean {
+        if (!markerFile.isFile || !File(installDir, "tokenizer.json").isFile) return false
+        val marker = runCatching { markerFile.readText() }.getOrNull() ?: return false
+        if (!marker.contains("archive_sha256=$ARCHIVE_SHA256") ||
+            !marker.contains("tokenizer_sha256=$TOKENIZER_SHA256")) return false
+        return EXPECTED_MEMBERS.all { (path, expected) ->
+            val file = File(installDir, path)
+            file.isFile && file.length() == expected.bytes
+        } && File(installDir, "tokenizer.json").length() == TOKENIZER_BYTES
+    }
+
+    private fun verifyFile(file: File, expectedBytes: Long, expectedSha256: String) {
+        require(file.isFile && file.length() == expectedBytes) { "SigLIP2 tokenizer size mismatch" }
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered(BUFFER_SIZE).use { input ->
+            val buffer = ByteArray(BUFFER_SIZE)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        require(digest.digest().toHex().equals(expectedSha256, true)) { "SigLIP2 tokenizer SHA-256 mismatch" }
+    }
+
+    private fun validateEntryName(name: String) {
+        require(!name.startsWith("/") && !name.contains('\\') && !name.contains(':')) {
+            "Unsafe SigLIP2 archive path"
+        }
+        val segments = name.split('/')
+        require(segments.none { it.isEmpty() || it == "." || it == ".." }) {
+            "Unsafe SigLIP2 archive path"
+        }
+    }
+
+    private fun checkNetworkPolicy(wifiOnly: Boolean) {
+        if (!wifiOnly) return
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = connectivity.activeNetwork ?: throw IOException("No active network connection")
+        val capabilities = connectivity.getNetworkCapabilities(network)
+            ?: throw IOException("Could not inspect the active network")
+        require(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
+            "Wi-Fi-only model downloads are enabled. Connect to an unmetered network and retry."
+        }
+    }
+
+    private fun directoryBytes(directory: File): Long =
+        if (!directory.exists()) 0L else directory.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    private fun formatBytes(bytes: Long): String =
+        String.format(java.util.Locale.ROOT, "%.2f GB", bytes / 1_000_000_000.0)
+
+    private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+
+    private data class Member(val bytes: Long, val sha256: String)
+
+    companion object {
+        const val ARCHIVE_URL = "https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/siglip2/releases/v0.70.0/siglip2-onnx-w8a16.zip"
+        const val ARCHIVE_BYTES = 1_379_668_374L
+        const val ARCHIVE_SHA256 = "bc0706bfc4b4f3f05e3d9d2aa362bf72ef181e5b01979792904423e1503bbe69"
+        const val TOKENIZER_URL = "https://huggingface.co/google/siglip2-base-patch16-224/resolve/02c35f2c035e0ed4a367fb10a892c1fe2a3f364e/tokenizer.json"
+        const val TOKENIZER_BYTES = 34_363_039L
+        const val TOKENIZER_SHA256 = "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"
+        const val REQUIRED_FREE_BYTES = 3_500_000_000L
+        const val INSTALLED_BYTES = 1_535_352_798L
+        private const val MODEL_UNCOMPRESSED_BYTES = 1_500_989_759L
+        private const val BUFFER_SIZE = 1024 * 1024
+        private const val PROGRESS_INTERVAL = 4L * 1024L * 1024L
+        private val EXPECTED_MEMBERS = mapOf(
+            "siglip2-onnx-w8a16/metadata.json" to Member(2_240L, "710b3d1dcf69fc39df2cc6994248a9d9e2422afb3aad17a9a09fc6b4aef59094"),
+            "siglip2-onnx-w8a16/image_encoder_onnx/image_encoder.data" to Member(370_242_048L, "a42d1d3a7d24ce3edfdb1be41f5c17a3e3a699560ee1914c213c8cdbf1a7c912"),
+            "siglip2-onnx-w8a16/image_encoder_onnx/image_encoder.onnx" to Member(278_353L, "3d5860b2f6cc26bd74b80775190bab1c2ff7433f41cb9d30a5f5d26fe4903308"),
+            "siglip2-onnx-w8a16/text_encoder_onnx/text_encoder.onnx" to Member(256_814L, "a9187b77822b62ea38a8337b81230b94e990159adfd9f2f6b804425405764cf5"),
+            "siglip2-onnx-w8a16/text_encoder_onnx/text_encoder.data" to Member(1_130_210_304L, "bfa3ac408ceff8870b2ae51a390958f2df8f6c66a54c08a7c4d4119469c36175"),
+        )
+    }
+}
