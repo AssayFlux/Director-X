@@ -169,17 +169,24 @@ class PlayBillingRepository @Inject constructor(
 
         // Existing purchase verification needs Firebase. Keep its failure separate
         // from product discovery so valid Play offers remain visible.
+        var purchaseQueryFailure: String? = null
         if (backend.isConfigured) {
             try {
                 refreshPlayPurchases()
+            } catch (error: Exception) {
+                // A failed Play-owned-purchase query is not a Firebase outage,
+                // and does not invalidate successful product discovery.
+                purchaseQueryFailure = error.message ?: "Could not refresh Google Play purchase status."
+            }
+            try {
                 refreshServerEntitlements()
             } catch (error: Exception) {
-                backendFailure = backendFailure ?: (error.message ?: "Could not verify existing purchases.")
+                backendFailure = backendFailure ?: (error.message ?: "Could not refresh Firebase entitlements.")
                 state.value = state.value.copy(backendAvailable = false, backendMessage = backendFailure)
             }
         }
 
-        val message = backendFailure ?: billingFailure
+        val message = backendFailure ?: billingFailure ?: purchaseQueryFailure
         state.value = state.value.copy(
             busy = false,
             backendConfigured = backend.isConfigured,
