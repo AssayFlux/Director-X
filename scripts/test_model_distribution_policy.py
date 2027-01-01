@@ -73,7 +73,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertNotIn("Granite3.3-2B-Instruct", workflow)
         self.assertNotIn("SigLIP2W8A16", workflow)
         self.assertIn("- name: Execute Android quality gates", workflow)
-        self.assertIn(":app:testQaUnitTest :app:compileQaKotlin :siglip2runtime:compileQaKotlin :siglip2runtime:lintQa :app:verifyResolvedAdvisoryFloors :app:lintQa", workflow)
+        self.assertIn(":app:testQaUnitTest :app:compileQaKotlin :siglip2runtime:compileQaKotlin :siglip2runtime:lintAnalyzeQa :app:verifyResolvedAdvisoryFloors :app:lintQa", workflow)
         self.assertIn("- name: Publish diagnostic reports", workflow)
         self.assertIn("- name: Run QA instrumentation suite on Android 15", workflow)
 
