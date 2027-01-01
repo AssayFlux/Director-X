@@ -263,6 +263,25 @@ class GraniteTtmForecaster @Inject constructor(
         }
     }
 
+    /** Remove only the owner-imported optional forecast model and its manifest. */
+    suspend fun removeModel(): Boolean = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            closeSessionLocked()
+            val existed = modelFile.exists() || manifestFile.exists()
+            val removed = (!modelFile.exists() || modelFile.delete()) &&
+                (!manifestFile.exists() || manifestFile.delete()) &&
+                (!File(modelDirectory, "model.onnx.installing").exists() || File(modelDirectory, "model.onnx.installing").delete()) &&
+                (!File(modelDirectory, "manifest.installing").exists() || File(modelDirectory, "manifest.installing").delete()) &&
+                (!File(modelDirectory, "model.onnx.previous").exists() || File(modelDirectory, "model.onnx.previous").delete()) &&
+                (!File(modelDirectory, "manifest.previous").exists() || File(modelDirectory, "manifest.previous").delete())
+            manifest = null
+            verifiedInstall = false
+            telemetryWindow.clear()
+            _latestForecast.value = null
+            removed && (!existed || (!modelFile.exists() && !manifestFile.exists()))
+        }
+    }
+
     override fun close() = synchronized(lock) { closeSessionLocked() }
 
     private fun closeSessionLocked() {
