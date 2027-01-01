@@ -83,8 +83,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         model_contract = json.loads(self.read("Models/Vision/SigLIP2W8A16/model-contract.json"))
         self.assertEqual(source_contract["contract"]["preprocessing"]["resample"], "bilinear")
         self.assertEqual(model_contract["preprocessing"]["resample"], "bilinear")
-        self.assertNotIn("RUNTIME_DOWNLOAD_BYTES", installer)
-        self.assertNotIn("RUNTIME_NATIVE_BYTES", installer)
+        # These are verified archive/native payload totals, not a promise of
+        # the compressed Play split's final download size.
+        self.assertIn("RUNTIME_DOWNLOAD_BYTES", installer)
+        self.assertIn("RUNTIME_NATIVE_BYTES", installer)
         settings = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt")
         self.assertNotIn("Siglip2RuntimeInstaller.RUNTIME_DOWNLOAD_BYTES", settings)
         self.assertNotIn("Siglip2RuntimeInstaller.RUNTIME_NATIVE_BYTES", settings)
