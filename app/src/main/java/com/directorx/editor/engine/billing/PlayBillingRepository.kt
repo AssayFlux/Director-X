@@ -333,6 +333,44 @@ class PlayBillingRepository @Inject constructor(
     }
 
  
+    suspend fun purchaseWatermarkFreeSubscription(activity: Activity) {
+        try {
+            ensureConnected()
+            val uid = backend.ensureAnonymousUid()
+            backend.preparePlayPurchaseAccount()
+            refreshServerEntitlements()
+            if (state.value.tier != SubscriptionTier.FREE) {
+                error("Watermark-free export is already included with your Plus or Pro membership.")
+            }
+            loadOffers()
+            val offer = state.value.watermarkOffer
+                ?: error("The monthly watermark-free export plan is not currently available in Google Play.")
+            val owned = queryOwnedPurchases().filter { purchase ->
+                purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                    purchase.productsList.any { it.productId == "directorx" }
+            }
+            if (owned.isNotEmpty()) {
+                error("An existing Director X subscription is associated with this Play account. Manage it in Google Play instead of replacing it with the watermark-only plan.")
+            }
+            val params = BillingFlowParams.newBuilder()
+                .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
+                .setProductDetailsParamsList(listOf(
+                    BillingFlowParams.ProductDetailsParams.newBuilder()
+                        .setProductDetails(offer.details)
+                        .setOfferToken(offer.offerToken)
+                        .build()
+                )).build()
+            val result = billingClient.launchBillingFlow(activity, params)
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                state.value = state.value.copy(isError = true, message = result.debugMessage.ifBlank { "Google Play could not open checkout." })
+            } else {
+                state.value = state.value.copy(busy = true, isError = false, message = "Complete the monthly watermark-free subscription checkout in Google Play.")
+            }
+        } catch (error: Exception) {
+            state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Watermark-free subscription could not start.")
+        }
+    }
+
     suspend fun purchaseWatermarkRental(activity: Activity) {
         try {
             ensureConnected()
