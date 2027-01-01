@@ -136,16 +136,33 @@ data class BillingProductConfig(
 /** Subscription mapping for every AI tool dispatched by AiToolsDelegate.runAiTool, including Pro Tap-to-Segment. */
 object AiToolEntitlementPolicy {
     private val plusTools = setOf(
-        "auto_captions", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
+        "auto_captions", "style_transfer", "face_track", "smart_reframe",
     )
     private val proTools = setOf(
         "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace", "tap_segment",
     )
     private val freeTools = setOf(
-        "scene_detect", "smart_crop", "auto_color", "stabilize", "denoise", "track_motion", "remove_bg",
+        "scene_detect", "smart_crop", "auto_color", "stabilize", "ai_stabilize",
+        "denoise", "track_motion", "remove_bg",
     )
 
     val supportedToolIds: Set<String> = plusTools + proTools + freeTools
+
+    /**
+     * Plus includes the lighter advanced tools, but bounds expensive source processing
+     * per invocation. Pro has no subscription-level duration cap; device/engine safety
+     * limits still apply. Free basic tools are not quota-limited by this policy.
+     */
+    fun maximumInputDurationMs(toolId: String, tier: SubscriptionTier): Long? {
+        if (tier != SubscriptionTier.PLUS || toolId !in plusTools) return null
+        return when (toolId) {
+            "auto_captions" -> 10 * 60_000L
+            "style_transfer" -> 2 * 60_000L
+            "face_track" -> 5 * 60_000L
+            "smart_reframe" -> 10 * 60_000L
+            else -> null
+        }
+    }
 
     /** Unknown IDs are not Free: callers must reject them before dispatch. */
     fun isSupportedTool(toolId: String): Boolean = toolId in supportedToolIds
