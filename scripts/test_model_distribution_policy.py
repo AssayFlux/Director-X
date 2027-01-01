@@ -167,6 +167,23 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("MADAM/models/GraniteTTM", matrix)
         self.assertIn("blocked", matrix.lower())
 
+    def test_settings_optional_model_manager_calls_real_engine_verifiers(self):
+        settings = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt")
+        engines = {
+            "lama": "app/src/main/java/com/directorx/editor/engine/InpaintingEngine.kt",
+            "udnie": "app/src/main/java/com/directorx/editor/engine/StyleTransferEngine.kt",
+            "rife": "app/src/main/java/com/directorx/editor/engine/FrameInterpolationEngine.kt",
+            "upscale": "app/src/main/java/com/directorx/editor/engine/UpscaleEngine.kt",
+            "modnet": "app/src/main/java/com/directorx/editor/engine/VideoMattingEngine.kt",
+        }
+        for model_id, path in engines.items():
+            source = self.read(path)
+            self.assertIn("suspend fun verifyModel()", source, f"{model_id} must expose checksum verification to Settings")
+            self.assertIn(f'"{model_id}"', settings)
+        self.assertIn("fun cancelOptionalModelDownload", settings)
+        self.assertIn("fun removeOptionalModel", settings)
+
+
     def test_lama_source_record_matches_apache_model_license_and_optional_delivery(self):
         source = self.read("Models/Inpainting/LamaDilated/Source.txt")
         self.assertIn("Apache-2.0", source)
