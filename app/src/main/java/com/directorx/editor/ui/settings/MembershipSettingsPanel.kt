@@ -156,9 +156,16 @@ fun MembershipSettingsPanel(
     ) {
         Text(stringResource(R.string.membership_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Text(
-            if (state.backendConfigured) stringResource(R.string.membership_checked_service)
-            else stringResource(R.string.membership_not_configured),
+            when {
+                state.backendAvailable == true -> stringResource(R.string.membership_checked_service)
+                state.backendConfigured && state.backendAvailable == false ->
+                    state.backendMessage ?: stringResource(R.string.membership_backend_unavailable)
+                state.backendConfigured -> stringResource(R.string.membership_backend_checking)
+                else -> stringResource(R.string.membership_not_configured)
+            },
             style = MaterialTheme.typography.bodyMedium,
+            color = if (state.backendAvailable == false) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             when (state.playBillingAvailable) {
