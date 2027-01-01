@@ -43,6 +43,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.directorx.editor.ui.settings.MembershipViewModel
+import com.directorx.editor.engine.billing.SubscriptionTier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -372,6 +376,17 @@ fun ExportSheet(
         )
     }
     val context = LocalContext.current
+    val membershipViewModel: MembershipViewModel = hiltViewModel()
+    val membershipState by membershipViewModel.state.collectAsStateWithLifecycle()
+    var showWatermarkOffer by remember { mutableStateOf(false) }
+    fun requestStartExport() {
+        if (videoModeEnabled && membershipState.tier == SubscriptionTier.FREE &&
+            !membershipState.watermarkFreeExport) {
+            showWatermarkOffer = true
+        } else {
+            requestStartExport()
+        }
+    }
     val hdrOverlaySummary by produceState(
         initialValue = fallbackHdrOverlaySummary,
         textOverlays,
@@ -517,6 +532,50 @@ fun ExportSheet(
     val containerShape = when (presentation) {
         ExportSheetPresentation.BOTTOM_SHEET -> RoundedCornerShape(topStart = Radius.xxl, topEnd = Radius.xxl)
         ExportSheetPresentation.EMBEDDED_PANE -> RoundedCornerShape(topStart = Radius.xxl, bottomStart = Radius.xxl)
+    }
+
+    if (showWatermarkOffer) {
+        val offer = membershipState.watermarkOffer
+        AlertDialog(
+            onDismissRequest = {
+                showWatermarkOffer = false
+                onStartExport()
+            },
+            title = { Text(stringResource(R.string.export_watermark_offer_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.export_watermark_offer_description))
+                    if (offer != null) {
+                        Text(stringResource(R.string.export_watermark_offer_price, offer.formattedPrice))
+                    } else {
+                        Text(stringResource(R.string.export_watermark_offer_unavailable))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = offer != null && membershipState.backendConfigured && !membershipState.busy,
+                    onClick = {
+                        showWatermarkOffer = false
+                        (context as? android.app.Activity)?.let {
+                            membershipViewModel.purchaseWatermarkFreeSubscription(it)
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.export_watermark_offer_subscribe))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showWatermarkOffer = false
+                        onStartExport()
+                    },
+                ) {
+                    Text(stringResource(R.string.export_watermark_offer_next_time))
+                }
+            },
+        )
     }
 
     if (showClearAiLedgerConfirm) {
