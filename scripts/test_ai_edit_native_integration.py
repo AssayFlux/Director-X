@@ -576,5 +576,16 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         )
 
 
+    def test_siglip2_runtime_download_obeys_wifi_only_policy(self):
+        package_manager = self.read("app/src/main/java/com/directorx/editor/engine/Siglip2ModelPackageManager.kt")
+        view_model = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt")
+        self.assertIn("fun requireDownloadNetworkPolicy(wifiOnly: Boolean)", package_manager)
+        self.assertIn("NetworkCapabilities.NET_CAPABILITY_NOT_METERED", package_manager)
+        self.assertGreaterEqual(
+            view_model.count("allowSiglip2RuntimeDownload(settings.aiModelWifiOnly)"),
+            2,
+        )
+        self.assertIn("if (!settings.optionalAiModelDownloadsEnabled)", view_model)
+
 if __name__ == "__main__":
     unittest.main()
