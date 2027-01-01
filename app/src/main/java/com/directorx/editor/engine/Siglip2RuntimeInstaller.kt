@@ -18,6 +18,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import java.util.UUID
+import com.directorx.editor.nativeengine.MoliEngineBridge
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -39,6 +42,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
     @ApplicationContext context: Context,
 ) {
     private val appContext = context.applicationContext
+    private val modelAccessMutex = Mutex()
     private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
     private val manager: SplitInstallManager? = runCatching {
         SplitInstallManagerFactory.create(appContext)
@@ -206,7 +210,15 @@ class Siglip2RuntimeInstaller @Inject constructor(
     }
 
     /** Runs both real QNN graphs with a local text and synthetic RGB image before enabling the model. */
-    fun validateModelInference(modelRoot: String, tokenizerPath: String): String {
+    suspend fun validateModelInference(modelRoot: String, tokenizerPath: String): String =
+        withModelAccess { validateModelInferenceLocked(modelRoot, tokenizerPath) }
+
+    /**
+     * Reserve QNN's peak session memory from MADAM while the two model graphs
+     * are opened and exercised. Sessions are closed before the reservation is
+     * released; the MOLI worker obtains its own reservation for each inference.
+     */
+    private fun validateModelInferenceLocked(modelRoot: String, tokenizerPath: String): String {
         if (!isRuntimeInstalled()) {
             clearModelValidation()
             return "RUNTIME_NOT_INSTALLED"
@@ -216,58 +228,94 @@ class Siglip2RuntimeInstaller @Inject constructor(
             clearModelValidation()
             return provider
         }
-        return runCatching {
-            val runtime = Class.forName(RUNTIME_CLASS_NAME)
-            val preprocessing = runtime.getMethod("validatePreprocessingParity").invoke(null) as? String
-            check(preprocessing == "PREPROCESSING_PARITY_OK") {
-                preprocessing ?: "SigLIP2 preprocessing parity check failed"
-            }
-            val tokenizerParity = runtime.getMethod(
-                "validateTokenizerParity", String::class.java
-            ).invoke(null, tokenizerPath) as? String
-            check(tokenizerParity == "TOKENIZER_PARITY_OK") {
-                tokenizerParity ?: "SigLIP2 Android tokenizer parity check failed"
-            }
-            val open = runtime.getMethod("openModel", String::class.java)
-            val opened = open.invoke(null, modelRoot) as? String
-            check(opened == "MODEL_READY") { opened ?: "QNN model session did not open" }
-
-            val text = runtime.getMethod(
-                "embedText", String::class.java, String::class.java, String::class.java
-            ).invoke(null, modelRoot, tokenizerPath, "a colorful test image") as FloatArray
-            validateEmbedding(text, "text")
-
-            val bitmap = Bitmap.createBitmap(224, 224, Bitmap.Config.ARGB_8888)
-            try {
-                val pixels = IntArray(224 * 224) { index ->
-                    val x = index % 224
-                    val y = index / 224
-                    val red = (x * 255 / 223) and 0xff
-                    val green = (y * 255 / 223) and 0xff
-                    val blue = ((x + y) * 255 / 446) and 0xff
-                    (0xff shl 24) or (red shl 16) or (green shl 8) or blue
-                }
-                bitmap.setPixels(pixels, 0, 224, 0, 0, 224, 224)
-                val image = runtime.getMethod(
-                    "embedImage", String::class.java, Bitmap::class.java
-                ).invoke(null, modelRoot, bitmap) as FloatArray
-                validateEmbedding(image, "image")
-            } finally {
-                bitmap.recycle()
-            }
-            preferences.edit().putString(MODEL_VALIDATED_KEY, MODEL_VALIDATION_FINGERPRINT).apply()
-            _state.update { it.copy(providerReady = true, modelValidated = true, errorMessage = null) }
-            "MODEL_VALIDATED"
-        }.getOrElse { failure ->
-            val root = failure.cause ?: failure
-            // A failed self-test must release both sessions and the QNN provider;
-            // otherwise a retry can reuse a partially validated graph and retain
-            // hundreds of megabytes of native allocations.
+        if (!MoliEngineBridge.isLoaded()) {
             clearModelValidation()
-            _state.update {
-                it.copy(errorMessage = root.message ?: "SigLIP2 QNN inference self-test failed")
+            return "MADAM_MEMORY_ADMISSION_UNAVAILABLE"
+        }
+
+        val reservationId = "siglip2-validation-${UUID.randomUUID()}"
+        val admission = runCatching {
+            MoliEngineBridge.acquireExternalMemory(reservationId, SIGLIP2_MEMORY_ESTIMATE_BYTES)
+        }.getOrElse { failure ->
+            clearModelValidation()
+            return "MADAM_MEMORY_ADMISSION_ERROR:${failure.message ?: failure.javaClass.simpleName}"
+        }
+        if (admission.isNotBlank()) {
+            clearModelValidation()
+            return "MADAM_MEMORY_ADMISSION_DENIED:$admission"
+        }
+
+        var reservationReleased = false
+        val result = try {
+            runCatching {
+                val runtime = Class.forName(RUNTIME_CLASS_NAME)
+                val preprocessing = runtime.getMethod("validatePreprocessingParity").invoke(null) as? String
+                check(preprocessing == "PREPROCESSING_PARITY_OK") {
+                    preprocessing ?: "SigLIP2 preprocessing parity check failed"
+                }
+                val tokenizerParity = runtime.getMethod(
+                    "validateTokenizerParity", String::class.java
+                ).invoke(null, tokenizerPath) as? String
+                check(tokenizerParity == "TOKENIZER_PARITY_OK") {
+                    tokenizerParity ?: "SigLIP2 Android tokenizer parity check failed"
+                }
+                val open = runtime.getMethod("openModel", String::class.java)
+                val opened = open.invoke(null, modelRoot) as? String
+                check(opened == "MODEL_READY") { opened ?: "QNN model session did not open" }
+
+                val text = runtime.getMethod(
+                    "embedText", String::class.java, String::class.java, String::class.java
+                ).invoke(null, modelRoot, tokenizerPath, "a colorful test image") as FloatArray
+                validateEmbedding(text, "text")
+
+                val bitmap = Bitmap.createBitmap(224, 224, Bitmap.Config.ARGB_8888)
+                try {
+                    val pixels = IntArray(224 * 224) { index ->
+                        val x = index % 224
+                        val y = index / 224
+                        val red = (x * 255 / 223) and 0xff
+                        val green = (y * 255 / 223) and 0xff
+                        val blue = ((x + y) * 255 / 446) and 0xff
+                        (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+                    }
+                    bitmap.setPixels(pixels, 0, 224, 0, 0, 224, 224)
+                    val image = runtime.getMethod(
+                        "embedImage", String::class.java, Bitmap::class.java
+                    ).invoke(null, modelRoot, bitmap) as FloatArray
+                    validateEmbedding(image, "image")
+                } finally {
+                    bitmap.recycle()
+                }
+                preferences.edit().putBoolean(MODEL_VALIDATED_KEY, true).apply()
+                _state.update { it.copy(providerReady = true, modelValidated = true, errorMessage = null) }
+                "MODEL_VALIDATED"
+            }.getOrElse { failure ->
+                val root = failure.cause ?: failure
+                clearModelValidation()
+                _state.update {
+                    it.copy(errorMessage = root.message ?: "SigLIP2 QNN inference self-test failed")
+                }
+                "MODEL_VALIDATION_ERROR:${root.message ?: root.javaClass.simpleName}"
             }
-            "MODEL_VALIDATION_ERROR:${root.message ?: root.javaClass.simpleName}"
+        } finally {
+            closeProviderSessions()
+            reservationReleased = MoliEngineBridge.releaseExternalMemory(reservationId)
+        }
+
+        if (!reservationReleased) {
+            clearModelValidation()
+            _state.update { it.copy(errorMessage = "MADAM could not release the SigLIP2 validation memory reservation") }
+            return "MEMORY_ADMISSION_RELEASE_FAILED"
+        }
+        return result
+    }
+
+    suspend fun <T> withModelAccess(block: suspend () -> T): T {
+        modelAccessMutex.lock()
+        try {
+            return block()
+        } finally {
+            modelAccessMutex.unlock()
         }
     }
 
@@ -315,15 +363,17 @@ class Siglip2RuntimeInstaller @Inject constructor(
         }.getOrDefault(false)
     }
 
-    fun uninstall() {
-        // A reinstalled split must rerun the real device/model self-test before
-        // MOLI is allowed to schedule SigLIP2 again.
-        clearModelValidation()
-        manager?.deferredUninstall(listOf(MODULE_NAME))
-            ?.addOnSuccessListener { refresh() }
-            ?.addOnFailureListener { failure ->
-                _state.update { it.copy(errorMessage = failure.message ?: "Google Play could not remove the optional runtime") }
-            }
+    suspend fun uninstall() {
+        withModelAccess {
+            // A reinstalled split must rerun the real device/model self-test before
+            // MOLI is allowed to schedule SigLIP2 again.
+            clearModelValidation()
+            manager?.deferredUninstall(listOf(MODULE_NAME))
+                ?.addOnSuccessListener { refresh() }
+                ?.addOnFailureListener { failure ->
+                    _state.update { it.copy(errorMessage = failure.message ?: "Google Play could not remove the optional runtime") }
+                }
+        }
     }
 
     fun refreshProviderStatus() {

@@ -1531,6 +1531,8 @@ class MoliMediaOrchestrator @Inject internal constructor(
         inputs: JSONObject,
         onProgress: (Float) -> Unit = {},
     ): JSONObject = withContext(Dispatchers.IO) {
+        siglip2RuntimeInstaller.withModelAccess {
+            try {
         check(siglip2ModelPackageManager.isInstalled()) { "SigLIP2 model package is not installed and verified" }
         check(siglip2RuntimeInstaller.isModelValidated() &&
             siglip2RuntimeInstaller.probeProvider() == "QNN_PROVIDER_READY") {
@@ -1615,8 +1617,14 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 .put("matches", matches)
                 .put("frameTimestampMs", timestampMs)
                 .put("notice", "Semantic similarity is a ranking signal, not identity recognition or a guaranteed classification.")
-        } finally {
-            bitmap.recycle()
+                } finally {
+                    bitmap.recycle()
+                }
+            } finally {
+                // The native MOLI reservation is scoped to this worker. Release
+                // the QNN sessions before the native admission is returned.
+                siglip2RuntimeInstaller.closeProviderSessions()
+            }
         }
     }
 

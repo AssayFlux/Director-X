@@ -72,6 +72,9 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16', tensor_bridge)
         self.assertIn('useLegacyPackaging = true', feature_gradle)
         self.assertIn('validateModelInference', installer)
+        self.assertIn("MoliEngineBridge.acquireExternalMemory", installer)
+        self.assertIn("MoliEngineBridge.releaseExternalMemory", installer)
+        self.assertIn("withModelAccess", installer)
         self.assertIn('preferences.getString(MODEL_VALIDATED_KEY, null) == MODEL_VALIDATION_FINGERPRINT', installer)
         self.assertIn('putString(MODEL_VALIDATED_KEY, MODEL_VALIDATION_FINGERPRINT)', installer)
         self.assertNotIn('putBoolean(MODEL_VALIDATED_KEY', installer)
@@ -110,6 +113,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         siglip_worker = orchestrator.split("private suspend fun executeSiglip2Worker", 1)[1].split("private suspend fun executePhaseOneWorker", 1)[0]
         self.assertNotIn("inSampleSize =", siglip_worker)
         self.assertIn('mebibytes = 2300', native_registry)
+        self.assertIn("withModelAccess", siglip_worker)
+        self.assertIn("closeProviderSessions()", siglip_worker)
         self.assertIn('"timestamp_ms"', native_registry)
 
     def test_yamnet_is_bundled_and_connected_to_moli_and_ai_edit_analysis(self):
@@ -198,7 +203,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         codes = [line.split(chr(34))[1] for line in catalog.splitlines() if line.strip().startswith('{' + chr(34))]
         self.assertEqual(22, len(codes))
         self.assertEqual(len(codes), len(set(codes)))
-        android_host_codes = ("PIXEL", "VOX", "VISION", "VAD", "YAMNET", "OBJECTS", "POSE", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "BEAT", "SCENE", "GRANITE_EDIT")
+        android_host_codes = ("PIXEL", "VOX", "VISION", "SIGLIP2", "VAD", "YAMNET", "OBJECTS", "POSE", "TRACK", "FLOW", "UPSCALE", "CHROMA", "DENOISE", "BEAT", "SCENE", "GRANITE_EDIT")
         for code in android_host_codes:
             self.assertIn(f'"{code}"', bridge)
             self.assertIn(f'code_ == "{code}"', bridge)

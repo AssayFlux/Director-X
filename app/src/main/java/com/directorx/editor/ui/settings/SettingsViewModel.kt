@@ -247,6 +247,9 @@ class SettingsViewModel @Inject constructor(
                     return@launch
                 }
                 val wifiOnly = repo.settings.first().aiModelWifiOnly
+                withContext(Dispatchers.IO) {
+                    siglip2RuntimeInstaller.withModelAccess { siglip2RuntimeInstaller.clearModelValidation() }
+                }
                 siglip2ModelPackageManager.install(wifiOnly)
                 val validation = withContext(Dispatchers.IO) {
                     siglip2RuntimeInstaller.validateModelInference(
@@ -313,9 +316,11 @@ class SettingsViewModel @Inject constructor(
         siglip2ModelJob = viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    siglip2RuntimeInstaller.closeProviderSessions()
-                    siglip2ModelPackageManager.remove()
-                    siglip2RuntimeInstaller.clearModelValidation()
+                    siglip2RuntimeInstaller.withModelAccess {
+                        siglip2RuntimeInstaller.closeProviderSessions()
+                        siglip2ModelPackageManager.remove()
+                        siglip2RuntimeInstaller.clearModelValidation()
+                    }
                 }
                 refreshSiglip2()
                 refreshProjectStorage()
