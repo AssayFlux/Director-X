@@ -584,6 +584,17 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         )
 
 
+    def test_release_aab_verifies_optional_siglip2_feature_and_external_model_payload(self):
+        verifier = self.read("scripts/verify_play_billing_release.py")
+        self.assertIn("siglip2runtime/manifest/AndroidManifest.xml", verifier)
+        self.assertIn("libsiglip2_tensor_bridge.so", verifier)
+        self.assertIn("libonnxruntime_providers_qnn.so", verifier)
+        self.assertIn("libQnnHtp.so", verifier)
+        self.assertIn("libQnnSystem.so", verifier)
+        self.assertIn("SigLIP2W8A16", verifier)
+        self.assertIn("siglip2-onnx-w8a16", verifier)
+        self.assertIn('name.startswith("base/lib/")', verifier)
+
     def test_siglip2_runtime_download_obeys_wifi_only_policy(self):
         package_manager = self.read("app/src/main/java/com/directorx/editor/engine/Siglip2ModelPackageManager.kt")
         view_model = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt")

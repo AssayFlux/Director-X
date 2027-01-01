@@ -230,6 +230,12 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn('"com.qualcomm.qti:onnxruntime-android-qnn" to "2.7.0"', gradle)
         self.assertIn('"com.qualcomm.qti:qnn-runtime" to "2.51.0"', gradle)
 
+    def test_release_aab_artifacts_include_optional_feature_symbols_and_mapping(self):
+        workflow = self.read(".github/workflows/release-aab.yml")
+        self.assertIn("siglip2runtime/build/outputs/native-debug-symbols/release/", workflow)
+        self.assertIn("siglip2runtime/build/outputs/mapping/release/", workflow)
+        self.assertNotIn(r"app/build/outputs/native-debug-symbols/release/\\n", workflow)
+
     def test_siglip2_runtime_inspection_checks_out_the_intake_commit(self):
         workflow = self.read(".github/workflows/inspect-siglip2-qnn-runtime.yml")
         self.assertIn("github.event.workflow_run.head_sha || github.sha", workflow)
