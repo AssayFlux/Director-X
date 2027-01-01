@@ -154,10 +154,17 @@ jobs:
             app/build/outputs/bundle/release/*.sha256
             app/build/outputs/mapping/release/
             app/build/outputs/native-debug-symbols/release/
-            siglip2runtime/build/outputs/native-debug-symbols/release/
-            siglip2runtime/build/outputs/mapping/release/
             app/build/outputs/bundle/release/NATIVE-DEBUG-SYMBOLS-MANIFEST.txt
           if-no-files-found: error
+          retention-days: 90
+      - name: Upload optional SigLIP2 feature-specific symbols and mapping
+        uses: actions/upload-artifact@v7
+        with:
+          name: directorx-siglip2-feature-symbols-${{ github.run_id }}
+          path: |
+            siglip2runtime/build/outputs/native-debug-symbols/release/
+            siglip2runtime/build/outputs/mapping/release/
+          if-no-files-found: warn
           retention-days: 90
       - name: Upload failure diagnostics
         if: failure()
