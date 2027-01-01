@@ -107,14 +107,14 @@ jobs:
               "total_declared_uncompressed_bytes": total,
               "members": rows,
           }
-          pathlib.Path("siglip2-qualcomm-source-manifest.json").write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+          pathlib.Path("siglip2-qualcomm-source-manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("## Official Qualcomm SigLIP2 source archive\\n\\n")
-              summary.write(f"- Validation: **VALID**\\n- Bytes: {report['archive_bytes']}\\n")
-              summary.write(f"- SHA-256: `{report['archive_sha256']}`\\n- Members: {report['member_count']}\\n\\n")
-              summary.write("| Member | Expanded bytes | SHA-256 |\\n|---|---:|---|\\n")
+              summary.write("## Official Qualcomm SigLIP2 source archive\n\n")
+              summary.write(f"- Validation: **VALID**\n- Bytes: {report['archive_bytes']}\n")
+              summary.write(f"- SHA-256: `{report['archive_sha256']}`\n- Members: {report['member_count']}\n\n")
+              summary.write("| Member | Expanded bytes | SHA-256 |\n|---|---:|---|\n")
               for row in rows:
-                  summary.write(f"| `{row['path']}` | {row['uncompressed_bytes']} | {row.get('sha256') or 'directory'} |\\n")
+                  summary.write(f"| `{row['path']}` | {row['uncompressed_bytes']} | {row.get('sha256') or 'directory'} |\n")
           print(json.dumps(report, indent=2))
           PY
 
