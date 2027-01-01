@@ -682,7 +682,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = when {
-                                model.downloading -> "Downloading ${(model.progress * 100).toInt()}%"
+                                model.downloading -> "Downloading ${(model.progress * 100).toInt()}% · ~${formatStorageBytes(model.downloadedBytes)} / ${formatStorageBytes(model.totalBytes)}"
                                 model.ready -> "Verified · ${formatStorageBytes(model.installedBytes)} installed"
                                 model.error -> "Verification/download failed · retry available"
                                 else -> "Not installed"
@@ -700,6 +700,14 @@ fun SettingsScreen(
                                 modifier = Modifier.widthIn(min = 88.dp, max = 132.dp),
                                 color = LocalDirectorXColors.current.accent
                             )
+                            if (model.speedBytesPerSecond > 0L) {
+                                Text(
+                                    text = "${formatStorageBytes(model.speedBytesPerSecond)}/s · " +
+                                        if (model.etaSeconds >= 0L) "${model.etaSeconds}s left" else "estimating time",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LocalDirectorXColors.current.subtext,
+                                )
+                            }
                             TextButton(onClick = { viewModel.cancelOptionalModelDownload(model.id) }) {
                                 Text("Cancel")
                             }

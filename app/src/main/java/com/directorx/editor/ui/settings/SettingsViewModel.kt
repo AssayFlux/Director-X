@@ -20,6 +20,8 @@ import com.directorx.editor.engine.UpscaleEngine
 import com.directorx.editor.engine.VideoMattingEngine
 import com.directorx.editor.engine.Siglip2RuntimeInstaller
 import com.directorx.editor.engine.Siglip2ModelPackageManager
+import com.directorx.editor.engine.ModelPackageRegistry
+import com.directorx.editor.engine.ModelPackageDownloadWorker
 import com.directorx.editor.engine.TapToSegmentEngine
 import com.directorx.editor.engine.TtsEngine
 import com.directorx.editor.engine.segmentation.SegmentationEngine
@@ -39,6 +41,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.collect
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.getWorkInfosForUniqueWorkFlow
+import androidx.work.workDataOf
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
@@ -53,6 +66,10 @@ data class OptionalModelPackageUi(
     val licenseSummary: String,
     val expectedBytes: Long,
     val installedBytes: Long = 0L,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val speedBytesPerSecond: Long = 0L,
+    val etaSeconds: Long = -1L,
     val progress: Float = 0f,
     val ready: Boolean = false,
     val downloading: Boolean = false,
@@ -134,7 +151,8 @@ class SettingsViewModel @Inject constructor(
 
     private val _optionalModelPackages = MutableStateFlow<List<OptionalModelPackageUi>>(emptyList())
     val optionalModelPackages: StateFlow<List<OptionalModelPackageUi>> = _optionalModelPackages.asStateFlow()
-    private val optionalModelJobs = mutableMapOf<String, Job>()
+    private val workManager = WorkManager.getInstance(appContext)
+    private val modelWorkInfos = MutableStateFlow<Map<String, WorkInfo>>(emptyMap())
     private var siglip2ModelJob: Job? = null
     val siglip2RuntimeState = siglip2RuntimeInstaller.state
     val siglip2ModelPackageState = siglip2ModelPackageManager.state
@@ -158,6 +176,7 @@ class SettingsViewModel @Inject constructor(
     init {
         refreshSettingsResetNoticeAfterSettingsLoad()
         refreshSiglip2()
+        observeModelPackageWork()
     }
 
     fun refreshOptionalModelPackages() {
@@ -178,18 +197,27 @@ class SettingsViewModel @Inject constructor(
                 )
             }
             _optionalModelPackages.value = entries.map { item ->
-                val active = optionalModelJobs[item.id]?.isActive == true
+                val work = modelWorkInfos.value[item.id]
+                val active = work?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)
+                val fallbackProgress = when (item.id) {
+                    "lama" -> inpaintingEngine.downloadProgress.value
+                    "udnie" -> styleTransferEngine.downloadProgress.value
+                    "rife" -> frameInterpolationEngine.downloadProgress.value
+                    "upscale" -> upscaleEngine.downloadProgress.value
+                    "modnet" -> videoMattingEngine.downloadProgress.value
+                    else -> 0f
+                }
+                val downloaded = work?.progress?.getLong(ModelPackageRegistry.KEY_BYTES_DOWNLOADED, 0L) ?: 0L
+                val total = work?.progress?.getLong(ModelPackageRegistry.KEY_TOTAL_BYTES, item.expectedBytes) ?: item.expectedBytes
                 item.copy(
                     downloading = active,
-                    progress = when (item.id) {
-                        "lama" -> inpaintingEngine.downloadProgress.value
-                        "udnie" -> styleTransferEngine.downloadProgress.value
-                        "rife" -> frameInterpolationEngine.downloadProgress.value
-                        "upscale" -> upscaleEngine.downloadProgress.value
-                        "modnet" -> videoMattingEngine.downloadProgress.value
-                        else -> 0f
-                    },
-                    error = !item.ready && (item.installedBytes > 0L || previousStates[item.id]?.error == true) && !active,
+                    progress = work?.progress?.getFloat(ModelPackageRegistry.KEY_PROGRESS, fallbackProgress) ?: fallbackProgress,
+                    downloadedBytes = downloaded,
+                    totalBytes = total,
+                    speedBytesPerSecond = work?.progress?.getLong(ModelPackageRegistry.KEY_SPEED_BPS, 0L) ?: 0L,
+                    etaSeconds = work?.progress?.getLong(ModelPackageRegistry.KEY_ETA_SECONDS, -1L) ?: -1L,
+                    error = !item.ready && (work?.state == WorkInfo.State.FAILED ||
+                        (item.installedBytes > 0L || previousStates[item.id]?.error == true) && !active),
                 )
             }
             siglip2ModelPackageManager.refresh()
@@ -283,68 +311,36 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun downloadSiglip2Model() {
-        if (siglip2ModelJob?.isActive == true) return
-        siglip2ModelJob = viewModelScope.launch {
-            try {
-                val settings = repo.settings.first()
-                if (!settings.optionalAiModelDownloadsEnabled) {
-                    _projectStorage.update {
-                        it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
-                    }
-                    return@launch
-                }
-                val provider = withContext(Dispatchers.IO) { siglip2RuntimeInstaller.probeProvider() }
-                if (provider != "QNN_PROVIDER_READY") {
-                    _projectStorage.update {
-                        it.copy(feedbackMessage = "SigLIP2 model download is blocked: Qualcomm QNN provider is not ready ($provider).")
-                    }
-                    refreshSiglip2()
-                    return@launch
-                }
-                val wifiOnly = settings.aiModelWifiOnly
-                withContext(Dispatchers.IO) {
-                    siglip2RuntimeInstaller.withModelAccess { siglip2RuntimeInstaller.clearModelValidation() }
-                }
-                siglip2ModelPackageManager.install(wifiOnly)
-                val validation = withContext(Dispatchers.IO) {
-                    siglip2RuntimeInstaller.validateModelInference(
-                        siglip2ModelPackageManager.modelRootPath(),
-                        siglip2ModelPackageManager.tokenizerPath(),
-                    )
-                }
-                refreshSiglip2()
-                refreshProjectStorage()
+        viewModelScope.launch {
+            val settings = repo.settings.first()
+            if (!settings.optionalAiModelDownloadsEnabled) {
                 _projectStorage.update {
-                    it.copy(
-                        feedbackMessage = if (validation == "MODEL_VALIDATED") {
-                            "SigLIP2 model downloaded, checksum-verified and passed local QNN image/text inference self-tests."
-                        } else {
-                            "SigLIP2 files are installed and checksum-verified, but this device did not pass the QNN inference self-test: $validation"
-                        }
-                    )
+                    it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                com.directorx.editor.engine.AppLog.e("SettingsViewModel", "SigLIP2 model download or validation failed", failure)
-                _projectStorage.update {
-                    it.copy(feedbackMessage = failure.message ?: "SigLIP2 download failed; retry is available.")
-                }
-            } finally {
-                siglip2ModelJob = null
-                refreshSiglip2()
-                refreshOptionalModelPackages()
+                return@launch
             }
+            val provider = withContext(Dispatchers.IO) { siglip2RuntimeInstaller.probeProvider() }
+            if (provider != "QNN_PROVIDER_READY") {
+                _projectStorage.update {
+                    it.copy(feedbackMessage = "SigLIP2 model download is blocked: Qualcomm QNN provider is not ready ($provider).")
+                }
+                refreshSiglip2()
+                return@launch
+            }
+            withContext(Dispatchers.IO) {
+                siglip2RuntimeInstaller.withModelAccess { siglip2RuntimeInstaller.clearModelValidation() }
+            }
+            enqueueModelPackageWork("siglip2", settings.aiModelWifiOnly)
         }
     }
 
     fun cancelSiglip2ModelDownload() {
-        siglip2ModelJob?.cancel()
+        workManager.cancelUniqueWork(ModelPackageRegistry.workName("siglip2"))
         siglip2ModelPackageManager.cancelActiveDownload()
     }
 
     fun validateSiglip2Model() {
-        if (siglip2ModelJob?.isActive == true) return
+        if (siglip2ModelJob?.isActive == true || modelWorkInfos.value["siglip2"]?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)) return
         siglip2ModelJob = viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
@@ -458,59 +454,92 @@ class SettingsViewModel @Inject constructor(
             _projectStorage.update { it.copy(feedbackMessage = if (removed) "Removed the optional Granite TTM-R2 model and manifest." else "Granite TTM-R2 files could not be completely removed.") }
         }
     }
-    fun downloadOptionalModel(id: String) {
-        if (optionalModelJobs[id]?.isActive == true) return
-        val job = viewModelScope.launch {
-            try {
-                val settings = repo.settings.first()
-                if (!settings.optionalAiModelDownloadsEnabled) {
-                    _projectStorage.update {
-                        it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
+    private fun observeModelPackageWork() {
+        ModelPackageRegistry.PACKAGES.forEach { packageInfo ->
+            viewModelScope.launch {
+                workManager.getWorkInfosForUniqueWorkFlow(ModelPackageRegistry.workName(packageInfo.id)).collect { infos ->
+                    val work = infos.firstOrNull()
+                    modelWorkInfos.update { current ->
+                        if (work == null) current - packageInfo.id else current + (packageInfo.id to work)
                     }
-                    return@launch
+                    if (packageInfo.id == "siglip2") {
+                        val active = work?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)
+                        val progress = work?.progress?.getFloat(ModelPackageRegistry.KEY_PROGRESS, 0f) ?: 0f
+                        val error = if (work?.state == WorkInfo.State.FAILED) {
+                            work.outputData.getString(ModelPackageRegistry.KEY_ERROR) ?: "SigLIP2 download failed."
+                        } else null
+                        siglip2ModelPackageManager.syncWorkState(active, progress, error)
+                        if (work?.state == WorkInfo.State.SUCCEEDED) {
+                            siglip2ModelPackageManager.refresh()
+                            siglip2RuntimeInstaller.refresh()
+                        }
+                    } else {
+                        val active = work?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)
+                        _optionalModelPackages.update { list ->
+                            list.map { item ->
+                                if (item.id != packageInfo.id) item else item.copy(
+                                    downloading = active,
+                                    progress = work?.progress?.getFloat(ModelPackageRegistry.KEY_PROGRESS, item.progress) ?: item.progress,
+                                    downloadedBytes = work?.progress?.getLong(ModelPackageRegistry.KEY_BYTES_DOWNLOADED, item.downloadedBytes) ?: item.downloadedBytes,
+                                    totalBytes = work?.progress?.getLong(ModelPackageRegistry.KEY_TOTAL_BYTES, item.expectedBytes) ?: item.expectedBytes,
+                                    speedBytesPerSecond = work?.progress?.getLong(ModelPackageRegistry.KEY_SPEED_BPS, 0L) ?: 0L,
+                                    etaSeconds = work?.progress?.getLong(ModelPackageRegistry.KEY_ETA_SECONDS, -1L) ?: -1L,
+                                    error = work?.state == WorkInfo.State.FAILED,
+                                )
+                            }
+                        }
+                        if (work?.state == WorkInfo.State.SUCCEEDED) refreshOptionalModelPackages()
+                    }
                 }
-                _optionalModelPackages.update { list ->
-                    list.map { if (it.id == id) it.copy(downloading = true, progress = 0f, error = false) else it }
-                }
-                val wifiOnly = settings.aiModelWifiOnly
-                val success = when (id) {
-                    "lama" -> inpaintingEngine.downloadModel(wifiOnly) { p -> updateOptionalProgress(id, p) }
-                    "udnie" -> styleTransferEngine.downloadStyle(StyleTransferEngine.StylePreset.UDNIE, wifiOnly) { p -> updateOptionalProgress(id, p) }
-                    "rife" -> frameInterpolationEngine.downloadModel(wifiOnly) { p -> updateOptionalProgress(id, p) }
-                    "upscale" -> upscaleEngine.downloadModel(wifiOnly = wifiOnly) { p -> updateOptionalProgress(id, p) }
-                    "modnet" -> videoMattingEngine.downloadModel(wifiOnly) { p -> updateOptionalProgress(id, p) }
-                    else -> false
-                }
-                if (!success) {
-                    _optionalModelPackages.update { list -> list.map { if (it.id == id) it.copy(error = true, downloading = false) else it } }
-                    _projectStorage.update { it.copy(feedbackMessage = "The model download did not complete. Check your connection, free storage and Wi-Fi-only setting, then retry.") }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                com.directorx.editor.engine.AppLog.e("SettingsViewModel", "Optional model download failed: $id", failure)
-                _optionalModelPackages.update { list -> list.map { if (it.id == id) it.copy(error = true, downloading = false) else it } }
-                _projectStorage.update { it.copy(feedbackMessage = "The model download failed. Check your connection, free storage and Wi-Fi-only setting, then retry.") }
-            } finally {
-                optionalModelJobs.remove(id)
-                refreshOptionalModelPackages()
             }
         }
-        optionalModelJobs[id] = job
     }
 
-    private fun updateOptionalProgress(id: String, progress: Float) {
-        _optionalModelPackages.update { list ->
-            list.map { if (it.id == id) it.copy(progress = progress.coerceIn(0f, 1f), downloading = true) else it }
+    private fun enqueueModelPackageWork(id: String, wifiOnly: Boolean) {
+        val packageInfo = ModelPackageRegistry.packageFor(id) ?: return
+        val current = modelWorkInfos.value[id]
+        if (current?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)) return
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
+            .build()
+        val request = OneTimeWorkRequestBuilder<ModelPackageDownloadWorker>()
+            .setInputData(
+                workDataOf(
+                    ModelPackageRegistry.KEY_PACKAGE_ID to packageInfo.id,
+                    ModelPackageRegistry.KEY_WIFI_ONLY to wifiOnly,
+                )
+            )
+            .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .addTag(ModelPackageRegistry.workName(id))
+            .build()
+        workManager.enqueueUniqueWork(
+            ModelPackageRegistry.workName(id),
+            ExistingWorkPolicy.KEEP,
+            request,
+        )
+    }
+
+    fun downloadOptionalModel(id: String) {
+        if (ModelPackageRegistry.packageFor(id) == null || id == "siglip2") return
+        viewModelScope.launch {
+            val settings = repo.settings.first()
+            if (!settings.optionalAiModelDownloadsEnabled) {
+                _projectStorage.update {
+                    it.copy(feedbackMessage = appContext.getString(R.string.ai_model_download_opt_in_required))
+                }
+                return@launch
+            }
+            enqueueModelPackageWork(id, settings.aiModelWifiOnly)
         }
     }
 
     fun cancelOptionalModelDownload(id: String) {
-        optionalModelJobs[id]?.cancel()
+        workManager.cancelUniqueWork(ModelPackageRegistry.workName(id))
     }
 
     fun removeOptionalModel(id: String) {
-        if (optionalModelJobs[id]?.isActive == true) return
+        if (modelWorkInfos.value[id]?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)) return
         viewModelScope.launch {
             val modelFile = when (id) {
                 "lama" -> File(appContext.filesDir, "models/inpainting/lama_dilated.onnx")

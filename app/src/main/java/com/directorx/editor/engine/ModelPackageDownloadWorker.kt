@@ -1,0 +1,148 @@
+package com.directorx.editor.engine
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
+import android.os.SystemClock
+import androidx.core.app.NotificationCompat
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
+
+object ModelPackageRegistry {
+    data class Package(val id: String, val label: String, val expectedBytes: Long)
+    const val WORK_PREFIX = "directorx-ai-package-"
+    const val KEY_PACKAGE_ID = "package_id"
+    const val KEY_WIFI_ONLY = "wifi_only"
+    const val KEY_BYTES_DOWNLOADED = "bytes_downloaded_estimate"
+    const val KEY_TOTAL_BYTES = "total_bytes_estimate"
+    const val KEY_PROGRESS = "progress"
+    const val KEY_SPEED_BPS = "speed_bytes_per_second_estimate"
+    const val KEY_ETA_SECONDS = "eta_seconds_estimate"
+    const val KEY_ERROR = "error"
+    val PACKAGES = listOf(
+        Package("lama", "LaMa-Dilated object removal", 182_781_794L),
+        Package("udnie", "Udnie style transfer", 6_728_029L),
+        Package("rife", "RIFE 4.9 frame interpolation", 21_458_882L),
+        Package("upscale", "Real-ESRGAN x4plus", 67_160_311L),
+        Package("modnet", "MODNet portrait matting", 6_950_000L),
+        Package("siglip2", "SigLIP2 model and tokenizer", Siglip2ModelPackageManager.INSTALLED_BYTES),
+    )
+    fun workName(id: String): String = WORK_PREFIX + id
+    fun packageFor(id: String): Package? = PACKAGES.firstOrNull { it.id == id }
+}
+
+@HiltWorker
+class ModelPackageDownloadWorker @AssistedInject constructor(
+    @Assisted appContext: Context,
+    @Assisted workerParams: WorkerParameters,
+    private val inpaintingEngine: InpaintingEngine,
+    private val styleTransferEngine: StyleTransferEngine,
+    private val frameInterpolationEngine: FrameInterpolationEngine,
+    private val upscaleEngine: UpscaleEngine,
+    private val videoMattingEngine: VideoMattingEngine,
+    private val siglip2ModelPackageManager: Siglip2ModelPackageManager,
+    private val siglip2RuntimeInstaller: Siglip2RuntimeInstaller,
+) : CoroutineWorker(appContext, workerParams) {
+    override suspend fun doWork(): Result {
+        val id = inputData.getString(ModelPackageRegistry.KEY_PACKAGE_ID)
+            ?: return Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to "Missing model package ID"))
+        val pkg = ModelPackageRegistry.packageFor(id)
+            ?: return Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to "Unknown model package: $id"))
+        val wifiOnly = inputData.getBoolean(ModelPackageRegistry.KEY_WIFI_ONLY, true)
+        val notificationId = 71_000 + id.hashCode().and(0x7fff)
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = "directorx_model_downloads"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(NotificationChannel(channel, "AI model downloads", NotificationManager.IMPORTANCE_LOW))
+        }
+        setForeground(ForegroundInfo(notificationId, notification(pkg, 0L, pkg.expectedBytes, channel)))
+        val startedAt = SystemClock.elapsedRealtime()
+        var previousBytes = 0L
+        var previousTime = startedAt
+        var speed = 0L
+        var lastNotification = 0L
+        val report: (Float) -> Unit = { fraction ->
+            val progress = fraction.coerceIn(0f, 1f)
+            val total = pkg.expectedBytes.coerceAtLeast(1L)
+            val bytes = (progress * total).toLong().coerceIn(0L, total)
+            val now = SystemClock.elapsedRealtime()
+            val delta = (bytes - previousBytes).coerceAtLeast(0L)
+            val elapsed = (now - previousTime).coerceAtLeast(1L)
+            if (delta > 0L) speed = delta * 1_000L / elapsed
+            previousBytes = bytes
+            previousTime = now
+            val eta = if (speed > 0L) (total - bytes) / speed else -1L
+            setProgressAsync(
+                workDataOf(
+                    ModelPackageRegistry.KEY_BYTES_DOWNLOADED to bytes,
+                    ModelPackageRegistry.KEY_TOTAL_BYTES to total,
+                    ModelPackageRegistry.KEY_PROGRESS to progress,
+                    ModelPackageRegistry.KEY_SPEED_BPS to speed,
+                    ModelPackageRegistry.KEY_ETA_SECONDS to eta,
+                )
+            )
+            if (now - lastNotification >= 1_000L) {
+                manager.notify(notificationId, notification(pkg, bytes, total, channel))
+                lastNotification = now
+            }
+        }
+        return try {
+            val success = when (id) {
+                "lama" -> inpaintingEngine.downloadModel(wifiOnly, report)
+                "udnie" -> styleTransferEngine.downloadStyle(StyleTransferEngine.StylePreset.UDNIE, wifiOnly, report)
+                "rife" -> frameInterpolationEngine.downloadModel(wifiOnly, report)
+                "upscale" -> upscaleEngine.downloadModel(wifiOnly = wifiOnly, onProgress = report)
+                "modnet" -> videoMattingEngine.downloadModel(wifiOnly, report)
+                "siglip2" -> {
+                    if (!siglip2ModelPackageManager.isInstalled()) {
+                        siglip2ModelPackageManager.install(wifiOnly) { progress, _ -> report(progress) }
+                    }
+                    siglip2RuntimeInstaller.refresh()
+                    if (siglip2RuntimeInstaller.state.value.providerReady) {
+                        runCatching {
+                            siglip2RuntimeInstaller.validateModelInference(
+                                siglip2ModelPackageManager.modelRootPath(),
+                                siglip2ModelPackageManager.tokenizerPath(),
+                            )
+                        }
+                    }
+                    true
+                }
+                else -> false
+            }
+            if (success) {
+                report(1f)
+                Result.success()
+            } else {
+                Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to "Download or checksum verification failed for ${pkg.label}"))
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.e("ModelPackageDownloadWorker", "Package download failed: $id", failure)
+            Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to (failure.message ?: "Model package download failed")))
+        }
+    }
+
+    private fun notification(pkg: ModelPackageRegistry.Package, bytes: Long, total: Long, channel: String) =
+        NotificationCompat.Builder(applicationContext, channel)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("Downloading ${pkg.label}")
+            .setContentText("${formatBytes(bytes)} / ${formatBytes(total)}")
+            .setProgress(100, ((bytes.toDouble() / total.coerceAtLeast(1L)) * 100.0).toInt().coerceIn(0, 100), false)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+
+    private fun formatBytes(bytes: Long): String =
+        if (bytes < 1_000_000L) "${bytes / 1_000L} KB"
+        else String.format(java.util.Locale.US, "%.1f MB", bytes / 1_000_000.0)
+}

@@ -45,3 +45,15 @@ The production workflow does not require a separate legal-approval JSON record. 
 For every verification claim, record commit SHA and branch; workflow URL and run ID; job and matrix shard; conclusion (success, failure, cancelled, skipped or in progress); test count and failure summary; device model, Android version, ABI and scenario for device claims; artifact name, SHA-256 and signing certificate for release claims.
 
 Do not write “all CI passed” if any required job was cancelled, skipped or not run.
+
+
+### Optional AI package download acceptance
+
+- Confirm all six IDs in `ModelPackageRegistry` resolve to the shared worker and unique WorkManager names.
+- Verify Wi-Fi-only requests wait for an unmetered network; unrestricted requests require a connected network.
+- Verify Settings restores queued/running WorkManager progress after process recreation.
+- Verify progress shows byte estimates, percentage, speed and ETA and that foreground notifications are displayed.
+- Cancel each package and confirm staging files are cleaned and verified final files are not published.
+- Retry a failed package and confirm checksum verification runs before installation.
+- Confirm the base AAB excludes the five optional model weights and SigLIP2 model payload.
+- HTTP range resume and user-controlled pause remain pending until a resumable partial-file protocol is implemented and tested.

@@ -65,6 +65,18 @@ class Siglip2ModelPackageManager @Inject constructor(
     fun modelRootPath(): String = installDir.absolutePath
     fun tokenizerPath(): String = File(installDir, "tokenizer.json").absolutePath
 
+    /** Restores WorkManager-owned progress after the app process is recreated. */
+    fun syncWorkState(downloading: Boolean, progress: Float, errorMessage: String? = null) {
+        _state.update { current ->
+            current.copy(
+                downloading = downloading,
+                progress = progress.coerceIn(0f, 1f),
+                status = if (downloading) "Downloading SigLIP2 model package" else current.status,
+                errorMessage = errorMessage,
+            )
+        }
+    }
+
     fun refresh() {
         val installed = verifyInstalledStructure()
         _state.update {

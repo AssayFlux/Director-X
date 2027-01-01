@@ -69,3 +69,15 @@ SigLIP2 is not a drop-in ONNX file. The official Qualcomm v0.70.0 ZIP is pinned 
 - Tool-to-model mapping: `AiToolRequirements.kt`.
 - Provenance and rights evidence: `Models/MODEL_PROVENANCE_AND_INTAKE.md` and `docs/MODEL_ASSET_RIGHTS_REGISTER.md`.
 - Release checks must inspect the final signed AAB, not infer package contents from repository paths.
+
+
+## Unified optional model delivery
+
+The five optional AI packages (LaMa-Dilated, Udnie, RIFE 4.9, Real-ESRGAN x4plus and MODNet) and the SigLIP2 model/tokenizer package are scheduled through `ModelPackageRegistry` and `ModelPackageDownloadWorker`.
+
+- WorkManager owns each unique package request, so work state is not tied to the Settings ViewModel lifetime.
+- Network constraints reflect the Wi-Fi-only preference; model managers retain their own connectivity, storage and checksum checks.
+- WorkManager progress and Settings show transfer percentage, estimated bytes, speed and ETA. The byte figures are estimates derived from each package's byte-based progress callback, not server telemetry.
+- The worker runs in the foreground and displays an ongoing notification for long-running transfers.
+- Cancellation cancels the unique WorkManager request. A retry creates a fresh request; final model files are still checksum-verified and atomically published by the existing package manager.
+- The current transfer implementation does not yet resume HTTP byte ranges or expose a user pause operation. WorkManager safely re-schedules interrupted work, but a stopped transfer may restart from zero.
