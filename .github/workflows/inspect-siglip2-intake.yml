@@ -227,6 +227,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: siglip2-qualcomm-source-manifest-${{ github.run_id }}
-          path: |\n            siglip2-qualcomm-source-manifest.json\n            siglip2-contract/
+          path: |
+            siglip2-qualcomm-source-manifest.json
+            siglip2-contract/
           if-no-files-found: error
           retention-days: 30
