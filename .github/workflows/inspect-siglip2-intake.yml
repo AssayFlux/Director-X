@@ -81,12 +81,21 @@ jobs:
                   if info.is_dir():
                       continue
                   digest = hashlib.sha256()
-                  with zf.open(info, "r") as stream:
-                      while True:
-                          block = stream.read(1024 * 1024)
-                          if not block:
-                              break
-                          digest.update(block)
+                  try:
+                      with zf.open(info, "r") as stream:
+                          while True:
+                              block = stream.read(1024 * 1024)
+                              if not block:
+                                  break
+                              digest.update(block)
+                  except Exception as exc:
+                      raise SystemExit(
+                          "ZIP member decompression failed: "
+                          f"path={name!r}, method={info.compress_type}, "
+                          f"compressed_bytes={info.compress_size}, "
+                          f"declared_uncompressed_bytes={info.file_size}, "
+                          f"crc32={info.CRC:08x}, error={type(exc).__name__}: {exc}"
+                      ) from exc
                   rows.append({
                       "path": name,
                       "compressed_bytes": info.compress_size,
