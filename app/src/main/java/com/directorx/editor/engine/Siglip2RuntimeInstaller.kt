@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import java.io.File
 import android.os.Build
+import android.system.Os
 import com.google.android.play.core.splitinstall.SplitInstallException
 import com.google.android.play.core.splitinstall.SplitInstallManager
 import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
@@ -341,8 +342,41 @@ class Siglip2RuntimeInstaller @Inject constructor(
     fun probeProvider(): String {
         if (!isRuntimeInstalled()) return "RUNTIME_NOT_INSTALLED"
         return runCatching {
+            configureQnnRuntimeSearchPath()
             Class.forName(RUNTIME_CLASS_NAME).getMethod("probe").invoke(null) as? String ?: "QNN_PROBE_INVALID"
-        }.getOrElse { "QNN_PROBE_ERROR:${it.javaClass.simpleName}" }
+        }.getOrElse { "QNN_PROBE_ERROR:${it.javaClass.simpleName}:${it.message.orEmpty()}" }
+    }
+
+    /**
+     * QNN's Android HTP backend loads DSP skeletons through ADSP_LIBRARY_PATH.
+     * The optional feature's native libraries are installed in nativeLibraryDir;
+     * retain device-specific vendor DSP directories as additional search paths.
+     * This must run before the QNN provider is registered or a session is created.
+     */
+    private fun configureQnnRuntimeSearchPath() {
+        val nativeLibraryDir = File(appContext.applicationInfo.nativeLibraryDir).canonicalFile
+        require(nativeLibraryDir.isDirectory) {
+            "Android native library directory is unavailable for the QNN runtime"
+        }
+        val existing = System.getenv("ADSP_LIBRARY_PATH").orEmpty()
+        val devicePaths = listOf(
+            "/odm/lib/rfsa/adsp",
+            "/vendor/lib64/rfsa/adsp",
+            "/vendor/lib/rfsa/adsp",
+            "/system/lib64/rfsa/adsp",
+            "/system/lib/rfsa/adsp",
+            "/system/vendor/lib/rfsa/adsp",
+            "/vendor/dsp/cdsp",
+            "/dsp",
+        )
+        val paths = (listOf(nativeLibraryDir.path) + existing.split(';') + devicePaths)
+            .filter { it.isNotBlank() && File(it).isDirectory }
+            .map { File(it).canonicalPath }
+            .distinct()
+        require(paths.firstOrNull() == nativeLibraryDir.path) {
+            "QNN DSP search path does not include the installed feature libraries"
+        }
+        Os.setenv("ADSP_LIBRARY_PATH", paths.joinToString(";"), true)
     }
 
     private fun initialState() = Siglip2RuntimeInstallState(

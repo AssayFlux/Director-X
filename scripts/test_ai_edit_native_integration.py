@@ -68,6 +68,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16', tensor_bridge)
         self.assertIn('useLegacyPackaging = true', feature_gradle)
         self.assertIn('validateModelInference', installer)
+        self.assertIn('Os.setenv("ADSP_LIBRARY_PATH"', installer)
+        self.assertIn('applicationInfo.nativeLibraryDir', installer)
+        self.assertIn('device.device.type == OrtHardwareDeviceType.NPU', runtime)
+        self.assertIn('QNN_NPU_DEVICE_UNAVAILABLE', runtime)
         validation = installer.split("fun validateModelInference", 1)[1].split("fun closeProviderSessions", 1)[0]
         self.assertIn("clearModelValidation()", validation)
         self.assertIn('validateTokenizerParity', runtime)

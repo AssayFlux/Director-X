@@ -3,6 +3,7 @@ package com.directorx.editor.siglip2runtime
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtHardwareDevice.OrtHardwareDeviceType
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.qnnpluginep.getEpName as getQnnPluginEpName
 import ai.onnxruntime.qnnpluginep.getLibraryPath as getQnnPluginEpLibraryPath
@@ -52,10 +53,10 @@ object Siglip2QnnRuntime {
         return runCatching {
             val environment = OrtEnvironment.getEnvironment()
             registerQnn(environment)
-            if (environment.epDevices.any { it.epName == getQnnPluginEpName() }) {
+            if (qnnHtpDevices(environment).isNotEmpty()) {
                 "QNN_PROVIDER_READY"
             } else {
-                "QNN_PROVIDER_UNAVAILABLE"
+                "QNN_NPU_DEVICE_UNAVAILABLE"
             }
         }.getOrElse { "QNN_PROVIDER_ERROR:${it.javaClass.simpleName}" }
     }
@@ -85,8 +86,10 @@ object Siglip2QnnRuntime {
             closeSessions()
             val environment = OrtEnvironment.getEnvironment()
             registerQnn(environment)
-            val devices = environment.epDevices.filter { it.epName == getQnnPluginEpName() }
-            require(devices.isNotEmpty()) { "No Qualcomm QNN execution device is exposed by this phone" }
+            val devices = qnnHtpDevices(environment)
+            require(devices.isNotEmpty()) {
+                "No Qualcomm QNN HTP NPU device is exposed by this phone"
+            }
 
             val imageOptions = qnnSessionOptions(devices)
             val textOptions = qnnSessionOptions(devices)
@@ -280,6 +283,12 @@ object Siglip2QnnRuntime {
         check(result == "MODEL_READY") { result }
         return requireNotNull(textSession) { "SigLIP2 text session was not created" }
     }
+
+    private fun qnnHtpDevices(environment: OrtEnvironment): List<ai.onnxruntime.OrtEpDevice> =
+        environment.epDevices.filter { device ->
+            device.epName == getQnnPluginEpName() &&
+                device.device.type == OrtHardwareDeviceType.NPU
+        }
 
     private fun registerQnn(environment: OrtEnvironment) {
         if (registeredEnvironment !== environment) {
