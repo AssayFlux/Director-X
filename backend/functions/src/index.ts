@@ -7,7 +7,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
 import { google } from "googleapis";
-import { configuredTier, isVoidedPurchaseToken, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, normalizeSecretCode, type PaidTier } from "./domain.js";
+import { configuredTier, isSupportedWatermarkRentalOption, isVoidedPurchaseToken, maxTier, nextRateLimitWindow, PACKAGE_NAME, parsePlayRtdnPayload, stateHasAccess, validCodeCount, validDurationDays, normalizeSecretCode, type PaidTier } from "./domain.js";
 
 initializeApp();
 const db = getFirestore();
@@ -212,14 +212,6 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
   const catalogue = await api.monetization.onetimeproducts.get({
     packageName: packageName.value(), productId: WATERMARK_RENTAL_PRODUCT,
   });
-  const configuredRent = (catalogue.data.purchaseOptions ?? []).find(
-    (option) => option.purchaseOptionId === WATERMARK_RENTAL_OPTION,
-  );
-  if (configuredRent?.state !== "ACTIVE" ||
-      configuredRent.rentOption?.rentalPeriod !== "PT72H" ||
-      Boolean(configuredRent.rentOption?.expirationPeriod)) {
-    throw new HttpsError("failed-precondition", "The Play Console rental option is not active with the expected 72-hour configuration.");
-  }
   const response = await api.purchases.productsv2.getproductpurchasev2({
     packageName: packageName.value(), token,
   });
@@ -227,11 +219,25 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
   if (purchase.purchaseStateContext?.purchaseState !== "PURCHASED") {
     throw new HttpsError("failed-precondition", "The Google Play rental payment is not completed.");
   }
-  const line = (purchase.productLineItem ?? []).find((item) =>
-    item.productId === WATERMARK_RENTAL_PRODUCT &&
-    item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION &&
-    Boolean(item.productOfferDetails?.rentOfferDetails));
-  if (!line) throw new HttpsError("permission-denied", "This purchase is not the configured 72-hour watermark-free rental.");
+  const line = (purchase.productLineItem ?? []).find((item) => {
+    const optionId = item.productOfferDetails?.purchaseOptionId;
+    return item.productId === WATERMARK_RENTAL_PRODUCT &&
+      (optionId === WATERMARK_RENTAL_OPTION
+        ? Boolean(item.productOfferDetails?.rentOfferDetails)
+        : optionId === "buy" && !item.productOfferDetails?.rentOfferDetails);
+  });
+  if (!line) throw new HttpsError("permission-denied", "This purchase is not the configured 72-hour watermark-free pass.");
+  const purchaseOptionId = line.productOfferDetails?.purchaseOptionId;
+  const configuredOption = (catalogue.data.purchaseOptions ?? []).find(
+    (option) => option.purchaseOptionId === purchaseOptionId,
+  );
+  const rentalPeriod = configuredOption?.rentOption?.rentalPeriod ?? null;
+  const expirationPeriod = configuredOption?.rentOption?.expirationPeriod ?? null;
+  if (configuredOption?.state !== "ACTIVE" ||
+      !isSupportedWatermarkRentalOption(purchaseOptionId, rentalPeriod, expirationPeriod) ||
+      (purchaseOptionId === "buy" && !configuredOption.buyOption)) {
+    throw new HttpsError("failed-precondition", "The Play Console must have an active 72-hour rent option or an active one-time buy option for watermark_free_export.");
+  }
   const expectedAccountId = hash(`directorx:${uid}`).slice(0, 64);
   const returnedAccountId = purchase.obfuscatedExternalAccountId ?? null;
   if (!returnedAccountId) {
@@ -287,7 +293,7 @@ async function verifyAndStoreWatermarkRental(token: string, uid: string, allowRe
     tx.set(bindingRef, { uid, obfuscatedAccountId: returnedAccountId, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(purchaseRef, {
       uid, token, packageName: packageName.value(), obfuscatedAccountId: returnedAccountId,
-      productIds: [WATERMARK_RENTAL_PRODUCT], purchaseOptionId: WATERMARK_RENTAL_OPTION,
+      productIds: [WATERMARK_RENTAL_PRODUCT], purchaseOptionId,
       productType: "INAPP", status, startedAt, expiresAt,
       purchaseCompletionTime: purchase.purchaseCompletionTime,
       acknowledgementState: purchase.acknowledgementState ?? "UNKNOWN",
@@ -335,7 +341,8 @@ async function consumeWatermarkRentalToken(token: string): Promise<void> {
   });
   const currentLine = (current.data.productLineItem ?? []).find((item) =>
     item.productId === WATERMARK_RENTAL_PRODUCT &&
-    item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION);
+    (item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION ||
+      item.productOfferDetails?.purchaseOptionId === "buy"));
   if (!currentLine || current.data.purchaseStateContext?.purchaseState !== "PURCHASED") {
     throw new HttpsError("failed-precondition", "The rental is no longer in a consumable purchased state.");
   }
@@ -352,7 +359,8 @@ async function consumeWatermarkRentalToken(token: string): Promise<void> {
     });
     const afterLine = (after.data.productLineItem ?? []).find((item) =>
       item.productId === WATERMARK_RENTAL_PRODUCT &&
-      item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION);
+      (item.productOfferDetails?.purchaseOptionId === WATERMARK_RENTAL_OPTION ||
+        item.productOfferDetails?.purchaseOptionId === "buy"));
     if (afterLine?.productOfferDetails?.consumptionState !== "CONSUMPTION_STATE_CONSUMED") throw error;
   }
 }
