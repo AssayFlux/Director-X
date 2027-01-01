@@ -547,6 +547,8 @@ fun ExportSheet(
                     Text(stringResource(R.string.export_watermark_offer_description))
                     if (offer != null) {
                         Text(stringResource(R.string.export_watermark_offer_price, offer.formattedPrice))
+                    } else if (membershipState.busy) {
+                        Text(stringResource(R.string.export_watermark_offer_checking))
                     } else {
                         Text(stringResource(R.string.export_watermark_offer_unavailable))
                     }
