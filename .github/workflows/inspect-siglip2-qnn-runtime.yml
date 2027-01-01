@@ -70,6 +70,7 @@ jobs:
           python - <<'PY'
           import hashlib, json, pathlib, zipfile, xml.etree.ElementTree as ET
           import sentencepiece as spm
+          import onnx
           from tokenizers import Tokenizer
 
           root = pathlib.Path("siglip2-runtime-intake")
@@ -170,6 +171,17 @@ jobs:
           if not any(x["path"].startswith("jni/arm64-v8a/") for x in tokenizer_native["native_libraries"]):
               raise SystemExit("DJL tokenizer-native AAR lacks an arm64 Android native library")
           tokenizer_java = root / "tokenizers-0.33.0.jar"
+
+          def value_info(item):
+              tensor = item.type.tensor_type
+              dims = []
+              for dim in tensor.shape.dim:
+                  dims.append(dim.dim_value if dim.HasField("dim_value") else dim.dim_param)
+              return {
+                  "name": item.name,
+                  "element_type": onnx.TensorProto.DataType.Name(tensor.elem_type),
+                  "shape": dims,
+              }
 
           contract_root = root / "qualcomm-contract" / "siglip2-contract"
           graph_preview = {}
