@@ -78,6 +78,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("withModelAccess", installer)
         self.assertIn('preferences.getString(MODEL_VALIDATED_KEY, null) == MODEL_VALIDATION_FINGERPRINT', installer)
         self.assertIn('putString(MODEL_VALIDATED_KEY, MODEL_VALIDATION_FINGERPRINT)', installer)
+        self.assertIn("validation-v3", installer)
         self.assertNotIn('putBoolean(MODEL_VALIDATED_KEY', installer)
         self.assertIn('Os.setenv("ADSP_LIBRARY_PATH"', installer)
         self.assertIn('applicationInfo.nativeLibraryDir', installer)

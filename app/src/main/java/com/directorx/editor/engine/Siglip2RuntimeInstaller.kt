@@ -457,7 +457,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
         // Changing model weights, tokenizer, Qualcomm runtime or validation code
         // requires a fresh image + text self-test on the actual supported device.
         private const val MODEL_VALIDATION_FINGERPRINT =
-            "siglip2-v0700-bc0706bf-tokenizer-cb9140fa-qnn-2.7.0-qairt-2.51.0-validation-v2"
+            "siglip2-v0700-bc0706bf-tokenizer-cb9140fa-qnn-2.7.0-qairt-2.51.0-validation-v3"
         private const val PREFERENCES_NAME = "siglip2_runtime"
         private const val LICENSE_ACCEPTED_KEY = "qualcomm_ai_model_hub_license_version"
         private const val LICENSE_VERSION = "1"
