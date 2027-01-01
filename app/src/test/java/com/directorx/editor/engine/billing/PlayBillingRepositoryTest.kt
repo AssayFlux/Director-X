@@ -38,6 +38,18 @@ class PlayBillingRepositoryTest {
     }
 
     @Test
+    fun failedOwnedPurchaseQueryTrimsDebugMessage() {
+        assertEquals(
+            "Service unavailable",
+            billingQueryFailureMessage(
+                responseCode = 2,
+                okResponseCode = 0,
+                debugMessage = "  Service unavailable  ",
+            )
+        )
+    }
+
+    @Test
     fun failedOwnedPurchaseQueryHasUsefulFallbackMessage() {
         assertEquals(
             "Google Play could not verify existing subscriptions (response 6).",
