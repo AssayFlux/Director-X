@@ -111,10 +111,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertNotIn("runtime_module_download_bytes", model_contract["package_sizes"])
         self.assertNotIn("runtime_module_native_bytes", model_contract["package_sizes"])
         self.assertEqual(model_contract["package_sizes"]["runtime_module_size_status"], "not_measured_from_final_play_split")
-        # Runtime split sizes are intentionally omitted until Play's final
-        # device-specific delivery size is measured.
-        self.assertNotIn("RUNTIME_DOWNLOAD_BYTES", installer)
-        self.assertNotIn("RUNTIME_NATIVE_BYTES", installer)
+        # These are measured direct-artifact/native payload totals only; the
+        # Settings UI deliberately does not present them as Play split sizes.
+        self.assertIn("const val RUNTIME_DOWNLOAD_BYTES = 107_107_040L", installer)
+        self.assertIn("const val RUNTIME_NATIVE_BYTES = 260_085_708L", installer)
         settings = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt")
         self.assertNotIn("Siglip2RuntimeInstaller.RUNTIME_DOWNLOAD_BYTES", settings)
         self.assertNotIn("Siglip2RuntimeInstaller.RUNTIME_NATIVE_BYTES", settings)
