@@ -7,18 +7,11 @@ import org.junit.Test
 class PlayBillingRepositoryTest {
 
     @Test
-    fun acceptsOnlyExact72HourPlayRentalOption() {
-        assertEquals(true, isSupportedWatermarkRentalOffer("watermark_free_export", "rent", "PT72H", null))
-        assertEquals(false, isSupportedWatermarkRentalOffer("watermark_free_export", "rent", "P3D", null))
-        assertEquals(false, isSupportedWatermarkRentalOffer("watermark_free_export", "rent", "PT72H", "P1D"))
-        assertEquals(false, isSupportedWatermarkRentalOffer("other_product", "rent", "PT72H", null))
-    }
-
-    @Test
-    fun acceptsStandardPlayBuyOptionAsServerTimed72HourPassFallback() {
-        assertEquals(true, isSupportedWatermarkRentalOffer("watermark_free_export", "buy", null, null))
-        assertEquals(false, isSupportedWatermarkRentalOffer("watermark_free_export", "buy", "PT72H", null))
-        assertEquals(false, isSupportedWatermarkRentalOffer("watermark_free_export", "unknown", null, null))
+    fun acceptsOnlyExactWatermarkFreeSubscriptionBasePlan() {
+        assertEquals(true, isWatermarkFreeSubscriptionOffer("directorx", "watermark-free-export"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "plus-monthly"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "pro-monthly"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("other_product", "watermark-free-export"))
     }
 
     @Test
