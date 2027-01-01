@@ -13,6 +13,11 @@ import com.directorx.editor.engine.managedMediaDir
 import com.directorx.editor.engine.SettingsRepository
 import com.directorx.editor.engine.UpdateChecker
 import com.directorx.editor.engine.GraniteTtmForecaster
+import com.directorx.editor.engine.InpaintingEngine
+import com.directorx.editor.engine.StyleTransferEngine
+import com.directorx.editor.engine.FrameInterpolationEngine
+import com.directorx.editor.engine.UpscaleEngine
+import com.directorx.editor.engine.VideoMattingEngine
 import com.directorx.editor.engine.TapToSegmentEngine
 import com.directorx.editor.engine.TtsEngine
 import com.directorx.editor.engine.segmentation.SegmentationEngine
@@ -32,8 +37,21 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+
+data class OptionalModelPackageUi(
+    val id: String,
+    val name: String,
+    val description: String,
+    val expectedBytes: Long,
+    val installedBytes: Long = 0L,
+    val progress: Float = 0f,
+    val ready: Boolean = false,
+    val downloading: Boolean = false,
+    val error: Boolean = false,
+)
 
 data class DiagnosticExportBundleUi(
     val path: String,
@@ -85,6 +103,11 @@ class SettingsViewModel @Inject constructor(
     private val updateChecker: UpdateChecker,
     private val proxyEngine: ProxyEngine,
     private val graniteTtmForecaster: GraniteTtmForecaster,
+    private val inpaintingEngine: InpaintingEngine,
+    private val styleTransferEngine: StyleTransferEngine,
+    private val frameInterpolationEngine: FrameInterpolationEngine,
+    private val upscaleEngine: UpscaleEngine,
+    private val videoMattingEngine: VideoMattingEngine,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = repo.settings
@@ -98,6 +121,10 @@ class SettingsViewModel @Inject constructor(
     val whisperModelState = whisperEngine.modelState
     val segmentationModelState = segmentationEngine.modelState
     val tapSegmentModelState = tapToSegmentEngine.modelState
+
+    private val _optionalModelPackages = MutableStateFlow<List<OptionalModelPackageUi>>(emptyList())
+    val optionalModelPackages: StateFlow<List<OptionalModelPackageUi>> = _optionalModelPackages.asStateFlow()
+    private val optionalModelJobs = mutableMapOf<String, Job>()
 
     private val _projectStorage = MutableStateFlow(ProjectStorageUiState())
     val projectStorage: StateFlow<ProjectStorageUiState> = _projectStorage.asStateFlow()
@@ -113,6 +140,97 @@ class SettingsViewModel @Inject constructor(
 
     init {
         refreshSettingsResetNoticeAfterSettingsLoad()
+    }
+
+    fun refreshOptionalModelPackages() {
+        viewModelScope.launch {
+            val entries = withContext(Dispatchers.IO) {
+                val lamaReady = inpaintingEngine.verifyModel()
+                val udnieReady = styleTransferEngine.verifyStyleModel()
+                val rifeReady = frameInterpolationEngine.verifyModel()
+                val upscaleReady = upscaleEngine.verifyModel()
+                val modnetReady = videoMattingEngine.verifyModel()
+                listOf(
+                    OptionalModelPackageUi("lama", "LaMa-Dilated · Object removal", "Optional inpainting model", 183_000_000L, File(appContext.filesDir, "models/inpainting/lama_dilated.onnx").length(), ready = lamaReady),
+                    OptionalModelPackageUi("udnie", "Udnie · Neural style transfer", "Optional artistic style model", 6_728_029L, File(appContext.filesDir, "models/style-transfer/udnie-9.onnx").length(), ready = udnieReady),
+                    OptionalModelPackageUi("rife", "RIFE 4.9 · Frame interpolation", "Optional frame generation model", 21_458_882L, File(appContext.filesDir, "models/rife/rife49.onnx").length(), ready = rifeReady),
+                    OptionalModelPackageUi("upscale", "Real-ESRGAN x4plus · Upscaling", "Optional image and video upscaling model", 67_160_311L, File(appContext.filesDir, "models/upscale/real-esrgan-x4plus-128.onnx").length(), ready = upscaleReady),
+                    OptionalModelPackageUi("modnet", "MODNet · Portrait matting", "Optional portrait matting model", 6_950_000L, File(appContext.filesDir, "models/matting/modnet-portrait-quantized.onnx").length(), ready = modnetReady),
+                )
+            }
+            _optionalModelPackages.value = entries.map { item ->
+                val active = optionalModelJobs[item.id]?.isActive == true
+                item.copy(
+                    downloading = active,
+                    progress = when (item.id) {
+                        "lama" -> inpaintingEngine.downloadProgress.value
+                        "udnie" -> styleTransferEngine.downloadProgress.value
+                        "rife" -> frameInterpolationEngine.downloadProgress.value
+                        "upscale" -> upscaleEngine.downloadProgress.value
+                        "modnet" -> videoMattingEngine.downloadProgress.value
+                        else -> 0f
+                    },
+                    error = !item.ready && item.installedBytes > 0L && !active,
+                )
+            }
+        }
+    }
+
+    fun downloadOptionalModel(id: String) {
+        if (optionalModelJobs[id]?.isActive == true) return
+        val job = viewModelScope.launch {
+            _optionalModelPackages.update { list ->
+                list.map { if (it.id == id) it.copy(downloading = true, progress = 0f, error = false) else it }
+            }
+            try {
+                val wifiOnly = repo.settings.first().aiModelWifiOnly
+                val success = when (id) {
+                    "lama" -> inpaintingEngine.downloadModel(wifiOnly) { p -> updateOptionalProgress(id, p) }
+                    "udnie" -> styleTransferEngine.downloadStyle(StyleTransferEngine.StylePreset.UDNIE, wifiOnly) { p -> updateOptionalProgress(id, p) }
+                    "rife" -> frameInterpolationEngine.downloadModel(wifiOnly) { p -> updateOptionalProgress(id, p) }
+                    "upscale" -> upscaleEngine.downloadModel(wifiOnly = wifiOnly) { p -> updateOptionalProgress(id, p) }
+                    "modnet" -> videoMattingEngine.downloadModel(wifiOnly) { p -> updateOptionalProgress(id, p) }
+                    else -> false
+                }
+                if (!success) _optionalModelPackages.update { list -> list.map { if (it.id == id) it.copy(error = true) else it } }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                com.directorx.editor.engine.AppLog.e("SettingsViewModel", "Optional model download failed: $id", failure)
+                _optionalModelPackages.update { list -> list.map { if (it.id == id) it.copy(error = true) else it } }
+            } finally {
+                optionalModelJobs.remove(id)
+                refreshOptionalModelPackages()
+            }
+        }
+        optionalModelJobs[id] = job
+    }
+
+    private fun updateOptionalProgress(id: String, progress: Float) {
+        _optionalModelPackages.update { list ->
+            list.map { if (it.id == id) it.copy(progress = progress.coerceIn(0f, 1f), downloading = true) else it }
+        }
+    }
+
+    fun cancelOptionalModelDownload(id: String) {
+        optionalModelJobs[id]?.cancel()
+    }
+
+    fun removeOptionalModel(id: String) {
+        viewModelScope.launch {
+            val bytesBefore = _optionalModelPackages.value.firstOrNull { it.id == id }?.installedBytes ?: 0L
+            withContext(Dispatchers.IO) {
+                when (id) {
+                    "lama" -> inpaintingEngine.deleteModel()
+                    "udnie" -> styleTransferEngine.deleteStyleModel()
+                    "rife" -> frameInterpolationEngine.deleteModel()
+                    "upscale" -> upscaleEngine.deleteModel()
+                    "modnet" -> videoMattingEngine.deleteModel()
+                }
+            }
+            refreshOptionalModelPackages()
+            _projectStorage.update { it.copy(feedbackMessage = "Removed optional model; freed $bytesBefore bytes.") }
+        }
     }
 
     fun setResolution(v: Resolution) = viewModelScope.launch { repo.updateResolution(v) }
