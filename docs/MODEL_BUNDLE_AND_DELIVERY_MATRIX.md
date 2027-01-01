@@ -77,7 +77,7 @@ The five optional AI packages (LaMa-Dilated, Udnie, RIFE 4.9, Real-ESRGAN x4plus
 
 - WorkManager owns each unique package request, so work state is not tied to the Settings ViewModel lifetime.
 - Network constraints reflect the Wi-Fi-only preference; model managers retain their own connectivity, storage and checksum checks.
-- WorkManager progress and Settings show transfer percentage, estimated bytes, speed and ETA. The byte figures are estimates derived from each package's byte-based progress callback, not server telemetry.
+- WorkManager progress and Settings show transfer percentage, actual bytes read from the network, the expected transfer total, throughput and ETA. Total bytes are based on pinned package size metadata; the transferred-byte counter comes from the streaming copy loop.
 - The worker runs in the foreground and displays an ongoing notification for long-running transfers.
-- Cancellation cancels the unique WorkManager request. A retry creates a fresh request; final model files are still checksum-verified and atomically published by the existing package manager.
+- Cancellation cancels the unique WorkManager request. Transient failures receive up to three WorkManager attempts; the user can enqueue another retry after a terminal failure. Final model files are still checksum-verified and atomically published by the existing package manager.
 - The current transfer implementation does not yet resume HTTP byte ranges or expose a user pause operation. WorkManager safely re-schedules interrupted work, but a stopped transfer may restart from zero.
