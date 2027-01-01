@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { configuredTier, maxTier, stateHasAccess, validCodeCount, validDurationDays } from "./domain.js";
+import { configuredTier, isWatermarkFreeSubscription, maxTier, stateHasAccess, validCodeCount, validDurationDays } from "./domain.js";
 
 test("only exact Play product/base-plan pairs map to tiers", () => {
   assert.equal(configuredTier("directorx","plus-monthly"),"PLUS");
@@ -12,6 +12,14 @@ test("only exact Play product/base-plan pairs map to tiers", () => {
   assert.equal(configuredTier("directorx_pro","yearly"),null);
   assert.equal(configuredTier("unknown","monthly"),null);
 });
+test("watermark-only monthly subscription is distinct from Plus and Pro tiers", () => {
+  assert.equal(isWatermarkFreeSubscription("directorx", "watermark-free-export"), true);
+  assert.equal(isWatermarkFreeSubscription("directorx", "plus-monthly"), false);
+  assert.equal(isWatermarkFreeSubscription("directorx", "pro-monthly"), false);
+  assert.equal(isWatermarkFreeSubscription("directorx_plus", "watermark-free-export"), false);
+  assert.equal(configuredTier("directorx", "watermark-free-export"), null);
+});
+
 test("72-hour pass accepts exact Play rent option or normal buy fallback only", async () => {
   const { isSupportedWatermarkRentalOption } = await import("./domain.js");
   assert.equal(isSupportedWatermarkRentalOption("rent", "PT72H", null), true);
