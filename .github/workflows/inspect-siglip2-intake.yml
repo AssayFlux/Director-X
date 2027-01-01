@@ -1,0 +1,127 @@
+name: Director X | Inspect SigLIP2 intake
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siglip2-intake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect-archive:
+    name: Fetch and verify optional SigLIP2 archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source without unrelated model LFS objects
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          lfs: false
+          fetch-depth: 1
+
+      - name: Fetch only the pinned SigLIP2 LFS object
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="Models/Vision/SigLIP2W8A16/siglip2-onnx-w8a16.zip"
+          expected_size="1379668374"
+          expected_sha="bb6d8bf9864bd6e9f721b8148c180d690e519fd49f0c24dd023e075af18df1e7"
+          git lfs install --local
+          git lfs pull --include="$file" origin "$GITHUB_SHA"
+          test -f "$file"
+          actual_size="$(stat -c '%s' "$file")"
+          actual_sha="$(sha256sum "$file" | cut -d ' ' -f 1)"
+          if [[ "$actual_size" != "$expected_size" || "$actual_sha" != "$expected_sha" ]]; then
+            echo "::error::SigLIP2 LFS object failed pinned size/SHA-256 verification."
+            echo "Expected: $expected_size bytes / $expected_sha"
+            echo "Actual:   $actual_size bytes / $actual_sha"
+            exit 1
+          fi
+          if head -c 80 "$file" | grep -q 'version https://git-lfs.github.com/spec/v1'; then
+            echo "::error::Git LFS pointer was not replaced by the archive."
+            exit 1
+          fi
+          echo "SIGLIP_ARCHIVE=$file" >> "$GITHUB_ENV"
+
+      - name: Validate ZIP and create safe content manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, os, pathlib, stat, zipfile
+          archive = pathlib.Path(os.environ["SIGLIP_ARCHIVE"])
+          max_entries = 200
+          max_uncompressed = 2 * 1024 * 1024 * 1024
+          with zipfile.ZipFile(archive) as zf:
+              infos = zf.infolist()
+              if not infos or len(infos) > max_entries:
+                  raise SystemExit(f"Unexpected ZIP entry count: {len(infos)}")
+              names = [i.filename for i in infos]
+              if len(names) != len(set(names)):
+                  raise SystemExit("ZIP contains duplicate member names")
+              total = 0
+              rows = []
+              for info in infos:
+                  name = info.filename
+                  parts = pathlib.PurePosixPath(name)
+                  mode = info.external_attr >> 16
+                  if parts.is_absolute() or ".." in parts.parts or "\\\\" in name:
+                      raise SystemExit(f"Unsafe ZIP path: {name!r}")
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(f"ZIP symlink is not allowed: {name!r}")
+                  if info.flag_bits & 0x1:
+                      raise SystemExit(f"Encrypted ZIP member is not allowed: {name!r}")
+                  total += info.file_size
+                  if total > max_uncompressed:
+                      raise SystemExit("ZIP expands beyond the 2 GiB intake safety ceiling")
+                  if info.is_dir():
+                      continue
+                  digest = hashlib.sha256()
+                  with zf.open(info, "r") as stream:
+                      while True:
+                          block = stream.read(1024 * 1024)
+                          if not block:
+                              break
+                          digest.update(block)
+                  rows.append({
+                      "path": name,
+                      "compressed_bytes": info.compress_size,
+                      "uncompressed_bytes": info.file_size,
+                      "sha256": digest.hexdigest(),
+                  })
+              bad_member = zf.testzip()
+              if bad_member:
+                  raise SystemExit(f"ZIP CRC failure in member: {bad_member}")
+          report = {
+              "archive": archive.name,
+              "archive_bytes": archive.stat().st_size,
+              "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+              "member_count": len(rows),
+              "total_uncompressed_bytes": total,
+              "members": rows,
+          }
+          out = pathlib.Path("siglip2-intake-manifest.json")
+          out.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(report, indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## SigLIP2 archive intake manifest\\n\\n")
+              summary.write(f"- Archive bytes: {report['archive_bytes']}\\n")
+              summary.write(f"- Archive SHA-256: `{report['archive_sha256']}`\\n")
+              summary.write(f"- Files: {report['member_count']}\\n")
+              summary.write(f"- Total expanded bytes: {report['total_uncompressed_bytes']}\\n\\n")
+              summary.write("| Archive member | Bytes | SHA-256 |\\n|---|---:|---|\\n")
+              for row in rows:
+                  summary.write(f"| `{row['path']}` | {row['uncompressed_bytes']} | `{row['sha256']}` |\\n")
+          PY
+
+      - name: Publish intake manifest only
+        uses: actions/upload-artifact@v7
+        with:
+          name: siglip2-intake-manifest-${{ github.run_id }}
+          path: siglip2-intake-manifest.json
+          if-no-files-found: error
+          retention-days: 14
