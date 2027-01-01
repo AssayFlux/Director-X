@@ -41,6 +41,8 @@ def verify_sources() -> None:
     model_installer = (ROOT / "app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt").read_text(encoding="utf-8")
     firebase_config = (ROOT / "firebase.json").read_text(encoding="utf-8")
     rules = (ROOT / "firestore.rules").read_text(encoding="utf-8")
+    feature_gradle = (ROOT / "siglip2runtime/build.gradle.kts").read_text(encoding="utf-8")
+    feature_manifest = (ROOT / "siglip2runtime/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 
     require(app_gradle, (
         'applicationId = "com.directorx.editor"',
@@ -104,7 +106,11 @@ def verify_sources() -> None:
         "match /entitlements/{grantId}",
         "allow create, update, delete: if false;",
     ), "Firestore purchase/entitlement write protection")
-    print("PASS: Firebase bootstrap/App Check, Firebase Auth/Functions client, Play Billing catalogue and purchase/restore flow, backend callable exports, Firebase project config, and Firestore protections.")
+    require(app_gradle, ('dynamicFeatures += setOf(":siglip2runtime")',), "SigLIP2 dynamic feature inclusion")
+    require(app, ("SplitCompat.install(this)",), "Dynamic feature SplitCompat bootstrap")
+    require(feature_manifest, ("<dist:on-demand />", '<dist:fusing dist:include="false" />'), "SigLIP2 on-demand/no-fusing delivery")
+    require(feature_gradle, ("implementation(libs.qualcomm.qnn.ep)", "implementation(libs.qualcomm.qnn.runtime)", "externalNativeBuild"), "SigLIP2 QNN runtime/native bridge")
+    print("PASS: Firebase bootstrap/App Check, Firebase Auth/Functions client, Play Billing catalogue and purchase/restore flow, backend callable exports, Firebase project config, Firestore protections, and the on-demand SigLIP2 feature contract.")
 
 
 def verify_aab(
@@ -122,6 +128,32 @@ def verify_aab(
 
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
+        feature_manifest_path = "siglip2runtime/manifest/AndroidManifest.xml"
+        if feature_manifest_path not in names:
+            raise RuntimeError("AAB is missing the on-demand siglip2runtime feature manifest.")
+        required_feature_libraries = (
+            "siglip2runtime/lib/arm64-v8a/libsiglip2_tensor_bridge.so",
+            "siglip2runtime/lib/arm64-v8a/libonnxruntime_providers_qnn.so",
+            "siglip2runtime/lib/arm64-v8a/libQnnHtp.so",
+            "siglip2runtime/lib/arm64-v8a/libQnnSystem.so",
+        )
+        missing_feature_libraries = [name for name in required_feature_libraries if name not in names]
+        if missing_feature_libraries:
+            raise RuntimeError("AAB is missing SigLIP2 on-demand native runtime libraries: " + ", ".join(missing_feature_libraries))
+        base_feature_leaks = [
+            name for name in names
+            if name.startswith("base/lib/") and any(name.endswith("/" + library.rsplit("/", 1)[-1]) for library in required_feature_libraries)
+        ]
+        if base_feature_leaks:
+            raise RuntimeError("SigLIP2 QNN native libraries leaked into the base module: " + ", ".join(base_feature_leaks))
+        bundled_siglip2_payloads = [
+            name for name in names
+            if "SigLIP2W8A16" in name or "siglip2-onnx-w8a16" in name
+            or name.endswith("/image_encoder.data") or name.endswith("/text_encoder.data")
+            or name.endswith("/image_encoder.onnx") or name.endswith("/text_encoder.onnx")
+        ]
+        if bundled_siglip2_payloads:
+            raise RuntimeError("Large SigLIP2 model/tokenizer assets must stay outside the AAB: " + ", ".join(bundled_siglip2_payloads))
         dex_names = [
             name for name in names
             if re.fullmatch(r"base/dex/classes(?:[0-9]+)?\.dex", name)
@@ -206,7 +238,8 @@ def verify_aab(
     symbol_manifest.parent.mkdir(parents=True, exist_ok=True)
     symbol_manifest.write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
     print(f"PASS: signed AAB contains Firebase client configuration and all {len(required)} billing identifiers/callables.")
-    print(f"PASS: signed AAB contains all {len(model_payloads)} model payloads with pinned SHA-256 digests.")
+    print(f"PASS: signed AAB contains all {len(model_payloads)} base model payloads with pinned SHA-256 digests.")
+    print("PASS: AAB contains the on-demand SigLIP2 feature and QNN/HTP native libraries, while keeping model weights/tokenizer out of the bundle and QNN libraries out of base.")
     print(f"PASS: AAB embeds {len(symbol_entries)} non-empty native debug-symbol entries ({symbol_bytes} uncompressed bytes).")
     print("PASS: non-empty R8 mapping.txt is available alongside the AAB.")
 
