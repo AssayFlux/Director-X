@@ -36,6 +36,18 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Configure Python asset tooling
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Install launcher and repository asset tooling
+        run: |
+          python -m pip install --disable-pip-version-check -r scripts/requirements.txt
+          python -c "import cairosvg; from PIL import Image; import opentimelineio"
+
       - name: Install Android SDK components
         shell: bash
         run: |
