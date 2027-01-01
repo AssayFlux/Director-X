@@ -78,7 +78,7 @@ class EntitlementPolicyTest {
         assertFalse(snapshot.allows(EntitlementFeature.HDR_EXPORT))
         assertFalse(snapshot.allows(EntitlementFeature.BATCH_EXPORT))
         assertFalse(snapshot.allows(EntitlementFeature.PRO_AI))
-        assertFalse(snapshot.allows(EntitlementFeature.BACKGROUND_REMOVAL))
+        assertTrue(snapshot.allows(EntitlementFeature.BACKGROUND_REMOVAL))
     }
 
     @Test fun verifiedProUnlocksAllPaidFeatures() {
