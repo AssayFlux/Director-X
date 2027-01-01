@@ -234,7 +234,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         workflow = self.read(".github/workflows/release-aab.yml")
         self.assertIn("siglip2runtime/build/outputs/native-debug-symbols/release/", workflow)
         self.assertIn("siglip2runtime/build/outputs/mapping/release/", workflow)
-        self.assertNotIn(r"app/build/outputs/native-debug-symbols/release/\\n", workflow)
+        self.assertNotIn(r"app/build/outputs/native-debug-symbols/release/\n", workflow)
 
     def test_siglip2_runtime_inspection_checks_out_the_intake_commit(self):
         workflow = self.read(".github/workflows/inspect-siglip2-qnn-runtime.yml")
