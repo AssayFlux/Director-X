@@ -25,9 +25,9 @@ class EntitlementPolicyTest {
 
     @Test fun everyDispatchedAiToolHasAnExplicitTierPolicy() {
         val expected = setOf(
-            "auto_captions", "style_transfer", "face_track", "smart_reframe", "ai_stabilize",
+            "auto_captions", "style_transfer", "face_track", "smart_reframe",
             "upscale", "frame_interp", "object_remove", "video_upscale", "ai_background", "ai_style_transfer", "bg_replace", "tap_segment",
-            "scene_detect", "smart_crop", "auto_color", "stabilize", "denoise", "track_motion", "remove_bg",
+            "scene_detect", "smart_crop", "auto_color", "stabilize", "ai_stabilize", "denoise", "track_motion", "remove_bg",
         )
         assertEquals(expected, AiToolEntitlementPolicy.supportedToolIds)
         expected.forEach { id ->
@@ -48,10 +48,21 @@ class EntitlementPolicyTest {
             }
         }
         assertEquals(null, AiToolEntitlementPolicy.requiredEntitlement("remove_bg"))
+        assertEquals(null, AiToolEntitlementPolicy.requiredEntitlement("ai_stabilize"))
         assertTrue(AiToolEntitlementPolicy.isSupportedTool("scene_detect"))
         assertTrue(AiToolEntitlementPolicy.isSupportedTool("remove_bg"))
         assertFalse(AiToolEntitlementPolicy.isSupportedTool("unknown_tool"))
         assertEquals(null, AiToolEntitlementPolicy.requiredEntitlement("unknown_tool"))
+    }
+
+    @Test fun plusAiWorkloadsHavePerRunCapsAndProDoesNot() {
+        assertEquals(10 * 60_000L, AiToolEntitlementPolicy.maximumInputDurationMs("auto_captions", SubscriptionTier.PLUS))
+        assertEquals(2 * 60_000L, AiToolEntitlementPolicy.maximumInputDurationMs("style_transfer", SubscriptionTier.PLUS))
+        assertEquals(5 * 60_000L, AiToolEntitlementPolicy.maximumInputDurationMs("face_track", SubscriptionTier.PLUS))
+        assertEquals(10 * 60_000L, AiToolEntitlementPolicy.maximumInputDurationMs("smart_reframe", SubscriptionTier.PLUS))
+        assertEquals(null, AiToolEntitlementPolicy.maximumInputDurationMs("auto_captions", SubscriptionTier.FREE))
+        assertEquals(null, AiToolEntitlementPolicy.maximumInputDurationMs("auto_captions", SubscriptionTier.PRO))
+        assertEquals(null, AiToolEntitlementPolicy.maximumInputDurationMs("upscale", SubscriptionTier.PLUS))
     }
 
     @Test fun freeFeaturesRemainAvailableWithoutSubscription() {
