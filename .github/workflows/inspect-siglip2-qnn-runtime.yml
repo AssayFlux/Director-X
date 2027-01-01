@@ -1,0 +1,193 @@
+name: Director X | Inspect SigLIP2 tokenizer and Qualcomm runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Alpha]
+    paths:
+      - '.github/workflows/inspect-siglip2-qnn-runtime.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siglip2-qnn-runtime-intake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    name: Verify pinned tokenizer and QNN Android packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source without model LFS
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          lfs: false
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Download pinned Hugging Face tokenizer and Qualcomm Maven artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p siglip2-runtime-intake
+          revision="02c35f2c035e0ed4a367fb10a892c1fe2a3f364e"
+          hf="https://huggingface.co/google/siglip2-base-patch16-224/resolve/${revision}"
+          maven="https://repo.maven.apache.org/maven2/com/qualcomm/qti"
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 "${hf}/tokenizer.json" --output siglip2-runtime-intake/tokenizer.json
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${hf}/tokenizer.model" --output siglip2-runtime-intake/tokenizer.model
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 "${maven}/onnxruntime-android-qnn/2.7.0/onnxruntime-android-qnn-2.7.0.aar" --output siglip2-runtime-intake/onnxruntime-android-qnn-2.7.0.aar
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${maven}/onnxruntime-android-qnn/2.7.0/onnxruntime-android-qnn-2.7.0.pom" --output siglip2-runtime-intake/onnxruntime-android-qnn-2.7.0.pom
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 "${maven}/qnn-runtime/2.51.0/qnn-runtime-2.51.0.aar" --output siglip2-runtime-intake/qnn-runtime-2.51.0.aar
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${maven}/qnn-runtime/2.51.0/qnn-runtime-2.51.0.pom" --output siglip2-runtime-intake/qnn-runtime-2.51.0.pom
+          sha256sum siglip2-runtime-intake/*
+
+      - name: Verify tokenizer parity and inspect QNN AAR manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --only-binary=:all: tokenizers==0.22.1 sentencepiece==0.2.1
+          python - <<'PY'
+          import hashlib, json, pathlib, zipfile, xml.etree.ElementTree as ET
+          import sentencepiece as spm
+          from tokenizers import Tokenizer
+
+          root = pathlib.Path("siglip2-runtime-intake")
+          tokenizer_json = root / "tokenizer.json"
+          tokenizer_model = root / "tokenizer.model"
+          expected_model_sha = "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+          model_sha = hashlib.sha256(tokenizer_model.read_bytes()).hexdigest()
+          if model_sha != expected_model_sha or tokenizer_model.stat().st_size != 4241003:
+              raise SystemExit("Pinned SentencePiece tokenizer model checksum/size mismatch")
+
+          tokenizer = Tokenizer.from_file(str(tokenizer_json))
+          sp = spm.SentencePieceProcessor(model_file=str(tokenizer_model))
+          samples = [
+              "a photo of a cat",
+              "A RED CAR on a road",
+              "a person riding a bicycle",
+              "বাংলা ভাষা",
+              "नमस्ते दुनिया",
+              "こんにちは 世界",
+              "🎬 video editing",
+              "café déjà vu",
+          ]
+          vectors = []
+          for sample in samples:
+              normalized = sample.lower()
+              hf_ids = tokenizer.encode(normalized, add_special_tokens=True).ids
+              sp_ids = sp.encode(normalized, out_type=int) + [sp.eos_id()]
+              if hf_ids != sp_ids:
+                  raise SystemExit(
+                      "tokenizer.json and tokenizer.model disagree for "
+                      + repr(sample)
+                      + f": tokenizer.json={hf_ids}, sentencepiece={sp_ids}"
+                  )
+              if len(hf_ids) > 64:
+                  hf_ids = hf_ids[:63] + [sp.eos_id()]
+              vectors.append({"input": sample, "normalized": normalized, "ids_with_eos": hf_ids})
+          tok_report = {
+              "status": "valid",
+              "revision": "02c35f2c035e0ed4a367fb10a892c1fe2a3f364e",
+              "tokenizer_json_bytes": tokenizer_json.stat().st_size,
+              "tokenizer_json_sha256": hashlib.sha256(tokenizer_json.read_bytes()).hexdigest(),
+              "tokenizer_model_bytes": tokenizer_model.stat().st_size,
+              "tokenizer_model_sha256": model_sha,
+              "vocabulary_size": sp.get_piece_size(),
+              "eos_id": sp.eos_id(),
+              "pad_id": sp.pad_id(),
+              "bos_id": sp.bos_id(),
+              "test_vectors": vectors,
+          }
+          (root / "siglip2-tokenizer-contract.json").write_text(json.dumps(tok_report, indent=2) + "\n")
+
+          def inspect_aar(name, path):
+              aar = root / path
+              members = []
+              with zipfile.ZipFile(aar) as zf:
+                  for info in zf.infolist():
+                      if info.filename.startswith("jni/") and info.filename.endswith(".so"):
+                          members.append({
+                              "path": info.filename,
+                              "bytes": info.file_size,
+                              "sha256": hashlib.sha256(zf.read(info)).hexdigest(),
+                          })
+                  pom_name = name + ".pom"
+              return {
+                  "artifact": name,
+                  "bytes": aar.stat().st_size,
+                  "sha256": hashlib.sha256(aar.read_bytes()).hexdigest(),
+                  "native_libraries": members,
+              }
+
+          def parse_pom(name):
+              path = root / (name + ".pom")
+              tree = ET.parse(path)
+              ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+              licenses = []
+              for license_node in tree.findall(".//m:licenses/m:license", ns):
+                  licenses.append({
+                      "name": license_node.findtext("m:name", default="", namespaces=ns),
+                      "url": license_node.findtext("m:url", default="", namespaces=ns),
+                  })
+              deps = []
+              for dep in tree.findall(".//m:dependencies/m:dependency", ns):
+                  deps.append({
+                      "group": dep.findtext("m:groupId", default="", namespaces=ns),
+                      "artifact": dep.findtext("m:artifactId", default="", namespaces=ns),
+                      "version": dep.findtext("m:version", default="", namespaces=ns),
+                      "scope": dep.findtext("m:scope", default="", namespaces=ns),
+                  })
+              return {"licenses": licenses, "dependencies": deps}
+
+          plugin = inspect_aar(
+              "onnxruntime-android-qnn-2.7.0",
+              "onnxruntime-android-qnn-2.7.0.aar",
+          )
+          runtime = inspect_aar("qnn-runtime-2.51.0", "qnn-runtime-2.51.0.aar")
+          if not any(x["path"] == "jni/arm64-v8a/libonnxruntime_providers_qnn.so" for x in plugin["native_libraries"]):
+              raise SystemExit("QNN EP AAR lacks arm64-v8a libonnxruntime_providers_qnn.so")
+          runtime_names = {pathlib.PurePosixPath(x["path"]).name for x in runtime["native_libraries"]}
+          if not any(name.startswith("libQnnHtp") for name in runtime_names) or "libQnnSystem.so" not in runtime_names:
+              raise SystemExit("QNN runtime AAR lacks required HTP/System native libraries")
+
+          report = {
+              "status": "valid",
+              "tokenizer": tok_report,
+              "qnn_execution_provider": {
+                  **plugin,
+                  **parse_pom("onnxruntime-android-qnn-2.7.0"),
+                  "coordinate": "com.qualcomm.qti:onnxruntime-android-qnn:2.7.0",
+              },
+              "qnn_runtime": {
+                  **runtime,
+                  **parse_pom("qnn-runtime-2.51.0"),
+                  "coordinate": "com.qualcomm.qti:qnn-runtime:2.51.0",
+              },
+              "delivery": "on-demand dynamic feature; never package QNN runtime into base module",
+              "qnn_android_native_library_requirement": "libcdsprpc.so (optional uses-native-library declaration in base manifest)",
+          }
+          (root / "siglip2-qnn-runtime-manifest.json").write_text(json.dumps(report, indent=2) + "\n")
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## SigLIP2 tokenizer and QNN runtime intake\n\n")
+              summary.write(f"- Tokenizer parity: **VALID** ({len(vectors)} vectors, including multilingual samples)\n")
+              summary.write(f"- tokenizer.json: {tok_report['tokenizer_json_bytes']} bytes, SHA-256 `{tok_report['tokenizer_json_sha256']}`\n")
+              summary.write(f"- QNN EP AAR: {plugin['bytes']} bytes, SHA-256 `{plugin['sha256']}`\n")
+              summary.write(f"- QNN runtime AAR: {runtime['bytes']} bytes, SHA-256 `{runtime['sha256']}`\n")
+              summary.write(f"- QNN native libraries: {len(runtime['native_libraries'])} runtime libraries\n")
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Publish pinned tokenizer and runtime manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: siglip2-qnn-runtime-manifest-${{ github.run_id }}
+          path: siglip2-runtime-intake/
+          if-no-files-found: error
+          retention-days: 30
