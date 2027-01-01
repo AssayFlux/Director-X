@@ -92,8 +92,8 @@ def verify_sources() -> None:
         "watermarkOffer",
         "watermark-free-export",
         "backend.verifyWatermarkRental",
-        "isSupportedWatermarkRentalOffer",
-        '"buy" -> rentalPeriod == null',
+        "watermark-free-export",
+        "purchaseWatermarkFreeSubscription",
     ), "Android Play Billing lifecycle")
     require(backend, tuple(f"export const {name} =" for name in BACKEND_EXPORTS) + (
         "isWatermarkFreeSubscription",
