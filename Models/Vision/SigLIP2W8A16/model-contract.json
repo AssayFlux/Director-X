@@ -118,7 +118,9 @@
       1
     ],
     "status": "device_parity_pending",
-    "warning": "Hugging Face generic processor config requests [-1,1] normalization; Qualcomm W8A16 metadata specifies [0,1]. Do not enable inference until on-device parity resolves the export-specific preprocessing path."
+    "warning": "Hugging Face generic processor config requests [-1,1] normalization; Qualcomm W8A16 metadata specifies [0,1]. Do not enable inference until on-device parity resolves the export-specific preprocessing path.",
+    "preprocessor_config_sha256": "9b36b57ebaf20f09bf4c22100ccc21877ea6bfe5aead0c00c59f8af8ccefacfc",
+    "preprocessor_config_bytes": 394
   },
   "validation": {
     "run_url": "https://github.com/AssayFlux/Director-X/actions/runs/53088913484",

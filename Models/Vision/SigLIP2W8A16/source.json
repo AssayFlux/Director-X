@@ -116,7 +116,7 @@
       "sequence_length": 64
     },
     "preprocessor": {
-      "config_sha256": "9b36f2a7f58f9d02d2f7cb9fbc0d4e3b1f6d6f7f9e7a4a2e0b9f1c2e6f8a0d4b",
+      "config_sha256": "9b36b57ebaf20f09bf4c22100ccc21877ea6bfe5aead0c00c59f8af8ccefacfc",
       "size": [
         224,
         224
