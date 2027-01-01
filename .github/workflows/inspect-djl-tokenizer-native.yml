@@ -79,7 +79,8 @@ jobs:
           library="artifacts/jniLibs/arm64-v8a/libdjl_tokenizer.so"
           test -s "$library"
           python3 scripts/check_16kb_alignment.py "$library"
-          readelf -h "$library" | grep -E "Class:.*ELF64|Machine:.*AArch64"
+          readelf -h "$library" | grep -q "Class:.*ELF64"
+          readelf -h "$library" | grep -q "Machine:.*AArch64"
           readelf -l "$library" | grep -E "LOAD|Align"
 
       - name: Write reproducible native build manifest
@@ -113,7 +114,7 @@ jobs:
               "linker_flags": [
                   "-Wl,-z,max-page-size=16384",
                   "-Wl,-z,common-page-size=16384",
-                                ],
+              ],
               "native_library": {
                   "path": "jniLibs/arm64-v8a/libdjl_tokenizer.so",
                   "size_bytes": len(data),
