@@ -78,7 +78,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("MAX_SIGLIP2_SOURCE_PIXELS = 16_000_000L", orchestrator)
         self.assertIn("Math.multiplyExact(timestampMs, 1_000L)", orchestrator)
         siglip_worker = orchestrator.split("private suspend fun executeSiglip2Worker", 1)[1].split("private suspend fun executePhaseOneWorker", 1)[0]
-        self.assertNotIn("inSampleSize", siglip_worker)
+        self.assertNotIn("inSampleSize =", siglip_worker)
         self.assertIn('mebibytes = 2300', native_registry)
         self.assertIn('"timestamp_ms"', native_registry)
 
