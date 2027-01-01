@@ -200,7 +200,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("fun removeGraniteTtmModel()", view_model)
         self.assertIn("suspend fun removeModel()", ttm)
         self.assertIn("owner-imported", ttm)
-        self.assertIn("Whisper multilingual model", settings)
+        self.assertIn("bundled multilingual Whisper model", settings)
 
     def test_lama_source_record_matches_apache_model_license_and_optional_delivery(self):
         source = self.read("Models/Inpainting/LamaDilated/Source.txt")
