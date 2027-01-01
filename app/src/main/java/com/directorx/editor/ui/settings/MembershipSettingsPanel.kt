@@ -86,48 +86,52 @@ private fun MembershipPlanComparison() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("What each plan includes", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Paid plans include the lower-tier features. Availability can also depend on the device, downloaded model package and supported media format.",
+            "Paid plans include the lower-tier features. Actual export formats also depend on device encoder support; AI tools require their compatible model and media input.",
             style = MaterialTheme.typography.bodySmall,
         )
         MembershipFeatureGroup(
             title = "Free",
-            description = "Core editing with standard, watermarked export.",
+            description = "Core editing and standard export, with the Director X watermark.",
             features = listOf(
-                "Core timeline editing and project management",
-                "Standard video export with Director X watermark",
-                "Scene detection, smart crop and auto colour",
-                "Standard stabilisation, denoise and motion tracking",
-                "Standard background removal tool",
+                "Timeline editing, project management, text, overlays and transitions",
+                "Standard effects: colour adjustments, filters, blur, distortion, chroma key, speed and reverse",
+                "Standard background removal",
+                "Standard audio mixer and audio effects",
+                "Scene detection, smart crop, auto colour and standard stabilisation",
+                "Denoise, motion tracking and standard background removal AI workflow",
+                "Export up to 720p at 30 fps, H.264 and Medium quality",
             ),
         )
         MembershipFeatureGroup(
             title = "Plus",
-            description = "Everything in Free, plus higher-quality output and advanced everyday editing.",
+            description = "Everything in Free, with watermark-free export and advanced everyday editing.",
             features = listOf(
                 "Watermark-free export while Plus is active",
-                "Full HD export",
-                "Premium effects and advanced keyframes",
-                "AI auto captions, style transfer, face tracking and smart reframe",
+                "Export up to Full HD (1080p) at 60 fps; supported codec choices",
+                "Premium colour-grading and LUT workflows",
+                "Advanced keyframes and speed curves",
+                "AI auto captions, standard style transfer, face tracking and smart reframe",
                 "AI stabilisation",
             ),
         )
         MembershipFeatureGroup(
             title = "Pro",
-            description = "Everything in Plus, plus professional export and advanced AI workflows.",
+            description = "Everything in Plus, with professional delivery and advanced AI workflows.",
             features = listOf(
-                "Advanced export and HDR export",
-                "Batch export and professional audio tools",
-                "Premium AI model access",
-                "AI upscaling and video upscaling",
-                "Frame interpolation and object removal",
-                "AI background generation and background replacement",
-                "Premium AI matting/background-removal workflows",
+                "Export up to 8K where the device supports it, at up to 60 fps",
+                "HDR export/preservation where supported",
+                "Batch export and audio stem export",
+                "Professional audio mastering presets",
+                "Advanced neural style transfer and premium AI model workflows",
+                "AI upscaling, video upscaling and frame interpolation",
+                "AI object removal, AI background and background replacement",
+                "Premium AI matting/background-removal workflow",
             ),
         )
         MembershipFeatureGroup(
             title = "Watermark-free export pass",
             description = "A separate monthly add-on for Free users. It removes only the export watermark; it does not include Plus or Pro editing features.",
-            features = listOf("Monthly access only; the live price is supplied by Google Play."),
+            features = listOf("Monthly access; the live price is supplied by Google Play."),
         )
     }
 }
