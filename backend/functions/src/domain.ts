@@ -8,7 +8,7 @@ export const PRODUCTS: Readonly<Record<string, Readonly<Record<string, PaidTier>
     "pro-yearly": "PRO",
   },
 };
-export function configuredTier(productId: unknown, basePlanId: unknown): PaidTier | null {
+export function isWatermarkFreeSubscription(productId: unknown, basePlanId: unknown): boolean {\n  return productId === "directorx" && basePlanId === "watermark-free-export";\n}\n\nexport function configuredTier(productId: unknown, basePlanId: unknown): PaidTier | null {
   if (typeof productId !== "string" || typeof basePlanId !== "string") return null;
   return PRODUCTS[productId]?.[basePlanId] ?? null;
 }
