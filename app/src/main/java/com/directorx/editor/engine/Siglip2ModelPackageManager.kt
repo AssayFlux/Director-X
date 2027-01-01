@@ -123,7 +123,7 @@ class Siglip2ModelPackageManager @Inject constructor(
                 archiveFile.delete()
                 tokenizerFile.delete()
                 refresh()
-                _state.update { it.copy(progress = 1f, status = "SigLIP2 model and tokenizer installed and verified", errorMessage = null) }
+                _state.update { it.copy(downloading = false, progress = 1f, status = "SigLIP2 model and tokenizer installed and verified", errorMessage = null) }
                 onProgress(1f, "SigLIP2 model package installed and verified")
             } catch (failure: Throwable) {
                 stagingDir.deleteRecursively()
