@@ -39,6 +39,12 @@
     <string name="storyboard_save">Save</string>
 
     <!-- ExportSheet -->
+    <string name="export_watermark_offer_title">Export without the Director X watermark?</string>
+    <string name="export_watermark_offer_description">Keep the Free tier and export this video without the Director X watermark with a monthly subscription.</string>
+    <string name="export_watermark_offer_price">%1$s / month</string>
+    <string name="export_watermark_offer_unavailable">The monthly watermark-free plan is not available from Google Play right now. You can continue with the watermark.</string>
+    <string name="export_watermark_offer_subscribe">Subscribe</string>
+    <string name="export_watermark_offer_next_time">I’ll try next time</string>
     <string name="export_title">Export</string>
     <string name="export_subtitle">Choose a delivery master, social render, audio mix, or clean still with confidence.</string>
     <string name="export_exporting">Exporting\u2026</string>
