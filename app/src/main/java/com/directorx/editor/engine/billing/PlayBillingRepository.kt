@@ -70,7 +70,15 @@ data class BillingOffer(
     internal val offerToken: String,
 )
 
-data class BillingWatermarkOffer(\n    val productId: String,\n    val basePlanId: String,\n    val formattedPrice: String,\n    internal val details: ProductDetails,\n    internal val offerToken: String,\n)\n\ndata class BillingRentalOffer(
+data class BillingWatermarkOffer(
+    val productId: String,
+    val basePlanId: String,
+    val formattedPrice: String,
+    internal val details: ProductDetails,
+    internal val offerToken: String,
+)
+
+data class BillingRentalOffer(
     val productId: String,
     val purchaseOptionId: String,
     val formattedPrice: String,
@@ -83,7 +91,8 @@ data class MembershipState(
     val tier: SubscriptionTier = SubscriptionTier.FREE,
     val expiresAt: String? = null,
     val offers: List<BillingOffer> = emptyList(),
-    val watermarkOffer: BillingWatermarkOffer? = null,\n    val rentalOffer: BillingRentalOffer? = null,
+    val watermarkOffer: BillingWatermarkOffer? = null,
+    val rentalOffer: BillingRentalOffer? = null,
     val rentalExpiresAt: String? = null,
     val watermarkFreeExport: Boolean = false,
     val busy: Boolean = false,
