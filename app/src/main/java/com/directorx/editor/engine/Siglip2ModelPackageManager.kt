@@ -71,7 +71,12 @@ class Siglip2ModelPackageManager @Inject constructor(
             current.copy(
                 downloading = downloading,
                 progress = progress.coerceIn(0f, 1f),
-                status = if (downloading) "Downloading SigLIP2 model package" else current.status,
+                status = when {
+                    downloading -> "Downloading SigLIP2 model package"
+                    errorMessage != null -> "SigLIP2 package download failed"
+                    current.installed -> "SigLIP2 model and tokenizer verified"
+                    else -> "SigLIP2 model package not installed"
+                },
                 errorMessage = errorMessage,
             )
         }
