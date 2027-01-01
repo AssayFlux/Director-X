@@ -50,11 +50,6 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
     private val siglip2ModelPackageManager: Siglip2ModelPackageManager,
     private val siglip2RuntimeInstaller: Siglip2RuntimeInstaller,
 ) : CoroutineWorker(appContext, workerParams) {
-    override fun onStopped() {
-        siglip2ModelPackageManager.cancelActiveDownload()
-        super.onStopped()
-    }
-
     override suspend fun doWork(): Result {
         val id = inputData.getString(ModelPackageRegistry.KEY_PACKAGE_ID)
             ?: return Result.failure(workDataOf(ModelPackageRegistry.KEY_ERROR to "Missing model package ID"))
