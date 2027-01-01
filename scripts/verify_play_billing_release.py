@@ -10,7 +10,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from check_16kb_alignment import REQUIRED_ALIGNMENT, _read_elf_load_segments, _read_elf_machine
+from check_16kb_alignment import REQUIRED_ALIGNMENT, _read_elf_load_segments, _read_elf_machine, check as check_16kb_alignment
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -129,6 +129,9 @@ def verify_aab(
         raise RuntimeError(f"Signed AAB does not exist or is empty: {path}")
     if not all((firebase_app_id, firebase_api_key, firebase_project_id)):
         raise RuntimeError("Firebase app ID, API key and project ID must be supplied for AAB verification.")
+
+    if check_16kb_alignment(path) != 0:
+        raise RuntimeError("AAB contains native libraries that violate Android 16 KB page-size requirements.")
 
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()

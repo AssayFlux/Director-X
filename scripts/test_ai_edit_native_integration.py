@@ -621,6 +621,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("libQnnSystem.so", verifier)
         self.assertIn("libdjl_tokenizer.so", verifier)
         self.assertIn("djl-tokenizer-native-source.json", verifier)
+        self.assertIn("check_16kb_alignment(path)", verifier)
+        self.assertIn("16 KB page-size requirements", verifier)
         self.assertIn("native_expected[\"sha256\"]", verifier)
         self.assertIn("_read_elf_load_segments", verifier)
         self.assertIn("Optional DJL tokenizer native library leaked into the base AAB module", verifier)
