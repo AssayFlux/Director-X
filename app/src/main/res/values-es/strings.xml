@@ -3879,4 +3879,11 @@
     <string name="siglip2_download_policy_metered">La descarga puede usar datos móviles con coste.</string>
     <string name="siglip2_confirm_download">Confirmar descarga</string>
 
+
+    <!-- Optional AI model download consent and storage controls. -->
+    <string name="settings_optional_ai_model_downloads">Permitir descargas opcionales de modelos de IA</string>
+    <string name="settings_optional_ai_model_downloads_description">Desactivado de forma predeterminada. Actívalo antes de descargar paquetes opcionales o el entorno NPU de SigLIP2. Los modelos incluidos y los ya instalados seguirán disponibles; al desactivarlo se bloquearán las nuevas descargas.</string>
+    <string name="settings_optional_ai_downloads_disabled_hint">Activa arriba las descargas opcionales de modelos de IA para instalar este paquete.</string>
+    <string name="ai_model_download_opt_in_required">Las descargas opcionales de modelos de IA están desactivadas. Actívalas en Ajustes → IA y almacenamiento del proyecto antes de descargar este modelo.</string>
+
 </resources>
