@@ -205,6 +205,13 @@ class SettingsViewModel @Inject constructor(
         siglip2ModelPackageManager.refresh()
     }
 
+    fun isSiglip2RuntimeLicenseAccepted(): Boolean =
+        siglip2RuntimeInstaller.isLicenseAccepted()
+
+    fun installSiglip2Runtime() {
+        siglip2RuntimeInstaller.install()
+    }
+
     fun acceptSiglip2RuntimeLicenseAndInstall() {
         siglip2RuntimeInstaller.acceptLicenseAndInstall()
     }
