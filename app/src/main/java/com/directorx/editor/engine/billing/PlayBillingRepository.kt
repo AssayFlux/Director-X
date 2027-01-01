@@ -157,6 +157,7 @@ class PlayBillingRepository @Inject constructor(
 
     suspend fun loadOffers() {
         if (!backend.isConfigured) return
+        state.value = state.value.copy(busy = true, isError = false)
         try {
             ensureConnected()
             val subscriptionParams = QueryProductDetailsParams.newBuilder()
@@ -217,11 +218,13 @@ class PlayBillingRepository @Inject constructor(
             state.value = state.value.copy(
                 offers = offers,
                 watermarkOffer = watermarkOffer,
+                busy = false,
             )
         } catch (error: Exception) {
             state.value = state.value.copy(
                 offers = emptyList(),
                 watermarkOffer = null,
+                busy = false,
                 isError = true,
                 message = error.message ?: "Could not load Google Play payment options.",
             )
@@ -299,8 +302,8 @@ class PlayBillingRepository @Inject constructor(
             val uid = backend.ensureAnonymousUid()
             backend.preparePlayPurchaseAccount()
             refreshServerEntitlements()
-            if (state.value.tier != SubscriptionTier.FREE) {
-                error("Watermark-free export is already included with your Plus or Pro membership.")
+            if (state.value.tier != SubscriptionTier.FREE || state.value.watermarkFreeExport) {
+                error("Watermark-free export is already active on this account.")
             }
             loadOffers()
             val offer = state.value.watermarkOffer
