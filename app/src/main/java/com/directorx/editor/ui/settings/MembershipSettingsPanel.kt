@@ -148,7 +148,16 @@ fun MembershipSettingsPanel(
                                 onClick = { (context as? Activity)?.let { viewModel.purchaseWatermarkRental(it) } },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(stringResource(R.string.membership_rent_watermark_free_format, rental.formattedPrice))
+                                Text(
+                                    stringResource(
+                                        if (rental.purchaseOptionId == "buy") {
+                                            R.string.membership_buy_watermark_free_format
+                                        } else {
+                                            R.string.membership_rent_watermark_free_format
+                                        },
+                                        rental.formattedPrice,
+                                    )
+                                )
                             }
                         }
                     }
