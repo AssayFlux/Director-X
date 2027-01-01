@@ -121,7 +121,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
                     it.providerReady -> "Qualcomm QNN provider ready"
                     else -> "Runtime installed; QNN provider check required"
                 },
-                errorMessage = if (installed && providerReady) null else it.errorMessage,
+                errorMessage = if (installed && it.providerReady) null else it.errorMessage,
                 deliveryAvailable = available,
             )
         }

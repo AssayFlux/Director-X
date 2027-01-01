@@ -37,6 +37,8 @@ object Siglip2QnnRuntime {
     @Volatile private var imageSession: OrtSession? = null
     @Volatile private var textSession: OrtSession? = null
     @Volatile private var activeModelRoot: String? = null
+    @Volatile private var cachedTokenizerPath: String? = null
+    @Volatile private var cachedTokenizer: HuggingFaceTokenizer? = null
 
     @JvmStatic
     @Synchronized
@@ -185,25 +187,32 @@ object Siglip2QnnRuntime {
 
     /** Uses the pinned local tokenizer only; the tokenizer JSON contains the lowercase normalizer. */
     @JvmStatic
+    @Synchronized
     fun encodeText(tokenizerPath: String, text: String): IntArray {
         System.setProperty("ai.djl.offline", "true")
         System.setProperty("OPT_OUT_TRACKING", "true")
-        val tokenizer = HuggingFaceTokenizer.builder()
-            .optTokenizerPath(Paths.get(tokenizerPath))
-            .optAddSpecialTokens(true)
-            .optTruncateFirstOnly()
-            .optPadToMaxLength()
-            .optMaxLength(TOKEN_LENGTH)
-            .build()
-        return try {
-            val ids = tokenizer.encode(text).ids
-            require(ids.size == TOKEN_LENGTH) {
-                "SigLIP2 tokenizer must return exactly 64 tokens; got ${ids.size}"
-            }
-            IntArray(ids.size) { index -> Math.toIntExact(ids[index]) }
-        } finally {
-            tokenizer.close()
+        require(File(tokenizerPath).isFile) { "Pinned SigLIP2 tokenizer JSON is missing" }
+        val tokenizer = if (cachedTokenizerPath == tokenizerPath) {
+            cachedTokenizer
+        } else {
+            runCatching { cachedTokenizer?.close() }
+            HuggingFaceTokenizer.builder()
+                .optTokenizerPath(Paths.get(tokenizerPath))
+                .optAddSpecialTokens(true)
+                .optTruncateFirstOnly()
+                .optPadToMaxLength()
+                .optMaxLength(TOKEN_LENGTH)
+                .build()
+                .also {
+                    cachedTokenizer = it
+                    cachedTokenizerPath = tokenizerPath
+                }
+        } ?: error("Could not initialize the pinned SigLIP2 tokenizer")
+        val ids = tokenizer.encode(text).ids
+        require(ids.size == TOKEN_LENGTH) {
+            "SigLIP2 tokenizer must return exactly 64 tokens; got ${ids.size}"
         }
+        return IntArray(ids.size) { index -> Math.toIntExact(ids[index]) }
     }
 
     @JvmStatic
@@ -214,6 +223,9 @@ object Siglip2QnnRuntime {
         imageSession = null
         textSession = null
         activeModelRoot = null
+        runCatching { cachedTokenizer?.close() }
+        cachedTokenizer = null
+        cachedTokenizerPath = null
     }
 
     private fun requireImageSession(modelRoot: String): OrtSession {
