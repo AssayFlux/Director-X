@@ -46,6 +46,11 @@ jobs:
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${maven}/onnxruntime-android-qnn/2.7.0/onnxruntime-android-qnn-2.7.0.pom" --output siglip2-runtime-intake/onnxruntime-android-qnn-2.7.0.pom
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 "${maven}/qnn-runtime/2.51.0/qnn-runtime-2.51.0.aar" --output siglip2-runtime-intake/qnn-runtime-2.51.0.aar
           curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${maven}/qnn-runtime/2.51.0/qnn-runtime-2.51.0.pom" --output siglip2-runtime-intake/qnn-runtime-2.51.0.pom
+          djl="https://repo.maven.apache.org/maven2/ai/djl"
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/huggingface/tokenizers/0.33.0/tokenizers-0.33.0.jar" --output siglip2-runtime-intake/tokenizers-0.33.0.jar
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/huggingface/tokenizers/0.33.0/tokenizers-0.33.0.pom" --output siglip2-runtime-intake/tokenizers-0.33.0.pom
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 "${djl}/android/tokenizer-native/0.33.0/tokenizer-native-0.33.0.aar" --output siglip2-runtime-intake/tokenizer-native-0.33.0.aar
+          curl --fail --location --show-error --retry 3 --retry-all-errors --connect-timeout 30 --max-time 300 "${djl}/android/tokenizer-native/0.33.0/tokenizer-native-0.33.0.pom" --output siglip2-runtime-intake/tokenizer-native-0.33.0.pom
           sha256sum siglip2-runtime-intake/*
 
       - name: Verify tokenizer parity and inspect QNN AAR manifests
@@ -152,6 +157,13 @@ jobs:
               "onnxruntime-android-qnn-2.7.0.aar",
           )
           runtime = inspect_aar("qnn-runtime-2.51.0", "qnn-runtime-2.51.0.aar")
+          tokenizer_native = inspect_aar("tokenizer-native-0.33.0", "tokenizer-native-0.33.0.aar")
+          tokenizer_java = root / "tokenizers-0.33.0.jar"
+          tokenizer_java_info = {
+              "artifact": "tokenizers-0.33.0",
+              "bytes": tokenizer_java.stat().st_size,
+              "sha256": hashlib.sha256(tokenizer_java.read_bytes()).hexdigest(),
+          }
           if not any(x["path"] == "jni/arm64-v8a/libonnxruntime_providers_qnn.so" for x in plugin["native_libraries"]):
               raise SystemExit("QNN EP AAR lacks arm64-v8a libonnxruntime_providers_qnn.so")
           runtime_names = {pathlib.PurePosixPath(x["path"]).name for x in runtime["native_libraries"]}
@@ -170,6 +182,16 @@ jobs:
                   **runtime,
                   **parse_pom("qnn-runtime-2.51.0"),
                   "coordinate": "com.qualcomm.qti:qnn-runtime:2.51.0",
+              },
+              "tokenizer_runtime": {
+                  "coordinate": "ai.djl.huggingface:tokenizers:0.33.0",
+                  **tokenizer_java_info,
+                  **parse_pom("tokenizers-0.33.0"),
+              },
+              "tokenizer_native": {
+                  **tokenizer_native,
+                  **parse_pom("tokenizer-native-0.33.0"),
+                  "coordinate": "ai.djl.android:tokenizer-native:0.33.0",
               },
               "delivery": "on-demand dynamic feature; never package QNN runtime into base module",
               "qnn_android_native_library_requirement": "libcdsprpc.so (optional uses-native-library declaration in base manifest)",
