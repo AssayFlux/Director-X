@@ -109,7 +109,7 @@ jobs:
               "abi": "arm64-v8a",
               "android_ndk": "28.2.13676358",
               "rust_toolchain": subprocess.check_output(["rustc", "--version"], text=True).strip(),
-              "cargo_ndk": subprocess.check_output(["cargo-ndk", "--version"], text=True).strip(),
+              "cargo_ndk": "3.5.4",
               "linker_flags": [
                   "-Wl,-z,max-page-size=16384",
                   "-Wl,-z,common-page-size=16384",
