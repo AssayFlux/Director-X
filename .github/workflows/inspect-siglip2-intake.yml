@@ -118,10 +118,115 @@ jobs:
           print(json.dumps(report, indent=2))
           PY
 
+
+      - name: Inspect ONNX graph I/O, processor metadata and tokenizer contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check onnx==1.19.1 sentencepiece==0.2.1
+          mkdir -p siglip2-contract
+          tokenizer_url="https://huggingface.co/google/siglip2-base-patch16-224/resolve/02c35f2c035e0ed4a367fb10a892c1fe2a3f364e/tokenizer.model"
+          processor_url="https://huggingface.co/google/siglip2-base-patch16-224/resolve/02c35f2c035e0ed4a367fb10a892c1fe2a3f364e/preprocessor_config.json"
+          tokenizer_config_url="https://huggingface.co/google/siglip2-base-patch16-224/resolve/02c35f2c035e0ed4a367fb10a892c1fe2a3f364e/tokenizer_config.json"
+          curl --fail --location --show-error --retry 3 --connect-timeout 30 --max-time 600 "$tokenizer_url" --output siglip2-contract/tokenizer.model
+          curl --fail --location --show-error --retry 3 --connect-timeout 30 --max-time 120 "$processor_url" --output siglip2-contract/preprocessor_config.json
+          curl --fail --location --show-error --retry 3 --connect-timeout 30 --max-time 120 "$tokenizer_config_url" --output siglip2-contract/tokenizer_config.json
+          tokenizer_size="$(stat -c '%s' siglip2-contract/tokenizer.model)"
+          tokenizer_sha="$(sha256sum siglip2-contract/tokenizer.model | cut -d ' ' -f 1)"
+          echo "SigLIP2 tokenizer bytes: $tokenizer_size"
+          echo "SigLIP2 tokenizer SHA-256: $tokenizer_sha"
+          test "$tokenizer_size" = "4241003"
+          test "$tokenizer_sha" = "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+          SIGLIP_ARCHIVE="$SIGLIP_ARCHIVE" python - <<'PY'
+          import hashlib, json, os, pathlib, tempfile, zipfile
+          import onnx
+          import sentencepiece as spm
+
+          archive = pathlib.Path(os.environ["SIGLIP_ARCHIVE"])
+          out = pathlib.Path("siglip2-contract")
+          prefix = "siglip2-onnx-w8a16/"
+          with zipfile.ZipFile(archive) as zf:
+              metadata = json.loads(zf.read(prefix + "metadata.json"))
+              models = {}
+              for key, relative in (
+                  ("image_encoder", "image_encoder_onnx/image_encoder.onnx"),
+                  ("text_encoder", "text_encoder_onnx/text_encoder.onnx"),
+              ):
+                  raw = zf.read(prefix + relative)
+                  graph_path = out / (key + ".onnx")
+                  graph_path.write_bytes(raw)
+                  model = onnx.load_model(str(graph_path), load_external_data=False)
+                  def value_info(item):
+                      tensor = item.type.tensor_type
+                      dims = []
+                      for dim in tensor.shape.dim:
+                          dims.append(dim.dim_value if dim.HasField("dim_value") else dim.dim_param)
+                      return {
+                          "name": item.name,
+                          "element_type": onnx.TensorProto.DataType.Name(tensor.elem_type),
+                          "shape": dims,
+                      }
+                  external = []
+                  for initializer in model.graph.initializer:
+                      if initializer.data_location == onnx.TensorProto.EXTERNAL:
+                          external.append({
+                              "name": initializer.name,
+                              "external_data": {entry.key: entry.value for entry in initializer.external_data},
+                          })
+                  models[key] = {
+                      "inputs": [value_info(item) for item in model.graph.input
+                                 if item.name not in {v.name for v in model.graph.initializer}],
+                      "outputs": [value_info(item) for item in model.graph.output],
+                      "opsets": [{"domain": op.domain, "version": op.version} for op in model.opset_import],
+                      "external_initializers": external,
+                      "graph_name": model.graph.name,
+                  }
+          processor = json.loads((out / "preprocessor_config.json").read_text())
+          tokenizer_config = json.loads((out / "tokenizer_config.json").read_text())
+          sp = spm.SentencePieceProcessor(model_file=str(out / "tokenizer.model"))
+          vectors = []
+          for sample in ("a photo of a cat", "A RED CAR on a road", "a person riding a bicycle"):
+              normalized = sample.lower()
+              vectors.append({
+                  "input": sample,
+                  "lowercased": normalized,
+                  "pieces": sp.encode(normalized, out_type=str),
+                  "ids": sp.encode(normalized, out_type=int),
+              })
+          tokenizer_path = out / "tokenizer.model"
+          report = {
+              "status": "inspected",
+              "source_revision": "02c35f2c035e0ed4a367fb10a892c1fe2a3f364e",
+              "archive_metadata": metadata,
+              "models": models,
+              "processor": processor,
+              "tokenizer_config": tokenizer_config,
+              "tokenizer": {
+                  "bytes": tokenizer_path.stat().st_size,
+                  "sha256": hashlib.sha256(tokenizer_path.read_bytes()).hexdigest(),
+                  "vocabulary_size": sp.get_piece_size(),
+                  "bos_id": sp.bos_id(),
+                  "eos_id": sp.eos_id(),
+                  "unk_id": sp.unk_id(),
+                  "pad_id": sp.pad_id(),
+                  "test_vectors": vectors,
+              },
+          }
+          (out / "siglip2-model-contract.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## SigLIP2 graph and processor contract\n\n")
+              summary.write(f"- Model checkpoint: `{metadata.get('model_name', metadata.get('model', 'see contract JSON'))}`\n")
+              summary.write(f"- Tokenizer vocabulary: {report['tokenizer']['vocabulary_size']}\n")
+              summary.write(f"- Tokenizer SHA-256: `{report['tokenizer']['sha256']}`\n")
+              for name, model in models.items():
+                  summary.write(f"- {name} inputs: `{json.dumps(model['inputs'])}`; outputs: `{json.dumps(model['outputs'])}`\n")
+          PY
+
       - name: Publish verified source manifest
         uses: actions/upload-artifact@v7
         with:
           name: siglip2-qualcomm-source-manifest-${{ github.run_id }}
-          path: siglip2-qualcomm-source-manifest.json
+          path: |\n            siglip2-qualcomm-source-manifest.json\n            siglip2-contract/
           if-no-files-found: error
           retention-days: 30
