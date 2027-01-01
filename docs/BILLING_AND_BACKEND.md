@@ -19,8 +19,8 @@ The Android entitlement policy currently defines these plan assignments. Plus in
 | Standard export with Director X watermark | Full HD export | HDR export |
 | Scene detection, smart crop, auto colour | Premium effects | Batch export |
 | Standard stabilisation, denoise, motion tracking | Advanced keyframes | Premium AI model access |
-| Standard background removal tool | AI auto captions, style transfer, face tracking, smart reframe and AI stabilisation | Professional audio/mastering presets |
-|  |  | AI upscaling, video upscaling, frame interpolation, object removal, AI background and background replacement |
+| Standard background removal tool, built-in AI stabilisation | Limited AI auto captions, standard Udnie style transfer, face tracking and smart reframe | Professional audio/mastering presets |
+|  |  | AI upscaling, video upscaling, frame interpolation, LaMa object removal, MODNet premium matting, SAM 2.1 Tap-to-Segment, AI background replacement, SigLIP2 semantic vision and Granite 3.3 AI editing planner |
 |  |  | Premium AI matting/background-removal workflows |
 
 The separate `watermark-free-export` base plan is an add-on for Free users. It grants only watermark-free video export and must not change the user's Free tier or unlock Plus/Pro features. The legacy one-time watermark rental is retained only for historical restore/expiry compatibility.
@@ -62,15 +62,25 @@ This section distinguishes enforced runtime behaviour from catalogue labels. It 
 
 ### Exact AI tool ID boundary
 
-- Free: `scene_detect`, `smart_crop`, `auto_color`, `stabilize`, `denoise`, `track_motion`, `remove_bg`.
-- Plus: `auto_captions`, `style_transfer`, `face_track`, `smart_reframe`, `ai_stabilize`.
+- Free: `scene_detect`, `smart_crop`, `auto_color`, `stabilize`, `ai_stabilize`, `denoise`, `track_motion`, `remove_bg`.
+- Plus: `auto_captions`, `style_transfer`, `face_track`, `smart_reframe`.
 - Pro: `upscale`, `frame_interp`, `object_remove`, `video_upscale`, `ai_background`, `ai_style_transfer`, `bg_replace`, `tap_segment`.
 
-The two style-transfer entries are different features: `style_transfer` is Plus; `ai_style_transfer` is Pro. Avoid displaying them as one undifferentiated benefit.
+Plus per-run source-duration caps are enforced at the AI dispatch boundary: captions 10 minutes, standard Udnie style transfer 2 minutes, face tracking 5 minutes and smart reframe 10 minutes. Free basic tools have no subscription quota under this policy. Pro has no subscription-level duration cap; device, codec, memory and engine safety limits still apply. These are per-invocation caps, not monthly credits.
+
+The two style-transfer entries are different features: `style_transfer` is Plus with a 2-minute per-run cap; `ai_style_transfer` is Pro. Avoid displaying them as one undifferentiated benefit. `ai_stabilize` uses the same built-in offline stabilisation path as standard `stabilize`, so it is Free rather than a paid AI upgrade.
 
 ### Resolved mismatch during this audit
 
 The AI tools panel exposed `tap_segment` and routed it through `runAiTool`, but the entitlement allow-list did not recognise it. It therefore failed as an unknown tool before the model preflight. Alpha now classifies `tap_segment` as Pro in `AiToolEntitlementPolicy`, and the tier-policy test's expected dispatch set includes it. The membership comparison also lists Tap-to-Segment under Pro. This corrects the source mismatch; it still needs a passing Android test run.
+
+### High-end model and worker classification
+
+- **Pro:** Granite 3.3 2B structured AI editing planner (`GRANITE_EDIT`) and SigLIP2 W8A16 semantic vision analysis (`SIGLIP2`). Their model import/download remains a user-controlled technical setup action; inference is Pro-gated at the Android worker boundary. A missing model, failed checksum, failed device self-test or missing runtime still blocks execution.
+- **Pro:** LaMa object removal, Real-ESRGAN upscaling, RIFE interpolation, MODNet premium matting, SAM 2.1 Tap-to-Segment, advanced neural style transfer and background replacement.
+- **Plus:** Whisper auto captions, Udnie standard style transfer, face tracking and smart reframe, each subject to the per-run limits above.
+- **Free:** bundled Whisper availability for basic speech-driven app functions, standard MediaPipe background removal, basic scene detection, smart crop, auto colour, stabilisation, denoise and motion tracking.
+- **Internal system capability, not a paid editing feature:** Granite TTM-R2 memory forecasting. It is advisory to MADAM resource management and must not be marketed as Granite 3.3 editing intelligence or used as a subscription bypass.
 
 ### Feature areas recommended to remain Free
 
