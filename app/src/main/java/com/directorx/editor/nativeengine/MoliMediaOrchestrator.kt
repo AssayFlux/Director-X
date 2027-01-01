@@ -43,6 +43,7 @@ private const val MAX_AI_EDIT_AUDIO_MODEL_ASSETS = 4
 private const val MAX_AI_EDIT_ANALYSIS_JSON_CHARS = 36_000
 private const val MAX_AI_EDIT_WARNINGS = 32
 private const val MAX_AI_EDIT_VISION_MODEL_ASSETS = 2
+private const val MAX_SIGLIP2_SOURCE_PIXELS = 16_000_000L
 private const val MAX_AI_EDIT_TRANSCRIPT_SEGMENTS = 4
 private const val MAX_AI_EDIT_BEATS_PER_ASSET = 4
 private const val MAX_AI_EDIT_SCENE_CUTS_PER_ASSET = 4
@@ -1551,17 +1552,26 @@ class MoliMediaOrchestrator @Inject internal constructor(
             "SIGLIP2 requires 1..32 non-empty text queries"
         }
         onProgress(0.08f)
+        val timestampMs = inputs.optLong("timestamp_ms", 0L)
+        require(timestampMs in 0L..86_400_000L) {
+            "SIGLIP2 frame timestamp must be within 0..24 hours"
+        }
         val mimeType = appContext.contentResolver.getType(uri).orEmpty()
         val bitmap = if (inputs.optBoolean("is_video") || mimeType.startsWith("video/")) {
             val lease = CodecInstanceBudget.acquireRetriever(mimeType)
             try {
                 val retriever = lease.resource
                 retriever.setDataSource(appContext, uri)
-                val timestampMs = inputs.optLong("timestamp_ms", 0L).coerceAtLeast(0L)
-                retriever.getFrameAtTime(
-                    timestampMs * 1_000L,
+                val frame = retriever.getFrameAtTime(
+                    Math.multiplyExact(timestampMs, 1_000L),
                     MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
                 ) ?: throw IllegalStateException("SIGLIP2 could not decode the requested video frame")
+                val framePixels = frame.width.toLong() * frame.height.toLong()
+                if (framePixels !in 1L..MAX_SIGLIP2_SOURCE_PIXELS) {
+                    frame.recycle()
+                    throw IllegalArgumentException("SIGLIP2 video frames are limited to 16 megapixels for safe, parity-preserving preprocessing")
+                }
+                frame
             } finally {
                 lease.close()
             }
@@ -1571,12 +1581,12 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 BitmapFactory.decodeStream(it, null, bounds)
             } ?: throw IllegalArgumentException("SIGLIP2 could not open the selected image")
             require(bounds.outWidth > 0 && bounds.outHeight > 0) { "SIGLIP2 image dimensions are invalid" }
-            var sampleSize = 1
-            while ((bounds.outWidth.toLong() / sampleSize) * (bounds.outHeight.toLong() / sampleSize) > 4_000_000L) {
-                sampleSize *= 2
+            require(bounds.outWidth.toLong() * bounds.outHeight <= MAX_SIGLIP2_SOURCE_PIXELS) {
+                "SIGLIP2 images are limited to 16 megapixels for safe, parity-preserving preprocessing"
             }
+            // Decode at full source resolution: inSampleSize would add a second,
+            // non-Pillow resampling stage before the pinned BILINEAR resize to 224×224.
             val options = BitmapFactory.Options().apply {
-                inSampleSize = sampleSize
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
             appContext.contentResolver.openInputStream(uri)?.use {
@@ -1603,7 +1613,7 @@ class MoliMediaOrchestrator @Inject internal constructor(
                 .put("backend", "Qualcomm QNN HTP")
                 .put("metric", "cosine_similarity")
                 .put("matches", matches)
-                .put("frameTimestampMs", inputs.optLong("timestamp_ms", 0L).coerceAtLeast(0L))
+                .put("frameTimestampMs", timestampMs)
                 .put("notice", "Semantic similarity is a ranking signal, not identity recognition or a guaranteed classification.")
         } finally {
             bitmap.recycle()

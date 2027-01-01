@@ -53,6 +53,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         native_registry = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
         tensor_bridge = self.read("siglip2runtime/src/main/cpp/siglip2_tensor_bridge.cpp")
         feature_gradle = self.read("siglip2runtime/build.gradle.kts")
+        proguard = self.read("app/proguard-rules.pro")
         self.assertIn('"SIGLIP2"', native_registry)
         self.assertIn('runAiEditAnalysisWorker("SIGLIP2"', orchestrator)
         self.assertIn('executeSiglip2Worker', orchestrator)
@@ -71,6 +72,13 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('validatePreprocessingParity', runtime)
         self.assertIn('PREPROCESSING_PARITY_OK', installer)
         self.assertIn('TOKENIZER_PARITY_OK', installer)
+        self.assertIn("-keep class com.directorx.editor.siglip2runtime.Siglip2QnnRuntime { *; }", proguard)
+        uninstall = installer.split("fun uninstall()", 1)[1].split("fun refreshProviderStatus()", 1)[0]
+        self.assertIn("clearModelValidation()", uninstall)
+        self.assertIn("MAX_SIGLIP2_SOURCE_PIXELS = 16_000_000L", orchestrator)
+        self.assertIn("Math.multiplyExact(timestampMs, 1_000L)", orchestrator)
+        siglip_worker = orchestrator.split("private suspend fun executeSiglip2Worker", 1)[1].split("private suspend fun executePhaseOneWorker", 1)[0]
+        self.assertNotIn("inSampleSize", siglip_worker)
         self.assertIn('mebibytes = 2300', native_registry)
         self.assertIn('"timestamp_ms"', native_registry)
 

@@ -306,7 +306,9 @@ class Siglip2RuntimeInstaller @Inject constructor(
     }
 
     fun uninstall() {
-        closeProviderSessions()
+        // A reinstalled split must rerun the real device/model self-test before
+        // MOLI is allowed to schedule SigLIP2 again.
+        clearModelValidation()
         manager?.deferredUninstall(listOf(MODULE_NAME))
             ?.addOnSuccessListener { refresh() }
             ?.addOnFailureListener { failure ->

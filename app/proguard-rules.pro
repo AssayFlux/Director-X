@@ -27,6 +27,9 @@
 -keep,allowoptimization class com.google.oboe.MultiChannelResampler
 -keep,allowoptimization class app.rive.runtime.kotlin.RiveAnimationView
 
+# The base app invokes the optional dynamic-feature entry point by Class.forName/getMethod.
+-keep class com.directorx.editor.siglip2runtime.Siglip2QnnRuntime { *; }
+
 # Native methods are covered by proguard-android-optimize.txt. Hilt, Room,
 # WorkManager, Media3, Coil, DataStore, OkHttp, ONNX Runtime, MediaPipe, and
 # Lottie likewise contribute their own consumer rules; do not duplicate those
