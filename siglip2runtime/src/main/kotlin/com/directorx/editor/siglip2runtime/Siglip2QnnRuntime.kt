@@ -2,15 +2,13 @@ package com.directorx.editor.siglip2runtime
 
 import android.os.Build
 import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.qnnpluginep.QnnPluginEpLibraryKt
+import ai.onnxruntime.qnnpluginep.getEpName as getQnnPluginEpName
+import ai.onnxruntime.qnnpluginep.getLibraryPath as getQnnPluginEpLibraryPath
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 import java.nio.file.Paths
-import java.util.Locale
 
 /** Qualcomm QNN and tokenizer code isolated in a Play on-demand feature. */
 object Siglip2QnnRuntime {
-    private const val PROVIDER_NAME = "QNNExecutionProvider"
-
     @JvmStatic
     fun probe(): String {
         if (Build.VERSION.SDK_INT < 31) return "UNSUPPORTED_ANDROID_VERSION"
@@ -18,11 +16,12 @@ object Siglip2QnnRuntime {
         if (Build.SUPPORTED_ABIS.none { it == "arm64-v8a" }) return "UNSUPPORTED_ABI"
         return runCatching {
             val environment = OrtEnvironment.getEnvironment()
+            val providerName = getQnnPluginEpName()
             environment.registerExecutionProviderLibrary(
-                QnnPluginEpLibraryKt.getEpName(),
-                QnnPluginEpLibraryKt.getLibraryPath(),
+                providerName,
+                getQnnPluginEpLibraryPath(),
             )
-            if (environment.epDevices.any { it.epName == PROVIDER_NAME }) {
+            if (environment.epDevices.any { it.epName == providerName }) {
                 "QNN_PROVIDER_READY"
             } else {
                 "QNN_PROVIDER_UNAVAILABLE"
@@ -32,7 +31,7 @@ object Siglip2QnnRuntime {
 
     /** Uses the pinned local tokenizer only; DJL telemetry/network are disabled. */
     @JvmStatic
-    fun encodeText(tokenizerPath: String, text: String): LongArray {
+    fun encodeText(tokenizerPath: String, text: String): IntArray {
         System.setProperty("ai.djl.offline", "true")
         System.setProperty("OPT_OUT_TRACKING", "true")
         val tokenizer = HuggingFaceTokenizer.builder()
@@ -43,7 +42,9 @@ object Siglip2QnnRuntime {
             .optMaxLength(64)
             .build()
         return try {
-            tokenizer.encode(text.lowercase(Locale.ROOT)).ids
+            val ids = tokenizer.encode(text).ids
+            require(ids.size == 64) { "SigLIP2 tokenizer must return exactly 64 tokens; got ${ids.size}" }
+            IntArray(ids.size) { index -> Math.toIntExact(ids[index]) }
         } finally {
             tokenizer.close()
         }
