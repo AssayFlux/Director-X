@@ -396,8 +396,6 @@ class Siglip2RuntimeInstaller @Inject constructor(
     companion object {
         const val MODULE_NAME = "siglip2runtime"
         const val QUALCOMM_LICENSE_URL = "https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf"
-        const val RUNTIME_DOWNLOAD_BYTES = 107_107_040L
-        const val RUNTIME_NATIVE_BYTES = 260_085_708L
         private const val MODEL_VALIDATED_KEY = "siglip2_model_qnn_validation_passed"
         private const val PREFERENCES_NAME = "siglip2_runtime"
         private const val LICENSE_ACCEPTED_KEY = "qualcomm_ai_model_hub_license_version"
