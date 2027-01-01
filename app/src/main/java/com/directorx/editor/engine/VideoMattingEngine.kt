@@ -154,6 +154,17 @@ class VideoMattingEngine @Inject constructor(
         }
     }
 
+    /** Close the active inference session and remove only the optional MODNet payload. */
+    @Synchronized
+    fun deleteModel(): Boolean {
+        sessionHandle?.close()
+        sessionHandle = null
+        val removed = modelDownloadManager.removeModel(modelFile)
+        _modelState.value = VideoMattingModelState.NOT_DOWNLOADED
+        _downloadProgress.value = 0f
+        return removed
+    }
+
     /**
      * Returns an 8-bit alpha mask at the source frame dimensions. The ONNX
      * graph accepts NCHW RGB float input; MODNet preprocessing is [-1, 1].
