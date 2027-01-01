@@ -1108,7 +1108,12 @@ public:
             {"type", "object"},
             {"properties", {
                 {"uri", {{"type", "string"}, {"minLength", 1}}},
-                {"tracks", {{"type", "array"}, {"minItems", 1}, {"maxItems", 16}}}
+                {"tracks", {{"type", "array"}, {"minItems", 1}, {"maxItems", 16}}},
+                {"text", {{"type", "string"}, {"minLength", 1}, {"maxLength", 2048}}},
+                {"queries", {{"type", "array"}, {"minItems", 1}, {"maxItems", 32},
+                    {"items", {{"type", "string"}, {"minLength", 1}, {"maxLength", 2048}}}}},
+                {"timestamp_ms", {{"type", "integer"}, {"minimum", 0}}},
+                {"is_video", {{"type", "boolean"}}}
             }},
         };
     }
@@ -1125,6 +1130,8 @@ public:
         else if (code_ == "OBJECTS") mebibytes = 192;
         else if (code_ == "POSE") mebibytes = 256;
         else if (code_ == "VISION") mebibytes = 192;
+        // SigLIP2 keeps two quantized encoders, QNN runtime buffers and one frame resident.
+        else if (code_ == "SIGLIP2") mebibytes = 2300;
         else if (code_ == "TRACK") mebibytes = 64;
         else if (code_ == "FLOW") mebibytes = 384;
         else if (code_ == "UPSCALE") mebibytes = 512;

@@ -67,6 +67,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16', tensor_bridge)
         self.assertIn('useLegacyPackaging = true', feature_gradle)
         self.assertIn('validateModelInference', installer)
+        self.assertIn('mebibytes = 2300', native_registry)
+        self.assertIn('"timestamp_ms"', native_registry)
 
     def test_yamnet_is_bundled_and_connected_to_moli_and_ai_edit_analysis(self):
         engine = self.read("app/src/main/java/com/directorx/editor/engine/YamnetEngine.kt")

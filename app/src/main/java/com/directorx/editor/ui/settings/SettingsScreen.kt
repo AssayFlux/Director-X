@@ -787,7 +787,7 @@ fun SettingsScreen(
                     if (siglip2Model.installed && !siglip2Model.downloading) {
                         TextButton(onClick = viewModel::removeSiglip2Model) { Text("Remove model · ${formatStorageBytes(siglip2Model.installedBytes)}") }
                     }
-                    if (siglip2Runtime.installed && !siglip2Runtime.installing) {
+                    if (siglip2Runtime.installed && !siglip2Runtime.installing && !siglip2Model.downloading) {
                         TextButton(onClick = viewModel::uninstallSiglip2Runtime) { Text("Remove NPU runtime") }
                     }
                     (siglip2Runtime.errorMessage ?: siglip2Model.errorMessage)?.let { message ->

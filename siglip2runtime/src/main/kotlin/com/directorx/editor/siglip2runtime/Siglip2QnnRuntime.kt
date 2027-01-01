@@ -114,6 +114,7 @@ object Siglip2QnnRuntime {
 
     /** Returns a unit-normalized 768-dimensional image embedding. */
     @JvmStatic
+    @Synchronized
     fun embedImage(modelRoot: String, bitmap: Bitmap): FloatArray {
         val session = requireImageSession(modelRoot)
         val pixels = resizeBicubicRgb(bitmap, IMAGE_SIZE, IMAGE_SIZE)
@@ -144,6 +145,7 @@ object Siglip2QnnRuntime {
 
     /** Returns a unit-normalized 768-dimensional text embedding. */
     @JvmStatic
+    @Synchronized
     fun embedText(modelRoot: String, tokenizerJson: String, text: String): FloatArray {
         val session = requireTextSession(modelRoot)
         require(text.isNotBlank()) { "Text query cannot be blank" }
@@ -159,6 +161,7 @@ object Siglip2QnnRuntime {
 
     /** Cosine similarity in [-1,1] between the selected frame and a text query. */
     @JvmStatic
+    @Synchronized
     fun similarity(modelRoot: String, tokenizerJson: String, bitmap: Bitmap, text: String): Float {
         val image = embedImage(modelRoot, bitmap)
         val query = embedText(modelRoot, tokenizerJson, text)
@@ -169,6 +172,7 @@ object Siglip2QnnRuntime {
 
     /** Compute one image embedding and rank up to 32 text prompts against it. */
     @JvmStatic
+    @Synchronized
     fun rankTextQueries(
         modelRoot: String,
         tokenizerJson: String,
@@ -226,6 +230,10 @@ object Siglip2QnnRuntime {
         runCatching { cachedTokenizer?.close() }
         cachedTokenizer = null
         cachedTokenizerPath = null
+        registeredEnvironment?.let { environment ->
+            runCatching { environment.unregisterExecutionProviderLibrary(getQnnPluginEpName()) }
+        }
+        registeredEnvironment = null
     }
 
     private fun requireImageSession(modelRoot: String): OrtSession {

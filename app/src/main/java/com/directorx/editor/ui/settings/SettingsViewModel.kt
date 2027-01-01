@@ -227,6 +227,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun uninstallSiglip2Runtime() {
+        if (siglip2ModelJob?.isActive == true) return
         viewModelScope.launch(Dispatchers.IO) {
             siglip2RuntimeInstaller.uninstall()
             refreshSiglip2()
