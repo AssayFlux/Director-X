@@ -22,6 +22,8 @@ Notes:
   use 16 KB pages). armeabi-v7a and x86 are 4 KB only and are skipped.
 - Pure Python: no NDK readelf required. Parses the ELF program header
   directly. Works on Windows, macOS, and Linux CI runners.
+- Qualcomm QNN Hexagon DSP skeletons (EM_HEXAGON, `libQnn*Skel.so`) are
+  excluded: they are loaded by the DSP runtime, not Android's ELF linker.
 - Mirrors Google's guidance to check that every LOAD segment reports an
   alignment value of at least 2**14. Nonzero virtual addresses are valid when
   p_offset and p_vaddr stay congruent modulo p_align.
@@ -102,6 +104,29 @@ def _read_elf_load_segments(data: bytes) -> Iterator[LoadSegment]:
             yield LoadSegment(p_offset, p_vaddr, p_align)
 
 
+def _read_elf_machine(data: bytes) -> int | None:
+    """Return ELF e_machine, or None when the input is not a valid ELF header."""
+    if len(data) < 20 or data[:4] != b"\\x7fELF":
+        return None
+    if data[5] == 1:
+        endian = "<"
+    elif data[5] == 2:
+        endian = ">"
+    else:
+        return None
+    return struct.unpack(endian + "H", data[18:20])[0]
+
+
+def _is_qnn_hexagon_dsp_skeleton(display: str, data: bytes) -> bool:
+    """QNN Hexagon skeletons run on the DSP, not Android's ELF loader."""
+    name = Path(display).name
+    return (
+        _read_elf_machine(data) == 164  # EM_HEXAGON
+        and name.startswith("libQnn")
+        and name.endswith("Skel.so")
+    )
+
+
 def _abi_from_path(rel_path: str) -> str | None:
     """Return the ABI segment of an APK lib path or None if not under lib/."""
     parts = rel_path.replace("\\", "/").split("/")
@@ -143,6 +168,11 @@ def check(target: Path) -> int:
     ok_count = 0
 
     for display, blob in _iter_native_libs(target):
+        if _is_qnn_hexagon_dsp_skeleton(display, blob):
+            skipped.append(
+                f"{display} (Qualcomm Hexagon DSP skeleton; not loaded by Android's ELF linker)"
+            )
+            continue
         abi = _abi_from_path(display)
         if abi is not None and abi not in ABIS_THAT_NEED_16KB:
             skipped.append(f"{display} (ABI {abi} does not require 16 KB pages)")
