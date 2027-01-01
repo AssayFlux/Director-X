@@ -28,7 +28,6 @@ object Siglip2QnnRuntime {
     private const val IMAGE_SIZE = 224
     private const val TOKEN_LENGTH = 64
     private const val EMBEDDING_SIZE = 768
-    private const val IMAGE_INPUT_SCALE = 0.000015259021893143654f
     private const val IMAGE_OUTPUT_SCALE = 0.00001181508561291638f
     private const val IMAGE_OUTPUT_ZERO_POINT = 17120
     private const val TEXT_OUTPUT_SCALE = 0.000016052885136682545f
@@ -114,7 +113,7 @@ object Siglip2QnnRuntime {
     /** Returns a unit-normalized 768-dimensional image embedding. */
     @JvmStatic
     fun embedImage(modelRoot: String, bitmap: Bitmap): FloatArray {
-        val session = requireNotNull(imageSession) { requireModel(modelRoot) }
+        val session = requireImageSession(modelRoot)
         val pixels = resizeBicubicRgb(bitmap, IMAGE_SIZE, IMAGE_SIZE)
         val input = ByteBuffer.allocateDirect(IMAGE_SIZE * IMAGE_SIZE * 3 * 2)
             .order(ByteOrder.nativeOrder())
@@ -144,7 +143,7 @@ object Siglip2QnnRuntime {
     /** Returns a unit-normalized 768-dimensional text embedding. */
     @JvmStatic
     fun embedText(modelRoot: String, tokenizerJson: String, text: String): FloatArray {
-        val session = requireNotNull(textSession) { requireModel(modelRoot) }
+        val session = requireTextSession(modelRoot)
         require(text.isNotBlank()) { "Text query cannot be blank" }
         val ids = encodeText(tokenizerJson, text)
         require(ids.size == TOKEN_LENGTH) { "SigLIP2 tokenizer returned ${ids.size} tokens, expected 64" }
@@ -199,10 +198,18 @@ object Siglip2QnnRuntime {
         activeModelRoot = null
     }
 
-    private fun requireModel(modelRoot: String): String {
+    private fun requireImageSession(modelRoot: String): OrtSession {
+        imageSession?.let { return it }
         val result = openModel(modelRoot)
         check(result == "MODEL_READY") { result }
-        return result
+        return requireNotNull(imageSession) { "SigLIP2 image session was not created" }
+    }
+
+    private fun requireTextSession(modelRoot: String): OrtSession {
+        textSession?.let { return it }
+        val result = openModel(modelRoot)
+        check(result == "MODEL_READY") { result }
+        return requireNotNull(textSession) { "SigLIP2 text session was not created" }
     }
 
     private fun registerQnn(environment: OrtEnvironment) {
@@ -251,11 +258,9 @@ object Siglip2QnnRuntime {
         tensor.use { input ->
             session.run(mapOf("image" to input)).use { result ->
                 val output = result[0] as OnnxTensor
-                output.use {
-                    val raw = requireNotNull(it.shortBuffer) { "Image embedding output is not a UINT16 tensor" }
-                    require(raw.remaining() == EMBEDDING_SIZE) { "Image embedding output length mismatch" }
-                    return dequantizeAndNormalize(raw, IMAGE_OUTPUT_SCALE, IMAGE_OUTPUT_ZERO_POINT)
-                }
+                val raw = requireNotNull(output.shortBuffer) { "Image embedding output is not a UINT16 tensor" }
+                require(raw.remaining() == EMBEDDING_SIZE) { "Image embedding output length mismatch" }
+                return dequantizeAndNormalize(raw, IMAGE_OUTPUT_SCALE, IMAGE_OUTPUT_ZERO_POINT)
             }
         }
     }
@@ -264,11 +269,9 @@ object Siglip2QnnRuntime {
         tensor.use { input ->
             session.run(mapOf("input_ids" to input)).use { result ->
                 val output = result[0] as OnnxTensor
-                output.use {
-                    val raw = requireNotNull(it.shortBuffer) { "Text embedding output is not a UINT16 tensor" }
-                    require(raw.remaining() == EMBEDDING_SIZE) { "Text embedding output length mismatch" }
-                    return dequantizeAndNormalize(raw, TEXT_OUTPUT_SCALE, TEXT_OUTPUT_ZERO_POINT)
-                }
+                val raw = requireNotNull(output.shortBuffer) { "Text embedding output is not a UINT16 tensor" }
+                require(raw.remaining() == EMBEDDING_SIZE) { "Text embedding output length mismatch" }
+                return dequantizeAndNormalize(raw, TEXT_OUTPUT_SCALE, TEXT_OUTPUT_ZERO_POINT)
             }
         }
     }
