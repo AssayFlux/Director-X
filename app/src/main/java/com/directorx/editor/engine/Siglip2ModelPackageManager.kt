@@ -199,6 +199,7 @@ class Siglip2ModelPackageManager @Inject constructor(
         }
         activeConnection = connection
         try {
+            currentCoroutineContext().ensureActive()
             connection.connect()
             val statusCode = connection.responseCode
             if (statusCode != HttpURLConnection.HTTP_OK) {
