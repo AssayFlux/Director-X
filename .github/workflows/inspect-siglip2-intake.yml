@@ -114,17 +114,17 @@ jobs:
               "members": rows,
           }
           out = pathlib.Path("siglip2-intake-manifest.json")
-          out.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+          out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(report, indent=2))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("## SigLIP2 archive intake manifest\\n\\n")
-              summary.write(f"- Archive bytes: {report['archive_bytes']}\\n")
-              summary.write(f"- Archive SHA-256: `{report['archive_sha256']}`\\n")
-              summary.write(f"- Files: {report['member_count']}\\n")
-              summary.write(f"- Total expanded bytes: {report['total_uncompressed_bytes']}\\n\\n")
-              summary.write("| Archive member | Bytes | SHA-256 |\\n|---|---:|---|\\n")
+              summary.write("## SigLIP2 archive intake manifest\n\n")
+              summary.write(f"- Archive bytes: {report['archive_bytes']}\n")
+              summary.write(f"- Archive SHA-256: `{report['archive_sha256']}`\n")
+              summary.write(f"- Files: {report['member_count']}\n")
+              summary.write(f"- Total expanded bytes: {report['total_uncompressed_bytes']}\n\n")
+              summary.write("| Archive member | Bytes | SHA-256 |\n|---|---:|---|\n")
               for row in rows:
-                  summary.write(f"| `{row['path']}` | {row['uncompressed_bytes']} | `{row['sha256']}` |\\n")
+                  summary.write(f"| `{row['path']}` | {row['uncompressed_bytes']} | `{row['sha256']}` |\n")
           PY
 
       - name: Publish intake manifest only
