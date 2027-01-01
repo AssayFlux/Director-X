@@ -68,6 +68,10 @@ This section distinguishes enforced runtime behaviour from catalogue labels. It 
 
 The two style-transfer entries are different features: `style_transfer` is Plus; `ai_style_transfer` is Pro. Avoid displaying them as one undifferentiated benefit.
 
+### Resolved mismatch during this audit
+
+The AI tools panel exposed `tap_segment` and routed it through `runAiTool`, but the entitlement allow-list did not recognise it. It therefore failed as an unknown tool before the model preflight. Alpha now classifies `tap_segment` as Pro in `AiToolEntitlementPolicy`, and the tier-policy test's expected dispatch set includes it. The membership comparison also lists Tap-to-Segment under Pro. This corrects the source mismatch; it still needs a passing Android test run.
+
 ### Feature areas recommended to remain Free
 
 These are present in the editor/tool catalogue but are not currently separately gated. Keep them Free unless a clear usage-cost or business reason is approved:
