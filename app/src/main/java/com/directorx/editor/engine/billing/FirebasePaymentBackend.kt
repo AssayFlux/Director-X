@@ -42,9 +42,18 @@ class FirebasePaymentBackend @Inject constructor(
         if (accountDeleted) error("This anonymous account was deleted. Restart Director X to create a fresh identity.")
         val firebaseAuth = auth ?: error("Firebase payment services are not configured for this build.")
         anonymousAuthMutex.withLock {
-            firebaseAuth.currentUser?.uid
-                ?: Tasks.await(firebaseAuth.signInAnonymously()).user?.uid
+            val user = firebaseAuth.currentUser
+                ?: Tasks.await(firebaseAuth.signInAnonymously()).user
                 ?: error("Anonymous Firebase sign-in did not return a customer identity.")
+            // A cached UID alone does not prove that callable requests can authenticate.
+            val token = Tasks.await(user.getIdToken(false)).token
+            if (token.isNullOrBlank()) {
+                error("Firebase signed in but did not provide an ID token. Check Firebase Authentication configuration.")
+            }
+            if (firebaseAuth.currentUser?.uid != user.uid) {
+                error("Firebase customer identity changed during authentication. Retry the subscription page.")
+            }
+            user.uid
         }
     }
 
