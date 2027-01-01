@@ -137,6 +137,7 @@ def verify_aab(
             "siglip2runtime/lib/arm64-v8a/libonnxruntime_providers_qnn.so",
             "siglip2runtime/lib/arm64-v8a/libdjl_tokenizer.so",
             "siglip2runtime/lib/arm64-v8a/libQnnSystem.so",
+            "siglip2runtime/lib/arm64-v8a/libdjl_tokenizer.so",
             "siglip2runtime/lib/arm64-v8a/libQnnHtpPrepare.so",
             "siglip2runtime/lib/arm64-v8a/libQnnDsp.so",
         )
@@ -178,6 +179,7 @@ def verify_aab(
             or "siglip2-onnx-w8a16" in name
             or name.startswith("base/assets/siglip2/")
             or "/siglip2/" in name.lower()
+            or name.startswith("siglip2runtime/assets/") and name.endswith("/tokenizer.json")
         ]
         if bundled_siglip2_payloads:
             raise RuntimeError("Large SigLIP2 model/tokenizer assets must stay outside the AAB: " + ", ".join(bundled_siglip2_payloads))

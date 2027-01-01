@@ -600,6 +600,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("libQnnHtpPrepare.so", verifier)
         self.assertIn("libQnnSystem.so", verifier)
         self.assertIn("libdjl_tokenizer.so", verifier)
+        self.assertIn("libdjl_tokenizer.so", verifier)
         self.assertIn("libQnnDsp.so", verifier)
         self.assertIn('name.endswith("Skel.so")', verifier)
         self.assertIn('name.endswith("Stub.so")', verifier)
