@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           base="https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android"
-          for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+          for abi in arm64-v8a; do
             mkdir -p "artifacts/${abi}"
             curl --fail --location --retry 3 --retry-all-errors \
               "${base}/${abi}/libdjl_tokenizer.so" \
@@ -59,10 +59,8 @@ jobs:
 
           root = pathlib.Path("artifacts")
           expected_machines = {
-              "armeabi-v7a": 40,
+              # SigLIP2's QNN HTP feature is ARM64-only.
               "arm64-v8a": 183,
-              "x86": 3,
-              "x86_64": 62,
           }
 
           def inspect_elf(path):
@@ -103,6 +101,7 @@ jobs:
               "tokenizers_version": "0.21.0",
               "base_url": "https://publish.djl.ai/tokenizers/0.21.0/jnilib/0.40.0/android",
               "maven_coordinate": "ai.djl.huggingface:tokenizers:0.40.0",
+              "supported_abis": ["arm64-v8a"],
               "abis": {},
           }
           for abi, expected_machine in expected_machines.items():
