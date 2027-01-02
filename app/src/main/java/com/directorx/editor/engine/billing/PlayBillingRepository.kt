@@ -676,6 +676,8 @@ class PlayBillingRepository @Inject constructor(
             val challengeId = challenge["challengeId"] as? String ?: error("Invalid device challenge.")
             val nonce = challenge["nonce"] as? String ?: error("Invalid device challenge.")
             backend.getEntitlements(pem, challengeId, deviceKey.signChallenge(nonce))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             // Play subscription grants remain restorable if the local device key
             // is unavailable; secret-code grants are withheld by the backend.
