@@ -17,7 +17,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: gradle-verification-refresh-${{ github.ref }}
+  group: gradle-verification-refresh-aapt2-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
