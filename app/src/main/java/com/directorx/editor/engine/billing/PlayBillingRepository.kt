@@ -32,7 +32,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 internal fun isWatermarkFreeSubscriptionOffer(productId: String, basePlanId: String): Boolean =
-    productId == "watermark-free-export" && basePlanId == "weekly-pass"
+    productId == "watermark-free-export"
 
 internal fun billingQueryFailureMessage(
     responseCode: Int,
