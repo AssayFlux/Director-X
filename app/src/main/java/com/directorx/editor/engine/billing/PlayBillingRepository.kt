@@ -34,6 +34,9 @@ import kotlin.coroutines.resumeWithException
 internal fun isWatermarkFreeSubscriptionOffer(productId: String, basePlanId: String, offerTags: List<String>): Boolean =
     productId == "watermark-free-export" && "weekly-pass" in offerTags
 
+internal fun isSupportedDirectorXBasePlan(productId: String, basePlanId: String): Boolean =
+    productId == "directorx" && basePlanId in setOf("plus-monthly", "plus-yearly", "pro-monthly", "pro-yearly")
+
 internal fun subscriptionConflictMessage(requestedProductId: String, ownedProductIds: Collection<String>): String? {
     val supportedOwnedProducts = ownedProductIds.filter {
         it == "directorx" || it == "watermark-free-export"
@@ -262,10 +265,11 @@ class PlayBillingRepository @Inject constructor(
             val offers = subscriptionDetails.flatMap { details ->
                 details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
                     val basePlan = offer.basePlanId
-                    if (details.productId != "directorx" ||
-                        basePlan !in setOf("plus-monthly", "plus-yearly", "pro-monthly", "pro-yearly") ||
-                        offer.offerId != null
-                    ) return@mapNotNull null
+                    // Keep eligible Play offers even when offerId is non-null.
+                    // Their offer tokens are required to launch the configured offer.
+                    if (!isSupportedDirectorXBasePlan(details.productId, basePlan)) {
+                        return@mapNotNull null
+                    }
                     BillingOffer(
                         productId = details.productId,
                         basePlanId = basePlan,
