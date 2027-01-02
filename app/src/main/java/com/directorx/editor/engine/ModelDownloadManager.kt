@@ -235,33 +235,89 @@ class ModelDownloadManager @Inject constructor(
             throw IOException("Failed to create model directory: ${targetDir.absolutePath}")
         }
 
-        val tempFile = File.createTempFile("${request.targetFile.name}.", ".tmp", targetDir)
-        // Follow redirects manually so every hop is re-validated as HTTPS. With
-        // the default auto-follow, a 3xx from the model host could transparently
-        // reach any other host and (for an un-checksummed model) its bytes would
-        // be accepted with only a length check.
-        val connection = try {
-            openHttpsFollowingRedirects(
+        // A deterministic staging name survives WorkManager retries and process death.
+        // It is never visible as an installed model until the complete file is verified
+        // and atomically moved to targetFile.
+        val partialFile = File(targetDir, "${request.targetFile.name}.resume.tmp")
+        if (partialFile.exists() && partialFile.length() > request.maxBytes) {
+            partialFile.delete()
+        }
+
+        var offset = if (partialFile.isFile) partialFile.length() else 0L
+        var connection: HttpURLConnection? = null
+        var preservePartialOnFailure = true
+        try {
+            connection = openHttpsFollowingRedirects(
                 initialUrl = request.url,
                 connectTimeoutMs = connectTimeoutMs,
                 readTimeoutMs = readTimeoutMs,
                 displayName = request.displayName,
+                rangeStart = offset.takeIf { it > 0L },
             )
-        } catch (error: Exception) {
-            // The temp file already exists at this point. A failed TLS,
-            // redirect or HTTP handshake must not leave an orphaned .tmp file.
-            tempFile.delete()
-            throw error
-        }
 
-        try {
-            val serverLength = connection.contentLengthLong
-            validateDeclaredLength(serverLength, request.maxBytes, request.displayName)
-            val progressLength = serverLength.takeIf { it > 0L } ?: request.maxBytes
-            val actualBytes = BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
-                writeDownloadTemp(tempFile, input, request.maxBytes) { copied ->
-                    onTransferProgress(copied)
-                    val ratio = copied.toDouble() / progressLength.coerceAtLeast(1L).toDouble()
+            var responseCode = connection.responseCode
+            // Some object stores reject a stale range after the object changes.
+            // Discard that prefix and make one clean request rather than appending
+            // bytes from a different representation.
+            if (offset > 0L && responseCode == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE) {
+                connection.disconnect()
+                connection = openHttpsFollowingRedirects(
+                    initialUrl = request.url,
+                    connectTimeoutMs = connectTimeoutMs,
+                    readTimeoutMs = readTimeoutMs,
+                    displayName = request.displayName,
+                    rangeStart = null,
+                )
+                partialFile.delete()
+                offset = 0L
+                responseCode = connection.responseCode
+            } else if (offset > 0L && responseCode == HttpURLConnection.HTTP_OK) {
+                // Range unsupported: the server returned the full representation.
+                // Truncate the partial before writing; never append a full body.
+                partialFile.delete()
+                offset = 0L
+            }
+
+            val contentRange = connection.getHeaderField("Content-Range")
+            val totalBytes = if (responseCode == HttpURLConnection.HTTP_PARTIAL) {
+                val match = CONTENT_RANGE_REGEX.matchEntire(contentRange.orEmpty())
+                    ?: throw IOException("Invalid Content-Range for ${request.displayName}")
+                val rangeStart = match.groupValues[1].toLongOrNull()
+                    ?: throw IOException("Invalid Content-Range start for ${request.displayName}")
+                val rangeEnd = match.groupValues[2].toLongOrNull()
+                    ?: throw IOException("Invalid Content-Range end for ${request.displayName}")
+                val declaredTotal = match.groupValues[3].toLongOrNull()
+                    ?: throw IOException("Invalid Content-Range total for ${request.displayName}")
+                if (rangeStart != offset || rangeEnd < rangeStart || declaredTotal <= rangeEnd) {
+                    partialFile.delete()
+                    throw IOException("Server returned a mismatched byte range for ${request.displayName}")
+                }
+                declaredTotal
+            } else {
+                connection.contentLengthLong.takeIf { it > 0L }
+            }
+            if (responseCode == HttpURLConnection.HTTP_PARTIAL && offset == 0L) {
+                partialFile.delete()
+                throw IOException("Unexpected partial response for ${request.displayName}")
+            }
+            validateDeclaredLength(totalBytes ?: -1L, request.maxBytes, request.displayName)
+            if (totalBytes != null && offset >= totalBytes) {
+                partialFile.delete()
+                throw IOException("Saved partial is not resumable for ${request.displayName}")
+            }
+
+            val remainingLimit = (request.maxBytes - offset).coerceAtLeast(1L)
+            val progressLength = totalBytes ?: request.maxBytes
+            val addedBytes = BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
+                writeDownloadTemp(
+                    tempFile = partialFile,
+                    input = input,
+                    maxBytes = remainingLimit,
+                    append = offset > 0L,
+                ) { copied ->
+                    val cumulativeBytes = offset + copied
+                    onTransferProgress(cumulativeBytes)
+                    val ratio = cumulativeBytes.toDouble() / progressLength.coerceAtLeast(1L).toDouble()
                     val downloadedEstimate = (ratio * request.estimatedBytes)
                         .toLong()
                         .coerceIn(0L, request.estimatedBytes)
@@ -271,47 +327,50 @@ class ModelDownloadManager @Inject constructor(
                 }
             }
 
+            // From this point onward, an invalid completed representation must
+            // be discarded; only transport interruptions retain the partial file.
+            preservePartialOnFailure = false
             validateDownloadedFile(
-                file = tempFile,
+                file = partialFile,
                 minimumBytes = request.minimumBytes,
-                expectedBytes = serverLength.takeIf { it > 0L },
+                expectedBytes = totalBytes,
                 displayName = request.displayName
             )
             if (request.sha256 != null) {
-                val actualHash = sha256OfCancellable(tempFile)
-                val expected = requireNotNull(request.sha256) {
-                    "sha256 was null but digest was created — logic error"
-                }.lowercase()
+                val actualHash = sha256OfCancellable(partialFile)
+                val expected = request.sha256.lowercase()
                 if (actualHash != expected) {
                     throw IOException(
                         "Checksum mismatch for ${request.displayName}: expected $expected, got $actualHash"
                     )
                 }
             }
-            // A successful rename is atomic, but not necessarily durable after
-            // power loss. Flush the verified payload before publishing its name.
-            syncFileData(tempFile)
+            syncFileData(partialFile)
             coroutineContext.ensureActive()
-            moveFileReplacing(tempFile, request.targetFile)
-            return SingleDownloadResult(actualBytes = actualBytes)
-        } catch (e: Exception) {
-            tempFile.delete()
-            throw e
+            moveFileReplacing(partialFile, request.targetFile)
+            return SingleDownloadResult(actualBytes = addedBytes)
+        } catch (cancelled: CancellationException) {
+            // Keep the fsynced prefix for the next unique-work retry/reschedule.
+            throw cancelled
+        } catch (error: Exception) {
+            if (!preservePartialOnFailure) partialFile.delete()
+            throw error
         } finally {
-            connection.disconnect()
+            connection?.disconnect()
         }
     }
 
     /**
      * Open a connection to [initialUrl], following 3xx redirects manually and
-     * re-validating that every hop is HTTPS. Returns a connected connection whose
-     * response is 2xx. The caller owns disconnecting it.
+     * re-validating that every hop is HTTPS. When [rangeStart] is non-null, the
+     * same byte-range request is applied to each redirect hop.
      */
     private fun openHttpsFollowingRedirects(
         initialUrl: String,
         connectTimeoutMs: Int,
         readTimeoutMs: Int,
         displayName: String,
+        rangeStart: Long? = null,
     ): HttpURLConnection {
         var currentUrl = initialUrl
         var redirects = 0
@@ -324,6 +383,7 @@ class ModelDownloadManager @Inject constructor(
             c.connectTimeout = connectTimeoutMs
             c.readTimeout = readTimeoutMs
             c.setRequestProperty("User-Agent", USER_AGENT)
+            rangeStart?.let { c.setRequestProperty("Range", "bytes=$it-") }
             c.connect()
             val code = c.responseCode
             if (code in 300..399) {
@@ -334,7 +394,7 @@ class ModelDownloadManager @Inject constructor(
                 currentUrl = URL(URL(currentUrl), location).toString()
                 continue
             }
-            if (code !in 200..299) {
+            if (code !in 200..299 && code != HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE) {
                 c.disconnect()
                 throw IOException("HTTP $code for $displayName")
             }
@@ -347,6 +407,7 @@ class ModelDownloadManager @Inject constructor(
     companion object {
         private const val BUFFER_SIZE = 8192
         private const val MAX_REDIRECTS = 5
+        private val CONTENT_RANGE_REGEX = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)")
         private const val STORAGE_HEADROOM_BYTES = 16L * 1024L * 1024L
         private val USER_AGENT = "Director X/${com.directorx.editor.DirectorXApp.VERSION.removePrefix("v")}"
 
@@ -371,17 +432,24 @@ class ModelDownloadManager @Inject constructor(
             tempFile: File,
             input: InputStream,
             maxBytes: Long,
+            append: Boolean = false,
             onBytesCopied: (Long) -> Unit = {}
         ): Long {
             require(maxBytes > 0L) { "maxBytes must be positive" }
-            var copied = 0L
+            require(!append || tempFile.isFile) { "Cannot append without a saved partial file" }
+            val output = java.io.FileOutputStream(tempFile, append)
             try {
-                tempFile.outputStream().buffered().use { output ->
-                    copied = copyWithByteCeiling(input, output, maxBytes, onBytesCopied)
+                output.buffered().use { buffered ->
+                    copyWithByteCeiling(input, buffered, maxBytes, onBytesCopied)
+                    buffered.flush()
                 }
-                return copied
+                // Persist the prefix before WorkManager can be stopped or the process killed.
+                java.io.RandomAccessFile(tempFile, "rw").use { it.fd.sync() }
+                return tempFile.length()
             } catch (failure: Throwable) {
-                tempFile.delete()
+                // Preserve a bounded prefix on transport failure/cancellation.
+                // The caller deletes it when length, range or checksum validation fails.
+                runCatching { output.close() }
                 throw failure
             }
         }
