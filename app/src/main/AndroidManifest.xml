@@ -5,12 +5,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
-    <!-- mediaProcessing is API 35+; Android 14 (API 34) requires a type it
-         recognizes at startForeground or it throws. dataSync is the
-         documented fallback type for media-processing services on API 34. -->
-    <uses-permission
-        android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"
-        android:maxSdkVersion="34" />
+    <!-- WorkManager model downloads and the ExportService API-34 fallback use dataSync;
+         retain this permission on API 34+ (including API 35+) whenever that type is declared. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
