@@ -13,6 +13,7 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -178,7 +179,9 @@ class PlayBillingRepository @Inject constructor(
                     backendAvailable = true,
                     backendMessage = null,
                 )
-            } catch (error: Exception) {
+            } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
                 backendFailure = error.message ?: "Firebase could not refresh membership."
                 state.value = state.value.copy(backendAvailable = false, backendMessage = backendFailure)
             }
@@ -199,7 +202,9 @@ class PlayBillingRepository @Inject constructor(
         if (backend.isConfigured) {
             try {
                 refreshPlayPurchases()
-            } catch (error: Exception) {
+            } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
                 // A failed Play-owned-purchase query is not a Firebase outage,
                 // and does not invalidate successful product discovery.
                 purchaseQueryFailure = error.message ?: "Could not refresh Google Play purchase status."
@@ -209,7 +214,9 @@ class PlayBillingRepository @Inject constructor(
                 // A successful follow-up clears a transient first-attempt failure.
                 backendFailure = null
                 state.value = state.value.copy(backendAvailable = true, backendMessage = null)
-            } catch (error: Exception) {
+            } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
                 backendFailure = error.message ?: "Could not refresh Firebase entitlements."
                 state.value = state.value.copy(backendAvailable = false, backendMessage = backendFailure)
             }
@@ -236,6 +243,8 @@ class PlayBillingRepository @Inject constructor(
                 message = "Account and associated server data deleted. Local projects remain on this device. Cancel any active Google Play subscription separately.",
             )
             return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Account deletion failed.")
             return false
@@ -320,6 +329,8 @@ class PlayBillingRepository @Inject constructor(
                 playBillingMessage = null,
                 busy = false,
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             state.value = state.value.copy(
                 offers = emptyList(),
@@ -405,6 +416,8 @@ class PlayBillingRepository @Inject constructor(
             } else {
                 state.value = state.value.copy(busy = true, isError = false, message = "Complete checkout in Google Play.")
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Purchase could not start.")
         }
@@ -451,6 +464,8 @@ class PlayBillingRepository @Inject constructor(
             } else {
                 state.value = state.value.copy(busy = true, isError = false, message = "Complete the monthly watermark-free subscription checkout in Google Play.")
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Watermark-free subscription could not start.")
         }
@@ -462,6 +477,8 @@ class PlayBillingRepository @Inject constructor(
             refreshPlayPurchases()
             refreshServerEntitlements()
             state.value = state.value.copy(message = "Membership restoration checked with Google Play.", busy = false, isError = false)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Could not restore purchases.")
         }
@@ -479,6 +496,8 @@ class PlayBillingRepository @Inject constructor(
             refreshServerEntitlements()
             state.value = state.value.copy(busy = false, message = "Secret code redeemed successfully.", isError = false)
             return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Code redemption failed.")
             return false
@@ -490,6 +509,8 @@ class PlayBillingRepository @Inject constructor(
             state.value = state.value.copy(busy = true, message = null, isError = false)
             val codes = backend.generateSecretCodes(tier, durationDays, count)
             state.value = state.value.copy(busy = false, issuedCodes = codes, message = "Codes generated. Copy and store them securely; they are shown only once.")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             state.value = state.value.copy(busy = false, isError = true, message = error.message ?: "Code generation failed.")
         }
@@ -501,6 +522,8 @@ class PlayBillingRepository @Inject constructor(
             state.value = state.value.copy(message = "Secret code revoked.", isError = false)
             refreshServerEntitlements()
             return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             state.value = state.value.copy(isError = true, message = error.message ?: "Code revocation failed.")
             return false
@@ -601,7 +624,9 @@ class PlayBillingRepository @Inject constructor(
                         message = "Google Play purchase verified.",
                         isError = false,
                     )
-                } catch (error: Exception) {
+                } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
                     state.value = state.value.copy(
                         busy = false,
                         isError = true,
@@ -631,7 +656,9 @@ class PlayBillingRepository @Inject constructor(
                         else "The previous watermark-free pass has expired. The monthly plan is available from the export offer.",
                     isError = false,
                 )
-            } catch (error: Exception) {
+            } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
                 state.value = state.value.copy(
                     busy = false,
                     isError = true,
