@@ -283,6 +283,30 @@ class Siglip2ModelPackageManager @Inject constructor(
             resumeMetadata = null
             offset = 0L
         }
+        if (offset == expectedBytes && destination.isFile) {
+            val digest = MessageDigest.getInstance("SHA-256")
+            destination.inputStream().buffered(BUFFER_SIZE).use { input ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count > 0) digest.update(buffer, 0, count)
+                }
+            }
+            if (digest.digest().toHex().equals(expectedSha256, ignoreCase = true)) {
+                metadataFile.delete()
+                onTransferProgress(completedBytesBefore + expectedBytes, totalPackageBytes)
+                val progress = progressStart + progressSpan
+                _state.update { it.copy(downloading = true, progress = progress, status = label) }
+                onProgress(progress, label)
+                return
+            }
+            destination.delete()
+            metadataFile.delete()
+            resumeMetadata = null
+            offset = 0L
+        }
 
         fun open(rangeStart: Long): HttpURLConnection =
             (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
