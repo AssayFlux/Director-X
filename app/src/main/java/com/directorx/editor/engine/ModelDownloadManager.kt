@@ -334,7 +334,10 @@ class ModelDownloadManager @Inject constructor(
                     "Resumed response length does not match Content-Range for ${request.displayName}"
                 }
             }
-            val progressLength = (offset + responseLength).takeIf { responseLength > 0L }
+            // Prefer the authoritative object length from Content-Range when
+            // the origin uses chunked transfer and omits Content-Length.
+            val progressLength = expectedObjectBytes
+                ?: (offset + responseLength).takeIf { responseLength > 0L }
                 ?: request.maxBytes
             val output = java.io.FileOutputStream(tempFile, append).buffered()
             val copiedFromResponse = try {
@@ -416,6 +419,9 @@ class ModelDownloadManager @Inject constructor(
             c.connectTimeout = connectTimeoutMs
             c.readTimeout = readTimeoutMs
             c.setRequestProperty("User-Agent", USER_AGENT)
+            // Byte ranges must address the exact stored representation. Avoid
+            // transparent gzip/br encoding changing the response byte offsets.
+            c.setRequestProperty("Accept-Encoding", "identity")
             if (rangeStart != null && rangeStart > 0L) {
                 c.setRequestProperty("Range", "bytes=$rangeStart-")
             }
@@ -649,7 +655,14 @@ class ModelDownloadManager @Inject constructor(
             // isolation (which could approve two 1 GB downloads with only
             // 1.5 GB free).
             val neededBytes = missing.fold(0L) { total, request ->
-                saturatingAdd(total, request.maxBytes)
+                // A persisted .download.part already occupies this volume. Budget
+                // only the remaining transfer bytes, not the whole object again.
+                val partial = File(
+                    request.targetFile.absoluteFile.parentFile,
+                    "${request.targetFile.name}.download.part",
+                )
+                val persistedBytes = if (partial.isFile) partial.length().coerceIn(0L, request.maxBytes) else 0L
+                saturatingAdd(total, request.maxBytes - persistedBytes)
             }
             val existingRoots = missing.mapNotNull { request ->
                 var root: File? = request.targetFile.absoluteFile.parentFile
