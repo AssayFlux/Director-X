@@ -349,6 +349,9 @@ class PlayBillingRepository @Inject constructor(
             ensureConnected()
             val uid = backend.ensureAnonymousUid()
             backend.preparePlayPurchaseAccount()
+            // Replacement mode depends on the currently verified tier. Refresh it
+            // immediately before comparing the requested plan with the owned plan.
+            refreshServerEntitlements()
             // Re-query immediately before checkout: Google warns against using stale ProductDetails.
             loadOffers()
             val offer = state.value.offers.firstOrNull { it.productId == productId && it.basePlanId == basePlanId }
