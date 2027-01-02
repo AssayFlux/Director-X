@@ -169,7 +169,7 @@ def placeholders(value: str) -> tuple[str, ...]:
     # Android's \\' escape is punctuation, not a format argument. Translators
     # may express the possessive without an apostrophe (for example, “author section”).
     # Keep true format/resource/control tokens strict, but don't require this glyph.
-    return tuple(sorted(token for token in PLACEHOLDER_RE.findall(value) if token != "\\\\'"))
+    return tuple(sorted(token for token in PLACEHOLDER_RE.findall(value) if token != r"\\'"))
 
 
 def validate_translation(source_root: ET.Element, target_root: ET.Element, locale: str) -> None:
