@@ -33,7 +33,7 @@ object ModelPackageRegistry {
         Package("rife", "RIFE 4.9 frame interpolation", 21_458_882L),
         Package("upscale", "Real-ESRGAN x4plus", 67_160_311L),
         Package("modnet", "MODNet portrait matting", 6_950_000L),
-        Package("siglip2", "SigLIP2 model and tokenizer", Siglip2ModelPackageManager.INSTALLED_BYTES),
+        Package("siglip2", "SigLIP2 model and tokenizer", Siglip2ModelPackageManager.ARCHIVE_BYTES + Siglip2ModelPackageManager.TOKENIZER_BYTES),
     )
     fun workName(id: String): String = WORK_PREFIX + id
     fun packageFor(id: String): Package? = PACKAGES.firstOrNull { it.id == id }
