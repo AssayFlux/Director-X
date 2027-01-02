@@ -143,6 +143,24 @@ class SecondaryStringsLocalizationTest {
         assertFalse(screen.contains("Text(\"Cancel all\")"))
     }
 
+
+    @Test
+    fun optionalModelLifecycleStatusesUseLocalizedResources() {
+        val screen = source("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt")
+        val base = resource("app/src/main/res/values/strings.xml")
+        val spanish = resource("app/src/main/res/values-es/strings.xml")
+        val names = listOf("settings_ai_package_queued", "settings_ai_package_downloading", "settings_ai_package_failed", "settings_ai_package_cancelled", "settings_ai_package_checking", "settings_ai_package_verified", "settings_ai_package_not_installed", "settings_ai_package_speed_eta", "settings_ai_package_speed_estimating", "settings_ai_package_cancel", "settings_ai_package_remove", "settings_ai_package_retry", "settings_ai_package_download")
+        names.forEach { name ->
+            assertTrue("Settings must use localized resource $name", screen.contains("R.string.$name"))
+            assertTrue("Base locale is missing $name", base.contains("name=\"$name\""))
+            assertTrue("Spanish locale is missing $name", spanish.contains("name=\"$name\""))
+        }
+        assertFalse(screen.contains("Queued · waiting for network"))
+        assertFalse(screen.contains("Verification/download failed"))
+        assertFalse(screen.contains("Canceled · retry available"))
+        assertFalse(screen.contains("Not installed"))
+    }
+
     private fun source(path: String): String = locateRepoRoot().resolve(path).readText()
 
     private fun resource(path: String): String = source(path)

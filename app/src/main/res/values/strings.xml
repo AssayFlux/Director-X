@@ -4168,4 +4168,17 @@
     <string name="settings_ai_download_queue_description">%1$s / %2$s across optional AI packages</string>
     <string name="settings_ai_download_queue_hint">Individual package bars below show each download's progress, speed and ETA.</string>
     <string name="settings_ai_download_queue_cancel_all">Cancel all</string>
+    <string name="settings_ai_package_queued">Queued · waiting for network</string>
+    <string name="settings_ai_package_downloading">Downloading %1$d%% · %2$s / %3$s</string>
+    <string name="settings_ai_package_failed">Verification/download failed · retry available</string>
+    <string name="settings_ai_package_cancelled">Canceled · retry available</string>
+    <string name="settings_ai_package_checking">Checking installed files…</string>
+    <string name="settings_ai_package_verified">Verified · %1$s installed</string>
+    <string name="settings_ai_package_not_installed">Not installed</string>
+    <string name="settings_ai_package_speed_eta">%1$s/s · %2$ds left</string>
+    <string name="settings_ai_package_speed_estimating">%1$s/s · estimating time</string>
+    <string name="settings_ai_package_cancel">Cancel</string>
+    <string name="settings_ai_package_remove">Remove</string>
+    <string name="settings_ai_package_retry">Retry</string>
+    <string name="settings_ai_package_download">Download</string>
 </resources>

@@ -3903,4 +3903,17 @@
     <string name="settings_ai_download_queue_description">%1$s / %2$s en todos los paquetes de IA opcionales</string>
     <string name="settings_ai_download_queue_hint">Las barras de cada paquete muestran el progreso, la velocidad y el tiempo restante.</string>
     <string name="settings_ai_download_queue_cancel_all">Cancelar todo</string>
+    <string name="settings_ai_package_queued">En cola · esperando la red</string>
+    <string name="settings_ai_package_downloading">Descargando %1$d%% · %2$s / %3$s</string>
+    <string name="settings_ai_package_failed">Falló la verificación o descarga · puedes reintentar</string>
+    <string name="settings_ai_package_cancelled">Cancelado · puedes reintentar</string>
+    <string name="settings_ai_package_checking">Comprobando archivos instalados…</string>
+    <string name="settings_ai_package_verified">Verificado · %1$s instalado</string>
+    <string name="settings_ai_package_not_installed">No instalado</string>
+    <string name="settings_ai_package_speed_eta">%1$s/s · quedan %2$ds</string>
+    <string name="settings_ai_package_speed_estimating">%1$s/s · calculando el tiempo</string>
+    <string name="settings_ai_package_cancel">Cancelar</string>
+    <string name="settings_ai_package_remove">Eliminar</string>
+    <string name="settings_ai_package_retry">Reintentar</string>
+    <string name="settings_ai_package_download">Descargar</string>
 </resources>

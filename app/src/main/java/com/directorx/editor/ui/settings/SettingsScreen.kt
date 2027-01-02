@@ -719,12 +719,12 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = when (model.workState) {
-                                "ENQUEUED", "BLOCKED" -> "Queued · waiting for network"
-                                "RUNNING" -> "Downloading ${(model.progress * 100).toInt()}% · ${formatStorageBytes(model.downloadedBytes)} / ${formatStorageBytes(model.totalBytes)}"
-                                "FAILED" -> "Verification/download failed · retry available"
-                                "CANCELLED" -> "Canceled · retry available"
-                                "SUCCEEDED" -> if (model.ready) "Verified · ${formatStorageBytes(model.installedBytes)} installed" else "Checking installed files…"
-                                else -> if (model.ready) "Verified · ${formatStorageBytes(model.installedBytes)} installed" else "Not installed"
+                                "ENQUEUED", "BLOCKED" -> stringResource(R.string.settings_ai_package_queued)
+                                "RUNNING" -> stringResource(R.string.settings_ai_package_downloading, (model.progress * 100).toInt(), formatStorageBytes(model.downloadedBytes), formatStorageBytes(model.totalBytes))
+                                "FAILED" -> stringResource(R.string.settings_ai_package_failed)
+                                "CANCELLED" -> stringResource(R.string.settings_ai_package_cancelled)
+                                "SUCCEEDED" -> if (model.ready) stringResource(R.string.settings_ai_package_verified, formatStorageBytes(model.installedBytes)) else stringResource(R.string.settings_ai_package_checking)
+                                else -> if (model.ready) stringResource(R.string.settings_ai_package_verified, formatStorageBytes(model.installedBytes)) else stringResource(R.string.settings_ai_package_not_installed)
                             },
                             color = when {
                                 model.ready -> LocalDirectorXColors.current.success
@@ -744,22 +744,21 @@ fun SettingsScreen(
                             )
                             if (model.speedBytesPerSecond > 0L) {
                                 Text(
-                                    text = "${formatStorageBytes(model.speedBytesPerSecond)}/s · " +
-                                        if (model.etaSeconds >= 0L) "${model.etaSeconds}s left" else "estimating time",
+                                    text = if (model.etaSeconds >= 0L) stringResource(R.string.settings_ai_package_speed_eta, formatStorageBytes(model.speedBytesPerSecond), model.etaSeconds) else stringResource(R.string.settings_ai_package_speed_estimating, formatStorageBytes(model.speedBytesPerSecond)),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = LocalDirectorXColors.current.subtext,
                                 )
                             }
                             TextButton(onClick = { viewModel.cancelOptionalModelDownload(model.id) }) {
-                                Text("Cancel")
+                                Text(stringResource(R.string.settings_ai_package_cancel))
                             }
                         } else if (model.ready) {
                             TextButton(onClick = { pendingOptionalModelAction = model.id to true }) {
-                                Text("Remove")
+                                Text(stringResource(R.string.settings_ai_package_remove))
                             }
                         } else if (settings.optionalAiModelDownloadsEnabled) {
                             TextButton(onClick = { pendingOptionalModelAction = model.id to false }) {
-                                Text(if (model.error) "Retry" else "Download")
+                                Text(if (model.error) stringResource(R.string.settings_ai_package_retry) else stringResource(R.string.settings_ai_package_download))
                             }
                         } else {
                             Text(
