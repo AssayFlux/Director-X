@@ -303,6 +303,9 @@ val disableAbiSplitsForTask = gradle.startParameter.taskNames.any { taskName ->
     task.startsWith("bundle", ignoreCase = true) ||
         task.contains("Qa", ignoreCase = true)
 }
+val isPlayBundleTask = gradle.startParameter.taskNames.any { taskName ->
+    taskName.substringAfterLast(':').equals("bundleRelease", ignoreCase = true)
+}
 
 android {
     dynamicFeatures += setOf(":siglip2runtime")
@@ -343,10 +346,17 @@ android {
         buildConfigField("String", "FIREBASE_PROJECT_ID", JsonOutput.toJson(firebaseProjectId))
         buildConfigField("String", "FIREBASE_FUNCTIONS_REGION", JsonOutput.toJson(firebaseFunctionsRegion))
 
-        // Gamma's MOLI orchestration core is built as an Android NDK library.
-        // Keep the established four-ABI application matrix.
+        // The on-demand SigLIP2 dynamic feature contains Qualcomm QNN and
+        // DJL tokenizer native libraries for arm64-v8a only. Android App Bundles
+        // require every native-bearing module to expose the same ABI set, so the
+        // Play AAB is deliberately arm64-only. Standalone APK builds retain the
+        // established four-ABI matrix (including the universal APK).
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            abiFilters += if (isPlayBundleTask) {
+                listOf("arm64-v8a")
+            } else {
+                listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            }
         }
         externalNativeBuild {
             cmake {
