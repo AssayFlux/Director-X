@@ -1025,7 +1025,10 @@ fun SettingsScreen(
         pendingOptionalModelAction?.let { (modelId, remove) ->
             val model = optionalModelPackages.firstOrNull { it.id == modelId }
             if (model != null) {
-                val requiredFreeBytes = model.expectedBytes * 2L
+                // ModelDownloadManager streams into one resumable sibling partial
+                // and atomically renames it; it does not need a second full model copy.
+                // Keep the same 16 MiB safety headroom used by its storage preflight.
+                val requiredFreeBytes = model.expectedBytes + 16L * 1024L * 1024L
                 AlertDialog(
                     onDismissRequest = { pendingOptionalModelAction = null },
                     title = { Text(if (remove) "Remove ${model.name}?" else "Download ${model.name}?") },
@@ -1034,7 +1037,7 @@ fun SettingsScreen(
                             if (remove) {
                                 "This removes only the optional model file. Project media and built-in models are not affected. Installed size: ${formatStorageBytes(model.installedBytes)}."
                             } else {
-                                "Download size: ${formatStorageBytes(model.expectedBytes)}. Keep approximately ${formatStorageBytes(requiredFreeBytes)} free for download staging and safe verification. Licence: ${model.licenseSummary}. The model will not be enabled until its checksum is verified. ${if (settings.aiModelWifiOnly) "Wi-Fi-only is enabled." else "Your current network may be metered."}"
+                                "Download size: ${formatStorageBytes(model.expectedBytes)}. Allow approximately ${formatStorageBytes(requiredFreeBytes)} free, including a 16 MiB safety margin. Resuming an existing partial download can reduce the remaining space required. Licence: ${model.licenseSummary}. The model will not be enabled until its checksum is verified. ${if (settings.aiModelWifiOnly) "Wi-Fi-only is enabled." else "Your current network may be metered."}"
                             }
                         )
                     },
