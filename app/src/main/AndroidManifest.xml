@@ -179,6 +179,12 @@
             android:foregroundServiceType="mediaProcessing|dataSync"
             android:exported="false" />
 
+        <!-- Long-running model downloads use WorkManager's dataSync foreground service type on Android 14+. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
         <!-- Disable default WorkManager initializer (using Hilt HiltWorkerFactory) -->
         <provider
             android:name="androidx.startup.InitializationProvider"
