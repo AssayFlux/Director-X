@@ -659,6 +659,39 @@ fun SettingsScreen(
                 checked = settings.aiModelWifiOnly,
                 onChanged = viewModel::setAiModelWifiOnly
             )
+            val activeModelDownloads = optionalModelPackages.filter { it.downloading }
+            if (activeModelDownloads.isNotEmpty()) {
+                val queueDownloadedBytes = activeModelDownloads.sumOf { it.downloadedBytes }
+                val queueTotalBytes = activeModelDownloads.sumOf { it.totalBytes.coerceAtLeast(0L) }
+                SettingsTile(
+                    icon = Icons.Default.Downloading,
+                    accent = LocalDirectorXColors.current.accent,
+                    label = "Download queue · ${activeModelDownloads.size} active",
+                    description = "${formatStorageBytes(queueDownloadedBytes)} / ${formatStorageBytes(queueTotalBytes)} across optional AI packages"
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        LinearProgressIndicator(
+                            progress = {
+                                if (queueTotalBytes > 0L) {
+                                    (queueDownloadedBytes.toFloat() / queueTotalBytes.toFloat()).coerceIn(0f, 1f)
+                                } else 0f
+                            },
+                            modifier = Modifier.widthIn(min = 110.dp, max = 180.dp),
+                            color = LocalDirectorXColors.current.accent
+                        )
+                        Text(
+                            "Individual package bars below show each download's progress, speed and ETA.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LocalDirectorXColors.current.subtext
+                        )
+                        TextButton(onClick = {
+                            activeModelDownloads.forEach { viewModel.cancelOptionalModelDownload(it.id) }
+                        }) {
+                            Text("Cancel all")
+                        }
+                    }
+                }
+            }
             optionalModelPackages.forEach { model ->
                 SettingsTile(
                     icon = when (model.id) {
