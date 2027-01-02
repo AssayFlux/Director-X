@@ -1,5 +1,6 @@
 """Release policy tests for model assets whose redistribution gates are open."""
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -306,6 +307,21 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         workflow = self.read(".github/workflows/inspect-siglip2-qnn-runtime.yml")
         self.assertIn("github.event.workflow_run.head_sha || github.sha", workflow)
         self.assertIn("siglip2-qualcomm-source-manifest-${{ github.event.workflow_run.id || inputs.source_run_id }}", workflow)
+
+    def test_dynamic_feature_delivery_title_is_defined_in_base_resource_table(self):
+        feature_manifest = self.read("siglip2runtime/src/main/AndroidManifest.xml")
+        base_strings = self.read("app/src/main/res/values/strings.xml")
+        title = re.search(r'dist:title="@string/([^"]+)"', feature_manifest)
+        self.assertIsNotNone(title, "On-demand feature must declare a dist:title resource")
+        self.assertRegex(
+            base_strings,
+            rf'<string name="{re.escape(title.group(1))}">[^<]+</string>',
+        )
+        feature_strings = ROOT / "siglip2runtime/src/main/res/values/strings.xml"
+        self.assertFalse(
+            feature_strings.exists(),
+            "The delivery title belongs to the base resource table, not only the feature split",
+        )
 
 if __name__ == "__main__":
     unittest.main()
