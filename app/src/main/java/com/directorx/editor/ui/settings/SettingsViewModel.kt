@@ -484,13 +484,16 @@ class SettingsViewModel @Inject constructor(
                         if (work == null) current - packageInfo.id else current + (packageInfo.id to work)
                     }
                     if (packageInfo.id == "siglip2") {
-                        val active = work?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)
+                        val active = work?.state == WorkInfo.State.RUNNING
+                        val queued = work?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED)
                         val progress = work?.progress?.getFloat(ModelPackageRegistry.KEY_PROGRESS, 0f) ?: 0f
                         val error = if (work?.state == WorkInfo.State.FAILED) {
                             work.outputData.getString(ModelPackageRegistry.KEY_ERROR) ?: "SigLIP2 download failed."
                         } else null
                         siglip2ModelPackageManager.syncWorkState(
                             downloading = active,
+                            queued = queued,
+                            workState = work?.state?.name,
                             progress = progress,
                             errorMessage = error,
                             downloadedBytes = work?.progress?.getLong(ModelPackageRegistry.KEY_BYTES_DOWNLOADED, 0L) ?: 0L,
