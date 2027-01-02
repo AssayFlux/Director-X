@@ -21,8 +21,8 @@ permissions:
 
 concurrency:
   group: directorx-quality-${{ github.workflow }}-${{ github.ref }}
-  # Let the active end-to-end Android/emulator run finish; newer commits replace the pending run.
-  cancel-in-progress: false
+  # Superseded commits are cancelled so the newest Alpha revision gets the device-test slot.
+  cancel-in-progress: true
 
 jobs:
   repository:
