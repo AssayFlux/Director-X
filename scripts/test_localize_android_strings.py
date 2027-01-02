@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Regression tests for protected Android localization tokens."""
+"""Regression tests for protected Android localization content."""
 
 from __future__ import annotations
 
-import re
 import unittest
 
-from localize_android_strings import PLACEHOLDER_RE, mask_text, translate_node_text
+from localize_android_strings import translate_node_text
 
 
 class UppercaseTranslator:
@@ -18,35 +17,45 @@ class UppercaseTranslator:
         return value.upper()
 
 
-class ProtectedTokenTests(unittest.TestCase):
-    def test_mask_tokens_are_non_linguistic_and_restored_verbatim(self) -> None:
+class ProtectedContentTests(unittest.TestCase):
+    def test_product_names_and_format_placeholders_never_reach_translator(self) -> None:
         source = "Keep %1$s on Director X."
-        masked, protected = mask_text(source)
-
-        self.assertTrue(protected)
-        for token in protected:
-            self.assertFalse(re.search(r"[A-Za-z]", token))
-            self.assertTrue(token.startswith("###"))
-            self.assertTrue(token.endswith("###"))
-            self.assertIsNone(PLACEHOLDER_RE.search(token))
-        self.assertNotIn("%1$s", masked)
-        self.assertNotIn("Director X", masked)
-
         translator = UppercaseTranslator()
         translated = translate_node_text(source, translator, {})
+
         self.assertIsNotNone(translated)
         self.assertIn("%1$s", translated)
         self.assertIn("Director X", translated)
         self.assertIn("KEEP", translated)
-        self.assertTrue(all(any(token in segment for segment in translator.inputs) for token in protected))
-        self.assertFalse(any("%1$s" in segment or "Director X" in segment for segment in translator.inputs))
+        joined_inputs = " ".join(translator.inputs)
+        self.assertNotIn("%1$s", joined_inputs)
+        self.assertNotIn("Director X", joined_inputs)
 
     def test_escaped_apostrophe_and_format_placeholders_survive(self) -> None:
         source = "This plan can\\'t confirm %1$s is HDR."
-        translated = translate_node_text(source, UppercaseTranslator(), {})
+        translator = UppercaseTranslator()
+        translated = translate_node_text(source, translator, {})
+
         self.assertIsNotNone(translated)
         self.assertIn("\\'T", translated)
         self.assertIn("%1$s", translated)
+        self.assertIn("HDR", translated)
+        joined_inputs = " ".join(translator.inputs)
+        self.assertNotIn("%1$s", joined_inputs)
+        self.assertNotIn("HDR", joined_inputs)
+        self.assertIn("can't", joined_inputs)
+
+    def test_resource_references_and_urls_are_preserved(self) -> None:
+        source = "Open @string/settings_title at https://example.com/help."
+        translator = UppercaseTranslator()
+        translated = translate_node_text(source, translator, {})
+
+        self.assertIsNotNone(translated)
+        self.assertIn("@string/settings_title", translated)
+        self.assertIn("https://example.com/help.", translated)
+        joined_inputs = " ".join(translator.inputs)
+        self.assertNotIn("@string/settings_title", joined_inputs)
+        self.assertNotIn("https://example.com/help.", joined_inputs)
 
 
 if __name__ == "__main__":

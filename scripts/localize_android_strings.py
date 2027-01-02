@@ -16,9 +16,6 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-TOKEN_PREFIX = "###"
-TOKEN_SUFFIX = "###"
-
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "app/src/main/res/values/strings.xml"
 
@@ -53,6 +50,16 @@ PRODUCT_RE = re.compile(
     r"SRT|VTT|LUT|FPS|HDR|4K|8K|GPU|CPU|SDR|Dolby|ProRes|EXIF|JSON|"
     r"XML|CSV|MP4|MOV|MKV|WEBM|WAV|FLAC|PNG|JPEG|GIF|WebP)\b"
 )
+# Excludes escaped apostrophes: contractions are translated as prose, then
+# Android's required backslash escaping is restored after translation.
+TRANSLATION_PLACEHOLDER_RE = re.compile(
+    r"%(?:\d+\$)?[-+#0 ]*\d*(?:\.\d+)?[a-zA-Z]|%%|"
+    r"\\(?:[ntr\\\" ]|u[0-9A-Fa-f]{4})|"
+    r"\$\{[^}]+\}|\{\d+\}|"
+    r"@[A-Za-z0-9_./:]+|https?://[^\s]+|"
+    r"<[^>]+>"
+)
+
 
 
 def parse_xml(path: Path) -> ET.Element:
@@ -60,17 +67,32 @@ def parse_xml(path: Path) -> ET.Element:
     return ET.parse(path, parser=parser).getroot()
 
 
-def mask_text(value: str) -> tuple[str, dict[str, str]]:
-    protected: dict[str, str] = {}
+def translate_plain_segment(value: str, translator) -> str:
+    """Translate ordinary prose while preserving Android apostrophe escaping."""
+    if not value:
+        return value
+    leading = value[: len(value) - len(value.lstrip())]
+    trailing = value[len(value.rstrip()):] if value.strip() else ""
+    core_end = len(value) - len(trailing) if trailing else len(value)
+    core = value[len(leading):core_end]
+    if not re.search(r"[A-Za-z]", core):
+        return value
 
-    def keep(match: re.Match[str]) -> str:
-        token = f"{TOKEN_PREFIX}{len(protected):05d}{TOKEN_SUFFIX}"
-        protected[token] = match.group(0)
-        return token
-
-    value = PRODUCT_RE.sub(keep, value)
-    value = PLACEHOLDER_RE.sub(keep, value)
-    return value, protected
+    core = core.replace("\\'", "'")
+    # Argos' default sentence detector can fetch Stanza metadata at runtime.
+    # Split short UI copy ourselves and keep each CTranslate2 input below its cap.
+    translated_segments = []
+    for segment in re.split(r"(?<=[.!?])\s+", core):
+        words = segment.split()
+        if len(words) <= 100:
+            translated_segments.append(translator.translate(segment))
+        else:
+            translated_segments.extend(
+                translator.translate(" ".join(words[index:index + 80]))
+                for index in range(0, len(words), 80)
+            )
+    translated = " ".join(translated_segments)
+    return leading + translated.replace("'", "\\'") + trailing
 
 
 def translate_node_text(value: str | None, translator, cache: dict[str, str]) -> str | None:
@@ -79,91 +101,22 @@ def translate_node_text(value: str | None, translator, cache: dict[str, str]) ->
     if value in cache:
         return cache[value]
 
-    masked, protected = mask_text(value)
-    if not masked.strip() or not re.search(r"[A-Za-z]", masked):
-        translated = masked
-    else:
-        # Argos' default sentence detector can fetch Stanza metadata at runtime.
-        # We configure ARGOS_CHUNK_TYPE=NONE and split short UI copy ourselves so
-        # localization is deterministic and does not need a second network service.
-        segments = re.split(r"(?<=[.!?])\\s+", masked)
-        translated_segments = []
-        for segment in segments:
-            words = segment.split()
-            if len(words) <= 100:
-                translated_segments.append(translator.translate(segment))
-            else:
-                # Keep each CTranslate2 input below the model's sentence token cap.
-                translated_segments.extend(
-                    translator.translate(" ".join(words[index:index + 80]))
-                    for index in range(0, len(words), 80)
-                )
-        translated = " ".join(translated_segments)
-
-    for token, original in protected.items():
-        if translated.count(token) != 1:
-            raise RuntimeError(
-                f"Translation damaged protected token {token}: {value!r} -> {translated!r}"
-            )
-        translated = translated.replace(token, original)
-
-    if TOKEN_PREFIX in translated or TOKEN_SUFFIX in translated:
-        raise RuntimeError(f"Unrestored translation token in {translated!r}")
+    matches = sorted(
+        [*PRODUCT_RE.finditer(value), *TRANSLATION_PLACEHOLDER_RE.finditer(value)],
+        key=lambda match: (match.start(), -match.end()),
+    )
+    parts: list[str] = []
+    cursor = 0
+    for match in matches:
+        if match.start() < cursor:
+            continue
+        parts.append(translate_plain_segment(value[cursor:match.start()], translator))
+        parts.append(match.group(0))
+        cursor = match.end()
+    parts.append(translate_plain_segment(value[cursor:], translator))
+    translated = "".join(parts)
     cache[value] = translated
     return translated
-
-
-def translate_resource_tree(root: ET.Element, translator, cache: dict[str, str]) -> None:
-    def walk(element: ET.Element, parent_tag: str | None = None) -> None:
-        if not isinstance(element.tag, str):
-            return
-        translatable = element.attrib.get("translatable", "true").lower() != "false"
-        is_value = element.tag == "string" or (
-            element.tag == "item" and parent_tag in {"plurals", "string-array", "array"}
-        )
-        if translatable and is_value:
-            element.text = translate_node_text(element.text, translator, cache)
-
-        for child in list(element):
-            # xliff:g contains a runtime placeholder/example and must remain literal.
-            is_xliff_placeholder = (
-                isinstance(child.tag, str) and
-                (child.tag == "g" or child.tag.endswith("}g"))
-            )
-            if not is_xliff_placeholder:
-                walk(child, element.tag)
-            child.tail = translate_node_text(child.tail, translator, cache)
-
-    walk(root)
-
-
-def resource_values(root: ET.Element) -> dict[str, str]:
-    values: dict[str, str] = {}
-
-    def collect(element: ET.Element, parent_tag: str | None = None) -> None:
-        if not isinstance(element.tag, str):
-            return
-        if element.tag == "string":
-            values[f"string:{element.attrib.get('name', '')}"] = "".join(element.itertext())
-        elif element.tag == "plurals":
-            name = element.attrib.get("name", "")
-            for item in element:
-                if isinstance(item.tag, str) and item.tag == "item":
-                    values[f"plurals:{name}:{item.attrib.get('quantity', '')}"] = "".join(item.itertext())
-        elif element.tag in {"string-array", "array"}:
-            name = element.attrib.get("name", "")
-            for index, item in enumerate(element):
-                if isinstance(item.tag, str) and item.tag == "item":
-                    values[f"{element.tag}:{name}:{index}"] = "".join(item.itertext())
-        for child in element:
-            collect(child, element.tag)
-
-    collect(root)
-    return values
-
-
-def placeholders(value: str) -> collections.Counter[str]:
-    return collections.Counter(PLACEHOLDER_RE.findall(value))
 
 
 def validate_translation(source_root: ET.Element, target_root: ET.Element, locale: str) -> None:
