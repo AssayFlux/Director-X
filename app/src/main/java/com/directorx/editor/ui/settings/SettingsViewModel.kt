@@ -228,7 +228,7 @@ class SettingsViewModel @Inject constructor(
             siglip2ModelPackageManager.refresh()
             val siglip2Bytes = siglip2ModelPackageManager.state.value.installedBytes
             _projectStorage.update {
-                it.copy(optionalModelBytes = entries.filter { item -> item.ready }.sumOf { item -> item.installedBytes } + siglip2Bytes)
+                it.copy(optionalModelBytes = entries.sumOf { item -> item.installedBytes } + siglip2Bytes)
             }
         }
     }
