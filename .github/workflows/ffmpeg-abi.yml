@@ -148,6 +148,9 @@ jobs:
           assert (headers / "libavutil/avutil.h").is_file()
           print(f"{abi}: nine libraries, hashes, ELF architecture and headers verified")
           PY
+          if [[ "${{ matrix.abi }}" == "arm64-v8a" || "${{ matrix.abi }}" == "x86_64" ]]; then
+            python scripts/check_16kb_alignment.py "app/src/main/jniLibs/${{ matrix.abi }}"
+          fi
 
       - name: Package this ABI
         shell: bash
