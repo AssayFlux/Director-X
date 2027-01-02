@@ -35,6 +35,17 @@ class PlayBillingRepositoryTest {
     }
 
     @Test
+    fun directorXPlansAreMatchedByProductAndConfiguredBasePlan_notOfferId() {
+        assertEquals(true, isSupportedDirectorXBasePlan("directorx", "plus-monthly"))
+        assertEquals(true, isSupportedDirectorXBasePlan("directorx", "plus-yearly"))
+        assertEquals(true, isSupportedDirectorXBasePlan("directorx", "pro-monthly"))
+        assertEquals(true, isSupportedDirectorXBasePlan("directorx", "pro-yearly"))
+        assertEquals(false, isSupportedDirectorXBasePlan("watermark-free-export", "plus-monthly"))
+        assertEquals(false, isSupportedDirectorXBasePlan("directorx", "watermark-free-export"))
+        assertEquals(false, isSupportedDirectorXBasePlan("other-product", "plus-monthly"))
+    }
+
+    @Test
     fun watermarkSubscriptionRequiresExactProductAndOfferTag_notSpecificBasePlanId() {
         assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("weekly-pass")))
         assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "any-valid-base-plan", listOf("weekly-pass")))
