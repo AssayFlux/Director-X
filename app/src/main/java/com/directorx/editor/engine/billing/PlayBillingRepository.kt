@@ -309,7 +309,7 @@ class PlayBillingRepository @Inject constructor(
                 ?: error("This subscription plan is not currently available in Google Play.")
             val owned = queryOwnedPurchases().filter { purchase ->
                 purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    purchase.productsList.any { it.productId in supportedProductIds }
+                    purchase.productsList.any { it.productId == "directorx" }
             }
             if (owned.size > 1) {
                 error("More than one Director X subscription is associated with this Play account. Manage existing subscriptions in Google Play before purchasing again.")
