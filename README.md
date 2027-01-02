@@ -31,7 +31,7 @@
 
 Feature availability depends on the exact build, platform, assets and readiness state. See [the feature and workflow guide](docs/USER_FEATURES_AND_WORKFLOWS.md).
 
-Optional large AI models are delivered separately from the base Android app. Users can opt in from **Settings → AI & Project Storage**, review package size and network requirements, and track the download queue, per-package progress, speed and ETA. Interrupted HTTPS transfers resume from a validated partial file when the server provides a strong ETag or Last-Modified validator and honors HTTP Range; otherwise the downloader safely restarts from zero. Completed packages are length/checksum-verified before atomic installation and can be removed to reclaim storage. User-controlled pause is not currently exposed. SigLIP2 model installation and Qualcomm runtime/provider readiness are reported separately.
+Optional large AI models are delivered separately from the base Android app. Users can opt in from **Settings → AI & Project Storage**, review package size and network requirements, and track the download queue, per-package progress, speed and ETA. Interrupted HTTPS transfers for the five standard model packages and the separate SigLIP2 archive/tokenizer resume from validated partial files when the server provides a strong ETag or Last-Modified validator and honors HTTP Range; otherwise each downloader safely restarts that component from zero. Completed packages are length/checksum-verified before atomic installation and can be removed to reclaim storage. User-controlled pause is not currently exposed. SigLIP2 model installation and Qualcomm runtime/provider readiness are reported separately.
 
 ## Architecture
 
