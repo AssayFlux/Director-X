@@ -307,9 +307,17 @@ class PlayBillingRepository @Inject constructor(
             loadOffers()
             val offer = state.value.offers.firstOrNull { it.productId == productId && it.basePlanId == basePlanId }
                 ?: error("This subscription plan is not currently available in Google Play.")
-            val owned = queryOwnedPurchases().filter { purchase ->
+            val allOwnedSubscriptions = queryOwnedPurchases().filter { purchase ->
                 purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    purchase.productsList.any { it.productId == "directorx" }
+                    purchase.productsList.any { product -> product.productId in supportedProductIds }
+            }
+            if (allOwnedSubscriptions.any { purchase ->
+                    purchase.productsList.any { product -> product.productId == "watermark-free-export" }
+                }) {
+                error("A watermark-free export subscription is already active on this Play account. Manage it in Google Play before changing plans.")
+            }
+            val owned = allOwnedSubscriptions.filter { purchase ->
+                purchase.productsList.any { it.productId == "directorx" }
             }
             if (owned.size > 1) {
                 error("More than one Director X subscription is associated with this Play account. Manage existing subscriptions in Google Play before purchasing again.")
@@ -377,10 +385,10 @@ class PlayBillingRepository @Inject constructor(
                 ?: error("The monthly watermark-free export plan is not currently available in Google Play.")
             val owned = queryOwnedPurchases().filter { purchase ->
                 purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    purchase.productsList.any { it.productId == "watermark-free-export" }
+                    purchase.productsList.any { it.productId in supportedProductIds }
             }
             if (owned.isNotEmpty()) {
-                error("An existing Director X subscription is associated with this Play account. Manage it in Google Play instead of replacing it with the watermark-only plan.")
+                error("An existing Director X subscription is associated with this Play account. Manage it in Google Play before starting the watermark-only plan.")
             }
             val params = BillingFlowParams.newBuilder()
                 .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
