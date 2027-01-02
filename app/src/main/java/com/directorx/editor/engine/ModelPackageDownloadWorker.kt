@@ -64,24 +64,10 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
             manager.createNotificationChannel(NotificationChannel(channel, "AI model downloads", NotificationManager.IMPORTANCE_LOW))
         }
         setForeground(ForegroundInfo(notificationId, notification(pkg, 0L, pkg.expectedBytes, channel)))
-        // Do not erase WorkManager's persisted progress on retry. The download
-        // managers publish the retained partial byte count before issuing a Range
-        // request, so Settings can restore the real transfer position.
-        if (runAttemptCount == 0) {
-            setProgress(
-                workDataOf(
-                    ModelPackageRegistry.KEY_BYTES_DOWNLOADED to 0L,
-                    ModelPackageRegistry.KEY_TOTAL_BYTES to pkg.expectedBytes,
-                    ModelPackageRegistry.KEY_PROGRESS to 0f,
-                    ModelPackageRegistry.KEY_SPEED_BPS to 0L,
-                    ModelPackageRegistry.KEY_ETA_SECONDS to -1L,
-                )
-            )
-        }
         val startedAt = SystemClock.elapsedRealtime()
         var previousBytes = 0L
         var previousTime = startedAt
-        var hasReportedTransferBaseline = false
+        var hasSpeedSample = false
         var speed = 0L
         var lastNotification = 0L
         var lastTotalBytes = pkg.expectedBytes
@@ -91,18 +77,12 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
             lastTotalBytes = total
             val progress = (downloaded.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
             val now = SystemClock.elapsedRealtime()
-            // The first callback may include bytes retained from a prior process.
-            // Establish a baseline instead of reporting those old bytes as new network speed.
-            val delta = if (hasReportedTransferBaseline) {
-                (downloaded - previousBytes).coerceAtLeast(0L)
-            } else {
-                0L
-            }
+            val delta = (downloaded - previousBytes).coerceAtLeast(0L)
             val elapsed = (now - previousTime).coerceAtLeast(1L)
-            if (delta > 0L) speed = delta * 1_000L / elapsed
+            if (hasSpeedSample && delta > 0L) speed = delta * 1_000L / elapsed
             previousBytes = downloaded
             previousTime = now
-            hasReportedTransferBaseline = true
+            hasSpeedSample = true
             val eta = if (speed > 0L) (total - downloaded) / speed else -1L
             setProgressAsync(
                 workDataOf(
