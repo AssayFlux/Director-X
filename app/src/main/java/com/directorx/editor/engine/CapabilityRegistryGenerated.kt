@@ -361,7 +361,7 @@ internal object CapabilityRegistryGenerated {
         PublicDependencyRecord(
             id = "qualcomm_qnn_runtime",
             label = "Qualcomm AI Runtime SDK",
-            version = "2.53.0",
+            version = "2.51.0",
             coordinate = "com.qualcomm.qti:qnn-runtime",
             catalogKeys = listOf("qnnRuntime"),
             purpose = "Optional Qualcomm HTP/NPU runtime for SigLIP2 W8A16",
@@ -634,7 +634,7 @@ internal object CapabilityRegistryGenerated {
         ),
         OpenSourceLicenseNotice(
             name = "Qualcomm QNN Runtime",
-            version = "2.53.0",
+            version = "2.51.0",
             artifact = "com.qualcomm.qti:qnn-runtime",
             licenseName = "Qualcomm AI Hub Model License",
             licenseText = "Qualcomm AI Hub Model License. Use and redistribution are governed by the published Qualcomm license; acceptance is required before runtime download.",
