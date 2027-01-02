@@ -217,7 +217,9 @@ jobs:
   instrumentation:
     name: Android instrumentation (API 35 emulator, shard ${{ matrix.shard }})
     needs: android
-    if: ${{ needs.android.result == 'success' }}
+    # Keep device tests running when the release-AAB smoke gate fails; they build
+    # their own QA APK and provide independent device-level diagnostics.
+    if: ${{ always() && needs.android.result != 'cancelled' }}
     strategy:
       fail-fast: false
       matrix:
