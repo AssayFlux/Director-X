@@ -327,7 +327,7 @@ class Siglip2ModelPackageManager @Inject constructor(
                     offset = 0L
                     append = false
                 }
-                statusCode == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE && offset == expectedBytes -> {
+                statusCode == 416 && offset == expectedBytes -> {
                     verifyFile(destination, expectedBytes, expectedSha256)
                     return
                 }
