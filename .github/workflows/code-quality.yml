@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: directorx-quality-v2-${{ github.workflow }}-${{ github.ref }}
+  group: directorx-quality-v3-${{ github.workflow }}-${{ github.ref }}
   # Superseded commits are cancelled so the newest Alpha revision gets the device-test slot.
   cancel-in-progress: true
 
