@@ -88,7 +88,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     for (const basePlan of watermarkCatalogue.data.basePlans ?? []) {
       const basePlanId = basePlan.basePlanId;
       if (typeof basePlanId === "string" &&
-          basePlan.autoRenewingBasePlanType?.billingPeriod === "P1M") {
+          basePlan.autoRenewingBasePlanType?.billingPeriodDuration === "P1M") {
         monthlyWatermarkBasePlanIds.add(basePlanId);
       }
     }
