@@ -8,9 +8,15 @@ export const PRODUCTS: Readonly<Record<string, Readonly<Record<string, PaidTier>
     "pro-yearly": "PRO",
   },
 };
-export function isWatermarkFreeSubscription(productId: unknown, basePlanId: unknown, offerTags: unknown): boolean {
+export function isWatermarkFreeSubscription(
+  productId: unknown,
+  basePlanId: unknown,
+  offerTags: unknown,
+  monthlyBasePlanIds: ReadonlySet<string>,
+): boolean {
   return productId === "watermark-free-export" &&
     typeof basePlanId === "string" && basePlanId.trim().length > 0 &&
+    monthlyBasePlanIds.has(basePlanId) &&
     Array.isArray(offerTags) && offerTags.includes("weekly-pass");
 }
 
