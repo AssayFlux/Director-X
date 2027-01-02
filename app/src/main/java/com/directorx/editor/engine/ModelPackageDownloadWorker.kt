@@ -9,6 +9,7 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
+import androidx.work.Data
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -38,6 +39,13 @@ object ModelPackageRegistry {
     )
     fun workName(id: String): String = WORK_PREFIX + id
     fun packageFor(id: String): Package? = PACKAGES.firstOrNull { it.id == id }
+
+    /** Reset stale UI counters when a newly enqueued WorkInfo has no progress payload yet. */
+    fun progressValue(data: Data, fallback: Float, resetWhenMissing: Boolean): Float =
+        data.getFloat(KEY_PROGRESS, if (resetWhenMissing) 0f else fallback)
+
+    fun downloadedBytesValue(data: Data, fallback: Long, resetWhenMissing: Boolean): Long =
+        data.getLong(KEY_BYTES_DOWNLOADED, if (resetWhenMissing) 0L else fallback)
 }
 
 @HiltWorker
