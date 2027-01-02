@@ -3,6 +3,7 @@ package com.directorx.editor.engine
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.StatFs
 import android.os.storage.StorageManager
 import com.directorx.editor.engine.AppLog
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -783,13 +784,16 @@ class ModelDownloadManager @Inject constructor(
             }.distinctBy { it.canonicalPath }
             if (existingRoots.isEmpty()) return
             val storageManager = appContext.getSystemService(StorageManager::class.java)
+            val requiredWithHeadroom = saturatingAdd(neededBytes, STORAGE_HEADROOM_BYTES)
             val limitingAllocatableBytes = existingRoots.minOf { root ->
+                val fallbackAvailableBytes = runCatching {
+                    StatFs(root.absolutePath).availableBytes
+                }.getOrDefault(0L)
                 runCatching {
                     storageManager?.getAllocatableBytes(storageManager.getUuidForPath(root))
-                        ?: root.usableSpace
-                }.getOrElse { root.usableSpace }
+                        ?: fallbackAvailableBytes
+                }.getOrElse { fallbackAvailableBytes }
             }
-            val requiredWithHeadroom = saturatingAdd(neededBytes, STORAGE_HEADROOM_BYTES)
             if (limitingAllocatableBytes < requiredWithHeadroom) {
                 throw IOException("Not enough free storage for the complete model download set")
             }
