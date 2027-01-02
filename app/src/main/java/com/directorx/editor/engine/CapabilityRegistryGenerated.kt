@@ -361,7 +361,7 @@ internal object CapabilityRegistryGenerated {
         PublicDependencyRecord(
             id = "qualcomm_qnn_runtime",
             label = "Qualcomm AI Runtime SDK",
-            version = "2.51.0",
+            version = "2.53.0",
             coordinate = "com.qualcomm.qti:qnn-runtime",
             catalogKeys = listOf("qnnRuntime"),
             purpose = "Optional Qualcomm HTP/NPU runtime for SigLIP2 W8A16",
