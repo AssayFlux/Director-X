@@ -308,6 +308,11 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("github.event.workflow_run.head_sha || github.sha", workflow)
         self.assertIn("siglip2-qualcomm-source-manifest-${{ github.event.workflow_run.id || inputs.source_run_id }}", workflow)
 
+    def test_emulator_shards_run_even_when_release_aab_smoke_fails(self):
+        workflow = self.read(".github/workflows/code-quality.yml")
+        self.assertIn("always() && needs.android.result != 'cancelled'", workflow)
+        self.assertIn("shard: [0, 1, 2]", workflow)
+
     def test_dynamic_feature_delivery_title_is_defined_in_base_resource_table(self):
         feature_manifest = self.read("siglip2runtime/src/main/AndroidManifest.xml")
         base_strings = self.read("app/src/main/res/values/strings.xml")
