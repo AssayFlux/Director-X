@@ -276,6 +276,7 @@ jobs:
             --firebase-project-id "$DIRECTORX_FIREBASE_PROJECT_ID" \
             --mapping-file "$mapping" \
             --symbol-manifest "NATIVE-DEBUG-SYMBOLS-MANIFEST.txt"
+          python scripts/check_16kb_alignment.py "${bundles[0]}"
           sha256sum "${bundles[0]}" > "${bundles[0]}.sha256"
           {
             echo "## Firebase, Play Billing and native symbol audit"
