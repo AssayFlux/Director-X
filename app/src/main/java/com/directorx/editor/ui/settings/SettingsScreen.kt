@@ -660,12 +660,12 @@ fun SettingsScreen(
                 onChanged = viewModel::setAiModelWifiOnly
             )
             val activeModelDownloads = optionalModelPackages.filter { it.downloading }
-            val queueDownloadCount = activeModelDownloads.size + if (siglip2Model.downloading) 1 else 0
+            val queueDownloadCount = activeModelDownloads.size + if (siglip2Model.downloading || siglip2Model.queued) 1 else 0
             if (queueDownloadCount > 0) {
                 val queueDownloadedBytes = activeModelDownloads.sumOf { it.downloadedBytes } +
-                    if (siglip2Model.downloading) siglip2Model.downloadedBytes else 0L
+                    if (siglip2Model.downloading || siglip2Model.queued) siglip2Model.downloadedBytes else 0L
                 val queueTotalBytes = activeModelDownloads.sumOf { it.totalBytes.coerceAtLeast(0L) } +
-                    if (siglip2Model.downloading) siglip2Model.totalBytes.coerceAtLeast(0L) else 0L
+                    if (siglip2Model.downloading || siglip2Model.queued) siglip2Model.totalBytes.coerceAtLeast(0L) else 0L
                 SettingsTile(
                     icon = Icons.Default.Download,
                     accent = LocalDirectorXColors.current.accent,
@@ -781,7 +781,7 @@ fun SettingsScreen(
                 icon = Icons.Default.Visibility,
                 accent = when {
                     siglip2Runtime.modelValidated -> LocalDirectorXColors.current.success
-                    siglip2Model.downloading || siglip2Runtime.installing -> LocalDirectorXColors.current.accent
+                    siglip2Model.downloading || siglip2Model.queued || siglip2Runtime.installing -> LocalDirectorXColors.current.accent
                     siglip2Model.errorMessage != null || siglip2Runtime.errorMessage != null -> LocalDirectorXColors.current.danger
                     else -> LocalDirectorXColors.current.warning
                 },
@@ -797,6 +797,7 @@ fun SettingsScreen(
                         !siglip2Runtime.deviceSupported -> stringResource(R.string.siglip2_status_unsupported_device)
                         !siglip2Runtime.installed -> stringResource(R.string.siglip2_status_runtime_not_installed)
                         !siglip2Runtime.providerReady -> stringResource(R.string.siglip2_status_provider_unavailable)
+                        siglip2Model.queued -> "Queued — waiting for download capacity or network"
                         siglip2Model.downloading -> stringResource(R.string.siglip2_status_downloading_model, (siglip2Model.progress * 100).toInt())
                         !siglip2Model.installed -> stringResource(R.string.siglip2_status_model_not_installed)
                         siglip2Runtime.modelValidated -> stringResource(R.string.siglip2_status_inference_passed)
@@ -806,7 +807,7 @@ fun SettingsScreen(
                         text = siglip2Status,
                         accent = when {
                             siglip2Runtime.modelValidated -> LocalDirectorXColors.current.success
-                            siglip2Runtime.installing || siglip2Model.downloading -> LocalDirectorXColors.current.accent
+                            siglip2Runtime.installing || siglip2Model.downloading || siglip2Model.queued -> LocalDirectorXColors.current.accent
                             siglip2Runtime.errorMessage != null || siglip2Model.errorMessage != null -> LocalDirectorXColors.current.danger
                             else -> LocalDirectorXColors.current.warning
                         }
@@ -829,6 +830,9 @@ fun SettingsScreen(
                             }) { Text(stringResource(R.string.siglip2_confirm_play)) }
                         }
                         TextButton(onClick = viewModel::cancelSiglip2RuntimeInstall) { Text(stringResource(R.string.siglip2_cancel_runtime_install)) }
+                    } else if (siglip2Model.queued) {
+                        Text("Waiting for a download slot or required network.", style = MaterialTheme.typography.labelSmall, color = LocalDirectorXColors.current.subtext)
+                        TextButton(onClick = viewModel::cancelSiglip2ModelDownload) { Text(stringResource(R.string.siglip2_cancel_download)) }
                     } else if (siglip2Model.downloading) {
                         LinearProgressIndicator(
                             progress = { siglip2Model.progress.coerceIn(0f, 1f) },
@@ -868,10 +872,10 @@ fun SettingsScreen(
                     } else {
                         Text(stringResource(R.string.siglip2_inference_validated), style = MaterialTheme.typography.labelSmall)
                     }
-                    if (siglip2Model.installed && !siglip2Model.downloading) {
+                    if (siglip2Model.installed && !siglip2Model.downloading && !siglip2Model.queued) {
                         TextButton(onClick = viewModel::removeSiglip2Model) { Text(stringResource(R.string.siglip2_remove_model, formatStorageBytes(siglip2Model.installedBytes))) }
                     }
-                    if (siglip2Runtime.installed && !siglip2Runtime.installing && !siglip2Model.downloading) {
+                    if (siglip2Runtime.installed && !siglip2Runtime.installing && !siglip2Model.downloading && !siglip2Model.queued) {
                         TextButton(onClick = viewModel::uninstallSiglip2Runtime) { Text(stringResource(R.string.siglip2_remove_runtime)) }
                     }
                     (siglip2Runtime.errorMessage ?: siglip2Model.errorMessage)?.let { message ->
