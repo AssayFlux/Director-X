@@ -145,7 +145,7 @@ internal object CapabilityRegistryGenerated {
         PublicDependencyRecord(
             id = "onnxruntime",
             label = "ONNX Runtime",
-            version = "1.28.0",
+            version = "1.32.0",
             coordinate = "com.microsoft.onnxruntime:onnxruntime-android",
             catalogKeys = listOf("onnxruntime"),
             purpose = "Whisper ASR, LaMa inpainting, and MODNet portrait matting",
