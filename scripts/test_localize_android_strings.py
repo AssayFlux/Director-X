@@ -5,7 +5,17 @@ from __future__ import annotations
 
 import unittest
 
-from localize_android_strings import translate_node_text
+from localize_android_strings import (
+    placeholders,
+    resource_values,
+    translate_node_text,
+    validate_translation,
+)
+
+
+def parse_xml_text(value: str):
+    import xml.etree.ElementTree as ET
+    return ET.fromstring(value)
 
 
 class UppercaseTranslator:
@@ -56,6 +66,38 @@ class ProtectedContentTests(unittest.TestCase):
         joined_inputs = " ".join(translator.inputs)
         self.assertNotIn("@string/settings_title", joined_inputs)
         self.assertNotIn("https://example.com/help.", joined_inputs)
+
+
+    def test_resource_values_cover_strings_arrays_and_plurals(self) -> None:
+        root = parse_xml_text(
+            '<resources>'
+            '<string name="title">Hello %1$s</string>'
+            '<string-array name="items"><item>One</item><item>Two %d</item></string-array>'
+            '<plurals name="clips"><item quantity="one">%d clip</item>'
+            '<item quantity="other">%d clips</item></plurals>'
+            '</resources>'
+        )
+        values = resource_values(root)
+        self.assertEqual(
+            set(values),
+            {
+                "string:title",
+                "string-array:items[0]",
+                "string-array:items[1]",
+                "plurals:clips[one]",
+                "plurals:clips[other]",
+            },
+        )
+        self.assertEqual(placeholders(values["string:title"]), ("%1$s",))
+
+    def test_translation_validation_rejects_missing_or_changed_placeholders(self) -> None:
+        source = parse_xml_text('<resources><string name="label">Keep %1$s</string></resources>')
+        missing = parse_xml_text('<resources/>')
+        with self.assertRaisesRegex(RuntimeError, "resource key mismatch"):
+            validate_translation(source, missing, "test")
+        changed = parse_xml_text('<resources><string name="label">Keep %2$s</string></resources>')
+        with self.assertRaisesRegex(RuntimeError, "placeholder mismatch"):
+            validate_translation(source, changed, "test")
 
 
 if __name__ == "__main__":
