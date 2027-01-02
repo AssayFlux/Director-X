@@ -377,6 +377,12 @@ class PlayBillingRepository @Inject constructor(
                 error("More than one Director X subscription is associated with this Play account. Manage existing subscriptions in Google Play before purchasing again.")
             }
             val current = owned.singleOrNull()
+            if (current != null) {
+                // Rebind/verify the currently owned Play token before selecting
+                // immediate-upgrade versus deferred-downgrade replacement behavior.
+                backend.restorePurchases(listOf(current.purchaseToken))
+                refreshServerEntitlements()
+            }
             val oldProductId = current?.productsList?.firstOrNull { it.productId == "directorx" }?.productId
             if (current != null && oldProductId == null) {
                 error("Your existing Play subscription could not be mapped to Director X. Manage it in Google Play before purchasing.")
