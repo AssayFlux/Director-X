@@ -660,13 +660,16 @@ fun SettingsScreen(
                 onChanged = viewModel::setAiModelWifiOnly
             )
             val activeModelDownloads = optionalModelPackages.filter { it.downloading }
-            if (activeModelDownloads.isNotEmpty()) {
-                val queueDownloadedBytes = activeModelDownloads.sumOf { it.downloadedBytes }
-                val queueTotalBytes = activeModelDownloads.sumOf { it.totalBytes.coerceAtLeast(0L) }
+            val queueDownloadCount = activeModelDownloads.size + if (siglip2Model.downloading) 1 else 0
+            if (queueDownloadCount > 0) {
+                val queueDownloadedBytes = activeModelDownloads.sumOf { it.downloadedBytes } +
+                    if (siglip2Model.downloading) siglip2Model.downloadedBytes else 0L
+                val queueTotalBytes = activeModelDownloads.sumOf { it.totalBytes.coerceAtLeast(0L) } +
+                    if (siglip2Model.downloading) siglip2Model.totalBytes.coerceAtLeast(0L) else 0L
                 SettingsTile(
                     icon = Icons.Default.Download,
                     accent = LocalDirectorXColors.current.accent,
-                    label = "Download queue · ${activeModelDownloads.size} active",
+                    label = "Download queue · ${queueDownloadCount} active",
                     description = "${formatStorageBytes(queueDownloadedBytes)} / ${formatStorageBytes(queueTotalBytes)} across optional AI packages"
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -686,6 +689,7 @@ fun SettingsScreen(
                         )
                         TextButton(onClick = {
                             activeModelDownloads.forEach { viewModel.cancelOptionalModelDownload(it.id) }
+                            if (siglip2Model.downloading) viewModel.cancelSiglip2ModelDownload()
                         }) {
                             Text("Cancel all")
                         }
