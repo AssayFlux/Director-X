@@ -149,7 +149,10 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("@Volatile private var activeConnection", package_manager)
         self.assertIn("fun cancelActiveDownload()", package_manager)
         self.assertIn("activeConnection?.disconnect()", package_manager)
-        self.assertIn("currentCoroutineContext().ensureActive()\n            connection.connect()", package_manager)
+        self.assertIn("currentCoroutineContext().ensureActive()", package_manager)
+        connection_open = package_manager.split("private fun openHttpsFollowingRedirects", 1)[1]
+        self.assertIn("activeConnection = connection", connection_open)
+        self.assertIn("connection.connect()", connection_open)
         self.assertIn("currentCoroutineContext().ensureActive()", package_manager)
         self.assertIn("siglip2ModelPackageManager.cancelActiveDownload()", view_model)
         # Runtime split sizes are intentionally omitted until Play's final
