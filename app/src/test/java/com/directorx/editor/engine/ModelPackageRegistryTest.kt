@@ -94,6 +94,28 @@ class ModelPackageRegistryTest {
     }
 
     @Test
+    fun processRestoredModelDownloadsUseTheHiltWorkerFactory() {
+        val repositoryRoot = generateSequence(File("").absoluteFile) { it.parentFile }
+            .firstOrNull { File(it, "app/src/main/AndroidManifest.xml").isFile }
+            ?: error("Could not locate the Android application manifest")
+        val application = File(
+            repositoryRoot,
+            "app/src/main/java/com/directorx/editor/DirectorXApp.kt",
+        ).readText()
+        val manifest = File(repositoryRoot, "app/src/main/AndroidManifest.xml").readText()
+        val worker = File(
+            repositoryRoot,
+            "app/src/main/java/com/directorx/editor/engine/ModelPackageDownloadWorker.kt",
+        ).readText()
+
+        assertTrue(application.contains("Configuration.Provider"))
+        assertTrue(application.contains(".setWorkerFactory(workerFactory)"))
+        assertTrue(manifest.contains("androidx.work.WorkManagerInitializer"))
+        assertTrue(manifest.contains("tools:node=\"remove\""))
+        assertTrue(worker.contains("@HiltWorker"))
+    }
+
+    @Test
     fun everyPackageHasAStableDistinctWorkName() {
         val names = ModelPackageRegistry.PACKAGES.map { ModelPackageRegistry.workName(it.id) }
         assertEquals(names.size, names.toSet().size)
