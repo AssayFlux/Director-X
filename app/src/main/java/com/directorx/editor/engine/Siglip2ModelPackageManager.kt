@@ -292,6 +292,16 @@ class Siglip2ModelPackageManager @Inject constructor(
             }
         }
 
+        // Restore persisted component bytes to WorkManager/Settings before the
+        // resumed request begins; these bytes were downloaded by an earlier attempt.
+        if (offset > 0L) {
+            onTransferProgress(completedBytesBefore + offset, totalPackageBytes)
+            val fraction = (offset.toDouble() / expectedBytes.toDouble()).toFloat().coerceIn(0f, 1f)
+            val resumedProgress = progressStart + progressSpan * fraction
+            _state.update { it.copy(downloading = true, progress = resumedProgress, status = label) }
+            onProgress(resumedProgress, label)
+        }
+
         val connection = openHttpsFollowingRedirects(sourceUrl, offset)
         activeConnection = connection
         try {
