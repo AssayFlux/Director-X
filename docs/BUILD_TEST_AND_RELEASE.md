@@ -64,7 +64,7 @@ Do not write “all CI passed” if any required job was cancelled, skipped or n
 - Cancel each package and confirm staging files are cleaned and verified final files are not published.
 - Retry a failed package and confirm checksum verification runs before installation.
 - Confirm the base AAB excludes the five optional model weights and SigLIP2 model payload.
-- HTTP Range resume is implemented for shared model downloads and SigLIP2 components; verify 206/Content-Range validation, 200 restart fallback, interrupted process recovery, checksum rejection and atomic publication. User-controlled pause remains unimplemented.
+- HTTP Range resume is implemented for shared model downloads and SigLIP2 components only when a strong ETag or Last-Modified validator is persisted for the exact source URL. Verify `Range`/`If-Range`, 206/Content-Range validation, 200/416 restart behavior, validator changes, interrupted process recovery, checksum rejection and atomic publication. User-controlled pause remains unimplemented.
 
 ## Phase 3 — Settings, documentation and release acceptance
 
