@@ -166,7 +166,10 @@ def resource_values(root: ET.Element) -> dict[str, str]:
 
 def placeholders(value: str) -> tuple[str, ...]:
     """Return all protected Android tokens, preserving duplicate occurrences."""
-    return tuple(sorted(PLACEHOLDER_RE.findall(value)))
+    # Android's \\' escape is punctuation, not a format argument. Translators
+    # may express the possessive without an apostrophe (for example, “author section”).
+    # Keep true format/resource/control tokens strict, but don't require this glyph.
+    return tuple(sorted(token for token in PLACEHOLDER_RE.findall(value) if token != "\\\\'"))
 
 
 def validate_translation(source_root: ET.Element, target_root: ET.Element, locale: str) -> None:
