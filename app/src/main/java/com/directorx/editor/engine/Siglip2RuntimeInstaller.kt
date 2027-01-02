@@ -51,6 +51,9 @@ class Siglip2RuntimeInstaller @Inject constructor(
     val state = _state.asStateFlow()
     private var pendingConfirmationState: SplitInstallSessionState? = null
     @Volatile private var activeSessionId: Int? = null
+    // A user can opt out while Play Core is still resolving startInstall().
+    // Remember cancellation until the asynchronous session ID becomes available.
+    @Volatile private var cancelRequested = false
 
     private val stateListener = SplitInstallStateUpdatedListener { session ->
         if (MODULE_NAME !in session.moduleNames()) return@SplitInstallStateUpdatedListener
@@ -77,11 +80,13 @@ class Siglip2RuntimeInstaller @Inject constructor(
             SplitInstallSessionStatus.INSTALLED -> {
                 pendingConfirmationState = null
                 activeSessionId = null
+                cancelRequested = false
                 refresh()
             }
             SplitInstallSessionStatus.FAILED -> {
                 pendingConfirmationState = null
                 activeSessionId = null
+                cancelRequested = false
                 _state.update {
                     it.copy(
                         installing = false,
@@ -94,6 +99,7 @@ class Siglip2RuntimeInstaller @Inject constructor(
             SplitInstallSessionStatus.CANCELED -> {
                 pendingConfirmationState = null
                 activeSessionId = null
+                cancelRequested = false
                 _state.update {
                     it.copy(installing = false, requiresConfirmation = false, progress = 0f, status = "Runtime installation canceled")
                 }
@@ -173,10 +179,21 @@ class Siglip2RuntimeInstaller @Inject constructor(
             refresh()
             return
         }
+        if (_state.value.installing) return
+        cancelRequested = false
         _state.update { it.copy(installing = true, progress = 0f, errorMessage = null, status = "Requesting Qualcomm runtime from Google Play") }
         splitManager.startInstall(SplitInstallRequest.newBuilder().addModule(MODULE_NAME).build())
-            .addOnSuccessListener { sessionId -> activeSessionId = sessionId }
+            .addOnSuccessListener { sessionId ->
+                activeSessionId = sessionId
+                if (cancelRequested) {
+                    splitManager.cancelInstall(sessionId)
+                        .addOnFailureListener { failure ->
+                            _state.update { it.copy(errorMessage = failure.message ?: "Google Play could not cancel the runtime download") }
+                        }
+                }
+            }
             .addOnFailureListener { failure ->
+                cancelRequested = false
                 val code = (failure as? SplitInstallException)?.errorCode
                 val unavailable = code == SplitInstallErrorCode.MODULE_UNAVAILABLE ||
                     code == SplitInstallErrorCode.API_NOT_AVAILABLE
@@ -193,9 +210,13 @@ class Siglip2RuntimeInstaller @Inject constructor(
 
     fun cancelInstall() {
         val splitManager = manager ?: return
-        val sessionId = activeSessionId ?: return
+        cancelRequested = true
+        // The confirmation listener may have observed a session before the
+        // startInstall Task's success callback stored activeSessionId.
+        val sessionId = activeSessionId ?: pendingConfirmationState?.sessionId() ?: return
         splitManager.cancelInstall(sessionId)
             .addOnFailureListener { failure ->
+                cancelRequested = false
                 _state.update { it.copy(errorMessage = failure.message ?: "Google Play could not cancel the runtime download") }
             }
     }
