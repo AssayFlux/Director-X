@@ -261,15 +261,18 @@ class ModelDownloadManager @Inject constructor(
             val append = when {
                 offset > 0L && responseCode == HttpURLConnection.HTTP_PARTIAL -> {
                     val header = connection.getHeaderField("Content-Range")
-                        ?: throw IOException("Range response omitted Content-Range for ${request.displayName}")
-                    val match = Regex("^bytes (\\d+)-(\\d+)/(\\d+)$").matchEntire(header.trim())
-                        ?: throw IOException("Malformed Content-Range for ${request.displayName}")
-                    val rangeStart = match.groupValues[1].toLong()
-                    val rangeEnd = match.groupValues[2].toLong()
-                    val rangeTotal = match.groupValues[3].toLong()
-                    require(rangeStart == offset && rangeEnd == rangeTotal - 1L &&
-                        rangeTotal in request.minimumBytes..request.maxBytes) {
-                        "Server returned a mismatched byte range for ${request.displayName}"
+                    val match = header?.let {
+                        Regex("^bytes (\\d+)-(\\d+)/(\\d+)$").matchEntire(it.trim())
+                    }
+                    val rangeStart = match?.groupValues?.get(1)?.toLongOrNull()
+                    val rangeEnd = match?.groupValues?.get(2)?.toLongOrNull()
+                    val rangeTotal = match?.groupValues?.get(3)?.toLongOrNull()
+                    if (rangeStart != offset || rangeEnd != rangeTotal?.minus(1L) ||
+                        rangeTotal !in request.minimumBytes..request.maxBytes) {
+                        // Discard an unusable partial so the WorkManager retry falls
+                        // back to a clean full GET instead of repeating a bad range.
+                        tempFile.delete()
+                        throw IOException("Server returned an invalid byte range for ${request.displayName}")
                     }
                     true
                 }
