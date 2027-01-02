@@ -180,8 +180,8 @@ class PlayBillingRepository @Inject constructor(
                     backendMessage = null,
                 )
             } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
+                throw cancelled
+            } catch (error: Exception) {
                 backendFailure = error.message ?: "Firebase could not refresh membership."
                 state.value = state.value.copy(backendAvailable = false, backendMessage = backendFailure)
             }
@@ -203,8 +203,8 @@ class PlayBillingRepository @Inject constructor(
             try {
                 refreshPlayPurchases()
             } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
+                throw cancelled
+            } catch (error: Exception) {
                 // A failed Play-owned-purchase query is not a Firebase outage,
                 // and does not invalidate successful product discovery.
                 purchaseQueryFailure = error.message ?: "Could not refresh Google Play purchase status."
@@ -215,8 +215,8 @@ class PlayBillingRepository @Inject constructor(
                 backendFailure = null
                 state.value = state.value.copy(backendAvailable = true, backendMessage = null)
             } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
+                throw cancelled
+            } catch (error: Exception) {
                 backendFailure = error.message ?: "Could not refresh Firebase entitlements."
                 state.value = state.value.copy(backendAvailable = false, backendMessage = backendFailure)
             }
@@ -625,8 +625,8 @@ class PlayBillingRepository @Inject constructor(
                         isError = false,
                     )
                 } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
+                    throw cancelled
+                } catch (error: Exception) {
                     state.value = state.value.copy(
                         busy = false,
                         isError = true,
@@ -657,8 +657,8 @@ class PlayBillingRepository @Inject constructor(
                     isError = false,
                 )
             } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
+                throw cancelled
+            } catch (error: Exception) {
                 state.value = state.value.copy(
                     busy = false,
                     isError = true,
