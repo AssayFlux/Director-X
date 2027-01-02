@@ -51,7 +51,7 @@
       "metadataSource": "https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml",
       "reviewedOn": "2026-12-20",
       "state": "held",
-      "reason": "The catalog remains on AGP 9.4.1; authoritative metadata reports 9.5.3. The Gradle 9.8 wrapper meets the AGP 9.5 Gradle 9.6 minimum. The formal compatibility matrix for pinned KGP 2.4.10 ends at AGP 9.1.0. The existing AGP 9.4.1 / KGP 2.4.10 pair passed its recorded strict probe, but the AGP 9.5.1 candidate has not been probed. Keep this candidate held until the coordinated pair is validated.",
+      "reason": "The catalog remains on AGP 9.4.1; authoritative metadata reports 9.5.3. The Gradle 9.8 wrapper meets the AGP 9.5 Gradle 9.6 minimum. The formal compatibility matrix for pinned KGP 2.4.10 ends at AGP 9.1.0. The existing AGP 9.4.1 / KGP 2.4.10 pair passed its recorded strict probe, but the AGP 9.5.3 candidate has not been probed. Keep this candidate held until the coordinated pair is validated.",
       "unblockCondition": "Select a Kotlin Gradle plugin release whose supported AGP range includes 9.5.3, then run `python scripts/probe_dependency_upgrade.py --dependency agp --version 9.5.3` with lint and assemble checks before changing the pin.",
       "compatibilityProbe": {
         "status": "passed",
