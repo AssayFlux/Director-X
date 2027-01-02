@@ -63,6 +63,7 @@ jobs:
             python "scripts/$check"
           done
           python scripts/generate_capability_registry.py --check
+          python scripts/check_16kb_alignment.py --self-test
 
   backend:
     name: Backend dependency install, TypeScript build and tests
