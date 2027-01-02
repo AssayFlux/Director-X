@@ -14,6 +14,9 @@ import collections
 import re
 import sys
 import xml.etree.ElementTree as ET
+
+TOKEN_START = "\ue000"
+TOKEN_END = "\ue001"
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,7 +64,7 @@ def mask_text(value: str) -> tuple[str, dict[str, str]]:
     protected: dict[str, str] = {}
 
     def keep(match: re.Match[str]) -> str:
-        token = f"ZXQKEEP{len(protected):05d}"
+        token = f"{TOKEN_START}{len(protected):05d}{TOKEN_END}"
         protected[token] = match.group(0)
         return token
 
@@ -104,7 +107,7 @@ def translate_node_text(value: str | None, translator, cache: dict[str, str]) ->
             )
         translated = translated.replace(token, original)
 
-    if "ZXQKEEP" in translated:
+    if TOKEN_START in translated or TOKEN_END in translated:
         raise RuntimeError(f"Unrestored translation token in {translated!r}")
     cache[value] = translated
     return translated
