@@ -76,12 +76,31 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
     throw new HttpsError("permission-denied", "The Play purchase is not bound to this customer identity. Use purchase restoration if this is a previous installation.");
   }
   const lineItems = purchase.lineItems ?? [];
+  // Treat Play's live subscription catalogue as authoritative for the watermark
+  // plan cadence. A client-side P1M filter alone must not let a differently
+  // configured or accidentally tagged annual base plan grant the monthly add-on.
+  const monthlyWatermarkBasePlanIds = new Set<string>();
+  if (lineItems.some((line) => line.productId === "watermark-free-export")) {
+    const watermarkCatalogue = await api.monetization.subscriptions.get({
+      packageName: packageName.value(),
+      productId: "watermark-free-export",
+    });
+    for (const basePlan of watermarkCatalogue.data.basePlans ?? []) {
+      const basePlanId = basePlan.basePlanId;
+      if (typeof basePlanId === "string" &&
+          basePlan.autoRenewingBasePlanType?.billingPeriod === "P1M") {
+        monthlyWatermarkBasePlanIds.add(basePlanId);
+      }
+    }
+  }
   const deferredReplacement = lineItems.some((line) =>
     Boolean(line.deferredItemReplacement) || line.itemReplacement?.replacementMode === "DEFERRED");
   const configuredItems = lineItems.flatMap((line) => {
     const basePlanId = line.offerDetails?.basePlanId;
     const tier = configuredTier(line.productId, basePlanId);
-    const watermarkFree = isWatermarkFreeSubscription(line.productId, basePlanId, line.offerDetails?.offerTags);
+    const watermarkFree = isWatermarkFreeSubscription(
+      line.productId, basePlanId, line.offerDetails?.offerTags, monthlyWatermarkBasePlanIds,
+    );
     const expiry = line.expiryTime;
     const expiryMs = expiry ? Date.parse(expiry) : Number.NaN;
     return (tier !== null || watermarkFree) && typeof line.productId === "string" &&
