@@ -43,7 +43,7 @@ jobs:
           python-version: '3.12'
 
       - name: Download previously verified Qualcomm ONNX graph contract
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: siglip2-qualcomm-source-manifest-${{ github.event.workflow_run.id || inputs.source_run_id }}
           run-id: ${{ github.event.workflow_run.id || inputs.source_run_id }}
