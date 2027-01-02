@@ -54,6 +54,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         native_registry = self.read("app/src/main/cpp/jni/moli_bridge.cpp")
         tensor_bridge = self.read("siglip2runtime/src/main/cpp/siglip2_tensor_bridge.cpp")
         feature_gradle = self.read("siglip2runtime/build.gradle.kts")
+        app_gradle = self.read("app/build.gradle.kts")
         proguard = self.read("app/proguard-rules.pro")
         self.assertIn('"SIGLIP2"', native_registry)
         host_workers = native_registry.split("const bool android_host_worker =", 1)[1].split("const bool sage_planner", 1)[0]
@@ -72,6 +73,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16', tensor_bridge)
         self.assertIn('useLegacyPackaging = true', feature_gradle)
         self.assertIn('abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")', feature_gradle)
+        self.assertIn("isUniversalApk = true", app_gradle)
+        self.assertIn('include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")', app_gradle)
         tokenizer_native_workflow = self.read(".github/workflows/inspect-djl-tokenizer-native.yml")
         tokenizer_native_manifest = self.read("Models/Vision/SigLIP2W8A16/djl-tokenizer-native-source.json")
         self.assertIn('"djl_version": "0.40.0"', tokenizer_native_manifest)
