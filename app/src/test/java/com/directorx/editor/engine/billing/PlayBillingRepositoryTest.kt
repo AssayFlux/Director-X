@@ -46,14 +46,36 @@ class PlayBillingRepositoryTest {
     }
 
     @Test
-    fun watermarkSubscriptionRequiresExactProductAndOfferTag_notSpecificBasePlanId() {
-        assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("weekly-pass")))
-        assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "any-valid-base-plan", listOf("weekly-pass")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", emptyList()))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("other-tag")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "watermark-free-export", listOf("weekly-pass")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "plus-monthly", listOf("weekly-pass")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("other_product", "monthly", listOf("weekly-pass")))
+    fun watermarkSubscriptionRequiresExactProductTagAndMonthlyBillingPeriod() {
+        assertEquals(true, isWatermarkFreeSubscriptionOffer(
+            "watermark-free-export", "monthly", listOf("weekly-pass"), "P1M"
+        ))
+        // The Play Console base-plan ID is owner-configured; cadence comes from
+        // the actual recurring pricing phase rather than guessing that ID.
+        assertEquals(true, isWatermarkFreeSubscriptionOffer(
+            "watermark-free-export", "custom-owner-base-plan", listOf("weekly-pass"), "P1M"
+        ))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer(
+            "watermark-free-export", "monthly", listOf("weekly-pass"), "P1Y"
+        ))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer(
+            "watermark-free-export", "monthly", emptyList(), "P1M"
+        ))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer(
+            "watermark-free-export", "monthly", listOf("other-tag"), "P1M"
+        ))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer(
+            "directorx", "watermark-free-export", listOf("weekly-pass"), "P1M"
+        ))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer(
+            "directorx", "plus-monthly", listOf("weekly-pass"), "P1M"
+        ))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer(
+            "other_product", "monthly", listOf("weekly-pass"), "P1M"
+        ))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer(
+            "watermark-free-export", "", listOf("weekly-pass"), "P1M"
+        ))
     }
 
     @Test
