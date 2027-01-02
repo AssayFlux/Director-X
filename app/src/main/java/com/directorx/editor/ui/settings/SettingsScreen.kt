@@ -733,7 +733,16 @@ fun SettingsScreen(
                             },
                             style = MaterialTheme.typography.labelSmall
                         )
-                        if (model.downloading) {
+                        if (model.workState == "ENQUEUED" || model.workState == "BLOCKED") {
+                            Text(
+                                "Waiting for a download slot or required network.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LocalDirectorXColors.current.subtext,
+                            )
+                            TextButton(onClick = { viewModel.cancelOptionalModelDownload(model.id) }) {
+                                Text(stringResource(R.string.settings_ai_package_cancel))
+                            }
+                        } else if (model.downloading) {
                             model.currentFileName?.takeIf { it.isNotBlank() }?.let { fileName ->
                                 Text(fileName, style = MaterialTheme.typography.labelSmall, color = LocalDirectorXColors.current.subtext)
                             }
