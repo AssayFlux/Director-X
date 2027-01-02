@@ -26,8 +26,8 @@ class ProtectedTokenTests(unittest.TestCase):
         self.assertTrue(protected)
         for token in protected:
             self.assertFalse(re.search(r"[A-Za-z]", token))
-            self.assertTrue(token.startswith("\\ue000"))
-            self.assertTrue(token.endswith("\\ue001"))
+            self.assertTrue(token.startswith("\ue000"))
+            self.assertTrue(token.endswith("\ue001"))
         self.assertNotIn("%1$s", masked)
         self.assertNotIn("Director X", masked)
 
@@ -37,7 +37,8 @@ class ProtectedTokenTests(unittest.TestCase):
         self.assertIn("%1$s", translated)
         self.assertIn("Director X", translated)
         self.assertIn("KEEP", translated)
-        self.assertFalse(any(re.search(r"[A-Za-z]", token) for token in protected if token in translator.inputs))
+        self.assertTrue(all(any(token in segment for segment in translator.inputs) for token in protected))
+        self.assertFalse(any("%1$s" in segment or "Director X" in segment for segment in translator.inputs))
 
     def test_escaped_apostrophe_and_format_placeholders_survive(self) -> None:
         source = "This plan can\\'t confirm %1$s is HDR."
