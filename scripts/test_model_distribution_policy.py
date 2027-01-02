@@ -105,6 +105,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
             workflow = self.read(relative)
             self.assertIn("lfs: false", workflow)
             self.assertIn("git lfs pull --include=", workflow)
+            self.assertIn("DIRECTORX_FIREBASE_FUNCTIONS_REGION: ${{ secrets.DIRECTORX_FIREBASE_FUNCTIONS_REGION }}", workflow)
             self.assertNotIn("lfs: true", workflow)
             self.assertIn('ln -sfn android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"', workflow)
             self.assertIn('test -s "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"', workflow)
