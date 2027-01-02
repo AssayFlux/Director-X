@@ -333,9 +333,17 @@ class Siglip2ModelPackageManager @Inject constructor(
                         ?.let { Regex("^bytes \\*/(\\d+)$").matchEntire(it.trim()) }
                         ?.groupValues?.get(1)?.toLongOrNull()
                     if (completeLength == expectedBytes && destination.length() == expectedBytes) {
-                        verifyFile(destination, expectedBytes, expectedSha256)
-                        onTransferProgress(completedBytesBefore + expectedBytes, totalPackageBytes)
-                        return
+                        try {
+                            verifyFile(destination, expectedBytes, expectedSha256)
+                            onTransferProgress(completedBytesBefore + expectedBytes, totalPackageBytes)
+                            return
+                        } catch (verificationFailure: Exception) {
+                            // A full-length 416 response is only reusable when its
+                            // pinned digest passes. Delete corrupt bytes so the next
+                            // retry performs a clean GET instead of looping on 416.
+                            destination.delete()
+                            throw verificationFailure
+                        }
                     }
                     // The origin's current object is shorter than this partial (or
                     // its range metadata is invalid). Drop the stale prefix so the
