@@ -13,11 +13,11 @@ test("only exact Play product/base-plan pairs map to tiers", () => {
   assert.equal(configuredTier("unknown","monthly"),null);
 });
 test("watermark-only monthly subscription is distinct from Plus and Pro tiers", () => {
-  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "monthly", ["weekly-pass"]), true);
-  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "", ["weekly-pass"]), false);
-  assert.equal(isWatermarkFreeSubscription("directorx", "plus-monthly", ["weekly-pass"]), false);
-  assert.equal(isWatermarkFreeSubscription("directorx", "pro-monthly", ["weekly-pass"]), false);
-  assert.equal(isWatermarkFreeSubscription("directorx", "monthly", ["weekly-pass"]), false);
+  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "monthly", ["weekly-pass"], new Set(["monthly"])), true);
+  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "", ["weekly-pass"], new Set(["monthly"])), false);
+  assert.equal(isWatermarkFreeSubscription("directorx", "plus-monthly", ["weekly-pass"], new Set(["plus-monthly"])), false);
+  assert.equal(isWatermarkFreeSubscription("directorx", "pro-monthly", ["weekly-pass"], new Set(["pro-monthly"])), false);
+  assert.equal(isWatermarkFreeSubscription("directorx", "monthly", ["weekly-pass"], new Set(["monthly"])), false);
   assert.equal(isWatermarkFreeSubscription("watermark-free-export", "monthly", ["other-tag"]), false);
   assert.equal(configuredTier("watermark-free-export", "monthly"), null);
 });
