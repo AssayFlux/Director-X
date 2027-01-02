@@ -235,67 +235,117 @@ class ModelDownloadManager @Inject constructor(
             throw IOException("Failed to create model directory: ${targetDir.absolutePath}")
         }
 
-        val tempFile = File.createTempFile("${request.targetFile.name}.", ".tmp", targetDir)
-        // Follow redirects manually so every hop is re-validated as HTTPS. With
-        // the default auto-follow, a 3xx from the model host could transparently
-        // reach any other host and (for an un-checksummed model) its bytes would
-        // be accepted with only a length check.
+        // Stable sibling partial file survives worker/process interruption. It is
+        // never exposed as the installed model; only a fully verified file is renamed.
+        val tempFile = File(targetDir, "${request.targetFile.name}.download.part")
+        var offset = if (tempFile.isFile) tempFile.length() else 0L
+        if (offset > request.maxBytes) {
+            tempFile.delete()
+            offset = 0L
+        }
         val connection = try {
             openHttpsFollowingRedirects(
                 initialUrl = request.url,
                 connectTimeoutMs = connectTimeoutMs,
                 readTimeoutMs = readTimeoutMs,
                 displayName = request.displayName,
+                rangeStart = offset.takeIf { it > 0L },
             )
         } catch (error: Exception) {
-            // The temp file already exists at this point. A failed TLS,
-            // redirect or HTTP handshake must not leave an orphaned .tmp file.
-            tempFile.delete()
             throw error
         }
 
         try {
-            val serverLength = connection.contentLengthLong
-            validateDeclaredLength(serverLength, request.maxBytes, request.displayName)
-            val progressLength = serverLength.takeIf { it > 0L } ?: request.maxBytes
-            val actualBytes = BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
-                writeDownloadTemp(tempFile, input, request.maxBytes) { copied ->
-                    onTransferProgress(copied)
-                    val ratio = copied.toDouble() / progressLength.coerceAtLeast(1L).toDouble()
-                    val downloadedEstimate = (ratio * request.estimatedBytes)
-                        .toLong()
-                        .coerceIn(0L, request.estimatedBytes)
-                    val progress = (completedEstimateBytes.toDouble() + downloadedEstimate.toDouble()) /
-                        safeTotalBytes.toDouble()
-                    onProgress(progress.toFloat().coerceIn(0f, 0.99f))
+            val responseCode = connection.responseCode
+            val append = when {
+                offset > 0L && responseCode == HttpURLConnection.HTTP_PARTIAL -> {
+                    val header = connection.getHeaderField("Content-Range")
+                        ?: throw IOException("Range response omitted Content-Range for ${request.displayName}")
+                    val match = Regex("^bytes (\\d+)-(\\d+)/(\\d+)$").matchEntire(header.trim())
+                        ?: throw IOException("Malformed Content-Range for ${request.displayName}")
+                    val rangeStart = match.groupValues[1].toLong()
+                    val rangeEnd = match.groupValues[2].toLong()
+                    val rangeTotal = match.groupValues[3].toLong()
+                    require(rangeStart == offset && rangeEnd == rangeTotal - 1L &&
+                        rangeTotal in request.minimumBytes..request.maxBytes) {
+                        "Server returned a mismatched byte range for ${request.displayName}"
+                    }
+                    true
                 }
+                responseCode == HttpURLConnection.HTTP_OK -> {
+                    // Server does not support byte ranges: restart from byte zero.
+                    offset = 0L
+                    tempFile.delete()
+                    false
+                }
+                responseCode == 416 && offset >= request.minimumBytes && offset <= request.maxBytes -> {
+                    val actual = tempFile.length()
+                    validateDownloadedFile(tempFile, request.minimumBytes, actual, request.displayName)
+                    val expected = request.sha256
+                    if (expected != null && sha256OfCancellable(tempFile) != expected.lowercase()) {
+                        tempFile.delete()
+                        throw IOException("Checksum mismatch for ${request.displayName}")
+                    }
+                    syncFileData(tempFile)
+                    coroutineContext.ensureActive()
+                    moveFileReplacing(tempFile, request.targetFile)
+                    return SingleDownloadResult(actualBytes = actual)
+                }
+                else -> throw IOException("HTTP $responseCode for ${request.displayName}")
             }
 
+            val responseLength = connection.contentLengthLong
+            validateDeclaredLength(
+                responseLength,
+                (request.maxBytes - offset).coerceAtLeast(1L),
+                request.displayName,
+            )
+            val progressLength = (offset + responseLength).takeIf { responseLength > 0L }
+                ?: request.maxBytes
+            val output = java.io.FileOutputStream(tempFile, append).buffered()
+            val copiedFromResponse = try {
+                BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
+                    output.use { sink ->
+                        copyWithByteCeiling(input, sink, (request.maxBytes - offset).coerceAtLeast(1L)) { copied ->
+                            val totalCopied = offset + copied
+                            onTransferProgress(totalCopied)
+                            val ratio = totalCopied.toDouble() / progressLength.coerceAtLeast(1L).toDouble()
+                            val downloadedEstimate = (ratio * request.estimatedBytes)
+                                .toLong().coerceIn(0L, request.estimatedBytes)
+                            val progress = (completedEstimateBytes.toDouble() + downloadedEstimate.toDouble()) /
+                                safeTotalBytes.toDouble()
+                            onProgress(progress.toFloat().coerceIn(0f, 0.99f))
+                        }
+                    }
+                }
+            } catch (failure: Exception) {
+                throw failure
+            }
+            val actualBytes = offset + copiedFromResponse
             validateDownloadedFile(
                 file = tempFile,
                 minimumBytes = request.minimumBytes,
-                expectedBytes = serverLength.takeIf { it > 0L },
-                displayName = request.displayName
+                expectedBytes = (offset + responseLength).takeIf { responseLength > 0L },
+                displayName = request.displayName,
             )
             if (request.sha256 != null) {
                 val actualHash = sha256OfCancellable(tempFile)
-                val expected = requireNotNull(request.sha256) {
-                    "sha256 was null but digest was created — logic error"
-                }.lowercase()
+                val expected = request.sha256.lowercase()
                 if (actualHash != expected) {
+                    tempFile.delete()
                     throw IOException(
                         "Checksum mismatch for ${request.displayName}: expected $expected, got $actualHash"
                     )
                 }
             }
-            // A successful rename is atomic, but not necessarily durable after
-            // power loss. Flush the verified payload before publishing its name.
             syncFileData(tempFile)
             coroutineContext.ensureActive()
             moveFileReplacing(tempFile, request.targetFile)
             return SingleDownloadResult(actualBytes = actualBytes)
         } catch (e: Exception) {
-            tempFile.delete()
+            // Keep a bounded partial for transient failures. Invalid or oversized
+            // payloads are discarded by the explicit validation paths above.
+            if (tempFile.isFile && tempFile.length() > request.maxBytes) tempFile.delete()
             throw e
         } finally {
             connection.disconnect()
@@ -305,13 +355,14 @@ class ModelDownloadManager @Inject constructor(
     /**
      * Open a connection to [initialUrl], following 3xx redirects manually and
      * re-validating that every hop is HTTPS. Returns a connected connection whose
-     * response is 2xx. The caller owns disconnecting it.
+     * response is 2xx (including 206 for a valid range request). The caller owns disconnecting it.
      */
     private fun openHttpsFollowingRedirects(
         initialUrl: String,
         connectTimeoutMs: Int,
         readTimeoutMs: Int,
         displayName: String,
+        rangeStart: Long? = null,
     ): HttpURLConnection {
         var currentUrl = initialUrl
         var redirects = 0
@@ -324,6 +375,9 @@ class ModelDownloadManager @Inject constructor(
             c.connectTimeout = connectTimeoutMs
             c.readTimeout = readTimeoutMs
             c.setRequestProperty("User-Agent", USER_AGENT)
+            if (rangeStart != null && rangeStart > 0L) {
+                c.setRequestProperty("Range", "bytes=$rangeStart-")
+            }
             c.connect()
             val code = c.responseCode
             if (code in 300..399) {
