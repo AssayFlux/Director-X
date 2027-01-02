@@ -239,24 +239,7 @@ class SettingsViewModel @Inject constructor(
                 )
             }
             siglip2ModelPackageManager.refresh()
-            val optionalModelDiskBytes = withContext(Dispatchers.IO) {
-                listOf(
-                    File(appContext.filesDir, "models/inpainting/lama_dilated.onnx"),
-                    File(appContext.filesDir, "models/style-transfer/udnie-9.onnx"),
-                    File(appContext.filesDir, "models/rife/rife49.onnx"),
-                    File(appContext.filesDir, "models/upscale/real-esrgan-x4plus-128.onnx"),
-                    File(appContext.filesDir, "models/matting/modnet-portrait-quantized.onnx"),
-                ).sumOf(ModelDownloadManager::diskBytesIncludingStaging) +
-                    siglip2ModelPackageManager.storageBytesOnDisk() +
-                    graniteEditModel.storageBytesOnDisk() +
-                    graniteTtmForecaster.storageBytesOnDisk()
-            }
-            val bundledModelDiskBytes = withContext(Dispatchers.IO) {
-                BundledModelAssets.installedBytes(appContext)
-            }
-            _projectStorage.update {
-                it.copy(optionalModelBytes = optionalModelDiskBytes, bundledModelBytes = bundledModelDiskBytes)
-            }
+            refreshProjectStorage()
         }
     }
 
@@ -760,19 +743,30 @@ class SettingsViewModel @Inject constructor(
 
     fun refreshProjectStorage() {
         viewModelScope.launch {
-            val (mediaBytes, proxyBytes, bundledBytes) = withContext(Dispatchers.IO) {
+            val (mediaBytes, proxyBytes, modelBytes) = withContext(Dispatchers.IO) {
                 val media = managedMediaDir(appContext).let { dir ->
                     if (dir.isDirectory) dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } else 0L
                 }
                 val proxy = proxyEngine.getCacheSize()
+                val optional = listOf(
+                    File(appContext.filesDir, "models/inpainting/lama_dilated.onnx"),
+                    File(appContext.filesDir, "models/style-transfer/udnie-9.onnx"),
+                    File(appContext.filesDir, "models/rife/rife49.onnx"),
+                    File(appContext.filesDir, "models/upscale/real-esrgan-x4plus-128.onnx"),
+                    File(appContext.filesDir, "models/matting/modnet-portrait-quantized.onnx"),
+                ).sumOf(ModelDownloadManager::diskBytesIncludingStaging) +
+                    siglip2ModelPackageManager.storageBytesOnDisk() +
+                    graniteEditModel.storageBytesOnDisk() +
+                    graniteTtmForecaster.storageBytesOnDisk()
                 val bundled = BundledModelAssets.installedBytes(appContext)
-                Triple(media, proxy, bundled)
+                Triple(media, proxy, optional to bundled)
             }
             _projectStorage.update {
                 it.copy(
                     managedMediaBytes = mediaBytes,
                     proxyCacheBytes = proxyBytes,
-                    bundledModelBytes = bundledBytes,
+                    optionalModelBytes = modelBytes.first,
+                    bundledModelBytes = modelBytes.second,
                 )
             }
         }
