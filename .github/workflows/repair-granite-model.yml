@@ -72,5 +72,19 @@ jobs:
           git commit -m 'models: replace Granite GGUF with verified IBM artifact'
           git show "HEAD:$file" | grep -Fx "oid sha256:$expected_sha"
           git show "HEAD:$file" | grep -Fx "size $expected_bytes"
-          git lfs push origin HEAD
-          git push origin HEAD:Alpha
+          pushed=false
+          for attempt in 1 2 3 4 5; do
+            git fetch origin Alpha
+            git rebase origin/Alpha
+            git lfs push origin HEAD
+            if git push origin HEAD:Alpha; then
+              pushed=true
+              break
+            fi
+            echo "Alpha advanced during Granite model promotion (attempt $attempt); retrying."
+            sleep "$((attempt * 2))"
+          done
+          if [[ "$pushed" != true ]]; then
+            echo "::error::Unable to promote the verified Granite model after five attempts."
+            exit 1
+          fi
