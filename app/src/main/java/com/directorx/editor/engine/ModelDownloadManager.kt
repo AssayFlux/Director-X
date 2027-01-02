@@ -753,7 +753,14 @@ class ModelDownloadManager @Inject constructor(
             // isolation (which could approve two 1 GB downloads with only
             // 1.5 GB free).
             val neededBytes = missing.fold(0L) { total, request ->
-                saturatingAdd(total, request.maxBytes)
+                val parent = request.targetFile.absoluteFile.parentFile
+                val partial = parent?.let { File(it, "${request.targetFile.name}.resume.tmp") }
+                val metadata = parent?.let { File(it, "${request.targetFile.name}.resume.meta") }
+                val resumableBytes = if (partial?.isFile == true && metadata != null &&
+                    readResumeMetadata(metadata, request.url) != null) {
+                    partial.length().coerceIn(0L, request.maxBytes)
+                } else 0L
+                saturatingAdd(total, (request.maxBytes - resumableBytes).coerceAtLeast(0L))
             }
             val existingRoots = missing.mapNotNull { request ->
                 var root: File? = request.targetFile.absoluteFile.parentFile
