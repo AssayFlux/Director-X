@@ -32,7 +32,7 @@ jobs:
       DIRECTORX_KEY_ALIAS: ${{ secrets.DIRECTORX_KEY_ALIAS }}
       DIRECTORX_KEY_PASSWORD: ${{ secrets.DIRECTORX_KEY_PASSWORD }}
     steps:
-      - name: Checkout Alpha source and LFS assets
+      - name: Checkout Alpha source
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
