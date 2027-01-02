@@ -292,19 +292,10 @@ class Siglip2ModelPackageManager @Inject constructor(
             }
         }
 
-        val connection = (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 30_000
-            readTimeout = 60_000
-            instanceFollowRedirects = true
-            requestMethod = "GET"
-            setRequestProperty("Accept-Encoding", "identity")
-            setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
-            if (offset > 0L) setRequestProperty("Range", "bytes=$offset-")
-        }
+        val connection = openHttpsFollowingRedirects(sourceUrl, offset)
         activeConnection = connection
         try {
             currentCoroutineContext().ensureActive()
-            connection.connect()
             val statusCode = connection.responseCode
             val append: Boolean
             when {
@@ -396,6 +387,51 @@ class Siglip2ModelPackageManager @Inject constructor(
         } finally {
             if (activeConnection === connection) activeConnection = null
             connection.disconnect()
+        }
+    }
+
+    /**
+     * Follow redirects manually so a pinned HTTPS model URL can never be
+     * downgraded to clear-text HTTP by its CDN or object-storage redirect.
+     * The Range header is carried across each HTTPS hop unchanged.
+     */
+    private fun openHttpsFollowingRedirects(sourceUrl: String, rangeStart: Long): HttpURLConnection {
+        var currentUrl = sourceUrl
+        var redirects = 0
+        while (true) {
+            val url = URL(currentUrl)
+            require(url.protocol.equals("https", ignoreCase = true)) {
+                "Refusing a non-HTTPS SigLIP2 model URL"
+            }
+            val connection = (url.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 30_000
+                readTimeout = 60_000
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+                setRequestProperty("Accept-Encoding", "identity")
+                setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
+                if (rangeStart > 0L) setRequestProperty("Range", "bytes=$rangeStart-")
+            }
+            connection.connect()
+            val status = connection.responseCode
+            if (status in 300..399) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank()) {
+                    throw IOException("SigLIP2 model host redirected without a Location header")
+                }
+                if (++redirects > 5) throw IOException("Too many redirects while downloading SigLIP2")
+                currentUrl = URL(url, location).toString()
+                continue
+            }
+            if (status == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE && rangeStart > 0L) {
+                return connection
+            }
+            if (status !in 200..299) {
+                connection.disconnect()
+                throw IOException("SigLIP2 model host returned HTTP $status")
+            }
+            return connection
         }
     }
 
