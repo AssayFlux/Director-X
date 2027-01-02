@@ -314,11 +314,24 @@ jobs:
             exit 0
           fi
           git commit -m "build: promote verified FFmpeg 9.1 Android ABI packages"
-          # Keep the promotion commit based on the latest Alpha tip if a normal
-          # source commit lands while this job is packaging the four ABIs.
-          git fetch origin Alpha
-          git rebase origin/Alpha
-          git push origin HEAD:refs/heads/Alpha
+          # Alpha can advance while the four ABI artifacts are being promoted.
+          # Rebase this artifact-only commit onto the latest tip and retry a
+          # rejected push instead of leaving verified ABI packages unpromoted.
+          pushed=false
+          for attempt in 1 2 3 4 5; do
+            git fetch origin Alpha
+            git rebase origin/Alpha
+            if git push origin HEAD:refs/heads/Alpha; then
+              pushed=true
+              break
+            fi
+            echo "Alpha advanced during FFmpeg promotion (attempt $attempt); retrying."
+            sleep "$((attempt * 2))"
+          done
+          if [[ "$pushed" != true ]]; then
+            echo "::error::Unable to promote verified FFmpeg ABI packages after five attempts."
+            exit 1
+          fi
 
       - name: Upload complete four-ABI package
         if: success()
