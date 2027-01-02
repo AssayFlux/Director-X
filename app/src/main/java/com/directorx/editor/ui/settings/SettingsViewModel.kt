@@ -479,7 +479,12 @@ class SettingsViewModel @Inject constructor(
                         delay(1_000L)
                     }
                 }.collect { infos ->
-                    val work = infos.firstOrNull()
+                    // A unique work name can retain completed history alongside a newer retry.
+                    // Prefer the live work item so a previous SUCCEEDED record cannot mask a
+                    // newly enqueued download after the user removes and reinstalls a package.
+                    val work = infos.firstOrNull { info ->
+                        info.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)
+                    } ?: infos.lastOrNull()
                     modelWorkInfos.update { current ->
                         if (work == null) current - packageInfo.id else current + (packageInfo.id to work)
                     }
