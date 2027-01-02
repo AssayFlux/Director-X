@@ -664,7 +664,7 @@ fun SettingsScreen(
                 val queueDownloadedBytes = activeModelDownloads.sumOf { it.downloadedBytes }
                 val queueTotalBytes = activeModelDownloads.sumOf { it.totalBytes.coerceAtLeast(0L) }
                 SettingsTile(
-                    icon = Icons.Default.Downloading,
+                    icon = Icons.Default.Download,
                     accent = LocalDirectorXColors.current.accent,
                     label = "Download queue · ${activeModelDownloads.size} active",
                     description = "${formatStorageBytes(queueDownloadedBytes)} / ${formatStorageBytes(queueTotalBytes)} across optional AI packages"
