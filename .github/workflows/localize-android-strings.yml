@@ -1,7 +1,15 @@
 name: Generate Android translations
 
 on:
-  # Localization is an explicit maintenance action; implementation pushes run Code Quality only.
+  # Generate bundled locale resources automatically whenever the English source,
+  # generator, or this workflow changes on Alpha. Generated locale commits are
+  # intentionally excluded from the path filter to prevent a translation loop.
+  push:
+    branches: [Alpha]
+    paths:
+      - app/src/main/res/values/strings.xml
+      - scripts/localize_android_strings.py
+      - .github/workflows/localize-android-strings.yml
   workflow_dispatch:
     inputs:
       force_regenerate:
