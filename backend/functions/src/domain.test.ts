@@ -14,6 +14,7 @@ test("only exact Play product/base-plan pairs map to tiers", () => {
 });
 test("watermark-only monthly subscription is distinct from Plus and Pro tiers", () => {
   assert.equal(isWatermarkFreeSubscription("watermark-free-export", "monthly", ["weekly-pass"]), true);
+  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "", ["weekly-pass"]), false);
   assert.equal(isWatermarkFreeSubscription("directorx", "plus-monthly", ["weekly-pass"]), false);
   assert.equal(isWatermarkFreeSubscription("directorx", "pro-monthly", ["weekly-pass"]), false);
   assert.equal(isWatermarkFreeSubscription("directorx", "monthly", ["weekly-pass"]), false);
