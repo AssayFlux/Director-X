@@ -44,7 +44,7 @@ Verify exact source commit; signing certificate fingerprint; protected environme
 
 Never commit a private keystore, private key, password or API secret.
 
-## 5. Release validation
+## 6. Release validation
 
 The production workflow does not require a separate legal-approval JSON record. It continues to verify signing identity, Firebase configuration, Play Billing integration, packaged model payloads, mappings and native symbols. Required third-party licence notices and attribution files remain part of the shipped project and are not removed by this workflow change.
 
