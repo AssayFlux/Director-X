@@ -147,7 +147,7 @@ jobs:
 
       - name: Authenticate Firebase service account without deploying
         if: steps.config.outputs.firebase_admin_ready == 'true'
-        uses: google-github-actions/auth@71f986410dfbc7added4569d411d040a91dc6935
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
           credentials_json: ${{ secrets.FIREBASE_SA_KEY }}
           project_id: ${{ steps.config.outputs.firebase_admin_project_id }}
