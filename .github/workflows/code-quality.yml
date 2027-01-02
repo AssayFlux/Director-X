@@ -36,6 +36,11 @@ jobs:
           ref: ${{ github.sha }}
           lfs: false
           persist-credentials: false
+      - name: Validate GitHub Actions workflow YAML
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby -e 'require "yaml"; files = Dir.glob(".github/workflows/**/*.{yml,yaml}").sort; abort "No workflow YAML files found" if files.empty?; files.each { |file| YAML.parse_file(file); puts "PASS: #{file}" }'
       - name: Configure Python
         uses: actions/setup-python@v7
         with:
