@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Director X</string>
+    <string name="siglip2_runtime_title">Entorno de ejecución Qualcomm NPU de SigLIP2</string>
     <string name="incoming_share_not_saved">Director X no pudo guardar este elemento compartido. Vuelve a compartirlo.</string>
     <string name="incoming_share_already_pending">Termina o descarta la importación del elemento compartido actual antes de compartir otro elemento.</string>
     <string name="incoming_share_not_readable">Director X no pudo leer el elemento compartido. Comprueba que tienes acceso y vuelve a compartirlo.</string>
