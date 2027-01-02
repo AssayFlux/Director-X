@@ -424,7 +424,7 @@ class Siglip2ModelPackageManager @Inject constructor(
                 currentUrl = URL(url, location).toString()
                 continue
             }
-            if (status == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE && rangeStart > 0L) {
+            if (status == 416 && rangeStart > 0L) {
                 return connection
             }
             if (status !in 200..299) {
