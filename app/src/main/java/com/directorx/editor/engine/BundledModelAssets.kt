@@ -199,7 +199,7 @@ object BundledModelAssets {
         _progress.value = InstallProgress(isRunning = true, totalFiles = payloads.size, totalBytes = totalAssetBytes)
         fun publishProgress(currentAsset: String? = null, inFlightBytes: Long = 0L, force: Boolean = false) {
             val now = SystemClock.elapsedRealtime()
-            if (!force && now - lastProgressPublishedAtMs < 200L) return
+            if (!force && now - lastProgressPublishedAtMs < 500L) return
             lastProgressPublishedAtMs = now
             _progress.value = InstallProgress(
                 isRunning = true,
