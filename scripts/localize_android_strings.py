@@ -142,6 +142,33 @@ def translate_resource_tree(root: ET.Element, translator, cache: dict[str, str])
 
     walk(root)
 
+
+def resource_values(root: ET.Element) -> dict[str, str]:
+    """Flatten translatable Android string resources into stable validation keys."""
+    values: dict[str, str] = {}
+    for element in list(root):
+        if not isinstance(element.tag, str):
+            continue
+        name = element.attrib.get("name")
+        if not name:
+            continue
+        if element.tag == "string":
+            values[f"string:{name}"] = "".join(element.itertext())
+        elif element.tag in {"string-array", "array"}:
+            for index, item in enumerate(element.findall("item")):
+                values[f"{element.tag}:{name}[{index}]"] = "".join(item.itertext())
+        elif element.tag == "plurals":
+            for item in element.findall("item"):
+                quantity = item.attrib.get("quantity", "other")
+                values[f"plurals:{name}[{quantity}]"] = "".join(item.itertext())
+    return values
+
+
+def placeholders(value: str) -> tuple[str, ...]:
+    """Return all protected Android tokens, preserving duplicate occurrences."""
+    return tuple(sorted(PLACEHOLDER_RE.findall(value)))
+
+
 def validate_translation(source_root: ET.Element, target_root: ET.Element, locale: str) -> None:
     source_values = resource_values(source_root)
     target_values = resource_values(target_root)
