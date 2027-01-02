@@ -186,6 +186,7 @@ class ModelDownloadManager @Inject constructor(
         parent?.listFiles { f ->
             f.name.startsWith("${canonical.name}.") && f.name.endsWith(".tmp")
         }?.forEach { runCatching { it.delete() } }
+        parent?.let { File(it, "${canonical.name}.resume.meta").delete() }
         return if (canonical.exists()) canonical.delete() else false
     }
 
@@ -242,11 +243,18 @@ class ModelDownloadManager @Inject constructor(
         // It is never visible as an installed model until the complete file is verified
         // and atomically moved to targetFile.
         val partialFile = File(targetDir, "${request.targetFile.name}.resume.tmp")
+        val metadataFile = File(targetDir, "${request.targetFile.name}.resume.meta")
         if (partialFile.exists() && partialFile.length() > request.maxBytes) {
             partialFile.delete()
+            metadataFile.delete()
         }
 
-        var offset = if (partialFile.isFile) partialFile.length() else 0L
+        var resumeMetadata = readResumeMetadata(metadataFile, request.url)
+        var offset = if (partialFile.isFile && resumeMetadata != null) partialFile.length() else 0L
+        if (offset == 0L) {
+            partialFile.delete()
+            metadataFile.delete()
+        }
         var connection: HttpURLConnection? = null
         var preservePartialOnFailure = true
         try {
@@ -256,6 +264,7 @@ class ModelDownloadManager @Inject constructor(
                 readTimeoutMs = readTimeoutMs,
                 displayName = request.displayName,
                 rangeStart = offset.takeIf { it > 0L },
+                ifRange = resumeMetadata?.validator,
             )
 
             var responseCode = connection.responseCode
@@ -272,21 +281,31 @@ class ModelDownloadManager @Inject constructor(
                     rangeStart = null,
                 )
                 partialFile.delete()
+                metadataFile.delete()
+                resumeMetadata = null
                 offset = 0L
                 responseCode = connection.responseCode
             } else if (offset > 0L && responseCode == HttpURLConnection.HTTP_OK) {
                 // Range unsupported: the server returned the full representation.
                 // Truncate the partial before writing; never append a full body.
                 partialFile.delete()
+                metadataFile.delete()
+                resumeMetadata = null
                 offset = 0L
             }
 
             val contentRange = connection.getHeaderField("Content-Range")
             val totalBytes = if (responseCode == HttpURLConnection.HTTP_PARTIAL) {
                 try {
-                    validateContentRange(contentRange, offset)
+                    validateContentRange(contentRange, offset).also { total ->
+                        val savedTotal = resumeMetadata?.totalBytes
+                        if (savedTotal != null && savedTotal > 0L && savedTotal != total) {
+                            throw IOException("Resumed model size changed for ${request.displayName}")
+                        }
+                    }
                 } catch (invalidRange: IOException) {
                     partialFile.delete()
+                    metadataFile.delete()
                     throw invalidRange
                 }
             } else {
@@ -294,12 +313,40 @@ class ModelDownloadManager @Inject constructor(
             }
             if (responseCode == HttpURLConnection.HTTP_PARTIAL && offset == 0L) {
                 partialFile.delete()
+                metadataFile.delete()
                 throw IOException("Unexpected partial response for ${request.displayName}")
             }
-            validateDeclaredLength(totalBytes ?: -1L, request.maxBytes, request.displayName)
+            if (responseCode != HttpURLConnection.HTTP_OK && responseCode != HttpURLConnection.HTTP_PARTIAL) {
+                partialFile.delete()
+                metadataFile.delete()
+                throw IOException("Unexpected HTTP $responseCode for ${request.displayName}")
+            }
+            try {
+                validateDeclaredLength(totalBytes ?: -1L, request.maxBytes, request.displayName)
+            } catch (oversized: IOException) {
+                partialFile.delete()
+                metadataFile.delete()
+                throw oversized
+            }
             if (totalBytes != null && offset >= totalBytes) {
                 partialFile.delete()
                 throw IOException("Saved partial is not resumable for ${request.displayName}")
+            }
+
+            val responseValidator = strongResumeValidator(connection)
+            if (offset > 0L && responseValidator != null && responseValidator != resumeMetadata?.validator) {
+                partialFile.delete()
+                metadataFile.delete()
+                throw IOException("Remote model validator changed during resume for ${request.displayName}")
+            }
+            val effectiveValidator = if (offset > 0L) resumeMetadata?.validator else responseValidator
+            if (effectiveValidator != null) {
+                writeResumeMetadata(metadataFile, request.url, effectiveValidator, totalBytes)
+                resumeMetadata = ResumeMetadata(effectiveValidator, totalBytes)
+            } else {
+                // No validator means a later retry must start over rather than
+                // risk joining bytes from different model revisions.
+                metadataFile.delete()
             }
 
             val remainingLimit = (request.maxBytes - offset).coerceAtLeast(1L)
@@ -344,12 +391,26 @@ class ModelDownloadManager @Inject constructor(
             syncFileData(partialFile)
             coroutineContext.ensureActive()
             moveFileReplacing(partialFile, request.targetFile)
+            metadataFile.delete()
             return SingleDownloadResult(actualBytes = addedBytes)
         } catch (cancelled: CancellationException) {
             // Keep the fsynced prefix for the next unique-work retry/reschedule.
             throw cancelled
         } catch (error: Exception) {
-            if (!preservePartialOnFailure) partialFile.delete()
+            val invalidPayload = error.message?.let { message ->
+                message.contains("exceeded the", ignoreCase = true) ||
+                    message.contains("larger than the", ignoreCase = true) ||
+                    message.contains("incomplete", ignoreCase = true) ||
+                    message.contains("empty", ignoreCase = true) ||
+                    message.contains("smaller than expected", ignoreCase = true) ||
+                    message.contains("Checksum mismatch", ignoreCase = true) ||
+                    message.contains("validator changed", ignoreCase = true) ||
+                    message.contains("size changed", ignoreCase = true)
+            } == true
+            if (!preservePartialOnFailure || invalidPayload) {
+                partialFile.delete()
+                metadataFile.delete()
+            }
             throw error
         } finally {
             connection?.disconnect()
@@ -367,6 +428,7 @@ class ModelDownloadManager @Inject constructor(
         readTimeoutMs: Int,
         displayName: String,
         rangeStart: Long? = null,
+        ifRange: String? = null,
     ): HttpURLConnection {
         var currentUrl = initialUrl
         var redirects = 0
@@ -380,6 +442,7 @@ class ModelDownloadManager @Inject constructor(
             c.readTimeout = readTimeoutMs
             c.setRequestProperty("User-Agent", USER_AGENT)
             rangeStart?.let { c.setRequestProperty("Range", "bytes=$it-") }
+            ifRange?.let { c.setRequestProperty("If-Range", it) }
             c.connect()
             val code = c.responseCode
             if (code in 300..399) {
