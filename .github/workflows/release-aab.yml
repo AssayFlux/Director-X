@@ -148,6 +148,7 @@ jobs:
             --firebase-project-id "$DIRECTORX_FIREBASE_PROJECT_ID" \
             --mapping-file app/build/outputs/mapping/release/mapping.txt \
             --symbol-manifest app/build/outputs/bundle/release/NATIVE-DEBUG-SYMBOLS-MANIFEST.txt
+          python scripts/check_16kb_alignment.py "${bundles[0]}"
       - name: Verify bundle and generate SHA-256 checksum
         shell: bash
         env:
