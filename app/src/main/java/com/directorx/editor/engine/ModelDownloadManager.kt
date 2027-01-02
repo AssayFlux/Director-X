@@ -255,6 +255,29 @@ class ModelDownloadManager @Inject constructor(
             partialFile.delete()
             metadataFile.delete()
         }
+        val knownCompletedLength = resumeMetadata?.totalBytes
+        if (offset > 0L && knownCompletedLength != null && offset == knownCompletedLength) {
+            val completeAndValid = runCatching {
+                validateDownloadedFile(partialFile, request.minimumBytes, knownCompletedLength, request.displayName)
+                if (request.sha256 != null) {
+                    val actualHash = sha256OfCancellable(partialFile)
+                    check(actualHash == request.sha256.lowercase()) { "Checksum mismatch for ${request.displayName}" }
+                }
+            }.isSuccess
+            if (completeAndValid) {
+                syncFileData(partialFile)
+                coroutineContext.ensureActive()
+                moveFileReplacing(partialFile, request.targetFile)
+                metadataFile.delete()
+                onTransferProgress(offset, safeTotalBytes)
+                onProgress(((completedEstimateBytes + request.estimatedBytes).toDouble() / safeTotalBytes).toFloat().coerceIn(0f, 1f))
+                return SingleDownloadResult(actualBytes = 0L)
+            }
+            partialFile.delete()
+            metadataFile.delete()
+            resumeMetadata = null
+            offset = 0L
+        }
         var connection: HttpURLConnection? = null
         var preservePartialOnFailure = true
         try {
