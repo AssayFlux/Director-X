@@ -1,7 +1,7 @@
 # Model bundle and delivery matrix
 
 **Branch:** Alpha  
-**Policy:** Keep the verified 17-payload base Android bundle unchanged. Every other model artifact is delivered, if/when enabled, as its own optional model package (or a tightly coupled package for one model's required weights and sidecars). Never add the remaining catalogue to the base AAB by default.
+**Policy:** Keep the verified 17-payload base Android bundle unchanged. Every other model artifact is delivered, if/when enabled, as its own optional model package (or a tightly coupled package for one model's required weights and sidecars). Never add the remaining catalogue to the base AAB by default. Because the on-demand SigLIP2 feature contains ARM64-only QNN/tokenizer native libraries, the Play AAB is built for `arm64-v8a`; standalone APK builds retain the four-ABI matrix.
 
 This matrix distinguishes three independent facts:
 - **Base AAB** means the payload is explicitly copied by `prepareBundledModelAssets` and checked by `BundledModelAssets`.
@@ -50,7 +50,7 @@ Optional AI model downloads are explicitly opt-in and default to off. Users enab
 
 1. A package is not listed as **available to download** unless its exact immutable source, file inventory, byte limits, SHA-256 values and weight/sidecar notices are recorded.
 2. Show the exact download size and required free-space estimate before starting. Require a user confirmation; respect the Wi-Fi-only preference.
-3. Download into app-private storage, use HTTPS, enforce a hard byte ceiling, verify SHA-256 before publishing, and support cancellation/retry without accepting partial files.
+3. Download into app-private storage, use HTTPS, enforce a hard byte ceiling, persist bounded partial bytes, resume only with a matching strong ETag/Last-Modified validator and valid `Content-Range`, and verify full length/SHA-256 before atomic publishing. Cancellation preserves a safe prefix; cancellation/retry must never publish a partial model.
 4. A model is **ready** only after its runtime's checksum and tensor-contract validation succeeds. File existence alone is not readiness.
 5. Removing an optional package must not remove base-AAB assets or project media. Report the actual bytes freed.
 6. Do not silently fetch optional packages at app startup, during project open, or as a side effect of enabling an unrelated setting.
@@ -80,4 +80,4 @@ The five optional AI packages (LaMa-Dilated, Udnie, RIFE 4.9, Real-ESRGAN x4plus
 - WorkManager progress and Settings show transfer percentage, actual bytes read from the network, the expected transfer total, throughput and ETA. Total bytes are based on pinned package size metadata; the transferred-byte counter comes from the streaming copy loop.
 - The worker runs in the foreground and displays an ongoing notification for long-running transfers.
 - Cancellation cancels the unique WorkManager request. Transient failures receive up to three WorkManager attempts; the user can enqueue another retry after a terminal failure. Final model files are still checksum-verified and atomically published by the existing package manager.
-- The current transfer implementation does not yet resume HTTP byte ranges or expose a user pause operation. WorkManager safely re-schedules interrupted work, but a stopped transfer may restart from zero.
+- `ModelDownloadManager` persists a per-target `.resume.tmp` prefix and `.resume.meta` identity. It sends `Range` plus `If-Range`, requires a matching `206 Content-Range` offset/total, and restarts from zero if the server ignores ranges, returns 416, changes validators, or supplies no usable validator. The final complete file is size- and SHA-256-verified before atomic publication. User-controlled pause is not currently exposed.
