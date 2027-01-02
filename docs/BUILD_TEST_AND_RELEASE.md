@@ -99,4 +99,4 @@ WorkManager unique work names are package-scoped. Canceling one package must not
 
 ### Known protocol limitation
 
-WorkManager persists scheduling and observable progress. The shared model downloader and SigLIP2 component downloader now persist bounded partial files and resume with validated HTTP Range responses; unsupported Range responses restart safely. Full-file pinned SHA-256 validation remains the activation gate. Dedicated interrupted-transfer, malformed-range, checksum-corruption and process-recreation acceptance tests are still required before release. User-controlled pause is not implemented.
+WorkManager persists scheduling and observable progress. The shared model downloader and SigLIP2 component downloader persist bounded partial files plus exact-URL validator metadata. They resume with `Range`/`If-Range` only when the origin supplies a usable validator and returns a valid matching range; otherwise they restart safely. Full-file pinned SHA-256 validation remains the activation gate. Dedicated network/process-recreation acceptance tests are still required before release. User-controlled pause is not implemented.
