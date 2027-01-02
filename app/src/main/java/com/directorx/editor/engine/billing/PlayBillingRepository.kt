@@ -31,8 +31,8 @@ import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-internal fun isWatermarkFreeSubscriptionOffer(productId: String, basePlanId: String): Boolean =
-    productId == "watermark-free-export"
+internal fun isWatermarkFreeSubscriptionOffer(productId: String, basePlanId: String, offerTags: List<String>): Boolean =
+    productId == "watermark-free-export" && "weekly-pass" in offerTags
 
 internal fun billingQueryFailureMessage(
     responseCode: Int,
@@ -265,7 +265,7 @@ class PlayBillingRepository @Inject constructor(
             // enters the Plus/Pro tier mapping.
             val watermarkOffer = subscriptionDetails.flatMap { details ->
                 details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
-                    if (!isWatermarkFreeSubscriptionOffer(details.productId, offer.basePlanId) ||
+                    if (!isWatermarkFreeSubscriptionOffer(details.productId, offer.basePlanId, offer.offerTags) ||
                         offer.offerId != null
                     ) return@mapNotNull null
                     BillingWatermarkOffer(
