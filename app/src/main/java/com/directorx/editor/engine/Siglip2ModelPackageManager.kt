@@ -318,6 +318,14 @@ class Siglip2ModelPackageManager @Inject constructor(
             offset = 0L
         }
 
+        if (offset > 0L) {
+            onTransferProgress(completedBytesBefore + offset, totalPackageBytes)
+            val fraction = (offset.toDouble() / expectedBytes.toDouble()).toFloat().coerceIn(0f, 1f)
+            val progress = progressStart + progressSpan * fraction
+            _state.update { it.copy(downloading = true, progress = progress, status = label) }
+            onProgress(progress, label)
+        }
+
         fun open(rangeStart: Long): HttpURLConnection =
             (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 30_000
