@@ -3,6 +3,7 @@ package com.directorx.editor.engine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import androidx.work.workDataOf
 import java.io.File
 
 class ModelPackageRegistryTest {
@@ -14,6 +15,22 @@ class ModelPackageRegistryTest {
         assertTrue(ModelPackageRegistry.PACKAGES.all { it.expectedBytes > 0L && it.label.isNotBlank() })
     }
 
+
+    @Test
+    fun freshWorkWithoutProgressDoesNotReuseThePreviousDownloadCounters() {
+        val emptyProgress = workDataOf()
+        assertEquals(0f, ModelPackageRegistry.progressValue(emptyProgress, 0.75f, true), 0f)
+        assertEquals(0.75f, ModelPackageRegistry.progressValue(emptyProgress, 0.75f, false), 0f)
+        assertEquals(0L, ModelPackageRegistry.downloadedBytesValue(emptyProgress, 500L, true))
+        assertEquals(500L, ModelPackageRegistry.downloadedBytesValue(emptyProgress, 500L, false))
+
+        val currentProgress = workDataOf(
+            ModelPackageRegistry.KEY_PROGRESS to 0.25f,
+            ModelPackageRegistry.KEY_BYTES_DOWNLOADED to 125L,
+        )
+        assertEquals(0.25f, ModelPackageRegistry.progressValue(currentProgress, 0.75f, true), 0f)
+        assertEquals(125L, ModelPackageRegistry.downloadedBytesValue(currentProgress, 500L, true))
+    }
 
     @Test
     fun modelDownloadsDeclareTheAndroidDataSyncForegroundServiceType() {
