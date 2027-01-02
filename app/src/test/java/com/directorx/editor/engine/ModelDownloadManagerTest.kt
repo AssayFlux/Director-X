@@ -304,7 +304,7 @@ class ModelDownloadManagerTest {
     }
 
     @Test
-    fun cancellationDeletesPartialTemp() = runBlocking {
+    fun cancellationPreservesPartialTempForResume() = runBlocking {
         val dir = Files.createTempDirectory("clearcut-model-cancel").toFile()
         val temp = File(dir, "model.tmp").apply { writeText("partial") }
         try {
