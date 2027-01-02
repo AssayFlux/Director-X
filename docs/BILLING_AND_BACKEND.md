@@ -4,7 +4,7 @@
 
 ## Product catalogue
 
-The Android source references the Google Play subscription product directorx with five base plans: plus-monthly, plus-yearly, pro-monthly, pro-yearly and watermark-free-export. The Plus monthly base plan is configured in Play Console at ₹69 INR per month and the Plus yearly base plan at ₹759 INR per year. The app displays localized recurring prices returned by Google Play rather than hard-coding them; verify the active prices, billing periods, India availability and offer eligibility in the live Play Console before release. The watermark-only base plan is separate from the Plus/Pro tier mapping and grants only watermark-free video export; it does not unlock paid editing features. Its Play Console tag (weekly-pass) is metadata only and is not used as a product or base-plan identifier. The configured watermark-free price is ₹33 INR for one month. New 72-hour/7-day rental offers are no longer exposed in the app. Existing one-time rental records are retained for historical entitlement/restore compatibility until expiry.
+The Android source references the Google Play subscription product `directorx` with four tier base plans: `plus-monthly`, `plus-yearly`, `pro-monthly` and `pro-yearly`. The watermark-only monthly subscription is a separate product, `watermark-free-export`, with base plan `weekly-pass`. The Plus monthly base plan is configured in Play Console at ₹69 INR per month and the Plus yearly base plan at ₹759 INR per year. The app displays localized recurring prices returned by Google Play rather than hard-coding them; verify the active prices, billing periods, India availability and offer eligibility in the live Play Console before release. The watermark-only product is separate from the Plus/Pro tier mapping and grants only watermark-free video export; it does not unlock paid editing features. Its `weekly-pass` base plan is mapped independently in Android and Firebase. The older one-time in-app product `watermark_free_export` remains only for historical restore/expiry compatibility. The configured watermark-free price is ₹33 INR for one month. New 72-hour/7-day rental offers are no longer exposed in the app. Existing one-time rental records are retained for historical entitlement/restore compatibility until expiry.
 
 The rental is a distinct entitlement. It must not grant Plus/Pro tier, raise unrelated limits or unlock other paid features.
 
@@ -23,7 +23,7 @@ The Android entitlement policy currently defines these plan assignments. Plus in
 |  |  | AI upscaling, video upscaling, frame interpolation, LaMa object removal, MODNet premium matting, SAM 2.1 Tap-to-Segment, AI background replacement, SigLIP2 semantic vision and Granite 3.3 AI editing planner |
 |  |  | Premium AI matting/background-removal workflows |
 
-The separate `watermark-free-export` base plan is an add-on for Free users. It grants only watermark-free video export and must not change the user's Free tier or unlock Plus/Pro features. The legacy one-time watermark rental is retained only for historical restore/expiry compatibility.
+The separate `watermark-free-export` / `weekly-pass` subscription is an add-on for Free users. It grants only watermark-free video export and must not change the user's Free tier or unlock Plus/Pro features. The legacy one-time watermark rental is retained only for historical restore/expiry compatibility.
 
 ### Categorisation still requiring a product decision
 
