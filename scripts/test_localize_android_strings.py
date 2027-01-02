@@ -18,6 +18,11 @@ def parse_xml_text(value: str):
     return ET.fromstring(value)
 
 
+class HallucinatingPlaceholderTranslator:
+    def translate(self, value: str) -> str:
+        return value + " %s"
+
+
 class UppercaseTranslator:
     def __init__(self) -> None:
         self.inputs: list[str] = []
@@ -60,6 +65,14 @@ class ProtectedContentTests(unittest.TestCase):
         target = parse_xml_text('<resources><string name="label">SECTION OF AUTHOR</string></resources>')
         self.assertEqual(placeholders(r"AUTHOR\'S SECTION"), ())
         validate_translation(source, target, "test")
+
+    def test_unexpected_translator_format_tokens_are_removed(self) -> None:
+        source = "Imported %1$d markers"
+        translated = translate_node_text(
+            source, HallucinatingPlaceholderTranslator(), {}
+        )
+        self.assertEqual(translated, "Imported %1$d markers")
+        self.assertEqual(placeholders(translated), ("%1$d",))
 
     def test_resource_references_and_urls_are_preserved(self) -> None:
         source = "Open @string/settings_title at https://example.com/help."
