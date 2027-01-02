@@ -33,6 +33,46 @@ class ModelPackageRegistryTest {
     }
 
     @Test
+    fun progressPublicationIsThrottledButAlwaysPublishesCompletion() {
+        assertTrue(
+            !ModelPackageRegistry.shouldPublishProgress(
+                nowMs = 100L,
+                lastUpdateMs = 0L,
+                downloadedBytes = 128L * 1024L,
+                lastDownloadedBytes = 0L,
+                progress = 0.1f,
+            )
+        )
+        assertTrue(
+            ModelPackageRegistry.shouldPublishProgress(
+                nowMs = 100L,
+                lastUpdateMs = 0L,
+                downloadedBytes = 256L * 1024L,
+                lastDownloadedBytes = 0L,
+                progress = 0.1f,
+            )
+        )
+        assertTrue(
+            ModelPackageRegistry.shouldPublishProgress(
+                nowMs = 250L,
+                lastUpdateMs = 0L,
+                downloadedBytes = 1L,
+                lastDownloadedBytes = 0L,
+                progress = 0.1f,
+            )
+        )
+        assertTrue(
+            ModelPackageRegistry.shouldPublishProgress(
+                nowMs = 1L,
+                lastUpdateMs = 0L,
+                downloadedBytes = 1L,
+                lastDownloadedBytes = 0L,
+                progress = 1f,
+            )
+        )
+    }
+
+    @Test
     fun modelDownloadsDeclareTheAndroidDataSyncForegroundServiceType() {
         val repositoryRoot = generateSequence(File("").absoluteFile) { it.parentFile }
             .firstOrNull { File(it, "app/src/main/AndroidManifest.xml").isFile }
