@@ -114,10 +114,9 @@ android {
     compileSdk = 37
     defaultConfig {
         minSdk = 31
-        // QNN HTP is an ARM64-only runtime; do not package unsupported tokenizer stubs.
-        ndk {
-            abiFilters += "arm64-v8a"
-        }
+        // Match the four-ABI base application for Play dynamic-feature validation.
+        // Qualcomm QNN and the pinned DJL tokenizer are used only on supported
+        // ARM64 devices; the portable bridge is built for every base ABI.
         externalNativeBuild {
             cmake { cppFlags += "-std=c++17" }
         }
