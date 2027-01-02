@@ -114,13 +114,9 @@ android {
     compileSdk = 37
     defaultConfig {
         minSdk = 31
-        // Keep the dynamic feature's native ABI matrix identical to :app.
-        // The portable UINT16 bridge is built for every ABI; Qualcomm/DJL native
-        // payloads are present only for ARM64 and are used only on supported devices.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
-        // Match the four-ABI base application for Play dynamic-feature validation.
+        // Dynamic features inherit the base application's four-ABI matrix.
         // Qualcomm QNN and the pinned DJL tokenizer are used only on supported
-        // ARM64 devices; the portable bridge is built for every base ABI.
+        // ARM64 devices; the portable bridge is built for every inherited ABI.
         externalNativeBuild {
             cmake { cppFlags += "-std=c++17" }
         }
