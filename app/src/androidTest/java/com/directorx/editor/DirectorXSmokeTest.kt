@@ -205,6 +205,14 @@ class DirectorXSmokeTest {
             compose.onNodeWithTag(DirectorXTestTags.EXPORT_CLOSE).performClick()
 
             updateAppearance(AppearanceMode.HIGH_CONTRAST, DesktopOverride.FORCE_ON)
+            // The desktop Project drawer is intentionally a landscape-only surface.
+            // Exercise the real adaptive configuration instead of waiting for a
+            // control that cannot exist while the emulator remains in portrait.
+            compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.activity.resources.configuration.screenWidthDp >
+                    compose.activity.resources.configuration.screenHeightDp
+            }
             compose.waitUntilAtLeastOneExists("editor-desktop-sidebar-edge-handle")
             compose.onNodeWithTag("editor-desktop-sidebar-edge-handle").assertIsDisplayed()
             compose.onNodeWithTag("editor-desktop-sidebar-edge-handle").performClick()
@@ -217,6 +225,7 @@ class DirectorXSmokeTest {
             compose.assertAccessibilityChecksPass()
             assertTrue(compose.onRoot().captureToImage().width > 0)
         } finally {
+            compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             updateAppearance(AppearanceMode.PRIMARY_BRAND, DesktopOverride.AUTO)
         }
     }
