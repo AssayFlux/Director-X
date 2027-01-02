@@ -12,6 +12,7 @@ import java.io.File
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.nio.file.Files
 
 class ModelDownloadManagerTest {
@@ -206,9 +207,60 @@ class ModelDownloadManagerTest {
                     )
                 }
             }
-            assertFalse(temp.exists())
+            assertTrue(temp.exists())
+            assertEquals(0L, temp.length())
         } finally {
             dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun interruptedTransferPreservesPrefixAndRetryAppendsRemainingBytes() = runBlocking {
+        val dir = Files.createTempDirectory("clearcut-model-resume").toFile()
+        val partial = File(dir, "model.onnx.resume.tmp")
+        try {
+            val interrupted = object : InputStream() {
+                private var sent = false
+                override fun read(): Int = -1
+                override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                    if (sent) throw IOException("simulated connection drop")
+                    sent = true
+                    val prefix = byteArrayOf(1, 2, 3, 4)
+                    System.arraycopy(prefix, 0, buffer, offset, prefix.size)
+                    return prefix.size
+                }
+            }
+            assertThrows(IOException::class.java) {
+                runBlocking {
+                    ModelDownloadManager.writeDownloadTemp(partial, interrupted, maxBytes = 8L)
+                }
+            }
+            assertEquals(listOf<Byte>(1, 2, 3, 4), partial.readBytes().toList())
+
+            val appended = ModelDownloadManager.writeDownloadTemp(
+                tempFile = partial,
+                input = ByteArrayInputStream(byteArrayOf(5, 6, 7, 8)),
+                maxBytes = 4L,
+                append = true,
+            )
+            assertEquals(4L, appended)
+            assertEquals(listOf<Byte>(1, 2, 3, 4, 5, 6, 7, 8), partial.readBytes().toList())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun contentRangeMustMatchRequestedOffsetAndValidTotal() {
+        assertEquals(100L, ModelDownloadManager.validateContentRange("bytes 40-99/100", 40L))
+        assertThrows(IOException::class.java) {
+            ModelDownloadManager.validateContentRange("bytes 39-99/100", 40L)
+        }
+        assertThrows(IOException::class.java) {
+            ModelDownloadManager.validateContentRange("bytes 40-99/99", 40L)
+        }
+        assertThrows(IOException::class.java) {
+            ModelDownloadManager.validateContentRange("invalid", 40L)
         }
     }
 
@@ -240,12 +292,14 @@ class ModelDownloadManagerTest {
                 ModelDownloadManager.writeDownloadTemp(
                     tempFile = temp,
                     input = ByteArrayInputStream(ByteArray(10)),
-                    maxBytes = 10L
+                    maxBytes = 10L,
+                    append = true,
                 )
             }
             job.join()
             assertTrue(job.isCancelled)
-            assertFalse(temp.exists())
+            assertTrue(temp.exists())
+            assertEquals("partial", temp.readText())
         } finally {
             dir.deleteRecursively()
         }
