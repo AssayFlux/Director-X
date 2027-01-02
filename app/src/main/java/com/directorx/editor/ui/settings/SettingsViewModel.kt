@@ -49,11 +49,12 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import androidx.work.getWorkInfosForUniqueWorkFlow
 import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -457,7 +458,15 @@ class SettingsViewModel @Inject constructor(
     private fun observeModelPackageWork() {
         ModelPackageRegistry.PACKAGES.forEach { packageInfo ->
             viewModelScope.launch {
-                workManager.getWorkInfosForUniqueWorkFlow(ModelPackageRegistry.workName(packageInfo.id)).collect { infos ->
+                flow {
+                    while (true) {
+                        val infos = withContext(Dispatchers.IO) {
+                            workManager.getWorkInfosForUniqueWork(ModelPackageRegistry.workName(packageInfo.id)).get()
+                        }
+                        emit(infos)
+                        delay(1_000L)
+                    }
+                }.collect { infos ->
                     val work = infos.firstOrNull()
                     modelWorkInfos.update { current ->
                         if (work == null) current - packageInfo.id else current + (packageInfo.id to work)
