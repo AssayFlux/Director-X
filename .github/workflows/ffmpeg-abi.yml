@@ -26,7 +26,7 @@ concurrency:
 env:
   ANDROID_HOME: /usr/local/lib/android/sdk
   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-  ANDROID_API_LEVEL: ${{ inputs.android_api }}
+  ANDROID_API_LEVEL: ${{ inputs.android_api || '31' }}
   FFMPEG_BUILD_JOBS: "2"
 
 jobs:
