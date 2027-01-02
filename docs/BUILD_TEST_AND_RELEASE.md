@@ -28,7 +28,15 @@ A workflow is green only when required jobs and matrix shards complete successfu
 
 When investigating failure: identify branch, commit and run; read failed job steps/logs; find the first actionable failure; fix the cause and add regression coverage; run focused verification only when authorized; start one consolidated CI run after grouped changes; record URL, commit, job conclusions and cancelled/skipped work.
 
-## 4. Release workflow
+## 4. Dependabot and Gradle verification
+
+Dependabot monitors GitHub Actions, Gradle (including the version catalog), backend npm dependencies, and the Python dependency directories under `scripts` and `MADAM/tools`. Do not merge a dependency PR solely because the update bot opened it or because non-Android jobs pass.
+
+Gradle dependency verification is intentionally strict. New artifacts and versions must be added to `gradle/verification-metadata.xml` through the trusted `.github/workflows/refresh-gradle-verification.yml` workflow; never disable verification or copy hashes from an untrusted PR log. For a Gradle Dependabot PR, manually run **Director X | Refresh Gradle dependency verification** with that PR's head branch selected. Review the resulting checksum-only commit on the same branch, then require the complete Code Quality workflow to pass on the updated PR head. Inspect the Gradle failure log if a build still fails: a missing checksum is a verification hold, while a compilation/test failure is a compatibility issue that must be fixed or the update declined.
+
+Review major-version upgrades (especially AGP, Kotlin, TypeScript, Node typings and native inference runtimes) separately for toolchain/API compatibility. Keep the current known-good dependency version when an update cannot pass the full relevant checks. Record each PR's final decision and test evidence; do not bulk-merge failed, pending or skipped checks.
+
+## 5. Release workflow
 
 The current repository release workflow is `.github/workflows/release-aab.yml`; verify its current contents before use. It validates signing identity and required release configuration before producing an Android App Bundle.
 
@@ -40,7 +48,7 @@ Never commit a private keystore, private key, password or API secret.
 
 The production workflow does not require a separate legal-approval JSON record. It continues to verify signing identity, Firebase configuration, Play Billing integration, packaged model payloads, mappings and native symbols. Required third-party licence notices and attribution files remain part of the shipped project and are not removed by this workflow change.
 
-## 6. Verification record
+## 7. Verification record
 
 For every verification claim, record commit SHA and branch; workflow URL and run ID; job and matrix shard; conclusion (success, failure, cancelled, skipped or in progress); test count and failure summary; device model, Android version, ABI and scenario for device claims; artifact name, SHA-256 and signing certificate for release claims.
 
