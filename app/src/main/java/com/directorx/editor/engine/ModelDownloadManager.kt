@@ -181,7 +181,8 @@ class ModelDownloadManager @Inject constructor(
         val canonical = targetFile.absoluteFile
         val parent = canonical.parentFile
         parent?.listFiles { f ->
-            f.name.startsWith("${canonical.name}.") && f.name.endsWith(".tmp")
+            f.name.startsWith("${canonical.name}.") &&
+                (f.name.endsWith(".tmp") || f.name.endsWith(".download.part"))
         }?.forEach { runCatching { it.delete() } }
         return if (canonical.exists()) canonical.delete() else false
     }
