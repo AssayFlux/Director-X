@@ -16,7 +16,8 @@ test("watermark-only monthly subscription is distinct from Plus and Pro tiers", 
   assert.equal(isWatermarkFreeSubscription("watermark-free-export", "monthly", ["weekly-pass"]), true);
   assert.equal(isWatermarkFreeSubscription("directorx", "plus-monthly", ["weekly-pass"]), false);
   assert.equal(isWatermarkFreeSubscription("directorx", "pro-monthly", ["weekly-pass"]), false);
-  assert.equal(isWatermarkFreeSubscription("directorx", "monthly", ["weekly-pass"]), false);\n  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "monthly", ["other-tag"]), false);
+  assert.equal(isWatermarkFreeSubscription("directorx", "monthly", ["weekly-pass"]), false);
+  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "monthly", ["other-tag"]), false);
   assert.equal(configuredTier("watermark-free-export", "monthly"), null);
 });
 
