@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- English and Spanish have complete bundled strings today. The other choices
-     are registered for per-app selection and use English fallback until their
-     reviewed translation resources are shipped. -->
+<!-- Every Settings language is registered for per-app selection. Translation
+     resources are bundled in the base app so selection works offline. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="es" />
