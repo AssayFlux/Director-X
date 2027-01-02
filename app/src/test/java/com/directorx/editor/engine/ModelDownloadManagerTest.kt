@@ -251,6 +251,27 @@ class ModelDownloadManagerTest {
     }
 
     @Test
+    fun resumeMetadataIsBoundToExactUrlAndStrongValidator() {
+        val dir = Files.createTempDirectory("clearcut-model-resume-meta").toFile()
+        val metadata = File(dir, "model.onnx.resume.meta")
+        try {
+            ModelDownloadManager.writeResumeMetadata(
+                file = metadata,
+                url = "https://models.example/model.onnx",
+                validator = "\"release-v1\"",
+                totalBytes = 8L,
+            )
+            assertEquals(
+                ModelDownloadManager.ResumeMetadata("\"release-v1\"", 8L),
+                ModelDownloadManager.readResumeMetadata(metadata, "https://models.example/model.onnx"),
+            )
+            assertEquals(null, ModelDownloadManager.readResumeMetadata(metadata, "https://models.example/other.onnx"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun contentRangeMustMatchRequestedOffsetAndValidTotal() {
         assertEquals(100L, ModelDownloadManager.validateContentRange("bytes 40-99/100", 40L))
         assertThrows(IOException::class.java) {
