@@ -166,7 +166,7 @@ androidComponents {
 
 dependencies {
     constraints {
-        implementation("com.google.errorprone:error_prone_annotations:2.38.0") {
+        implementation("com.google.errorprone:error_prone_annotations:2.41.0") {
             because("Keep app and SigLIP2 Play split runtime graphs aligned")
         }
     }

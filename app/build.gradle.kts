@@ -942,7 +942,7 @@ val resolvedVersionPolicy = mapOf(
     "com.qualcomm.qti:qnn-runtime" to "2.51.0",
     "ai.djl.huggingface:tokenizers" to "0.40.0",
     "com.google.android.play:feature-delivery" to "2.1.0",
-    "com.google.errorprone:error_prone_annotations" to "2.38.0",
+    "com.google.errorprone:error_prone_annotations" to "2.41.0",
 )
 
 val verifyResolvedAdvisoryFloors by tasks.registering {
@@ -1268,7 +1268,7 @@ dependencies {
 
         // Keep the base app and optional SigLIP2 feature on one shared runtime
         // annotation version; duplicate classes across Play splits are not safe.
-        implementation("com.google.errorprone:error_prone_annotations:2.38.0") {
+        implementation("com.google.errorprone:error_prone_annotations:2.41.0") {
             because("Align app and SigLIP2 dynamic-feature runtime graphs")
         }
     }
