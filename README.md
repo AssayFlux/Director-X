@@ -89,7 +89,7 @@ Versions below are read from the Gradle version catalog. They describe configure
 |---|---|
 | Language | Kotlin 2.4.10 |
 | Video | AndroidX Media3 1.11.1 |
-| Speech-to-Text | ONNX Runtime 1.32.0 |
+| Speech-to-Text | ONNX Runtime 1.28.0 |
 | Noise Reduction | Android DeepFilterNet 0.0.8 |
 | Segmentation | MediaPipe 1.0.0 |
 | Animated Titles | Lottie Compose 6.7.1 |
