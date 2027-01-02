@@ -116,6 +116,7 @@ class PlayBillingRepository @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val connectionMutex = Mutex()
+    private val checkoutMutex = Mutex()
     private val supportedProductIds = setOf("directorx", "watermark-free-export")
     private val state = MutableStateFlow(MembershipState(backendConfigured = backend.isConfigured))
     val membershipState: StateFlow<MembershipState> = state.asStateFlow()
@@ -344,7 +345,9 @@ class PlayBillingRepository @Inject constructor(
         }
     }
 
-    suspend fun purchase(activity: Activity, productId: String, basePlanId: String) {
+    suspend fun purchase(activity: Activity, productId: String, basePlanId: String) =
+        checkoutMutex.withLock {
+        if (state.value.busy) return@withLock
         try {
             ensureConnected()
             val uid = backend.ensureAnonymousUid()
@@ -433,7 +436,9 @@ class PlayBillingRepository @Inject constructor(
     }
 
  
-    suspend fun purchaseWatermarkFreeSubscription(activity: Activity) {
+    suspend fun purchaseWatermarkFreeSubscription(activity: Activity) =
+        checkoutMutex.withLock {
+        if (state.value.busy) return@withLock
         try {
             ensureConnected()
             val uid = backend.ensureAnonymousUid()
