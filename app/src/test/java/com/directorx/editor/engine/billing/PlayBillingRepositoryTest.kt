@@ -36,15 +36,15 @@ class PlayBillingRepositoryTest {
 
     @Test
     fun watermarkSubscriptionRequiresExactProductTagAndMonthlyBillingPeriod() {
-        assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("weekly-pass"), listOf("P1M")))
-        assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "any-valid-base-plan", listOf("weekly-pass"), listOf("P7D", "P1M")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("weekly-pass"), listOf("P7D")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", emptyList(), listOf("P1M")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("other-tag"), listOf("P1M")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "", listOf("weekly-pass"), listOf("P1M")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "watermark-free-export", listOf("weekly-pass"), listOf("P1M")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "plus-monthly", listOf("weekly-pass"), listOf("P1M")))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("other_product", "monthly", listOf("weekly-pass"), listOf("P1M")))
+        assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("weekly-pass"), "P1M"))
+        assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "any-valid-base-plan", listOf("weekly-pass"), "P1M"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("weekly-pass"), "P7D"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", emptyList(), "P1M"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("other-tag"), "P1M"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "", listOf("weekly-pass"), "P1M"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "watermark-free-export", listOf("weekly-pass"), "P1M"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "plus-monthly", listOf("weekly-pass"), "P1M"))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("other_product", "monthly", listOf("weekly-pass"), "P1M"))
     }
 
     @Test
