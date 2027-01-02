@@ -162,11 +162,20 @@ class Siglip2ModelPackageManager @Inject constructor(
             require(!verifyInstalledStructure()) { "SigLIP2 model package is already installed" }
             checkNetworkPolicy(wifiOnly)
             modelsRoot.mkdirs()
-            val freeBytes = StatFs(context.filesDir.absolutePath).availableBytes
-            require(freeBytes >= REQUIRED_FREE_BYTES) {
-                "SigLIP2 needs at least ${formatBytes(REQUIRED_FREE_BYTES)} free for download and safe extraction; available ${formatBytes(freeBytes)}"
-            }
             stagingDir.deleteRecursively()
+            val archiveResumableBytes = resumableBytes(
+                archiveFile, archiveResumeMetadata, ARCHIVE_URL, ARCHIVE_BYTES,
+            )
+            val tokenizerResumableBytes = resumableBytes(
+                tokenizerFile, tokenizerResumeMetadata, TOKENIZER_URL, TOKENIZER_BYTES,
+            )
+            val remainingDownloadBytes =
+                (ARCHIVE_BYTES - archiveResumableBytes) + (TOKENIZER_BYTES - tokenizerResumableBytes)
+            val requiredFreeBytes = remainingDownloadBytes + MODEL_UNCOMPRESSED_BYTES + EXTRACTION_HEADROOM_BYTES
+            val freeBytes = StatFs(context.filesDir.absolutePath).availableBytes
+            require(freeBytes >= requiredFreeBytes) {
+                "SigLIP2 needs at least ${formatBytes(requiredFreeBytes)} additional free space for remaining download and safe extraction; available ${formatBytes(freeBytes)}"
+            }
             _state.value = Siglip2ModelPackageState(
                 downloading = true,
                 status = "Downloading Qualcomm SigLIP2 model archive",
@@ -458,7 +467,8 @@ class Siglip2ModelPackageManager @Inject constructor(
                 throw IOException("SHA-256 mismatch for downloaded SigLIP2 package component")
             }
             preservePartial = false
-            metadataFile.delete()
+            // Keep the verified source validator until the complete model package
+            // has been atomically installed; a retry can reuse this component.
         } catch (failure: Throwable) {
             if (!preservePartial) {
                 destination.delete()
@@ -598,6 +608,11 @@ class Siglip2ModelPackageManager @Inject constructor(
         }
     }
 
+    private fun resumableBytes(file: File, metadata: File, url: String, maximum: Long): Long {
+        if (!file.isFile || ModelDownloadManager.readResumeMetadata(metadata, url) == null) return 0L
+        return file.length().coerceIn(0L, maximum)
+    }
+
     private fun directoryBytes(directory: File): Long =
         if (!directory.exists()) 0L else directory.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
@@ -618,6 +633,8 @@ class Siglip2ModelPackageManager @Inject constructor(
         const val REQUIRED_FREE_BYTES = 3_500_000_000L
         const val INSTALLED_BYTES = 1_535_352_798L
         private const val MODEL_UNCOMPRESSED_BYTES = 1_500_989_759L
+        private const val EXTRACTION_HEADROOM_BYTES =
+            REQUIRED_FREE_BYTES - ARCHIVE_BYTES - TOKENIZER_BYTES - MODEL_UNCOMPRESSED_BYTES
         private const val BUFFER_SIZE = 1024 * 1024
         private const val PROGRESS_INTERVAL = 4L * 1024L * 1024L
         private val EXPECTED_MEMBERS = mapOf(
