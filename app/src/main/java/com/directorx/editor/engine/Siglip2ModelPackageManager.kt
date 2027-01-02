@@ -61,7 +61,7 @@ data class Siglip2ModelPackageState(
     val errorMessage: String? = null,
     val installedBytes: Long = 0L,
     val downloadedBytes: Long = 0L,
-    val totalBytes: Long = 0L,
+    val totalBytes: Long = Siglip2ModelPackageManager.ARCHIVE_BYTES + Siglip2ModelPackageManager.TOKENIZER_BYTES,
     val speedBytesPerSecond: Long = 0L,
     val etaSeconds: Long = -1L,
 )
@@ -78,6 +78,8 @@ class Siglip2ModelPackageManager @Inject constructor(
     private val installDir = File(modelsRoot, "siglip2")
     private val archiveFile = File(context.cacheDir, "siglip2-qualcomm-v070.zip.part")
     private val tokenizerFile = File(context.cacheDir, "siglip2-tokenizer.json.part")
+    private val archiveResumeMetadata = File(context.cacheDir, "siglip2-qualcomm-v070.zip.resume.meta")
+    private val tokenizerResumeMetadata = File(context.cacheDir, "siglip2-tokenizer.json.resume.meta")
     private val stagingDir = File(modelsRoot, ".siglip2-staging")
     private val previousInstallDir = File(modelsRoot, ".siglip2-previous")
     private val markerFile = File(installDir, ".verified-package")
@@ -160,14 +162,16 @@ class Siglip2ModelPackageManager @Inject constructor(
             require(!verifyInstalledStructure()) { "SigLIP2 model package is already installed" }
             checkNetworkPolicy(wifiOnly)
             modelsRoot.mkdirs()
-            val freeBytes = StatFs(context.filesDir.absolutePath).availableBytes
-            require(freeBytes >= REQUIRED_FREE_BYTES) {
-                "SigLIP2 needs at least ${formatBytes(REQUIRED_FREE_BYTES)} free for download and safe extraction; available ${formatBytes(freeBytes)}"
-            }
-            // Keep verified-length partial component files across WorkManager retries.
-            // downloadVerified resumes them with HTTP Range and revalidates the complete
-            // component SHA-256 before extraction/activation.
             stagingDir.deleteRecursively()
+            val archiveStagedBytes = stagedBytes(archiveFile, ARCHIVE_BYTES)
+            val tokenizerStagedBytes = stagedBytes(tokenizerFile, TOKENIZER_BYTES)
+            val remainingDownloadBytes =
+                (ARCHIVE_BYTES - archiveStagedBytes) + (TOKENIZER_BYTES - tokenizerStagedBytes)
+            val requiredFreeBytes = remainingDownloadBytes + MODEL_UNCOMPRESSED_BYTES + EXTRACTION_HEADROOM_BYTES
+            val freeBytes = StatFs(context.filesDir.absolutePath).availableBytes
+            require(freeBytes >= requiredFreeBytes) {
+                "SigLIP2 needs at least ${formatBytes(requiredFreeBytes)} additional free space for remaining download and safe extraction; available ${formatBytes(freeBytes)}"
+            }
             _state.value = Siglip2ModelPackageState(
                 downloading = true,
                 status = "Downloading Qualcomm SigLIP2 model archive",
@@ -211,6 +215,8 @@ class Siglip2ModelPackageManager @Inject constructor(
                 installAtomically(stagingDir, installDir)
                 archiveFile.delete()
                 tokenizerFile.delete()
+                archiveResumeMetadata.delete()
+                tokenizerResumeMetadata.delete()
                 refresh()
                 _state.update { it.copy(downloading = false, progress = 1f, status = "SigLIP2 model and tokenizer installed and verified", errorMessage = null) }
                 onProgress(1f, "SigLIP2 model package installed and verified")
@@ -222,8 +228,6 @@ class Siglip2ModelPackageManager @Inject constructor(
                         .exceptionOrNull() as? kotlinx.coroutines.CancellationException
                 }
                 val wasCancelled = cancellation != null
-                // Retain partial downloads for a retry. A component is discarded
-                // only when its server response or final pinned checksum is invalid.
                 stagingDir.deleteRecursively()
                 _state.update {
                     it.copy(
@@ -239,9 +243,6 @@ class Siglip2ModelPackageManager @Inject constructor(
                     throw cancellation
                 }
                 throw failure
-            } finally {
-                // Partial component files intentionally survive transient failures and
-                // cancellation; successful installation removes them above.
             }
         }
     }
@@ -250,12 +251,14 @@ class Siglip2ModelPackageManager @Inject constructor(
     fun storageBytesOnDisk(): Long =
         directoryBytes(installDir) + directoryBytes(stagingDir) + directoryBytes(previousInstallDir) +
             (if (archiveFile.isFile) archiveFile.length() else 0L) +
-            (if (tokenizerFile.isFile) tokenizerFile.length() else 0L)
+            (if (tokenizerFile.isFile) tokenizerFile.length() else 0L) +
+            (if (archiveResumeMetadata.isFile) archiveResumeMetadata.length() else 0L) +
+            (if (tokenizerResumeMetadata.isFile) tokenizerResumeMetadata.length() else 0L)
 
     suspend fun remove(): Long = operationMutex.withLock {
         withContext(Dispatchers.IO) {
             val bytes = deleteSiglip2PackageArtifacts(
-                listOf(installDir, stagingDir, previousInstallDir, archiveFile, tokenizerFile)
+                listOf(installDir, stagingDir, previousInstallDir, archiveFile, tokenizerFile, archiveResumeMetadata, tokenizerResumeMetadata)
             )
             refresh()
             bytes
@@ -275,204 +278,210 @@ class Siglip2ModelPackageManager @Inject constructor(
         totalPackageBytes: Long,
         onTransferProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
     ) {
+        val metadataFile = if (destination == archiveFile) archiveResumeMetadata else tokenizerResumeMetadata
         destination.parentFile?.mkdirs()
-        var offset = destination.takeIf { it.isFile }?.length() ?: 0L
-        if (offset > expectedBytes) {
+        var resumeMetadata = ModelDownloadManager.readResumeMetadata(metadataFile, sourceUrl)
+        var offset = if (destination.isFile && resumeMetadata != null) destination.length() else 0L
+        // A complete, pinned-size component can be reused even if the process
+        // stopped after its download completed but before metadata cleanup.
+        if (destination.isFile && destination.length() == expectedBytes) {
+            val digest = MessageDigest.getInstance("SHA-256")
+            destination.inputStream().buffered(BUFFER_SIZE).use { input ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count > 0) digest.update(buffer, 0, count)
+                }
+            }
+            if (digest.digest().toHex().equals(expectedSha256, ignoreCase = true)) {
+                onTransferProgress(completedBytesBefore + expectedBytes, totalPackageBytes)
+                val progress = progressStart + progressSpan
+                _state.update { it.copy(downloading = true, progress = progress, status = label) }
+                onProgress(progress, label)
+                return
+            }
             destination.delete()
+            metadataFile.delete()
+            resumeMetadata = null
             offset = 0L
         }
-        if (offset == expectedBytes) {
-            try {
-                verifyFile(destination, expectedBytes, expectedSha256)
-                onTransferProgress(completedBytesBefore + expectedBytes, totalPackageBytes)
-                return
-            } catch (_: Exception) {
-                destination.delete()
-                offset = 0L
-            }
+        if (offset == 0L || offset > expectedBytes) {
+            destination.delete()
+            metadataFile.delete()
+            resumeMetadata = null
+            offset = 0L
         }
 
-        // Restore persisted component bytes to WorkManager/Settings before the
-        // resumed request begins; these bytes were downloaded by an earlier attempt.
         if (offset > 0L) {
             onTransferProgress(completedBytesBefore + offset, totalPackageBytes)
             val fraction = (offset.toDouble() / expectedBytes.toDouble()).toFloat().coerceIn(0f, 1f)
-            val resumedProgress = progressStart + progressSpan * fraction
-            _state.update { it.copy(downloading = true, progress = resumedProgress, status = label) }
-            onProgress(resumedProgress, label)
+            val progress = progressStart + progressSpan * fraction
+            _state.update { it.copy(downloading = true, progress = progress, status = label) }
+            onProgress(progress, label)
         }
 
-        val connection = openHttpsFollowingRedirects(sourceUrl, offset)
+        fun open(rangeStart: Long): HttpURLConnection =
+            (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 30_000
+                readTimeout = 60_000
+                instanceFollowRedirects = true
+                requestMethod = "GET"
+                setRequestProperty("Accept-Encoding", "identity")
+                setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
+                if (rangeStart > 0L) {
+                    setRequestProperty("Range", "bytes=$rangeStart-")
+                    resumeMetadata?.validator?.let { setRequestProperty("If-Range", it) }
+                }
+            }
+
+        var connection = open(offset)
         activeConnection = connection
+        var preservePartial = true
         try {
             currentCoroutineContext().ensureActive()
-            val statusCode = connection.responseCode
-            val append: Boolean
-            when {
-                offset > 0L && statusCode == HttpURLConnection.HTTP_PARTIAL -> {
-                    val contentRange = connection.getHeaderField("Content-Range")
-                    val match = contentRange?.let {
-                        Regex("^bytes (\\d+)-(\\d+)/(\\d+)$").matchEntire(it.trim())
-                    }
-                    val rangeStart = match?.groupValues?.get(1)?.toLongOrNull()
-                    val rangeEnd = match?.groupValues?.get(2)?.toLongOrNull()
-                    val rangeTotal = match?.groupValues?.get(3)?.toLongOrNull()
-                    if (rangeStart != offset || rangeEnd != expectedBytes - 1L || rangeTotal != expectedBytes) {
+            connection.connect()
+            var statusCode = connection.responseCode
+            if (offset > 0L && statusCode == 416) {
+                connection.disconnect()
+                destination.delete()
+                metadataFile.delete()
+                resumeMetadata = null
+                offset = 0L
+                connection = open(0L)
+                activeConnection = connection
+                connection.connect()
+                statusCode = connection.responseCode
+            } else if (offset > 0L && statusCode == HttpURLConnection.HTTP_OK) {
+                // Range ignored or If-Range validator changed: replace, never append.
+                destination.delete()
+                metadataFile.delete()
+                resumeMetadata = null
+                offset = 0L
+            }
+
+            val responseTotal = when (statusCode) {
+                HttpURLConnection.HTTP_OK -> connection.contentLengthLong.takeIf { it > 0L }
+                HttpURLConnection.HTTP_PARTIAL -> {
+                    val total = try {
+                        ModelDownloadManager.validateContentRange(connection.getHeaderField("Content-Range"), offset)
+                    } catch (invalid: IOException) {
                         destination.delete()
-                        throw IOException("Server returned an invalid byte range for the pinned model component")
+                        metadataFile.delete()
+                        throw invalid
                     }
-                    append = true
-                }
-                statusCode == HttpURLConnection.HTTP_OK -> {
-                    // The origin ignored Range (or no partial existed): restart safely.
-                    offset = 0L
-                    append = false
-                }
-                statusCode == 416 && offset > 0L -> {
-                    val completeLength = connection.getHeaderField("Content-Range")
-                        ?.let { Regex("^bytes \\*/(\\d+)$").matchEntire(it.trim()) }
-                        ?.groupValues?.get(1)?.toLongOrNull()
-                    if (completeLength == expectedBytes && destination.length() == expectedBytes) {
-                        try {
-                            verifyFile(destination, expectedBytes, expectedSha256)
-                            onTransferProgress(completedBytesBefore + expectedBytes, totalPackageBytes)
-                            return
-                        } catch (verificationFailure: Exception) {
-                            // A full-length 416 response is only reusable when its
-                            // pinned digest passes. Delete corrupt bytes so the next
-                            // retry performs a clean GET instead of looping on 416.
-                            destination.delete()
-                            throw verificationFailure
-                        }
+                    require(total == expectedBytes) {
+                        destination.delete()
+                        metadataFile.delete()
+                        "Resumed SigLIP2 component size changed"
                     }
-                    // The origin's current object is shorter than this partial (or
-                    // its range metadata is invalid). Drop the stale prefix so the
-                    // next WorkManager attempt performs a clean, checksum-pinned GET.
-                    destination.delete()
-                    throw IOException("SigLIP2 host rejected the saved byte range; partial data was discarded")
+                    total
                 }
                 else -> throw IOException("Model host returned HTTP $statusCode")
             }
-            val contentLength = connection.contentLengthLong
-            val expectedResponseBytes = expectedBytes - offset
-            require(contentLength <= 0L || contentLength == expectedResponseBytes) {
+            require(statusCode == HttpURLConnection.HTTP_OK || statusCode == HttpURLConnection.HTTP_PARTIAL) {
+                "Unexpected HTTP status for SigLIP2 component"
+            }
+            require(responseTotal == null || responseTotal == expectedBytes) {
+                destination.delete()
+                metadataFile.delete()
                 "Model host returned an unexpected content length"
+            }
+            if (statusCode == HttpURLConnection.HTTP_PARTIAL && offset == 0L) {
+                destination.delete()
+                metadataFile.delete()
+                throw IOException("Unexpected partial response for SigLIP2 component")
+            }
+
+            val responseEtag = connection.getHeaderField("ETag")?.trim()
+                ?.takeIf { it.isNotBlank() && !it.startsWith("W/", ignoreCase = true) }
+            val responseValidator = responseEtag
+                ?: connection.getHeaderField("Last-Modified")?.trim()?.takeIf { it.isNotBlank() }
+            if (offset > 0L && responseValidator != null && responseValidator != resumeMetadata?.validator) {
+                destination.delete()
+                metadataFile.delete()
+                throw IOException("SigLIP2 remote component changed during resume")
+            }
+            val effectiveValidator = if (offset > 0L) resumeMetadata?.validator else responseValidator
+            if (effectiveValidator != null) {
+                ModelDownloadManager.writeResumeMetadata(metadataFile, sourceUrl, effectiveValidator, expectedBytes)
+            } else {
+                // No stable validator: retain no resumable identity, so a later
+                // retry deliberately starts from zero rather than splice versions.
+                metadataFile.delete()
             }
 
             val digest = MessageDigest.getInstance("SHA-256")
-            var total = 0L
-            if (append) {
-                destination.inputStream().buffered(BUFFER_SIZE).use { existing ->
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    while (true) {
-                        val count = existing.read(buffer)
-                        if (count < 0) break
-                        if (count > 0) digest.update(buffer, 0, count)
-                    }
-                }
-                total = offset
-            } else {
-                destination.delete()
-            }
-            BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
-                FileOutputStream(destination, append).use { fileOutput ->
-                    BufferedOutputStream(fileOutput, BUFFER_SIZE).use { output ->
+            var addedBytes = 0L
+            val outputFile = FileOutputStream(destination, offset > 0L)
+            try {
+                BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
+                    BufferedOutputStream(outputFile, BUFFER_SIZE).use { output ->
                         val buffer = ByteArray(BUFFER_SIZE)
                         while (true) {
                             currentCoroutineContext().ensureActive()
                             val count = input.read(buffer)
                             if (count < 0) break
-                            if (count == 0) continue
-                            total += count
-                            require(total <= expectedBytes) { "Download exceeded the pinned model size" }
-                            digest.update(buffer, 0, count)
+                            addedBytes += count
+                            if (offset + addedBytes > expectedBytes) {
+                                destination.delete()
+                                metadataFile.delete()
+                                throw IOException("Download exceeded the pinned model size")
+                            }
                             output.write(buffer, 0, count)
-                            onTransferProgress(completedBytesBefore + total, totalPackageBytes)
-                            if (total % PROGRESS_INTERVAL < count) {
-                                val fraction = (total.toDouble() / expectedBytes).toFloat().coerceIn(0f, 1f)
+                            val cumulative = offset + addedBytes
+                            onTransferProgress(completedBytesBefore + cumulative, totalPackageBytes)
+                            if (cumulative % PROGRESS_INTERVAL < count) {
+                                val fraction = (cumulative.toDouble() / expectedBytes).toFloat().coerceIn(0f, 1f)
                                 val progress = progressStart + progressSpan * fraction
                                 _state.update { it.copy(downloading = true, progress = progress, status = label) }
                                 onProgress(progress, label)
                             }
                         }
                         output.flush()
-                        fileOutput.fd.sync()
+                        outputFile.fd.sync()
                     }
                 }
+            } catch (failure: Throwable) {
+                runCatching { outputFile.close() }
+                runCatching { java.io.RandomAccessFile(destination, "rw").use { it.fd.sync() } }
+                throw failure
             }
-            require(total == expectedBytes) {
-                "Downloaded size mismatch: expected $expectedBytes, got $total"
+
+            val actualSize = destination.length()
+            if (actualSize != expectedBytes) {
+                destination.delete()
+                metadataFile.delete()
+                throw IOException("Downloaded size mismatch: expected $expectedBytes, got $actualSize")
+            }
+            destination.inputStream().buffered(BUFFER_SIZE).use { input ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count > 0) digest.update(buffer, 0, count)
+                }
             }
             val actualHash = digest.digest().toHex()
             if (!actualHash.equals(expectedSha256, ignoreCase = true)) {
                 destination.delete()
+                metadataFile.delete()
                 throw IOException("SHA-256 mismatch for downloaded SigLIP2 package component")
             }
+            preservePartial = false
+            // Keep the verified source validator until the complete model package
+            // has been atomically installed; a retry can reuse this component.
         } catch (failure: Throwable) {
-            // Preserve a bounded partial file only for retryable transport failures.
-            // Oversized/corrupt payloads are never reused.
-            if (destination.isFile && destination.length() > expectedBytes) destination.delete()
+            if (!preservePartial) {
+                destination.delete()
+                metadataFile.delete()
+            }
             throw failure
         } finally {
             if (activeConnection === connection) activeConnection = null
             connection.disconnect()
-        }
-    }
-
-    /**
-     * Follow redirects manually so a pinned HTTPS model URL can never be
-     * downgraded to clear-text HTTP by its CDN or object-storage redirect.
-     * The Range header is carried across each HTTPS hop unchanged.
-     */
-    private fun openHttpsFollowingRedirects(sourceUrl: String, rangeStart: Long): HttpURLConnection {
-        var currentUrl = sourceUrl
-        var redirects = 0
-        while (true) {
-            val url = URL(currentUrl)
-            require(url.protocol.equals("https", ignoreCase = true)) {
-                "Refusing a non-HTTPS SigLIP2 model URL"
-            }
-            val connection = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 30_000
-                readTimeout = 60_000
-                instanceFollowRedirects = false
-                requestMethod = "GET"
-                setRequestProperty("Accept-Encoding", "identity")
-                setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
-                if (rangeStart > 0L) setRequestProperty("Range", "bytes=$rangeStart-")
-            }
-            // Publish the connection before connect()/responseCode: both may block
-            // while DNS, TLS, or a redirect is in flight. This lets the Settings
-            // cancel action disconnect the actual in-progress request immediately.
-            activeConnection = connection
-            try {
-                connection.connect()
-                val status = connection.responseCode
-                if (status in 300..399) {
-                    val location = connection.getHeaderField("Location")
-                    connection.disconnect()
-                    if (activeConnection === connection) activeConnection = null
-                    if (location.isNullOrBlank()) {
-                        throw IOException("SigLIP2 model host redirected without a Location header")
-                    }
-                    if (++redirects > 5) throw IOException("Too many redirects while downloading SigLIP2")
-                    currentUrl = URL(url, location).toString()
-                    continue
-                }
-                if (status == 416 && rangeStart > 0L) {
-                    return connection
-                }
-                if (status !in 200..299) {
-                    connection.disconnect()
-                    if (activeConnection === connection) activeConnection = null
-                    throw IOException("SigLIP2 model host returned HTTP $status")
-                }
-                return connection
-            } catch (failure: Throwable) {
-                connection.disconnect()
-                if (activeConnection === connection) activeConnection = null
-                throw failure
-            }
         }
     }
 
@@ -603,6 +612,11 @@ class Siglip2ModelPackageManager @Inject constructor(
         }
     }
 
+    private fun stagedBytes(file: File, maximum: Long): Long {
+        if (!file.isFile || file.length() > maximum) return 0L
+        return file.length()
+    }
+
     private fun directoryBytes(directory: File): Long =
         if (!directory.exists()) 0L else directory.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
@@ -623,6 +637,8 @@ class Siglip2ModelPackageManager @Inject constructor(
         const val REQUIRED_FREE_BYTES = 3_500_000_000L
         const val INSTALLED_BYTES = 1_535_352_798L
         private const val MODEL_UNCOMPRESSED_BYTES = 1_500_989_759L
+        private const val EXTRACTION_HEADROOM_BYTES =
+            REQUIRED_FREE_BYTES - ARCHIVE_BYTES - TOKENIZER_BYTES - MODEL_UNCOMPRESSED_BYTES
         private const val BUFFER_SIZE = 1024 * 1024
         private const val PROGRESS_INTERVAL = 4L * 1024L * 1024L
         private val EXPECTED_MEMBERS = mapOf(
