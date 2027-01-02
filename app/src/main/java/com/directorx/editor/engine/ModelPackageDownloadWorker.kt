@@ -122,12 +122,10 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
                     }
                     siglip2RuntimeInstaller.refresh()
                     if (siglip2RuntimeInstaller.state.value.providerReady) {
-                        runCatching {
-                            siglip2RuntimeInstaller.validateModelInference(
-                                siglip2ModelPackageManager.modelRootPath(),
-                                siglip2ModelPackageManager.tokenizerPath(),
-                            )
-                        }
+                        siglip2RuntimeInstaller.validateModelInference(
+                            siglip2ModelPackageManager.modelRootPath(),
+                            siglip2ModelPackageManager.tokenizerPath(),
+                        )
                     }
                     true
                 }
