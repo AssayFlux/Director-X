@@ -52,6 +52,7 @@ PRODUCT_RE = re.compile(
 )
 # Excludes escaped apostrophes: contractions are translated as prose, then
 # Android's required backslash escaping is restored after translation.
+PRINTF_PLACEHOLDER_RE = re.compile(r"%(?:\\d+\\$)?[-+#0 ]*\\d*(?:\\.\\d+)?[a-zA-Z]")
 TRANSLATION_PLACEHOLDER_RE = re.compile(
     r"%(?:\d+\$)?[-+#0 ]*\d*(?:\.\d+)?[a-zA-Z]|%%|"
     r"\\(?:[ntr\\\" ]|u[0-9A-Fa-f]{4})|"
@@ -115,6 +116,20 @@ def translate_node_text(value: str | None, translator, cache: dict[str, str]) ->
         cursor = match.end()
     parts.append(translate_plain_segment(value[cursor:], translator))
     translated = "".join(parts)
+    # Argos can occasionally hallucinate printf-looking fragments (for example
+    # an extra "%s") inside otherwise translated prose. Such fragments would
+    # make Android String.format treat a non-parameter as a runtime argument.
+    # Keep exactly the source format arguments; discard only unexpected format
+    # tokens introduced by the translation engine. Validation remains strict.
+    expected = collections.Counter(PRINTF_PLACEHOLDER_RE.findall(value))
+    observed: collections.Counter[str] = collections.Counter()
+
+    def keep_expected_format_token(match: re.Match[str]) -> str:
+        token = match.group(0)
+        observed[token] += 1
+        return token if observed[token] <= expected[token] else ""
+
+    translated = PRINTF_PLACEHOLDER_RE.sub(keep_expected_format_token, translated)
     cache[value] = translated
     return translated
 
