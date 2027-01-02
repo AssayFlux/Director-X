@@ -689,7 +689,9 @@ fun SettingsScreen(
                         )
                         TextButton(onClick = {
                             activeModelDownloads.forEach { viewModel.cancelOptionalModelDownload(it.id) }
-                            if (siglip2Model.downloading) viewModel.cancelSiglip2ModelDownload()
+                            if (siglip2Model.downloading || siglip2Model.queued) {
+                                viewModel.cancelSiglip2ModelDownload()
+                            }
                         }) {
                             Text(stringResource(R.string.settings_ai_download_queue_cancel_all))
                         }
@@ -821,6 +823,13 @@ fun SettingsScreen(
                             else -> LocalDirectorXColors.current.warning
                         }
                     )
+                    (siglip2Model.errorMessage ?: siglip2Runtime.errorMessage)?.let { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LocalDirectorXColors.current.danger,
+                        )
+                    }
                     if (siglip2Runtime.installing) {
                         LinearProgressIndicator(
                             progress = { siglip2Runtime.progress.coerceIn(0f, 1f) },
