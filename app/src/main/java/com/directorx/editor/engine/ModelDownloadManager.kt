@@ -533,7 +533,10 @@ class ModelDownloadManager @Inject constructor(
             val published = if (targetFile.isFile) targetFile.length() else 0L
             val parent = targetFile.absoluteFile.parentFile
             val staged = parent?.listFiles()?.asSequence()
-                ?.filter { it.isFile && it.name.startsWith(targetFile.name + ".") && it.name.endsWith(".tmp") }
+                ?.filter {
+                    it.isFile && it.name.startsWith(targetFile.name + ".") &&
+                        (it.name.endsWith(".tmp") || it.name.endsWith(".download.part"))
+                }
                 ?.sumOf { it.length() } ?: 0L
             return if (Long.MAX_VALUE - published < staged) Long.MAX_VALUE else published + staged
         }
