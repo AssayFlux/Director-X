@@ -808,7 +808,7 @@ fun SettingsScreen(
                         !siglip2Runtime.deviceSupported -> stringResource(R.string.siglip2_status_unsupported_device)
                         !siglip2Runtime.installed -> stringResource(R.string.siglip2_status_runtime_not_installed)
                         !siglip2Runtime.providerReady -> stringResource(R.string.siglip2_status_provider_unavailable)
-                        siglip2Model.queued -> "Queued — waiting for download capacity or network"
+                        siglip2Model.queued -> stringResource(R.string.settings_ai_package_queued)
                         siglip2Model.downloading -> stringResource(R.string.siglip2_status_downloading_model, (siglip2Model.progress * 100).toInt())
                         !siglip2Model.installed -> stringResource(R.string.siglip2_status_model_not_installed)
                         siglip2Runtime.modelValidated -> stringResource(R.string.siglip2_status_inference_passed)
