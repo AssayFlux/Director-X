@@ -410,8 +410,10 @@ class Siglip2ModelPackageManager @Inject constructor(
                             val count = input.read(buffer)
                             if (count < 0) break
                             addedBytes += count
-                            require(offset + addedBytes <= expectedBytes) {
-                                "Download exceeded the pinned model size"
+                            if (offset + addedBytes > expectedBytes) {
+                                destination.delete()
+                                metadataFile.delete()
+                                throw IOException("Download exceeded the pinned model size")
                             }
                             output.write(buffer, 0, count)
                             val cumulative = offset + addedBytes
@@ -433,9 +435,10 @@ class Siglip2ModelPackageManager @Inject constructor(
                 throw failure
             }
 
-            preservePartial = false
-            require(destination.length() == expectedBytes) {
-                "Downloaded size mismatch: expected $expectedBytes, got ${destination.length()}"
+            if (destination.length() != expectedBytes) {
+                destination.delete()
+                metadataFile.delete()
+                throw IOException("Downloaded size mismatch: expected $expectedBytes, got ${destination.length()}")
             }
             destination.inputStream().buffered(BUFFER_SIZE).use { input ->
                 val buffer = ByteArray(BUFFER_SIZE)
@@ -452,6 +455,7 @@ class Siglip2ModelPackageManager @Inject constructor(
                 metadataFile.delete()
                 throw IOException("SHA-256 mismatch for downloaded SigLIP2 package component")
             }
+            preservePartial = false
             metadataFile.delete()
         } catch (failure: Throwable) {
             if (!preservePartial) {
