@@ -269,7 +269,7 @@ class ModelDownloadManager @Inject constructor(
                 coroutineContext.ensureActive()
                 moveFileReplacing(partialFile, request.targetFile)
                 metadataFile.delete()
-                onTransferProgress(offset, safeTotalBytes)
+                onTransferProgress(offset)
                 onProgress(((completedEstimateBytes + request.estimatedBytes).toDouble() / safeTotalBytes).toFloat().coerceIn(0f, 1f))
                 return SingleDownloadResult(actualBytes = offset)
             }
