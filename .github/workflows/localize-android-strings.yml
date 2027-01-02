@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Checkout Alpha
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: Alpha
           fetch-depth: 0
