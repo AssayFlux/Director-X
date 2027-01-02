@@ -192,7 +192,7 @@ The following tables are generated from `scripts/capability_registry.json`. They
 | HarfBuzz subtitle shaping engine | 10.2.0 | Complex-script shaping for libass subtitle rendering |
 | Google Play Feature Delivery | 2.1.0 | On-demand installation of the optional Qualcomm SigLIP2 runtime feature |
 | Qualcomm ONNX Runtime QNN Execution Provider | 2.7.0 | Optional Qualcomm QNN plugin for SigLIP2 W8A16 vision-language inference (optional on-demand) |
-| Qualcomm AI Runtime SDK | 2.51.0 | Optional Qualcomm HTP/NPU runtime for SigLIP2 W8A16 (optional on-demand; Qualcomm AI Hub Model License acceptance required) |
+| Qualcomm AI Runtime SDK | 2.53.0 | Optional Qualcomm HTP/NPU runtime for SigLIP2 W8A16 (optional on-demand; Qualcomm AI Hub Model License acceptance required) |
 | DJL Hugging Face Tokenizers | 0.40.0 | Optional offline tokenizer implementation and pinned 16 KB ARM64 native library for SigLIP2 text embeddings (optional on-demand) |
 <!-- capability-registry:dependencies:end -->
 
