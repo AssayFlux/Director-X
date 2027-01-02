@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression checks for the promoted FFmpeg Android ABI package policy."""
 
+import hashlib
 import json
 import re
 import unittest
@@ -27,7 +28,7 @@ class FfmpegAbiPolicyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         app_gradle = APP_GRADLE.read_text(encoding="utf-8")
-        match = re.search(r"val\\s+directorXMinSdk\\s*=\\s*(\\d+)", app_gradle)
+        match = re.search(r"val\s+directorXMinSdk\s*=\s*(\d+)", app_gradle)
         if match is None:
             raise AssertionError("app/build.gradle.kts must declare directorXMinSdk")
         cls.min_sdk = int(match.group(1))
@@ -58,8 +59,10 @@ class FfmpegAbiPolicyTest(unittest.TestCase):
                 f"{abi}: native binaries target API {api}, above app minSdk {self.min_sdk}",
             )
 
-            self.assertEqual(set(RUNTIME_LIBRARIES), set(manifest.get("librariesSha256", {})))
-            self.assertEqual(set(RUNTIME_LIBRARIES), set(manifest.get("librariesSoname", {})))
+            hashes = manifest.get("librariesSha256", {})
+            sonames = manifest.get("librariesSoname", {})
+            self.assertEqual(set(RUNTIME_LIBRARIES), set(hashes))
+            self.assertEqual(set(RUNTIME_LIBRARIES), set(sonames))
             config_path = (
                 ROOT / "app/src/main/cpp/third_party/ffmpeg" / abi / "include/config.h"
             )
@@ -71,15 +74,14 @@ class FfmpegAbiPolicyTest(unittest.TestCase):
                 f"{abi}: configure provenance does not match manifest API",
             )
             for component in RUNTIME_LIBRARIES:
-                expected = manifest["librariesSha256"][component]
-                library = package_dir / f"lib{component}.so"
-                self.assertTrue(library.is_file(), f"{abi}: missing {library.name}")
+                expected = hashes[component]
                 self.assertRegex(expected, r"^[0-9a-f]{64}$")
-                self.assertEqual(
-                    expected,
-                    manifest["librariesSha256"][component],
-                    f"{abi}/{component}: malformed SHA-256",
-                )
+                library = package_dir / f"lib{component}.so"
+                soname = package_dir / sonames[component]
+                self.assertTrue(library.is_file(), f"{abi}: missing {library.name}")
+                self.assertTrue(soname.is_file(), f"{abi}: missing loader SONAME {soname.name}")
+                self.assertEqual(expected, hashlib.sha256(library.read_bytes()).hexdigest())
+                self.assertEqual(expected, hashlib.sha256(soname.read_bytes()).hexdigest())
 
         first = manifests[0]
         for manifest in manifests[1:]:
