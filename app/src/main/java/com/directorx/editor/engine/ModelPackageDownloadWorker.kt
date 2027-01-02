@@ -64,15 +64,20 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
             manager.createNotificationChannel(NotificationChannel(channel, "AI model downloads", NotificationManager.IMPORTANCE_LOW))
         }
         setForeground(ForegroundInfo(notificationId, notification(pkg, 0L, pkg.expectedBytes, channel)))
-        setProgress(
-            workDataOf(
-                ModelPackageRegistry.KEY_BYTES_DOWNLOADED to 0L,
-                ModelPackageRegistry.KEY_TOTAL_BYTES to pkg.expectedBytes,
-                ModelPackageRegistry.KEY_PROGRESS to 0f,
-                ModelPackageRegistry.KEY_SPEED_BPS to 0L,
-                ModelPackageRegistry.KEY_ETA_SECONDS to -1L,
+        // Do not erase WorkManager's persisted progress on retry. The download
+        // managers publish the retained partial byte count before issuing a Range
+        // request, so Settings can restore the real transfer position.
+        if (runAttemptCount == 0) {
+            setProgress(
+                workDataOf(
+                    ModelPackageRegistry.KEY_BYTES_DOWNLOADED to 0L,
+                    ModelPackageRegistry.KEY_TOTAL_BYTES to pkg.expectedBytes,
+                    ModelPackageRegistry.KEY_PROGRESS to 0f,
+                    ModelPackageRegistry.KEY_SPEED_BPS to 0L,
+                    ModelPackageRegistry.KEY_ETA_SECONDS to -1L,
+                )
             )
-        )
+        }
         val startedAt = SystemClock.elapsedRealtime()
         var previousBytes = 0L
         var previousTime = startedAt
