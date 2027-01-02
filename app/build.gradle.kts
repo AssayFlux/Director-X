@@ -316,6 +316,12 @@ android {
             // Keep one shared runtime library in the APK; Java APIs remain from
             // onnxruntime-android and the Sherpa JNI bridge links to that SONAME.
             pickFirsts += "**/libonnxruntime.so"
+            // The Play App Bundle contains the ARM64-only SigLIP2 dynamic
+            // feature. Filter non-ARM64 native payloads from the base module
+            // for this bundle task so bundletool sees the same ABI set.
+            if (isPlayBundleTask) {
+                excludes += listOf("**/armeabi-v7a/**", "**/x86/**", "**/x86_64/**")
+            }
         }
     }
     namespace = "com.directorx.editor"
