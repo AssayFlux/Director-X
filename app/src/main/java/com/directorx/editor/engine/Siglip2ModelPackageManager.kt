@@ -300,7 +300,6 @@ class Siglip2ModelPackageManager @Inject constructor(
                 }
             }
             if (digest.digest().toHex().equals(expectedSha256, ignoreCase = true)) {
-                metadataFile.delete()
                 onTransferProgress(completedBytesBefore + expectedBytes, totalPackageBytes)
                 val progress = progressStart + progressSpan
                 _state.update { it.copy(downloading = true, progress = progress, status = label) }
@@ -446,10 +445,11 @@ class Siglip2ModelPackageManager @Inject constructor(
                 throw failure
             }
 
-            if (destination.length() != expectedBytes) {
+            val actualSize = destination.length()
+            if (actualSize != expectedBytes) {
                 destination.delete()
                 metadataFile.delete()
-                throw IOException("Downloaded size mismatch: expected $expectedBytes, got ${destination.length()}")
+                throw IOException("Downloaded size mismatch: expected $expectedBytes, got $actualSize")
             }
             destination.inputStream().buffered(BUFFER_SIZE).use { input ->
                 val buffer = ByteArray(BUFFER_SIZE)
