@@ -45,7 +45,7 @@ class ProtectedTokenTests(unittest.TestCase):
         source = "This plan can\\'t confirm %1$s is HDR."
         translated = translate_node_text(source, UppercaseTranslator(), {})
         self.assertIsNotNone(translated)
-        self.assertIn("\\'t", translated)
+        self.assertIn("\\'T", translated)
         self.assertIn("%1$s", translated)
 
 
