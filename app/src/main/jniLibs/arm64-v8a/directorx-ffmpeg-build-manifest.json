@@ -4,20 +4,20 @@
   "ffmpegRelease": "9.1.git",
   "sourceTreeSha": "5815bd7d937b75fda5fc9233dfdaf8dae28d387e",
   "ndkVersion": "27.3.13750724",
-  "androidApi": 26,
+  "androidApi": 31,
   "licenseProfile": "LGPL-only; GPL/version3/nonfree disabled; libass ISC; FreeType FTL; FriBidi LGPL-2.1+; HarfBuzz MIT/ISC",
   "autodetect": false,
   "network": false,
   "librariesSha256": {
-    "avutil": "6825f6bf32ebb023cc855d467a9e21ddee84734770bc922f35db356e30316071",
-    "swresample": "1bd1789a072d91aa544e546b5f5fcba552567568d4c973cca817399801e8eb89",
-    "swscale": "e23f12ccaea56cc41180c0470ef67bdf49f288dd77516dcdc4cf404ad7763469",
-    "avcodec": "43ba75748f001640fb492d25f60fa0fd6c1a09639c11fcd457263f6fb17058be",
-    "avformat": "6e83c63e72570feae40c5c478336b8982d6b7edaa8d5dd2ceede475f65b470c9",
-    "avfilter": "d868541ad1992216947760769a16d14d252d9f3f6c9fe6915a4d211a5f2bc0df",
-    "ass": "d26039cbad1c280c4421ff964fa98ccaa6cca028a65552bcb17f30425ffb4ed2",
-    "freetype": "c678286bdbdd4ddb7084e850047cb15d31e3fe644c36c3493ec9ad22642ee50a",
-    "fribidi": "8cb617b09f46cd438dfddf4f192120b3600be4ac620652d7de184854f01d1cc7"
+    "avutil": "06a8b95cf6513515ab51ede9a1c89a90f11c1e84a0a635c525435c4764b2378f",
+    "swresample": "7969ebcb91eaaeee0b22a3a415a082419b85c31f1118fbae4d85854cc15eee3a",
+    "swscale": "7fb3540174f28dc42e9430a9893e6023415f8ce2e706b195d043c21604e8b10c",
+    "avcodec": "9907d8e884903d3996186f007229c9edbd07d6f9e5a142f230ca7909f444ff05",
+    "avformat": "cd6d4c96af66b6966c8e20c65817395f72aae6e084bf319f8824ae8e5cd78159",
+    "avfilter": "1ec98f40ae76af6e758bf12124f69f14c0f365dc7d22ea82287fac4b8b682379",
+    "ass": "62ff22b1330fbe62583c08c5aa9410aa41f82df93450ed2b5359c4a22cae0810",
+    "freetype": "8963387d5d21e28fc2849ddbd088b9a0d6e0ce6c129afa4b5e4637d108be02f8",
+    "fribidi": "8781e11b4cd31c149f3e0d673fa2dacc2d6b8ffe9bc1e33821f936c22e1ef979"
   },
   "librariesSoname": {
     "avutil": "libavutil.so",
@@ -45,5 +45,5 @@
     "harfbuzzVersion": "10.2.0",
     "harfbuzzSha256": "620e3468faec2ea8685d32c46a58469b850ef63040b3565cde05959825b48227"
   },
-  "configureCommand": "/home/runner/work/Director-X/Director-X/third_party/Media/Codecs/FFmpeg/configure --prefix=/home/runner/work/Director-X/Director-X/build/ffmpeg-android/arm64-v8a/install --target-os=android --arch=aarch64 --cpu=armv8-a --enable-cross-compile --sysroot=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/sysroot --cc=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang --cxx=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ --ar=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar --ranlib=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib --strip=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --nm=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm --enable-shared --disable-static --enable-pic --disable-programs --disable-doc --disable-debug --disable-autodetect --disable-network --disable-x86asm --disable-gpl --disable-version3 --disable-nonfree --enable-avutil --enable-swresample --enable-swscale --enable-avcodec --enable-avformat --enable-avfilter --enable-libass --enable-filter=subtitles --enable-filter=ass --extra-cflags=-fPIC\\ -DANDROID\\ -D__ANDROID_API__=26\\ -I/home/runner/work/Director-X/Director-X/build/ffmpeg-android/arm64-v8a/subtitle-deps/include --extra-ldflags=-L/home/runner/work/Director-X/Director-X/build/ffmpeg-android/arm64-v8a/subtitle-deps/lib\\ -Wl\\,-z\\,max-page-size=16384\\ -Wl\\,-z\\,common-page-size=16384"
+  "configureCommand": "/home/runner/work/Director-X/Director-X/third_party/Media/Codecs/FFmpeg/configure --prefix=/home/runner/work/Director-X/Director-X/build/ffmpeg-android/arm64-v8a/install --target-os=android --arch=aarch64 --cpu=armv8-a --enable-cross-compile --sysroot=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/sysroot --cc=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang --cxx=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang++ --ar=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar --ranlib=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib --strip=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --nm=/usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm --enable-shared --disable-static --enable-pic --disable-programs --disable-doc --disable-debug --disable-autodetect --disable-network --disable-x86asm --disable-gpl --disable-version3 --disable-nonfree --enable-avutil --enable-swresample --enable-swscale --enable-avcodec --enable-avformat --enable-avfilter --enable-libass --enable-filter=subtitles --enable-filter=ass --extra-cflags=-fPIC\\ -DANDROID\\ -D__ANDROID_API__=31\\ -I/home/runner/work/Director-X/Director-X/build/ffmpeg-android/arm64-v8a/subtitle-deps/include --extra-ldflags=-L/home/runner/work/Director-X/Director-X/build/ffmpeg-android/arm64-v8a/subtitle-deps/lib\\ -Wl\\,-z\\,max-page-size=16384\\ -Wl\\,-z\\,common-page-size=16384"
 }
