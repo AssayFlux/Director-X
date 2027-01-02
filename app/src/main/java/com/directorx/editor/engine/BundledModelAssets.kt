@@ -163,9 +163,9 @@ object BundledModelAssets {
         val unavailable = mutableListOf<String>()
         val coroutineContext = currentCoroutineContext()
         val root = context.applicationContext.filesDir
-        // Model payloads are immutable within an installed app version, but the
-        // marker never bypasses digest verification. A versionCode bump invalidates
-        // the marker and causes a verified re-extraction from the packaged assets.
+        // The marker is published only after every packaged payload passes its pinned
+        // SHA-256 check. A versionCode bump invalidates it and triggers full verification
+        // during repair; model engines retain their own validation before inference.
         val installMarker = File(root, "bundled-model-assets-v${BuildConfig.VERSION_CODE}")
         // The marker records each immutable payload's size and modification time.
         // App-private files cannot be changed by other apps; inference engines still run

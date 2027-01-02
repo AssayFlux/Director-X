@@ -81,3 +81,12 @@ The five optional AI packages (LaMa-Dilated, Udnie, RIFE 4.9, Real-ESRGAN x4plus
 - The worker runs in the foreground and displays an ongoing notification for long-running transfers.
 - Cancellation cancels the unique WorkManager request. Transient failures receive up to three WorkManager attempts; the user can enqueue another retry after a terminal failure. Final model files are still checksum-verified and atomically published by the existing package manager.
 - Optional model transfers now retain a stable, bounded partial file and resume only when a strong ETag or Last-Modified validator is saved for the exact source URL. Requests use HTTPS `Range` plus `If-Range`; `206 Content-Range` must match the saved offset and total. Ignored ranges, stale validators, 416 responses or missing validators safely restart the component from byte zero. The complete file is length/checksum-verified before atomic publication. WorkManager retries can reuse valid partials after process interruption. User-controlled pause is not implemented; cancel and retry remain available. Device/network acceptance is still pending.
+
+
+## First-launch extraction, progress and storage
+
+The base AAB still contains exactly the reviewed 17 payloads. On first launch, the app copies them into private app storage and verifies every pinned SHA-256 before publishing the install marker. The editor now exposes a live extraction progress bar with byte and file counts; failed payloads remain visible as an attention state and prevent marker publication, so the next launch retries the incomplete install.
+
+The marker records the app version plus each installed file's length and modification time. When those private files still match the marker, later cold starts avoid re-reading and hashing the full model bundle. Individual inference engines continue to validate the model/checksum contract before activation. Settings → Project Storage reports bundled model bytes separately from optional downloads and user media.
+
+Android storage preflight uses `StorageManager.getAllocatableBytes()` where supported, falling back to filesystem usable space if the storage service cannot provide an allocation estimate. App-bundle language splits are disabled so a user changing the per-app language does not depend on downloading a separate language split.

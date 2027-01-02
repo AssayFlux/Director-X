@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Enforce Gradle as Director X's only runtime release-version source.
+"""Enforce version.properties as Director X's canonical runtime release-version source.
 
 Also refuses a CHANGELOG.md version section that has no git tag, other than the
-version Gradle is about to release, so the public record never lists a release
-nobody can download.
+version currently being prepared, so the public record never lists an unreleased build.
 """
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP_VERSION_RESOURCE = re.compile(r'<string\s+name=["\']app_version["\']')
 CHANGELOG_VERSION = re.compile(r"^## v(\d+\.\d+\.\d+)\s*$", re.MULTILINE)
-GRADLE_VERSION_NAME = re.compile(r'^\s*versionName\s*=\s*"([^"]+)"', re.MULTILINE)
+VERSION_PROPERTIES_NAME = re.compile(r"^versionName\s*=\s*(\S+)\s*$", re.MULTILINE)
 
 
 class ReleaseIdentityError(RuntimeError):
@@ -56,10 +55,10 @@ def untagged_changelog_versions(root: Path, tags: set[str] | None = None) -> lis
     versions = CHANGELOG_VERSION.findall(changelog.read_text(encoding="utf-8"))
     if not versions:
         return []
-    gradle = root / "app" / "build.gradle.kts"
+    properties = root / "version.properties"
     releasing = None
-    if gradle.is_file():
-        match = GRADLE_VERSION_NAME.search(gradle.read_text(encoding="utf-8"))
+    if properties.is_file():
+        match = VERSION_PROPERTIES_NAME.search(properties.read_text(encoding="utf-8"))
         releasing = match.group(1) if match else None
     known = git_tags(root) if tags is None else tags
     return [version for version in versions if f"v{version}" not in known and version != releasing]
@@ -89,9 +88,9 @@ def run_self_test() -> None:
         strings.write_text('<resources><string name="app_name">ClearCut</string></resources>', encoding="utf-8")
         verify_release_identity(root, tags=set())
 
-        # The version Gradle is releasing may be untagged; an older section may not.
-        gradle = root / "app" / "build.gradle.kts"
-        gradle.write_text('android {\n    defaultConfig {\n        versionName = "1.2.0"\n    }\n}\n', encoding="utf-8")
+        # The version in version.properties may be untagged; an older section may not.
+        properties = root / "version.properties"
+        properties.write_text("versionName=1.2.0\nversionCode=42\n", encoding="utf-8")
         changelog = root / "CHANGELOG.md"
         changelog.write_text("## Unreleased\n\n## v1.2.0\n\n## v1.1.0\n\n## v1.0.0\n", encoding="utf-8")
         verify_release_identity(root, tags={"v1.0.0", "v1.1.0"})

@@ -64,6 +64,7 @@ jobs:
           done
           python scripts/generate_capability_registry.py --check
           python scripts/verify_release_artifacts.py --self-test
+          python scripts/release_identity.py --self-test
           python scripts/check_16kb_alignment.py --self-test
 
   backend:

@@ -161,11 +161,15 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("tokenizerExpectedBytes = 2_480_466L", gradle)
         self.assertIn("output.fd.sync()", gradle)
 
-    def test_bundled_model_fast_path_rechecks_pinned_digests(self):
+    def test_bundled_model_fast_path_uses_metadata_and_install_repairs_verify_digests(self):
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
-        self.assertIn("The marker is only a performance hint", installer)
+        self.assertIn("The marker records each immutable payload's size and modification time", installer)
+        self.assertIn("file.lastModified()", installer)
+        self.assertIn("file.length()", installer)
+        self.assertIn("val fingerprint = markerFingerprint(root)", installer)
         self.assertIn("(payload.sha256 == null || sha256(target) == payload.sha256)", installer)
         self.assertIn("if (installMarker.exists()) installMarker.delete()", installer)
+        self.assertNotIn("payloads.all { payload ->", installer)
 
     def test_bundled_model_replacement_is_synced_and_rollback_safe(self):
         installer = self.read("app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt")
