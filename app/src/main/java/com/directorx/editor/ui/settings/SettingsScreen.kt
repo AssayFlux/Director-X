@@ -669,7 +669,7 @@ fun SettingsScreen(
                 SettingsTile(
                     icon = Icons.Default.Download,
                     accent = LocalDirectorXColors.current.accent,
-                    label = stringResource(R.string.settings_ai_download_queue_label, queueDownloadCount)
+                    label = stringResource(R.string.settings_ai_download_queue_label, queueDownloadCount),
                     description = stringResource(R.string.settings_ai_download_queue_description, formatStorageBytes(queueDownloadedBytes), formatStorageBytes(queueTotalBytes))
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
