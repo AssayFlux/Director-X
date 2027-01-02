@@ -120,6 +120,8 @@ Real-time developer notifications are signals, not proof. Re-fetch the purchase 
 
 The source integration uses Firebase identity and callable backend functions for account preparation and purchase verification. Before enabling paid access, verify the exact deployed Functions code, Firestore rules, App Check, runtime service identity, least-privilege IAM and logging/retention configuration.
 
+The Android callable client reads `DIRECTORX_FIREBASE_FUNCTIONS_REGION` at build time and defaults to `us-central1`. The backend currently exports its callables in `us-central1` (`FUNCTION_REGION` in `backend/functions/src/index.ts`). Keep the protected GitHub environment secret `DIRECTORX_FIREBASE_FUNCTIONS_REGION` aligned with the deployed backend region; the signed-release and Firebase/Billing audit workflows probe `getMyEntitlements` in that region and reject an HTTP 404. Do not change the client region without deploying the backend functions in the same region.
+
 The Functions runtime identity requires only the Android Publisher operations actually used by the deployed code, including subscription/one-time purchase lookup and the relevant acknowledgement/consumption actions. Pub/Sub permissions and RTDN subscriptions must cover subscription, voided-purchase and one-time-product notifications as applicable.
 
 ## Operational acceptance
