@@ -244,6 +244,17 @@ class ModelDownloadManager @Inject constructor(
             tempFile.delete()
             offset = 0L
         }
+        // Publish the persisted prefix immediately so Settings restores an accurate
+        // byte count while the server is negotiating the resumed HTTP request.
+        if (offset > 0L) {
+            onTransferProgress(offset)
+            val resumedEstimate = (offset.toDouble() / request.estimatedBytes.coerceAtLeast(1L).toDouble() *
+                request.estimatedBytes.toDouble()).toLong().coerceIn(0L, request.estimatedBytes)
+            val resumedProgress = (completedEstimateBytes.toDouble() + resumedEstimate.toDouble()) /
+                safeTotalBytes.toDouble()
+            onProgress(resumedProgress.toFloat().coerceIn(0f, 0.99f))
+        }
+
         val connection = try {
             openHttpsFollowingRedirects(
                 initialUrl = request.url,
