@@ -267,8 +267,9 @@ class ModelDownloadManager @Inject constructor(
                     val rangeStart = match?.groupValues?.get(1)?.toLongOrNull()
                     val rangeEnd = match?.groupValues?.get(2)?.toLongOrNull()
                     val rangeTotal = match?.groupValues?.get(3)?.toLongOrNull()
-                    if (rangeStart != offset || rangeEnd != rangeTotal?.minus(1L) ||
-                        rangeTotal !in request.minimumBytes..request.maxBytes) {
+                    if (rangeStart != offset || rangeTotal == null ||
+                        rangeEnd != rangeTotal - 1L ||
+                        rangeTotal < request.minimumBytes || rangeTotal > request.maxBytes) {
                         // Discard an unusable partial so the WorkManager retry falls
                         // back to a clean full GET instead of repeating a bad range.
                         tempFile.delete()
