@@ -46,6 +46,17 @@ object ModelPackageRegistry {
 
     fun downloadedBytesValue(data: Data, fallback: Long, resetWhenMissing: Boolean): Long =
         data.getLong(KEY_BYTES_DOWNLOADED, if (resetWhenMissing) 0L else fallback)
+
+    fun shouldPublishProgress(
+        nowMs: Long,
+        lastUpdateMs: Long,
+        downloadedBytes: Long,
+        lastDownloadedBytes: Long,
+        progress: Float,
+    ): Boolean =
+        progress >= 1f ||
+            nowMs - lastUpdateMs >= 250L ||
+            downloadedBytes - lastDownloadedBytes >= 256L * 1024L
 }
 
 @HiltWorker
@@ -73,10 +84,12 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
             manager.createNotificationChannel(NotificationChannel(channel, "AI model downloads", NotificationManager.IMPORTANCE_LOW))
         }
         val startedAt = SystemClock.elapsedRealtime()
-        var previousBytes = 0L
-        var previousTime = startedAt
+        var speedSampleBytes = 0L
+        var speedSampleTime = startedAt
         var hasSpeedSample = false
         var speed = 0L
+        var lastProgressUpdateBytes = 0L
+        var lastProgressUpdateTime = startedAt
         var lastNotification = 0L
         var lastTotalBytes = pkg.expectedBytes
         val report: (Long, Long, String?) -> Unit = { bytes, totalBytes, currentFile ->
@@ -85,24 +98,42 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
             lastTotalBytes = total
             val progress = (downloaded.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
             val now = SystemClock.elapsedRealtime()
-            val delta = (downloaded - previousBytes).coerceAtLeast(0L)
-            val elapsed = (now - previousTime).coerceAtLeast(1L)
-            if (hasSpeedSample && delta > 0L) speed = delta * 1_000L / elapsed
-            previousBytes = downloaded
-            previousTime = now
-            hasSpeedSample = true
+            if (!hasSpeedSample) {
+                speedSampleBytes = downloaded
+                speedSampleTime = now
+                hasSpeedSample = true
+            } else if (now - speedSampleTime >= 500L ||
+                downloaded - speedSampleBytes >= 512L * 1024L
+            ) {
+                val delta = (downloaded - speedSampleBytes).coerceAtLeast(0L)
+                val elapsed = (now - speedSampleTime).coerceAtLeast(1L)
+                if (delta > 0L) speed = delta * 1_000L / elapsed
+                speedSampleBytes = downloaded
+                speedSampleTime = now
+            }
             val eta = if (speed > 0L) (total - downloaded) / speed else -1L
-            setProgressAsync(
-                workDataOf(
-                    ModelPackageRegistry.KEY_BYTES_DOWNLOADED to downloaded,
-                    ModelPackageRegistry.KEY_TOTAL_BYTES to total,
-                    ModelPackageRegistry.KEY_PROGRESS to progress,
-                    ModelPackageRegistry.KEY_SPEED_BPS to speed,
-                    ModelPackageRegistry.KEY_ETA_SECONDS to eta,
-                    ModelPackageRegistry.KEY_CURRENT_FILE to (currentFile ?: pkg.label),
+            if (ModelPackageRegistry.shouldPublishProgress(
+                    now,
+                    lastProgressUpdateTime,
+                    downloaded,
+                    lastProgressUpdateBytes,
+                    progress,
                 )
-            )
-            if (now - lastNotification >= 1_000L) {
+            ) {
+                setProgressAsync(
+                    workDataOf(
+                        ModelPackageRegistry.KEY_BYTES_DOWNLOADED to downloaded,
+                        ModelPackageRegistry.KEY_TOTAL_BYTES to total,
+                        ModelPackageRegistry.KEY_PROGRESS to progress,
+                        ModelPackageRegistry.KEY_SPEED_BPS to speed,
+                        ModelPackageRegistry.KEY_ETA_SECONDS to eta,
+                        ModelPackageRegistry.KEY_CURRENT_FILE to (currentFile ?: pkg.label),
+                    )
+                )
+                lastProgressUpdateBytes = downloaded
+                lastProgressUpdateTime = now
+            }
+            if (now - lastNotification >= 1_000L || progress >= 1f) {
                 manager.notify(notificationId, notification(pkg, downloaded, total, channel))
                 lastNotification = now
             }
