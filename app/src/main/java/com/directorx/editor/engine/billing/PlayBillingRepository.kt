@@ -265,9 +265,9 @@ class PlayBillingRepository @Inject constructor(
             // enters the Plus/Pro tier mapping.
             val watermarkOffer = subscriptionDetails.flatMap { details ->
                 details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
-                    if (!isWatermarkFreeSubscriptionOffer(details.productId, offer.basePlanId, offer.offerTags) ||
-                        offer.offerId != null
-                    ) return@mapNotNull null
+                    if (!isWatermarkFreeSubscriptionOffer(details.productId, offer.basePlanId, offer.offerTags)) {
+                        return@mapNotNull null
+                    }
                     BillingWatermarkOffer(
                         productId = details.productId,
                         basePlanId = offer.basePlanId,
