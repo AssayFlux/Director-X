@@ -81,6 +81,38 @@ class ModelDistributionPolicyTests(unittest.TestCase):
         self.assertIn("- name: Publish diagnostic reports", workflow)
         self.assertIn("- name: Run QA instrumentation suite on Android 15", workflow)
 
+    def test_manual_release_workflows_fetch_only_base_aab_lfs_payloads_and_alias_api_37(self):
+        required_lfs_payloads = (
+            "Models/Audio/SileroVAD/model.onnx",
+            "Models/Audio/YAMNet/lite-model_yamnet_tflite_1.tflite",
+            "Models/Vision/EfficientDetLite0/efficientdet_lite0_int8.tflite",
+            "Models/Vision/PoseLandmarkerLite/pose_landmarker_lite.task",
+            "Models/Speech/WhisperTinyMultilingual/encoder_model.onnx",
+            "Models/Speech/WhisperTinyMultilingual/decoder_model.onnx",
+            "Models/Speech/SherpaTts/Kokoro/model.onnx",
+            "Models/Speech/SherpaTts/Kokoro/voices.bin",
+            "Models/Speech/SherpaTts/Kokoro/tokens.txt",
+            "Models/Speech/SherpaTts/Piper/model.onnx",
+            "Models/Speech/SherpaTts/Piper/tokens.txt",
+            "Models/Speech/SherpaTts/lexicon-en-us.txt",
+            "Models/Segmentation/Sam21HieraTiny/**",
+            "Models/Segmentation/SelfieSegmenter/**",
+        )
+        for relative in (
+            ".github/workflows/release-aab.yml",
+            ".github/workflows/firebase-billing-symbol-audit.yml",
+        ):
+            workflow = self.read(relative)
+            self.assertIn("lfs: false", workflow)
+            self.assertIn("git lfs pull --include=", workflow)
+            self.assertNotIn("lfs: true", workflow)
+            self.assertIn('ln -sfn android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"', workflow)
+            self.assertIn('test -s "$ANDROID_SDK_ROOT/platforms/android-37/android.jar"', workflow)
+            for payload in required_lfs_payloads:
+                self.assertIn(payload, workflow, f"{relative} must fetch packaged payload {payload}")
+            for optional in ("Models/Inpainting/LamaDilated", "Models/Vision/SigLIP2W8A16", "Models/Language/Granite3.3-2B-Instruct"):
+                self.assertNotIn(optional, workflow)
+
     def test_backend_job_checks_locked_dependencies_and_typescript_tests(self):
         workflow = self.read(".github/workflows/code-quality.yml")
         backend_job = workflow.split("  backend:", 1)[1].split("  android:", 1)[0]
