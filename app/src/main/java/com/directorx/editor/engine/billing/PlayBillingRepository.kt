@@ -32,7 +32,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 internal fun isWatermarkFreeSubscriptionOffer(productId: String, basePlanId: String): Boolean =
-    productId == "directorx" && basePlanId == "watermark-free-export"
+    productId == "watermark-free-export" && basePlanId == "weekly-pass"
 
 internal fun billingQueryFailureMessage(
     responseCode: Int,
@@ -89,7 +89,7 @@ class PlayBillingRepository @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val connectionMutex = Mutex()
-    private val supportedProductIds = setOf("directorx")
+    private val supportedProductIds = setOf("directorx", "watermark-free-export")
     private val state = MutableStateFlow(MembershipState(backendConfigured = backend.isConfigured))
     val membershipState: StateFlow<MembershipState> = state.asStateFlow()
 
@@ -98,10 +98,10 @@ class PlayBillingRepository @Inject constructor(
             result.responseCode == BillingClient.BillingResponseCode.OK && purchases != null ->
                 purchases.forEach { purchase ->
                     scope.launch {
-                        if (purchase.productsList.any { it.productId == "watermark_free_export" }) {
-                            processRentalPurchase(purchase)
-                        } else {
+                        if (purchase.productsList.any { it.productId in supportedProductIds }) {
                             processPurchase(purchase)
+                        } else if (purchase.productsList.any { it.productId == "watermark_free_export" }) {
+                            processRentalPurchase(purchase)
                         }
                     }
                 }
@@ -225,6 +225,10 @@ class PlayBillingRepository @Inject constructor(
                     QueryProductDetailsParams.Product.newBuilder()
                         .setProductId("directorx")
                         .setProductType(BillingClient.ProductType.SUBS)
+                        .build(),
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId("watermark-free-export")
+                        .setProductType(BillingClient.ProductType.SUBS)
                         .build()
                 )).build()
             val subscriptionDetails = suspendCancellableCoroutine { continuation ->
@@ -257,8 +261,8 @@ class PlayBillingRepository @Inject constructor(
                 }
             }.distinctBy { it.productId to it.basePlanId }
 
-            // The watermark-only base plan shares the directorx subscription product,
-            // but is deliberately excluded from Plus/Pro tier offers.
+            // The watermark-only subscription is a separate Play product and never
+            // enters the Plus/Pro tier mapping.
             val watermarkOffer = subscriptionDetails.flatMap { details ->
                 details.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
                     if (!isWatermarkFreeSubscriptionOffer(details.productId, offer.basePlanId) ||
@@ -373,7 +377,7 @@ class PlayBillingRepository @Inject constructor(
                 ?: error("The monthly watermark-free export plan is not currently available in Google Play.")
             val owned = queryOwnedPurchases().filter { purchase ->
                 purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                    purchase.productsList.any { it.productId == "directorx" }
+                    purchase.productsList.any { it.productId == "watermark-free-export" }
             }
             if (owned.isNotEmpty()) {
                 error("An existing Director X subscription is associated with this Play account. Manage it in Google Play instead of replacing it with the watermark-only plan.")
