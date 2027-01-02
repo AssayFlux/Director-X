@@ -11,6 +11,7 @@ on:
       - 'app/src/main/AndroidManifest.xml'
       - 'siglip2runtime/build.gradle.kts'
       - 'siglip2runtime/src/**'
+      - 'scripts/capability_registry.json'
 
 permissions:
   contents: write
