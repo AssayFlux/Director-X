@@ -26,6 +26,31 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+
+internal fun recoverInterruptedSiglip2Install(target: File, backup: File, targetIsValid: Boolean): Boolean {
+    if (!backup.exists()) return false
+    if (targetIsValid) {
+        backup.deleteRecursively()
+        return true
+    }
+    if (target.exists()) target.deleteRecursively()
+    return backup.renameTo(target)
+}
+
+internal fun deleteSiglip2PackageArtifacts(paths: List<File>): Long {
+    val bytesBefore = paths.sumOf { path ->
+        if (path.isFile) path.length()
+        else if (path.isDirectory) path.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        else 0L
+    }
+    paths.forEach { path ->
+        require(path.deleteRecursively() || !path.exists()) {
+            "Could not completely remove SigLIP2 package artifact: ${path.name}"
+        }
+    }
+    return bytesBefore
+}
+
 data class Siglip2ModelPackageState(
     val installed: Boolean = false,
     val downloading: Boolean = false,
@@ -52,6 +77,7 @@ class Siglip2ModelPackageManager @Inject constructor(
     private val archiveFile = File(context.cacheDir, "siglip2-qualcomm-v070.zip.part")
     private val tokenizerFile = File(context.cacheDir, "siglip2-tokenizer.json.part")
     private val stagingDir = File(modelsRoot, ".siglip2-staging")
+    private val previousInstallDir = File(modelsRoot, ".siglip2-previous")
     private val markerFile = File(installDir, ".verified-package")
 
     @Volatile private var activeConnection: HttpURLConnection? = null
@@ -99,6 +125,9 @@ class Siglip2ModelPackageManager @Inject constructor(
     }
 
     fun refresh() {
+        if (!_state.value.downloading) {
+            recoverInterruptedSiglip2Install(installDir, previousInstallDir, verifyInstalledStructure())
+        }
         val installed = verifyInstalledStructure()
         _state.update {
             it.copy(
@@ -211,15 +240,15 @@ class Siglip2ModelPackageManager @Inject constructor(
 
     /** Includes verified install files and interrupted staging/archive files for storage disclosure. */
     fun storageBytesOnDisk(): Long =
-        directoryBytes(installDir) + directoryBytes(stagingDir) +
+        directoryBytes(installDir) + directoryBytes(stagingDir) + directoryBytes(previousInstallDir) +
             (if (archiveFile.isFile) archiveFile.length() else 0L) +
             (if (tokenizerFile.isFile) tokenizerFile.length() else 0L)
 
     suspend fun remove(): Long = operationMutex.withLock {
         withContext(Dispatchers.IO) {
-            val bytes = directoryBytes(installDir)
-            val removed = installDir.deleteRecursively()
-            require(removed || !installDir.exists()) { "Could not completely remove the SigLIP2 package" }
+            val bytes = deleteSiglip2PackageArtifacts(
+                listOf(installDir, stagingDir, previousInstallDir, archiveFile, tokenizerFile)
+            )
             refresh()
             bytes
         }
@@ -367,16 +396,15 @@ class Siglip2ModelPackageManager @Inject constructor(
     }
 
     private fun installAtomically(staging: File, target: File) {
-        val backup = File(modelsRoot, ".siglip2-previous")
-        backup.deleteRecursively()
+        previousInstallDir.deleteRecursively()
         if (target.exists()) {
-            require(target.renameTo(backup)) { "Could not stage the previous SigLIP2 installation" }
+            require(target.renameTo(previousInstallDir)) { "Could not stage the previous SigLIP2 installation" }
         }
         if (!staging.renameTo(target)) {
-            if (backup.exists()) backup.renameTo(target)
+            if (previousInstallDir.exists()) previousInstallDir.renameTo(target)
             throw IOException("Could not atomically activate the verified SigLIP2 package")
         }
-        backup.deleteRecursively()
+        previousInstallDir.deleteRecursively()
     }
 
     private fun verifyInstalledStructure(): Boolean {
