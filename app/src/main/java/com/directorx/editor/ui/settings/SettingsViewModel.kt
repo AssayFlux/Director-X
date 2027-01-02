@@ -521,8 +521,12 @@ class SettingsViewModel @Inject constructor(
                             list.map { item ->
                                 if (item.id != packageInfo.id) item else item.copy(
                                     downloading = active,
-                                    progress = work?.progress?.getFloat(ModelPackageRegistry.KEY_PROGRESS, item.progress) ?: item.progress,
-                                    downloadedBytes = work?.progress?.getLong(ModelPackageRegistry.KEY_BYTES_DOWNLOADED, item.downloadedBytes) ?: item.downloadedBytes,
+                                    progress = work?.let {
+                                        ModelPackageRegistry.progressValue(it.progress, item.progress, active)
+                                    } ?: item.progress,
+                                    downloadedBytes = work?.let {
+                                        ModelPackageRegistry.downloadedBytesValue(it.progress, item.downloadedBytes, active)
+                                    } ?: item.downloadedBytes,
                                     totalBytes = work?.progress?.getLong(ModelPackageRegistry.KEY_TOTAL_BYTES, item.expectedBytes) ?: item.expectedBytes,
                                     speedBytesPerSecond = work?.progress?.getLong(ModelPackageRegistry.KEY_SPEED_BPS, 0L) ?: 0L,
                                     etaSeconds = work?.progress?.getLong(ModelPackageRegistry.KEY_ETA_SECONDS, -1L) ?: -1L,
