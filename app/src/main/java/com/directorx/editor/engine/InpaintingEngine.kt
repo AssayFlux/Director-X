@@ -507,6 +507,8 @@ class InpaintingEngine @Inject constructor(
             } finally {
                 tempDir.deleteRecursively()
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLog.e(TAG, "Video inpainting failed", e)
             null
