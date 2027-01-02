@@ -13,11 +13,11 @@ test("only exact Play product/base-plan pairs map to tiers", () => {
   assert.equal(configuredTier("unknown","monthly"),null);
 });
 test("watermark-only monthly subscription is distinct from Plus and Pro tiers", () => {
-  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "any-configured-base-plan"), true);
-  assert.equal(isWatermarkFreeSubscription("directorx", "plus-monthly"), false);
-  assert.equal(isWatermarkFreeSubscription("directorx", "pro-monthly"), false);
-  assert.equal(isWatermarkFreeSubscription("directorx", "any-base-plan"), false);
-  assert.equal(configuredTier("watermark-free-export", "any-configured-base-plan"), null);
+  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "monthly", ["weekly-pass"]), true);
+  assert.equal(isWatermarkFreeSubscription("directorx", "plus-monthly", ["weekly-pass"]), false);
+  assert.equal(isWatermarkFreeSubscription("directorx", "pro-monthly", ["weekly-pass"]), false);
+  assert.equal(isWatermarkFreeSubscription("directorx", "monthly", ["weekly-pass"]), false);\n  assert.equal(isWatermarkFreeSubscription("watermark-free-export", "monthly", ["other-tag"]), false);
+  assert.equal(configuredTier("watermark-free-export", "monthly"), null);
 });
 
 test("72-hour pass accepts exact Play rent option or normal buy fallback only", async () => {
