@@ -28,6 +28,10 @@ class ModelPackageRegistryTest {
 
         assertTrue(worker.contains("ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC"))
         assertTrue(manifest.contains("android.permission.FOREGROUND_SERVICE_DATA_SYNC"))
+        assertTrue(
+            Regex("android.permission.FOREGROUND_SERVICE_DATA_SYNC[^>]*").find(manifest)
+                ?.value?.contains("maxSdkVersion") == false,
+        )
         assertTrue(manifest.contains("androidx.work.impl.foreground.SystemForegroundService"))
         assertTrue(manifest.contains('android:foregroundServiceType="dataSync"'))
     }
