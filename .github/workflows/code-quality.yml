@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - Alpha
+  pull_request:
+    branches:
+      - Alpha
   workflow_dispatch:
     inputs:
       trusted_gradle_verification_refresh:
