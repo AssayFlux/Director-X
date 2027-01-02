@@ -34,6 +34,21 @@ import kotlin.coroutines.resumeWithException
 internal fun isWatermarkFreeSubscriptionOffer(productId: String, basePlanId: String, offerTags: List<String>): Boolean =
     productId == "watermark-free-export" && "weekly-pass" in offerTags
 
+internal fun subscriptionConflictMessage(requestedProductId: String, ownedProductIds: Collection<String>): String? {
+    val supportedOwnedProducts = ownedProductIds.filter {
+        it == "directorx" || it == "watermark-free-export"
+    }.toSet()
+    return when (requestedProductId) {
+        "directorx" -> if ("watermark-free-export" in supportedOwnedProducts) {
+            "A watermark-free export subscription is already active on this Play account. Manage it in Google Play before changing plans."
+        } else null
+        "watermark-free-export" -> if (supportedOwnedProducts.isNotEmpty()) {
+            "An existing Director X subscription is associated with this Play account. Manage it in Google Play before starting the watermark-only plan."
+        } else null
+        else -> null
+    }
+}
+
 internal fun billingQueryFailureMessage(
     responseCode: Int,
     okResponseCode: Int,
@@ -311,11 +326,10 @@ class PlayBillingRepository @Inject constructor(
                 purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
                     purchase.productsList.any { product -> product.productId in supportedProductIds }
             }
-            if (allOwnedSubscriptions.any { purchase ->
-                    purchase.productsList.any { product -> product.productId == "watermark-free-export" }
-                }) {
-                error("A watermark-free export subscription is already active on this Play account. Manage it in Google Play before changing plans.")
-            }
+            subscriptionConflictMessage(
+                requestedProductId = productId,
+                ownedProductIds = allOwnedSubscriptions.flatMap { purchase -> purchase.productsList.map { it.productId } },
+            )?.let(::error)
             val owned = allOwnedSubscriptions.filter { purchase ->
                 purchase.productsList.any { it.productId == "directorx" }
             }
@@ -387,9 +401,10 @@ class PlayBillingRepository @Inject constructor(
                 purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
                     purchase.productsList.any { it.productId in supportedProductIds }
             }
-            if (owned.isNotEmpty()) {
-                error("An existing Director X subscription is associated with this Play account. Manage it in Google Play before starting the watermark-only plan.")
-            }
+            subscriptionConflictMessage(
+                requestedProductId = "watermark-free-export",
+                ownedProductIds = owned.flatMap { purchase -> purchase.productsList.map { it.productId } },
+            )?.let(::error)
             val params = BillingFlowParams.newBuilder()
                 .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
                 .setProductDetailsParamsList(listOf(
