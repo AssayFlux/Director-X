@@ -110,7 +110,7 @@ class ModelDownloadManager @Inject constructor(
                 val needsNetwork = missingFiles.isNotEmpty()
                 // Cached model files require no additional storage. For partial
                 // installs, budget only the assets that still need downloading.
-                if (needsNetwork) ensureStorageAvailable(missingFiles)
+                if (needsNetwork) ensureStorageAvailable(missingFiles, appContext)
                 if (needsNetwork && !isNetworkAvailable()) {
                     throw OfflineNetworkException(
                         "A validated internet connection is required to download models"
@@ -752,7 +752,7 @@ class ModelDownloadManager @Inject constructor(
             }
         }
 
-        private fun ensureStorageAvailable(files: List<ModelFile>) {
+        private fun ensureStorageAvailable(files: List<ModelFile>, context: Context) {
             val missing = files.filterNot {
                 isValidModelFile(
                     file = it.targetFile,
@@ -783,16 +783,25 @@ class ModelDownloadManager @Inject constructor(
                 root
             }.distinctBy { it.canonicalPath }
             if (existingRoots.isEmpty()) return
-            val storageManager = appContext.getSystemService(StorageManager::class.java)
+            val storageManager = context.getSystemService(StorageManager::class.java)
             val requiredWithHeadroom = saturatingAdd(neededBytes, STORAGE_HEADROOM_BYTES)
-            val limitingAllocatableBytes = existingRoots.minOf { root ->
-                val fallbackAvailableBytes = runCatching {
-                    StatFs(root.absolutePath).availableBytes
-                }.getOrDefault(0L)
+            val filesRoot = context.filesDir.canonicalPath
+            val cacheRoot = context.cacheDir.canonicalPath
+            val targetsUseInternalStorage = existingRoots.all { root ->
+                val path = root.canonicalPath
+                path == filesRoot || path.startsWith(filesRoot + File.separator) ||
+                    path == cacheRoot || path.startsWith(cacheRoot + File.separator)
+            }
+            // Every current model package is app-private. UUID_DEFAULT identifies
+            // the internal volume that hosts filesDir/cacheDir; use per-path StatFs
+            // only if a future package targets another volume.
+            val allocatableBytes = if (targetsUseInternalStorage) {
                 runCatching {
-                    storageManager?.getAllocatableBytes(storageManager.getUuidForPath(root))
-                        ?: fallbackAvailableBytes
-                }.getOrElse { fallbackAvailableBytes }
+                    storageManager?.getAllocatableBytes(StorageManager.UUID_DEFAULT)
+                }.getOrNull()
+            } else null
+            val limitingAllocatableBytes = allocatableBytes ?: existingRoots.minOf { root ->
+                runCatching { StatFs(root.absolutePath).availableBytes }.getOrDefault(0L)
             }
             if (limitingAllocatableBytes < requiredWithHeadroom) {
                 throw IOException("Not enough free storage for the complete model download set")
