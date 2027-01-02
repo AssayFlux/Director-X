@@ -26,6 +26,7 @@ object ModelPackageRegistry {
     const val KEY_SPEED_BPS = "speed_bytes_per_second"
     const val KEY_ETA_SECONDS = "eta_seconds"
     const val KEY_ERROR = "error"
+    const val KEY_CURRENT_FILE = "current_file"
     val PACKAGES = listOf(
         Package("lama", "LaMa-Dilated object removal", 182_781_794L),
         Package("udnie", "Udnie style transfer", 6_728_029L),
