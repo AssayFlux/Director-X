@@ -277,13 +277,9 @@ class Siglip2ModelPackageManager @Inject constructor(
         destination.parentFile?.mkdirs()
         var resumeMetadata = ModelDownloadManager.readResumeMetadata(metadataFile, sourceUrl)
         var offset = if (destination.isFile && resumeMetadata != null) destination.length() else 0L
-        if (offset == 0L || offset > expectedBytes) {
-            destination.delete()
-            metadataFile.delete()
-            resumeMetadata = null
-            offset = 0L
-        }
-        if (offset == expectedBytes && destination.isFile) {
+        // A complete, pinned-size component can be reused even if the process
+        // stopped after its download completed but before metadata cleanup.
+        if (destination.isFile && destination.length() == expectedBytes) {
             val digest = MessageDigest.getInstance("SHA-256")
             destination.inputStream().buffered(BUFFER_SIZE).use { input ->
                 val buffer = ByteArray(BUFFER_SIZE)
@@ -302,6 +298,12 @@ class Siglip2ModelPackageManager @Inject constructor(
                 onProgress(progress, label)
                 return
             }
+            destination.delete()
+            metadataFile.delete()
+            resumeMetadata = null
+            offset = 0L
+        }
+        if (offset == 0L || offset > expectedBytes) {
             destination.delete()
             metadataFile.delete()
             resumeMetadata = null
