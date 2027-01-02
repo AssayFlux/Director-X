@@ -609,8 +609,9 @@ class Siglip2ModelPackageManager @Inject constructor(
     }
 
     private fun resumableBytes(file: File, metadata: File, url: String, maximum: Long): Long {
-        if (!file.isFile || ModelDownloadManager.readResumeMetadata(metadata, url) == null) return 0L
-        return file.length().coerceIn(0L, maximum)
+        if (!file.isFile || file.length() > maximum ||
+            ModelDownloadManager.readResumeMetadata(metadata, url) == null) return 0L
+        return file.length()
     }
 
     private fun directoryBytes(directory: File): Long =
