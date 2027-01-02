@@ -766,12 +766,11 @@ class ModelDownloadManager @Inject constructor(
                 val parent = request.targetFile.absoluteFile.parentFile
                 val partial = parent?.let { File(it, "${request.targetFile.name}.resume.tmp") }
                 val metadata = parent?.let { File(it, "${request.targetFile.name}.resume.meta") }
-                val resumableBytes = if (partial != null && partial.isFile && metadata != null &&
-                    readResumeMetadata(metadata, request.url) != null &&
-                    partial.length() <= request.maxBytes) {
-                    partial.length()
-                } else 0L
-                saturatingAdd(total, (request.maxBytes - resumableBytes).coerceAtLeast(0L))
+                // Existing staging bytes already occupy storage even when their
+                // validator is stale and the downloader must discard/restart them.
+                val stagedBytes = if (partial != null && partial.isFile &&
+                    partial.length() <= request.maxBytes) partial.length() else 0L
+                saturatingAdd(total, (request.maxBytes - stagedBytes).coerceAtLeast(0L))
             }
             val existingRoots = missing.mapNotNull { request ->
                 var root: File? = request.targetFile.absoluteFile.parentFile
