@@ -3,6 +3,7 @@ package com.directorx.editor.engine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class ModelPackageRegistryTest {
     @Test
@@ -11,6 +12,22 @@ class ModelPackageRegistryTest {
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(ids.containsAll(setOf("lama", "udnie", "rife", "upscale", "modnet", "siglip2")))
         assertTrue(ModelPackageRegistry.PACKAGES.all { it.expectedBytes > 0L && it.label.isNotBlank() })
+    }
+
+
+    @Test
+    fun modelDownloadsDeclareTheAndroidDataSyncForegroundServiceType() {
+        val repositoryRoot = generateSequence(File("").absoluteFile) { it.parentFile }
+            .firstOrNull { File(it, "app/src/main/AndroidManifest.xml").isFile }
+            ?: error("Could not locate the Android application manifest")
+        val worker = File(
+            repositoryRoot,
+            "app/src/main/java/com/directorx/editor/engine/ModelPackageDownloadWorker.kt",
+        ).readText()
+        val manifest = File(repositoryRoot, "app/src/main/AndroidManifest.xml").readText()
+
+        assertTrue(worker.contains("ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC"))
+        assertTrue(manifest.contains("android.permission.FOREGROUND_SERVICE_DATA_SYNC"))
     }
 
     @Test
