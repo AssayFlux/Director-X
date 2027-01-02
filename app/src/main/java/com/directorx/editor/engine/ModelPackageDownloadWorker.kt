@@ -76,6 +76,7 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
         val startedAt = SystemClock.elapsedRealtime()
         var previousBytes = 0L
         var previousTime = startedAt
+        var hasReportedTransferBaseline = false
         var speed = 0L
         var lastNotification = 0L
         var lastTotalBytes = pkg.expectedBytes
@@ -85,11 +86,18 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
             lastTotalBytes = total
             val progress = (downloaded.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
             val now = SystemClock.elapsedRealtime()
-            val delta = (downloaded - previousBytes).coerceAtLeast(0L)
+            // The first callback may include bytes retained from a prior process.
+            // Establish a baseline instead of reporting those old bytes as new network speed.
+            val delta = if (hasReportedTransferBaseline) {
+                (downloaded - previousBytes).coerceAtLeast(0L)
+            } else {
+                0L
+            }
             val elapsed = (now - previousTime).coerceAtLeast(1L)
             if (delta > 0L) speed = delta * 1_000L / elapsed
             previousBytes = downloaded
             previousTime = now
+            hasReportedTransferBaseline = true
             val eta = if (speed > 0L) (total - downloaded) / speed else -1L
             setProgressAsync(
                 workDataOf(
