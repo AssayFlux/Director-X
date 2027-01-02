@@ -130,6 +130,9 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // Keep the exact manifest-pinned DJL ELF. AGP's release strip step
+            // otherwise changes its bytes after the source SHA-256 verification.
+            keepDebugSymbols += setOf("**/libdjl_tokenizer.so")
         }
     }
     buildTypes {
