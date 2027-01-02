@@ -591,6 +591,19 @@ class SettingsViewModel @Inject constructor(
     fun removeOptionalModel(id: String) {
         if (modelWorkInfos.value[id]?.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED)) return
         viewModelScope.launch {
+            // The cached observer is polled every second; recheck WorkManager
+            // immediately before deletion so a just-enqueued download cannot
+            // publish a model after the user has requested its removal.
+            val workActive = withContext(Dispatchers.IO) {
+                workManager.getWorkInfosForUniqueWork(ModelPackageRegistry.workName(id)).get()
+                    .any { it.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED) }
+            }
+            if (workActive) {
+                _projectStorage.update {
+                    it.copy(feedbackMessage = "Cancel the model download before removing this package.")
+                }
+                return@launch
+            }
             val modelFile = when (id) {
                 "lama" -> File(appContext.filesDir, "models/inpainting/lama_dilated.onnx")
                 "udnie" -> File(appContext.filesDir, "models/style-transfer/udnie-9.onnx")
