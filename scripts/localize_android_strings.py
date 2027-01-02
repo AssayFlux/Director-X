@@ -119,6 +119,29 @@ def translate_node_text(value: str | None, translator, cache: dict[str, str]) ->
     return translated
 
 
+def translate_resource_tree(root: ET.Element, translator, cache: dict[str, str]) -> None:
+    def walk(element: ET.Element, parent_tag: str | None = None) -> None:
+        if not isinstance(element.tag, str):
+            return
+        translatable = element.attrib.get("translatable", "true").lower() != "false"
+        is_value = element.tag == "string" or (
+            element.tag == "item" and parent_tag in {"plurals", "string-array", "array"}
+        )
+        if translatable and is_value:
+            element.text = translate_node_text(element.text, translator, cache)
+
+        for child in list(element):
+            # xliff:g contains a runtime placeholder/example and must remain literal.
+            is_xliff_placeholder = (
+                isinstance(child.tag, str) and
+                (child.tag == "g" or child.tag.endswith("}g"))
+            )
+            if not is_xliff_placeholder:
+                walk(child, element.tag)
+            child.tail = translate_node_text(child.tail, translator, cache)
+
+    walk(root)
+
 def validate_translation(source_root: ET.Element, target_root: ET.Element, locale: str) -> None:
     source_values = resource_values(source_root)
     target_values = resource_values(target_root)
