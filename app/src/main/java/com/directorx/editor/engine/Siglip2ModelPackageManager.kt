@@ -163,7 +163,7 @@ class Siglip2ModelPackageManager @Inject constructor(
             checkNetworkPolicy(wifiOnly)
             modelsRoot.mkdirs()
             stagingDir.deleteRecursively()
-            val archiveResumableBytes = resumableBytes(
+            val archiveResumableBytes = stagedBytes(
                 archiveFile, archiveResumeMetadata, ARCHIVE_URL, ARCHIVE_BYTES,
             )
             val tokenizerResumableBytes = resumableBytes(
@@ -617,8 +617,7 @@ class Siglip2ModelPackageManager @Inject constructor(
     }
 
     private fun resumableBytes(file: File, metadata: File, url: String, maximum: Long): Long {
-        if (!file.isFile || file.length() > maximum ||
-            ModelDownloadManager.readResumeMetadata(metadata, url) == null) return 0L
+        if (!file.isFile || file.length() > maximum) return 0L
         return file.length()
     }
 
