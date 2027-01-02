@@ -17,6 +17,9 @@ import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Properties
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.coroutineContext
@@ -181,9 +184,9 @@ class ModelDownloadManager @Inject constructor(
         val canonical = targetFile.absoluteFile
         val parent = canonical.parentFile
         parent?.listFiles { f ->
-            f.name.startsWith("${canonical.name}.") &&
-                (f.name.endsWith(".tmp") || f.name.endsWith(".download.part"))
+            f.name.startsWith("${canonical.name}.") && f.name.endsWith(".tmp")
         }?.forEach { runCatching { it.delete() } }
+        parent?.let { File(it, "${canonical.name}.resume.meta").delete() }
         return if (canonical.exists()) canonical.delete() else false
     }
 
@@ -236,170 +239,221 @@ class ModelDownloadManager @Inject constructor(
             throw IOException("Failed to create model directory: ${targetDir.absolutePath}")
         }
 
-        // Stable sibling partial file survives worker/process interruption. It is
-        // never exposed as the installed model; only a fully verified file is renamed.
-        val tempFile = File(targetDir, "${request.targetFile.name}.download.part")
-        var offset = if (tempFile.isFile) tempFile.length() else 0L
-        if (offset > request.maxBytes) {
-            tempFile.delete()
-            offset = 0L
-        }
-        // Publish the persisted prefix immediately so Settings restores an accurate
-        // byte count while the server is negotiating the resumed HTTP request.
-        if (offset > 0L) {
-            onTransferProgress(offset)
-            val resumedEstimate = (offset.toDouble() / request.estimatedBytes.coerceAtLeast(1L).toDouble() *
-                request.estimatedBytes.toDouble()).toLong().coerceIn(0L, request.estimatedBytes)
-            val resumedProgress = (completedEstimateBytes.toDouble() + resumedEstimate.toDouble()) /
-                safeTotalBytes.toDouble()
-            onProgress(resumedProgress.toFloat().coerceIn(0f, 0.99f))
+        // A deterministic staging name survives WorkManager retries and process death.
+        // It is never visible as an installed model until the complete file is verified
+        // and atomically moved to targetFile.
+        val partialFile = File(targetDir, "${request.targetFile.name}.resume.tmp")
+        val metadataFile = File(targetDir, "${request.targetFile.name}.resume.meta")
+        if (partialFile.exists() && partialFile.length() > request.maxBytes) {
+            partialFile.delete()
+            metadataFile.delete()
         }
 
-        val connection = try {
-            openHttpsFollowingRedirects(
+        var resumeMetadata = readResumeMetadata(metadataFile, request.url)
+        var offset = if (partialFile.isFile && resumeMetadata != null) partialFile.length() else 0L
+        if (offset == 0L) {
+            partialFile.delete()
+            metadataFile.delete()
+        }
+        val knownCompletedLength = resumeMetadata?.totalBytes
+        if (offset > 0L && knownCompletedLength != null && offset == knownCompletedLength) {
+            val completeAndValid = runCatching {
+                validateDownloadedFile(partialFile, request.minimumBytes, knownCompletedLength, request.displayName)
+                if (request.sha256 != null) {
+                    val actualHash = sha256OfCancellable(partialFile)
+                    check(actualHash == request.sha256.lowercase()) { "Checksum mismatch for ${request.displayName}" }
+                }
+            }.isSuccess
+            if (completeAndValid) {
+                syncFileData(partialFile)
+                coroutineContext.ensureActive()
+                moveFileReplacing(partialFile, request.targetFile)
+                metadataFile.delete()
+                onTransferProgress(offset)
+                onProgress(((completedEstimateBytes + request.estimatedBytes).toDouble() / safeTotalBytes).toFloat().coerceIn(0f, 1f))
+                return SingleDownloadResult(actualBytes = offset)
+            }
+            partialFile.delete()
+            metadataFile.delete()
+            resumeMetadata = null
+            offset = 0L
+        }
+        if (offset > 0L) {
+            onTransferProgress(offset)
+            val totalForProgress = (resumeMetadata?.totalBytes ?: request.maxBytes).coerceAtLeast(1L)
+            val ratio = offset.toDouble() / totalForProgress.toDouble()
+            val estimated = (ratio * request.estimatedBytes).toLong().coerceIn(0L, request.estimatedBytes)
+            onProgress(
+                ((completedEstimateBytes.toDouble() + estimated.toDouble()) / safeTotalBytes.toDouble())
+                    .toFloat().coerceIn(0f, 0.99f)
+            )
+        }
+        var connection: HttpURLConnection? = null
+        var preservePartialOnFailure = true
+        try {
+            connection = openHttpsFollowingRedirects(
                 initialUrl = request.url,
                 connectTimeoutMs = connectTimeoutMs,
                 readTimeoutMs = readTimeoutMs,
                 displayName = request.displayName,
                 rangeStart = offset.takeIf { it > 0L },
+                ifRange = resumeMetadata?.validator,
             )
-        } catch (error: Exception) {
-            throw error
-        }
 
-        try {
-            val responseCode = connection.responseCode
-            // A 206 response tells us the complete object length even when the
-            // origin omits Content-Length. Keep that authoritative length through
-            // the copy so a truncated, unhashed response cannot be published.
-            var expectedObjectBytes: Long? = null
-            val append = when {
-                offset > 0L && responseCode == HttpURLConnection.HTTP_PARTIAL -> {
-                    val header = connection.getHeaderField("Content-Range")
-                    val match = header?.let {
-                        Regex("^bytes (\\d+)-(\\d+)/(\\d+)$").matchEntire(it.trim())
-                    }
-                    val rangeStart = match?.groupValues?.get(1)?.toLongOrNull()
-                    val rangeEnd = match?.groupValues?.get(2)?.toLongOrNull()
-                    val rangeTotal = match?.groupValues?.get(3)?.toLongOrNull()
-                    if (rangeStart != offset || rangeTotal == null ||
-                        rangeEnd != rangeTotal - 1L ||
-                        rangeTotal < request.minimumBytes || rangeTotal > request.maxBytes) {
-                        // Discard an unusable partial so the WorkManager retry falls
-                        // back to a clean full GET instead of repeating a bad range.
-                        tempFile.delete()
-                        throw IOException("Server returned an invalid byte range for ${request.displayName}")
-                    }
-                    expectedObjectBytes = rangeTotal
-                    true
-                }
-                responseCode == HttpURLConnection.HTTP_OK -> {
-                    // Server does not support byte ranges: restart from byte zero.
-                    offset = 0L
-                    tempFile.delete()
-                    false
-                }
-                responseCode == 416 && offset >= request.minimumBytes && offset <= request.maxBytes -> {
-                    val unsatisfiedRange = connection.getHeaderField("Content-Range")
-                    val completeLength = unsatisfiedRange?.let {
-                        Regex("^bytes \\*/(\\d+)$").matchEntire(it.trim())?.groupValues?.get(1)?.toLongOrNull()
-                    } ?: throw IOException("HTTP 416 response omitted a valid complete-length Content-Range")
-                    val actual = tempFile.length()
-                    if (completeLength != actual) {
-                        tempFile.delete()
-                        throw IOException("Persisted partial length does not match the server object")
-                    }
-                    validateDownloadedFile(tempFile, request.minimumBytes, actual, request.displayName)
-                    val expected = request.sha256
-                    if (expected != null && sha256OfCancellable(tempFile) != expected.lowercase()) {
-                        tempFile.delete()
-                        throw IOException("Checksum mismatch for ${request.displayName}")
-                    }
-                    syncFileData(tempFile)
-                    coroutineContext.ensureActive()
-                    moveFileReplacing(tempFile, request.targetFile)
-                    return SingleDownloadResult(actualBytes = actual)
-                }
-                else -> throw IOException("HTTP $responseCode for ${request.displayName}")
+            var responseCode = connection.responseCode
+            // Some object stores reject a stale range after the object changes.
+            // Discard that prefix and make one clean request rather than appending
+            // bytes from a different representation.
+            if (offset > 0L && responseCode == RANGE_NOT_SATISFIABLE) {
+                connection.disconnect()
+                connection = openHttpsFollowingRedirects(
+                    initialUrl = request.url,
+                    connectTimeoutMs = connectTimeoutMs,
+                    readTimeoutMs = readTimeoutMs,
+                    displayName = request.displayName,
+                    rangeStart = null,
+                )
+                partialFile.delete()
+                metadataFile.delete()
+                resumeMetadata = null
+                offset = 0L
+                responseCode = connection.responseCode
+            } else if (offset > 0L && responseCode == HttpURLConnection.HTTP_OK) {
+                // Range unsupported: the server returned the full representation.
+                // Truncate the partial before writing; never append a full body.
+                partialFile.delete()
+                metadataFile.delete()
+                resumeMetadata = null
+                offset = 0L
             }
 
-            val responseLength = connection.contentLengthLong
-            validateDeclaredLength(
-                responseLength,
-                (request.maxBytes - offset).coerceAtLeast(1L),
-                request.displayName,
-            )
-            expectedObjectBytes?.let { completeLength ->
-                require(responseLength <= 0L || responseLength == completeLength - offset) {
-                    "Resumed response length does not match Content-Range for ${request.displayName}"
-                }
-            }
-            // Prefer the authoritative object length from Content-Range when
-            // the origin uses chunked transfer and omits Content-Length.
-            val progressLength = expectedObjectBytes
-                ?: (offset + responseLength).takeIf { responseLength > 0L }
-                ?: request.maxBytes
-            val output = java.io.FileOutputStream(tempFile, append).buffered()
-            val copiedFromResponse = try {
-                BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
-                    output.use { sink ->
-                        copyWithByteCeiling(input, sink, (request.maxBytes - offset).coerceAtLeast(1L)) { copied ->
-                            val totalCopied = offset + copied
-                            onTransferProgress(totalCopied)
-                            val ratio = totalCopied.toDouble() / progressLength.coerceAtLeast(1L).toDouble()
-                            val downloadedEstimate = (ratio * request.estimatedBytes)
-                                .toLong().coerceIn(0L, request.estimatedBytes)
-                            val progress = (completedEstimateBytes.toDouble() + downloadedEstimate.toDouble()) /
-                                safeTotalBytes.toDouble()
-                            onProgress(progress.toFloat().coerceIn(0f, 0.99f))
+            val contentRange = connection.getHeaderField("Content-Range")
+            val totalBytes = if (responseCode == HttpURLConnection.HTTP_PARTIAL) {
+                try {
+                    validateContentRange(contentRange, offset).also { total ->
+                        val savedTotal = resumeMetadata?.totalBytes
+                        if (savedTotal != null && savedTotal > 0L && savedTotal != total) {
+                            throw IOException("Resumed model size changed for ${request.displayName}")
                         }
                     }
+                } catch (invalidRange: IOException) {
+                    partialFile.delete()
+                    metadataFile.delete()
+                    throw invalidRange
                 }
-            } catch (failure: Exception) {
-                throw failure
+            } else {
+                connection.contentLengthLong.takeIf { it > 0L }
             }
-            val actualBytes = offset + copiedFromResponse
-            expectedObjectBytes?.let { completeLength ->
-                if (actualBytes != completeLength) {
-                    throw IOException(
-                        "Resumed download ended at $actualBytes bytes; Content-Range requires $completeLength bytes"
-                    )
+            if (responseCode == HttpURLConnection.HTTP_PARTIAL && offset == 0L) {
+                partialFile.delete()
+                metadataFile.delete()
+                throw IOException("Unexpected partial response for ${request.displayName}")
+            }
+            if (responseCode != HttpURLConnection.HTTP_OK && responseCode != HttpURLConnection.HTTP_PARTIAL) {
+                partialFile.delete()
+                metadataFile.delete()
+                throw IOException("Unexpected HTTP $responseCode for ${request.displayName}")
+            }
+            try {
+                validateDeclaredLength(totalBytes ?: -1L, request.maxBytes, request.displayName)
+            } catch (oversized: IOException) {
+                partialFile.delete()
+                metadataFile.delete()
+                throw oversized
+            }
+            if (totalBytes != null && offset >= totalBytes) {
+                partialFile.delete()
+                throw IOException("Saved partial is not resumable for ${request.displayName}")
+            }
+
+            val responseValidator = strongResumeValidator(connection)
+            if (offset > 0L && responseValidator != null && responseValidator != resumeMetadata?.validator) {
+                partialFile.delete()
+                metadataFile.delete()
+                throw IOException("Remote model validator changed during resume for ${request.displayName}")
+            }
+            val effectiveValidator = if (offset > 0L) resumeMetadata?.validator else responseValidator
+            if (effectiveValidator != null) {
+                writeResumeMetadata(metadataFile, request.url, effectiveValidator, totalBytes)
+                resumeMetadata = ResumeMetadata(effectiveValidator, totalBytes)
+            } else {
+                // No validator means a later retry must start over rather than
+                // risk joining bytes from different model revisions.
+                metadataFile.delete()
+            }
+
+            val remainingLimit = (request.maxBytes - offset).coerceAtLeast(1L)
+            val progressLength = totalBytes ?: request.maxBytes
+            val addedBytes = BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
+                writeDownloadTemp(
+                    tempFile = partialFile,
+                    input = input,
+                    maxBytes = remainingLimit,
+                    append = offset > 0L,
+                ) { copied ->
+                    val cumulativeBytes = offset + copied
+                    onTransferProgress(cumulativeBytes)
+                    val ratio = cumulativeBytes.toDouble() / progressLength.coerceAtLeast(1L).toDouble()
+                    val downloadedEstimate = (ratio * request.estimatedBytes)
+                        .toLong()
+                        .coerceIn(0L, request.estimatedBytes)
+                    val progress = (completedEstimateBytes.toDouble() + downloadedEstimate.toDouble()) /
+                        safeTotalBytes.toDouble()
+                    onProgress(progress.toFloat().coerceIn(0f, 0.99f))
                 }
             }
+
+            // From this point onward, an invalid completed representation must
+            // be discarded; only transport interruptions retain the partial file.
+            preservePartialOnFailure = false
             validateDownloadedFile(
-                file = tempFile,
+                file = partialFile,
                 minimumBytes = request.minimumBytes,
-                expectedBytes = (offset + responseLength).takeIf { responseLength > 0L },
-                displayName = request.displayName,
+                expectedBytes = totalBytes,
+                displayName = request.displayName
             )
             if (request.sha256 != null) {
-                val actualHash = sha256OfCancellable(tempFile)
+                val actualHash = sha256OfCancellable(partialFile)
                 val expected = request.sha256.lowercase()
                 if (actualHash != expected) {
-                    tempFile.delete()
                     throw IOException(
                         "Checksum mismatch for ${request.displayName}: expected $expected, got $actualHash"
                     )
                 }
             }
-            syncFileData(tempFile)
+            syncFileData(partialFile)
             coroutineContext.ensureActive()
-            moveFileReplacing(tempFile, request.targetFile)
-            return SingleDownloadResult(actualBytes = actualBytes)
-        } catch (e: Exception) {
-            // Keep a bounded partial for transient failures. Invalid or oversized
-            // payloads are discarded by the explicit validation paths above.
-            if (tempFile.isFile && tempFile.length() > request.maxBytes) tempFile.delete()
-            throw e
+            moveFileReplacing(partialFile, request.targetFile)
+            metadataFile.delete()
+            return SingleDownloadResult(actualBytes = offset + addedBytes)
+        } catch (cancelled: CancellationException) {
+            // Keep the fsynced prefix for the next unique-work retry/reschedule.
+            throw cancelled
+        } catch (error: Exception) {
+            val invalidPayload = error.message?.let { message ->
+                message.contains("exceeded the", ignoreCase = true) ||
+                    message.contains("larger than the", ignoreCase = true) ||
+                    message.contains("incomplete", ignoreCase = true) ||
+                    message.contains("empty", ignoreCase = true) ||
+                    message.contains("smaller than expected", ignoreCase = true) ||
+                    message.contains("Checksum mismatch", ignoreCase = true) ||
+                    message.contains("validator changed", ignoreCase = true) ||
+                    message.contains("size changed", ignoreCase = true)
+            } == true
+            if (!preservePartialOnFailure || invalidPayload) {
+                partialFile.delete()
+                metadataFile.delete()
+            }
+            throw error
         } finally {
-            connection.disconnect()
+            connection?.disconnect()
         }
     }
 
     /**
      * Open a connection to [initialUrl], following 3xx redirects manually and
-     * re-validating that every hop is HTTPS. Returns a connected connection whose
-     * response is 2xx (including 206 for a valid range request). The caller owns disconnecting it.
+     * re-validating that every hop is HTTPS. When [rangeStart] is non-null, the
+     * same byte-range request is applied to each redirect hop.
      */
     private fun openHttpsFollowingRedirects(
         initialUrl: String,
@@ -407,6 +461,7 @@ class ModelDownloadManager @Inject constructor(
         readTimeoutMs: Int,
         displayName: String,
         rangeStart: Long? = null,
+        ifRange: String? = null,
     ): HttpURLConnection {
         var currentUrl = initialUrl
         var redirects = 0
@@ -419,12 +474,8 @@ class ModelDownloadManager @Inject constructor(
             c.connectTimeout = connectTimeoutMs
             c.readTimeout = readTimeoutMs
             c.setRequestProperty("User-Agent", USER_AGENT)
-            // Byte ranges must address the exact stored representation. Avoid
-            // transparent gzip/br encoding changing the response byte offsets.
-            c.setRequestProperty("Accept-Encoding", "identity")
-            if (rangeStart != null && rangeStart > 0L) {
-                c.setRequestProperty("Range", "bytes=$rangeStart-")
-            }
+            rangeStart?.let { c.setRequestProperty("Range", "bytes=$it-") }
+            ifRange?.let { c.setRequestProperty("If-Range", it) }
             c.connect()
             val code = c.responseCode
             if (code in 300..399) {
@@ -435,11 +486,7 @@ class ModelDownloadManager @Inject constructor(
                 currentUrl = URL(URL(currentUrl), location).toString()
                 continue
             }
-            // A 416 response is meaningful for a resumed transfer whose
-            // persisted partial may already contain the complete object. Let
-            // downloadOne verify its pinned size/hash before publishing it.
-            if (code == 416 && rangeStart != null) return c
-            if (code !in 200..299) {
+            if (code !in 200..299 && code != RANGE_NOT_SATISFIABLE) {
                 c.disconnect()
                 throw IOException("HTTP $code for $displayName")
             }
@@ -447,11 +494,15 @@ class ModelDownloadManager @Inject constructor(
         }
     }
 
+    internal data class ResumeMetadata(val validator: String, val totalBytes: Long?)
+
     private data class SingleDownloadResult(val actualBytes: Long)
 
     companion object {
         private const val BUFFER_SIZE = 8192
         private const val MAX_REDIRECTS = 5
+        private const val RANGE_NOT_SATISFIABLE = 416
+        private val CONTENT_RANGE_REGEX = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)")
         private const val STORAGE_HEADROOM_BYTES = 16L * 1024L * 1024L
         private val USER_AGENT = "Director X/${com.directorx.editor.DirectorXApp.VERSION.removePrefix("v")}"
 
@@ -463,6 +514,57 @@ class ModelDownloadManager @Inject constructor(
 
         private fun saturatingAdd(left: Long, right: Long): Long =
             if (right > Long.MAX_VALUE - left) Long.MAX_VALUE else left + right
+
+        internal fun readResumeMetadata(file: File, expectedUrl: String): ResumeMetadata? =
+            runCatching {
+                if (!file.isFile) return null
+                val properties = Properties()
+                file.inputStream().use(properties::load)
+                if (properties.getProperty("url") != expectedUrl) return null
+                val validator = properties.getProperty("validator")?.takeIf { it.isNotBlank() } ?: return null
+                val total = properties.getProperty("totalBytes")?.toLongOrNull()
+                ResumeMetadata(validator, total)
+            }.getOrNull()
+
+        internal fun writeResumeMetadata(file: File, url: String, validator: String, totalBytes: Long?) {
+            val properties = Properties().apply {
+                setProperty("url", url)
+                setProperty("validator", validator)
+                totalBytes?.let { setProperty("totalBytes", it.toString()) }
+            }
+            val temporary = File(file.parentFile, file.name + ".tmp")
+            java.io.FileOutputStream(temporary).use { output ->
+                properties.store(output, "Director X model download resume metadata")
+                output.fd.sync()
+            }
+            try {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                temporary.delete()
+            }
+        }
+
+        private fun strongResumeValidator(connection: HttpURLConnection): String? {
+            val etag = connection.getHeaderField("ETag")?.trim()
+            if (!etag.isNullOrBlank() && !etag.startsWith("W/", ignoreCase = true)) return etag
+            return connection.getHeaderField("Last-Modified")?.trim()?.takeIf { it.isNotBlank() }
+        }
+        internal fun validateContentRange(contentRange: String?, expectedStart: Long): Long {
+            val match = CONTENT_RANGE_REGEX.matchEntire(contentRange.orEmpty())
+                ?: throw IOException("Invalid Content-Range response")
+            val start = match.groupValues[1].toLongOrNull()
+                ?: throw IOException("Invalid Content-Range start")
+            val end = match.groupValues[2].toLongOrNull()
+                ?: throw IOException("Invalid Content-Range end")
+            val total = match.groupValues[3].toLongOrNull()
+                ?: throw IOException("Invalid Content-Range total")
+            if (start != expectedStart || end < start || total <= end) {
+                throw IOException("Server returned a mismatched byte range")
+            }
+            return total
+        }
 
         internal fun validateDeclaredLength(serverLength: Long, maxBytes: Long, displayName: String) {
             if (serverLength > maxBytes) {
@@ -476,17 +578,26 @@ class ModelDownloadManager @Inject constructor(
             tempFile: File,
             input: InputStream,
             maxBytes: Long,
+            append: Boolean = false,
             onBytesCopied: (Long) -> Unit = {}
         ): Long {
             require(maxBytes > 0L) { "maxBytes must be positive" }
+            require(!append || tempFile.isFile) { "Cannot append without a saved partial file" }
+            val output = java.io.FileOutputStream(tempFile, append)
             var copied = 0L
             try {
-                tempFile.outputStream().buffered().use { output ->
-                    copied = copyWithByteCeiling(input, output, maxBytes, onBytesCopied)
+                output.buffered().use { buffered ->
+                    copied = copyWithByteCeiling(input, buffered, maxBytes, onBytesCopied)
+                    buffered.flush()
                 }
+                // Persist the prefix before WorkManager can be stopped or the process killed.
+                java.io.RandomAccessFile(tempFile, "rw").use { it.fd.sync() }
                 return copied
             } catch (failure: Throwable) {
-                tempFile.delete()
+                // Preserve a bounded prefix on transport failure/cancellation.
+                // The caller deletes it when length, range or checksum validation fails.
+                runCatching { output.close() }
+                runCatching { java.io.RandomAccessFile(tempFile, "rw").use { it.fd.sync() } }
                 throw failure
             }
         }
@@ -583,10 +694,7 @@ class ModelDownloadManager @Inject constructor(
             val published = if (targetFile.isFile) targetFile.length() else 0L
             val parent = targetFile.absoluteFile.parentFile
             val staged = parent?.listFiles()?.asSequence()
-                ?.filter {
-                    it.isFile && it.name.startsWith(targetFile.name + ".") &&
-                        (it.name.endsWith(".tmp") || it.name.endsWith(".download.part"))
-                }
+                ?.filter { it.isFile && it.name.startsWith(targetFile.name + ".") && it.name.endsWith(".tmp") }
                 ?.sumOf { it.length() } ?: 0L
             return if (Long.MAX_VALUE - published < staged) Long.MAX_VALUE else published + staged
         }
@@ -655,14 +763,13 @@ class ModelDownloadManager @Inject constructor(
             // isolation (which could approve two 1 GB downloads with only
             // 1.5 GB free).
             val neededBytes = missing.fold(0L) { total, request ->
-                // A persisted .download.part already occupies this volume. Budget
-                // only the remaining transfer bytes, not the whole object again.
-                val partial = File(
-                    request.targetFile.absoluteFile.parentFile,
-                    "${request.targetFile.name}.download.part",
-                )
-                val persistedBytes = if (partial.isFile) partial.length().coerceIn(0L, request.maxBytes) else 0L
-                saturatingAdd(total, request.maxBytes - persistedBytes)
+                val parent = request.targetFile.absoluteFile.parentFile
+                val partial = parent?.let { File(it, "${request.targetFile.name}.resume.tmp") }
+                // Existing staging bytes already occupy storage even when their
+                // validator is stale and the downloader must discard/restart them.
+                val stagedBytes = if (partial != null && partial.isFile &&
+                    partial.length() <= request.maxBytes) partial.length() else 0L
+                saturatingAdd(total, (request.maxBytes - stagedBytes).coerceAtLeast(0L))
             }
             val existingRoots = missing.mapNotNull { request ->
                 var root: File? = request.targetFile.absoluteFile.parentFile
