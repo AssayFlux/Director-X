@@ -64,7 +64,7 @@ Do not write “all CI passed” if any required job was cancelled, skipped or n
 - Cancel each package and confirm staging files are cleaned and verified final files are not published.
 - Retry a failed package and confirm checksum verification runs before installation.
 - Confirm the base AAB excludes the five optional model weights and SigLIP2 model payload.
-- HTTP range resume and user-controlled pause remain pending until a resumable partial-file protocol is implemented and tested.
+- HTTP Range resume is implemented only when the origin supplies a strong ETag or Last-Modified validator; test `If-Range`, `206 Content-Range`, ignored Range (`200`), stale range (`416`), validator changes, interruption and checksum failure. User-controlled pause remains pending.
 
 ## Phase 3 — Settings, documentation and release acceptance
 
@@ -89,9 +89,9 @@ WorkManager unique work names are package-scoped. Canceling one package must not
 - [ ] Repository contract/Python tests and Firebase Functions TypeScript build/tests pass on that commit.
 - [ ] All six optional package IDs map to one unique WorkManager request and the expected runtime-specific installer.
 - [ ] Wi-Fi-only and unrestricted network constraints are verified; consent revocation cancels work without deleting installed packages.
-- [ ] Download, process recreation, cancellation, retry, checksum failure and atomic installation are exercised on an Android device/emulator.
+- [ ] Download, process recreation, HTTP Range resume with matching validators, ignored-range restart, 416 restart, cancellation, retry, checksum failure and atomic installation are exercised on an Android device/emulator.
 - [ ] Settings displays transferred bytes/total, percentage, speed and ETA; storage accounting includes optional installed model files and reports actual removal.
-- [ ] The signed production AAB is inspected to prove optional LaMa, Udnie, RIFE, Real-ESRGAN, MODNet and SigLIP2 payloads are not in the base bundle; preserve the verified 17-payload base set.
+- [ ] The signed production AAB is inspected to prove optional LaMa, Udnie, RIFE, Real-ESRGAN, MODNet and SigLIP2 model payloads are not in the base module; preserve the verified 17-payload base set and confirm the AAB's ARM64-only native ABI contract required by the SigLIP2 feature. Standalone APK outputs retain the four-ABI matrix.
 - [ ] SigLIP2 QNN provider/model self-test and model/tokenizer parity pass on supported Snapdragon hardware. Emulator-only success is not physical-device acceptance.
 - [ ] Play internal-track tests cover each Plus/Pro plan and the separate watermark-only product, including purchase, restore, pending payment, cancellation, refund/void and expiry.
 - [ ] Firebase deployment evidence covers Functions, Firestore rules, App Check, Android Publisher IAM and RTDN delivery.
@@ -99,4 +99,4 @@ WorkManager unique work names are package-scoped. Canceling one package must not
 
 ### Known protocol limitation
 
-WorkManager persists scheduling and observable progress, but it does not make the current model downloaders HTTP-resumable. A stopped transfer can restart from zero. User-controlled pause and HTTP Range resume must not be advertised as implemented until each downloader persists a validated partial-file identity/ETag and has dedicated resume/corruption tests.
+WorkManager persists scheduling and observable progress; `ModelDownloadManager` additionally persists bounded partial bytes and a URL/ETag-or-Last-Modified identity. Resume is conditional: the server must honor `Range`/`If-Range` and return a valid matching `Content-Range`. Without a usable validator, the downloader discards the prefix and safely restarts. User-controlled pause is not implemented.
