@@ -476,21 +476,25 @@ class ModelDownloadManager @Inject constructor(
             c.setRequestProperty("User-Agent", USER_AGENT)
             rangeStart?.let { c.setRequestProperty("Range", "bytes=$it-") }
             ifRange?.let { c.setRequestProperty("If-Range", it) }
-            c.connect()
-            val code = c.responseCode
-            if (code in 300..399) {
-                val location = c.getHeaderField("Location")
+            try {
+                c.connect()
+                val code = c.responseCode
+                if (code in 300..399) {
+                    val location = c.getHeaderField("Location")
+                    c.disconnect()
+                    if (location.isNullOrBlank()) throw IOException("Redirect without Location for $displayName")
+                    if (++redirects > MAX_REDIRECTS) throw IOException("Too many redirects for $displayName")
+                    currentUrl = URL(URL(currentUrl), location).toString()
+                    continue
+                }
+                if (code !in 200..299 && code != RANGE_NOT_SATISFIABLE) {
+                    throw IOException("HTTP $code for $displayName")
+                }
+                return c
+            } catch (failure: Throwable) {
                 c.disconnect()
-                if (location.isNullOrBlank()) throw IOException("Redirect without Location for $displayName")
-                if (++redirects > MAX_REDIRECTS) throw IOException("Too many redirects for $displayName")
-                currentUrl = URL(URL(currentUrl), location).toString()
-                continue
+                throw failure
             }
-            if (code !in 200..299 && code != RANGE_NOT_SATISFIABLE) {
-                c.disconnect()
-                throw IOException("HTTP $code for $displayName")
-            }
-            return c
         }
     }
 
