@@ -194,7 +194,7 @@ class ModelDownloadManagerTest {
     }
 
     @Test
-    fun chunkedTransferAbortsAtCeilingAndDeletesTemp() = runBlocking {
+    fun chunkedTransferAbortsAtCeilingWithoutPublishingPartialModel() = runBlocking {
         val dir = Files.createTempDirectory("clearcut-model-cap").toFile()
         val temp = File(dir, "model.tmp")
         try {
