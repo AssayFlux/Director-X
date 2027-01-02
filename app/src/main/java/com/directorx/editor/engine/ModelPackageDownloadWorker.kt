@@ -3,6 +3,7 @@ package com.directorx.editor.engine
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
@@ -63,7 +64,6 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(NotificationChannel(channel, "AI model downloads", NotificationManager.IMPORTANCE_LOW))
         }
-        setForeground(ForegroundInfo(notificationId, notification(pkg, 0L, pkg.expectedBytes, channel)))
         val startedAt = SystemClock.elapsedRealtime()
         var previousBytes = 0L
         var previousTime = startedAt
@@ -100,6 +100,15 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
             }
         }
         return try {
+            // Android 14+ requires a declared foreground-service type at runtime.
+            // Downloads are data-sync work, not media processing.
+            setForeground(
+                ForegroundInfo(
+                    notificationId,
+                    notification(pkg, 0L, pkg.expectedBytes, channel),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                )
+            )
             val success = when (id) {
                 "lama" -> inpaintingEngine.downloadModel(wifiOnly = wifiOnly, onTransferProgress = { p -> report(p.downloadedBytes, p.totalBytes, p.currentFileName) })
                 "udnie" -> styleTransferEngine.downloadStyle(StyleTransferEngine.StylePreset.UDNIE, wifiOnly = wifiOnly, onTransferProgress = { p -> report(p.downloadedBytes, p.totalBytes, p.currentFileName) })
