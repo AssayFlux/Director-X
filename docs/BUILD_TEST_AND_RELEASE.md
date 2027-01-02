@@ -36,6 +36,8 @@ Gradle dependency verification is intentionally strict. New artifacts and versio
 
 Review major-version upgrades (especially AGP, Kotlin, TypeScript, Node typings and native inference runtimes) separately for toolchain/API compatibility. Keep the current known-good dependency version when an update cannot pass the full relevant checks. Record each PR's final decision and test evidence; do not bulk-merge failed, pending or skipped checks.
 
+**Held native-runtime upgrades:** the reviewed release baseline remains ONNX Runtime `1.28.0` and Qualcomm QNN Runtime `2.51.0` (QNN EP `2.7.0`). The Dependabot candidates ONNX Runtime `1.32.0` and QNN Runtime `2.53.0` are not accepted for release merely because dependency resolution or compilation succeeds. ONNX `1.32.0` remains held in `scripts/dependency_freshness_snapshot.json` pending per-ABI size/alignment and Whisper/inpainting compatibility evidence. Keep the SigLIP2 `model-contract.json`, source provenance and installer validation fingerprint aligned with the reviewed runtime pair; update these pins only after the candidate's compatibility evidence and supported-device inference checks pass.
+
 ## 5. Release workflow
 
 The current repository release workflow is `.github/workflows/release-aab.yml`; verify its current contents before use. It validates signing identity and required release configuration before producing an Android App Bundle.
