@@ -90,7 +90,7 @@ class ModelPackageRegistryTest {
                 ?.value?.contains("maxSdkVersion") == false,
         )
         assertTrue(manifest.contains("androidx.work.impl.foreground.SystemForegroundService"))
-        assertTrue(manifest.contains('android:foregroundServiceType="dataSync"'))
+        assertTrue(manifest.contains("android:foregroundServiceType=\"dataSync\""))
     }
 
     @Test
