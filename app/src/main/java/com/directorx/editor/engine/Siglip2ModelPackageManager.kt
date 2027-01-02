@@ -310,15 +310,15 @@ class Siglip2ModelPackageManager @Inject constructor(
             when {
                 offset > 0L && statusCode == HttpURLConnection.HTTP_PARTIAL -> {
                     val contentRange = connection.getHeaderField("Content-Range")
-                        ?: throw IOException("Range response omitted Content-Range")
-                    val match = Regex("^bytes (\\d+)-(\\d+)/(\\d+)$").matchEntire(contentRange.trim())
-                        ?: throw IOException("Malformed Content-Range response: $contentRange")
-                    val rangeStart = match.groupValues[1].toLong()
-                    val rangeEnd = match.groupValues[2].toLong()
-                    val rangeTotal = match.groupValues[3].toLong()
-                    require(rangeStart == offset && rangeEnd >= rangeStart && rangeTotal == expectedBytes &&
-                        rangeEnd == expectedBytes - 1L) {
-                        "Server returned a mismatched byte range for the pinned model component"
+                    val match = contentRange?.let {
+                        Regex("^bytes (\\d+)-(\\d+)/(\\d+)$").matchEntire(it.trim())
+                    }
+                    val rangeStart = match?.groupValues?.get(1)?.toLongOrNull()
+                    val rangeEnd = match?.groupValues?.get(2)?.toLongOrNull()
+                    val rangeTotal = match?.groupValues?.get(3)?.toLongOrNull()
+                    if (rangeStart != offset || rangeEnd != expectedBytes - 1L || rangeTotal != expectedBytes) {
+                        destination.delete()
+                        throw IOException("Server returned an invalid byte range for the pinned model component")
                     }
                     append = true
                 }
