@@ -31,7 +31,7 @@
 
 Feature availability depends on the exact build, platform, assets and readiness state. See [the feature and workflow guide](docs/USER_FEATURES_AND_WORKFLOWS.md).
 
-Optional large AI models are delivered separately from the base Android app. Users can opt in from **Settings → AI & Project Storage**, review package size and network requirements, and track the download queue, per-package progress, speed and ETA. Packages are verified before use and can be removed to reclaim storage. Interrupted downloads may restart from zero; HTTP range resume and user-controlled pause are not currently supported. SigLIP2 model installation and Qualcomm runtime/provider readiness are reported separately.
+Optional large AI models are delivered separately from the base Android app. Users can opt in from **Settings → AI & Project Storage**, review package size and network requirements, and track the download queue, per-package progress, speed and ETA. Packages are verified before use and can be removed to reclaim storage. Interrupted model transfers retain bounded partial files and resume with validated HTTPS HTTP Range responses where supported; origins that ignore Range safely restart from byte zero. Complete files are checksum-verified before atomic installation. User-controlled pause is not currently supported; cancel and retry remain available. SigLIP2 model installation and Qualcomm runtime/provider readiness are reported separately.
 
 ## Architecture
 
