@@ -55,6 +55,12 @@ class ProtectedContentTests(unittest.TestCase):
         self.assertNotIn("HDR", joined_inputs)
         self.assertIn("can't", joined_inputs)
 
+    def test_escaped_apostrophe_is_not_a_format_placeholder(self) -> None:
+        source = parse_xml_text('<resources><string name="label">AUTHOR\\\\\'S SECTION</string></resources>')
+        target = parse_xml_text('<resources><string name="label">SECTION OF AUTHOR</string></resources>')
+        self.assertEqual(placeholders("AUTHOR\\\\'S SECTION"), ())
+        validate_translation(source, target, "test")
+
     def test_resource_references_and_urls_are_preserved(self) -> None:
         source = "Open @string/settings_title at https://example.com/help."
         translator = UppercaseTranslator()
