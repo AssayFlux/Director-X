@@ -9,6 +9,10 @@ class ModelDistributionPolicyTests(unittest.TestCase):
     def read(self, relative: str) -> str:
         return (ROOT / relative).read_text(encoding="utf-8")
 
+    def test_gradle_verification_refresh_tracks_curated_runtime_notice_registry(self):
+        workflow = self.read(".github/workflows/refresh-gradle-verification.yml")
+        self.assertIn("scripts/capability_registry.json", workflow)
+
     def test_optional_ai_model_downloads_require_explicit_opt_in(self):
         repository = self.read("app/src/main/java/com/directorx/editor/engine/SettingsRepository.kt")
         view_model = self.read("app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt")
