@@ -1,6 +1,7 @@
 package com.directorx.editor.engine
 
 import android.content.Context
+import android.os.SystemClock
 import com.directorx.editor.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -194,8 +195,12 @@ object BundledModelAssets {
         }
         var completedBytes = 0L
         var completedFiles = 0
+        var lastProgressPublishedAtMs = 0L
         _progress.value = InstallProgress(isRunning = true, totalFiles = payloads.size, totalBytes = totalAssetBytes)
-        fun publishProgress(currentAsset: String? = null, inFlightBytes: Long = 0L) {
+        fun publishProgress(currentAsset: String? = null, inFlightBytes: Long = 0L, force: Boolean = false) {
+            val now = SystemClock.elapsedRealtime()
+            if (!force && now - lastProgressPublishedAtMs < 200L) return
+            lastProgressPublishedAtMs = now
             _progress.value = InstallProgress(
                 isRunning = true,
                 completedFiles = completedFiles,
@@ -238,7 +243,7 @@ object BundledModelAssets {
                     present += payload.targetPath
                     completedBytes += target.length()
                     completedFiles++
-                    publishProgress()
+                    publishProgress(force = true)
                     return@forEach
                 }
                 val parent = target.parentFile
@@ -247,7 +252,7 @@ object BundledModelAssets {
                 val staged = File(parent, "${target.name}.installing")
                 staged.delete()
                 var copiedBytes = 0L
-                publishProgress(payload.assetPath)
+                publishProgress(payload.assetPath, force = true)
                 java.io.FileOutputStream(staged).use { fileOutput ->
                     context.assets.open(payload.assetPath).use { input ->
                         val buffer = ByteArray(64 * 1024)
@@ -290,7 +295,7 @@ object BundledModelAssets {
                 installed += payload.targetPath
                 completedBytes += stagedLength
                 completedFiles++
-                publishProgress()
+                publishProgress(force = true)
             } catch (cancelled: CancellationException) {
                 File(target.parentFile, "${target.name}.installing").delete()
                 _progress.value = _progress.value.copy(isRunning = false)
@@ -299,7 +304,7 @@ object BundledModelAssets {
                 File(target.parentFile, "${target.name}.installing").delete()
                 unavailable += payload.targetPath
                 completedFiles++
-                publishProgress()
+                publishProgress(force = true)
                 AppLog.w("BundledModelAssets", "Bundled model asset unavailable: ${payload.assetPath}", failure)
             }
         }
