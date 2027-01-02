@@ -61,7 +61,7 @@ data class Siglip2ModelPackageState(
     val errorMessage: String? = null,
     val installedBytes: Long = 0L,
     val downloadedBytes: Long = 0L,
-    val totalBytes: Long = 0L,
+    val totalBytes: Long = Siglip2ModelPackageManager.ARCHIVE_BYTES + Siglip2ModelPackageManager.TOKENIZER_BYTES,
     val speedBytesPerSecond: Long = 0L,
     val etaSeconds: Long = -1L,
 )
