@@ -26,8 +26,8 @@ class ProtectedTokenTests(unittest.TestCase):
         self.assertTrue(protected)
         for token in protected:
             self.assertFalse(re.search(r"[A-Za-z]", token))
-            self.assertTrue(token.startswith("\ue000"))
-            self.assertTrue(token.endswith("\ue001"))
+            self.assertTrue(token.startswith("@@@"))
+            self.assertTrue(token.endswith("@@@"))
         self.assertNotIn("%1$s", masked)
         self.assertNotIn("Director X", masked)
 
