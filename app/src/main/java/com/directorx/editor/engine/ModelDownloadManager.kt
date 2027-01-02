@@ -785,10 +785,10 @@ class ModelDownloadManager @Inject constructor(
             if (existingRoots.isEmpty()) return
             val storageManager = context.getSystemService(StorageManager::class.java)
             val requiredWithHeadroom = saturatingAdd(neededBytes, STORAGE_HEADROOM_BYTES)
-            val filesRoot = context.filesDir.canonicalPath
-            val cacheRoot = context.cacheDir.canonicalPath
+            val filesRoot = context.filesDir.absolutePath
+            val cacheRoot = context.cacheDir.absolutePath
             val targetsUseInternalStorage = existingRoots.all { root ->
-                val path = root.canonicalPath
+                val path = root.absolutePath
                 path == filesRoot || path.startsWith(filesRoot + File.separator) ||
                     path == cacheRoot || path.startsWith(cacheRoot + File.separator)
             }
