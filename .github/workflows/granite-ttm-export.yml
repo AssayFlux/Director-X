@@ -107,7 +107,21 @@ jobs:
             exit 0
           fi
           git commit -m 'models: promote self-contained Granite TTM-R2 ONNX export'
-          git push origin HEAD:Alpha
+          pushed=false
+          for attempt in 1 2 3 4 5; do
+            git fetch origin Alpha
+            git rebase origin/Alpha
+            if git push origin HEAD:Alpha; then
+              pushed=true
+              break
+            fi
+            echo "Alpha advanced during promotion (attempt $attempt); retrying."
+            sleep "$((attempt * 2))"
+          done
+          if [[ "$pushed" != true ]]; then
+            echo "::error::Unable to promote verified changes to Alpha after five attempts."
+            exit 1
+          fi
       - name: Upload validated model export (not an APK payload)
         uses: actions/upload-artifact@v7
         with:
