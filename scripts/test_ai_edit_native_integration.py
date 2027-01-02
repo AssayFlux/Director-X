@@ -89,6 +89,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("tasks.register<PrepareDjlTokenizerNativeTask>(taskName)", feature_gradle)
         self.assertIn("DJL_TOKENIZER_NATIVE_SHA256", feature_gradle)
         self.assertIn("addGeneratedSourceDirectory", feature_gradle)
+        self.assertIn('keepDebugSymbols += setOf("**/libdjl_tokenizer.so")', feature_gradle)
         self.assertIn("import java.io.File", feature_gradle)
         self.assertIn('val temporary = File(output.parentFile, output.name + ".part")', feature_gradle)
         self.assertIn("androidComponents", feature_gradle)
