@@ -4166,7 +4166,7 @@
     <string name="ai_tool_plus_duration_limit">Plus limits %1$s to %2$d minutes per run. Use a shorter clip or upgrade to Pro for longer AI processing.</string>
     <string name="settings_ai_download_queue_label">Download queue · %1$d active</string>
     <string name="settings_ai_download_queue_description">%1$s / %2$s across optional AI packages</string>
-    <string name="settings_ai_download_queue_hint">Individual package bars below show each download's progress, speed and ETA.</string>
+    <string name="settings_ai_download_queue_hint">Individual package bars below show progress, speed and ETA for each download.</string>
     <string name="settings_ai_download_queue_cancel_all">Cancel all</string>
     <string name="settings_ai_package_queued">Queued · waiting for network</string>
     <string name="settings_ai_package_downloading">Downloading %1$d%% · %2$s / %3$s</string>
