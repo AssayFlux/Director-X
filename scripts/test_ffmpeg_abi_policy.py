@@ -90,6 +90,21 @@ class FfmpegAbiPolicyTest(unittest.TestCase):
             self.assertEqual(first["ndkVersion"], manifest["ndkVersion"])
             self.assertEqual(first["androidApi"], manifest["androidApi"])
 
+    def test_native_alignment_is_checked_in_all_release_paths(self):
+        workflows = (
+            ".github/workflows/ffmpeg-abi.yml",
+            ".github/workflows/code-quality.yml",
+            ".github/workflows/release-aab.yml",
+            ".github/workflows/firebase-billing-symbol-audit.yml",
+        )
+        for relative in workflows:
+            workflow = (ROOT / relative).read_text(encoding="utf-8")
+            self.assertIn(
+                "scripts/check_16kb_alignment.py",
+                workflow,
+                f"{relative} must enforce 16 KB native alignment",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
