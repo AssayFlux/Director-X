@@ -97,7 +97,7 @@ class ModelRegistryDocumentationTest {
         assertTrue(viewModel.contains("BundledModelAssets.installedBytes"))
         assertTrue(viewModel.contains("graniteEditModel.storageBytesOnDisk()"))
         assertTrue(viewModel.contains("graniteTtmForecaster.storageBytesOnDisk()"))
-        assertTrue(graniteEdit.contains("model.name}.installing"))
+        assertTrue(graniteEdit.contains("modelFile.name}.installing"))
         assertTrue(graniteTtm.contains("manifest.installing"))
     }
 
