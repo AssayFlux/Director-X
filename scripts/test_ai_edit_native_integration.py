@@ -152,6 +152,8 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn("currentCoroutineContext().ensureActive()", package_manager)
         connection_open = package_manager.split("private fun openHttpsFollowingRedirects", 1)[1]
         self.assertIn("activeConnection = connection", connection_open)
+        self.assertIn("instanceFollowRedirects = false", connection_open)
+        self.assertIn('url.protocol.equals("https", ignoreCase = true)', connection_open)
         self.assertIn("connection.connect()", connection_open)
         self.assertIn("currentCoroutineContext().ensureActive()", package_manager)
         self.assertIn("siglip2ModelPackageManager.cancelActiveDownload()", view_model)
