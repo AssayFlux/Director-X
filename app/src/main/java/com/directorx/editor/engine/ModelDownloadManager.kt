@@ -473,8 +473,17 @@ class ModelDownloadManager @Inject constructor(
             requireChecksum = true,
         )
 
-        internal fun validateDownloadedFile(
-            file: File,
+        /** Counts the published model plus interrupted atomic-download staging files. */
+        internal fun diskBytesIncludingStaging(targetFile: File): Long {
+            val published = if (targetFile.isFile) targetFile.length() else 0L
+            val parent = targetFile.absoluteFile.parentFile
+            val staged = parent?.listFiles()?.asSequence()
+                ?.filter { it.isFile && it.name.startsWith(targetFile.name + ".") && it.name.endsWith(".tmp") }
+                ?.sumOf { it.length() } ?: 0L
+            return if (Long.MAX_VALUE - published < staged) Long.MAX_VALUE else published + staged
+        }
+
+        internal fun validateDownloadedFile(            file: File,
             minimumBytes: Long,
             expectedBytes: Long?,
             displayName: String

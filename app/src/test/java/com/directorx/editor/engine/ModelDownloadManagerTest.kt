@@ -32,6 +32,20 @@ class ModelDownloadManagerTest {
     }
 
     @Test
+    fun diskBytesIncludingStagingCountsPublishedAndInterruptedTempFilesOnlyForTarget() {
+        val dir = Files.createTempDirectory("clearcut-model-storage").toFile()
+        val target = File(dir, "model.onnx")
+        try {
+            target.writeBytes(ByteArray(10))
+            File(dir, "model.onnx.123.tmp").writeBytes(ByteArray(7))
+            File(dir, "other.onnx.456.tmp").writeBytes(ByteArray(99))
+            assertEquals(17L, ModelDownloadManager.diskBytesIncludingStaging(target))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun validateDownloadedFile_rejectsEmptyIncompleteAndUndersizedFiles() {
         val dir = Files.createTempDirectory("clearcut-model-validation").toFile()
         val model = File(dir, "model.onnx")

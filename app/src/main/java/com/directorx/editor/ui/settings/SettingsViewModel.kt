@@ -21,6 +21,7 @@ import com.directorx.editor.engine.VideoMattingEngine
 import com.directorx.editor.engine.Siglip2RuntimeInstaller
 import com.directorx.editor.engine.Siglip2ModelPackageManager
 import com.directorx.editor.engine.ModelPackageRegistry
+import com.directorx.editor.engine.ModelDownloadManager
 import com.directorx.editor.engine.ModelPackageDownloadWorker
 import com.directorx.editor.engine.TapToSegmentEngine
 import com.directorx.editor.engine.TtsEngine
@@ -226,10 +227,17 @@ class SettingsViewModel @Inject constructor(
                 )
             }
             siglip2ModelPackageManager.refresh()
-            val siglip2Bytes = siglip2ModelPackageManager.state.value.installedBytes
-            _projectStorage.update {
-                it.copy(optionalModelBytes = entries.sumOf { item -> item.installedBytes } + siglip2Bytes)
+            val optionalModelDiskBytes = withContext(Dispatchers.IO) {
+                listOf(
+                    File(appContext.filesDir, "models/inpainting/lama_dilated.onnx"),
+                    File(appContext.filesDir, "models/style-transfer/udnie-9.onnx"),
+                    File(appContext.filesDir, "models/rife/rife49.onnx"),
+                    File(appContext.filesDir, "models/upscale/real-esrgan-x4plus-128.onnx"),
+                    File(appContext.filesDir, "models/matting/modnet-portrait-quantized.onnx"),
+                ).sumOf(ModelDownloadManager::diskBytesIncludingStaging) +
+                    siglip2ModelPackageManager.storageBytesOnDisk()
             }
+            _projectStorage.update { it.copy(optionalModelBytes = optionalModelDiskBytes) }
         }
     }
 

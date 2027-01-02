@@ -209,6 +209,12 @@ class Siglip2ModelPackageManager @Inject constructor(
         }
     }
 
+    /** Includes verified install files and interrupted staging/archive files for storage disclosure. */
+    fun storageBytesOnDisk(): Long =
+        directoryBytes(installDir) + directoryBytes(stagingDir) +
+            (if (archiveFile.isFile) archiveFile.length() else 0L) +
+            (if (tokenizerFile.isFile) tokenizerFile.length() else 0L)
+
     suspend fun remove(): Long = operationMutex.withLock {
         withContext(Dispatchers.IO) {
             val bytes = directoryBytes(installDir)
