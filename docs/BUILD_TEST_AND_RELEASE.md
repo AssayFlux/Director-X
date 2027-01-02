@@ -99,4 +99,4 @@ WorkManager unique work names are package-scoped. Canceling one package must not
 
 ### Known protocol limitation
 
-WorkManager persists scheduling and observable progress; `ModelDownloadManager` additionally persists bounded partial bytes and a URL/ETag-or-Last-Modified identity. Resume is conditional: the server must honor `Range`/`If-Range` and return a valid matching `Content-Range`. Without a usable validator, the downloader discards the prefix and safely restarts. User-controlled pause is not implemented.
+WorkManager persists scheduling and observable progress. `ModelDownloadManager` and the SigLIP2 package manager persist bounded partial bytes and URL/ETag-or-Last-Modified identities. Resume is conditional: the server must honor `Range`/`If-Range` and return a valid matching `Content-Range`. Without a usable validator, the relevant component is discarded and safely restarted. User-controlled pause is not implemented.
