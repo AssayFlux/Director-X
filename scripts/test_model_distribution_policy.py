@@ -314,7 +314,7 @@ class ModelDistributionPolicyTests(unittest.TestCase):
 
     def test_emulator_shards_run_even_when_release_aab_smoke_fails(self):
         workflow = self.read(".github/workflows/code-quality.yml")
-        self.assertIn("always() && needs.android.result != 'cancelled'", workflow)
+        self.assertIn("if: ${{ !cancelled() && needs.android.result != 'cancelled' }}", workflow)
         self.assertIn("shard: [0, 1, 2]", workflow)
 
     def test_dynamic_feature_delivery_title_is_defined_in_base_resource_table(self):
