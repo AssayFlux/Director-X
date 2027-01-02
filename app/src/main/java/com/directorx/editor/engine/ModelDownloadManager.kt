@@ -17,6 +17,9 @@ import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Properties
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.coroutineContext
@@ -395,6 +398,8 @@ class ModelDownloadManager @Inject constructor(
         }
     }
 
+    internal data class ResumeMetadata(val validator: String, val totalBytes: Long?)
+
     private data class SingleDownloadResult(val actualBytes: Long)
 
     companion object {
@@ -414,6 +419,42 @@ class ModelDownloadManager @Inject constructor(
         private fun saturatingAdd(left: Long, right: Long): Long =
             if (right > Long.MAX_VALUE - left) Long.MAX_VALUE else left + right
 
+        internal fun readResumeMetadata(file: File, expectedUrl: String): ResumeMetadata? =
+            runCatching {
+                if (!file.isFile) return null
+                val properties = Properties()
+                file.inputStream().use(properties::load)
+                if (properties.getProperty("url") != expectedUrl) return null
+                val validator = properties.getProperty("validator")?.takeIf { it.isNotBlank() } ?: return null
+                val total = properties.getProperty("totalBytes")?.toLongOrNull()
+                ResumeMetadata(validator, total)
+            }.getOrNull()
+
+        internal fun writeResumeMetadata(file: File, url: String, validator: String, totalBytes: Long?) {
+            val properties = Properties().apply {
+                setProperty("url", url)
+                setProperty("validator", validator)
+                totalBytes?.let { setProperty("totalBytes", it.toString()) }
+            }
+            val temporary = File(file.parentFile, file.name + ".tmp")
+            java.io.FileOutputStream(temporary).use { output ->
+                properties.store(output, "Director X model download resume metadata")
+                output.fd.sync()
+            }
+            try {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                temporary.delete()
+            }
+        }
+
+        private fun strongResumeValidator(connection: HttpURLConnection): String? {
+            val etag = connection.getHeaderField("ETag")?.trim()
+            if (!etag.isNullOrBlank() && !etag.startsWith("W/", ignoreCase = true)) return etag
+            return connection.getHeaderField("Last-Modified")?.trim()?.takeIf { it.isNotBlank() }
+        }
         internal fun validateContentRange(contentRange: String?, expectedStart: Long): Long {
             val match = CONTENT_RANGE_REGEX.matchEntire(contentRange.orEmpty())
                 ?: throw IOException("Invalid Content-Range response")
