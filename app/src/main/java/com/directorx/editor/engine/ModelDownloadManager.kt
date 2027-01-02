@@ -486,7 +486,7 @@ class ModelDownloadManager @Inject constructor(
                 currentUrl = URL(URL(currentUrl), location).toString()
                 continue
             }
-            if (code !in 200..299 && code != HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE) {
+            if (code !in 200..299 && code != RANGE_NOT_SATISFIABLE) {
                 c.disconnect()
                 throw IOException("HTTP $code for $displayName")
             }
