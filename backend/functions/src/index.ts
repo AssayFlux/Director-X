@@ -81,7 +81,7 @@ async function verifyAndStorePurchase(token: string, uid: string, allowRestore =
   const configuredItems = lineItems.flatMap((line) => {
     const basePlanId = line.offerDetails?.basePlanId;
     const tier = configuredTier(line.productId, basePlanId);
-    const watermarkFree = isWatermarkFreeSubscription(line.productId, basePlanId);
+    const watermarkFree = isWatermarkFreeSubscription(line.productId, basePlanId, line.offerDetails?.offerTags);
     const expiry = line.expiryTime;
     const expiryMs = expiry ? Date.parse(expiry) : Number.NaN;
     return (tier !== null || watermarkFree) && typeof line.productId === "string" &&
