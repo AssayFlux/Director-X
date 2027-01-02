@@ -460,6 +460,7 @@ class ModelDownloadManager @Inject constructor(
                 // Preserve a bounded prefix on transport failure/cancellation.
                 // The caller deletes it when length, range or checksum validation fails.
                 runCatching { output.close() }
+                runCatching { java.io.RandomAccessFile(tempFile, "rw").use { it.fd.sync() } }
                 throw failure
             }
         }
