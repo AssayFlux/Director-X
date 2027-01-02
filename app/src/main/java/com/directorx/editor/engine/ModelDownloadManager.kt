@@ -278,6 +278,16 @@ class ModelDownloadManager @Inject constructor(
             resumeMetadata = null
             offset = 0L
         }
+        if (offset > 0L) {
+            onTransferProgress(offset)
+            val totalForProgress = (resumeMetadata?.totalBytes ?: request.maxBytes).coerceAtLeast(1L)
+            val ratio = offset.toDouble() / totalForProgress.toDouble()
+            val estimated = (ratio * request.estimatedBytes).toLong().coerceIn(0L, request.estimatedBytes)
+            onProgress(
+                ((completedEstimateBytes.toDouble() + estimated.toDouble()) / safeTotalBytes.toDouble())
+                    .toFloat().coerceIn(0f, 0.99f)
+            )
+        }
         var connection: HttpURLConnection? = null
         var preservePartialOnFailure = true
         try {
