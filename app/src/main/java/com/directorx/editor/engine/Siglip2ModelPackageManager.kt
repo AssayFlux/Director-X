@@ -423,26 +423,38 @@ class Siglip2ModelPackageManager @Inject constructor(
                 setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
                 if (rangeStart > 0L) setRequestProperty("Range", "bytes=$rangeStart-")
             }
-            connection.connect()
-            val status = connection.responseCode
-            if (status in 300..399) {
-                val location = connection.getHeaderField("Location")
-                connection.disconnect()
-                if (location.isNullOrBlank()) {
-                    throw IOException("SigLIP2 model host redirected without a Location header")
+            // Publish the connection before connect()/responseCode: both may block
+            // while DNS, TLS, or a redirect is in flight. This lets the Settings
+            // cancel action disconnect the actual in-progress request immediately.
+            activeConnection = connection
+            try {
+                connection.connect()
+                val status = connection.responseCode
+                if (status in 300..399) {
+                    val location = connection.getHeaderField("Location")
+                    connection.disconnect()
+                    if (activeConnection === connection) activeConnection = null
+                    if (location.isNullOrBlank()) {
+                        throw IOException("SigLIP2 model host redirected without a Location header")
+                    }
+                    if (++redirects > 5) throw IOException("Too many redirects while downloading SigLIP2")
+                    currentUrl = URL(url, location).toString()
+                    continue
                 }
-                if (++redirects > 5) throw IOException("Too many redirects while downloading SigLIP2")
-                currentUrl = URL(url, location).toString()
-                continue
-            }
-            if (status == 416 && rangeStart > 0L) {
+                if (status == 416 && rangeStart > 0L) {
+                    return connection
+                }
+                if (status !in 200..299) {
+                    connection.disconnect()
+                    if (activeConnection === connection) activeConnection = null
+                    throw IOException("SigLIP2 model host returned HTTP $status")
+                }
                 return connection
-            }
-            if (status !in 200..299) {
+            } catch (failure: Throwable) {
                 connection.disconnect()
-                throw IOException("SigLIP2 model host returned HTTP $status")
+                if (activeConnection === connection) activeConnection = null
+                throw failure
             }
-            return connection
         }
     }
 
