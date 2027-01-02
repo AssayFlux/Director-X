@@ -8,10 +8,10 @@ class PlayBillingRepositoryTest {
 
     @Test
     fun acceptsOnlyExactWatermarkFreeSubscriptionBasePlan() {
-        assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly"))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "watermark-free-export"))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "plus-monthly"))
-        assertEquals(false, isWatermarkFreeSubscriptionOffer("other_product", "monthly"))
+        assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("weekly-pass")))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "watermark-free-export", listOf("weekly-pass")))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "plus-monthly", listOf("weekly-pass")))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("other_product", "monthly", listOf("weekly-pass")))
     }
 
     @Test
