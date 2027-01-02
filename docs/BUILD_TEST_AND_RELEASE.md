@@ -57,3 +57,38 @@ Do not write “all CI passed” if any required job was cancelled, skipped or n
 - Retry a failed package and confirm checksum verification runs before installation.
 - Confirm the base AAB excludes the five optional model weights and SigLIP2 model payload.
 - HTTP range resume and user-controlled pause remain pending until a resumable partial-file protocol is implemented and tested.
+
+## Phase 3 — Settings, documentation and release acceptance
+
+### Settings package lifecycle
+
+The AI & Project Storage screen is the central control surface for optional model packages. Each package must expose its actual state, not a generic enabled flag:
+
+1. **Unavailable** — explain why a download/runtime cannot be offered; do not present a working download action.
+2. **Not installed** — show the model identity, source/licence summary, expected transfer size and required free-space estimate before the user starts.
+3. **Queued / waiting for network** — show that WorkManager has accepted the request and which network constraint is blocking it.
+4. **Downloading** — show a persistent progress bar, transferred bytes versus total bytes, percentage, current throughput and ETA when measurable. Foreground notification remains visible for long transfers.
+5. **Verifying / installing** — do not call a package ready until checksum, file inventory and runtime-specific validation have passed.
+6. **Ready** — show installed bytes and the separate runtime/provider readiness state.
+7. **Failed / canceled** — show a recoverable message and allow retry; do not publish partial staging files.
+8. **Removed** — report bytes actually freed and refresh storage accounting.
+
+WorkManager unique work names are package-scoped. Canceling one package must not cancel another package. Revoking optional-download consent cancels queued/running optional package work; it does not delete installed packages or bundled assets. Process recreation must restore work state from WorkManager rather than from a ViewModel-only job.
+
+### Release acceptance checklist
+
+- [ ] Android :app:testQaUnitTest, :app:compileQaKotlin, :siglip2runtime:compileQaKotlin, :siglip2runtime:lintAnalyzeQa, advisory-floor verification and :app:lintQa pass on the same Alpha commit.
+- [ ] Repository contract/Python tests and Firebase Functions TypeScript build/tests pass on that commit.
+- [ ] All six optional package IDs map to one unique WorkManager request and the expected runtime-specific installer.
+- [ ] Wi-Fi-only and unrestricted network constraints are verified; consent revocation cancels work without deleting installed packages.
+- [ ] Download, process recreation, cancellation, retry, checksum failure and atomic installation are exercised on an Android device/emulator.
+- [ ] Settings displays transferred bytes/total, percentage, speed and ETA; storage accounting includes optional installed model files and reports actual removal.
+- [ ] The signed production AAB is inspected to prove optional LaMa, Udnie, RIFE, Real-ESRGAN, MODNet and SigLIP2 payloads are not in the base bundle; preserve the verified 17-payload base set.
+- [ ] SigLIP2 QNN provider/model self-test and model/tokenizer parity pass on supported Snapdragon hardware. Emulator-only success is not physical-device acceptance.
+- [ ] Play internal-track tests cover each Plus/Pro plan and the separate watermark-only product, including purchase, restore, pending payment, cancellation, refund/void and expiry.
+- [ ] Firebase deployment evidence covers Functions, Firestore rules, App Check, Android Publisher IAM and RTDN delivery.
+- [ ] Archive the exact commit SHA, CI run URL, artifact hashes/signing identity and device evidence. A skipped emulator or device job is not a pass.
+
+### Known protocol limitation
+
+WorkManager persists scheduling and observable progress, but it does not make the current model downloaders HTTP-resumable. A stopped transfer can restart from zero. User-controlled pause and HTTP Range resume must not be advertised as implemented until each downloader persists a validated partial-file identity/ETag and has dedicated resume/corruption tests.
