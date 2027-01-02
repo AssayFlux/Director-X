@@ -737,7 +737,7 @@ fun SettingsScreen(
                         )
                         if (model.workState == "ENQUEUED" || model.workState == "BLOCKED") {
                             Text(
-                                "Waiting for a download slot or required network.",
+                                stringResource(R.string.settings_ai_package_queued),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LocalDirectorXColors.current.subtext,
                             )
@@ -849,7 +849,7 @@ fun SettingsScreen(
                         }
                         TextButton(onClick = viewModel::cancelSiglip2RuntimeInstall) { Text(stringResource(R.string.siglip2_cancel_runtime_install)) }
                     } else if (siglip2Model.queued) {
-                        Text("Waiting for a download slot or required network.", style = MaterialTheme.typography.labelSmall, color = LocalDirectorXColors.current.subtext)
+                        Text(stringResource(R.string.settings_ai_package_queued), style = MaterialTheme.typography.labelSmall, color = LocalDirectorXColors.current.subtext)
                         TextButton(onClick = viewModel::cancelSiglip2ModelDownload) { Text(stringResource(R.string.siglip2_cancel_download)) }
                     } else if (siglip2Model.downloading) {
                         LinearProgressIndicator(
