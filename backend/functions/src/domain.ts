@@ -9,7 +9,7 @@ export const PRODUCTS: Readonly<Record<string, Readonly<Record<string, PaidTier>
   },
 };
 export function isWatermarkFreeSubscription(productId: unknown, basePlanId: unknown): boolean {
-  return productId === "watermark-free-export" && basePlanId === "weekly-pass";
+  return productId === "watermark-free-export";
 }
 
 export function configuredTier(productId: unknown, basePlanId: unknown): PaidTier | null {
