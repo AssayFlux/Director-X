@@ -52,7 +52,7 @@ PRODUCT_RE = re.compile(
 )
 # Excludes escaped apostrophes: contractions are translated as prose, then
 # Android's required backslash escaping is restored after translation.
-PRINTF_PLACEHOLDER_RE = re.compile(r"%(?:\\d+\\$)?[-+#0 ]*\\d*(?:\\.\\d+)?[a-zA-Z]")
+PRINTF_PLACEHOLDER_RE = re.compile(r"%(?:\\d+\\$)?[-+#0]*\\d*(?:\\.\\d+)?[a-zA-Z]")
 TRANSLATION_PLACEHOLDER_RE = re.compile(
     r"%(?:\d+\$)?[-+#0 ]*\d*(?:\.\d+)?[a-zA-Z]|%%|"
     r"\\(?:[ntr\\\" ]|u[0-9A-Fa-f]{4})|"
