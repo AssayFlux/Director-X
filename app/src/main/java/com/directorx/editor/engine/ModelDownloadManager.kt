@@ -765,7 +765,6 @@ class ModelDownloadManager @Inject constructor(
             val neededBytes = missing.fold(0L) { total, request ->
                 val parent = request.targetFile.absoluteFile.parentFile
                 val partial = parent?.let { File(it, "${request.targetFile.name}.resume.tmp") }
-                val metadata = parent?.let { File(it, "${request.targetFile.name}.resume.meta") }
                 // Existing staging bytes already occupy storage even when their
                 // validator is stale and the downloader must discard/restart them.
                 val stagedBytes = if (partial != null && partial.isFile &&
