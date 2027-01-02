@@ -148,6 +148,18 @@ class ModelPackageDownloadWorker @AssistedInject constructor(
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
                 )
             )
+            // WorkManager retains progress across retry attempts. Reset the attempt
+            // snapshot first; resumable managers immediately report any saved prefix.
+            setProgressAsync(
+                workDataOf(
+                    ModelPackageRegistry.KEY_BYTES_DOWNLOADED to 0L,
+                    ModelPackageRegistry.KEY_TOTAL_BYTES to pkg.expectedBytes,
+                    ModelPackageRegistry.KEY_PROGRESS to 0f,
+                    ModelPackageRegistry.KEY_SPEED_BPS to 0L,
+                    ModelPackageRegistry.KEY_ETA_SECONDS to -1L,
+                    ModelPackageRegistry.KEY_CURRENT_FILE to pkg.label,
+                )
+            )
             val success = when (id) {
                 "lama" -> inpaintingEngine.downloadModel(wifiOnly = wifiOnly, onTransferProgress = { p -> report(p.downloadedBytes, p.totalBytes, p.currentFileName) })
                 "udnie" -> styleTransferEngine.downloadStyle(StyleTransferEngine.StylePreset.UDNIE, wifiOnly = wifiOnly, onTransferProgress = { p -> report(p.downloadedBytes, p.totalBytes, p.currentFileName) })
