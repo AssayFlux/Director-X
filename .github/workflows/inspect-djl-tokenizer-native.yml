@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout Alpha source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: Alpha
           lfs: false

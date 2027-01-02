@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout Alpha without downloading the rejected LFS payload
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: Alpha
           lfs: false
