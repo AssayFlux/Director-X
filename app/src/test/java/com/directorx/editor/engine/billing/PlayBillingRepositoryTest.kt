@@ -7,8 +7,11 @@ import org.junit.Test
 class PlayBillingRepositoryTest {
 
     @Test
-    fun acceptsOnlyExactWatermarkFreeSubscriptionBasePlan() {
+    fun watermarkSubscriptionRequiresExactProductAndOfferTag_notSpecificBasePlanId() {
         assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("weekly-pass")))
+        assertEquals(true, isWatermarkFreeSubscriptionOffer("watermark-free-export", "any-valid-base-plan", listOf("weekly-pass")))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", emptyList()))
+        assertEquals(false, isWatermarkFreeSubscriptionOffer("watermark-free-export", "monthly", listOf("other-tag")))
         assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "watermark-free-export", listOf("weekly-pass")))
         assertEquals(false, isWatermarkFreeSubscriptionOffer("directorx", "plus-monthly", listOf("weekly-pass")))
         assertEquals(false, isWatermarkFreeSubscriptionOffer("other_product", "monthly", listOf("weekly-pass")))
