@@ -26,11 +26,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout Alpha
+      - name: Checkout selected branch
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           lfs: false
+          persist-credentials: false
 
       - name: Fetch only Android-packaged model payloads
         shell: bash
@@ -98,6 +99,8 @@ jobs:
       - name: Commit verified dependency metadata
         id: commit_metadata
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if git diff --quiet -- gradle/verification-metadata.xml; then
@@ -107,6 +110,9 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Keep the write token out of Gradle's environment and Git checkout
+          # configuration. Expose it only after artifact resolution is complete.
+          gh auth setup-git
           git add gradle/verification-metadata.xml
           git commit -m "Refresh verified Gradle dependency checksums"
           # Alpha may advance while dependency resolution runs. Rebase this
