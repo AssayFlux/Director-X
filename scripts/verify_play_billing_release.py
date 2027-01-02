@@ -22,9 +22,10 @@ ANDROID_CALLABLES = (
     "restorePlayPurchases",
     "getMyEntitlements",
     "verifyWatermarkFreeRental",
-    "prepareWatermarkRentalRepurchase",
 )
-BACKEND_EXPORTS = ANDROID_CALLABLES + ("playRtdn",)
+# This backend maintenance callable is deliberately not required in Android DEX:
+# R8 correctly removes its currently unused client wrapper from release builds.
+BACKEND_EXPORTS = ANDROID_CALLABLES + ("prepareWatermarkRentalRepurchase", "playRtdn")
 
 
 def require(text: str, needles: tuple[str, ...], label: str) -> None:
