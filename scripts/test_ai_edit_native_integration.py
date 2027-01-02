@@ -71,7 +71,7 @@ class AiEditNativeIntegrationTests(unittest.TestCase):
         self.assertIn('CreateTensorWithDataAsOrtValue', tensor_bridge)
         self.assertIn('ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16', tensor_bridge)
         self.assertIn('useLegacyPackaging = true', feature_gradle)
-        self.assertIn('abiFilters += "arm64-v8a"', feature_gradle)
+        self.assertIn('abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")', feature_gradle)
         tokenizer_native_workflow = self.read(".github/workflows/inspect-djl-tokenizer-native.yml")
         tokenizer_native_manifest = self.read("Models/Vision/SigLIP2W8A16/djl-tokenizer-native-source.json")
         self.assertIn('"djl_version": "0.40.0"', tokenizer_native_manifest)
