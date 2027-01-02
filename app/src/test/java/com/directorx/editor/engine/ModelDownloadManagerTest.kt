@@ -1,6 +1,7 @@
 package com.directorx.editor.engine
 
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -14,6 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
+import kotlin.coroutines.coroutineContext
 
 class ModelDownloadManagerTest {
 
@@ -301,6 +303,32 @@ class ModelDownloadManagerTest {
         assertEquals(10, output.size())
         assertTrue(progress.all { it in 0L..10L })
         assertEquals(10L, progress.last())
+    }
+
+    @Test
+    fun cancellationDuringTransferFsyncsAndPreservesTheDownloadedPrefix() = runBlocking {
+        val dir = Files.createTempDirectory("clearcut-model-cancel-mid-transfer").toFile()
+        val temp = File(dir, "model.onnx.tmp")
+        try {
+            val job = launch {
+                val currentJob = coroutineContext[Job]!!
+                ModelDownloadManager.writeDownloadTemp(
+                    tempFile = temp,
+                    input = ByteArrayInputStream(ByteArray(32_768) { it.toByte() }),
+                    maxBytes = 32_768L,
+                    onBytesCopied = { copied ->
+                        if (copied >= 8_192L) currentJob.cancel()
+                    },
+                )
+            }
+            job.join()
+
+            assertTrue(job.isCancelled)
+            assertEquals(8_192L, temp.length())
+            assertEquals(ByteArray(8_192) { it.toByte() }.toList(), temp.readBytes().toList())
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test
