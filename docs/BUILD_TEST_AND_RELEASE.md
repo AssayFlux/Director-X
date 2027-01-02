@@ -42,7 +42,7 @@ Review major-version upgrades (especially AGP, Kotlin, TypeScript, Node typings 
 
 The current repository release workflow is `.github/workflows/release-aab.yml`; verify its current contents before use. It validates signing identity and required release configuration before producing an Android App Bundle.
 
-Verify exact source commit; signing certificate fingerprint; protected environment and secrets; Firebase configuration where required; package/application ID, version, ABIs; model/asset contents and hashes; dependency/native notices and SBOM scope; AAB signature and SHA-256; and install, launch, editing, save/recovery, playback and export on target devices.
+Verify exact source commit; signing certificate fingerprint; protected environment and secrets (including `DIRECTORX_FIREBASE_FUNCTIONS_REGION`, which must match the deployed callable region); Firebase configuration where required; package/application ID, version, ABIs; model/asset contents and hashes; dependency/native notices and SBOM scope; AAB signature and SHA-256; and install, launch, editing, save/recovery, playback and export on target devices.
 
 Never commit a private keystore, private key, password or API secret.
 
