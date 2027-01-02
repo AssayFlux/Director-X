@@ -681,11 +681,13 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Text(
-                            text = when {
-                                model.downloading -> "Downloading ${(model.progress * 100).toInt()}% · ${formatStorageBytes(model.downloadedBytes)} / ${formatStorageBytes(model.totalBytes)}"
-                                model.ready -> "Verified · ${formatStorageBytes(model.installedBytes)} installed"
-                                model.error -> "Verification/download failed · retry available"
-                                else -> "Not installed"
+                            text = when (model.workState) {
+                                "ENQUEUED", "BLOCKED" -> "Queued · waiting for network"
+                                "RUNNING" -> "Downloading ${(model.progress * 100).toInt()}% · ${formatStorageBytes(model.downloadedBytes)} / ${formatStorageBytes(model.totalBytes)}"
+                                "FAILED" -> "Verification/download failed · retry available"
+                                "CANCELLED" -> "Canceled · retry available"
+                                "SUCCEEDED" -> if (model.ready) "Verified · ${formatStorageBytes(model.installedBytes)} installed" else "Checking installed files…"
+                                else -> if (model.ready) "Verified · ${formatStorageBytes(model.installedBytes)} installed" else "Not installed"
                             },
                             color = when {
                                 model.ready -> LocalDirectorXColors.current.success
@@ -695,6 +697,9 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.labelSmall
                         )
                         if (model.downloading) {
+                            model.currentFileName?.takeIf { it.isNotBlank() }?.let { fileName ->
+                                Text(fileName, style = MaterialTheme.typography.labelSmall, color = LocalDirectorXColors.current.subtext)
+                            }
                             LinearProgressIndicator(
                                 progress = { model.progress.coerceIn(0f, 1f) },
                                 modifier = Modifier.widthIn(min = 88.dp, max = 132.dp),

@@ -75,6 +75,8 @@ data class OptionalModelPackageUi(
     val ready: Boolean = false,
     val downloading: Boolean = false,
     val error: Boolean = false,
+    val workState: String? = null,
+    val currentFileName: String? = null,
 )
 
 data class DiagnosticExportBundleUi(
@@ -219,6 +221,8 @@ class SettingsViewModel @Inject constructor(
                     etaSeconds = work?.progress?.getLong(ModelPackageRegistry.KEY_ETA_SECONDS, -1L) ?: -1L,
                     error = !item.ready && (work?.state == WorkInfo.State.FAILED ||
                         (item.installedBytes > 0L || previousStates[item.id]?.error == true) && !active),
+                    workState = work?.state?.name,
+                    currentFileName = work?.progress?.getString(ModelPackageRegistry.KEY_CURRENT_FILE),
                 )
             }
             siglip2ModelPackageManager.refresh()
@@ -502,6 +506,8 @@ class SettingsViewModel @Inject constructor(
                                     speedBytesPerSecond = work?.progress?.getLong(ModelPackageRegistry.KEY_SPEED_BPS, 0L) ?: 0L,
                                     etaSeconds = work?.progress?.getLong(ModelPackageRegistry.KEY_ETA_SECONDS, -1L) ?: -1L,
                                     error = work?.state == WorkInfo.State.FAILED,
+                                    workState = work?.state?.name,
+                                    currentFileName = work?.progress?.getString(ModelPackageRegistry.KEY_CURRENT_FILE),
                                 )
                             }
                         }
