@@ -56,14 +56,7 @@ jobs:
           sdkmanager="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x | sort -V | tail -n 1)"
           test -n "$sdkmanager"
           set +o pipefail
-          set +o pipefail
           yes | "$sdkmanager" --licenses >/dev/null
-          license_status=${PIPESTATUS[1]}
-          set -o pipefail
-          if (( license_status != 0 )); then
-          echo "Android SDK license acceptance failed (sdkmanager exit $license_status)." >&2
-          exit "$license_status"
-          fi
           license_status=${PIPESTATUS[1]}
           set -o pipefail
           if (( license_status != 0 )); then
