@@ -215,7 +215,9 @@ class SettingsViewModel @Inject constructor(
                 val total = work?.progress?.getLong(ModelPackageRegistry.KEY_TOTAL_BYTES, item.expectedBytes) ?: item.expectedBytes
                 item.copy(
                     downloading = active,
-                    progress = work?.progress?.getFloat(ModelPackageRegistry.KEY_PROGRESS, fallbackProgress) ?: fallbackProgress,
+                    progress = work?.let {
+                        ModelPackageRegistry.progressValue(it.progress, fallbackProgress, active)
+                    } ?: fallbackProgress,
                     downloadedBytes = downloaded,
                     totalBytes = total,
                     speedBytesPerSecond = work?.progress?.getLong(ModelPackageRegistry.KEY_SPEED_BPS, 0L) ?: 0L,
