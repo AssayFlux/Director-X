@@ -60,6 +60,17 @@ class GraniteTtmForecaster @Inject constructor(
     private val _latestForecast = MutableStateFlow<JSONObject?>(null)
     val latestForecast: StateFlow<JSONObject?> = _latestForecast.asStateFlow()
 
+    /** Includes active, staged and rollback model/manifest files for storage accounting. */
+    fun storageBytesOnDisk(): Long =
+        listOf(
+            modelFile,
+            manifestFile,
+            File(modelDirectory, "model.onnx.installing"),
+            File(modelDirectory, "manifest.installing"),
+            File(modelDirectory, "model.onnx.previous"),
+            File(modelDirectory, "manifest.previous"),
+        ).sumOf { file -> if (file.isFile) file.length() else 0L }
+
     /** Owner-controlled import hook; the model and manifest are never bundled by default. */
     suspend fun install(modelUri: Uri, manifestUri: Uri): Boolean = withContext(Dispatchers.IO) {
         synchronized(lock) {

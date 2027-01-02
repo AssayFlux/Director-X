@@ -55,6 +55,14 @@ class GraniteEditModel @Inject constructor(
         }
     }
 
+    /** Includes the active model plus interrupted import/rollback files for storage accounting. */
+    fun storageBytesOnDisk(): Long =
+        listOf(
+            modelFile,
+            File(modelFile.parentFile, "${modelFile.name}.installing"),
+            File(modelFile.parentFile, "${modelFile.name}.previous"),
+        ).sumOf { file -> if (file.isFile) file.length() else 0L }
+
     /** Fast UI readiness check. Full SHA-256 is rechecked before every native load. */
     suspend fun isInstalled(): Boolean = lock.withLock {
         recoverPreviousModelLocked()

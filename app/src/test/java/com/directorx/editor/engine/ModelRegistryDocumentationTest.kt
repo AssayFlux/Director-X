@@ -84,6 +84,24 @@ class ModelRegistryDocumentationTest {
     }
 
     @Test
+    fun projectStorageCountsBundledAndOwnerImportedGraniteModelFiles() {
+        val viewModel = locateProjectFile(
+            "app/src/main/java/com/directorx/editor/ui/settings/SettingsViewModel.kt"
+        ).readText()
+        val graniteEdit = locateProjectFile(
+            "app/src/main/java/com/directorx/editor/ai/GraniteEditModel.kt"
+        ).readText()
+        val graniteTtm = locateProjectFile(
+            "MADAM/platform/android/src/main/java/com/directorx/editor/engine/GraniteTtmForecaster.kt"
+        ).readText()
+        assertTrue(viewModel.contains("BundledModelAssets.installedBytes"))
+        assertTrue(viewModel.contains("graniteEditModel.storageBytesOnDisk()"))
+        assertTrue(viewModel.contains("graniteTtmForecaster.storageBytesOnDisk()"))
+        assertTrue(graniteEdit.contains("model.name}.installing"))
+        assertTrue(graniteTtm.contains("manifest.installing"))
+    }
+
+    @Test
     fun everyAiToolHasAnExplicitRuntimeRequirementAndProvenance() {
         AiToolRequirements.Tool.entries.forEach { tool ->
             val requirement = AiToolRequirements.requirementFor(tool.toolId)

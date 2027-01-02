@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
@@ -183,6 +184,13 @@ class SettingsViewModel @Inject constructor(
         refreshSettingsResetNoticeAfterSettingsLoad()
         refreshSiglip2()
         observeModelPackageWork()
+        viewModelScope.launch {
+            BundledModelAssets.progress.collect { progress ->
+                if (!progress.isRunning && progress.completedFiles > 0) {
+                    refreshProjectStorage()
+                }
+            }
+        }
     }
 
     fun refreshOptionalModelPackages() {
@@ -239,7 +247,9 @@ class SettingsViewModel @Inject constructor(
                     File(appContext.filesDir, "models/upscale/real-esrgan-x4plus-128.onnx"),
                     File(appContext.filesDir, "models/matting/modnet-portrait-quantized.onnx"),
                 ).sumOf(ModelDownloadManager::diskBytesIncludingStaging) +
-                    siglip2ModelPackageManager.storageBytesOnDisk()
+                    siglip2ModelPackageManager.storageBytesOnDisk() +
+                    graniteEditModel.storageBytesOnDisk() +
+                    graniteTtmForecaster.storageBytesOnDisk()
             }
             val bundledModelDiskBytes = withContext(Dispatchers.IO) {
                 BundledModelAssets.installedBytes(appContext)

@@ -90,3 +90,6 @@ The base AAB still contains exactly the reviewed 17 payloads. On first launch, t
 The marker records the app version plus each installed file's length and modification time. When those private files still match the marker, later cold starts avoid re-reading and hashing the full model bundle. Individual inference engines continue to validate the model/checksum contract before activation. Settings → Project Storage reports bundled model bytes separately from optional downloads and user media.
 
 Android storage preflight uses `StorageManager.getAllocatableBytes()` where supported, falling back to StatFs available bytes if the storage service cannot provide an allocation estimate. App-bundle language splits are disabled so a user changing the per-app language does not depend on downloading a separate language split.
+
+
+Storage accounting includes the bundled base-model payloads and owner-imported Granite model pairs. It counts active files and any staging/rollback files left by an interrupted import, without hashing large model files merely to display their footprint. The settings view model refreshes bundled-model storage again when first-launch extraction completes.
