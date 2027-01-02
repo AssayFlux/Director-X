@@ -54,6 +54,8 @@ internal fun deleteSiglip2PackageArtifacts(paths: List<File>): Long {
 data class Siglip2ModelPackageState(
     val installed: Boolean = false,
     val downloading: Boolean = false,
+    val queued: Boolean = false,
+    val workState: String? = null,
     val progress: Float = 0f,
     val status: String = "Model package not installed",
     val errorMessage: String? = null,
@@ -98,6 +100,8 @@ class Siglip2ModelPackageManager @Inject constructor(
     /** Restores WorkManager-owned progress after the app process is recreated. */
     fun syncWorkState(
         downloading: Boolean,
+        queued: Boolean = false,
+        workState: String? = null,
         progress: Float,
         errorMessage: String? = null,
         downloadedBytes: Long = 0L,
@@ -108,6 +112,8 @@ class Siglip2ModelPackageManager @Inject constructor(
         _state.update { current ->
             current.copy(
                 downloading = downloading,
+                queued = queued,
+                workState = workState,
                 progress = progress.coerceIn(0f, 1f),
                 downloadedBytes = downloadedBytes.coerceAtLeast(0L),
                 totalBytes = totalBytes.coerceAtLeast(0L),
@@ -115,6 +121,7 @@ class Siglip2ModelPackageManager @Inject constructor(
                 etaSeconds = etaSeconds,
                 status = when {
                     downloading -> "Downloading SigLIP2 model package"
+                    queued -> "SigLIP2 model package queued"
                     errorMessage != null -> "SigLIP2 package download failed"
                     current.installed -> "SigLIP2 model and tokenizer verified"
                     else -> "SigLIP2 model package not installed"
