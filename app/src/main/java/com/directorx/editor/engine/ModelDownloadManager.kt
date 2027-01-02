@@ -756,7 +756,7 @@ class ModelDownloadManager @Inject constructor(
                 val parent = request.targetFile.absoluteFile.parentFile
                 val partial = parent?.let { File(it, "${request.targetFile.name}.resume.tmp") }
                 val metadata = parent?.let { File(it, "${request.targetFile.name}.resume.meta") }
-                val resumableBytes = if (partial?.isFile == true && metadata != null &&
+                val resumableBytes = if (partial != null && partial.isFile && metadata != null &&
                     readResumeMetadata(metadata, request.url) != null) {
                     partial.length().coerceIn(0L, request.maxBytes)
                 } else 0L
