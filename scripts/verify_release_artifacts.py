@@ -23,12 +23,21 @@ def read_text(path: Path) -> str:
 
 
 def parse_gradle_version() -> tuple[int, str]:
-    text = read_text(ROOT / "app" / "build.gradle.kts")
-    code_match = re.search(r"versionCode\s*=\s*(\d+)", text)
-    name_match = re.search(r'versionName\s*=\s*"([^"]+)"', text)
-    if not code_match or not name_match:
-        raise VerificationError("Could not parse versionCode/versionName from app/build.gradle.kts")
-    return int(code_match.group(1)), name_match.group(1)
+    properties_path = ROOT / "version.properties"
+    if not properties_path.is_file():
+        raise VerificationError("Missing version.properties; it is the canonical release version source")
+    values: dict[str, str] = {}
+    for raw_line in read_text(properties_path).splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith(("#", "!")) or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        values[key.strip()] = value.strip()
+    version_code = values.get("versionCode", "")
+    version_name = values.get("versionName", "")
+    if not version_code.isdigit() or not version_name:
+        raise VerificationError("version.properties must define integer versionCode and non-empty versionName")
+    return int(version_code), version_name
 
 
 def verify_repository_metadata() -> None:
@@ -236,7 +245,16 @@ def run_self_tests() -> None:
 
             version_code = 242
             version_name = "3.74.109"
-            write_fixture(root, "app/build.gradle.kts", f'versionCode = {version_code}\nversionName = "{version_name}"\n')
+            write_fixture(
+                root,
+                "app/build.gradle.kts",
+                f'val releaseVersionName = "{version_name}"\nandroid {{ defaultConfig {{ versionName = releaseVersionName }} }}\n',
+            )
+            write_fixture(
+                root,
+                "version.properties",
+                f"versionCode={version_code}\nversionName={version_name}\n",
+            )
             version_strings = write_fixture(
                 root,
                 "app/src/main/res/values/strings.xml",

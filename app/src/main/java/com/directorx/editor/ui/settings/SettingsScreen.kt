@@ -1078,6 +1078,17 @@ fun SettingsScreen(
             }
             SettingsTile(
                 icon = Icons.Default.Psychology,
+                accent = LocalDirectorXColors.current.accentTertiary,
+                label = "Built-in AI models",
+                description = formatStorageBytes(projectStorage.bundledModelBytes)
+            ) {
+                SettingsStatusBadge(
+                    text = formatStorageBytes(projectStorage.bundledModelBytes),
+                    accent = if (projectStorage.bundledModelBytes > 0L) LocalDirectorXColors.current.accentTertiary else LocalDirectorXColors.current.overlay
+                )
+            }
+            SettingsTile(
+                icon = Icons.Default.Psychology,
                 accent = LocalDirectorXColors.current.accentSecondary,
                 label = "Installed optional AI models",
                 description = formatStorageBytes(projectStorage.optionalModelBytes)

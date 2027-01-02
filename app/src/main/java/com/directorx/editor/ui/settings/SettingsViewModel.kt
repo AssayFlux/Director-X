@@ -22,6 +22,7 @@ import com.directorx.editor.engine.Siglip2RuntimeInstaller
 import com.directorx.editor.engine.Siglip2ModelPackageManager
 import com.directorx.editor.engine.ModelPackageRegistry
 import com.directorx.editor.engine.ModelDownloadManager
+import com.directorx.editor.engine.BundledModelAssets
 import com.directorx.editor.engine.ModelPackageDownloadWorker
 import com.directorx.editor.engine.TapToSegmentEngine
 import com.directorx.editor.engine.TtsEngine
@@ -90,10 +91,11 @@ data class ProjectStorageUiState(
     val managedMediaBytes: Long = 0L,
     val proxyCacheBytes: Long = 0L,
     val optionalModelBytes: Long = 0L,
+    val bundledModelBytes: Long = 0L,
     val isClearingProxies: Boolean = false,
     val feedbackMessage: String? = null
 ) {
-    val totalBytes: Long get() = managedMediaBytes + proxyCacheBytes + optionalModelBytes
+    val totalBytes: Long get() = managedMediaBytes + proxyCacheBytes + optionalModelBytes + bundledModelBytes
 }
 
 data class DiagnosticExportUiState(
@@ -239,7 +241,12 @@ class SettingsViewModel @Inject constructor(
                 ).sumOf(ModelDownloadManager::diskBytesIncludingStaging) +
                     siglip2ModelPackageManager.storageBytesOnDisk()
             }
-            _projectStorage.update { it.copy(optionalModelBytes = optionalModelDiskBytes) }
+            val bundledModelDiskBytes = withContext(Dispatchers.IO) {
+                BundledModelAssets.installedBytes(appContext)
+            }
+            _projectStorage.update {
+                it.copy(optionalModelBytes = optionalModelDiskBytes, bundledModelBytes = bundledModelDiskBytes)
+            }
         }
     }
 
@@ -743,15 +750,20 @@ class SettingsViewModel @Inject constructor(
 
     fun refreshProjectStorage() {
         viewModelScope.launch {
-            val (mediaBytes, proxyBytes) = withContext(Dispatchers.IO) {
+            val (mediaBytes, proxyBytes, bundledBytes) = withContext(Dispatchers.IO) {
                 val media = managedMediaDir(appContext).let { dir ->
                     if (dir.isDirectory) dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } else 0L
                 }
                 val proxy = proxyEngine.getCacheSize()
-                media to proxy
+                val bundled = BundledModelAssets.installedBytes(appContext)
+                Triple(media, proxy, bundled)
             }
             _projectStorage.update {
-                it.copy(managedMediaBytes = mediaBytes, proxyCacheBytes = proxyBytes)
+                it.copy(
+                    managedMediaBytes = mediaBytes,
+                    proxyCacheBytes = proxyBytes,
+                    bundledModelBytes = bundledBytes,
+                )
             }
         }
     }

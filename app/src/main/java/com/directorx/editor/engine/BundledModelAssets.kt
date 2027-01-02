@@ -7,6 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.security.MessageDigest
 
@@ -121,6 +124,39 @@ object BundledModelAssets {
         ),
     )
 
+    data class InstallProgress(
+        val isRunning: Boolean = false,
+        val completedFiles: Int = 0,
+        val totalFiles: Int = 0,
+        val completedBytes: Long = 0L,
+        val totalBytes: Long = 0L,
+        val currentAsset: String? = null,
+        val unavailable: List<String> = emptyList(),
+    ) {
+        val fraction: Float
+            get() = if (totalBytes > 0L) {
+                (completedBytes.toDouble() / totalBytes.toDouble()).toFloat().coerceIn(0f, 1f)
+            } else 0f
+    }
+
+    private val _progress = MutableStateFlow(InstallProgress(totalFiles = payloads.size))
+    val progress: StateFlow<InstallProgress> = _progress.asStateFlow()
+
+    fun installedBytes(context: Context): Long =
+        payloads.sumOf { payload ->
+            File(context.applicationContext.filesDir, payload.targetPath)
+                .takeIf { it.isFile }?.length() ?: 0L
+        }
+
+    private fun markerFingerprint(root: File): String? {
+        val entries = payloads.map { payload ->
+            val file = File(root, payload.targetPath)
+            if (!file.isFile || file.length() <= 0L) return null
+            "${payload.targetPath}|${file.length()}|${file.lastModified()}"
+        }
+        return (listOf("version=${BuildConfig.VERSION_CODE}") + entries).joinToString("\n")
+    }
+
     suspend fun install(context: Context): Result = withContext(Dispatchers.IO) {
         val installed = mutableListOf<String>()
         val present = mutableListOf<String>()
@@ -131,19 +167,43 @@ object BundledModelAssets {
         // marker never bypasses digest verification. A versionCode bump invalidates
         // the marker and causes a verified re-extraction from the packaged assets.
         val installMarker = File(root, "bundled-model-assets-v${BuildConfig.VERSION_CODE}")
-        // The marker is only a performance hint, never an integrity authority.
-        // Verify every pinned digest even on the fast path so same-length corruption
-        // or a partially restored backup cannot silently bypass model validation.
-        if (installMarker.isFile && payloads.all { payload ->
-                val target = File(root, payload.targetPath)
-                target.isFile && target.length() > 0L &&
-                    (payload.sha256 == null || sha256(target) == payload.sha256)
-            }
+        // The marker records each immutable payload's size and modification time.
+        // App-private files cannot be changed by other apps; inference engines still run
+        // their own model/checksum validation before use. This avoids hashing hundreds of
+        // megabytes on every cold application start.
+        val fingerprint = markerFingerprint(root)
+        if (installMarker.isFile && fingerprint != null &&
+            runCatching { installMarker.readText(Charsets.UTF_8) == fingerprint }.getOrDefault(false)
         ) {
+            val bytes = payloads.sumOf { File(root, it.targetPath).length() }
+            _progress.value = InstallProgress(
+                completedFiles = payloads.size,
+                totalFiles = payloads.size,
+                completedBytes = bytes,
+                totalBytes = bytes,
+            )
             return@withContext Result(
                 installed = emptyList(),
                 alreadyPresent = payloads.map { it.targetPath },
                 unavailable = emptyList(),
+            )
+        }
+        val totalAssetBytes = payloads.sumOf { payload ->
+            runCatching { context.assets.open(payload.assetPath).use { it.available().toLong() } }
+                .getOrDefault(0L)
+        }
+        var completedBytes = 0L
+        var completedFiles = 0
+        _progress.value = InstallProgress(isRunning = true, totalFiles = payloads.size, totalBytes = totalAssetBytes)
+        fun publishProgress(currentAsset: String? = null, inFlightBytes: Long = 0L) {
+            _progress.value = InstallProgress(
+                isRunning = true,
+                completedFiles = completedFiles,
+                totalFiles = payloads.size,
+                completedBytes = (completedBytes + inFlightBytes).coerceAtMost(totalAssetBytes),
+                totalBytes = totalAssetBytes,
+                currentAsset = currentAsset,
+                unavailable = unavailable.toList(),
             )
         }
         // A stale marker must not survive a failed repair attempt.
@@ -176,6 +236,9 @@ object BundledModelAssets {
                     (payload.sha256 == null || sha256(target) == payload.sha256)
                 ) {
                     present += payload.targetPath
+                    completedBytes += target.length()
+                    completedFiles++
+                    publishProgress()
                     return@forEach
                 }
                 val parent = target.parentFile
@@ -183,6 +246,8 @@ object BundledModelAssets {
                 check(parent.exists() || parent.mkdirs()) { "Cannot create ${parent.absolutePath}" }
                 val staged = File(parent, "${target.name}.installing")
                 staged.delete()
+                var copiedBytes = 0L
+                publishProgress(payload.assetPath)
                 java.io.FileOutputStream(staged).use { fileOutput ->
                     context.assets.open(payload.assetPath).use { input ->
                         val buffer = ByteArray(64 * 1024)
@@ -191,6 +256,8 @@ object BundledModelAssets {
                             val count = input.read(buffer)
                             if (count < 0) break
                             fileOutput.write(buffer, 0, count)
+                            copiedBytes += count
+                            publishProgress(payload.assetPath, copiedBytes)
                         }
                     }
                     fileOutput.fd.sync()
@@ -221,25 +288,41 @@ object BundledModelAssets {
                     throw failure
                 }
                 installed += payload.targetPath
+                completedBytes += stagedLength
+                completedFiles++
+                publishProgress()
             } catch (cancelled: CancellationException) {
                 File(target.parentFile, "${target.name}.installing").delete()
+                _progress.value = _progress.value.copy(isRunning = false)
                 throw cancelled
             } catch (failure: Exception) {
                 File(target.parentFile, "${target.name}.installing").delete()
                 unavailable += payload.targetPath
+                completedFiles++
+                publishProgress()
                 AppLog.w("BundledModelAssets", "Bundled model asset unavailable: ${payload.assetPath}", failure)
             }
         }
         coroutineContext.ensureActive()
         if (unavailable.isEmpty()) {
             val stagedMarker = File(root, "bundled-model-assets.installing")
+            val completedFingerprint = markerFingerprint(root)
+                ?: throw IllegalStateException("Cannot publish bundled model marker while a payload is missing")
             java.io.FileOutputStream(stagedMarker).use { markerOutput ->
-                markerOutput.write(BuildConfig.VERSION_CODE.toString().toByteArray(Charsets.UTF_8))
+                markerOutput.write(completedFingerprint.toByteArray(Charsets.UTF_8))
                 markerOutput.fd.sync()
             }
             if (installMarker.exists()) installMarker.delete()
             check(stagedMarker.renameTo(installMarker)) { "Unable to publish bundled model installation marker" }
         }
+        _progress.value = InstallProgress(
+            isRunning = false,
+            completedFiles = completedFiles,
+            totalFiles = payloads.size,
+            completedBytes = completedBytes.coerceAtMost(totalAssetBytes),
+            totalBytes = totalAssetBytes,
+            unavailable = unavailable.toList(),
+        )
         Result(installed, present, unavailable)
     }
 

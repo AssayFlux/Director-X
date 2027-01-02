@@ -72,6 +72,18 @@ class ModelRegistryDocumentationTest {
     }
 
     @Test
+    fun bundledModelInstallPublishesProgressAndUsesMetadataFastPath() {
+        val installer = locateProjectFile(
+            "app/src/main/java/com/directorx/editor/engine/BundledModelAssets.kt"
+        ).readText()
+        assertTrue(installer.contains("data class InstallProgress"))
+        assertTrue(installer.contains("MutableStateFlow"))
+        assertTrue(installer.contains("file.lastModified()"))
+        assertTrue(installer.contains("file.length()"))
+        assertTrue(installer.contains("markerFingerprint(root)"))
+    }
+
+    @Test
     fun everyAiToolHasAnExplicitRuntimeRequirementAndProvenance() {
         AiToolRequirements.Tool.entries.forEach { tool ->
             val requirement = AiToolRequirements.requirementFor(tool.toolId)

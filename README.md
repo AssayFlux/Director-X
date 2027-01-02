@@ -184,7 +184,7 @@ The following tables are generated from `scripts/capability_registry.json`. They
 | Whisper tiny multilingual ONNX | onnx-community/whisper-tiny@6d4fb5a | Bundled multilingual speech recognition encoder/decoder; pinned tokenizer is checksum-verified on download |
 | MediaPipe Selfie Segmenter model | Selfie Segmenter | Bundled on-device background removal model |
 | IBM Granite TTM-R2 ONNX | granite-timeseries-ttm-r2@5b53f7d | Bundled optional on-device memory trend forecasting model and manifest |
-| TensorFlow Lite | 2.17.0 | On-device YAMNet 521-class audio event classification runtime |
+| LiteRT | 2.17.0 | On-device YAMNet 521-class audio event classification runtime |
 | FFmpeg Android native runtime | 9.1.git | Video processing, filter graph and subtitle burning |
 | libass subtitle renderer | 0.17.4 | ASS/SSA subtitle parsing, shaping and rendering for FFmpeg subtitles filter |
 | FreeType subtitle font engine | 2.13.3 | Font rasterization for libass subtitle rendering |

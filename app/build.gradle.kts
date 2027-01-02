@@ -306,6 +306,13 @@ val disableAbiSplitsForTask = gradle.startParameter.taskNames.any { taskName ->
 
 android {
     dynamicFeatures += setOf(":siglip2runtime")
+    // Keep every supported locale in the base APK so users can change the
+    // per-app language without requiring an on-demand Play language split.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
     packaging {
         jniLibs {
             // Sherpa-ONNX ships libonnxruntime.so inside its AAR while the app
@@ -633,7 +640,7 @@ fun RuntimeLicenseInfo.forProject(projectUrl: String): RuntimeLicenseInfo = copy
 val runtimeLicensePolicies = listOf(
     RuntimeLicensePolicy(listOf("com.android.billingclient"), androidSdkLicense),
     RuntimeLicensePolicy(listOf("org.reactivestreams"), cc0License),
-    RuntimeLicensePolicy(listOf("org.tensorflow"), apacheLicense.forProject("https://www.tensorflow.org/lite")),
+    RuntimeLicensePolicy(listOf("com.google.ai.edge.litert"), apacheLicense.forProject("https://ai.google.dev/edge/litert")),
     RuntimeLicensePolicy(listOf("com.google.protobuf"), bsd3License),
     RuntimeLicensePolicy(listOf("com.google.code.findbugs"), bsd3License),
     RuntimeLicensePolicy(listOf("com.microsoft.onnxruntime"), mitLicense.forProject("https://onnxruntime.ai/")),
@@ -1341,7 +1348,7 @@ dependencies {
 
     // ONNX Runtime (Whisper speech-to-text)
     implementation(libs.onnxruntime.android)
-    implementation(libs.tensorflow.lite)
+    implementation(libs.litert)
     implementation(libs.sherpa.onnx.android)
 
     // MediaPipe (selfie segmentation for BG removal)

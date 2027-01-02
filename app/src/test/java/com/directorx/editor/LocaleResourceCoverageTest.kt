@@ -101,6 +101,17 @@ class LocaleResourceCoverageTest {
     }
 
     @Test
+    fun appBundleKeepsLanguageResourcesInTheBaseModule() {
+        val repoRoot = locateRepoRoot()
+        val buildFile = File(repoRoot, "app/build.gradle.kts").readText()
+        assertTrue(
+            "Users changing per-app language must not depend on a Play language split download.",
+            Regex("""bundle\s*\{[\s\S]*?language\s*\{[\s\S]*?enableSplit\s*=\s*false""")
+                .containsMatchIn(buildFile),
+        )
+    }
+
+    @Test
     fun debugBuildGeneratesXaAndXbPseudoLocales() {
         val repoRoot = locateRepoRoot()
         val buildFile = File(repoRoot, "app/build.gradle.kts").readText()

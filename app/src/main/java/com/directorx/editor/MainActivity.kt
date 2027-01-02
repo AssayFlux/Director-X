@@ -16,12 +16,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation.compose.NavHost
@@ -53,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.directorx.editor.engine.AppLog
+import com.directorx.editor.engine.BundledModelAssets
 import com.directorx.editor.engine.AppSettings
 import com.directorx.editor.engine.IncomingDocumentIntentParser
 import com.directorx.editor.engine.IncomingDocumentItem
@@ -174,6 +181,7 @@ class MainActivity : ComponentActivity() {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(
                 initialValue = AppSettings(appearanceMode = cachedAppearanceMode)
             )
+            val bundledModelProgress by BundledModelAssets.progress.collectAsStateWithLifecycle()
             // Seed the synchronous startup cache from DataStore after its first read.
             // Future launches can render the user's saved appearance on the first
             // Compose frame instead of briefly showing the default cream palette.
@@ -409,12 +417,37 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         }
+                        if (bundledModelProgress.isRunning || bundledModelProgress.unavailable.isNotEmpty()) {
+                            Surface(
+                                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(12.dp),
+                                tonalElevation = 4.dp,
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    LinearProgressIndicator(
+                                        progress = { bundledModelProgress.fraction },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    val percent = (bundledModelProgress.fraction * 100f).toInt()
+                                    val failed = bundledModelProgress.unavailable.size
+                                    Text(
+                                        if (failed > 0) {
+                                            "$percent% · ${bundledModelProgress.completedFiles}/${bundledModelProgress.totalFiles} · $failed!"
+                                        } else {
+                                            "$percent% · ${bundledModelProgress.completedFiles}/${bundledModelProgress.totalFiles} · " +
+                                                "${bundledModelProgress.completedBytes / 1_000_000} / ${bundledModelProgress.totalBytes / 1_000_000} MB"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
+                            }
+                        }
                         if (splashStage == 1) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer { alpha = splashAlpha }
-                                    .background(MaterialTheme.colorScheme.background),
+                                    .background(MaterialTheme.colorScheme.background)
+                                    .clearAndSetSemantics { },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 AssayFluxLogo(

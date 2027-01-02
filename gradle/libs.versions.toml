@@ -27,7 +27,7 @@ playFeatureDelivery = "2.1.0"
 qnnEp = "2.7.0"
 qnnRuntime = "2.51.0"
 djl = "0.40.0"
-tensorflowLite = "2.17.0"
+litert = "2.5.0"
 sherpaOnnx = "v2.0.4"
 mediapipe = "1.0.0"
 # Transitive of MediaPipe tasks-core; constrained to address the known advisory.
@@ -101,7 +101,7 @@ play-feature-delivery = { group = "com.google.android.play", name = "feature-del
 qualcomm-qnn-ep = { group = "com.qualcomm.qti", name = "onnxruntime-android-qnn", version.ref = "qnnEp" }
 qualcomm-qnn-runtime = { group = "com.qualcomm.qti", name = "qnn-runtime", version.ref = "qnnRuntime" }
 djl-huggingface-tokenizers = { group = "ai.djl.huggingface", name = "tokenizers", version.ref = "djl" }
-tensorflow-lite = { group = "org.tensorflow", name = "tensorflow-lite", version.ref = "tensorflowLite" }
+litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
 sherpa-onnx-android = { group = "com.github.k2-fsa.sherpa-onnx", name = "sherpa-onnx", version.ref = "sherpaOnnx" }
 mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipe" }
 protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite", version.ref = "protobufJavalite" }
