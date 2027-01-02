@@ -284,7 +284,15 @@ class ModelDownloadManager @Inject constructor(
                     false
                 }
                 responseCode == 416 && offset >= request.minimumBytes && offset <= request.maxBytes -> {
+                    val unsatisfiedRange = connection.getHeaderField("Content-Range")
+                    val completeLength = unsatisfiedRange?.let {
+                        Regex("^bytes \\*/(\\d+)$").matchEntire(it.trim())?.groupValues?.get(1)?.toLongOrNull()
+                    } ?: throw IOException("HTTP 416 response omitted a valid complete-length Content-Range")
                     val actual = tempFile.length()
+                    if (completeLength != actual) {
+                        tempFile.delete()
+                        throw IOException("Persisted partial length does not match the server object")
+                    }
                     validateDownloadedFile(tempFile, request.minimumBytes, actual, request.displayName)
                     val expected = request.sha256
                     if (expected != null && sha256OfCancellable(tempFile) != expected.lowercase()) {
