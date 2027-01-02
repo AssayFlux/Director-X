@@ -273,7 +273,7 @@ class PlayBillingRepository @Inject constructor(
                     BillingOffer(
                         productId = details.productId,
                         basePlanId = basePlan,
-                        formattedPrice = offer.pricingPhases.pricingPhaseList.firstOrNull()?.formattedPrice.orEmpty(),
+                        formattedPrice = offer.pricingPhases.pricingPhaseList.lastOrNull()?.formattedPrice.orEmpty(),
                         details = details,
                         offerToken = offer.offerToken,
                     )
