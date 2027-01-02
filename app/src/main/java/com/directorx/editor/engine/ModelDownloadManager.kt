@@ -259,7 +259,7 @@ class ModelDownloadManager @Inject constructor(
             // Some object stores reject a stale range after the object changes.
             // Discard that prefix and make one clean request rather than appending
             // bytes from a different representation.
-            if (offset > 0L && responseCode == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE) {
+            if (offset > 0L && responseCode == RANGE_NOT_SATISFIABLE) {
                 connection.disconnect()
                 connection = openHttpsFollowingRedirects(
                     initialUrl = request.url,
@@ -407,6 +407,7 @@ class ModelDownloadManager @Inject constructor(
     companion object {
         private const val BUFFER_SIZE = 8192
         private const val MAX_REDIRECTS = 5
+        private const val RANGE_NOT_SATISFIABLE = 416
         private val CONTENT_RANGE_REGEX = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)")
         private const val STORAGE_HEADROOM_BYTES = 16L * 1024L * 1024L
         private val USER_AGENT = "Director X/${com.directorx.editor.DirectorXApp.VERSION.removePrefix("v")}"
@@ -438,14 +439,15 @@ class ModelDownloadManager @Inject constructor(
             require(maxBytes > 0L) { "maxBytes must be positive" }
             require(!append || tempFile.isFile) { "Cannot append without a saved partial file" }
             val output = java.io.FileOutputStream(tempFile, append)
+            var copied = 0L
             try {
                 output.buffered().use { buffered ->
-                    copyWithByteCeiling(input, buffered, maxBytes, onBytesCopied)
+                    copied = copyWithByteCeiling(input, buffered, maxBytes, onBytesCopied)
                     buffered.flush()
                 }
                 // Persist the prefix before WorkManager can be stopped or the process killed.
                 java.io.RandomAccessFile(tempFile, "rw").use { it.fd.sync() }
-                return tempFile.length()
+                return copied
             } catch (failure: Throwable) {
                 // Preserve a bounded prefix on transport failure/cancellation.
                 // The caller deletes it when length, range or checksum validation fails.
