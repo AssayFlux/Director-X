@@ -930,9 +930,9 @@ val resolvedVersionPolicy = mapOf(
     "androidx.annotation:annotation" to "1.10.0",
     // Keep the base ONNX runtime and optional QNN/tokenizer split on the exact
     // versions that were reviewed together for this model integration.
-    "com.microsoft.onnxruntime:onnxruntime-android" to libs.versions.onnxruntime.get(),
+    "com.microsoft.onnxruntime:onnxruntime-android" to "1.32.0",
     "com.qualcomm.qti:onnxruntime-android-qnn" to "2.7.0",
-    "com.qualcomm.qti:qnn-runtime" to libs.versions.qnnRuntime.get(),
+    "com.qualcomm.qti:qnn-runtime" to "2.53.0",
     "ai.djl.huggingface:tokenizers" to "0.40.0",
     "com.google.android.play:feature-delivery" to "2.1.0",
     "com.google.errorprone:error_prone_annotations" to "2.38.0",
