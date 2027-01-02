@@ -64,7 +64,7 @@ Do not write “all CI passed” if any required job was cancelled, skipped or n
 - Cancel each package and confirm staging files are cleaned and verified final files are not published.
 - Retry a failed package and confirm checksum verification runs before installation.
 - Confirm the base AAB excludes the five optional model weights and SigLIP2 model payload.
-- HTTP range resume and user-controlled pause remain pending until a resumable partial-file protocol is implemented and tested.
+- HTTP Range resume is implemented for shared model downloads and SigLIP2 components; verify 206/Content-Range validation, 200 restart fallback, interrupted process recovery, checksum rejection and atomic publication. User-controlled pause remains unimplemented.
 
 ## Phase 3 — Settings, documentation and release acceptance
 
@@ -99,4 +99,4 @@ WorkManager unique work names are package-scoped. Canceling one package must not
 
 ### Known protocol limitation
 
-WorkManager persists scheduling and observable progress, but it does not make the current model downloaders HTTP-resumable. A stopped transfer can restart from zero. User-controlled pause and HTTP Range resume must not be advertised as implemented until each downloader persists a validated partial-file identity/ETag and has dedicated resume/corruption tests.
+WorkManager persists scheduling and observable progress. The shared model downloader and SigLIP2 component downloader now persist bounded partial files and resume with validated HTTP Range responses; unsupported Range responses restart safely. Full-file pinned SHA-256 validation remains the activation gate. Dedicated interrupted-transfer, malformed-range, checksum-corruption and process-recreation acceptance tests are still required before release. User-controlled pause is not implemented.
