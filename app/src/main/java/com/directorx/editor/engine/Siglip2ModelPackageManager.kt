@@ -322,22 +322,11 @@ class Siglip2ModelPackageManager @Inject constructor(
             onProgress(progress, label)
         }
 
-        fun open(rangeStart: Long): HttpURLConnection =
-            (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 30_000
-                readTimeout = 60_000
-                instanceFollowRedirects = true
-                requestMethod = "GET"
-                setRequestProperty("Accept-Encoding", "identity")
-                setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
-                if (rangeStart > 0L) {
-                    setRequestProperty("Range", "bytes=$rangeStart-")
-                    resumeMetadata?.validator?.let { setRequestProperty("If-Range", it) }
-                }
-            }
-
-        var connection = open(offset)
-        activeConnection = connection
+        var connection = openHttpsFollowingRedirects(
+            sourceUrl = sourceUrl,
+            rangeStart = offset,
+            ifRange = resumeMetadata?.validator,
+        )
         var preservePartial = true
         try {
             currentCoroutineContext().ensureActive()
@@ -349,9 +338,7 @@ class Siglip2ModelPackageManager @Inject constructor(
                 metadataFile.delete()
                 resumeMetadata = null
                 offset = 0L
-                connection = open(0L)
-                activeConnection = connection
-                connection.connect()
+                connection = openHttpsFollowingRedirects(sourceUrl, rangeStart = 0L, ifRange = null)
                 statusCode = connection.responseCode
             } else if (offset > 0L && statusCode == HttpURLConnection.HTTP_OK) {
                 // Range ignored or If-Range validator changed: replace, never append.
@@ -482,6 +469,66 @@ class Siglip2ModelPackageManager @Inject constructor(
         } finally {
             if (activeConnection === connection) activeConnection = null
             connection.disconnect()
+        }
+    }
+
+    /**
+     * Follow redirects manually and require HTTPS at every hop. This prevents
+     * a CDN redirect from downgrading the pinned model download to clear-text HTTP.
+     * Publish the active connection before connect() so cancellation can disconnect
+     * a request blocked in DNS, TLS or response negotiation.
+     */
+    private fun openHttpsFollowingRedirects(
+        sourceUrl: String,
+        rangeStart: Long,
+        ifRange: String?,
+    ): HttpURLConnection {
+        var currentUrl = sourceUrl
+        var redirects = 0
+        while (true) {
+            val url = URL(currentUrl)
+            require(url.protocol.equals("https", ignoreCase = true)) {
+                "Refusing a non-HTTPS SigLIP2 model URL"
+            }
+            val connection = (url.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 30_000
+                readTimeout = 60_000
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+                setRequestProperty("Accept-Encoding", "identity")
+                setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
+                if (rangeStart > 0L) {
+                    setRequestProperty("Range", "bytes=$rangeStart-")
+                    ifRange?.let { setRequestProperty("If-Range", it) }
+                }
+            }
+            activeConnection = connection
+            try {
+                connection.connect()
+                val status = connection.responseCode
+                if (status in 300..399) {
+                    val location = connection.getHeaderField("Location")
+                    connection.disconnect()
+                    if (activeConnection === connection) activeConnection = null
+                    if (location.isNullOrBlank()) {
+                        throw IOException("SigLIP2 model host redirected without a Location header")
+                    }
+                    if (++redirects > 5) throw IOException("Too many redirects while downloading SigLIP2")
+                    currentUrl = URL(url, location).toString()
+                    continue
+                }
+                if (status == 416 && rangeStart > 0L) return connection
+                if (status !in 200..299) {
+                    connection.disconnect()
+                    if (activeConnection === connection) activeConnection = null
+                    throw IOException("SigLIP2 model host returned HTTP $status")
+                }
+                return connection
+            } catch (failure: Throwable) {
+                connection.disconnect()
+                if (activeConnection === connection) activeConnection = null
+                throw failure
+            }
         }
     }
 
