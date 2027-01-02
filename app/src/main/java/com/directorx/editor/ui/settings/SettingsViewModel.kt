@@ -497,7 +497,10 @@ class SettingsViewModel @Inject constructor(
                             progress = progress,
                             errorMessage = error,
                             downloadedBytes = work?.progress?.getLong(ModelPackageRegistry.KEY_BYTES_DOWNLOADED, 0L) ?: 0L,
-                            totalBytes = work?.progress?.getLong(ModelPackageRegistry.KEY_TOTAL_BYTES, 0L) ?: 0L,
+                            totalBytes = work?.progress?.getLong(
+                                ModelPackageRegistry.KEY_TOTAL_BYTES,
+                                Siglip2ModelPackageManager.ARCHIVE_BYTES + Siglip2ModelPackageManager.TOKENIZER_BYTES,
+                            ) ?: (Siglip2ModelPackageManager.ARCHIVE_BYTES + Siglip2ModelPackageManager.TOKENIZER_BYTES),
                             speedBytesPerSecond = work?.progress?.getLong(ModelPackageRegistry.KEY_SPEED_BPS, 0L) ?: 0L,
                             etaSeconds = work?.progress?.getLong(ModelPackageRegistry.KEY_ETA_SECONDS, -1L) ?: -1L,
                         )
