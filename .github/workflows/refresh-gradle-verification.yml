@@ -117,9 +117,24 @@ jobs:
           git commit -m "Refresh verified Gradle dependency checksums"
           # Alpha may advance while dependency resolution runs. Rebase this
           # metadata-only commit before pushing so valid checksums are not lost.
-          git fetch origin "${GITHUB_REF_NAME}"
-          git rebase "origin/${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          # Alpha can advance while dependency resolution is running. Retry
+          # fetch/rebase/push so a concurrent source commit does not strand the
+          # freshly generated checksum metadata on a runner-only commit.
+          pushed=false
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              pushed=true
+              break
+            fi
+            echo "Branch advanced during metadata push (attempt $attempt); retrying."
+            sleep "$((attempt * 2))"
+          done
+          if [[ "$pushed" != true ]]; then
+            echo "Unable to publish dependency verification metadata after five attempts." >&2
+            exit 1
+          fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       # Pushes made with GITHUB_TOKEN do not start other workflows. Explicitly
