@@ -318,9 +318,20 @@ class Siglip2ModelPackageManager @Inject constructor(
                     offset = 0L
                     append = false
                 }
-                statusCode == 416 && offset == expectedBytes -> {
-                    verifyFile(destination, expectedBytes, expectedSha256)
-                    return
+                statusCode == 416 && offset > 0L -> {
+                    val completeLength = connection.getHeaderField("Content-Range")
+                        ?.let { Regex("^bytes \\*/(\\d+)$").matchEntire(it.trim()) }
+                        ?.groupValues?.get(1)?.toLongOrNull()
+                    if (completeLength == expectedBytes && destination.length() == expectedBytes) {
+                        verifyFile(destination, expectedBytes, expectedSha256)
+                        onTransferProgress(completedBytesBefore + expectedBytes, totalPackageBytes)
+                        return
+                    }
+                    // The origin's current object is shorter than this partial (or
+                    // its range metadata is invalid). Drop the stale prefix so the
+                    // next WorkManager attempt performs a clean, checksum-pinned GET.
+                    destination.delete()
+                    throw IOException("SigLIP2 host rejected the saved byte range; partial data was discarded")
                 }
                 else -> throw IOException("Model host returned HTTP $statusCode")
             }
