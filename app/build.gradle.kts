@@ -294,8 +294,14 @@ val copyAssayFluxBrandAssets by tasks.registering(Copy::class) {
     }
     into(assayFluxBrandAssetsDir)
 }
-val bundleTaskRequested = gradle.startParameter.taskNames.any { taskName ->
-    taskName.substringAfterLast(':').startsWith("bundle", ignoreCase = true)
+// QA unit/instrumentation variants must use one base APK for the dynamic
+// SigLIP2 feature. ABI-split outputs can leave AGP's dynamic-feature resource
+// linker without a matching processed-resource output. Production AABs also
+// disable APK splits; release APK assembly keeps the normal per-ABI behavior.
+val disableAbiSplitsForTask = gradle.startParameter.taskNames.any { taskName ->
+    val task = taskName.substringAfterLast(':')
+    task.startsWith("bundle", ignoreCase = true) ||
+        task.contains("Qa", ignoreCase = true)
 }
 
 android {
@@ -430,8 +436,8 @@ android {
     // cannot determine their ABI or who sideloads across devices.
     splits {
         abi {
-            isEnable = !bundleTaskRequested
-            if (!bundleTaskRequested) {
+            isEnable = !disableAbiSplitsForTask
+            if (!disableAbiSplitsForTask) {
                 reset()
                 include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
                 isUniversalApk = true
