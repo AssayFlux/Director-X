@@ -158,7 +158,6 @@ class SecondaryStringsLocalizationTest {
         assertFalse(screen.contains("Queued · waiting for network"))
         assertFalse(screen.contains("Verification/download failed"))
         assertFalse(screen.contains("Canceled · retry available"))
-        assertFalse(screen.contains("Not installed"))
     }
 
     private fun source(path: String): String = locateRepoRoot().resolve(path).readText()

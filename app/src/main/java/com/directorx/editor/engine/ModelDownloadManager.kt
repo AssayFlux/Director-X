@@ -483,7 +483,8 @@ class ModelDownloadManager @Inject constructor(
             return if (Long.MAX_VALUE - published < staged) Long.MAX_VALUE else published + staged
         }
 
-        internal fun validateDownloadedFile(            file: File,
+        internal fun validateDownloadedFile(
+            file: File,
             minimumBytes: Long,
             expectedBytes: Long?,
             displayName: String
