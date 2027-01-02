@@ -437,10 +437,13 @@ android {
     splits {
         abi {
             isEnable = !disableAbiSplitsForTask
+            // Keep a stable universal output identity for QA and Play AAB tasks.
+            // Dynamic-feature resource linking expects the base module to publish
+            // the same empty-filter output even when per-ABI splits are disabled.
+            isUniversalApk = true
             if (!disableAbiSplitsForTask) {
                 reset()
                 include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-                isUniversalApk = true
             }
         }
     }
