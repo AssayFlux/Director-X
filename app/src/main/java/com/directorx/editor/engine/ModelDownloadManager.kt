@@ -393,6 +393,10 @@ class ModelDownloadManager @Inject constructor(
                 currentUrl = URL(URL(currentUrl), location).toString()
                 continue
             }
+            // A 416 response is meaningful for a resumed transfer whose
+            // persisted partial may already contain the complete object. Let
+            // downloadOne verify its pinned size/hash before publishing it.
+            if (code == 416 && rangeStart != null) return c
             if (code !in 200..299) {
                 c.disconnect()
                 throw IOException("HTTP $code for $displayName")
