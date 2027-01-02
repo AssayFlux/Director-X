@@ -3899,4 +3899,8 @@
     <string name="membership_watermark_pass_subscribe">Suscribirse por %1$s / mes</string>
     <string name="membership_watermark_pass_unavailable">El plan mensual de exportación sin marca de agua no está disponible actualmente en Google Play.</string>
     <string name="ai_tool_plus_duration_limit">Plus limita %1$s a %2$d minutos por ejecución. Usa un clip más corto o cambia a Pro para procesar vídeos más largos con IA.</string>
+    <string name="settings_ai_download_queue_label">Cola de descargas · %1$d activas</string>
+    <string name="settings_ai_download_queue_description">%1$s / %2$s en todos los paquetes de IA opcionales</string>
+    <string name="settings_ai_download_queue_hint">Las barras de cada paquete muestran el progreso, la velocidad y el tiempo restante.</string>
+    <string name="settings_ai_download_queue_cancel_all">Cancelar todo</string>
 </resources>

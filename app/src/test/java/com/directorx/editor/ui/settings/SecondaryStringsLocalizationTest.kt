@@ -122,6 +122,27 @@ class SecondaryStringsLocalizationTest {
         }
     }
 
+
+    @Test
+    fun optionalModelDownloadQueueCopyUsesLocalizedResources() {
+        val screen = source("app/src/main/java/com/directorx/editor/ui/settings/SettingsScreen.kt")
+        val base = resource("app/src/main/res/values/strings.xml")
+        val spanish = resource("app/src/main/res/values-es/strings.xml")
+        listOf(
+            "settings_ai_download_queue_label",
+            "settings_ai_download_queue_description",
+            "settings_ai_download_queue_hint",
+            "settings_ai_download_queue_cancel_all"
+        ).forEach { name ->
+            assertTrue("Settings must use localized resource $name", screen.contains("R.string.$name"))
+            assertTrue("Base locale is missing $name", base.contains("name=\"$name\""))
+            assertTrue("Spanish locale is missing $name", spanish.contains("name=\"$name\""))
+        }
+        assertFalse(screen.contains("Download queue"))
+        assertFalse(screen.contains("Individual package bars below show each download"))
+        assertFalse(screen.contains("Text(\"Cancel all\")"))
+    }
+
     private fun source(path: String): String = locateRepoRoot().resolve(path).readText()
 
     private fun resource(path: String): String = source(path)

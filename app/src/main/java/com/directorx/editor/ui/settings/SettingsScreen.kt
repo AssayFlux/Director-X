@@ -669,8 +669,8 @@ fun SettingsScreen(
                 SettingsTile(
                     icon = Icons.Default.Download,
                     accent = LocalDirectorXColors.current.accent,
-                    label = "Download queue · ${queueDownloadCount} active",
-                    description = "${formatStorageBytes(queueDownloadedBytes)} / ${formatStorageBytes(queueTotalBytes)} across optional AI packages"
+                    label = stringResource(R.string.settings_ai_download_queue_label, queueDownloadCount)
+                    description = stringResource(R.string.settings_ai_download_queue_description, formatStorageBytes(queueDownloadedBytes), formatStorageBytes(queueTotalBytes))
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         LinearProgressIndicator(
@@ -683,7 +683,7 @@ fun SettingsScreen(
                             color = LocalDirectorXColors.current.accent
                         )
                         Text(
-                            "Individual package bars below show each download's progress, speed and ETA.",
+                            stringResource(R.string.settings_ai_download_queue_hint),
                             style = MaterialTheme.typography.labelSmall,
                             color = LocalDirectorXColors.current.subtext
                         )
@@ -691,7 +691,7 @@ fun SettingsScreen(
                             activeModelDownloads.forEach { viewModel.cancelOptionalModelDownload(it.id) }
                             if (siglip2Model.downloading) viewModel.cancelSiglip2ModelDownload()
                         }) {
-                            Text("Cancel all")
+                            Text(stringResource(R.string.settings_ai_download_queue_cancel_all))
                         }
                     }
                 }
