@@ -581,7 +581,7 @@ class SettingsViewModel @Inject constructor(
                 else -> null
             } ?: return@launch
             val removal = withContext(Dispatchers.IO) {
-                val bytesBefore = if (modelFile.isFile) modelFile.length() else 0L
+                val bytesBefore = ModelDownloadManager.diskBytesIncludingStaging(modelFile)
                 when (id) {
                     "lama" -> inpaintingEngine.deleteModel()
                     "udnie" -> styleTransferEngine.deleteStyleModel()
@@ -631,6 +631,7 @@ class SettingsViewModel @Inject constructor(
                 workManager.cancelUniqueWork(ModelPackageRegistry.workName(packageInfo.id))
             }
             siglip2ModelPackageManager.cancelActiveDownload()
+            siglip2RuntimeInstaller.cancelInstall()
         }
     }
     fun setIncludeDiagnosticTimelineShape(v: Boolean) =
