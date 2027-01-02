@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 import unittest
 
-from localize_android_strings import mask_text, translate_node_text
+from localize_android_strings import PLACEHOLDER_RE, mask_text, translate_node_text
 
 
 class UppercaseTranslator:
@@ -26,8 +26,9 @@ class ProtectedTokenTests(unittest.TestCase):
         self.assertTrue(protected)
         for token in protected:
             self.assertFalse(re.search(r"[A-Za-z]", token))
-            self.assertTrue(token.startswith("@@@"))
-            self.assertTrue(token.endswith("@@@"))
+            self.assertTrue(token.startswith("###"))
+            self.assertTrue(token.endswith("###"))
+            self.assertIsNone(PLACEHOLDER_RE.search(token))
         self.assertNotIn("%1$s", masked)
         self.assertNotIn("Director X", masked)
 

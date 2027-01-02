@@ -16,8 +16,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-TOKEN_PREFIX = "@@@"
-TOKEN_SUFFIX = "@@@"
+TOKEN_PREFIX = "###"
+TOKEN_SUFFIX = "###"
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "app/src/main/res/values/strings.xml"
