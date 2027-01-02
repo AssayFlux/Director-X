@@ -271,7 +271,7 @@ class ModelDownloadManager @Inject constructor(
                 metadataFile.delete()
                 onTransferProgress(offset, safeTotalBytes)
                 onProgress(((completedEstimateBytes + request.estimatedBytes).toDouble() / safeTotalBytes).toFloat().coerceIn(0f, 1f))
-                return SingleDownloadResult(actualBytes = 0L)
+                return SingleDownloadResult(actualBytes = offset)
             }
             partialFile.delete()
             metadataFile.delete()
@@ -415,7 +415,7 @@ class ModelDownloadManager @Inject constructor(
             coroutineContext.ensureActive()
             moveFileReplacing(partialFile, request.targetFile)
             metadataFile.delete()
-            return SingleDownloadResult(actualBytes = addedBytes)
+            return SingleDownloadResult(actualBytes = offset + addedBytes)
         } catch (cancelled: CancellationException) {
             // Keep the fsynced prefix for the next unique-work retry/reschedule.
             throw cancelled
