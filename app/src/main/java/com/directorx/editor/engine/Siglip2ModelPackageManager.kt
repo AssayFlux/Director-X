@@ -164,9 +164,10 @@ class Siglip2ModelPackageManager @Inject constructor(
             require(freeBytes >= REQUIRED_FREE_BYTES) {
                 "SigLIP2 needs at least ${formatBytes(REQUIRED_FREE_BYTES)} free for download and safe extraction; available ${formatBytes(freeBytes)}"
             }
+            // Keep verified-length partial component files across WorkManager retries.
+            // downloadVerified resumes them with HTTP Range and revalidates the complete
+            // component SHA-256 before extraction/activation.
             stagingDir.deleteRecursively()
-            archiveFile.delete()
-            tokenizerFile.delete()
             _state.value = Siglip2ModelPackageState(
                 downloading = true,
                 status = "Downloading Qualcomm SigLIP2 model archive",
@@ -221,9 +222,9 @@ class Siglip2ModelPackageManager @Inject constructor(
                         .exceptionOrNull() as? kotlinx.coroutines.CancellationException
                 }
                 val wasCancelled = cancellation != null
+                // Retain partial downloads for a retry. A component is discarded
+                // only when its server response or final pinned checksum is invalid.
                 stagingDir.deleteRecursively()
-                archiveFile.delete()
-                tokenizerFile.delete()
                 _state.update {
                     it.copy(
                         installed = false,
@@ -239,8 +240,8 @@ class Siglip2ModelPackageManager @Inject constructor(
                 }
                 throw failure
             } finally {
-                archiveFile.delete()
-                tokenizerFile.delete()
+                // Partial component files intentionally survive transient failures and
+                // cancellation; successful installation removes them above.
             }
         }
     }
@@ -274,6 +275,23 @@ class Siglip2ModelPackageManager @Inject constructor(
         totalPackageBytes: Long,
         onTransferProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
     ) {
+        destination.parentFile?.mkdirs()
+        var offset = destination.takeIf { it.isFile }?.length() ?: 0L
+        if (offset > expectedBytes) {
+            destination.delete()
+            offset = 0L
+        }
+        if (offset == expectedBytes) {
+            try {
+                verifyFile(destination, expectedBytes, expectedSha256)
+                onTransferProgress(completedBytesBefore + expectedBytes, totalPackageBytes)
+                return
+            } catch (_: Exception) {
+                destination.delete()
+                offset = 0L
+            }
+        }
+
         val connection = (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 30_000
             readTimeout = 60_000
@@ -281,30 +299,70 @@ class Siglip2ModelPackageManager @Inject constructor(
             requestMethod = "GET"
             setRequestProperty("Accept-Encoding", "identity")
             setRequestProperty("User-Agent", "DirectorX-SigLIP2/1.0")
+            if (offset > 0L) setRequestProperty("Range", "bytes=$offset-")
         }
         activeConnection = connection
         try {
             currentCoroutineContext().ensureActive()
             connection.connect()
             val statusCode = connection.responseCode
-            if (statusCode != HttpURLConnection.HTTP_OK) {
-                throw IOException("Model host returned HTTP $statusCode")
+            val append: Boolean
+            when {
+                offset > 0L && statusCode == HttpURLConnection.HTTP_PARTIAL -> {
+                    val contentRange = connection.getHeaderField("Content-Range")
+                        ?: throw IOException("Range response omitted Content-Range")
+                    val match = Regex("^bytes (\\d+)-(\\d+)/(\\d+)$").matchEntire(contentRange.trim())
+                        ?: throw IOException("Malformed Content-Range response: $contentRange")
+                    val rangeStart = match.groupValues[1].toLong()
+                    val rangeEnd = match.groupValues[2].toLong()
+                    val rangeTotal = match.groupValues[3].toLong()
+                    require(rangeStart == offset && rangeEnd >= rangeStart && rangeTotal == expectedBytes &&
+                        rangeEnd == expectedBytes - 1L) {
+                        "Server returned a mismatched byte range for the pinned model component"
+                    }
+                    append = true
+                }
+                statusCode == HttpURLConnection.HTTP_OK -> {
+                    // The origin ignored Range (or no partial existed): restart safely.
+                    offset = 0L
+                    append = false
+                }
+                statusCode == HttpURLConnection.HTTP_REQUESTED_RANGE_NOT_SATISFIABLE && offset == expectedBytes -> {
+                    verifyFile(destination, expectedBytes, expectedSha256)
+                    return
+                }
+                else -> throw IOException("Model host returned HTTP $statusCode")
             }
             val contentLength = connection.contentLengthLong
-            require(contentLength <= 0L || contentLength == expectedBytes) {
+            val expectedResponseBytes = expectedBytes - offset
+            require(contentLength <= 0L || contentLength == expectedResponseBytes) {
                 "Model host returned an unexpected content length"
             }
+
             val digest = MessageDigest.getInstance("SHA-256")
             var total = 0L
-            destination.parentFile?.mkdirs()
+            if (append) {
+                destination.inputStream().buffered(BUFFER_SIZE).use { existing ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        val count = existing.read(buffer)
+                        if (count < 0) break
+                        if (count > 0) digest.update(buffer, 0, count)
+                    }
+                }
+                total = offset
+            } else {
+                destination.delete()
+            }
             BufferedInputStream(connection.inputStream, BUFFER_SIZE).use { input ->
-                FileOutputStream(destination).use { fileOutput ->
+                FileOutputStream(destination, append).use { fileOutput ->
                     BufferedOutputStream(fileOutput, BUFFER_SIZE).use { output ->
                         val buffer = ByteArray(BUFFER_SIZE)
                         while (true) {
                             currentCoroutineContext().ensureActive()
                             val count = input.read(buffer)
                             if (count < 0) break
+                            if (count == 0) continue
                             total += count
                             require(total <= expectedBytes) { "Download exceeded the pinned model size" }
                             digest.update(buffer, 0, count)
@@ -322,11 +380,19 @@ class Siglip2ModelPackageManager @Inject constructor(
                     }
                 }
             }
-            require(total == expectedBytes) { "Downloaded size mismatch: expected $expectedBytes, got $total" }
-            val actualHash = digest.digest().toHex()
-            require(actualHash.equals(expectedSha256, ignoreCase = true)) {
-                "SHA-256 mismatch for downloaded SigLIP2 package component"
+            require(total == expectedBytes) {
+                "Downloaded size mismatch: expected $expectedBytes, got $total"
             }
+            val actualHash = digest.digest().toHex()
+            if (!actualHash.equals(expectedSha256, ignoreCase = true)) {
+                destination.delete()
+                throw IOException("SHA-256 mismatch for downloaded SigLIP2 package component")
+            }
+        } catch (failure: Throwable) {
+            // Preserve a bounded partial file only for retryable transport failures.
+            // Oversized/corrupt payloads are never reused.
+            if (destination.isFile && destination.length() > expectedBytes) destination.delete()
+            throw failure
         } finally {
             if (activeConnection === connection) activeConnection = null
             connection.disconnect()
