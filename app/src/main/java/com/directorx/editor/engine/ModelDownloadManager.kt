@@ -280,19 +280,12 @@ class ModelDownloadManager @Inject constructor(
 
             val contentRange = connection.getHeaderField("Content-Range")
             val totalBytes = if (responseCode == HttpURLConnection.HTTP_PARTIAL) {
-                val match = CONTENT_RANGE_REGEX.matchEntire(contentRange.orEmpty())
-                    ?: throw IOException("Invalid Content-Range for ${request.displayName}")
-                val rangeStart = match.groupValues[1].toLongOrNull()
-                    ?: throw IOException("Invalid Content-Range start for ${request.displayName}")
-                val rangeEnd = match.groupValues[2].toLongOrNull()
-                    ?: throw IOException("Invalid Content-Range end for ${request.displayName}")
-                val declaredTotal = match.groupValues[3].toLongOrNull()
-                    ?: throw IOException("Invalid Content-Range total for ${request.displayName}")
-                if (rangeStart != offset || rangeEnd < rangeStart || declaredTotal <= rangeEnd) {
+                try {
+                    validateContentRange(contentRange, offset)
+                } catch (invalidRange: IOException) {
                     partialFile.delete()
-                    throw IOException("Server returned a mismatched byte range for ${request.displayName}")
+                    throw invalidRange
                 }
-                declaredTotal
             } else {
                 connection.contentLengthLong.takeIf { it > 0L }
             }
@@ -420,6 +413,21 @@ class ModelDownloadManager @Inject constructor(
 
         private fun saturatingAdd(left: Long, right: Long): Long =
             if (right > Long.MAX_VALUE - left) Long.MAX_VALUE else left + right
+
+        internal fun validateContentRange(contentRange: String?, expectedStart: Long): Long {
+            val match = CONTENT_RANGE_REGEX.matchEntire(contentRange.orEmpty())
+                ?: throw IOException("Invalid Content-Range response")
+            val start = match.groupValues[1].toLongOrNull()
+                ?: throw IOException("Invalid Content-Range start")
+            val end = match.groupValues[2].toLongOrNull()
+                ?: throw IOException("Invalid Content-Range end")
+            val total = match.groupValues[3].toLongOrNull()
+                ?: throw IOException("Invalid Content-Range total")
+            if (start != expectedStart || end < start || total <= end) {
+                throw IOException("Server returned a mismatched byte range")
+            }
+            return total
+        }
 
         internal fun validateDeclaredLength(serverLength: Long, maxBytes: Long, displayName: String) {
             if (serverLength > maxBytes) {
