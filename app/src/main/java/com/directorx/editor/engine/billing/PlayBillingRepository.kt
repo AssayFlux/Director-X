@@ -335,9 +335,15 @@ class PlayBillingRepository @Inject constructor(
             loadOffers()
             val offer = state.value.offers.firstOrNull { it.productId == productId && it.basePlanId == basePlanId }
                 ?: error("This subscription plan is not currently available in Google Play.")
-            val allOwnedSubscriptions = queryOwnedPurchases().filter { purchase ->
-                purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
+            val queriedSubscriptions = queryOwnedPurchases().filter { purchase ->
+                purchase.purchaseState != Purchase.PurchaseState.UNSPECIFIED_STATE &&
                     purchase.productsList.any { product -> product.productId in supportedProductIds }
+            }
+            if (queriedSubscriptions.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
+                error("A Google Play subscription payment is still pending. Complete or cancel it before starting another subscription.")
+            }
+            val allOwnedSubscriptions = queriedSubscriptions.filter {
+                it.purchaseState == Purchase.PurchaseState.PURCHASED
             }
             subscriptionConflictMessage(
                 requestedProductId = productId,
@@ -411,12 +417,16 @@ class PlayBillingRepository @Inject constructor(
             val offer = state.value.watermarkOffer
                 ?: error("The monthly watermark-free export plan is not currently available in Google Play.")
             val owned = queryOwnedPurchases().filter { purchase ->
-                purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                purchase.purchaseState != Purchase.PurchaseState.UNSPECIFIED_STATE &&
                     purchase.productsList.any { it.productId in supportedProductIds }
             }
+            if (owned.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
+                error("A Google Play subscription payment is still pending. Complete or cancel it before starting the watermark-free plan.")
+            }
+            val purchased = owned.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
             subscriptionConflictMessage(
                 requestedProductId = "watermark-free-export",
-                ownedProductIds = owned.flatMap { purchase -> purchase.productsList.map { it.productId } },
+                ownedProductIds = purchased.flatMap { purchase -> purchase.productsList.map { it.productId } },
             )?.let(::error)
             val params = BillingFlowParams.newBuilder()
                 .setObfuscatedAccountId(backend.obfuscatedAccountId(uid))
