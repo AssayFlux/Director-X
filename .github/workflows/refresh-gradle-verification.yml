@@ -97,7 +97,7 @@ jobs:
           ./gradlew :siglip2runtime:dependencies --configuration releaseRuntimeClasspath --write-verification-metadata sha256 --no-daemon --console=plain
           # AGP resolves AAPT2 in a detached configuration while compiling
           # navigation resources; dependency graph reports do not exercise it.
-          ./gradlew :app:compileQaNavigationResources :app:compileReleaseNavigationResources --write-verification-metadata sha256 --no-daemon --console=plain
+          ./gradlew :app:compileQaNavigationResources --write-verification-metadata sha256 --no-daemon --console=plain
 
       - name: Commit verified dependency metadata
         id: commit_metadata
