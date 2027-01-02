@@ -14,10 +14,10 @@ import collections
 import re
 import sys
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 TOKEN_START = "\ue000"
 TOKEN_END = "\ue001"
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "app/src/main/res/values/strings.xml"
