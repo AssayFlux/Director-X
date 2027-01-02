@@ -258,6 +258,10 @@ class ModelDownloadManager @Inject constructor(
 
         try {
             val responseCode = connection.responseCode
+            // A 206 response tells us the complete object length even when the
+            // origin omits Content-Length. Keep that authoritative length through
+            // the copy so a truncated, unhashed response cannot be published.
+            var expectedObjectBytes: Long? = null
             val append = when {
                 offset > 0L && responseCode == HttpURLConnection.HTTP_PARTIAL -> {
                     val header = connection.getHeaderField("Content-Range")
@@ -275,6 +279,7 @@ class ModelDownloadManager @Inject constructor(
                         tempFile.delete()
                         throw IOException("Server returned an invalid byte range for ${request.displayName}")
                     }
+                    expectedObjectBytes = rangeTotal
                     true
                 }
                 responseCode == HttpURLConnection.HTTP_OK -> {
@@ -313,6 +318,11 @@ class ModelDownloadManager @Inject constructor(
                 (request.maxBytes - offset).coerceAtLeast(1L),
                 request.displayName,
             )
+            expectedObjectBytes?.let { completeLength ->
+                require(responseLength <= 0L || responseLength == completeLength - offset) {
+                    "Resumed response length does not match Content-Range for ${request.displayName}"
+                }
+            }
             val progressLength = (offset + responseLength).takeIf { responseLength > 0L }
                 ?: request.maxBytes
             val output = java.io.FileOutputStream(tempFile, append).buffered()
@@ -335,6 +345,13 @@ class ModelDownloadManager @Inject constructor(
                 throw failure
             }
             val actualBytes = offset + copiedFromResponse
+            expectedObjectBytes?.let { completeLength ->
+                if (actualBytes != completeLength) {
+                    throw IOException(
+                        "Resumed download ended at $actualBytes bytes; Content-Range requires $completeLength bytes"
+                    )
+                }
+            }
             validateDownloadedFile(
                 file = tempFile,
                 minimumBytes = request.minimumBytes,
