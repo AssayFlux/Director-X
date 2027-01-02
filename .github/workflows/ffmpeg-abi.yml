@@ -6,7 +6,6 @@ on:
     paths:
       - "scripts/build_ffmpeg_android.sh"
       - "app/src/main/cpp/CMakeLists.txt"
-      - ".github/workflows/ffmpeg-abi.yml"
   workflow_dispatch:
     inputs:
       android_api:
